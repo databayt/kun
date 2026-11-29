@@ -7,7 +7,7 @@ description: The step catalogue that says whether a computer is ready — check,
 
 > One catalogue says what "ready" means. The Setup page, the one-liner and the terminal all read it, so they never disagree. **Heal** hands whatever is still failing to an agent.
 
-The catalogue is `.claude/machine/readiness.json`: 94 steps in 7 stages. Each step has a check (a probe), a fix and, when it matters, an uninstall.
+The catalogue is `.claude/machine/readiness.json`: 115 steps in 7 stages (identity 7, accounts 17, foundation 15, repos 10, agents 26, engine 29, tools 11). Each step has a check (a probe), a fix and, when it matters, an uninstall.
 
 ## The stages
 
@@ -44,7 +44,7 @@ node ~/kun/.claude/skills/provision/scripts/provision.mjs --maintain --json   # 
 
 ## The gate
 
-Each step carries a tier: `core` (20 steps) or `extra` (16). The gate is the tiered steps that apply to the machine's departments.
+Each step carries a tier: `core` (31 steps) or `extra` (16); the other 68 steps are installed and checked but never gate anything. The gate is the tiered steps that apply to the machine's departments.
 
 | Level | Meaning | Claiming tasks |
 | --- | --- | --- |

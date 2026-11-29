@@ -106,5 +106,67 @@
     "requests": "Requests to Abdout",
     "noRequests": "No open requests.",
     "unknown": "Not reported"
+  },
+  "download": {
+    "title": "Install Kun",
+    "starting": "Your download is starting",
+    "ready": "Download Kun",
+    "again": "Didn't start? Download again",
+    "detecting": "Detecting your computer…",
+    "mobileTitle": "Kun is a desktop app",
+    "mobile": "Open this page on your computer to download it.",
+    "stepsTitle": {
+      "mac": "First run on Mac",
+      "windows": "First run on Windows",
+      "linux": "First run on Linux"
+    },
+    "steps": {
+      "mac": [
+        {
+          "t": "Open the downloaded Kun-mac.dmg and drag Kun to Applications."
+        },
+        {
+          "t": "Open Kun. macOS will block it once, because the app is not notarized yet."
+        },
+        {
+          "t": "Go to System Settings → Privacy & Security and press “Open Anyway”. (Right-click → Open no longer works on macOS 15 and later.)"
+        }
+      ],
+      "windows": [
+        {
+          "t": "Run the downloaded Kun-windows-x64.msi."
+        },
+        {
+          "t": "If SmartScreen stops it, press “More info”, then “Run anyway”."
+        },
+        {
+          "t": "Finish the installer and open Kun."
+        }
+      ],
+      "linux": [
+        {
+          "t": "AppImage: make it executable.",
+          "code": "chmod +x Kun-linux-x86_64.AppImage"
+        },
+        {
+          "t": "Then run it. On Debian or Ubuntu, install the .deb instead.",
+          "code": "./Kun-linux-x86_64.AppImage\nsudo apt install ./Kun-linux-amd64.deb"
+        },
+        {
+          "t": "Open Kun from your applications menu."
+        }
+      ]
+    },
+    "final": "Open Kun — Settings walks you through the rest.",
+    "other": "Other platforms",
+    "platforms": {
+      "mac": "Mac",
+      "windows": "Windows",
+      "linuxAppImage": "Linux AppImage",
+      "linuxDeb": "Linux .deb"
+    },
+    "advanced": "Advanced: install from the terminal",
+    "advancedMac": "macOS / Linux",
+    "advancedWin": "Windows (PowerShell)"
   }
 }

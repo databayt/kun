@@ -1,0 +1,50 @@
+---
+title: Install
+description: One click from kun.databayt.org/download to a running Kun — the download starts by itself, and the page walks the first launch
+---
+
+# Install
+
+> Open [kun.databayt.org/download](https://kun.databayt.org/download) on your computer. The page detects your system, starts the download, and shows the three steps for the first launch.
+
+## What the page does
+
+1. Detects your OS (Mac, Windows, Linux). On a phone it says Kun is a desktop app and asks you to open the page on a computer.
+2. Starts the download once, with no click. If the browser blocks it, **Download again** retries.
+3. Shows three numbered first-run steps for your system, then: *Open Kun — Settings walks you through the rest.*
+4. Lists the other platforms, and the terminal one-liners under **Advanced**.
+
+## The files
+
+| Link | Redirects to the latest release asset |
+| --- | --- |
+| `/download/mac` | `Kun-mac.dmg` |
+| `/download/windows` | `Kun-windows-x64.msi` |
+| `/download/linux-appimage` | `Kun-linux-x86_64.AppImage` |
+| `/download/linux-deb` | `Kun-linux-amd64.deb` |
+
+Each link is a 302 to `https://github.com/databayt/machine/releases/latest/download/<asset>`, so it always serves the newest release. Any other name is a 404.
+
+## First launch
+
+The installers are not signed or notarized yet, so the system asks once.
+
+| System | Steps |
+| --- | --- |
+| Mac | Open the `.dmg`, drag Kun to Applications, open Kun. macOS blocks it once: **System Settings → Privacy & Security → Open Anyway**. Right-click → Open no longer bypasses this on macOS 15 and later |
+| Windows | Run the `.msi`. If SmartScreen stops it: **More info → Run anyway** |
+| Linux | AppImage: `chmod +x Kun-linux-x86_64.AppImage`, then run it. Debian or Ubuntu: `sudo apt install ./Kun-linux-amd64.deb` |
+
+Then open Kun. **Settings** walks you through the rest: follow [Onboarding](/docs/machine/onboarding).
+
+## From the terminal
+
+```bash
+curl -fsSL https://kun.databayt.org/install | bash
+```
+
+```powershell
+iwr https://kun.databayt.org/install.ps1 | iex
+```
+
+See [Onboard](/docs/machine/onboard) for what the one-liner does.

@@ -67,6 +67,8 @@ const nextConfig: NextConfig = {
   // without this a bare /docs/<slug> 404s.
   async redirects() {
     return [
+      // The Install Kun button (databayt.org) links here; the files are /download/<os> (exact match only).
+      { source: "/download", destination: "/en/download", permanent: false },
       {
         source: "/docs/:path*",
         destination: "/en/docs/:path*",

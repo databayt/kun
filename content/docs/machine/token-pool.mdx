@@ -1,0 +1,40 @@
+---
+title: Token pool
+description: What the pool is, and how to add your free model keys to it
+---
+
+# Token pool
+
+> The pool is the free and paid model sources on your computer, ranked in one place. When one runs dry, the next serves, and your session keeps its context. Full detail: [Pool](/docs/machine/pool).
+
+## What it is
+
+Each computer runs its own pool (OmniRoute on `127.0.0.1:20128`), holding your own free accounts. kun decides which sources exist and how they rank; Machine installs the pool, takes your keys, and shows its health. Claude on your plan is never pooled.
+
+The free agents use it: `f` (Claude Code on the Pool) and `o -m omniroute/code` (opencode).
+
+## Join
+
+1. Open **Settings → Model → Providers**.
+2. Pick a source and press **Get key**; sign up at the source and copy the key.
+3. Paste it, then **Save and connect**, then **Test**.
+
+The key goes to this computer's credential store only. The pool re-ranks at once. Three connected sources turn the *Free model keys connected* step in **Setup** green.
+
+| Source | Key from |
+| --- | --- |
+| NVIDIA | build.nvidia.com |
+| Google AI Studio | aistudio.google.com |
+| Groq | console.groq.com |
+| Mistral | console.mistral.ai (free *Experiment* plan) |
+| OpenRouter | openrouter.ai (set an expiry and a credit limit of 0) |
+
+If a key is needed for a step you cannot get yourself, **Ask Abdout** sends the request.
+
+## Check it
+
+```bash
+lane pool
+```
+
+**Settings → Health** shows the pool line: green ready, yellow a source dry, red the gateway down. Free sources are public: only our own work runs on them, never client data or secrets.

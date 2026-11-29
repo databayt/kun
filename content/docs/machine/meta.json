@@ -2,7 +2,12 @@
   "title": "Machine",
   "pages": [
     "index",
+    "install",
     "onboard",
+    "onboarding",
+    "github-workflow",
+    "agents-sign-in",
+    "token-pool",
     "chat",
     "agents",
     "pool",
