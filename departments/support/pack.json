@@ -36,6 +36,27 @@
   "defaultDriver": "claude",
   "quickActions": [
     {
+      "label_ar": "اقرأ مجموعات المدرسة",
+      "label_en": "Read the school groups",
+      "prompt": "اقرأ مجموعات واتساب للمدرسة منذ آخر مرة، ولخّص الحالات الجديدة في جدول مرقّم مع الأولوية.",
+      "description_en": "The school's WhatsApp groups since last time, new cases in a numbered table by priority.",
+      "description_ar": "مجموعات واتساب للمدرسة منذ آخر مرة، والحالات الجديدة في جدول مرقّم حسب الأولوية."
+    },
+    {
+      "label_ar": "صغ الردود",
+      "label_en": "Draft replies",
+      "prompt": "صغ ردوداً قصيرة للحالات المفتوحة من قاعدة المعرفة، وأوقفها عند بوابة الإرسال لأراجعها.",
+      "description_en": "Short replies for the open cases from the knowledge base, held at the send gate for review.",
+      "description_ar": "ردود قصيرة للحالات المفتوحة من قاعدة المعرفة، موقوفة عند بوابة الإرسال للمراجعة."
+    },
+    {
+      "label_ar": "شغّل حلقة الدعم",
+      "label_en": "Run the support loop",
+      "prompt": "شغّل حلقة الدعم الآن: اقرأ، صنّف، شخّص على الإنتاج، صغ الرد، وسجّل في الدفتر.",
+      "description_en": "Read, triage, diagnose on prod, draft, and log — one pass of the support loop now.",
+      "description_ar": "اقرأ، صنّف، شخّص على الإنتاج، صغ، وسجّل — دورة واحدة من حلقة الدعم الآن."
+    },
+    {
       "label_ar": "البلاغات المفتوحة",
       "label_en": "Open reports",
       "prompt": "اعرض البلاغات المفتوحة في جدول مرقّم لأختار منها.",
