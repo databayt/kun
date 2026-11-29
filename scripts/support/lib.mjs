@@ -15,15 +15,26 @@ export function school(name = "alabidae") {
   return { name, ...JSON.parse(fs.readFileSync(f, "utf8")) };
 }
 
-// SUPPORT_DATABASE_URL, else the macOS Keychain item cf-hogwarts-DATABASE_URL. Never printed.
-export function dbUrl() {
-  let u = process.env.SUPPORT_DATABASE_URL || "";
-  if (!u) {
-    try { u = execFileSync("security", ["find-generic-password", "-s", "cf-hogwarts-DATABASE_URL", "-w"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch {}
+// The database URL, never printed. Reads PREFER the read-only role: SUPPORT_DATABASE_URL_RO, else Keychain
+// cf-hogwarts-DATABASE_URL_RO, else the read-write URL (SUPPORT_DATABASE_URL, else Keychain cf-hogwarts-DATABASE_URL).
+// A writer passes { write: true }: it gets the read-write URL only, and throws (never falls back) when only the
+// read-only one exists. So a machine holding only the RO role (the trial seat) can read prod and can never write it.
+function keychain(item) {
+  try { return execFileSync("security", ["find-generic-password", "-s", item, "-w"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { return ""; }
+}
+const cleanUrl = (u) => (u || "").replace(/["\r\n]/g, "").trim();
+export function dbUrl({ write = false } = {}) {
+  const ro = () => cleanUrl(process.env.SUPPORT_DATABASE_URL_RO) || cleanUrl(keychain("cf-hogwarts-DATABASE_URL_RO"));
+  const rw = () => cleanUrl(process.env.SUPPORT_DATABASE_URL) || cleanUrl(keychain("cf-hogwarts-DATABASE_URL"));
+  if (write) {
+    const u = rw();
+    if (u) return u;
+    if (ro()) throw new Error("write refused: only a read-only database URL is available on this machine");
+  } else {
+    const u = ro() || rw();
+    if (u) return u;
   }
-  u = u.replace(/["\r\n]/g, "").trim();
-  if (!u) throw new Error("no database URL: set SUPPORT_DATABASE_URL or store Keychain item cf-hogwarts-DATABASE_URL");
-  return u;
+  throw new Error("no database URL: set SUPPORT_DATABASE_URL_RO (reads) or SUPPORT_DATABASE_URL, or store Keychain item cf-hogwarts-DATABASE_URL_RO / cf-hogwarts-DATABASE_URL");
 }
 
 // pg + bcryptjs resolve from the hogwarts checkout (HOGWARTS_DIR, default ~/hogwarts) — kun has no such deps.
@@ -158,10 +169,13 @@ export function setEngineLane(stage, value) {
 }
 
 // scrub-cli in hogwarts (roster from prod, read-only). FAIL CLOSED: any trouble = every text not ok.
+// The team's own public names (Latin only): a work order or doc may name the head of support.
+// Arabic forms stay blocked — «علي» / «عثمان» are also students' names.
+export const TEAM_ALLOW = ["Ali", "Abdout"];
 export function scrubBatch(schoolId, texts) {
   if (!texts.length) return { ok: true, results: [] };
   const r = spawnSync("npx", ["tsx", "-r", "dotenv/config", "-r", "./scripts/_server-only-shim.cjs", "scripts/support/scrub-cli.ts"],
-    { cwd: HOGWARTS, input: JSON.stringify({ texts, schoolId }), encoding: "utf8", timeout: 180000, maxBuffer: 1 << 26 });
+    { cwd: HOGWARTS, input: JSON.stringify({ texts, schoolId, allow: TEAM_ALLOW }), encoding: "utf8", timeout: 180000, maxBuffer: 1 << 26 });
   const line = (r.stdout || "").trim().split("\n").filter(Boolean).pop() || "";
   try {
     const j = JSON.parse(line);

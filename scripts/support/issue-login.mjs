@@ -13,7 +13,7 @@ const [sname, T, mode] = process.argv.slice(2);
 if (!sname || !T) { console.log("usage: issue-login.mjs <school> <teacherId> [apply]"); process.exit(2); }
 const cfg = school(sname), S = cfg.schoolId, prefix = cfg.loginPrefix || "26";
 const req = hogwartsRequire(), pg = req("pg"), bcrypt = req("bcryptjs");
-const c = new pg.Client({ connectionString: dbUrl() }); await c.connect();
+const c = new pg.Client({ connectionString: dbUrl({ write: mode === "apply" }) }); await c.connect();
 const [t] = (await c.query(`select id,"givenName",surname,"emailAddress","userId" from teachers where id=$1 and "schoolId"=$2`, [T, S])).rows;
 if (!t) { console.log("no such teacher in", sname); process.exit(1); }
 if (t.userId) { console.log("STOP: already has a login (userId " + t.userId + ") — this would be a re-issue"); process.exit(1); }

@@ -64,6 +64,8 @@
     "pipeline",
     "station",
     "support",
+    "support.ar",
+    "support-loop",
     "slack",
     "voice",
     "connectors",

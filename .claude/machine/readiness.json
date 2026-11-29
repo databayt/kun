@@ -3132,6 +3132,38 @@
       }
     },
     {
+      "id": "support.tools",
+      "stage": "tools",
+      "title": {
+        "ar": "أدوات الدعم (حالات المدرسة)",
+        "en": "Support tools (school cases)"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "support"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [
+        "gh.auth",
+        "repo.kun"
+      ],
+      "human": true,
+      "check": {
+        "probe": "support.tools",
+        "timeoutS": 20
+      },
+      "fix": {
+        "kind": "link",
+        "url": "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles",
+        "message": "Install the kun repo and sign in to gh; for the WhatsApp view add the app that runs the agent to Full Disk Access"
+      }
+    },
+    {
       "id": "win.git",
       "stage": "foundation",
       "title": {
@@ -3707,6 +3739,38 @@
         "kind": "terminal",
         "cmd": "node .claude/scripts/compile/index.mjs --only hermes --write",
         "message": "Review the dry-run, then write Hermes SOUL.md"
+      }
+    },
+    {
+      "id": "win.support.tools",
+      "stage": "tools",
+      "title": {
+        "ar": "أدوات الدعم (حالات المدرسة)",
+        "en": "Support tools (school cases)"
+      },
+      "os": [
+        "windows"
+      ],
+      "departments": [
+        "support"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [
+        "win.gh.auth",
+        "win.repo.kun"
+      ],
+      "human": true,
+      "check": {
+        "probe": "support.tools",
+        "timeoutS": 20
+      },
+      "fix": {
+        "kind": "terminal",
+        "cmd": "gh auth status",
+        "message": "Install the kun repo and sign in to gh; the case feed comes through gh pull"
       }
     }
   ]

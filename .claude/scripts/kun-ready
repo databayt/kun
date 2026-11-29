@@ -362,6 +362,18 @@ p_tool_comfyui() { { app "ComfyUI.app" || [ -d "$HOME/ComfyUI" ]; } && ok "insta
 p_tool_artcraft() { { app "ArtCraft.app" || app "Artcraft.app"; } && ok "installed" || bad "ArtCraft not installed"; }
 p_tool_webstorm() { app "WebStorm.app" && ok "installed" || bad "WebStorm not installed"; }
 p_tool_vscode() { app "Visual Studio Code.app" && ok "installed" || bad "VS Code not installed"; }
+# support tools: kun's scripts/support present + gh signed in. WhatsApp's database being readable (Full Disk Access
+# for the process that runs the agent) is a HINT only: it never fails the probe, it is the human step.
+p_support_tools() {
+    local kp; kp="$(repo_found kun)" || kp="$KUN_ROOT"
+    [ -f "$kp/scripts/support/loop.mjs" ] || { bad "kun scripts/support missing in $kp (pull kun)"; return; }
+    has gh && gh auth status >/dev/null 2>&1 || { bad "gh not signed in (the support cases come through gh)"; return; }
+    if [ "$OS_KEY" = mac ]; then
+        local wa="$HOME/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite"
+        if [ -r "$wa" ] && sqlite3 -readonly "file:$wa?mode=ro" "select 1" >/dev/null 2>&1; then ok "tools ready, WhatsApp readable"
+        else ok "tools ready; hint: WhatsApp not readable here (grant Full Disk Access, or the case feed comes through gh pull)"; fi
+    else ok "tools ready (case feed through gh pull)"; fi
+}
 
 # Per-OS overrides: linux/windows probes are added here without touching the macOS set.
 # shellcheck disable=SC1090

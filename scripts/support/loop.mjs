@@ -7,6 +7,15 @@
 //   loop.mjs send <caseId>             human gate: prints the exact send steps, marks the case send-requested. NEVER sends.
 //   loop.mjs check "<text>" [school]   scrub gate on a text (the roster check)
 //   loop.mjs status [--json]
+// Trial (Ali runs Al-Ibda from Kun; every command prints exactly ONE JSON line on stdout, also on failure):
+//   loop.mjs pull                                 read the "support" issues of databayt/hogwarts into cases.json (read-only, any machine)
+//   loop.mjs close <caseId> <ali|ali+agent|abdout> [--note "<text>"] [--replied-at ISO]   record the outcome (+ scrubbed comment + label when $support.trial)
+//   loop.mjs mark <caseId> <up|down>              Abdout's quality mark (+ label when $support.trial)
+//   loop.mjs kbdraft <caseId> --file <json>       scrubbed KB entry draft -> ~/.cache/support/<school>/kb-drafts/<caseId>.json (never the DB)
+//   loop.mjs scorecard [--weeks 2]                ~/.claude/state/support/scorecard.json + the autopilot gate
+// Posting (issues, comments, labels) happens only when $support.live OR $support.trial is true, always through the scrub gate (blocked, not trimmed).
+// Paid lanes, promote --apply and kb add --apply stay on $support.live alone. SUPPORT_GH_FIXTURE=<json> replaces gh entirely (reads from the file,
+// writes recorded to <file>.posts.jsonl) so every command can be tested without GitHub.
 // Run as a job:  bash ~/.claude/bin/job-run.sh support:ingest -- node <kun>/scripts/support/loop.mjs ingest
 // DRY-RUN BY DEFAULT: engine.json → jobs.$support.live is false, so nothing is ever created or commented on GitHub;
 // every would-be post is written to ~/.cache/support/<school>/outbox/*.md and the case in cases.json. Raw message text
@@ -18,7 +27,7 @@ import {
   HOME, HERE, school, privateDir, readMessages, groupAsks, realAsks, topicOf, ASK_CHATS, voiceText,
   STATE_DIR, HOGWARTS, STAGES, LANES, DEFAULT_LANE, ENGINE_LANE, SLA_MIN, normLane, readJson, writeJson, engine,
   isLive, laneFor, setEngineLane, scrubBatch, runLane, hasArabic, matchGuide, TOPIC_GUIDE, guideBySlug, draftPrompt, kbPrompt,
-  parseJsonObject, guides, fold,
+  parseJsonObject, guides, fold, supportCfg,
 } from "./lib.mjs";
 
 const CASES = path.join(STATE_DIR, "cases.json");
@@ -113,7 +122,15 @@ function issueFor(c, raw, tri) {
   ].join("\n");
   return { title, body, labels };
 }
-const ghOk = (args, input) => spawnSync("gh", args, { encoding: "utf8", input, timeout: 60000 });
+// Trial switch: a second reason (besides live) to post issues, comments and labels. Nothing else keys off it.
+const canPost = () => isLive() || supportCfg().trial === true;
+const FIXTURE = process.env.SUPPORT_GH_FIXTURE || "";
+// The only door to gh. With SUPPORT_GH_FIXTURE set no gh process ever starts: the call is appended to <fixture>.posts.jsonl.
+const ghOk = (args, input) => {
+  if (!FIXTURE) return spawnSync("gh", args, { encoding: "utf8", input, timeout: 60000 });
+  fs.appendFileSync(process.env.SUPPORT_GH_POSTS || FIXTURE + ".posts.jsonl", JSON.stringify({ at: new Date().toISOString(), args, input: input || null }) + "\n");
+  return { status: 0, stdout: "https://github.com/" + ISSUE_REPO + "/issues/9999\n", stderr: "" };
+};
 function postIssue(c, p) {
   for (const l of p.labels) ghOk(["label", "create", l, "--repo", ISSUE_REPO, "--force", "--color", l.startsWith("tier") ? "d93f0b" : l.startsWith("lane") ? "0e8a16" : l.startsWith("stage") ? "1d76db" : "5319e7"]);
   const r = ghOk(["issue", "create", "--repo", ISSUE_REPO, "--title", p.title, "--body-file", "-", ...p.labels.flatMap((l) => ["--label", l])], p.body);
@@ -127,7 +144,7 @@ function handoff(c, from, to, note, meta) {
   const text = "## Handoff: " + from + " -> " + to + "\n" + note;
   const sc = scrubBatch(school(c.school).schoolId, [text]);
   if (!sc.results[0].ok) { meta.blocked = "handoff comment failed scrub (" + sc.results[0].hits.map((h) => h.kind).join(",") + ")"; c.waitingOn = "human"; return false; }
-  if (isLive() && c.issue) {
+  if (canPost() && c.issue) {
     ghOk(["issue", "edit", String(c.issue), "--repo", ISSUE_REPO, "--remove-label", "stage:" + from, "--add-label", "stage:" + to + ",lane:" + c.lane]);
     ghOk(["issue", "comment", String(c.issue), "--repo", ISSUE_REPO, "--body-file", "-"], text);
   } else fs.appendFileSync(outboxFile(c.school, c.id + "-handoffs.md"), text + "\n\n---\n\n");
@@ -215,7 +232,7 @@ async function advance(store, meta, { explicitId = null } = {}) {
 
 // ── ingest ───────────────────────────────────────────────────────────────────────────────────
 async function ingest() {
-  const live = isLive();
+  const live = canPost();
   const store = load(), meta = loadMeta();
   const want = flagVal("school");
   const seed = flagVal("seed");
@@ -304,7 +321,7 @@ async function ingest() {
           fs.writeFileSync(file, "BLOCKED: " + m.blocked + "\n(no post body written)\n");
           log("  " + c.id + ": " + m.blocked);
         } else if (!live) {
-          fs.writeFileSync(file, "DRY-RUN (jobs.$support.live=false) - would create in " + ISSUE_REPO + "\nLabels: " + wo.labels.join(", ") + "\nTitle: " + wo.title + "\n\n" + wo.body + "\n");
+          fs.writeFileSync(file, "DRY-RUN (jobs.$support.live=false, trial off) - would create in " + ISSUE_REPO + "\nLabels: " + wo.labels.join(", ") + "\nTitle: " + wo.title + "\n\n" + wo.body + "\n");
           log("  " + c.id + ": dry-run work order -> " + file);
         } else {
           try { const r = postIssue(c, wo); c.issue = r.issue; c.url = r.url; log("  " + c.id + ": issue #" + r.issue); } catch (e) { m.blocked = String(e.message); c.waitingOn = "human"; }
@@ -317,7 +334,7 @@ async function ingest() {
   }
   if (!hasFlag("no-advance")) await advance(store, meta);
   save(store, meta);
-  log("ingest: " + created + " new case(s), " + resolved + " voice resolved, " + store.cases.length + " total, live=" + live + " -> " + CASES);
+  log("ingest: " + created + " new case(s), " + resolved + " voice resolved, " + store.cases.length + " total, posting=" + live + " -> " + CASES);
 }
 
 // ── sla ──────────────────────────────────────────────────────────────────────────────────────
@@ -445,7 +462,212 @@ function status() {
   log("\n" + store.cases.length + " cases: " + Object.entries(by).map(([k, v]) => k + " " + v).join(", "));
 }
 
-const USAGE = "usage: loop.mjs <ingest|sla|promote|digest|ledger|bench|run|pin|send|check|status> [args]";
-const table = { ingest, sla, promote, digest, ledger, bench, run, pin, send, check, status };
+// ── trial: Ali runs the case from Kun (pull | close | mark | kbdraft | scorecard) ──────────────────────────
+// One JSON line on stdout per command, also on failure (exit 1). Raw text never appears here: only scrubbed
+// issue text comes in, only scrubbed comments go out, and a post that fails the scrub is blocked, never trimmed.
+const out = (o) => console.log(JSON.stringify(o));
+const WHO = { ali: "L1", "ali+agent": "L1A", abdout: "ESC" };       // marker codes: the roster blocks the word "ali" in a post
+const WHO_BY_CODE = Object.fromEntries(Object.entries(WHO).map(([k, v]) => [v, k]));
+const OUTCOME_LABEL = { ali: "closed:ali", "ali+agent": "closed:ali+agent", abdout: "escalated:abdout" };
+const b36 = (ms) => "t" + Math.floor(ms / 1000).toString(36);
+const unb36 = (s) => (/^t[0-9a-z]+$/.test(s || "") ? parseInt(s.slice(1), 36) * 1000 : null);
+const labelNames = (i) => (i.labels || []).map((l) => (typeof l === "string" ? l : l.name));
+const labelVal = (names, prefix) => { const n = names.find((x) => x.startsWith(prefix)); return n ? n.slice(prefix.length) : null; };
+const MARKER = /<!-- trial who:(L1A|L1|ESC) replied:(\S+) closed:(\S+) -->/;
+const ensureLabel = (l, color) => ghOk(["label", "create", l, "--repo", ISSUE_REPO, "--force", "--color", color]);
+const fail = (error, extra = {}) => { out({ ok: false, error, ...extra }); process.exit(1); };
+const caseSchool = (id) => { const s = String(id).split("-")[0]; return schoolNames().includes(s) ? s : "alabidae"; };
+
+function ghIssues() {
+  if (FIXTURE) { const j = readJson(FIXTURE, null); return j && Array.isArray(j.issues) ? { ok: true, issues: j.issues } : { ok: false, error: "bad SUPPORT_GH_FIXTURE (no issues array)" }; }
+  const r = spawnSync("gh", ["issue", "list", "--repo", ISSUE_REPO, "--label", "support", "--state", "all", "--limit", "300", "--json", "number,title,body,labels,state,url,createdAt,closedAt,comments"], { encoding: "utf8", timeout: 90000, maxBuffer: 1 << 26 });
+  if (r.status !== 0) return { ok: false, error: "gh issue list failed: " + String(r.stderr || r.error || "").trim().slice(0, 200) };
+  try { return { ok: true, issues: JSON.parse(r.stdout || "[]") }; } catch { return { ok: false, error: "gh gave unreadable JSON" }; }
+}
+
+function pull() {
+  const r = ghIssues();
+  if (!r.ok) fail(r.error, { pulled: 0 });
+  const store = load(), meta = loadMeta();
+  let created = 0, updated = 0, pulled = 0;
+  for (const i of r.issues) {
+    const names = labelNames(i);
+    if (!names.includes("support")) continue;
+    pulled++;
+    const mk = /<!-- case:(\S+) -->/.exec(i.body || "");
+    const id = mk ? mk[1].replaceAll("/", "-") : "issue-" + i.number;
+    const sname = caseSchool(id);
+    const closedBy = names.includes("closed:ali+agent") ? "ali+agent" : names.includes("closed:ali") ? "ali" : names.includes("escalated:abdout") ? "abdout" : null;
+    const quality = names.includes("quality:up") ? "up" : names.includes("quality:down") ? "down" : null;
+    const isClosed = String(i.state || "").toUpperCase() === "CLOSED";
+    const tier = Number(labelVal(names, "tier:")) || 1;
+    const topic = (/^\[([a-z-]+)\]/.exec(i.title || "") || [])[1] || "other";
+    let c = store.cases.find((x) => x.id === id || (x.issue && x.issue === i.number));
+    if (!c) {
+      const opened = i.createdAt || iso();
+      c = { id, school: sname, issue: i.number, url: i.url || null, title: i.title || "", topic, stage: "triage", lane: "human", tier, openedAt: opened, slaDueAt: iso(new Date(new Date(opened).getTime() + SLA_MIN[tier] * 60000)), waitingOn: "human", draftPath: null, updatedAt: iso(), closedBy: null, quality: null };
+      store.cases.push(c); created++;
+    } else updated++;
+    c.issue = i.number; c.url = i.url || c.url; if (!c.title) c.title = i.title || "";
+    if (!c.stage || c.stage === "triage") c.stage = labelVal(names, "stage:") || c.stage || "triage";
+    if (labelVal(names, "lane:") && c.lane === "human") c.lane = labelVal(names, "lane:");
+    c.closedBy = closedBy ?? c.closedBy ?? null;                      // never erase an outcome that is only recorded locally
+    c.quality = quality ?? c.quality ?? null;
+    if (c.closedBy === "ali" || c.closedBy === "ali+agent" || (isClosed && !c.closedBy)) { c.stage = "done"; c.waitingOn = "human"; }
+    c.updatedAt = iso();
+    const m = (meta[c.id] ||= { source: "github" });
+    if (names.includes("privacy:incident")) m.privacyIncident = true;
+    const mark = [...(i.comments || [])].reverse().map((cm) => MARKER.exec(cm.body || "")).find(Boolean);
+    if (mark) {
+      m.closedBy = WHO_BY_CODE[mark[1]];
+      m.repliedAt = unb36(mark[2]) ? iso(new Date(unb36(mark[2]))) : m.repliedAt || null;
+      m.closedAt = unb36(mark[3]) ? iso(new Date(unb36(mark[3]))) : m.closedAt || null;
+    } else if (c.closedBy && !m.closedAt && i.closedAt) m.closedAt = i.closedAt;
+  }
+  save(store, meta);
+  out({ ok: true, source: FIXTURE ? "fixture" : "gh", pulled, created, updated, total: store.cases.length, path: CASES });
+}
+
+async function close() {
+  const [id, who] = [argv[1], argv[2]];
+  if (!id || !WHO[who]) fail("usage: loop.mjs close <caseId> <ali|ali+agent|abdout> [--note \"<text>\"] [--replied-at ISO]");
+  const store = load(), meta = loadMeta();
+  const c = store.cases.find((x) => x.id === id);
+  if (!c) fail("no such case: " + id, { caseId: id });
+  const note = (flagVal("note", "") || "").trim();
+  const ra = flagVal("replied-at");
+  if (ra && Number.isNaN(new Date(ra).getTime())) fail("--replied-at is not a date", { caseId: id });
+  const m = (meta[id] ||= {});
+  const closedAt = iso();
+  m.closedBy = who; m.closedAt = closedAt; m.closeNote = note || undefined;
+  m.repliedAt = ra ? iso(new Date(ra)) : m.repliedAt || m.sentAt || null;
+  c.closedBy = who; c.updatedAt = closedAt;
+  if (who === "abdout") { c.waitingOn = "human"; c.lane = "human"; } else { c.stage = "done"; c.waitingOn = "human"; c.lane = "human"; }
+  const title = who === "ali" ? "Closed by the support lead" : who === "ali+agent" ? "Closed by the support lead, with the agent" : "Needs Abdout";
+  const comment = [ "## " + title, note, "", "<!-- trial who:" + WHO[who] + " replied:" + (m.repliedAt ? b36(new Date(m.repliedAt).getTime()) : "-") + " closed:" + b36(Date.now()) + " -->" ].join("\n");
+  const label = OUTCOME_LABEL[who];
+  fs.writeFileSync(outboxFile(c.school, id + "-close.md"), (canPost() ? "TRIAL POST" : "LOCAL ONLY (jobs.$support.trial=false)") + " - labels: " + label + "\n\n" + comment + "\n");
+  let posted = false, reason;
+  if (!canPost()) reason = "trial and live are off: recorded locally only";
+  else if (!c.issue) reason = "case has no issue yet";
+  else {
+    const sc = scrubBatch(school(c.school).schoolId, [comment]);
+    if (!sc.results[0].ok) { reason = "blocked by scrub (" + sc.results[0].hits.map((h) => h.kind).join(",") + ")" + (sc.error ? ": " + sc.error : ""); m.privacyBlocks = (m.privacyBlocks || 0) + 1; }
+    else {
+      for (const l of Object.values(OUTCOME_LABEL)) ensureLabel(l, "0e8a16");
+      const others = Object.values(OUTCOME_LABEL).filter((l) => l !== label);
+      const e = ghOk(["issue", "edit", String(c.issue), "--repo", ISSUE_REPO, "--add-label", label, "--remove-label", others.join(",")]);
+      const k = ghOk(["issue", "comment", String(c.issue), "--repo", ISSUE_REPO, "--body-file", "-"], comment);
+      posted = e.status === 0 && k.status === 0;
+      if (!posted) reason = "gh failed: " + String(e.stderr || k.stderr || "").trim().slice(0, 160);
+    }
+  }
+  m.posted = posted;
+  save(store, meta);
+  out({ ok: true, caseId: id, closedBy: who, posted, ...(reason ? { reason } : {}), ...(FIXTURE ? { mock: true } : {}) });
+}
+
+function mark() {
+  const [id, q] = [argv[1], argv[2]];
+  if (!id || !["up", "down"].includes(q)) fail("usage: loop.mjs mark <caseId> <up|down>");
+  const store = load(), meta = loadMeta();
+  const c = store.cases.find((x) => x.id === id);
+  if (!c) fail("no such case: " + id, { caseId: id });
+  c.quality = q; c.updatedAt = iso();
+  let posted = false, reason;
+  if (!canPost()) reason = "trial and live are off: recorded locally only";
+  else if (!c.issue) reason = "case has no issue yet";
+  else {
+    ensureLabel("quality:up", "0e8a16"); ensureLabel("quality:down", "d93f0b");
+    const r = ghOk(["issue", "edit", String(c.issue), "--repo", ISSUE_REPO, "--add-label", "quality:" + q, "--remove-label", "quality:" + (q === "up" ? "down" : "up")]);
+    posted = r.status === 0; if (!posted) reason = "gh failed: " + String(r.stderr || "").trim().slice(0, 160);
+  }
+  (meta[id] ||= {}).qualityPosted = posted;
+  save(store, meta);
+  out({ ok: true, caseId: id, quality: q, posted, ...(reason ? { reason } : {}), ...(FIXTURE ? { mock: true } : {}) });
+}
+
+function kbdraft() {
+  const id = argv[1], f = flagVal("file");
+  if (!id || !f) fail("usage: loop.mjs kbdraft <caseId> --file <json>");
+  let e;
+  try { e = JSON.parse(fs.readFileSync(f, "utf8")); } catch { fail("cannot read " + f + " as JSON", { caseId: id }); }
+  const sname = caseSchool(id);
+  const shapeOk = e && typeof e.symptom === "string" && e.symptom && typeof e.answerAr === "string" && e.answerAr && typeof e.answerEn === "string" && e.answerEn
+    && Array.isArray(e.keywords) && e.keywords.length && e.keywords.every((k) => typeof k === "string") && typeof e.guideSlug === "string";
+  if (!shapeOk) fail("entry needs symptom, keywords[], answerAr, answerEn, guideSlug", { caseId: id, hits: [] });
+  if (guides().length && !guideBySlug(e.guideSlug)) fail("unknown guideSlug " + e.guideSlug, { caseId: id, hits: [] });
+  const texts = [e.symptom, e.answerAr, e.answerEn, ...e.keywords];
+  const sc = scrubBatch(school(sname).schoolId, texts);
+  const hits = sc.results.flatMap((r) => r.hits || []);
+  if (!sc.ok || hits.length) {
+    const m = loadMeta(); (m[id] ||= {}).privacyBlocks = ((m[id] || {}).privacyBlocks || 0) + 1; writeJson(META, m);
+    out({ ok: false, path: null, hits, error: sc.error || "blocked by scrub - not written, not trimmed", caseId: id });
+    process.exit(1);
+  }
+  const dest = path.join(privateDir(sname, "kb-drafts"), id + ".json");
+  writeJson(dest, { symptom: e.symptom, keywords: e.keywords, answerAr: e.answerAr, answerEn: e.answerEn, guideSlug: e.guideSlug, source: "case " + id, createdBy: "support-trial", draftedAt: iso() });
+  out({ ok: true, path: dest, hits: [] });
+}
+
+const weekStart = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 1) % 7)); return localDay(x); }; // the school week starts Saturday
+const pct = (arr, p) => { const s = arr.filter((v) => v != null).sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : null; };
+const median = (arr) => { const s = arr.filter((v) => v != null).sort((a, b) => a - b); if (!s.length) return null; const h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+function scorecard() {
+  const nWeeks = Math.max(1, Number(flagVal("weeks", 2)) || 2);
+  const store = load(), meta = loadMeta();
+  const led = readJson(path.join(HOME, ".claude/state/support-ledger.json"), { asks: [] });
+  const base = (led.asks || []).map((a) => a.firstReplyMin).filter((v) => typeof v === "number");
+  const starts = []; { const d = new Date(); for (let k = nWeeks - 1; k >= 0; k--) starts.push(weekStart(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 7 * k))); }
+  const mins = (a, b) => (a && b && new Date(a) <= new Date(b) ? (new Date(b) - new Date(a)) / 60000 : null);
+  const weeks = starts.map((w) => ({ week: w, cases: 0, closedAli: 0, closedAliAgent: 0, escalated: 0, open: 0, medianFirstReplyMin: null, p90FirstReplyMin: null, medianCloseMin: null, qualityUp: 0, qualityDown: 0, privacyBlocks: 0, _fr: [], _cl: [] }));
+  let incidents = 0;
+  for (const c of store.cases) {
+    const m = meta[c.id] || {};
+    if (!(c.issue || c.closedBy) || (m.answeredBy && !c.issue)) continue;            // a trial case = one that has a work order (or a recorded outcome)
+    const w = weeks.find((x) => x.week === weekStart(c.openedAt));
+    if (!w) continue;
+    w.cases++;
+    if (c.closedBy === "ali") w.closedAli++; else if (c.closedBy === "ali+agent") w.closedAliAgent++; else if (c.closedBy === "abdout") w.escalated++; else w.open++;
+    if (c.quality === "up") w.qualityUp++; else if (c.quality === "down") w.qualityDown++;
+    w.privacyBlocks += (m.privacyBlocks || 0) + (m.blocked && /scrub/.test(m.blocked) ? 1 : 0);
+    if (m.privacyIncident) incidents++;
+    w._fr.push(mins(c.openedAt, m.repliedAt || m.sentAt));
+    if (c.closedBy === "ali" || c.closedBy === "ali+agent") w._cl.push(mins(c.openedAt, m.closedAt));
+  }
+  const all = { fr: [] };
+  for (const w of weeks) { all.fr.push(...w._fr); w.medianFirstReplyMin = r1(median(w._fr)); w.p90FirstReplyMin = r1(pct(w._fr, 0.9)); w.medianCloseMin = r1(median(w._cl)); delete w._fr; delete w._cl; }
+  const sum = (k) => weeks.reduce((n, w) => n + w[k], 0);
+  // closedShare = closed by Ali (alone or with the agent) / cases decided so far (closed + escalated). Open cases are not counted until decided.
+  const decided = sum("closedAli") + sum("closedAliAgent") + sum("escalated");
+  const closedShare = decided ? (sum("closedAli") + sum("closedAliAgent")) / decided : 0;
+  const marks = sum("qualityUp") + sum("qualityDown");
+  const qualityShare = marks ? sum("qualityUp") / marks : null;
+  const med = r1(median(all.fr));
+  const reasons = [];
+  if (!decided) reasons.push("no decided cases yet (closedShare counts closed + escalated only)");
+  else if (closedShare < 0.7) reasons.push("closedShare " + closedShare.toFixed(2) + " is below 0.70");
+  if (qualityShare == null) reasons.push("no quality marks yet (Abdout marks closed cases up or down)");
+  else if (qualityShare < 0.9) reasons.push("qualityShare " + qualityShare.toFixed(2) + " is below 0.90");
+  if (incidents > 0) reasons.push("privacyIncidents " + incidents + " must be 0");
+  if (med == null) reasons.push("no first-reply times recorded (close with --replied-at, or the WhatsApp ingest sees the reply)");
+  else if (med >= 15) reasons.push("medianFirstReplyMin " + med + " is not under 15");
+  const card = {
+    updated: iso(), weekStart: "Saturday",
+    baseline: { medianFirstReplyMin: 49, p90FirstReplyMin: base.length ? Math.round(pct(base, 0.9)) : null },
+    weeks,
+    gate: { closedShare: Math.round(closedShare * 1000) / 1000, qualityShare: qualityShare == null ? null : Math.round(qualityShare * 1000) / 1000, privacyIncidents: incidents, medianFirstReplyMin: med, pass: reasons.length === 0, reasons },
+  };
+  writeJson(path.join(STATE_DIR, "scorecard.json"), card);
+  out({ ok: true, path: path.join(STATE_DIR, "scorecard.json"), pass: card.gate.pass, reasons });
+}
+
+const TRIAL_CMDS = ["pull", "close", "mark", "kbdraft", "scorecard"];
+const USAGE = "usage: loop.mjs <ingest|sla|promote|digest|ledger|bench|run|pin|send|check|status|" + TRIAL_CMDS.join("|") + "> [args]";
+const table = { ingest, sla, promote, digest, ledger, bench, run, pin, send, check, status, pull, close, mark, kbdraft, scorecard };
 if (!table[cmd]) { console.error(USAGE); process.exit(2); }
-try { await table[cmd](); } catch (e) { console.error("loop " + cmd + ": " + (e.stack || e.message)); process.exit(1); }
+try { await table[cmd](); } catch (e) {
+  if (TRIAL_CMDS.includes(cmd)) { out({ ok: false, error: String(e.message || e).split("\n")[0] }); process.exit(1); }
+  console.error("loop " + cmd + ": " + (e.stack || e.message)); process.exit(1);
+}

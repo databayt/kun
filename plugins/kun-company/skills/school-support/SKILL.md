@@ -9,6 +9,8 @@ effort: medium
 
 # School support runbook (any model, any lane)
 
+> **New pipeline — development. Never sends, never writes prod. Today's pipeline is `alabidae-support`.**
+
 Argument: `$ARGUMENTS` — the school (default `alabidae`). Config: `scripts/support/schools/<school>.json`
 (`schoolId`, `chats`, `replyChat`, `readOnlyChats`). Tools: `scripts/support/` (see its README). Paths below are
 relative to the kun repo (`/Users/abdout/kun`). The kun repo is PUBLIC: never put message text, names, phone
@@ -49,7 +51,7 @@ Read first: `~/.claude/projects/-Users-abdout-kun/memory/MEMORY.md`, then the sc
 
 ## The loop (automation)
 
-`scripts/support/loop.mjs` runs steps 1, 2 (triage), 4 and 6 unattended as six `support:*` jobs (ingest, sla, promote, digest, ledger, bench). It is a dry run until `engine.json → jobs.$support.live` is true, never sends (`loop.mjs send <case>` only prints the steps and marks the case send-requested), and posts nothing to GitHub that fails the scrub gate. A case waiting at stage `send` is yours: read its draft, then step 5. `loop.mjs status` lists cases; `pin` fixes a stage to a lane. See `content/docs/support.mdx`.
+`scripts/support/loop.mjs` runs steps 1, 2 (triage), 4 and 6 unattended as six `support:*` jobs (ingest, sla, promote, digest, ledger, bench). It is a dry run until `engine.json → jobs.$support.live` is true, never sends (`loop.mjs send <case>` only prints the steps and marks the case send-requested), and posts nothing to GitHub that fails the scrub gate. A case waiting at stage `send` is yours: read its draft, then step 5. `loop.mjs status` lists cases; `pin` fixes a stage to a lane. The trial (the head of support runs a school from Kun; `jobs.$support.trial`, off until Abdout flips it) adds `loop.mjs pull | close | mark | kbdraft | scorecard` — each prints one JSON line; posting needs `$support.live` OR `$support.trial` and always passes the scrub gate. "Diagnose with agent" in the app starts this skill with: `school-support alabidae case <caseId>: read the case, diagnose read-only, draft the reply. Never send, never write prod.` Docs: `content/docs/support.mdx` (the department) and `content/docs/support-loop.mdx` (the machinery).
 
 ## Write back
 

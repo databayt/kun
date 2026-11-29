@@ -1,0 +1,161 @@
+{
+  "_note": "Synthetic fixture for loop.mjs pull/close/mark/scorecard tests (SUPPORT_GH_FIXTURE). No real case data.",
+  "issues": [
+    {
+      "number": 101,
+      "title": "[login] a teacher cannot sign in after changing the school PIN",
+      "body": "## Task\nResolve a login support case.\n\n<!-- case:alabidae/20261128/001 -->",
+      "labels": [
+        {
+          "name": "support"
+        },
+        {
+          "name": "stage:done"
+        },
+        {
+          "name": "lane:human"
+        },
+        {
+          "name": "tier:2"
+        },
+        {
+          "name": "closed:ali"
+        },
+        {
+          "name": "quality:up"
+        }
+      ],
+      "state": "OPEN",
+      "url": "https://github.com/databayt/hogwarts/issues/101",
+      "createdAt": "2026-11-28T09:00:00Z",
+      "closedAt": null,
+      "comments": [
+        {
+          "body": "## Closed by the support lead\n\n<!-- trial who:L1 replied:ttp7g1c closed:ttp7hio -->",
+          "createdAt": "2026-11-28T09:40:00Z"
+        }
+      ]
+    },
+    {
+      "number": 102,
+      "title": "[mic-camera] the microphone stays red in the room",
+      "body": "## Task\nResolve a mic-camera support case.\n\n<!-- case:alabidae/20261128/002 -->",
+      "labels": [
+        {
+          "name": "support"
+        },
+        {
+          "name": "stage:done"
+        },
+        {
+          "name": "lane:human"
+        },
+        {
+          "name": "tier:2"
+        },
+        {
+          "name": "closed:ali+agent"
+        },
+        {
+          "name": "quality:up"
+        }
+      ],
+      "state": "OPEN",
+      "url": "https://github.com/databayt/hogwarts/issues/102",
+      "createdAt": "2026-11-28T10:00:00Z",
+      "closedAt": null,
+      "comments": [
+        {
+          "body": "## Closed by the support lead, with the agent\n\n<!-- trial who:L1A replied:ttp7j00 closed:ttp7krc -->",
+          "createdAt": "2026-11-28T10:50:00Z"
+        }
+      ]
+    },
+    {
+      "number": 103,
+      "title": "[app] the app update stalls on install unknown apps",
+      "body": "## Task\nResolve a app support case.\n\n<!-- case:alabidae/20261128/003 -->",
+      "labels": [
+        {
+          "name": "support"
+        },
+        {
+          "name": "stage:fix"
+        },
+        {
+          "name": "lane:claude"
+        },
+        {
+          "name": "tier:3"
+        },
+        {
+          "name": "escalated:abdout"
+        }
+      ],
+      "state": "OPEN",
+      "url": "https://github.com/databayt/hogwarts/issues/103",
+      "createdAt": "2026-11-28T11:00:00Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 104,
+      "title": "[live-class] students see an error before the teacher starts",
+      "body": "## Task\nResolve a live-class support case.\n\n<!-- case:alabidae/20261129/004 -->",
+      "labels": [
+        {
+          "name": "support"
+        },
+        {
+          "name": "stage:diagnose"
+        },
+        {
+          "name": "lane:claude"
+        },
+        {
+          "name": "tier:2"
+        }
+      ],
+      "state": "OPEN",
+      "url": "https://github.com/databayt/hogwarts/issues/104",
+      "createdAt": "2026-11-29T08:00:00Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 105,
+      "title": "[timetable] two classes at the same time for one teacher",
+      "body": "## Task\nResolve a timetable support case.\n\n<!-- case:alabidae/20261129/005 -->",
+      "labels": [
+        {
+          "name": "support"
+        },
+        {
+          "name": "stage:done"
+        },
+        {
+          "name": "lane:human"
+        },
+        {
+          "name": "tier:1"
+        },
+        {
+          "name": "closed:ali"
+        },
+        {
+          "name": "quality:down"
+        }
+      ],
+      "state": "OPEN",
+      "url": "https://github.com/databayt/hogwarts/issues/105",
+      "createdAt": "2026-11-29T09:00:00Z",
+      "closedAt": null,
+      "comments": [
+        {
+          "body": "## Closed by the support lead\n\n<!-- trial who:L1 replied:ttp9bq0 closed:ttp9d40 -->",
+          "createdAt": "2026-11-29T10:00:00Z"
+        }
+      ]
+    }
+  ]
+}

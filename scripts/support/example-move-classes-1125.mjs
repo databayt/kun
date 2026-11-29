@@ -16,7 +16,7 @@ const APPLY = a.includes("apply");
 const F = opt("from"), T = opt("to"), SECS = (opt("sections") || "").split(",").filter(Boolean), SESSION = opt("session"), EXPECT = opt("expect");
 if (!sname || !F || !T || !SECS.length) { console.log("usage: example-move-classes-1125.mjs <school> --from <id> --to <id> --sections a,b [--session id] [--expect N/M/K] [apply]"); process.exit(2); }
 const S = school(sname).schoolId, pg = hogwartsRequire()("pg");
-const c = new pg.Client({ connectionString: dbUrl() }); await c.connect();
+const c = new pg.Client({ connectionString: dbUrl({ write: APPLY }) }); await c.connect();
 const q = (s, p) => c.query(s, p).then((r) => r.rows);
 const target = await q(`select * from teachers where id=$1 and "schoolId"=$2`, [T, S]);
 if (target.length !== 1) { console.log("target teacher not in this school — stop"); process.exit(1); }
