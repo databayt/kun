@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "note": "Readiness catalog. Probes: .claude/scripts/kun-ready <probe>. Shared by onboarding-mac.sh --doctor and the Machine app. `gate` is a tier: \"core\" = the minimum shared intelligence, a missing core step is RED and blocks contributing; \"extra\" = nice to have, a missing extra is ORANGE and only warns; false = not part of the doctor (kun-ready --gate). A gated step applies when the machine's departments match the step's `departments`, or `gateFor` when present.",
   "stages": [
     "identity",
@@ -46,6 +46,10 @@
         "cmd": "brew upgrade gh",
         "cadence": "weekly",
         "auto": true
+      },
+      "guide": {
+        "en": "GitHub's command-line tool. Kun uses it to sign you in, read issues, and clone the databayt repos.",
+        "ar": "أداة GitHub في سطر الأوامر. يستخدمها كن لتسجيل دخولك وقراءة المهام ونسخ مستودعات databayt."
       }
     },
     {
@@ -56,7 +60,8 @@
         "en": "GitHub signed in"
       },
       "os": [
-        "mac"
+        "mac",
+        "linux"
       ],
       "departments": [
         "*"
@@ -81,6 +86,47 @@
       "uninstall": {
         "kind": "terminal",
         "cmd": "gh auth logout"
+      },
+      "guide": {
+        "en": "Sign in once with your own GitHub account: a browser window opens, you paste the one-time code, done. No GitHub account yet? Create one at github.com first (use your real name).",
+        "ar": "سجّل الدخول مرة واحدة بحساب GitHub الخاص بك: تُفتح نافذة المتصفح، تلصق الرمز المؤقت، وانتهى. لا تملك حساباً؟ أنشئه أولاً على github.com باسمك الحقيقي.",
+        "doc": "https://kun.databayt.org/docs/machine/onboarding"
+      }
+    },
+    {
+      "id": "github.profile",
+      "stage": "identity",
+      "title": {
+        "en": "GitHub profile has your name",
+        "ar": "ملف GitHub يحمل اسمك"
+      },
+      "os": [
+        "mac",
+        "linux"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [
+        "gh.auth"
+      ],
+      "human": true,
+      "check": {
+        "probe": "github.profile",
+        "timeoutS": 15
+      },
+      "fix": {
+        "kind": "link",
+        "url": "https://github.com/settings/profile",
+        "message": "Add your full name and a photo to your GitHub profile"
+      },
+      "guide": {
+        "en": "Teammates see your GitHub name on every issue and commit. Set your **full name** and a clear **photo** at github.com/settings/profile.",
+        "ar": "يرى زملاؤك اسمك على GitHub في كل مهمة وإيداع. ضع **اسمك الكامل** و**صورة** واضحة في github.com/settings/profile."
       }
     },
     {
@@ -91,7 +137,8 @@
         "en": "databayt org membership active"
       },
       "os": [
-        "mac"
+        "mac",
+        "linux"
       ],
       "departments": [
         "*"
@@ -112,6 +159,47 @@
         "kind": "link",
         "url": "https://github.com/orgs/databayt/invitation",
         "message": "Accept the databayt org invitation, or ask Abdout to send one"
+      },
+      "guide": {
+        "en": "databayt's code lives in the **databayt** organization on GitHub. Abdout sends you an invitation to the email on your GitHub account; open the link and press **Join databayt**. Until you join, the private repos and the task board stay hidden.",
+        "ar": "كود databayt موجود في منظمة **databayt** على GitHub. يرسل لك عبدالله دعوة إلى بريد حسابك؛ افتح الرابط واضغط **Join databayt**. قبل الانضمام تبقى المستودعات الخاصة ولوحة المهام مخفية.",
+        "doc": "https://kun.databayt.org/docs/machine/onboarding"
+      }
+    },
+    {
+      "id": "github.workflow",
+      "stage": "identity",
+      "title": {
+        "en": "How we work: issues and main",
+        "ar": "طريقة عملنا: المهام والفرع الرئيسي"
+      },
+      "os": [
+        "mac",
+        "linux"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [
+        "github.org"
+      ],
+      "human": true,
+      "check": {
+        "probe": "github.workflow",
+        "timeoutS": 15
+      },
+      "fix": {
+        "kind": "ack",
+        "message": "Read how databayt uses issues and commits"
+      },
+      "guide": {
+        "en": "**Issues** are the task list: one issue per piece of work, labelled with its type and priority. When you finish, commit with `Closes #N` and the issue closes itself.\n\nInside databayt we **commit straight to `main`** — no branches, no pull requests — in small commits with clear messages. A **pull request** is only for proposing a change to someone else's repository.",
+        "ar": "**المهام (Issues)** هي قائمة العمل: مهمة لكل عمل، موسومة بنوعها وأولويتها. عند الانتهاء أودِع برسالة فيها `Closes #N` فتُغلق المهمة تلقائياً.\n\nداخل databayt **نودِع مباشرة في `main`** — بلا فروع ولا طلبات دمج — بإيداعات صغيرة ورسائل واضحة. **طلب الدمج (Pull request)** فقط لاقتراح تغيير على مستودع شخص آخر.",
+        "doc": "https://kun.databayt.org/docs/machine/github-workflow"
       }
     },
     {
@@ -122,7 +210,8 @@
         "en": "SSH key on GitHub"
       },
       "os": [
-        "mac"
+        "mac",
+        "linux"
       ],
       "departments": [
         "*"
@@ -142,6 +231,10 @@
       "fix": {
         "kind": "terminal",
         "cmd": "gh auth refresh -h github.com -s admin:public_key && ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519 && gh ssh-key add ~/.ssh/id_ed25519.pub"
+      },
+      "guide": {
+        "en": "An SSH key lets git push to GitHub without a password. `gh auth login` can create and upload one for you; this check confirms GitHub accepts it.",
+        "ar": "مفتاح SSH يتيح لـ git الدفع إلى GitHub بلا كلمة مرور. يمكن لـ `gh auth login` إنشاؤه ورفعه لك؛ هذا الفحص يتأكد أن GitHub يقبله."
       }
     },
     {
@@ -152,7 +245,8 @@
         "en": "git name and email set"
       },
       "os": [
-        "mac"
+        "mac",
+        "linux"
       ],
       "departments": [
         "*"
@@ -171,6 +265,10 @@
         "kind": "terminal",
         "cmd": "git config --global user.name \"Your Name\" && git config --global user.email you@databayt.org",
         "message": "Set your git name and email"
+      },
+      "guide": {
+        "en": "Every commit carries your name and email. Use the same email as your GitHub account so commits link to your profile.",
+        "ar": "كل إيداع يحمل اسمك وبريدك. استخدم بريد حساب GitHub نفسه لترتبط الإيداعات بملفك."
       }
     },
     {
@@ -181,7 +279,8 @@
         "en": "Anthropic account signed in"
       },
       "os": [
-        "mac"
+        "mac",
+        "linux"
       ],
       "departments": [
         "*"
@@ -204,6 +303,11 @@
       "uninstall": {
         "kind": "terminal",
         "cmd": "claude auth logout"
+      },
+      "guide": {
+        "en": "Claude Code runs on **your own** Claude subscription (Pro or Max). Sign in with `claude auth login` using the account you pay for; Kun never shares one person's login with another.",
+        "ar": "يعمل Claude Code على **اشتراكك الخاص** في Claude (Pro أو Max). سجّل الدخول عبر `claude auth login` بالحساب الذي تدفع له؛ كن لا يشارك تسجيل دخول شخص مع آخر.",
+        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
       }
     },
     {
@@ -352,6 +456,11 @@
         "kind": "terminal",
         "cmd": "bash .claude/scripts/secrets.sh <GIST_ID>",
         "message": "Ask Abdout for the secrets gist id"
+      },
+      "guide": {
+        "en": "The shared API keys the engine needs (CRM, cloud, model providers) live in `~/.claude/.env` on this computer only. Ask Abdout for the team file; never paste keys into chats, issues, or commits. Keys you add yourself go in Settings → Config.",
+        "ar": "مفاتيح API المشتركة التي يحتاجها المحرك (CRM، السحابة، مزودو النماذج) تُحفظ في `~/.claude/.env` على هذا الجهاز فقط. اطلب ملف الفريق من عبدالله؛ لا تلصق المفاتيح في المحادثات أو المهام أو الإيداعات. مفاتيحك الخاصة تضيفها من الإعدادات ← التهيئة.",
+        "doc": "https://kun.databayt.org/docs/machine/onboarding"
       }
     },
     {
@@ -576,6 +685,10 @@
       "uninstall": {
         "kind": "terminal",
         "cmd": "wrangler logout"
+      },
+      "guide": {
+        "en": "Sign in with `wrangler login` (browser). Needed only if you deploy: databayt's sites run on Cloudflare.",
+        "ar": "سجّل الدخول عبر `wrangler login` من المتصفح. مطلوب فقط إن كنت تنشر: مواقع databayt تعمل على Cloudflare."
       }
     },
     {
@@ -664,6 +777,10 @@
       "fix": {
         "kind": "request",
         "message": "Please add me to the Neon org"
+      },
+      "guide": {
+        "en": "Neon hosts the Postgres databases. Sign in only if your work touches a database.",
+        "ar": "Neon يستضيف قواعد Postgres. سجّل الدخول فقط إن كان عملك يمسّ قاعدة بيانات."
       }
     },
     {
@@ -1395,7 +1512,8 @@
         "en": "Claude Code installed"
       },
       "os": [
-        "mac"
+        "mac",
+        "linux"
       ],
       "departments": [
         "*"
@@ -1423,6 +1541,11 @@
         "cmd": "claude update",
         "cadence": "daily",
         "auto": true
+      },
+      "guide": {
+        "en": "Claude Code is the main coding agent. After installing, open a terminal and type `c` to start it in the current folder.",
+        "ar": "Claude Code هو وكيل البرمجة الأساسي. بعد التثبيت افتح الطرفية واكتب `c` لتشغيله في المجلد الحالي.",
+        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
       }
     },
     {
@@ -1676,6 +1799,11 @@
       "uninstall": {
         "kind": "terminal",
         "cmd": "rm -f \"$(command -v agy)\""
+      },
+      "guide": {
+        "en": "Google's coding agent (Antigravity), started with `a`. It uses your Google account.",
+        "ar": "وكيل البرمجة من جوجل (Antigravity)، يُشغَّل بـ `a`. يستخدم حساب جوجل الخاص بك.",
+        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
       }
     },
     {
@@ -1706,6 +1834,11 @@
       "fix": {
         "kind": "request",
         "message": "agy reports my account is not eligible; please advise"
+      },
+      "guide": {
+        "en": "Antigravity answers only for Google accounts it supports. If it says *not eligible*, sign in with another Google account (`agy` asks on first run) or ask Abdout.",
+        "ar": "يجيب Antigravity فقط لحسابات جوجل المدعومة. إن قال *not eligible* سجّل الدخول بحساب جوجل آخر (يسألك `agy` عند أول تشغيل) أو اسأل عبدالله.",
+        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
       }
     },
     {
@@ -1716,7 +1849,8 @@
         "en": "opencode installed"
       },
       "os": [
-        "mac"
+        "mac",
+        "linux"
       ],
       "departments": [
         "*"
@@ -1743,6 +1877,48 @@
         "cmd": "brew upgrade opencode",
         "cadence": "weekly",
         "auto": true
+      },
+      "guide": {
+        "en": "An open coding agent, started with `o`. It can run on the free token pool or on your own provider keys.",
+        "ar": "وكيل برمجة مفتوح، يُشغَّل بـ `o`. يعمل على مجمّع الرموز المجاني أو على مفاتيح مزوّديك.",
+        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
+      }
+    },
+    {
+      "id": "opencode.login",
+      "stage": "agents",
+      "title": {
+        "en": "opencode has a provider",
+        "ar": "opencode متصل بمزوّد"
+      },
+      "os": [
+        "mac",
+        "linux"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [
+        "opencode.cli"
+      ],
+      "human": true,
+      "check": {
+        "probe": "opencode.login",
+        "timeoutS": 15
+      },
+      "fix": {
+        "kind": "terminal",
+        "cmd": "opencode auth login",
+        "message": "Connect opencode to a provider"
+      },
+      "guide": {
+        "en": "opencode needs at least one provider. The token pool is connected for you; to use your own account run `opencode auth login` and choose it.",
+        "ar": "يحتاج opencode مزوّداً واحداً على الأقل. مجمّع الرموز متصل لك؛ لاستخدام حسابك شغّل `opencode auth login` واختره.",
+        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
       }
     },
     {
@@ -1787,7 +1963,8 @@
         "en": "Codex CLI installed"
       },
       "os": [
-        "mac"
+        "mac",
+        "linux"
       ],
       "departments": [
         "*"
@@ -1814,6 +1991,48 @@
         "cmd": "npm i -g @openai/codex@latest",
         "cadence": "weekly",
         "auto": true
+      },
+      "guide": {
+        "en": "OpenAI's coding agent, started with `x`. It signs in with your own ChatGPT plan.",
+        "ar": "وكيل البرمجة من OpenAI، يُشغَّل بـ `x`. يسجّل الدخول بخطة ChatGPT الخاصة بك.",
+        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
+      }
+    },
+    {
+      "id": "codex.login",
+      "stage": "agents",
+      "title": {
+        "en": "Codex signed in",
+        "ar": "تسجيل الدخول إلى Codex"
+      },
+      "os": [
+        "mac",
+        "linux"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [
+        "codex.cli"
+      ],
+      "human": true,
+      "check": {
+        "probe": "codex.login",
+        "timeoutS": 15
+      },
+      "fix": {
+        "kind": "terminal",
+        "cmd": "codex login",
+        "message": "Sign in to Codex with your ChatGPT account"
+      },
+      "guide": {
+        "en": "Codex uses **your own ChatGPT plan**. Run `codex login`, pick *Sign in with ChatGPT*, and finish in the browser.",
+        "ar": "يستخدم Codex **خطة ChatGPT الخاصة بك**. شغّل `codex login` واختر *Sign in with ChatGPT* وأكمل في المتصفح.",
+        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
       }
     },
     {
@@ -1846,6 +2065,48 @@
       "uninstall": {
         "kind": "terminal",
         "cmd": "hermes uninstall"
+      },
+      "guide": {
+        "en": "Hermes is the chat-app agent (Slack, WhatsApp), started with `h`.",
+        "ar": "Hermes هو وكيل تطبيقات المحادثة (Slack وواتساب)، يُشغَّل بـ `h`.",
+        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
+      }
+    },
+    {
+      "id": "hermes.login",
+      "stage": "agents",
+      "title": {
+        "en": "Hermes has a model sign-in",
+        "ar": "Hermes متصل بنموذج"
+      },
+      "os": [
+        "mac",
+        "linux"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [
+        "hermes.cli"
+      ],
+      "human": true,
+      "check": {
+        "probe": "hermes.login",
+        "timeoutS": 15
+      },
+      "fix": {
+        "kind": "terminal",
+        "cmd": "hermes login",
+        "message": "Sign Hermes in to a model provider"
+      },
+      "guide": {
+        "en": "Hermes answers with a model you sign it in to. Run `hermes login` and follow the prompts; `hermes auth list` shows what is connected.",
+        "ar": "يجيب Hermes بنموذج تسجّله فيه. شغّل `hermes login` واتبع التعليمات؛ و`hermes auth list` يعرض ما هو متصل.",
+        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
       }
     },
     {
@@ -1876,6 +2137,10 @@
       "fix": {
         "kind": "terminal",
         "cmd": "hermes gateway setup"
+      },
+      "guide": {
+        "en": "The gateway connects Hermes to Slack or WhatsApp. Run `hermes gateway setup` and follow its prompts.",
+        "ar": "البوابة تربط Hermes بـ Slack أو واتساب. شغّل `hermes gateway setup` واتبع التعليمات."
       }
     },
     {
@@ -2034,6 +2299,11 @@
       "fix": {
         "kind": "auto",
         "cmd": "node .claude/scripts/harvest/omni.mjs setup && node .claude/scripts/harvest/harvest.mjs --quiet"
+      },
+      "guide": {
+        "en": "The **token pool** lets the agents fall back to free models when your subscription limit is reached, so work never stops. Kun sets it up and keeps it healthy on its own.",
+        "ar": "**مجمّع الرموز** يتيح للوكلاء الانتقال إلى نماذج مجانية عند بلوغ حد اشتراكك، فلا يتوقف العمل. يُعدّه كن ويحافظ عليه بنفسه.",
+        "doc": "https://kun.databayt.org/docs/machine/token-pool"
       }
     },
     {
@@ -2064,6 +2334,11 @@
       "fix": {
         "kind": "request",
         "message": "Open Machine → Brain → Providers and add your own free keys (NVIDIA, OpenRouter, Google AI Studio, Groq, Mistral) — each has a Get key link; every key stays on this computer."
+      },
+      "guide": {
+        "en": "Add your own free keys (NVIDIA, OpenRouter, Google AI Studio, Groq, Mistral) in Settings → Model → Providers. Each has a *Get key* link; keys stay on this computer and add capacity to the pool.",
+        "ar": "أضف مفاتيحك المجانية (NVIDIA وOpenRouter وGoogle AI Studio وGroq وMistral) من الإعدادات ← النموذج ← المزوّدون. لكلٍ رابط *Get key*؛ تبقى المفاتيح على هذا الجهاز وتزيد سعة المجمّع.",
+        "doc": "https://kun.databayt.org/docs/machine/token-pool"
       }
     },
     {
@@ -2094,6 +2369,11 @@
       "fix": {
         "kind": "auto",
         "cmd": "bash .claude/scripts/harvest/job.sh --install"
+      },
+      "guide": {
+        "en": "A background job checks the pool every 30 minutes and reconnects providers that dropped.",
+        "ar": "مهمة في الخلفية تفحص المجمّع كل 30 دقيقة وتعيد ربط المزوّدين المنقطعين.",
+        "doc": "https://kun.databayt.org/docs/machine/token-pool"
       }
     },
     {

@@ -83,6 +83,17 @@ p_github_ssh() {
     local out; out="$(ssh -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new -T git@github.com 2>&1)"
     echo "$out" | grep -qi "successfully authenticated" && ok "ssh key accepted" || bad "no accepted ssh key"
 }
+p_github_profile() {
+    has gh || return 2
+    local n; n="$(gh api user --jq '.name // ""' 2>/dev/null | sed 's/^ *//;s/ *$//')"
+    [ -n "$n" ] && ok "name: $n" || bad "no name on the GitHub profile"
+}
+# read-and-confirm steps: the Machine app's "I've done this" writes ~/.kun/machine/acks.json
+ack_probe() {
+    local f="${KUN_HOME:-$HOME/.kun}/machine/acks.json"
+    [ -f "$f" ] && grep -q "\"$1\"" "$f" && ok "confirmed" || bad "not confirmed yet"
+}
+p_github_workflow() { ack_probe github.workflow; }
 p_git_identity() {
     local n e; n="$(git config --global user.name)"; e="$(git config --global user.email)"
     [ -n "$n" ] && [ -n "$e" ] && ok "name and email set" || bad "git user.name/user.email missing"
@@ -195,6 +206,20 @@ p_claude_desktop_mcp() {
     local f="$HOME/Library/Application Support/Claude/claude_desktop_config.json" n
     has jq && [ -f "$f" ] && n="$(jq '.mcpServers // {} | length' "$f" 2>/dev/null)" && [ "${n:-0}" -ge 1 ] \
         && ok "$n MCP servers linked" || bad "Desktop MCP config missing or empty"
+}
+p_codex_login() {
+    has codex || return 2
+    codex login status >/dev/null 2>&1 && ok "$(codex login status 2>&1 | head -1)" || bad "codex not signed in"
+}
+p_opencode_login() {
+    has opencode || return 2
+    local n; n="$(opencode auth list 2>/dev/null | grep -cE '(stored|environment|oauth)')"
+    [ "${n:-0}" -ge 1 ] && ok "$n provider credentials" || bad "no opencode provider"
+}
+p_hermes_login() {
+    has hermes || return 2
+    local n; n="$(hermes auth list 2>/dev/null | grep -cE '^\s+#[0-9]+')"
+    [ "${n:-0}" -ge 1 ] && ok "$n credentials" || bad "hermes has no model sign-in"
 }
 p_agy_cli() { has agy && ok "$(agy --version 2>/dev/null | head -1)" || bad "agy not installed"; }
 p_agy_eligible() {
