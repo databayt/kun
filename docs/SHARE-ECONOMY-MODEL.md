@@ -53,7 +53,7 @@ That sentence is the entire posture. The rest of this document is the lineage th
 
 - **Not socialism.** Contributors are owners by measured contribution, not by membership.
 - **Not charity.** The community fund is funded by revenue, not by donation; recipients earn it through evidence of contribution.
-- **Not crypto tokenomics.** No blockchain, no NFTs, no on-chain treasury. Contribution Units are an accounting unit kept in a ledger, not a tradable asset. (See `docs/repositories/distributed-computer.md` for the R&D-only Hogwarts Coin track, explicitly out of scope for the production posture.)
+- **Not crypto tokenomics — under review.** _2026-11-29: the founder set the direction on-chain (ledger proofs, then pool contracts, then payouts), gated on legal, custody and audit — see `.claude/memory/decisions/2026-11-29-share-economy-on-chain.md` and /docs/mathematics. Until those gates clear, this line holds:_ No blockchain, no NFTs, no on-chain treasury. Contribution Units are an accounting unit kept in a ledger, not a tradable asset. (See `docs/repositories/distributed-computer.md` for the R&D-only Hogwarts Coin track, explicitly out of scope for the production posture.)
 - **Not customer-as-revenue-source.** Schools, vendors, clinics are partners we share value with. The relationship is two-way.
 - **Not VC velocity.** We bootstrap to profitability. Optional partnerships, no dilutive funding except on strict terms. (See `CONSTITUTION.md` §3 Mission > Survival, §4 Long games with long people.)
 - **Not a license to fork-and-extract.** SSPL prevents closed competitors from absorbing the work without contributing back. The license enforces the doctrine.
@@ -134,8 +134,8 @@ These three claims combine to produce **five Forms of Submission of Property**:
 
 | Form                    | Structure                                                              | Software example                                                                                    |
 | ----------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Unified (موحَّد)**    | One party holds all three (owns, controls, uses)                       | Solo developer on their own tool                                                                    |
-| **Dispersed (موزَّع)**  | Three different parties — one owns, one controls, one uses             | Employee writes code (uses), employer owns IP, GitHub hosts/controls infra                          |
+| **Unified (موحَّد)**      | One party holds all three (owns, controls, uses)                       | Solo developer on their own tool                                                                    |
+| **Dispersed (موزَّع)**    | Three different parties — one owns, one controls, one uses             | Employee writes code (uses), employer owns IP, GitHub hosts/controls infra                          |
 | **Permissive (إذني)**   | User deals with a single party that owns AND controls                  | SaaS subscription — customer uses what the vendor owns and controls                                 |
 | **Possessive (حيازي)**  | User and controller are one party; they deal separately with the owner | Self-hosted OSS — user uses and controls a deployment of code owned by an upstream project          |
 | **Trusteeship (وصاية)** | Custodian (_nazir_) controls and stewards on behalf of beneficiaries   | Foundation-stewarded code (Linux Foundation, Apache); the future Databayt waqf-track Community Pool |

@@ -53,6 +53,7 @@ export const docsNav: (DocEntry | DocSection)[] = [
       { href: "/docs/home", label: "Home" },
       { href: "/docs/sprint", label: "Sprint Plan" },
       { href: "/docs/share-economy", label: "Share Economy" },
+      { href: "/docs/mathematics", label: "Mathematics" },
       { href: "/docs/context", label: "Context" },
       { href: "/docs/cowork", label: "Cowork" },
       { href: "/docs/voice", label: "Voice" },
