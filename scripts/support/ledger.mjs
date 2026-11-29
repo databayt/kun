@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { school, dbUrl, HOME, hogwartsRequire } from "./lib.mjs";
+import { school, dbUrl, HOME, hogwartsRequire, ASK_CHATS, readMessages, groupAsks, realAsks, topicOf } from "./lib.mjs";
 
 const argv = process.argv.slice(2);
 const flag = (k) => argv.indexOf("--" + k);
@@ -18,56 +18,16 @@ const skip = new Set(["--since", "--out"].flatMap((k) => (argv.indexOf(k) >= 0 ?
 const sname = argv.find((x, i) => !x.startsWith("--") && !skip.has(i)) || "alabidae";
 const SINCE = val("since", "2026-11-17"), OUT = val("out", path.join(HOME, ".claude/state/support-ledger.json"));
 const cfg = school(sname);
-const WA = path.join(HOME, "Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite");
-const VOICE_DIRS = [path.join(HOME, ".cache/support", sname, "voice"), ...(sname === "alabidae" ? [path.join(HOME, ".cache/alabidae-ops/voice")] : [])];
 const REPLY_ROOTS = [path.join(HOME, ".cache/support", sname), ...(sname === "alabidae" ? [path.join(HOME, ".cache/alabidae-ops")] : [])];
-const ASK_CHATS = ["admin", "teachers", "parents"];
 const ALL_CHATS = [...ASK_CHATS, ...(cfg.chats.owner ? ["owner"] : [])];
-const aliasOf = Object.fromEntries(ALL_CHATS.map((a) => [cfg.chats[a], a]));
-const T0 = Math.floor(new Date(SINCE + "T00:00:00").getTime() / 1000) - 978307200;
-
-const sql = `select m.Z_PK id, m.ZCHATSESSION chat, m.ZMESSAGEDATE+978307200 ts, m.ZISFROMME me, m.ZMESSAGETYPE type,
- coalesce(nullif(m.ZPUSHNAME,''), m.ZFROMJID, 'gm'||coalesce(m.ZGROUPMEMBER,'')) sender, coalesce(m.ZTEXT,'') text
- from ZWAMESSAGE m where m.ZCHATSESSION in (${Object.keys(aliasOf).join(",")}) and m.ZMESSAGEDATE >= ${T0}
- and m.ZMESSAGETYPE in (0,3) order by m.ZMESSAGEDATE`;
-const rows = JSON.parse(execFileSync("sqlite3", ["-readonly", "-json", "file:" + WA + "?mode=ro", sql], { encoding: "utf8", maxBuffer: 1 << 28 }) || "[]");
-
-const voiceText = (id) => { for (const d of VOICE_DIRS) { const f = path.join(d, id + ".txt"); if (fs.existsSync(f)) return fs.readFileSync(f, "utf8").replace(/\s+/g, " ").trim(); } return ""; };
-const PROBLEM = /ما قادر|ما بقدر|مشكلة|مشكله|لا يمكن|تعذر|ما بفتح|ما شغال|ما بشتغل|كيف|وين|خطأ|خطا|لم يعمل|ما اشتغل|ما ظهر|ما يظهر|ما قدرت|ما عارف/;
-const isQuestion = (t) => /[?؟]/.test(t) || PROBLEM.test(t);
-const TOPICS = [
-  ["login", /دخول|كلمة السر|كلمه السر|الرقم السري|pin|باسورد|تسجيل|كود|رمز|login/i],
-  ["mic-camera", /مايك|ميكرو|صوت|كاميرا|سماع|يسمع/],
-  ["live-class", /حصة|حصه|لايف|بث|الفصل|الحصص|الدرس|اجتماع|دخول الحصة/],
-  ["timetable", /جدول|الجدول|حصص|مواد/],
-  ["app", /تطبيق|التطبيق|apk|تحديث|اندرويد|ايفون|رابط/],
-  ["accounts", /حساب|حسابات|طالب|معلم|معلمة|اضافة|إضافة|اسم/],
-  ["attendance-grades", /غياب|حضور|درجات|نتيجة|امتحان|اختبار|واجب/],
-  ["fees", /رسوم|دفع|فاتورة|قسط/],
-];
-const topicOf = (t, voice) => (voice && !t ? "voice" : (TOPICS.find(([, re]) => re.test(t)) || ["other"])[0]);
+const T0 = Math.floor(new Date(SINCE + "T00:00:00").getTime() / 1000);
 const scrub = (t) => t.replace(/\s+/g, " ").replace(/[0-9٠-٩+]/g, "#").trim().slice(0, 60);
 
-// 1. enrich + per-chat groups
-const msgs = rows.map((r) => ({ ...r, alias: aliasOf[r.chat], voice: r.type === 3, text: r.type === 3 ? voiceText(String(r.id)) : r.text }));
+// 1. enrich + per-chat groups (shared reading + grouping: lib.mjs)
+const msgs = readMessages(cfg, { chats: ALL_CHATS, sinceTs: T0 });
 const us = msgs.filter((m) => m.me === 1).map((m) => ({ ts: m.ts, alias: m.alias }));
-const byChat = {};
-for (const m of msgs) (byChat[m.alias] ||= []).push(m);
-
-const asks = [];
-for (const alias of ASK_CHATS) {
-  const list = byChat[alias] || [];
-  let cur = null; let prev = null;
-  const flush = () => { if (cur) { asks.push(cur); cur = null; } };
-  for (const m of list) {
-    if (m.me === 1) { flush(); prev = m; continue; }
-    if (cur && prev && prev.me !== 1 && prev.sender === m.sender && m.ts - prev.ts <= 600) { cur.msgs.push(m); cur.end = m.ts; }
-    else { flush(); cur = { alias, start: m.ts, end: m.ts, sender: m.sender, msgs: [m] }; }
-    prev = m;
-  }
-  flush();
-}
-const real = asks.filter((a) => a.msgs.some((m) => m.voice || isQuestion(m.text)));
+const { asks, byChat } = groupAsks(msgs, ASK_CHATS);
+const real = realAsks(asks);
 
 // draft-ready times from replies-<MMDD> folders
 const drafts = [];

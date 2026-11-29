@@ -38,3 +38,207 @@ export function privateDir(schoolName, sub) {
   fs.mkdirSync(d, { recursive: true, mode: 0o700 });
   return d;
 }
+
+// ── WhatsApp reading + ask grouping (shared by ledger.mjs and loop.mjs) ───────────────────────────
+// Read-only sqlite on the Mac's WhatsApp store; message text never leaves this machine.
+export const WA_DB = path.join(HOME, "Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite");
+export const APPLE_EPOCH = 978307200;
+export const ASK_CHATS = ["admin", "teachers", "parents"];
+
+export function voiceDirs(sname) {
+  return [path.join(HOME, ".cache/support", sname, "voice"), ...(sname === "alabidae" ? [path.join(HOME, ".cache/alabidae-ops/voice")] : [])];
+}
+// A cached transcript only — never runs whisper (wa-read.sh does that, by hand).
+export function voiceText(sname, id) {
+  for (const d of voiceDirs(sname)) {
+    const f = path.join(d, id + ".txt");
+    if (fs.existsSync(f)) return fs.readFileSync(f, "utf8").replace(/\s+/g, " ").trim();
+  }
+  return "";
+}
+
+const PROBLEM = /ما قادر|ما بقدر|مشكلة|مشكله|لا يمكن|تعذر|ما بفتح|ما شغال|ما بشتغل|كيف|وين|خطأ|خطا|لم يعمل|ما اشتغل|ما ظهر|ما يظهر|ما قدرت|ما عارف/;
+export const isQuestion = (t) => /[?؟]/.test(t) || PROBLEM.test(t);
+export const TOPICS = [
+  ["login", /دخول|كلمة السر|كلمه السر|الرقم السري|pin|باسورد|تسجيل|كود|رمز|login/i],
+  ["mic-camera", /مايك|ميكرو|صوت|كاميرا|سماع|يسمع/],
+  ["live-class", /حصة|حصه|لايف|بث|الفصل|الحصص|الدرس|اجتماع|دخول الحصة/],
+  ["timetable", /جدول|الجدول|حصص|مواد/],
+  ["app", /تطبيق|التطبيق|apk|تحديث|اندرويد|ايفون|رابط/],
+  ["accounts", /حساب|حسابات|طالب|معلم|معلمة|اضافة|إضافة|اسم/],
+  ["attendance-grades", /غياب|حضور|درجات|نتيجة|امتحان|اختبار|واجب/],
+  ["fees", /رسوم|دفع|فاتورة|قسط/],
+];
+export const topicOf = (t, voice) => (voice && !t ? "voice" : (TOPICS.find(([, re]) => re.test(t)) || ["other"])[0]);
+
+// Messages of a school's chats since a unix time (text + voice), each with alias, voice flag and cached transcript.
+//   opts: { chats: ["admin",...] (aliases, default ask chats + owner), sinceTs (unix s), afterId (Z_PK) }
+export function readMessages(cfg, opts = {}) {
+  const aliases = opts.chats || [...ASK_CHATS, ...(cfg.chats.owner ? ["owner"] : [])];
+  const aliasOf = Object.fromEntries(aliases.filter((a) => cfg.chats[a]).map((a) => [cfg.chats[a], a]));
+  const t0 = (opts.sinceTs || 0) - APPLE_EPOCH;
+  const sql = `select m.Z_PK id, m.ZCHATSESSION chat, m.ZMESSAGEDATE+${APPLE_EPOCH} ts, m.ZISFROMME me, m.ZMESSAGETYPE type,
+ coalesce(nullif(m.ZPUSHNAME,''), m.ZFROMJID, 'gm'||coalesce(m.ZGROUPMEMBER,'')) sender, coalesce(m.ZTEXT,'') text
+ from ZWAMESSAGE m where m.ZCHATSESSION in (${Object.keys(aliasOf).join(",")}) and m.ZMESSAGEDATE >= ${t0}${opts.afterId ? " and m.Z_PK > " + Number(opts.afterId) : ""}
+ and m.ZMESSAGETYPE in (0,3) order by m.ZMESSAGEDATE`;
+  const rows = JSON.parse(execFileSync("sqlite3", ["-readonly", "-json", "file:" + WA_DB + "?mode=ro", sql], { encoding: "utf8", maxBuffer: 1 << 28 }) || "[]");
+  return rows.map((r) => {
+    const voice = r.type === 3;
+    const vt = voice ? voiceText(cfg.name, String(r.id)) : "";
+    return { ...r, alias: aliasOf[r.chat], voice, text: voice ? vt : r.text, voiceCached: voice && !!vt };
+  });
+}
+
+// Group member messages into asks: same sender, <=10 min apart, per ask chat; a message from us closes the burst.
+export function groupAsks(msgs, askChats = ASK_CHATS) {
+  const byChat = {};
+  for (const m of msgs) (byChat[m.alias] ||= []).push(m);
+  const asks = [];
+  for (const alias of askChats) {
+    const list = byChat[alias] || [];
+    let cur = null, prev = null;
+    const flush = () => { if (cur) { asks.push(cur); cur = null; } };
+    for (const m of list) {
+      if (m.me === 1) { flush(); prev = m; continue; }
+      if (cur && prev && prev.me !== 1 && prev.sender === m.sender && m.ts - prev.ts <= 600) { cur.msgs.push(m); cur.end = m.ts; }
+      else { flush(); cur = { alias, start: m.ts, end: m.ts, sender: m.sender, msgs: [m] }; }
+      prev = m;
+    }
+    flush();
+  }
+  return { asks, byChat };
+}
+export const realAsks = (asks) => asks.filter((a) => a.msgs.some((m) => m.voice || isQuestion(m.text)));
+
+// ── support loop helpers (loop.mjs + bench.mjs) ───────────────────────────────────────────────────
+import { spawnSync } from "node:child_process";
+export const KUN_DIR = process.env.KUN_DIR || path.resolve(HERE, "../..");
+export const ENGINE_PATH = path.join(KUN_DIR, ".claude/engine.json");
+export const STATE_DIR = path.join(HOME, ".claude/state/support");
+export const HOGWARTS = process.env.HOGWARTS_DIR || path.join(HOME, "hogwarts");
+export const STAGES = ["ingest", "triage", "diagnose", "draft", "fix", "review", "send", "kb"];
+export const BENCH_STAGES = ["triage", "draft", "kb", "diagnose", "fix", "review"];
+export const LANES = ["script", "server", "hermes", "free", "haiku", "claude", "human"];
+// What a stage starts on (the Phase 7 table). engine.json → jobs.$lanes "support:<stage>" is the live copy.
+export const DEFAULT_LANE = { ingest: "script", triage: "script", draft: "hermes", kb: "hermes", diagnose: "claude", fix: "claude", review: "claude", send: "human" };
+export const ENGINE_LANE = { triage: "script", draft: "hermes", kb: "hermes", diagnose: "claude", fix: "build", review: "judge" };
+// Tier SLAs in minutes: tier0 the bot answers (1 min), tier1 a drafted reply (30 min), tier2 diagnosis on prod (4 h), tier3 a code fix (2 days).
+export const SLA_MIN = { 0: 1, 1: 30, 2: 240, 3: 2880 };
+export const LANE_COST = ["script", "hermes", "free", "haiku", "claude"]; // cheapest first
+
+export const normLane = (v) => ({ build: "claude", judge: "claude", captain: "claude", mechanical: "haiku", lookup: "haiku" }[v] || v);
+export function readJson(f, d) { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } }
+export function writeJson(f, v) {
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const tmp = f + "." + process.pid + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(v, null, 1) + "\n");
+  fs.renameSync(tmp, f);
+}
+export const engine = () => readJson(ENGINE_PATH, {});
+export const supportCfg = () => ({ live: false, replyChatOnly: true, ...(engine().jobs?.$support || {}) });
+export const isLive = () => supportCfg().live === true;
+
+// The lane that holds a stage: a pin (bench.json) beats engine.json → jobs.$lanes, which beats the default.
+export function laneFor(stage) {
+  const pin = readJson(path.join(STATE_DIR, "bench.json"), {}).stages?.[stage]?.pinned;
+  if (pin) return normLane(pin);
+  const v = engine().jobs?.$lanes?.["support:" + stage];
+  return normLane(v || DEFAULT_LANE[stage] || "claude");
+}
+// Surgical edit of the one-line "$lanes" object (engine.json is hand-formatted; never re-serialise it).
+export function setEngineLane(stage, value) {
+  const t = fs.readFileSync(ENGINE_PATH, "utf8");
+  const re = /^(\s*"\$lanes": )(\{.*\})(,?)[ \t]*$/m;
+  const m = re.exec(t);
+  if (!m) throw new Error('engine.json has no one-line "$lanes" object');
+  const obj = JSON.parse(m[2]);
+  if (value == null) delete obj["support:" + stage]; else obj["support:" + stage] = value;
+  const body = "{ " + Object.entries(obj).map(([k, x]) => JSON.stringify(k) + ": " + JSON.stringify(x)).join(", ") + " }";
+  fs.writeFileSync(ENGINE_PATH, t.replace(re, (_, a, _o, c) => a + body + c));
+}
+
+// scrub-cli in hogwarts (roster from prod, read-only). FAIL CLOSED: any trouble = every text not ok.
+export function scrubBatch(schoolId, texts) {
+  if (!texts.length) return { ok: true, results: [] };
+  const r = spawnSync("npx", ["tsx", "-r", "dotenv/config", "-r", "./scripts/_server-only-shim.cjs", "scripts/support/scrub-cli.ts"],
+    { cwd: HOGWARTS, input: JSON.stringify({ texts, schoolId }), encoding: "utf8", timeout: 180000, maxBuffer: 1 << 26 });
+  const line = (r.stdout || "").trim().split("\n").filter(Boolean).pop() || "";
+  try {
+    const j = JSON.parse(line);
+    if (Array.isArray(j.results) && j.results.length === texts.length) return { ok: j.ok, results: j.results, roster: j.roster };
+    return { ok: false, error: j.error || "scrub-cli gave no results", results: texts.map(() => ({ ok: false, hits: [{ kind: "unavailable" }] })) };
+  } catch {
+    return { ok: false, error: "scrub-cli unavailable (exit " + r.status + ")", results: texts.map(() => ({ ok: false, hits: [{ kind: "unavailable" }] })) };
+  }
+}
+
+// Run a prompt on a lane. hermes = hermes -z; free/haiku/claude = kun-claude.sh (the one door: ledger, caps, parks).
+// free/hermes are $0 and only ever get scrubbed text; haiku/claude spend the Max pool — callers gate them.
+export function runLane(lane, prompt, o = {}) {
+  const stage = o.stage || "adhoc";
+  if (process.env.LOOP_FORCE_FAIL === lane) return { ok: false, lane, error: "forced failure (LOOP_FORCE_FAIL=" + lane + ")" };
+  const t = o.timeout || 300000;
+  let r;
+  if (lane === "hermes") r = spawnSync("hermes", ["-z", prompt, "--yolo"], { encoding: "utf8", timeout: t, maxBuffer: 1 << 25, stdio: ["ignore", "pipe", "pipe"] });
+  else if (["free", "haiku", "claude"].includes(lane)) {
+    const L = lane === "free" ? "free" : lane === "haiku" ? "mechanical" : stage === "review" ? "judge" : "build";
+    r = spawnSync("bash", [path.join(HOME, ".claude/bin/kun-claude.sh"), "-p", prompt, "--max-turns", String(o.maxTurns || 3)],
+      { encoding: "utf8", timeout: t, maxBuffer: 1 << 25, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, KUN_JOB: "support:" + stage, KUN_LANE: L } });
+  } else return { ok: false, lane, error: "lane " + lane + " does not run prompts" };
+  const out = (r.stdout || "").trim();
+  if (r.status !== 0 || !out) return { ok: false, lane, error: "exit " + r.status + (r.error ? " " + r.error.code : "") + " " + (r.stderr || "").trim().slice(0, 200) };
+  return { ok: true, lane, text: out };
+}
+
+export const hasArabic = (s) => /[\u0600-\u06FF]/.test(s);
+export const hasLatin = (s) => /[A-Za-z]{3}/.test(s);
+export const fold = (s) => s.toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+
+// The public help index the chatbot reads (slug, title, keywords, answer).
+let _guides;
+export function guides() {
+  return (_guides ||= readJson(path.join(HOGWARTS, "src/components/chatbot/support-index.json"), []));
+}
+// Best guide for a text: the guide with most keyword phrases found in it. null = none.
+export function matchGuide(text) {
+  const t = " " + fold(text) + " ";
+  let best = null, bn = 0;
+  for (const g of guides()) {
+    const n = (g.keywords || []).filter((k) => k.length >= 3 && t.includes(fold(k))).length;
+    if (n > bn) { best = g; bn = n; }
+  }
+  return best && { slug: best.slug, hits: bn, title: best.title, answer: best.answer };
+}
+export const TOPIC_GUIDE = { login: "login", "mic-camera": "teach-live", "live-class": "live-classes", timetable: "timetable", app: "install-app", accounts: "add-teacher", "attendance-grades": "attendance", fees: "fees", other: "contact", voice: "contact" };
+export const guideBySlug = (slug) => guides().find((g) => g.slug === slug);
+
+// Prompts shared by the loop and the bench. Free/hermes lanes get ONLY scrubbed text.
+export function draftPrompt({ text, topic, guide }) {
+  const ar = hasArabic(text) || !hasLatin(text);
+  return [
+    "You write ONE reply for a school's WhatsApp support group, for a human to review before it is sent.",
+    "Rules: reply in " + (ar ? "Arabic (simple, warm, Sudanese-friendly)" : "English") + "; at most 500 characters; plain WhatsApp text, no markdown, no headings;",
+    "address the group briefly; give 1-3 concrete steps the person can do; never write a name, phone number, PIN or login code;",
+    "if the guide below does not cover it, say we are checking and ask for the exact error text or a screenshot.",
+    "", "Question (scrubbed): \"\"\"" + text.slice(0, 500) + "\"\"\"", "Topic: " + topic,
+    guide ? "Guide (public help text), " + guide.slug + ":\n" + (ar ? guide.answer?.ar : guide.answer?.en || guide.answer?.ar || "").slice(0, 900) : "Guide: none matched.",
+    "", "Output the message text only.",
+  ].join("\n");
+}
+export function kbPrompt({ text, reply, topic }) {
+  return [
+    "A school support question was solved. Write ONE reusable knowledge-base entry, as a single JSON object and nothing else.",
+    'Shape: {"symptom": "<=200 chars, what the person sees, English", "keywords": ["3-8 short phrases people type, Arabic and English"], "answerAr": "<=500 chars Arabic steps", "answerEn": "<=500 chars English steps", "guideSlug": "<one of: ' + guides().map((g) => g.slug).join("|") + '>"}',
+    "No names, phone numbers, PINs or codes. Generic wording only.", "",
+    "Question (scrubbed): \"\"\"" + text.slice(0, 500) + "\"\"\"", "Topic: " + topic,
+    reply ? "Reply that solved it (scrubbed): \"\"\"" + reply.slice(0, 600) + "\"\"\"" : "",
+  ].join("\n");
+}
+export const TRIAGE_TOPICS = ["login", "live-class", "mic-camera", "app", "accounts", "timetable", "attendance-grades", "fees", "other"];
+export function triagePrompt({ text }) {
+  return ["Classify this school support question into exactly one topic: " + TRIAGE_TOPICS.join(", ") + ".", "Question (scrubbed): \"\"\"" + text.slice(0, 500) + "\"\"\"", "Output the single topic word only."].join("\n");
+}
+export function parseJsonObject(s) {
+  const m = /\{[\s\S]*\}/.exec(s || ""); if (!m) return null;
+  try { return JSON.parse(m[0]); } catch { return null; }
+}

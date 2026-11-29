@@ -47,6 +47,10 @@ Read first: `~/.claude/projects/-Users-abdout-kun/memory/MEMORY.md`, then the sc
 6. **Knowledge base** — once the answer is confirmed, `node scripts/support/kb.mjs add …` (scrubbed: no names, phones, PINs; live at once). `kb.mjs list | retire | promoted` manage it. kb.mjs runs the hogwarts script and passes the exit code through.
 7. **Ledger** — `node scripts/support/ledger.mjs <school> [--since YYYY-MM-DD] [--db]` refreshes `~/.claude/state/support-ledger.json` (asks, first-reply latency, who solved: us / school / none; no names or text).
 
+## The loop (automation)
+
+`scripts/support/loop.mjs` runs steps 1, 2 (triage), 4 and 6 unattended as six `support:*` jobs (ingest, sla, promote, digest, ledger, bench). It is a dry run until `engine.json → jobs.$support.live` is true, never sends (`loop.mjs send <case>` only prints the steps and marks the case send-requested), and posts nothing to GitHub that fails the scrub gate. A case waiting at stage `send` is yours: read its draft, then step 5. `loop.mjs status` lists cases; `pin` fixes a stage to a lane. See `content/docs/support.mdx`.
+
 ## Write back
 
 Append one dated line per outcome to the school's memory (`project_<school>_onboarding.md`): what changed, ids, backup file, what is still open. No PINs. Then snapshot memory (local git, never pushed): `git -C ~/.claude/projects/-Users-abdout-kun/memory add -A && git -C ~/.claude/projects/-Users-abdout-kun/memory commit -qm "<what you learned>"`.
