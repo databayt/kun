@@ -297,5 +297,13 @@
    "value": "sectigo.com"
   },
   "proxied": false
+ },
+ {
+  "type": "A",
+  "name": "evo.databayt.org",
+  "content": "2.31.202.201",
+  "ttl": 300,
+  "proxied": false,
+  "comment": "Evolution API (WhatsApp gateway for food/Charles Burgers) on Hetzner twenty-1; Caddy TLS"
  }
 ]
