@@ -1,0 +1,13 @@
+{
+  "schoolId": "cmu8b8skl0000sd86bswyr9t3",
+  "subdomain": "alabidae",
+  "loginPrefix": "26",
+  "chats": {
+    "admin": 6,
+    "teachers": 140,
+    "parents": 191,
+    "owner": 118
+  },
+  "replyChat": 6,
+  "readOnlyChats": [191, 140, 118]
+}
