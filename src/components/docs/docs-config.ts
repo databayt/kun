@@ -25,6 +25,11 @@ export const docsNav: (DocEntry | DocSection)[] = [
     title: "Machine",
     items: [
       { href: "/docs/machine", label: "Machine" },
+      { href: "/docs/machine/install", label: "Install" },
+      { href: "/docs/machine/onboarding", label: "Onboarding" },
+      { href: "/docs/machine/github-workflow", label: "GitHub workflow" },
+      { href: "/docs/machine/agents-sign-in", label: "Agent sign-in" },
+      { href: "/docs/machine/token-pool", label: "Token pool" },
       { href: "/docs/machine/onboard", label: "Onboard" },
       { href: "/docs/machine/chat", label: "Chat" },
       { href: "/docs/machine/agents", label: "Agents" },
