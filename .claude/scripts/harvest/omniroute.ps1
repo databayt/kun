@@ -68,7 +68,9 @@ function Lock-ToMe([string]$Path) {
 }
 
 function Do-Init {
-    if ((Test-Path $EnvFile) -and ((Get-Content $EnvFile -Raw) -match "(?m)^JWT_SECRET=.+")) {
+    # .NET, not Test-Path/Get-Content: a provider or ACL quirk must throw here, never fall through
+    # to a rewrite that replaces the secrets OmniRoute's database was encrypted with.
+    if ([System.IO.File]::Exists($EnvFile) -and ([System.IO.File]::ReadAllText($EnvFile) -match "(?m)^JWT_SECRET=\S")) {
         Write-Output "omniroute: $EnvFile exists"
         return
     }
