@@ -286,6 +286,9 @@
   "needs_fund_pct": 2.5,
   "rate_labels": ["rate:", "cu:"],
   "require_label": null,
+  "closers": ["abdout"],
+  "skip_labels": ["dispatch", "long", "queue"],
+  "proof_dir": "ledger",
   "salaries_file": "~/.claude/state/team/salaries.json",
   "people": {}
  },
