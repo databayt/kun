@@ -1,6 +1,6 @@
 ---
 title: Control room
-description: What the Machine app shows each department — its own menu, its plus menu, one issue and its plan, the route, private work on Claude only, the handoff to a code agent, and points
+description: What the Machine app shows each department — its own menu, its plus menu, one issue and its plan, long runs, the route, private work on Claude only, the handoff to a code agent, sign-ins, and points
 ---
 
 # Control room
@@ -92,11 +92,32 @@ A chat in a private department is offered Claude Code only. Each launcher says h
 
 **Mathematics → Points** shows your points for this sprint, this month and all time, then the team. It reads `ledger.mjs summary --json`, so the rule on [Mathematics](/docs/mathematics) is the only rule. It shows points, never money.
 
+## Go long
+
+The plan card of the banner's issue has **Go long**. It takes two taps: the second line says what will happen, and only **Start** begins.
+
+- The run is a **child issue**. The issue you see is never labelled or closed by it, so it keeps its points and a person still closes it. It gets one comment when the run starts and one when it ends.
+- The card then shows the child's steps as they are ticked, with **Stop** while it runs and **Resume** when it is paused.
+- The app sends only the task's id. The goal is the task's own title, a private task stays on Claude, and kun picks the agent.
+- A step that fails twice on a free agent gets one try on Claude before the run stops.
+
+Details: [Long mode](/docs/machine/long).
+
+## Sign-ins and the ladder
+
+**Settings → Agents** has one table: a row per code agent and per web seat, with installed, signed in, config compiled and last checked. It reads what Setup already knows; a web seat is asked one row at a time, when you tap **Check**. A row that is not ready takes you to its Setup step.
+
+**Settings → Model** shows, read-only, where a run goes when Claude is not available: Claude on your sign-in, then the pool, then Nous, then a web seat. Private work stops at Claude.
+
+## Server mode
+
+**Settings → General** has the switch that makes this computer a quiet server, with the time before the screen goes dark. See [Server mode](/docs/machine/server).
+
 ## Not there yet
 
 - Support's School tab and Marketing's Week tab.
-- Long runs, dispatch and the sign-in table inside the app.
-- Server mode in Settings, and Windows and Linux parity.
+- A long run can be started for the banner's issue only, not for a free-typed goal.
+- Linux server mode has not been applied on a real desktop, and Windows parity is still being closed.
 
 ## See also
 
@@ -104,4 +125,6 @@ A chat in a private department is offered Claude Code only. Each launcher says h
 - [Sprint](/docs/machine/sprint)
 - [Pool](/docs/machine/pool)
 - [Web seats](/docs/machine/web)
+- [Server mode](/docs/machine/server)
+- [Long mode](/docs/machine/long)
 - [Agents](/docs/machine/agents)
