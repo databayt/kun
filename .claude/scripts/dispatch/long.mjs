@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // long.mjs — long mode on the dispatch bus. A `long` issue is a goal; this loop plans it as a checklist, runs one
 // step at a time on a free or paid agent, and leaves every step as evidence on the issue (GitHub is the truth).
-//   kun-long "<goal>" [--repo R] [--to fcc|opencode|claude|codex|agy] [--hours H] [--steps-max N] [--step-timeout MIN]
+//   kun-long "<goal>" [--repo R] [--in databayt/R] [--to fcc|opencode|claude|codex|agy] [--hours H] [--steps-max N] [--step-timeout MIN]
 //            [--private] [--queue] [--machine <login>|any]
 //   kun-long run <n> | status | stop <n|all> | resume <n> | log <n>
 // Everything is injectable (gh, exec, clock, sleep, spawn) so node:test drives it with mocks.
@@ -12,13 +12,15 @@ import path from "node:path";
 import {
   REPO, STATE_DIR, MAX_OUTPUT, busRepos, realGh, hostId, login, parseBrief, buildBody, matchIssue, billingGuard,
   loadEngine, installedAgents, buildCommand, execAgent, takeLock, ensureLabels, repoCwd,
+  issueHome, publicOutput, withheldLine, authorMayRun, SKIP_COMMENT, PRIVATE_LABEL, loadProfile,
 } from "./lib.mjs";
+import { refusePublic } from "../lib/public-guard.mjs";
 
 export const LONG_AGENTS = ["fcc", "opencode", "claude", "codex", "agy"];
 export const LONG_LABELS = [
   ["long", "5319e7", "Long mode: a goal run step by step until done"],
   ["paused", "fbca04", "Long mode paused (stop, deadline or interruption)"],
-  ["data:private", "b60205", "Private data: only the claude agent, only in the private repo"],
+  PRIVATE_LABEL,
 ];
 const DEFAULTS = { hours: 8, step_timeout_min: 30, steps_max: 15 };
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -81,7 +83,8 @@ export function stepBrief(goal, steps, k) {
 
 export const planBrief = (goal, max) => `${goal}\n\nWrite a plan as a Markdown checklist of 3–${max} small, independently verifiable steps under the heading \`## Steps\`. Output only the checklist. Change no files.`;
 
-function longComment({ title, agent, host, seconds, output, note }) {
+function longComment({ title, agent, host, seconds, output, note, withheld }) {
+  if (withheld) return [`**${title}** — \`${agent}\` on \`${host}\` in ${seconds}s`, note ? `\n${note}` : "", "", withheldLine(withheld, host)].join("\n");
   let out = (output || "").trim();
   let truncated = false;
   if (out.length > MAX_OUTPUT) { out = "…" + out.slice(-MAX_OUTPUT); truncated = true; }
@@ -144,7 +147,7 @@ export function makeBus(rawGh, { n, repo, stateDir = STATE_DIR, sleep = (ms) => 
       backlog.push(e); jot({ kind: "backlog", body: e.body.slice(0, 80) }); return false;
     }
   }
-  return { gh, patient, comment, flush, backlog, journal };
+  return { gh, patient, comment, flush, backlog, journal, jot };
 }
 
 // ---- local state ---------------------------------------------------------------------------
@@ -190,7 +193,7 @@ export async function runIssue(n, repo, ctx) {
   const f = files(n, stateDir);
   const bus = makeBus(rawGh, { n, repo, stateDir, sleep, now, tries, base, max });
   const hardStop = now() + 24 * 3600_000; // patience horizon for reads/edits
-  const view = async () => JSON.parse(await bus.patient(["issue", "view", String(n), "--repo", repo, "--json", "number,title,body,labels,state"], undefined, hardStop));
+  const view = async () => JSON.parse(await bus.patient(["issue", "view", String(n), "--repo", repo, "--json", "number,title,body,labels,state,author"], undefined, hardStop));
   const label = (add, remove) => bus.patient(["issue", "edit", String(n), "--repo", repo, ...(add ? ["--add-label", add] : []), ...(remove ? ["--remove-label", remove] : [])], undefined, hardStop).catch(() => {});
   const editBody = (body) => bus.patient(["issue", "edit", String(n), "--repo", repo, "--body-file", "-"], { input: body }, hardStop);
   const say = (b) => bus.comment(b);
@@ -203,17 +206,23 @@ export async function runIssue(n, repo, ctx) {
   const claimedBy = nm.find((x) => x.startsWith("claimed:"));
   const failRun = async (why) => { await say(`**long failed** — ${why}`); await label("failed"); return { state: "failed", why }; };
 
+  // Only an author with write access may start or resume a run.
+  const mayRun = ctx.mayRun || authorMayRun;
+  if (!mayRun(rawGh, repo, issue.author?.login)) {
+    await say(SKIP_COMMENT);
+    await label("failed");
+    return { state: "skipped", why: "author has no write access" };
+  }
+
   // refusals
   const { brief: _b, cfg: cfg0 } = parseBrief(issue.body || "");
   const to = val(issue, "to:");
   const agent = !to || to === "any" ? "fcc" : to;
   const lane = val(issue, "lane:") || (agent === "claude" ? "build" : undefined);
   const isPrivate = nm.includes("data:private");
-  const privateRepo = engine?.dispatch?.private_repo;
   const guard = billingGuard({ model: cfg0.model, lane });
   if (guard) return failRun(guard);
   if (isPrivate && agent !== "claude") return failRun(`data:private work never goes to a free agent (\`${agent}\`); send it to \`claude\` or drop the label.`);
-  if (isPrivate && (!privateRepo || repo !== privateRepo)) return failRun(`data:private work must live in the private repo (engine.json dispatch.private_repo), not \`${repo}\`.`);
   if (installed && !installed.includes(agent)) return { state: "skipped", why: `agent ${agent} not installed here` };
   const cwd = repoCwd(cfg0.repo || cfg0.cwd);
   if (!cwd || !fs.existsSync(cwd)) return failRun(`repo/cwd not found on ${host}: ${cfg0.repo || cfg0.cwd}`);
@@ -260,6 +269,10 @@ export async function runIssue(n, repo, ctx) {
     return { ...res, seconds: Math.round((now() - t0) / 1000) };
   };
 
+  // Output only reaches the issue through here: withheld for private data outside the private repo, and when the guard objects.
+  const pub = (output) => publicOutput({ repo, labels: nm, output, engine });
+  const keep = (what, output) => bus.jot({ kind: "output", what, output });
+
   try {
     await say([
       `**long started** — \`${agent}\` on \`${host}\`${resumed ? " (resumed)" : ""}`,
@@ -278,10 +291,17 @@ export async function runIssue(n, repo, ctx) {
     // plan
     let { steps, hasSection } = parseSteps(issue.body);
     if (!steps.length) {
+      // A plan is agent output that lands in the issue body; private data never gets there.
+      if (pub("").withheld?.private) { cleanup(); return failRun("a data:private issue outside the private repo needs a `## Steps` checklist written by a person: the planner's output is never posted there."); }
       const goal = goalOf(issue.body);
       const r = await runAgent(planBrief(goal, stepsMax), stepMs);
       const plan = parsePlan(r.output, stepsMax);
-      await say(longComment({ title: `long plan ${plan.length ? "ready" : "failed"}`, agent, host, seconds: r.seconds, output: r.output, note: plan.length ? `${plan.length} steps.` : "No `- [ ]` lines in the planner's reply." }));
+      const pp = pub(r.output);
+      if (pp.withheld) keep("plan", r.output);
+      const planWhy = plan.length && !pp.withheld ? refusePublic({ body: plan.join("\n") }) : null;
+      if (planWhy) keep("plan", r.output);
+      await say(longComment({ title: `long plan ${plan.length && !planWhy ? "ready" : "failed"}`, agent, host, seconds: r.seconds, output: pp.output, withheld: pp.withheld, note: planWhy ? `Plan not written to the issue: ${planWhy}` : plan.length ? `${plan.length} steps.` : "No `- [ ]` lines in the planner's reply." }));
+      if (planWhy) { cleanup(); return failRun("the plan could not be written to this issue; the planner's output is in the local journal."); }
       if (!plan.length) { cleanup(); return failRun("the planning run produced no checklist"); }
       issue = await view();
       await editBody(appendSteps(issue.body, plan));
@@ -301,7 +321,8 @@ export async function runIssue(n, repo, ctx) {
       if (k < 0) {
         const secs = Math.round((now() - started) / 1000);
         const lines = steps.map((s, i) => `${i + 1}. ${s.text}${durations.has(s.text) ? ` — ${fmtDur(durations.get(s.text))}` : ""}`);
-        const commits = gitLog(cwd, startIso);
+        const cm = pub(gitLog(cwd, startIso));
+        const commits = cm.withheld ? "(withheld: it is in the local git log)" : cm.output;
         await say([`**long done** — ${total}/${total} steps in ${fmtDur(secs)} on \`${host}\` (\`${agent}\`)`, "", ...lines, "", "commits since start:", "```", commits.split("\n").slice(0, 20).join("\n") || "(none)", "```"].join("\n"));
         await label("done");
         await bus.patient(["issue", "close", String(n), "--repo", repo, "--reason", "completed"], undefined, hardStop);
@@ -326,8 +347,12 @@ export async function runIssue(n, repo, ctx) {
       const r = await runAgent(stepBrief(goalOf(issue.body), steps, k), stepMs);
       const verdict = stepVerdict(r.output);
       const ok = r.code === 0 && !r.timedOut && (!verdict || verdict.status === "done");
-      const note = r.timedOut ? `Timed out after ${stepMs / 60_000} min.` : r.code !== 0 ? `Exit code ${r.code}.` : !verdict ? "no STEP line" : verdict.status === "failed" ? `Agent reported: ${verdict.reason || "no reason"}` : undefined;
-      await say(longComment({ title: `long step ${k + 1}/${total} ${ok ? "done" : "failed"} (attempt ${attempt})`, agent, host, seconds: r.seconds, output: r.output, note }));
+      const sp = pub(r.output);
+      if (sp.withheld) keep(`step ${k + 1}`, r.output);
+      // the agent's own words in a note count as output too
+      const said = verdict?.reason && !pub(verdict.reason).withheld ? verdict.reason : verdict?.reason ? "(withheld)" : "no reason";
+      const note = r.timedOut ? `Timed out after ${stepMs / 60_000} min.` : r.code !== 0 ? `Exit code ${r.code}.` : !verdict ? "no STEP line" : verdict.status === "failed" ? `Agent reported: ${said}` : undefined;
+      await say(longComment({ title: `long step ${k + 1}/${total} ${ok ? "done" : "failed"} (attempt ${attempt})`, agent, host, seconds: r.seconds, output: sp.output, withheld: sp.withheld, note }));
       if (ok) {
         durations.set(text, r.seconds);
         const fresh = await view();
@@ -352,11 +377,12 @@ export async function runLong(n, ctx = {}) {
   const rawGh = ctx.rawGh || realGh;
   const stateDir = ctx.stateDir || STATE_DIR;
   const engine = ctx.engine || loadEngine();
-  const repos = busRepos(engine);
+  const me = ctx.me || login(rawGh);
+  const repos = busRepos(engine, ctx.profile ?? loadProfile({ login: me }));
   const repo0 = ctx.repo || REPO;
   const release = takeLock("long", stateDir);
   if (!release) return [{ n, state: "skipped", why: "another long loop runs here" }];
-  const c = { ...ctx, rawGh, stateDir, engine, release, host: ctx.host || hostId(), me: ctx.me || login(rawGh), installed: ctx.installed || installedAgents() };
+  const c = { ...ctx, rawGh, stateDir, engine, release, host: ctx.host || hostId(), me, installed: ctx.installed || installedAgents() };
   try {
     for (const r of repos) { try { ensureLabels(rawGh, LONG_LABELS, r); } catch {} }
     const results = [];
@@ -404,10 +430,10 @@ export function parseArgs(argv) {
   return o;
 }
 
-const USAGE = 'usage: kun-long "<goal>" [--repo R] [--to fcc|opencode|claude|codex|agy] [--hours H] [--steps-max N] [--step-timeout MIN] [--private] [--queue] [--machine <login>|any]\n       kun-long run <n> | status | stop <n|all> | resume <n> | log <n>';
+const USAGE = 'usage: kun-long "<goal>" [--repo R] [--in databayt/R] [--to fcc|opencode|claude|codex|agy] [--hours H] [--steps-max N] [--step-timeout MIN] [--private] [--queue] [--machine <login>|any]\n       kun-long run <n> | status | stop <n|all> | resume <n> | log <n>';
 
 // File the issue; returns {url, number, repo}.
-export function fileLong(argv, { gh = realGh, engine = loadEngine() } = {}) {
+export function fileLong(argv, { gh = realGh, engine = loadEngine(), known } = {}) {
   const o = parseArgs(argv);
   const goal = o._.join(" ").trim();
   if (!goal) throw new Error(USAGE);
@@ -415,15 +441,19 @@ export function fileLong(argv, { gh = realGh, engine = loadEngine() } = {}) {
   const to = o.to || (priv ? "claude" : "fcc");
   if (!LONG_AGENTS.includes(to)) throw new Error(`--to must be one of ${LONG_AGENTS.join(", ")}`);
   if (priv && to !== "claude") throw new Error("--private work runs only on claude: free agents never get private data");
-  const issueRepo = priv ? engine?.dispatch?.private_repo : REPO;
-  if (!issueRepo) throw new Error("set engine.json dispatch.private_repo to a private databayt repo");
+  const issueRepo = issueHome({ repo: o.repo, in: o.in, private: priv }, engine, known);
   const num = (k, d) => { if (o[k] === undefined) return d; const v = Number(o[k]); if (!(v > 0)) throw new Error(`--${k} must be a positive number`); return v; };
   const me = login(gh);
   const machine = o.machine || me;
   const labels = ["dispatch", "long", `to:${to}`, `machine:${machine}`, ...(priv ? ["data:private"] : [])];
+  // --in without --repo: the run happens in that repo's folder, not in the kun checkout
+  const where = o.repo || (o.in && o.in !== true ? o.in.split("/")[1] : undefined);
+  const body = buildBody(goal, { repo: where, hours: num("hours", DEFAULTS.hours), step_timeout_min: num("step-timeout", DEFAULTS.step_timeout_min), steps_max: num("steps-max", DEFAULTS.steps_max) });
+  const title = `long: ${goal.split("\n")[0].slice(0, 60)}`;
+  // Nothing private on a public issue: refuse before anything (labels included) is created.
+  if (issueRepo !== engine?.dispatch?.private_repo) { const why = refusePublic({ title, body }); if (why) throw new Error(`refused: ${why}`); }
   ensureLabels(gh, [...LONG_LABELS, ...labels.filter((l) => l.startsWith("to:") || l.startsWith("machine:")).map((n) => [n, "1d76db", "dispatch routing"])], issueRepo);
-  const body = buildBody(goal, { repo: o.repo, hours: num("hours", DEFAULTS.hours), step_timeout_min: num("step-timeout", DEFAULTS.step_timeout_min), steps_max: num("steps-max", DEFAULTS.steps_max) });
-  const url = gh(["issue", "create", "--repo", issueRepo, "--title", `long: ${goal.split("\n")[0].slice(0, 60)}`, "--body", body, ...labels.flatMap((l) => ["--label", l])]).trim();
+  const url = gh(["issue", "create", "--repo", issueRepo, "--title", title, "--body", body, ...labels.flatMap((l) => ["--label", l])]).trim();
   return { url, number: Number(url.match(/(\d+)\s*$/)?.[1]), repo: issueRepo, queue: !!o.queue };
 }
 
@@ -436,9 +466,9 @@ export function startDetached(n, repo, { stateDir = STATE_DIR, spawnFn = spawn }
   return { log: logFile, pid: child.pid };
 }
 
-export function status(gh = realGh, { engine = loadEngine(), stateDir = STATE_DIR } = {}) {
+export function status(gh = realGh, { engine = loadEngine(), stateDir = STATE_DIR, profile } = {}) {
   const rows = [];
-  for (const repo of busRepos(engine)) {
+  for (const repo of busRepos(engine, profile)) {
     let list = [];
     try { list = JSON.parse(gh(["issue", "list", "--repo", repo, "--label", "long", "--state", "open", "--limit", "50", "--json", "number,title,body,labels,comments"]) || "[]"); } catch {}
     for (const i of list) {
@@ -450,35 +480,39 @@ export function status(gh = realGh, { engine = loadEngine(), stateDir = STATE_DI
   return rows.sort((a, b) => a.n - b.n);
 }
 
-function findRepo(gh, n, engine) {
-  for (const repo of busRepos(engine)) { try { gh(["issue", "view", String(n), "--repo", repo, "--json", "number,labels"]); return repo; } catch {} }
+function findRepo(gh, n, engine, profile) {
+  for (const repo of busRepos(engine, profile)) { try { gh(["issue", "view", String(n), "--repo", repo, "--json", "number,labels"]); return repo; } catch {} }
   return REPO;
 }
 
 export async function cli(argv, { gh = realGh, out = console.log } = {}) {
   const engine = loadEngine();
+  // This machine's repos: the saved login, else the GitHub login (no gh = the saved login only). Read on first use,
+  // so a usage error never calls GitHub.
+  let prof;
+  const profile = () => (prof ??= (() => { try { return loadProfile({ login: login(gh) }); } catch { return loadProfile(); } })());
   const [cmd, arg] = argv;
   if (cmd === "run" && /^\d+$/.test(arg || "")) {
     const o = parseArgs(argv.slice(2));
     keepAwake();
-    const res = await runLong(Number(arg), { repo: o.in || findRepo(gh, arg, engine), log: (m) => out(`${new Date().toISOString()} ${m}`) });
+    const res = await runLong(Number(arg), { repo: o.in || findRepo(gh, arg, engine, profile()), log: (m) => out(`${new Date().toISOString()} ${m}`) });
     out(JSON.stringify(res));
     return 0;
   }
   if (cmd === "status" && argv.length === 1) {
-    const rows = status(gh, { engine });
+    const rows = status(gh, { engine, profile: profile() });
     if (!rows.length) out("no open long issues");
     for (const r of rows) out(`#${r.n} ${r.repo} [${r.step}] ${r.running ? "RUNNING" : "idle"} ${r.labels.filter((l) => ["paused", "failed", "done", "data:private"].includes(l) || l.startsWith("claimed:") || l.startsWith("to:")).join(",")} last=${r.last || "-"}  ${r.title}`);
     return 0;
   }
   if (cmd === "stop" && arg) {
-    const targets = arg === "all" ? status(gh, { engine }).map((r) => r.n) : [Number(arg)];
+    const targets = arg === "all" ? status(gh, { engine, profile: profile() }).map((r) => r.n) : [Number(arg)];
     for (const n of targets) { fs.mkdirSync(STATE_DIR, { recursive: true }); fs.writeFileSync(files(n).stop, new Date().toISOString()); out(`#${n}: stop requested; the loop pauses after the current step`); }
     return 0;
   }
   if (cmd === "resume" && /^\d+$/.test(arg || "")) {
     const n = Number(arg);
-    const repo = findRepo(gh, n, engine);
+    const repo = findRepo(gh, n, engine, profile());
     fs.rmSync(files(n).stop, { force: true });
     for (const l of ["paused", "failed"]) { try { gh(["issue", "edit", String(n), "--repo", repo, "--remove-label", l]); } catch {} }
     if (pidAlive(files(n).pid)) { out(`#${n}: already running`); return 0; }

@@ -5,10 +5,12 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import {
   REPO, busRepos, STATE_DIR, WEB_AGENTS, realGh, hostId, login, parseBrief, matchIssue, installedAgents, busyAgents, takeLock,
-  claim, billingGuard, buildCommand, execAgent, formatComment, lastLedgerRun, loadEngine, repoCwd, ensureLabels,
+  claim, billingGuard, buildCommand, execAgent, formatComment, lastLedgerRun, loadEngine, repoCwd, publicOutput, authorMayRun, vetAuthor, loadProfile,
 } from "./lib.mjs";
 
-export async function runTask(gh, issue, agent, { host, engine, exec = execAgent, now = Date.now } = {}) {
+const labelNames = (i) => (i.labels || []).map((l) => l.name || l);
+
+export async function runTask(gh, issue, agent, { host, engine, exec = execAgent, now = Date.now, stateDir = STATE_DIR } = {}) {
   const n = issue.number;
   const { brief, cfg } = parseBrief(issue.body || "");
   const lane = (issue.labels || []).map((l) => l.name || l).find((x) => x.startsWith("lane:"))?.slice(5);
@@ -18,11 +20,18 @@ export async function runTask(gh, issue, agent, { host, engine, exec = execAgent
     gh(["issue", "edit", String(n), "--repo", repo, "--add-label", ok ? "done" : "failed"]);
     if (ok) gh(["issue", "close", String(n), "--repo", repo, "--reason", "completed"]);
   };
-  const bad = billingGuard({ model: cfg.model, lane });
+  const labels = labelNames(issue);
+  // What may be written back: nothing from a private run outside the private repo; the full output stays in a local log.
+  const say = (f) => {
+    const pub = publicOutput({ repo, labels, output: f.output, engine });
+    if (pub.withheld) { try { fs.mkdirSync(stateDir, { recursive: true }); fs.writeFileSync(path.join(stateDir, `task-${n}.log`), String(f.output || "")); } catch {} }
+    comment(formatComment({ ...f, host, agent, output: pub.output, withheld: pub.withheld, ...(pub.withheld?.private ? { runId: undefined } : {}) }));
+  };
+  const bad = billingGuard({ model: cfg.model, lane }) || (labels.includes("data:private") && agent !== "claude" ? `refused: data:private work runs only on claude, not \`${agent}\`` : null);
   const cwd = repoCwd(cfg.repo || cfg.cwd);
   const refuse = bad || (!cwd || !fs.existsSync(cwd) ? `repo/cwd not found on ${host}: ${cfg.repo || cfg.cwd}` : null);
   if (refuse) {
-    comment(formatComment({ agent, host, ok: false, code: 78, output: refuse, seconds: 0 }));
+    comment(formatComment({ agent, host, ok: false, code: 78, output: refuse, seconds: 0 })); // the reason is ours, not agent output
     finish(false);
     return { ok: false, refused: true };
   }
@@ -32,16 +41,14 @@ export async function runTask(gh, issue, agent, { host, engine, exec = execAgent
   const ok = res.code === 0 && !res.timedOut;
   const runId = agent === "claude" ? lastLedgerRun(`dispatch:claude`, started) : null;
   const note = !ok && res.code === 75 && WEB_AGENTS.includes(agent) ? "No web seat could answer: capped today, signed out, limited or a CAPTCHA. Sign in once with `bash ~/.claude/bin/chrome-debug.sh 9222 <site url>`, or send the task to another agent." : undefined;
-  comment(formatComment({ agent, host, ok, code: res.code, timedOut: res.timedOut, output: res.output, seconds: Math.round((now() - started) / 1000), runId, note }));
+  say({ ok, code: res.code, timedOut: res.timedOut, output: res.output, seconds: Math.round((now() - started) / 1000), runId, note });
   finish(ok);
   return { ok, ...res };
 }
 
-const labelNames = (i) => (i.labels || []).map((l) => l.name || l);
-
 // A `long` issue is never run by runTask: the long loop owns it. Start `long.mjs run <n>` detached when it is ours
 // (unclaimed, or claimed by this host and not paused) and no long loop runs here.
-export function longHandoff(issue, { me, host, installed, busy, stateDir, spawnLong }) {
+export function longHandoff(issue, { me, host, installed, busy, stateDir, spawnLong, vet }) {
   const names = labelNames(issue);
   if (names.includes("done") || names.includes("failed") || names.includes("paused")) return null;
   const mine = names.includes(`claimed:${host}`);
@@ -51,6 +58,7 @@ export function longHandoff(issue, { me, host, installed, busy, stateDir, spawnL
   if (!matchIssue(probe, { login: me, installed, busy })) return null;
   if (names.some((x) => x.startsWith("claimed:")) && !mine) return null;
   if (longRunning(stateDir)) return null;
+  if (vet && !vet(issue)) return null;
   spawnLong(issue);
   return true;
 }
@@ -66,15 +74,15 @@ function defaultSpawnLong(issue, stateDir) {
   spawn(process.execPath, [script, "run", String(issue.number), "--in", issue.repo || REPO], { detached: true, stdio: ["ignore", fd, fd], env: process.env }).unref();
 }
 
-export async function pass({ gh = realGh, exec = execAgent, installed, stateDir = STATE_DIR, log = console.log, spawnLong, repos } = {}) {
+export async function pass({ gh = realGh, exec = execAgent, installed, stateDir = STATE_DIR, log = console.log, spawnLong, repos, profile, mayRun = authorMayRun } = {}) {
   const host = hostId();
   const me = login(gh);
   installed ||= installedAgents();
   const engine = loadEngine();
   const issues = [];
-  for (const repo of repos || busRepos(engine)) {
+  for (const repo of repos || busRepos(engine, profile ?? loadProfile({ login: me }))) {
     try {
-      for (const i of JSON.parse(gh(["issue", "list", "--repo", repo, "--label", "dispatch", "--state", "open", "--limit", "50", "--json", "number,title,body,labels"]) || "[]")) issues.push({ ...i, repo });
+      for (const i of JSON.parse(gh(["issue", "list", "--repo", repo, "--label", "dispatch", "--state", "open", "--limit", "50", "--json", "number,title,body,labels,author"]) || "[]")) issues.push({ ...i, repo });
     } catch (e) { log(`${repo}: ${e.message.split("\n")[0]}`); }
   }
   const busy = busyAgents(stateDir);
@@ -83,7 +91,7 @@ export async function pass({ gh = realGh, exec = execAgent, installed, stateDir 
   let longSpawned = false;
   for (const issue of issues.sort((a, b) => a.number - b.number)) {
     if (labelNames(issue).includes("long")) {
-      if (!longSpawned && longHandoff(issue, { me, host, installed, busy, stateDir, spawnLong: (i) => (spawnLong || ((x) => defaultSpawnLong(x, stateDir)))(i) })) {
+      if (!longSpawned && longHandoff(issue, { me, host, installed, busy, stateDir, vet: (i) => vetAuthor(gh, i, mayRun), spawnLong: (i) => (spawnLong || ((x) => defaultSpawnLong(x, stateDir)))(i) })) {
         longSpawned = true;
         log(`#${issue.number}: long loop started`);
         results.push({ n: issue.number, long: true });
@@ -92,12 +100,13 @@ export async function pass({ gh = realGh, exec = execAgent, installed, stateDir 
     }
     const m = matchIssue(issue, { login: me, installed, busy: new Set([...busy, ...claimedThisPass]) });
     if (!m) continue;
+    if (!vetAuthor(gh, issue, mayRun)) { log(`#${issue.number}: author has no write access; skipped`); results.push({ n: issue.number, skipped: true }); continue; }
     const release = takeLock(m.agent, stateDir);
     if (!release) continue;
     try {
       if (!claim(gh, issue.number, host, me, issue.repo)) { log(`#${issue.number}: lost the claim`); results.push({ n: issue.number, lost: true }); continue; }
       log(`#${issue.number}: running on ${m.agent}`);
-      const r = await runTask(gh, issue, m.agent, { host, engine, exec });
+      const r = await runTask(gh, issue, m.agent, { host, engine, exec, stateDir });
       results.push({ n: issue.number, agent: m.agent, ok: r.ok });
     } catch (e) { log(`#${issue.number}: ${e.message.split("\n")[0]}`); results.push({ n: issue.number, error: true });
     } finally { release(); claimedThisPass.add(m.agent); }

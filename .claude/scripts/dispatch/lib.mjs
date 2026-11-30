@@ -4,6 +4,7 @@ import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { refusePublic } from "../lib/public-guard.mjs";
 
 export const REPO = "databayt/kun";
 export const AGENTS = ["claude", "codex", "opencode", "agy", "hermes", "fcc"];
@@ -13,12 +14,106 @@ export const WEB_AGENTS = ["web", "chatgpt", "deepseek", "glm", "gemini"];
 export const KUN_DIR = process.env.KUN_DIR || path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../..");
 export const STATE_DIR = process.env.KUN_DISPATCH_DIR || path.join(os.homedir(), ".kun", "dispatch");
 export const MAX_OUTPUT = 3500;
+export const PRIVATE_LABEL = ["data:private", "b60205", "Private data: only the claude agent; its output is never posted in a work repo"];
+export const SKIP_COMMENT = "Skipped: the author of this issue has no write access to this repository, so no machine will run it. A maintainer can file it again.";
 
-// Repos the bus reads: the public one, plus engine.json dispatch.private_repo when it is set (private data never lands in REPO).
-export function busRepos(engine = loadEngine()) {
-  const p = engine?.dispatch?.private_repo;
-  return p && p !== REPO ? [REPO, p] : [REPO];
+const privateRepoOf = (engine) => engine?.dispatch?.private_repo || null;
+
+// The databayt repos by id and by slug, from the repo registry: { hogwarts: "databayt/hogwarts", ... }.
+export function loadKnownRepos(kunDir = KUN_DIR) {
+  const out = {};
+  try {
+    const reg = JSON.parse(fs.readFileSync(path.join(kunDir, ".claude/memory/repositories.json"), "utf8")).repositories || {};
+    for (const group of Object.values(reg)) for (const r of Array.isArray(group) ? group : []) {
+      const m = String(r.url || "").match(/^https:\/\/github\.com\/(databayt\/[^/]+)\/?$/);
+      if (!m) continue;
+      out[r.id] = m[1];
+      out[m[1].slice("databayt/".length)] = m[1];
+    }
+  } catch {}
+  return out;
 }
+
+// Where a task's issue lives. The issue is in the repo where the work happens; a folder name or an absolute path in
+// --repo says where the run happens and never chooses the issue's home.
+export function issueHome({ repo, in: inRepo, private: priv } = {}, engine = loadEngine(), known = loadKnownRepos()) {
+  if (priv) {
+    const p = privateRepoOf(engine);
+    if (!p) throw new Error("set engine.json dispatch.private_repo to a private databayt repo");
+    return p;
+  }
+  if (inRepo && inRepo !== true) {
+    if (!/^databayt\/[A-Za-z0-9._-]+$/.test(inRepo)) throw new Error("--in must be a databayt repo, like databayt/hogwarts");
+    return inRepo;
+  }
+  if (typeof repo === "string" && Object.hasOwn(known, repo)) return known[repo];
+  return REPO;
+}
+
+// This machine's repos: machines/<login>.json in the kun checkout. The login is the one the Kun app saved in
+// ~/.kun/machine/settings.json; a machine with none there (the founder's own) falls back to `login`, its GitHub login.
+export function loadProfile({ kunDir = KUN_DIR, settingsFile = path.join(os.homedir(), ".kun", "machine", "settings.json"), login: fallback } = {}) {
+  let saved = "";
+  try { saved = JSON.parse(fs.readFileSync(settingsFile, "utf8")).login || ""; } catch {}
+  const who = String(saved || fallback || "").toLowerCase();
+  if (!/^[a-z0-9-]+$/.test(who)) return [];
+  try {
+    const repos = JSON.parse(fs.readFileSync(path.join(kunDir, "machines", `${who}.json`), "utf8")).repos;
+    return Array.isArray(repos) ? repos : [];
+  } catch { return []; }
+}
+
+// Repos the bus reads: kun, then this machine's profile repos, then the private repo. Never the whole org.
+export function busRepos(engine = loadEngine(), profile = loadProfile()) {
+  const names = Array.isArray(profile) ? profile : profile?.repos || [];
+  const out = [REPO];
+  for (const r of names) {
+    const full = String(r).includes("/") ? String(r) : `databayt/${r}`;
+    if (!out.includes(full)) out.push(full);
+  }
+  const p = privateRepoOf(engine);
+  if (p && !out.includes(p)) out.push(p);
+  return out;
+}
+
+// Who may start a run: the issue author needs write access to the repo. Cached per process; any error means no.
+const authorCache = new Map();
+export const clearAuthorCache = () => authorCache.clear();
+export function authorMayRun(gh, repo, user) {
+  if (!user) return false;
+  const key = `${repo}\n${String(user).toLowerCase()}`;
+  if (authorCache.has(key)) return authorCache.get(key);
+  let ok = false;
+  try {
+    const r = JSON.parse(gh(["api", `repos/${repo}/collaborators/${user}/permission`]) || "{}");
+    ok = ["admin", "maintain", "write"].includes(r.permission) || ["admin", "maintain", "write"].includes(r.role_name);
+  } catch { ok = false; }
+  authorCache.set(key, ok);
+  return ok;
+}
+
+// Sync gate for the runner: false after labelling failed and posting the one skip comment.
+export function vetAuthor(gh, issue, mayRun = authorMayRun) {
+  const repo = issue.repo || REPO;
+  if (mayRun(gh, repo, issue.author?.login)) return true;
+  try { gh(["issue", "comment", String(issue.number), "--repo", repo, "--body-file", "-"], { input: SKIP_COMMENT }); } catch {}
+  try { gh(["issue", "edit", String(issue.number), "--repo", repo, "--add-label", "failed"]); } catch {}
+  return false;
+}
+
+// What a run may write back to an issue. The private repo gets the output as is. A data:private issue in any other repo
+// never gets it; every other issue outside the private repo gets it only when the public guard passes the tail.
+export function publicOutput({ repo, labels = [], output, engine }) {
+  const nm = labels.map((l) => (typeof l === "string" ? l : l.name));
+  const priv = privateRepoOf(engine);
+  if (priv && repo === priv) return { output, withheld: null };
+  if (nm.includes("data:private")) return { output: "", withheld: { reason: "this run read private data.", private: true } };
+  const text = String(output || "").trim();
+  const tail = text.length > MAX_OUTPUT ? text.slice(-MAX_OUTPUT) : text;
+  const why = refusePublic({ body: tail });
+  return why ? { output: "", withheld: { reason: why, private: false } } : { output, withheld: null };
+}
+export const withheldLine = (w, host) => `Output withheld: ${w.reason} It is in the local journal on ${host}.`;
 
 export const LABELS = {
   dispatch: ["dispatch", "0e8a16", "Work-bus task for a coding agent"],
@@ -74,11 +169,12 @@ export function matchIssue(issue, { login: me, installed, busy = new Set() }) {
   const n = names(issue);
   if (!n.includes("dispatch") || n.includes("done") || n.includes("failed") || n.includes("paused")) return null;
   if (n.some((x) => x.startsWith("claimed:"))) return null;
+  const isPrivate = n.includes("data:private");
   const machine = val(issue, "machine:");
   if (machine && machine !== "any" && machine.toLowerCase() !== String(me).toLowerCase()) return null;
   const to = val(issue, "to:") || "any";
   if (to === "any") {
-    const pick = AGENTS.find((a) => installed.includes(a) && !busy.has(a));
+    const pick = AGENTS.find((a) => installed.includes(a) && !busy.has(a) && (!isPrivate || a === "claude"));
     return pick ? { agent: pick } : null;
   }
   if (!installed.includes(to) || busy.has(to)) return null;
@@ -183,8 +279,9 @@ export function lastLedgerRun(job, since, ledger = process.env.RUNS_LEDGER || pa
   return null;
 }
 
-export function formatComment({ agent, host, ok, code, timedOut, output, seconds, runId, note }) {
+export function formatComment({ agent, host, ok, code, timedOut, output, seconds, runId, note, withheld }) {
   const status = timedOut ? "failed: timeout" : ok ? "done" : `failed: exit ${code}`;
+  if (withheld) return [`**dispatch ${status}** — \`${agent}\` on \`${host}\` in ${seconds}s`, note && !withheld.private ? `\n${note}` : "", "", withheldLine(withheld, host)].join("\n").replace(/\n{3,}/g, "\n\n");
   let out = (output || "").trim();
   let truncated = false;
   if (out.length > MAX_OUTPUT) { out = "…" + out.slice(-MAX_OUTPUT); truncated = true; }

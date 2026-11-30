@@ -5,7 +5,7 @@ description: The cross-machine work bus — a GitHub issue is a task, and any co
 
 # Dispatch
 
-> One bus for every coding agent on every machine. A task is an issue in `databayt/kun`. A small runner on each machine claims the issues addressed to it, runs the agent headless and posts the result on the issue. GitHub is the queue; there is no server.
+> One bus for every coding agent on every machine. A task is an issue in the repo where the work happens (`databayt/kun` when no work repo is named). A small runner on each machine claims the issues addressed to it, runs the agent headless and posts the result on the issue. GitHub is the queue; there is no server.
 
 Not to be confused with Anthropic's Dispatch app, which sends a task from the phone to Claude Desktop (see [Cowork](/docs/cowork)).
 
@@ -14,9 +14,20 @@ Not to be confused with Anthropic's Dispatch app, which sends a task from the ph
 ```bash
 kun-dispatch "Reply with PONG" --to claude --machine abdout
 kun-dispatch "Refactor the table atom" --to codex --repo codebase --lane build --timeout 45
+kun-dispatch "Fix the billing test" --in databayt/hogwarts --repo hogwarts
+kun-dispatch "Follow up twenty:company:3f2b8c1e-9d4a-4b6e-8a1f-5c7d2e9b0a14" --private
 ```
 
-`kun-dispatch` is `~/.claude/bin/kun-dispatch`. It ensures the labels exist and prints the issue URL. Hermes does the same when you ask for real work in chat ([Chat](/docs/machine/chat)).
+`kun-dispatch` is `~/.claude/bin/kun-dispatch`. It ensures the labels exist in the target repo and prints the issue URL.
+
+| Flag | Where the issue is filed |
+| --- | --- |
+| `--private` | The private repo (`engine.json` `dispatch.private_repo`). Adds `data:private` and forces `--to claude`. Refused when the key is empty |
+| `--in databayt/<repo>` | That repo. Must be a databayt repo |
+| `--repo <name>` | When `<name>` is a known databayt repo (the repo registry), that repo, and the run happens in its folder |
+| anything else | `databayt/kun`. A local folder name or an absolute path in `--repo` still says where the run happens; it does not choose the issue's home |
+
+Before anything is created in a repo other than the private one, the brief goes through the public guard. A phone number, a private email, a key, a quoted chat or commission terms refuse the send: nothing is created, not even a label. Name a client by CRM record id only (`twenty:company:<uuid>`). Hermes does the same when you ask for real work in chat ([Chat](/docs/machine/chat)).
 
 ## The protocol
 
@@ -27,6 +38,8 @@ A task is an issue with these labels.
 | `dispatch` | Marks a bus task (required) |
 | `to:<agent>` | `claude`, `codex`, `opencode`, `agy`, `hermes`, `fcc`, a [web seat](/docs/machine/web) (`web`, `chatgpt`, `deepseek`, `glm`, `gemini`) or `any` (never a web seat) |
 | `machine:<login>` | Only this machine's GitHub login may run it. Absent means any machine |
+| `data:private` | Private data: runs only on `claude`. In a work repo its output is never posted (see below) |
+| `rate:<n>` | Points weight of a video work order, for the ledger |
 | `lane:<name>` | Optional (`build`, `research`, `mechanical`, ...): picks the model |
 | `claimed:<host>` | A runner took it |
 | `done` / `failed` | Final state |
@@ -44,9 +57,29 @@ model: sonnet
 ```
 ````
 
-**States.** `open`, then `claimed:<host>`, then `done` (issue closed) or `failed` (issue stays open). The result is one comment: status, agent, host, the last 3,500 characters of output and the ledger run id. A timeout, a missing repo or a refused model is a `failed` with the reason.
+**States.** `open`, then `claimed:<host>`, then `done` (issue closed) or `failed` (issue stays open). The result is one comment: status, agent, host, the last 3,500 characters of output and the ledger run id (the output rules are below). A timeout, a missing repo or a refused model is a `failed` with the reason.
 
 **Claiming.** Runners race safely without a lock service: a runner adds `claimed:<host>` and assigns itself, then reads the issue's label events. The earliest `claimed:*` event wins; the loser removes its own label. Each machine runs at most one task per agent at a time (a lock file in `~/.kun/dispatch/`).
+
+## Which repos a machine reads
+
+A runner reads `databayt/kun`, then the repos in this machine's profile, then the private repo. Never the whole org. The profile is `machines/<login>.json` in the kun checkout, where `login` is the one the Kun app saved in `~/.kun/machine/settings.json`, or, on a machine with none there, its GitHub login. With no profile for either, the list is `databayt/kun` and the private repo.
+
+## Who may start a run
+
+Anyone can open an issue in a public repo, so the runner checks the author first. It asks GitHub for the author's permission on that repo (`repos/<repo>/collaborators/<login>/permission`). Only `admin`, `maintain` or `write` may start a run. The answer is cached for the pass. An error, or an issue with no readable author, counts as no.
+
+For an author without write access the runner adds `failed`, posts one comment ("Skipped: the author of this issue has no write access to this repository, so no machine will run it. A maintainer can file it again.") and moves on. The issue is never claimed. The same check guards a long loop when it starts or resumes.
+
+## Private data
+
+| Where the issue is | What a run may post |
+| --- | --- |
+| The private repo | The output, as above |
+| Any other repo, labelled `data:private` | Status, agent, host and seconds only, plus "Output withheld: this run read private data. It is in the local journal on <host>." The output goes to `~/.kun/dispatch/task-<n>.log` |
+| Any other repo | The output after the public guard reads it. If the guard objects, the comment carries the same withheld line with the guard's reason |
+
+A `data:private` task runs only on `claude`; any other agent is refused with a `failed` comment, and `to:any` never picks another one for it.
 
 **Billing.** Subscription only. A task whose model or lane is `fable`, `mythos` or `escalate` is refused with a `failed` comment. With no model, the lane's model from `engine.json` is used (default lane `build`).
 

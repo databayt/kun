@@ -1,10 +1,10 @@
-import test from "node:test";
+import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { EventEmitter } from "node:events";
-import { parseBrief, buildBody } from "./lib.mjs";
+import { parseBrief, buildBody, clearAuthorCache } from "./lib.mjs";
 import { stableNode } from "./install.mjs";
 import { pass, longHandoff } from "./runner.mjs";
 import { parseSteps, appendSteps, tickStep, parsePlan, stepVerdict, fileLong, runIssue, runLong, makeBus, files } from "./long.mjs";
@@ -14,14 +14,15 @@ const noSleep = async () => {};
 
 // A fake GitHub with issues, labels, comments, events.
 function fakeGh(init = {}, { failComments = 0 } = {}) {
-  const st = { issues: {}, t: 0, failComments, calls: [] };
-  st.issues[5] = { number: 5, title: "long: t", state: "OPEN", body: "make files\n\n```yaml\nrepo: " + os.tmpdir() + "\nhours: 8\nstep_timeout_min: 1\nsteps_max: 5\n```\n", labels: ["dispatch", "long", "to:fcc", "machine:abdout"], comments: [], events: [], ...init };
+  const st = { issues: {}, t: 0, failComments, calls: [], permission: "write" };
+  st.issues[5] = { number: 5, author: { login: "abdout" }, title: "long: t", state: "OPEN", body: "make files\n\n```yaml\nrepo: " + os.tmpdir() + "\nhours: 8\nstep_timeout_min: 1\nsteps_max: 5\n```\n", labels: ["dispatch", "long", "to:fcc", "machine:abdout"], comments: [], events: [], ...init };
   const gh = (args, { input } = {}) => {
     st.calls.push(args.join(" "));
     const j = args.join(" ");
     const num = Number(args[2]);
     const I = st.issues[num];
     if (j.startsWith("api user")) return "abdout";
+    if (j.includes("/collaborators/")) return JSON.stringify({ permission: st.permission });
     if (j.startsWith("label create")) return "";
     if (j.startsWith("issue view")) return JSON.stringify({ ...I, labels: I.labels.map((name) => ({ name })) });
     if (j.startsWith("issue list")) return JSON.stringify(Object.values(st.issues).filter((i) => i.state === "OPEN" && i.labels.includes("long")).map((i) => ({ ...i, labels: i.labels.map((name) => ({ name })), comments: i.comments.map((body) => ({ body, createdAt: "2026-01-01T00:00:00Z" })) })));
@@ -40,7 +41,8 @@ function fakeGh(init = {}, { failComments = 0 } = {}) {
   return { gh, st };
 }
 
-const baseCtx = (gh, dir, exec, extra = {}) => ({ rawGh: gh, exec, sleep: noSleep, host: "h1", me: "abdout", engine: { dispatch: { private_repo: "databayt/ops" } }, stateDir: dir, power: () => "AC", proc: new EventEmitter(), ...extra });
+beforeEach(() => clearAuthorCache());
+const baseCtx = (gh, dir, exec, extra = {}) => ({ profile: [], rawGh: gh, exec, sleep: noSleep, host: "h1", me: "abdout", engine: { dispatch: { private_repo: "databayt/ops" } }, stateDir: dir, power: () => "AC", proc: new EventEmitter(), ...extra });
 
 test("stableNode never returns a Cellar path", () => {
   assert.equal(stableNode({ candidates: ["/opt/homebrew/bin/node"], ok: () => true, execPath: "/x/node" }), "/opt/homebrew/bin/node");
@@ -77,6 +79,25 @@ test("fileLong: labels, private repo rules", () => {
   const c2 = calls.find((a) => a[0] === "issue" && a[1] === "create");
   assert.equal(c2[c2.indexOf("--repo") + 1], "databayt/ops");
   assert.ok(c2.includes("data:private") && c2.includes("to:claude"));
+});
+
+test("fileLong: the issue lives where the work happens; a refused goal creates nothing", () => {
+  const eng = { dispatch: { private_repo: "databayt/ops" } };
+  const known = { hogwarts: "databayt/hogwarts", kun: "databayt/kun" };
+  const calls = [];
+  const gh = (a) => (calls.push(a), a[0] === "api" ? "abdout" : "https://github.com/databayt/kun/issues/12\n");
+  const home = (argv) => { calls.length = 0; fileLong(argv, { gh, engine: eng, known }); const c = calls.find((a) => a[0] === "issue" && a[1] === "create"); return c[c.indexOf("--repo") + 1]; };
+  assert.equal(home(["do it", "--repo", "hogwarts"]), "databayt/hogwarts");
+  assert.ok(calls.filter((a) => a[0] === "label").every((a) => a[a.indexOf("--repo") + 1] === "databayt/hogwarts"), "labels in the work repo");
+  assert.equal(home(["do it", "--in", "databayt/mkan"]), "databayt/mkan");
+  assert.equal(home(["do it", "--private"]), "databayt/ops");
+  assert.equal(home(["do it", "--repo", "my-folder"]), "databayt/kun");
+  assert.equal(home(["do it", "--repo", "/Users/x/work"]), "databayt/kun");
+  calls.length = 0;
+  assert.throws(() => fileLong(["ring +249 91 234 5678", "--repo", "hogwarts"], { gh, engine: eng, known }), /refused: It has a phone number/);
+  assert.deepEqual(calls.filter((a) => a[0] !== "api"), [], "nothing written, not even a label");
+  fileLong(["ring +249 91 234 5678", "--private"], { gh, engine: eng, known });
+  assert.ok(calls.some((a) => a[0] === "issue" && a[1] === "create"), "the private repo takes it");
 });
 
 test("full loop: plan, steps, ticks, summary, done and closed", async () => {
@@ -145,19 +166,87 @@ test("stop file pauses after the current step; deadline pauses", async () => {
   assert.ok(f3.st.issues[5].comments.some((c) => /deadline/.test(c)));
 });
 
-test("data rule: private needs claude and the private repo", async () => {
+test("data rule: private needs claude; free agents and escalate lanes are refused", async () => {
   let f = fakeGh({ labels: ["dispatch", "long", "to:fcc", "data:private"] });
   let ran = false;
   let r = await runIssue(5, "databayt/ops", baseCtx(f.gh, tmp(), async () => (ran = true, {})));
   assert.equal(r.state, "failed"); assert.equal(ran, false);
   assert.match(f.st.issues[5].comments[0], /never goes to a free agent/);
-  f = fakeGh({ labels: ["dispatch", "long", "to:claude", "data:private"] });
-  r = await runIssue(5, "databayt/kun", baseCtx(f.gh, tmp(), async () => ({})));
-  assert.equal(r.state, "failed");
-  assert.match(f.st.issues[5].comments[0], /private repo/);
+  f = fakeGh({ labels: ["dispatch", "long", "to:fcc", "data:private"] });
+  r = await runIssue(5, "databayt/hogwarts", baseCtx(f.gh, tmp(), async () => (ran = true, {})));
+  assert.equal(r.state, "failed", "also in a work repo");
+  assert.equal(ran, false);
   f = fakeGh({ labels: ["dispatch", "long", "to:claude", "lane:escalate"] });
   r = await runIssue(5, "databayt/kun", baseCtx(f.gh, tmp(), async () => ({})));
   assert.match(f.st.issues[5].comments[0], /attended-only/);
+});
+
+const STEP = "g\n\n## Steps\n\n- [ ] one\n";
+const secret = "owner phone +249 91 234 5678 and the deal is 10 SAR";
+
+test("data:private in a work repo runs on claude; no comment carries agent output; the journal does", async () => {
+  const f = fakeGh({ labels: ["dispatch", "long", "to:claude", "data:private"], body: STEP });
+  const dir = tmp();
+  let agentRan = null;
+  const res = await runIssue(5, "databayt/hogwarts", baseCtx(f.gh, dir, async (spec) => { agentRan = spec.cmd; return { code: 0, output: secret + "\nSTEP: done", timedOut: false }; }, { engine: { dispatch: { private_repo: "databayt/ops" } } }));
+  assert.equal(res.state, "done");
+  assert.match(agentRan, /kun-claude\.sh$/);
+  const all = f.st.issues[5].comments.join("\n");
+  assert.doesNotMatch(all, /234 5678|10 SAR|STEP: done/);
+  assert.match(all, /long step 1\/1 done \(attempt 1\)\*\* — `claude` on `h1` in \d+s/);
+  assert.match(all, /Output withheld: this run read private data\. It is in the local journal on h1\./);
+  assert.doesNotMatch(all, /<details/);
+  assert.match(fs.readFileSync(files(5, dir).journal, "utf8"), /234 5678/, "the full output is in the local journal");
+});
+
+test("data:private in a work repo with no checklist: the plan is never posted", async () => {
+  const f = fakeGh({ labels: ["dispatch", "long", "to:claude", "data:private"] });
+  let ran = false;
+  const r = await runIssue(5, "databayt/hogwarts", baseCtx(f.gh, tmp(), async () => (ran = true, { code: 0, output: "- [ ] x", timedOut: false })));
+  assert.equal(r.state, "failed");
+  assert.equal(ran, false);
+  assert.match(f.st.issues[5].comments.join("\n"), /checklist written by a person/);
+});
+
+test("an ordinary step whose output has a phone number is withheld; a clean one is posted; the private repo gets all", async () => {
+  let f = fakeGh({ body: STEP });
+  await runIssue(5, "databayt/hogwarts", baseCtx(f.gh, tmp(), async () => ({ code: 0, output: secret + "\nSTEP: done", timedOut: false })));
+  let all = f.st.issues[5].comments.join("\n");
+  assert.doesNotMatch(all, /234 5678/);
+  assert.match(all, /Output withheld: It has a phone number/);
+  f = fakeGh({ body: STEP });
+  await runIssue(5, "databayt/hogwarts", baseCtx(f.gh, tmp(), async () => ({ code: 0, output: "all fine\nSTEP: done", timedOut: false })));
+  assert.match(f.st.issues[5].comments.join("\n"), /all fine/);
+  f = fakeGh({ body: STEP, labels: ["dispatch", "long", "to:claude", "data:private"] });
+  await runIssue(5, "databayt/ops", baseCtx(f.gh, tmp(), async () => ({ code: 0, output: secret + "\nSTEP: done", timedOut: false })));
+  all = f.st.issues[5].comments.join("\n");
+  assert.match(all, /234 5678/);
+  assert.doesNotMatch(all, /withheld/);
+});
+
+test("an author without write access is skipped: failed, one comment, not claimed", async () => {
+  const f = fakeGh({ body: STEP });
+  f.st.permission = "read";
+  let ran = false;
+  const r = await runIssue(5, "databayt/kun", baseCtx(f.gh, tmp(), async () => (ran = true, {})));
+  assert.equal(r.state, "skipped");
+  assert.equal(ran, false);
+  const I = f.st.issues[5];
+  assert.ok(I.labels.includes("failed") && !I.labels.some((l) => l.startsWith("claimed:")));
+  assert.equal(I.comments.length, 1);
+  assert.match(I.comments[0], /^Skipped: the author of this issue has no write access/);
+  // no author at all
+  const g = fakeGh({ body: STEP, author: null });
+  assert.equal((await runIssue(5, "databayt/kun", baseCtx(g.gh, tmp(), async () => ({})))).state, "skipped");
+  // the runner does not start a loop for it either
+  const h = fakeGh({ body: STEP });
+  h.st.permission = "read";
+  const spawned = [];
+  const out = await pass({ gh: h.gh, installed: ["fcc"], stateDir: tmp(), repos: ["databayt/kun"], log() {}, spawnLong: (i) => spawned.push(i.number) });
+  assert.deepEqual(spawned, []);
+  assert.deepEqual(out, []);
+  assert.ok(h.st.issues[5].labels.includes("failed"));
+  assert.equal(h.st.issues[5].comments.length, 1);
 });
 
 test("comments survive a network drop: backlog posted late", async () => {
