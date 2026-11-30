@@ -70,9 +70,15 @@ function Lock-ToMe([string]$Path) {
 function Do-Init {
     # .NET, not Test-Path/Get-Content: a provider or ACL quirk must throw here, never fall through
     # to a rewrite that replaces the secrets OmniRoute's database was encrypted with.
-    if ([System.IO.File]::Exists($EnvFile) -and ([System.IO.File]::ReadAllText($EnvFile) -match "(?m)^JWT_SECRET=\S")) {
-        Write-Output "omniroute: $EnvFile exists"
-        return
+    if ([System.IO.File]::Exists($EnvFile)) {
+        $existing = [System.IO.File]::ReadAllText($EnvFile)
+        if ($existing.Contains("`nJWT_SECRET=") -or $existing.StartsWith("JWT_SECRET=", [System.StringComparison]::Ordinal)) {
+            Write-Output "omniroute: $EnvFile exists"
+            return
+        }
+        # Never replace a .env we did not understand: its keys may be what the database is encrypted with.
+        Write-Error ("omniroute: $EnvFile exists without a JWT_SECRET line (" + $existing.Length + " chars); move it aside to start over")
+        exit 1
     }
     if ($DryRun) {
         Write-Output "omniroute: dry run - would write $EnvFile and store OMNIROUTE_ADMIN_PASSWORD in Credential Manager"
