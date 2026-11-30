@@ -90,6 +90,8 @@ themselves:
 
 The first contract, `Ledger` (the roots only), exists in `contracts/` with its tests, and `ledger.mjs close --month` builds the root it records. It is not deployed.
 
+What each contract does, how a month is closed and what is still open: [Contracts](/docs/contracts).
+
 It is built in this order, and each step waits for the one before: the ledger of roots (no money, no
 addresses), then points, then the pools, then payouts.
 
@@ -112,4 +114,5 @@ The specification is tracked on GitHub, in the open, like every other task: [dat
 - [Share economy — the contract](/docs/share-economy) · [العقد بالعربية](/docs/share-economy.ar)
 - [Doctrine](https://github.com/databayt/kun/blob/main/docs/SHARE-ECONOMY-MODEL.md) · [CU spec](https://github.com/databayt/hogwarts/blob/main/content/docs-en/shared-economy.mdx)
 - [GitHub workflow](/docs/machine/github-workflow) — issues and `Closes #N`, the way work enters the record
+- [Contracts](/docs/contracts) — the on-chain code
 - [الرياضيات بالعربية](/docs/mathematics.ar)
