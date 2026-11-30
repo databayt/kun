@@ -1,39 +1,36 @@
 {
-  "$comment": "The shell launchers, one letter per agent lane. The single source: onboarding-mac.sh / onboarding-windows.ps1 (lib/agents.sh) write the managed block `# BEGIN databayt agents \u2026 # END databayt agents` from this file, `kun-ready --fix-launchers` rewrites it, readiness steps launcher.<id> probe it, and Machine -> Settings -> Agents edits it. `agent` is the onboarding selection token; `needs` is the readiness step that installs the CLI. A machine profile (machines/<login>.json) may narrow the set with `launchers: [\"c\",\"a\"]`.",
+  "$comment": "The shell launchers, one letter per agent lane. The single source: onboarding-mac.sh / onboarding-windows.ps1 (lib/agents.sh) write the managed block `# BEGIN databayt agents \u2026 # END databayt agents` from this file, `kun-ready --fix-launchers` rewrites it, readiness steps launcher.<id> probe it, and Machine -> Settings -> Agents edits it. `agent` is the onboarding selection token; `needs` is the readiness step that installs the CLI. A machine profile (machines/<login>.json) may narrow the set with `launchers: [\"c\",\"a\"]`. `seedArg` (optional) is how the CLI takes an opening prompt: \"positional\" (one more argument) or a flag such as \"--prompt\" followed by the prompt; no key means it takes none (Hermes is a chat gateway), and Machine uses it to start a code agent that reads a carried-over conversation.",
   "version": 1,
   "launchers": [
     {
       "id": "c",
       "name": "Claude Code (primary)",
       "bin": "claude",
-      "args": [
-        "--dangerously-skip-permissions"
-      ],
+      "args": ["--dangerously-skip-permissions"],
       "bypass": true,
       "agent": "code",
-      "needs": "claude.cli"
+      "needs": "claude.cli",
+      "seedArg": "positional"
     },
     {
       "id": "x",
       "name": "Codex",
       "bin": "codex",
-      "args": [
-        "--dangerously-bypass-approvals-and-sandbox"
-      ],
+      "args": ["--dangerously-bypass-approvals-and-sandbox"],
       "bypass": true,
       "agent": "codex",
-      "needs": "codex.cli"
+      "needs": "codex.cli",
+      "seedArg": "positional"
     },
     {
       "id": "a",
       "name": "Antigravity (secondary)",
       "bin": "agy",
-      "args": [
-        "--dangerously-skip-permissions"
-      ],
+      "args": ["--dangerously-skip-permissions"],
       "bypass": true,
       "agent": "agy",
-      "needs": "agy.cli"
+      "needs": "agy.cli",
+      "seedArg": "--prompt-interactive"
     },
     {
       "id": "o",
@@ -44,6 +41,7 @@
       "bypassNote": "config-level: no flag exists; the step opencode.allow sets \"permission\": \"allow\" in ~/.config/opencode/opencode.json",
       "agent": "opencode",
       "needs": "opencode.cli",
+      "seedArg": "--prompt",
       "note": "opencode on the token pool (omniroute/long): the Keychain pool key is exported, then opencode runs; a capped provider hands over to the next (.claude/bin/kun-oc.sh)"
     },
     {
@@ -59,12 +57,11 @@
       "id": "f",
       "name": "Claude Code free (Nous)",
       "bin": "kun-free.sh",
-      "args": [
-        "--dangerously-skip-permissions"
-      ],
+      "args": ["--dangerously-skip-permissions"],
       "bypass": true,
       "agent": "free",
       "needs": "hermes.cli",
+      "seedArg": "positional",
       "note": "Claude Code on Nous Portal's free models through the Hermes login \u2014 $0, its own config dir ~/.claude-free (.claude/bin/kun-free.sh)"
     }
   ]
