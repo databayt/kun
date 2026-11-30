@@ -407,11 +407,16 @@ p_support_tools() {
     local kp; kp="$(repo_found kun)" || kp="$KUN_ROOT"
     [ -f "$kp/scripts/support/loop.mjs" ] || { bad "kun scripts/support missing in $kp (pull kun)"; return; }
     has gh && gh auth status >/dev/null 2>&1 || { bad "gh not signed in (the support cases come through gh)"; return; }
+    # The school's data (Diagnose with agent) needs the read-only database URL; a hint, never a failure.
+    local db=""
+    if [ -z "${SUPPORT_DATABASE_URL_RO:-}" ] && ! { [ "$OS_KEY" = mac ] && security find-generic-password -s cf-hogwarts-DATABASE_URL_RO >/dev/null 2>&1; }; then
+        db="; hint: no read-only database key (Keychain cf-hogwarts-DATABASE_URL_RO): ask Abdout for it"
+    fi
     if [ "$OS_KEY" = mac ]; then
         local wa="$HOME/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite"
-        if [ -r "$wa" ] && sqlite3 -readonly "file:$wa?mode=ro" "select 1" >/dev/null 2>&1; then ok "tools ready, WhatsApp readable"
-        else ok "tools ready; hint: WhatsApp not readable here (grant Full Disk Access, or the case feed comes through gh pull)"; fi
-    else ok "tools ready (case feed through gh pull)"; fi
+        if [ -r "$wa" ] && sqlite3 -readonly "file:$wa?mode=ro" "select 1" >/dev/null 2>&1; then ok "tools ready, WhatsApp readable$db"
+        else ok "tools ready; hint: WhatsApp not readable here (grant Full Disk Access, or the case feed comes through gh pull)$db"; fi
+    else ok "tools ready (case feed through gh pull)$db"; fi
 }
 
 # Per-OS overrides: linux/windows probes are added here without touching the macOS set.
