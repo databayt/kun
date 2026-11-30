@@ -101,16 +101,29 @@ A runner offers only the agents installed on its machine (`launchers.json` plus 
 ## Run the runner
 
 ```bash
-kun-dispatch install     # write the launchd plist (macOS) or systemd user timer (Linux); does not load it
-kun-dispatch run         # one runner pass, by hand
-kun-dispatch heartbeat   # write this machine's status
+I=.claude/scripts/dispatch/install.mjs
+node $I install               # write the unit file only; does not load it (same as kun-dispatch install)
+node $I install --load        # write it and switch it on
+node $I uninstall             # switch it off and remove it
+node $I install --dry-run     # print what would happen, run nothing (also on uninstall)
+node $I status --json         # is it installed, is it loaded
+kun-dispatch run              # one runner pass, by hand
+kun-dispatch heartbeat        # write this machine's status
 ```
 
-`install` writes `~/Library/LaunchAgents/com.databayt.dispatch-runner.plist` (every 120 seconds, log at `~/.kun/dispatch/runner.log`) and prints the command to load it. Load it yourself:
+`status --json` prints one line: `{"os":"mac","supported":true,"installed":true,"loaded":true,"label":"com.databayt.dispatch-runner","interval":120}`. `installed` means the unit file or the scheduled task exists. `loaded` means the system will actually run it: launchd has the job on macOS, the systemd timer is enabled on Linux, the task exists on Windows.
 
-```bash
-launchctl load ~/Library/LaunchAgents/com.databayt.dispatch-runner.plist
-```
+The runner starts every 120 seconds and logs to `~/.kun/dispatch/runner.log`.
+
+| System | `install --load` | `uninstall` |
+| --- | --- | --- |
+| macOS | writes `~/Library/LaunchAgents/com.databayt.dispatch-runner.plist`, then `launchctl bootout` and `launchctl bootstrap gui/<uid>` | `launchctl bootout`, removes the plist |
+| Linux | writes `kun-dispatch.service` and `.timer` under `~/.config/systemd/user`, then `systemctl --user daemon-reload` and `enable --now` | `disable --now`, removes both files |
+| Windows | writes `~/.kun/dispatch/runner.cmd` (it sets `KUN_DIR` and runs the runner), then `schtasks /Create` for the per-user task `Kun dispatch runner` | `schtasks /Delete /F`, removes the `.cmd` |
+
+On Windows the task runs every 2 minutes, stores no password and runs only while you are logged on. Creating the task is what switches it on.
+
+Switching it on lets this computer take labelled tasks from GitHub and run them unattended, with permissions bypassed. The Kun app's Settings switch, "take tasks while the screen is dark", calls these same verbs. It is off by default. Run `uninstall` to switch it off.
 
 `heartbeat` writes `.claude/state/machines/<login>.json`: agents and versions, the last pass and the queue depth. The [Memory](/docs/machine/memory) sync lane picks it up.
 
