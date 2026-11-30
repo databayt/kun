@@ -153,7 +153,8 @@ jobs:
           $list = cmdkey /list
           if (-not ($list | Select-String "OMNIROUTE_ADMIN_PASSWORD.org.databayt.kun.machine")) { Write-Output "no item under the keyring target name"; $list; exit 1 }
           # No key minted yet: `key` says so and exits 1.
-          powershell -NoProfile -ExecutionPolicy Bypass -File $o key 2>$null | Out-Null
+          # Through cmd: Windows PowerShell turns a child's stderr into a terminating error under "Stop".
+          cmd /c "powershell -NoProfile -ExecutionPolicy Bypass -File $o key >NUL 2>NUL"
           if ($LASTEXITCODE -ne 1) { Write-Output "key exited $LASTEXITCODE"; exit 1 }
           exit 0
 
