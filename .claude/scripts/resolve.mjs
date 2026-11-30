@@ -3,6 +3,8 @@
 //
 //   node ~/kun/.claude/scripts/resolve.mjs "fix the admission form"   JSON: repos, blocks, hints
 //   node ~/kun/.claude/scripts/resolve.mjs --route "<task>"           one repo id (Hermes `auto`)
+//   node ~/kun/.claude/scripts/resolve.mjs --json "<text>" [--dept d] [--repo r] [--project dir]
+//                                                                     the route as one object (the Machine app)
 //   node ~/kun/.claude/scripts/resolve.mjs --hook                     UserPromptSubmit (stdin JSON)
 //   node ~/kun/.claude/scripts/resolve.mjs --build                    (re)build the index
 //   node ~/kun/.claude/scripts/resolve.mjs --page                     write content/docs/places.mdx
@@ -546,6 +548,52 @@ export function render(idx, res, route = null, lanes = null) {
   return out.join("\n");
 }
 
+// ── the route as JSON (the Machine app) ────────────────────────────────────
+// The same answer the hook gives Claude, as fields: the app shows it on the composer's chip and hands
+// `preface` to the agents that have no hook (Codex, opencode, Antigravity). It reuses resolve(), routeFor()
+// and render(): no second matcher. `agent` and `mcp` come from the `order` chain of the spell the text
+// names (.claude/vocabulary.json: familiar = agent, portal = MCP server); `data` is the department pack's
+// class. It runs on every pause in typing, so it never builds the index: without one, the lane and the
+// data class still answer and the rest is empty.
+const EMPTY_RES = { project: null, depts: [], repos: [], local: [], named: [], global: [], skill: null, skills: [] };
+const DEPT_ID = /^[a-z][a-z0-9-]{0,31}$/;
+function spellOrders() {
+  const v = readJSON(path.join(KUN, ".claude/vocabulary.json"), {}) || {};
+  const out = new Map();
+  for (const s of v.schools || []) for (const sp of s.spells || []) if (sp?.name && !out.has(sp.name.toLowerCase())) out.set(sp.name.toLowerCase(), sp.order || []);
+  return out;
+}
+const packOf = (dept) => (dept && DEPT_ID.test(dept) ? readJSON(path.join(KUN, "departments", dept, "pack.json")) : null);
+export function routeJson(idx, text, { dept = null, repo = null, project = null, lanes = null, orders = null } = {}) {
+  const said = String(text || "");
+  lanes ||= readJSON(path.join(KUN, ".claude/engine.json"), {})?.lanes || {};
+  const res = idx ? resolve(idx, said, project) : EMPTY_RES;
+  const pack = packOf(dept);
+  const here = pack ? dept : null;
+  // the department the person is working in counts like one they named: its words are not the CRM's
+  const route = said.trim() ? routeFor({ depts: [...res.depts, ...(here ? [here] : [])] }, said, lanes) : null;
+  const named = res.skill?.name || (res.skills[0]?.names.length === 1 ? res.skills[0].names[0] : null);
+  // the spell the text names: the skill's own name, its trigger phrase, then the lane phrase
+  const words = [...new Set([res.skill?.name, ...res.skills.map((s) => s.phrase), ...res.skills.flatMap((s) => s.names), route?.phrase].filter(Boolean))];
+  orders ||= words.length ? spellOrders() : new Map();
+  const chain = words.map((w) => orders.get(String(w).toLowerCase())).find((o) => o && o.length) || [];
+  const of = (type) => [...new Set(chain.filter((o) => o.type === type).map((o) => String(o.name).replace(/^\//, "")))];
+  const forkSkill = (res.skill && res.skill.fork !== false) || res.skills.some((s) => s.fork);
+  return {
+    skill: named,
+    agent: of("familiar")[0] || (res.depts[0] ? packOf(res.depts[0])?.lead || null : null),
+    mcp: of("portal"),
+    lane: (forkSkill ? null : route?.lane) || res.skill?.lane || res.skills[0]?.lane || route?.lane || null,
+    repo: repo || res.repos[0]?.id || null,
+    blocks: [...res.local, ...res.named, ...res.global].map((b) => `${b.repo}/${b.key}`),
+    dept: here || res.depts[0] || null,
+    data: (pack || packOf(res.depts[0]))?.data === "private" ? "private" : "own",
+    words: words.filter((w) => said.toLowerCase().includes(String(w).toLowerCase())),
+    preface: idx ? render(idx, res, route, lanes) : "",
+    index: !!idx,
+  };
+}
+
 // ── page (content/docs/places.mdx) ─────────────────────────────────────────
 // The public list of repo and block keywords. Only registry repos that are not marked
 // private are listed; the index on this machine routes the rest without publishing them.
@@ -801,7 +849,25 @@ function test(idx) {
     if (got !== want || laneFor(task, lanes) !== cli) fails.push(`✗ lane "${task}": routeLane ${got} want ${want}; --lane ${laneFor(task, lanes)} want ${cli}`);
     else pass++;
   }
-  const total = CASES.length + LANE_CASES.length;
+  // the route as JSON: [text, options, what must hold]
+  const JSON_CASES = [
+    ["follow up the school that replied", { dept: "sales" }, (r) => r.lane === "crm" && r.skill === "funnel" && r.agent === "funnel" && r.data === "private" && r.dept === "sales" && r.preface.includes("<kun-route>") && r.words.includes("follow up")],
+    ["add a table to mkan listings", { dept: "tech" }, (r) => r.lane === "build" && r.repo === "mkan" && r.data === "own"],
+    ["the pipeline page needs a title", { dept: "video" }, (r) => r.lane !== "crm" && r.dept === "video" && r.data === "own"],
+    ["the pipeline page needs a title", { dept: "sales" }, (r) => r.lane === "crm"],
+    ["hello", { dept: "support" }, (r) => r.lane === null && r.skill === null && r.agent === null && r.mcp.length === 0 && r.preface === "" && r.data === "private"],
+    ["fix the footer", { dept: "no such dept", repo: "hogwarts" }, (r) => r.dept === null && r.repo === "hogwarts" && r.data === "own"],
+  ];
+  for (const [text, opts, holds] of JSON_CASES) {
+    const r = routeJson(idx, text, { ...opts, lanes });
+    if (holds(r)) pass++;
+    else fails.push(`✗ json "${text}" ${JSON.stringify(opts)}: ${JSON.stringify({ ...r, preface: r.preface.slice(0, 60) })}`);
+  }
+  // no index on this computer: the lane and the data class still answer, nothing else, and nothing is built
+  const bare = routeJson(null, "how many leads in the crm", { dept: "sales", lanes });
+  if (bare.lane === "crm" && bare.data === "private" && bare.preface === "" && bare.index === false && bare.repo === null) pass++;
+  else fails.push(`✗ json without an index: ${JSON.stringify(bare)}`);
+  const total = CASES.length + LANE_CASES.length + JSON_CASES.length + 1;
   times.sort((a, b) => a - b);
   const p95 = times[Math.floor(times.length * 0.95)];
   console.log(`resolve --test: ${pass}/${total} pass · per-prompt p95 ${p95.toFixed(2)} ms`);
@@ -861,6 +927,12 @@ try {
     const allowed = new Set(Object.values(idx.repos).filter((r) => r.source === "registry" && r.path).map((r) => r.id));
     const pick = res.repos.map((r) => r.id).find((id) => allowed.has(id)) || res.global.map((b) => b.repo).find((id) => allowed.has(id)) || "kun";
     console.log(pick);
+  } else if (args[0] === "--json") {
+    // the route for the Machine app, one object on one line; reads the index, never builds it
+    const flags = new Set(["--dept", "--repo", "--project"]);
+    const flag = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] || null : null);
+    const text = args.slice(1).filter((a, i, all) => !flags.has(a) && !flags.has(all[i - 1])).join(" ");
+    console.log(JSON.stringify(routeJson(readJSON(INDEX), text, { dept: flag("--dept"), repo: flag("--repo"), project: flag("--project") })));
   } else if (args[0] === "--eval") {
     // Deterministic dispatch on the labeled cases (extract-dispatch-cases.mjs --json): how often
     // does the router alone name the right skill, with no model and no description read?
