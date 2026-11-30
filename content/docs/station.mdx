@@ -157,7 +157,7 @@ option off the list for this visit and counts against it next time.
 | --- | --- | --- |
 | `waiting` | 5 | A gate (script, look, version or publish) waits in an open film, or an open issue with the department's label is yours: it is assigned to you on GitHub, or it carries the label `for:<login>` with your login |
 | `continue` | 3 | There is an open project in the department and repo |
-| `sprint` | 3 | An open issue in the current sprint carries the department's label and matches the formula |
+| `sprint` | 3 | A task of the current sprint in `departments/sprint.json` belongs to the department and names the formula. A task with no formula counts when its title contains one of the formula's trigger phrases |
 | `drive` | 2 | Always. Its size is the formula's own `drive`, from 0 to 1 |
 | `due` | 2 | The formula's `due` rule names today's weekday |
 | `habit` | 1 | You picked this option recently. Picks add and dismissals subtract, over the last 14 days |
@@ -911,6 +911,8 @@ Sales was the second department on this contract, and it is the example to copy.
    `constraints`, the `routes` with a `lane` each and a `defaultRoute`, `formula.en` (the frame,
    starting at `## Task`), and `quickActions` (the short list shown when the board cannot answer;
    an action with an `id` must be a formula). `health` and `gather` are optional.
+   Two more keys are optional too. `plus` lists the rows of the + menu, each a `kind` of `attach`,
+   `action` or `source`. `data` is `private` or `own` (the default), and a formula may override it.
 2. **The ledger.** A ledger is where the department keeps its projects, stages and gates. Video's
    is produce, with 14 stages and four gates. Sales has none, and says so:
    `"ledger": { "adapter": "none", "gates": [], "stages": [] }`. A department with no ledger has no

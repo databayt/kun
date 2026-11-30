@@ -11,29 +11,11 @@
     "adapter": "none",
     "gates": [],
     "stages": [],
-    "signals": [
-      "issues:dept:sales",
-      "sprint",
-      "drive",
-      "habit"
-    ]
+    "signals": ["issues:dept:sales", "sprint", "drive", "habit"]
   },
   "keywords": {
-    "en": [
-      "sales",
-      "quote",
-      "leads",
-      "proposal",
-      "follow up",
-      "crm"
-    ],
-    "ar": [
-      "مبيعات",
-      "المبيعات",
-      "عرض سعر",
-      "عملاء",
-      "متابعة"
-    ]
+    "en": ["sales", "quote", "leads", "proposal", "follow up", "crm"],
+    "ar": ["مبيعات", "المبيعات", "عرض سعر", "عملاء", "متابعة"]
   },
   "constraints": [
     "Prices only from the approved pricing source (content/media/markets.json; terms in hogwarts pricing/rates.ts); never invent a price, a discount or a clause.",
@@ -50,17 +32,8 @@
     "agent:lead",
     "agent:sales"
   ],
-  "repos": [
-    "kun",
-    "hogwarts"
-  ],
-  "docs": [
-    "funnel",
-    "scrape",
-    "jobs",
-    "crm",
-    "seek"
-  ],
+  "repos": ["kun", "hogwarts", "mkan"],
+  "docs": ["funnel", "scrape", "jobs", "crm", "seek"],
   "prompt": "prompt.md",
   "defaultDriver": "claude",
   "quickActions": [
@@ -92,19 +65,10 @@
       "route": "plan"
     }
   ],
-  "cards": [
-    "captain",
-    "social-hub",
-    "connectors",
-    "dispatch",
-    "voice"
-  ],
+  "cards": ["captain", "social-hub", "connectors", "dispatch", "voice"],
   "timeoutSecs": 3600,
   "health": {
-    "check": [
-      "node",
-      "~/.claude/skills/funnel/scripts/crm-health.mjs"
-    ]
+    "check": ["node", "~/.claude/skills/funnel/scripts/crm-health.mjs"]
   },
   "formula": {
     "ar": "",
@@ -162,5 +126,40 @@
       "effort": "low"
     }
   ],
-  "defaultRoute": "plan"
+  "defaultRoute": "plan",
+  "data": "private",
+  "plus": [
+    {
+      "kind": "attach",
+      "id": "document"
+    },
+    {
+      "kind": "attach",
+      "id": "image"
+    },
+    {
+      "kind": "attach",
+      "id": "whatsapp"
+    },
+    {
+      "kind": "attach",
+      "id": "link"
+    },
+    {
+      "kind": "action",
+      "id": "sales.quote.school"
+    },
+    {
+      "kind": "action",
+      "id": "sales.request.quote"
+    },
+    {
+      "kind": "source",
+      "id": "crm",
+      "label": {
+        "en": "CRM record",
+        "ar": "سجل العميل"
+      }
+    }
+  ]
 }

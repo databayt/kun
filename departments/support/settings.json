@@ -1,0 +1,271 @@
+{
+  "$comment": "The Support department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one. The School and Desk tabs are filled by the app.",
+  "dept": "support",
+  "tabs": [
+    {
+      "id": "school",
+      "label": {
+        "en": "School",
+        "ar": "المدرسة"
+      },
+      "source": "schools"
+    },
+    {
+      "id": "case",
+      "label": {
+        "en": "Case",
+        "ar": "الحالة"
+      },
+      "keys": ["case"]
+    },
+    {
+      "id": "reply",
+      "label": {
+        "en": "Reply",
+        "ar": "الرد"
+      },
+      "keys": ["reply"]
+    },
+    {
+      "id": "gate",
+      "label": {
+        "en": "Gate",
+        "ar": "البوابة"
+      },
+      "keys": ["gate"]
+    },
+    {
+      "id": "desk",
+      "label": {
+        "en": "Desk",
+        "ar": "المكتب"
+      },
+      "source": "support-panel"
+    }
+  ],
+  "sentence": {
+    "en": "{case} · {reply} · {gate}",
+    "ar": "{case} · {reply} · {gate}"
+  },
+  "choices": {
+    "case": {
+      "label": {
+        "en": "Case",
+        "ar": "الحالة"
+      },
+      "q": {
+        "en": "What kind of case?",
+        "ar": "ما نوع الحالة؟"
+      },
+      "default": "other",
+      "options": [
+        {
+          "value": "login",
+          "label": {
+            "en": "Login",
+            "ar": "الدخول"
+          },
+          "say": {
+            "en": "Login",
+            "ar": "الدخول"
+          },
+          "hint": {
+            "en": "The kind the case is filed under.",
+            "ar": "النوع الذي تُصنَّف تحته الحالة."
+          },
+          "sets": {
+            "case_kind": "login"
+          }
+        },
+        {
+          "value": "mic and camera",
+          "label": {
+            "en": "Mic and camera",
+            "ar": "الميكروفون والكاميرا"
+          },
+          "say": {
+            "en": "Mic and camera",
+            "ar": "الميكروفون والكاميرا"
+          },
+          "hint": {
+            "en": "The kind the case is filed under.",
+            "ar": "النوع الذي تُصنَّف تحته الحالة."
+          },
+          "sets": {
+            "case_kind": "mic and camera"
+          }
+        },
+        {
+          "value": "accounts",
+          "label": {
+            "en": "Accounts",
+            "ar": "الحسابات"
+          },
+          "say": {
+            "en": "Accounts",
+            "ar": "الحسابات"
+          },
+          "hint": {
+            "en": "The kind the case is filed under.",
+            "ar": "النوع الذي تُصنَّف تحته الحالة."
+          },
+          "sets": {
+            "case_kind": "accounts"
+          }
+        },
+        {
+          "value": "timetable",
+          "label": {
+            "en": "Timetable",
+            "ar": "الجدول"
+          },
+          "say": {
+            "en": "Timetable",
+            "ar": "الجدول"
+          },
+          "hint": {
+            "en": "The kind the case is filed under.",
+            "ar": "النوع الذي تُصنَّف تحته الحالة."
+          },
+          "sets": {
+            "case_kind": "timetable"
+          }
+        },
+        {
+          "value": "other",
+          "label": {
+            "en": "Other",
+            "ar": "أخرى"
+          },
+          "say": {
+            "en": "Other",
+            "ar": "أخرى"
+          },
+          "hint": {
+            "en": "The kind the case is filed under.",
+            "ar": "النوع الذي تُصنَّف تحته الحالة."
+          },
+          "sets": {
+            "case_kind": "other"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "label": {
+        "en": "Reply",
+        "ar": "الرد"
+      },
+      "q": {
+        "en": "How should the reply read?",
+        "ar": "كيف يكون الرد؟"
+      },
+      "default": "ar_formal",
+      "options": [
+        {
+          "value": "ar_formal",
+          "label": {
+            "en": "Arabic, formal",
+            "ar": "عربي رسمي"
+          },
+          "say": {
+            "en": "Arabic, formal",
+            "ar": "عربي رسمي"
+          },
+          "hint": {
+            "en": "Calm and respectful, for the school office.",
+            "ar": "هادئ ومحترم، لإدارة المدرسة."
+          },
+          "sets": {
+            "reply_style": "ar_formal"
+          }
+        },
+        {
+          "value": "ar_sudanese",
+          "label": {
+            "en": "Arabic, Sudanese",
+            "ar": "عربي سوداني"
+          },
+          "say": {
+            "en": "Arabic, Sudanese",
+            "ar": "عربي سوداني"
+          },
+          "hint": {
+            "en": "The everyday dialect of the groups.",
+            "ar": "اللهجة اليومية في المجموعات."
+          },
+          "sets": {
+            "reply_style": "ar_sudanese"
+          }
+        },
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "ar": "إنجليزي"
+          },
+          "say": {
+            "en": "English",
+            "ar": "إنجليزي"
+          },
+          "hint": {
+            "en": "For people who write in English.",
+            "ar": "لمن يكتب بالإنجليزية."
+          },
+          "sets": {
+            "reply_style": "en"
+          }
+        }
+      ]
+    },
+    "gate": {
+      "label": {
+        "en": "Gate",
+        "ar": "البوابة"
+      },
+      "q": {
+        "en": "What happens to a drafted reply?",
+        "ar": "ماذا يحدث للرد المصاغ؟"
+      },
+      "default": "hold",
+      "options": [
+        {
+          "value": "hold",
+          "label": {
+            "en": "Hold every reply",
+            "ar": "احتجز كل رد"
+          },
+          "say": {
+            "en": "Hold every reply",
+            "ar": "احتجز كل رد"
+          },
+          "hint": {
+            "en": "The default: drafts wait for your yes, one by one.",
+            "ar": "الافتراضي: المسودات تنتظر موافقتك واحدة واحدة."
+          },
+          "sets": {
+            "gate_mode": "hold"
+          }
+        },
+        {
+          "value": "approved",
+          "label": {
+            "en": "Send the approved ones",
+            "ar": "أرسل المعتمد فقط"
+          },
+          "say": {
+            "en": "Send the approved ones",
+            "ar": "أرسل المعتمد فقط"
+          },
+          "hint": {
+            "en": "Only replies you already approved; the rest are held.",
+            "ar": "فقط الردود التي اعتمدتها؛ والباقي محتجز."
+          },
+          "sets": {
+            "gate_mode": "approved"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -39,6 +39,7 @@ import os from "node:os"
 import path from "node:path"
 import { spawn, spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
+import { loadSprints, currentSprint } from "./sprint.mjs"
 
 const SELF = fileURLToPath(import.meta.url)
 const ROOT = path.resolve(path.dirname(SELF), "../..")
@@ -53,6 +54,7 @@ const DONE_STATUS = new Set(["done", "published", "archived", "cancelled", "clos
 // What the Video ledger (the produce adapter) offers. A pack names its own under `ledger`; a pack whose
 // `line` is "produce" and which declares none gets this (so Video needs no change). Any other pack gets
 // the "none" adapter: no projects, no stage or gate vocabulary, signals from issues, sprint, drive, habit.
+// The sprint signal comes from the one sprint file (see sprintTasks), not from GitHub.
 const STAGE_KEYS = ["request", "research", "brief", "script", "storyboard", "assets", "visual", "audio", "edit", "render", "qa", "approval", "cdn", "publish"] // the 14 produce stages
 const PER_VARIANT = ["audio", "edit", "render", "qa", "approval", "cdn", "publish"] // mirrors produce.mjs
 const PRODUCE_LEDGER = { adapter: "produce", gates: GATES, stages: STAGE_KEYS, new_label: { en: "New film", ar: "فيلم جديد" } }
@@ -89,13 +91,6 @@ const readJson = (p) => {
 const asList = (v) => (Array.isArray(v) ? v : [])
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
 const dayStr = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
-const isoWeek = (d) => {
-  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
-  const day = t.getUTCDay() || 7
-  t.setUTCDate(t.getUTCDate() + 4 - day)
-  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1))
-  return { year: t.getUTCFullYear(), week: Math.ceil(((t - y0) / 86400000 + 1) / 7) }
-}
 const slugify = (s) =>
   String(s ?? "")
     .toLowerCase()
@@ -295,25 +290,35 @@ export function pickAssigned(list, login) {
     .map((i) => ({ number: i.number, title: i.title, url: i.url }))
 }
 const cacheFile = (dept, repo, login) => path.join(HOME, ".claude", "state", `station-issues-${slugify(dept)}-${slugify(repo || "all")}-${slugify(login || "anon")}.json`)
+// The sprint is not read here: it comes from departments/sprint.json (sprintTasks). An old cache may still carry a
+// "sprint" key from the milestone days; nothing reads it.
 function fetchIssues(dept, repo, login) {
-  const week = isoWeek(new Date())
-  const sprint = `Sprint ${week.year}-W${String(week.week).padStart(2, "0")}`
-  const data = { assigned: [], sprint: [] }
+  const data = { assigned: [] }
   // one call for the department's open issues; assignee and the for:<login> label are both read from it
   const open = login ? ghJson(["search", "issues", "--owner", "databayt", "--label", `dept:${dept}`, "--state", "open", "--json", "number,title,url,labels,assignees", "--limit", "100"], 1500) : []
   if (open) data.assigned = pickAssigned(open, login)
-  const list = ghJson(["issue", "list", "--repo", `databayt/${repo || "kun"}`, "--state", "open", "--label", `dept:${dept}`, "--json", "number,title,url,labels,milestone", "--limit", "50"], 1500)
-  if (list) data.sprint = list.filter((i) => i.milestone?.title === sprint).map((i) => ({ number: i.number, title: i.title, url: i.url, labels: asList(i.labels).map((l) => l.name) }))
   return data
+}
+
+// The current sprint's tasks for one department, from the one sprint file (departments/sprint.json). A fixture ctx reads
+// <fixtures>/sprint.json instead. The date is the ctx's "today", so tests can pin it. repo narrows to tasks that live
+// in it or need it. { sprint: null, tasks: [] } when there is no file or no sprint holds the date.
+export function sprintTasks(ctx, dept, repo, { closed = false } = {}) {
+  const none = { sprint: null, tasks: [] }
+  const doc = ctx.fixtures ? fxJson(ctx, "sprint.json") : loadSprints(path.dirname(DEPT_DIR))
+  const s = doc ? currentSprint(doc, dayStr(ctx.today)) : null
+  if (!s) return none
+  const tasks = asList(s.tasks).filter((k) => k.dept === dept && (closed || k.state !== "closed") && (!repo || k.repo === repo || asList(k.needs).includes(repo)))
+  return { sprint: { number: s.number, title: s.title, start: s.start, end: s.end, goal: s.goal ?? null }, tasks }
 }
 // Stale-while-revalidate: a cache of any age answers at once; an old one is refreshed in the background.
 function loadIssues(ctx, dept, repo, login) {
-  const empty = { assigned: [], sprint: [] }
+  const empty = { assigned: [] }
   if (ctx.fixtures) {
     const fx = fxJson(ctx, "issues.json") || empty
     const seen = new Set()
     const assigned = [...asList(fx.assigned), ...pickAssigned(fx.open, login)].filter((i) => !seen.has(i.number) && seen.add(i.number))
-    return { ...fx, assigned, sprint: asList(fx.sprint) }
+    return { ...fx, assigned }
   }
   const file = cacheFile(dept, repo, login)
   const c = readJson(file)
@@ -1225,7 +1230,7 @@ export function board(ctx, dept, input = {}) {
   const repo = input.repo || ""
   const login = input.login || ""
   const health = ["green", "orange", "red"].includes(input.health) ? input.health : "green"
-  const res = { department: dept, repo: repo || null, ...(englishOnly(loadPack(dept)) ? { lang: "en" } : {}), options: [] }
+  const res = { department: dept, repo: repo || null, ...(englishOnly(loadPack(dept)) ? { lang: "en" } : {}), sprint: null, options: [] }
   const profile = loadProfile(ctx, login)
   if (asList(profile.departments).length && !profile.departments.includes(dept)) return res
   const { formulas } = loadFormulas(dept)
@@ -1236,6 +1241,7 @@ export function board(ctx, dept, input = {}) {
   const waiting = new Set(openP.flatMap((p) => p.waiting))
   const waitingProject = (g) => openP.find((p) => p.waiting.includes(g))
   const issues = loadIssues(ctx, dept, repo, login)
+  const sprintNow = sprintTasks(ctx, dept, repo)
   const log = loadLog(ctx, dept)
   const hidden = new Set(asList(profile.hidden))
   const myOs = machineOs(profile)
@@ -1278,10 +1284,12 @@ export function board(ctx, dept, input = {}) {
       why.push(`continue: open project ${openP[0].id}`)
       set.project = openP[0].id
     }
-    const si = asList(issues.sprint).find((i) => asList(i.labels).includes(`formula:${h.id}`) || [...asList(h.triggers?.en), ...asList(h.triggers?.ar)].some((t) => hasPhrase(i.title, t)))
+    // a sprint task names the formula, or (no formula) its title holds one of the formula's trigger phrases
+    const phrases = [...asList(h.triggers?.en), ...asList(h.triggers?.ar)]
+    const si = sprintNow.tasks.find((k) => (k.formula ? k.formula === h.id : phrases.some((t) => hasPhrase(k.title, t))))
     if (si) {
       sig.sprint = 1
-      why.push(`sprint: #${si.number}`)
+      why.push(`sprint: ${si.id}${si.issue ? ` ${si.issue}` : ""}`) // the pointer is "<repo>#<n>", as the mirror writes it
     }
     sig.drive = clamp(Number(h.drive) || 0, 0, 1)
     if (sig.drive) why.push(`drive ${sig.drive}`)
@@ -1334,6 +1342,16 @@ export function board(ctx, dept, input = {}) {
     why: c.why,
     set: c.set,
   }))
+  // the sprint block for the app: this department's tasks, closed ones too so they can show ticked
+  const all = sprintTasks(ctx, dept, repo, { closed: true })
+  if (all.sprint) {
+    const g = all.sprint.goal ?? {}
+    res.sprint = {
+      ...all.sprint,
+      goal: { en: g.en ?? "", ar: g.ar ?? g.en ?? "" },
+      tasks: all.tasks.map((k) => ({ id: k.id, title: k.title, formula: k.formula ?? null, issue: k.issue ?? null, owner: k.owner ?? null, points: k.points ?? null, due: k.due ?? null, state: k.state ?? null })),
+    }
+  }
   res.ms = Date.now() - t0
   return res
 }
@@ -1767,13 +1785,62 @@ function runTests() {
     const b = board(mk("sales-none"), "sales", { login: "abdout" })
     eq(b.options.length, 3)
     ok(b.options.every((o) => o.role === "next" || o.role === "start"), "no waiting without an order")
-    eq(b.options.map((o) => o.id), ["sales.followup.today", "sales.reply.log", "sales.quote.school"])
+    eq(b.options.map((o) => o.id), ["sales.followup.today", "sales.quote.school", "sales.request.quote"])
     const order = b.options.map((o) => ROLES.indexOf(o.role))
     eq(order, [...order].sort((x, y) => x - y), "role order")
     const next = b.options.filter((o) => o.role === "next").map((o) => o.score)
     eq(next, [...next].sort((x, y) => y - x), "score order inside a role")
     ok(b.options.every((o) => o.why.some((w) => w.startsWith("drive"))), "drive explains each")
     ok(b.options.every((o) => o.id && o.label_en && o.label_ar && o.icon && o.route && o.record && Array.isArray(o.why) && o.set), "option fields")
+  })
+  // ---- the sprint signal reads departments/sprint.json (a fixture sprint.json here), never a milestone ----
+  const hasSprint = (b, id) => b.options.find((o) => o.id === id)?.why.find((w) => w.startsWith("sprint:"))
+  t("sprintTasks: this department's open tasks of the sprint holding the date, with the header", () => {
+    const r = sprintTasks(mk("sprint"), "sales")
+    eq(r.sprint.number, 2)
+    eq([r.sprint.start, r.sprint.end, r.sprint.goal.en], ["2026-11-22", "2026-12-05", "First money."])
+    eq(r.tasks.map((k) => k.id), ["s2-01", "s2-04"], "closed and other departments are out")
+    eq(sprintTasks(mk("sprint"), "sales", "", { closed: true }).tasks.map((k) => k.id), ["s2-01", "s2-02", "s2-04"])
+  })
+  t("sprintTasks: the repo filter keeps tasks of that repo or needing it", () => {
+    eq(sprintTasks(mk("sprint"), "sales", "kun").tasks.map((k) => k.id), ["s2-01"])
+    eq(sprintTasks(mk("sprint"), "sales", "mkan").tasks.map((k) => k.id), ["s2-04"], "needs counts")
+    eq(sprintTasks(mk("sprint"), "sales", "souq").tasks, [])
+  })
+  t("sprintTasks: no sprint file, or a date outside every sprint, is null and empty, no crash", () => {
+    eq(sprintTasks(mk("none"), "sales"), { sprint: null, tasks: [] })
+    eq(sprintTasks(makeCtx({ fixtures: path.join(FX, "sprint"), today: "2027-03-01" }), "sales"), { sprint: null, tasks: [] })
+  })
+  t("board sprint: a task naming the formula turns the signal on, and why says which task and issue", () => {
+    const b = board(mk("sprint"), "sales", {})
+    eq(hasSprint(b, "sales.proposal.write"), "sprint: s2-01 kun#77")
+    ok(b.options.find((o) => o.id === "sales.proposal.write").score >= 3, "weighted")
+  })
+  t("board sprint: a closed task, or another department's, does not turn it on", () => {
+    const b = board(mk("sprint"), "sales", {})
+    ok(!b.options.some((o) => o.id === "sales.lead.qualify" && hasSprint(b, o.id)), "closed task")
+    ok(!b.options.some((o) => o.id === "sales.leads.find" && hasSprint(b, o.id)), "video task naming a sales formula")
+  })
+  t("board sprint: a task with no formula matches by a trigger phrase in its title", () => {
+    const b = board(mk("sprint"), "sales", {})
+    eq(hasSprint(b, "sales.quote.school"), "sprint: s2-04")
+  })
+  t("board sprint: the repo filter limits the tasks that count", () => {
+    const b = board(mk("sprint"), "sales", { repo: "souq" })
+    ok(!b.options.some((o) => hasSprint(b, o.id)), "no souq task, no signal")
+  })
+  t("board sprint: no sprint file means sprint null and no signal; an out-of-range date too", () => {
+    const b = board(mk("sales-none"), "sales", { login: "abdout" })
+    eq(b.sprint, null)
+    ok(!b.options.some((o) => hasSprint(b, o.id)), "no signal")
+    eq(board(makeCtx({ fixtures: path.join(FX, "sprint"), today: "2027-03-01" }), "sales", {}).sprint, null)
+  })
+  t("board json carries the sprint block: header, goal in both languages, this department's tasks with the closed ones", () => {
+    const s = board(mk("sprint"), "sales", {}).sprint
+    eq([s.number, s.title, s.start, s.end], [2, "Sprint 2", "2026-11-22", "2026-12-05"])
+    eq(s.goal, { en: "First money.", ar: "أول دخل." })
+    eq(s.tasks.map((k) => [k.id, k.state]), [["s2-01", "open"], ["s2-02", "closed"], ["s2-04", "open"]])
+    eq(Object.keys(s.tasks[0]), ["id", "title", "formula", "issue", "owner", "points", "due", "state"])
   })
   t("board, sales with an open issue assigned to the login: waiting is the pickup", () => {
     const b = board(mk("sales-assigned"), "sales", { login: "ali" })
@@ -2002,7 +2069,8 @@ function runTests() {
     eq(r.sentence.ar, r.sentence.en)
     eq(r.tabs[1].groups[0].options[0].when, "new")
     eq(r.tabs[3].groups[0].options[0].hint === null || typeof r.tabs[3].groups[0].options[0].hint === "object", true)
-    eq(settings(mk("none"), "sales", {}).error, "no settings")
+    // sales has a settings.json now, so it returns tabs; the no-settings shape is asserted on the mini department below
+    ok(settings(mk("none"), "sales", {}).tabs.length > 0, "sales returns tabs")
   })
   t("settings --project reads the film's locked decisions", () => {
     const r = settings(mk("locked"), "video", { project: "hogwarts-locked-v001" })
@@ -2220,6 +2288,12 @@ function runTests() {
       eq(fill(ctx, "video", "video.film.plan", { repo: "hogwarts" }).data, "own")
     })
   })
+  t("settings: a department with no settings.json (bare) keeps the error and the plus rows", () =>
+    withMini(() => {
+      const r = settings(mk("none"), "bare", {})
+      eq(r.error, "no settings")
+      ok(Array.isArray(r.plus), "plus rows still come back")
+    }))
   t("settings without a ledger: groups, passed-through source tab, project null, plus; no settings.json keeps the error and adds plus", () => {
     withMini(() => {
       const ctx = mk("sales-none")

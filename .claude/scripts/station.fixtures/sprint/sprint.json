@@ -1,0 +1,93 @@
+{
+  "sprints": [
+    {
+      "number": 2,
+      "title": "Sprint 2",
+      "start": "2026-11-22",
+      "end": "2026-12-05",
+      "goal": {
+        "en": "First money.",
+        "ar": "أول دخل."
+      },
+      "goals": [],
+      "tasks": [
+        {
+          "id": "s2-01",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [],
+          "title": "Anything",
+          "owner": "ali",
+          "points": 2,
+          "priority": "P1",
+          "due": "2026-11-27",
+          "goal": "money",
+          "formula": "sales.proposal.write",
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#77",
+          "state": "open"
+        },
+        {
+          "id": "s2-02",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [],
+          "title": "Done work",
+          "owner": "ali",
+          "points": 1,
+          "priority": "P2",
+          "due": "2026-11-26",
+          "goal": "money",
+          "formula": "sales.lead.qualify",
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": "closed"
+        },
+        {
+          "id": "s2-03",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Other dept",
+          "owner": "ali",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": "money",
+          "formula": "sales.leads.find",
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": "open"
+        },
+        {
+          "id": "s2-04",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": ["mkan"],
+          "title": "How much for a school: price it",
+          "owner": "ali",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": "money",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": "open"
+        }
+      ]
+    }
+  ]
+}

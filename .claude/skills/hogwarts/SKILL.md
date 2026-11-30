@@ -9,10 +9,10 @@ effort: medium
 
 # hogwarts
 
-Education SaaS platform - multi-tenant, LMS, billing (`databayt/hogwarts`, at `~/oss/hogwarts`).
+Education SaaS platform - multi-tenant, LMS, billing (`databayt/hogwarts`, at `~/hogwarts`).
 
 Request: $ARGUMENTS
 
-1. Read `~/oss/hogwarts/CLAUDE.md` and `~/oss/hogwarts/.claude/CLAUDE.md`, and `~/oss/hogwarts/.claude/blocks.json` if it exists.
+1. Read `~/hogwarts/CLAUDE.md` and `~/hogwarts/.claude/CLAUDE.md`, and `~/hogwarts/.claude/blocks.json` if it exists.
 2. See what is open: `gh issue list --repo databayt/hogwarts --state open --limit 20`.
 3. Carry the request out in that place, under that repo's own rules, with absolute paths. Work on `main`.

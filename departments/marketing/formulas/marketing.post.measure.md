@@ -1,0 +1,85 @@
+---
+{
+  "id": "marketing.post.measure",
+  "label": {
+    "en": "How did the posts do",
+    "ar": "أداء المنشورات"
+  },
+  "icon": "ChartColumn",
+  "when": {
+    "intent": "read the numbers of the published posts"
+  },
+  "route": "quick",
+  "gate": null,
+  "slots": {
+    "brand": {
+      "choice": [
+        "Balqalam",
+        "Mkan",
+        "Databayt"
+      ],
+      "default_by_repo": {
+        "hogwarts": "Balqalam",
+        "mkan": "Mkan",
+        "kun": "Databayt"
+      },
+      "default": "Balqalam"
+    },
+    "today": {
+      "context": "today"
+    },
+    "channel": {
+      "choice": [
+        "Facebook",
+        "Instagram",
+        "LinkedIn",
+        "TikTok",
+        "WhatsApp"
+      ],
+      "default": "Facebook"
+    }
+  },
+  "data": "own",
+  "drive": 0.5,
+  "weight": 1,
+  "role": "next",
+  "board": true,
+  "record": "none",
+  "triggers": {
+    "en": [
+      "how did the posts do",
+      "post performance",
+      "social metrics",
+      "reach and engagement",
+      "did anyone see it",
+      "how did the post do"
+    ],
+    "ar": [
+      "أداء المنشورات",
+      "كيف كان أداء المنشورات",
+      "أرقام المنشورات",
+      "الوصول والتفاعل",
+      "هل شاهدها أحد",
+      "أرقام المنشور"
+    ]
+  }
+}
+---
+
+## Task
+Read back how the latest posts of brand {{brand}} did on {{channel}}: reach, engagement and visits.
+
+## Context
+- Brand: {{brand}}; channel: {{channel}}; today: {{today}}
+
+## References
+- Follow the measure skill: the numbers per post and per channel, and the kill criteria.
+
+## Constraints
+- Use the measure skill. Numbers only: write no copy and publish nothing.
+- Do not judge a post before the data is enough; say "too early" when it is.
+- Report only numbers the channel gave; never round up or guess.
+
+## Deliverable
+- A table: post, reach, engagement, visits.
+- What to do more of and what to stop, only where the data supports it.

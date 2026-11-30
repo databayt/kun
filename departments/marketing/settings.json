@@ -1,0 +1,374 @@
+{
+  "$comment": "The Marketing department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one. Voices follow the tone-by-audience list in content/docs/brand.mdx.",
+  "dept": "marketing",
+  "tabs": [
+    {
+      "id": "brand",
+      "label": {
+        "en": "Brand",
+        "ar": "العلامة"
+      },
+      "keys": ["brand"]
+    },
+    {
+      "id": "channel",
+      "label": {
+        "en": "Channel",
+        "ar": "القناة"
+      },
+      "keys": ["channel"]
+    },
+    {
+      "id": "format",
+      "label": {
+        "en": "Format",
+        "ar": "الصيغة"
+      },
+      "keys": ["format"]
+    },
+    {
+      "id": "voice",
+      "label": {
+        "en": "Voice",
+        "ar": "النبرة"
+      },
+      "keys": ["voice"]
+    },
+    {
+      "id": "week",
+      "label": {
+        "en": "Week",
+        "ar": "الأسبوع"
+      },
+      "source": "calendar"
+    }
+  ],
+  "sentence": {
+    "en": "{brand} · {channel} · {format} · {voice}",
+    "ar": "{brand} · {channel} · {format} · {voice}"
+  },
+  "choices": {
+    "brand": {
+      "label": {
+        "en": "Brand",
+        "ar": "العلامة"
+      },
+      "q": {
+        "en": "Which brand?",
+        "ar": "أي علامة؟"
+      },
+      "default": "Balqalam",
+      "options": [
+        {
+          "value": "Balqalam",
+          "label": {
+            "en": "Balqalam",
+            "ar": "بالقلم"
+          },
+          "say": {
+            "en": "Balqalam",
+            "ar": "بالقلم"
+          },
+          "hint": {
+            "en": "Schools.",
+            "ar": "المدارس."
+          },
+          "sets": {
+            "brand": "Balqalam"
+          }
+        },
+        {
+          "value": "Mkan",
+          "label": {
+            "en": "Mkan",
+            "ar": "مكان"
+          },
+          "say": {
+            "en": "Mkan",
+            "ar": "مكان"
+          },
+          "hint": {
+            "en": "Rentals.",
+            "ar": "الإيجار."
+          },
+          "sets": {
+            "brand": "Mkan"
+          }
+        },
+        {
+          "value": "Databayt",
+          "label": {
+            "en": "Databayt",
+            "ar": "داتابايت"
+          },
+          "say": {
+            "en": "Databayt",
+            "ar": "داتابايت"
+          },
+          "hint": {
+            "en": "The company and open source.",
+            "ar": "الشركة والمصدر المفتوح."
+          },
+          "sets": {
+            "brand": "Databayt"
+          }
+        }
+      ]
+    },
+    "channel": {
+      "label": {
+        "en": "Channel",
+        "ar": "القناة"
+      },
+      "q": {
+        "en": "Which channel?",
+        "ar": "أي قناة؟"
+      },
+      "default": "Facebook",
+      "options": [
+        {
+          "value": "Facebook",
+          "label": {
+            "en": "Facebook",
+            "ar": "فيسبوك"
+          },
+          "say": {
+            "en": "Facebook",
+            "ar": "فيسبوك"
+          },
+          "hint": {
+            "en": "Each channel gets its own shape.",
+            "ar": "لكل قناة صيغتها الخاصة."
+          },
+          "sets": {
+            "channel": "Facebook"
+          }
+        },
+        {
+          "value": "Instagram",
+          "label": {
+            "en": "Instagram",
+            "ar": "إنستغرام"
+          },
+          "say": {
+            "en": "Instagram",
+            "ar": "إنستغرام"
+          },
+          "hint": {
+            "en": "Each channel gets its own shape.",
+            "ar": "لكل قناة صيغتها الخاصة."
+          },
+          "sets": {
+            "channel": "Instagram"
+          }
+        },
+        {
+          "value": "LinkedIn",
+          "label": {
+            "en": "LinkedIn",
+            "ar": "لينكدإن"
+          },
+          "say": {
+            "en": "LinkedIn",
+            "ar": "لينكدإن"
+          },
+          "hint": {
+            "en": "Each channel gets its own shape.",
+            "ar": "لكل قناة صيغتها الخاصة."
+          },
+          "sets": {
+            "channel": "LinkedIn"
+          }
+        },
+        {
+          "value": "TikTok",
+          "label": {
+            "en": "TikTok",
+            "ar": "تيك توك"
+          },
+          "say": {
+            "en": "TikTok",
+            "ar": "تيك توك"
+          },
+          "hint": {
+            "en": "Each channel gets its own shape.",
+            "ar": "لكل قناة صيغتها الخاصة."
+          },
+          "sets": {
+            "channel": "TikTok"
+          }
+        },
+        {
+          "value": "WhatsApp",
+          "label": {
+            "en": "WhatsApp",
+            "ar": "واتساب"
+          },
+          "say": {
+            "en": "WhatsApp",
+            "ar": "واتساب"
+          },
+          "hint": {
+            "en": "Each channel gets its own shape.",
+            "ar": "لكل قناة صيغتها الخاصة."
+          },
+          "sets": {
+            "channel": "WhatsApp"
+          }
+        }
+      ]
+    },
+    "format": {
+      "label": {
+        "en": "Format",
+        "ar": "الصيغة"
+      },
+      "q": {
+        "en": "What shape is it?",
+        "ar": "ما شكله؟"
+      },
+      "default": "post",
+      "options": [
+        {
+          "value": "post",
+          "label": {
+            "en": "Post",
+            "ar": "منشور"
+          },
+          "say": {
+            "en": "Post",
+            "ar": "منشور"
+          },
+          "hint": {
+            "en": "One piece of content.",
+            "ar": "قطعة محتوى واحدة."
+          },
+          "sets": {
+            "format": "post"
+          }
+        },
+        {
+          "value": "carousel",
+          "label": {
+            "en": "Carousel",
+            "ar": "كاروسيل"
+          },
+          "say": {
+            "en": "Carousel",
+            "ar": "كاروسيل"
+          },
+          "hint": {
+            "en": "One piece of content.",
+            "ar": "قطعة محتوى واحدة."
+          },
+          "sets": {
+            "format": "carousel"
+          }
+        },
+        {
+          "value": "reel",
+          "label": {
+            "en": "Reel",
+            "ar": "ريلز"
+          },
+          "say": {
+            "en": "Reel",
+            "ar": "ريلز"
+          },
+          "hint": {
+            "en": "One piece of content.",
+            "ar": "قطعة محتوى واحدة."
+          },
+          "sets": {
+            "format": "reel"
+          }
+        },
+        {
+          "value": "story",
+          "label": {
+            "en": "Story",
+            "ar": "ستوري"
+          },
+          "say": {
+            "en": "Story",
+            "ar": "ستوري"
+          },
+          "hint": {
+            "en": "One piece of content.",
+            "ar": "قطعة محتوى واحدة."
+          },
+          "sets": {
+            "format": "story"
+          }
+        }
+      ]
+    },
+    "voice": {
+      "label": {
+        "en": "Voice",
+        "ar": "النبرة"
+      },
+      "q": {
+        "en": "Who is it written for?",
+        "ar": "لمن يُكتب؟"
+      },
+      "default": "calm",
+      "options": [
+        {
+          "value": "calm",
+          "label": {
+            "en": "Calm",
+            "ar": "هادئة"
+          },
+          "say": {
+            "en": "Calm",
+            "ar": "هادئة"
+          },
+          "hint": {
+            "en": "Trustworthy and outcomes-focused: schools and administrators.",
+            "ar": "موثوقة وتركّز على النتائج: المدارس والإداريون."
+          },
+          "sets": {
+            "voice": "calm"
+          }
+        },
+        {
+          "value": "warm",
+          "label": {
+            "en": "Warm",
+            "ar": "دافئة"
+          },
+          "say": {
+            "en": "Warm",
+            "ar": "دافئة"
+          },
+          "hint": {
+            "en": "Practical and benefit-first: consumers and merchants.",
+            "ar": "عملية وتبدأ بالفائدة: المستهلكون والتجار."
+          },
+          "sets": {
+            "voice": "warm"
+          }
+        },
+        {
+          "value": "precise",
+          "label": {
+            "en": "Precise",
+            "ar": "دقيقة"
+          },
+          "say": {
+            "en": "Precise",
+            "ar": "دقيقة"
+          },
+          "hint": {
+            "en": "Technical and generous with detail: developers.",
+            "ar": "تقنية وسخية بالتفاصيل: المطورون."
+          },
+          "sets": {
+            "voice": "precise"
+          }
+        }
+      ]
+    }
+  }
+}

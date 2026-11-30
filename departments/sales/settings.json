@@ -1,0 +1,410 @@
+{
+  "$comment": "The Sales department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one.",
+  "dept": "sales",
+  "tabs": [
+    {
+      "id": "product",
+      "label": {
+        "en": "Product",
+        "ar": "المنتج"
+      },
+      "keys": ["product"]
+    },
+    {
+      "id": "market",
+      "label": {
+        "en": "Market",
+        "ar": "السوق"
+      },
+      "keys": ["market"]
+    },
+    {
+      "id": "stage",
+      "label": {
+        "en": "Stage",
+        "ar": "المرحلة"
+      },
+      "keys": ["stage"]
+    },
+    {
+      "id": "channel",
+      "label": {
+        "en": "Channel",
+        "ar": "القناة"
+      },
+      "keys": ["channel"]
+    },
+    {
+      "id": "record",
+      "label": {
+        "en": "Record",
+        "ar": "السجل"
+      },
+      "source": "crm"
+    }
+  ],
+  "sentence": {
+    "en": "{product} · {market} · {stage} · {channel}",
+    "ar": "{product} · {market} · {stage} · {channel}"
+  },
+  "choices": {
+    "product": {
+      "label": {
+        "en": "Product",
+        "ar": "المنتج"
+      },
+      "q": {
+        "en": "Which product is this about?",
+        "ar": "عن أي منتج الحديث؟"
+      },
+      "default": "hogwarts",
+      "options": [
+        {
+          "value": "hogwarts",
+          "label": {
+            "en": "Hogwarts",
+            "ar": "هوغورتس"
+          },
+          "say": {
+            "en": "Hogwarts",
+            "ar": "هوغورتس"
+          },
+          "hint": {
+            "en": "Schools. The school sees the name Balqalam.",
+            "ar": "المدارس. تراها المدرسة باسم بالقلم."
+          },
+          "sets": {
+            "brand": "Balqalam"
+          }
+        },
+        {
+          "value": "mkan",
+          "label": {
+            "en": "Mkan",
+            "ar": "مكان"
+          },
+          "say": {
+            "en": "Mkan",
+            "ar": "مكان"
+          },
+          "hint": {
+            "en": "Rentals and bookings.",
+            "ar": "الإيجار والحجز."
+          },
+          "sets": {
+            "brand": "Mkan"
+          }
+        },
+        {
+          "value": "databayt",
+          "label": {
+            "en": "Databayt",
+            "ar": "داتابايت"
+          },
+          "say": {
+            "en": "Databayt",
+            "ar": "داتابايت"
+          },
+          "hint": {
+            "en": "The company, for custom work.",
+            "ar": "الشركة، للأعمال المخصصة."
+          },
+          "sets": {
+            "brand": "Databayt"
+          }
+        }
+      ]
+    },
+    "market": {
+      "label": {
+        "en": "Market",
+        "ar": "السوق"
+      },
+      "q": {
+        "en": "Which market?",
+        "ar": "أي سوق؟"
+      },
+      "default": "sa",
+      "options": [
+        {
+          "value": "sa",
+          "label": {
+            "en": "Saudi Arabia",
+            "ar": "السعودية"
+          },
+          "say": {
+            "en": "Saudi Arabia",
+            "ar": "السعودية"
+          },
+          "hint": {
+            "en": "Currency and price come from the approved market file.",
+            "ar": "العملة والسعر من ملف الأسواق المعتمد."
+          },
+          "sets": {
+            "market": "sa"
+          }
+        },
+        {
+          "value": "ae",
+          "label": {
+            "en": "United Arab Emirates",
+            "ar": "الإمارات"
+          },
+          "say": {
+            "en": "United Arab Emirates",
+            "ar": "الإمارات"
+          },
+          "hint": {
+            "en": "Currency and price come from the approved market file.",
+            "ar": "العملة والسعر من ملف الأسواق المعتمد."
+          },
+          "sets": {
+            "market": "ae"
+          }
+        },
+        {
+          "value": "eg",
+          "label": {
+            "en": "Egypt",
+            "ar": "مصر"
+          },
+          "say": {
+            "en": "Egypt",
+            "ar": "مصر"
+          },
+          "hint": {
+            "en": "Currency and price come from the approved market file.",
+            "ar": "العملة والسعر من ملف الأسواق المعتمد."
+          },
+          "sets": {
+            "market": "eg"
+          }
+        },
+        {
+          "value": "sd",
+          "label": {
+            "en": "Sudan",
+            "ar": "السودان"
+          },
+          "say": {
+            "en": "Sudan",
+            "ar": "السودان"
+          },
+          "hint": {
+            "en": "Currency and price come from the approved market file.",
+            "ar": "العملة والسعر من ملف الأسواق المعتمد."
+          },
+          "sets": {
+            "market": "sd"
+          }
+        },
+        {
+          "value": "rw",
+          "label": {
+            "en": "Rwanda",
+            "ar": "رواندا"
+          },
+          "say": {
+            "en": "Rwanda",
+            "ar": "رواندا"
+          },
+          "hint": {
+            "en": "Currency and price come from the approved market file.",
+            "ar": "العملة والسعر من ملف الأسواق المعتمد."
+          },
+          "sets": {
+            "market": "rw"
+          }
+        }
+      ]
+    },
+    "stage": {
+      "label": {
+        "en": "Stage",
+        "ar": "المرحلة"
+      },
+      "q": {
+        "en": "Where does the lead stand?",
+        "ar": "أين وصل العميل؟"
+      },
+      "default": "replied",
+      "options": [
+        {
+          "value": "lead",
+          "label": {
+            "en": "Lead",
+            "ar": "عميل محتمل"
+          },
+          "say": {
+            "en": "Lead",
+            "ar": "عميل محتمل"
+          },
+          "hint": {
+            "en": "As the owner sees it today.",
+            "ar": "كما يراه المالك اليوم."
+          },
+          "sets": {
+            "stage": "lead"
+          }
+        },
+        {
+          "value": "replied",
+          "label": {
+            "en": "Replied",
+            "ar": "ردّ"
+          },
+          "say": {
+            "en": "Replied",
+            "ar": "ردّ"
+          },
+          "hint": {
+            "en": "As the owner sees it today.",
+            "ar": "كما يراه المالك اليوم."
+          },
+          "sets": {
+            "stage": "replied"
+          }
+        },
+        {
+          "value": "quoted",
+          "label": {
+            "en": "Quoted",
+            "ar": "وصله عرض"
+          },
+          "say": {
+            "en": "Quoted",
+            "ar": "وصله عرض"
+          },
+          "hint": {
+            "en": "As the owner sees it today.",
+            "ar": "كما يراه المالك اليوم."
+          },
+          "sets": {
+            "stage": "quoted"
+          }
+        },
+        {
+          "value": "trial",
+          "label": {
+            "en": "Trial",
+            "ar": "تجربة"
+          },
+          "say": {
+            "en": "Trial",
+            "ar": "تجربة"
+          },
+          "hint": {
+            "en": "As the owner sees it today.",
+            "ar": "كما يراه المالك اليوم."
+          },
+          "sets": {
+            "stage": "trial"
+          }
+        },
+        {
+          "value": "paying",
+          "label": {
+            "en": "Paying",
+            "ar": "يدفع"
+          },
+          "say": {
+            "en": "Paying",
+            "ar": "يدفع"
+          },
+          "hint": {
+            "en": "As the owner sees it today.",
+            "ar": "كما يراه المالك اليوم."
+          },
+          "sets": {
+            "stage": "paying"
+          }
+        }
+      ]
+    },
+    "channel": {
+      "label": {
+        "en": "Channel",
+        "ar": "القناة"
+      },
+      "q": {
+        "en": "How did the last touch happen?",
+        "ar": "كيف تمّ آخر تواصل؟"
+      },
+      "default": "WhatsApp",
+      "options": [
+        {
+          "value": "WhatsApp",
+          "label": {
+            "en": "WhatsApp",
+            "ar": "واتساب"
+          },
+          "say": {
+            "en": "WhatsApp",
+            "ar": "واتساب"
+          },
+          "hint": {
+            "en": "The last touch with the lead.",
+            "ar": "آخر تواصل مع العميل."
+          },
+          "sets": {
+            "touch": "WhatsApp"
+          }
+        },
+        {
+          "value": "call",
+          "label": {
+            "en": "Call",
+            "ar": "مكالمة"
+          },
+          "say": {
+            "en": "Call",
+            "ar": "مكالمة"
+          },
+          "hint": {
+            "en": "The last touch with the lead.",
+            "ar": "آخر تواصل مع العميل."
+          },
+          "sets": {
+            "touch": "call"
+          }
+        },
+        {
+          "value": "email",
+          "label": {
+            "en": "Email",
+            "ar": "بريد"
+          },
+          "say": {
+            "en": "Email",
+            "ar": "بريد"
+          },
+          "hint": {
+            "en": "The last touch with the lead.",
+            "ar": "آخر تواصل مع العميل."
+          },
+          "sets": {
+            "touch": "email"
+          }
+        },
+        {
+          "value": "visit",
+          "label": {
+            "en": "Visit",
+            "ar": "زيارة"
+          },
+          "say": {
+            "en": "Visit",
+            "ar": "زيارة"
+          },
+          "hint": {
+            "en": "The last touch with the lead.",
+            "ar": "آخر تواصل مع العميل."
+          },
+          "sets": {
+            "touch": "visit"
+          }
+        }
+      ]
+    }
+  }
+}

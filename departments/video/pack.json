@@ -9,13 +9,8 @@
   "lang": "en",
   "guard": "media-qa",
   "keywords": {
-    "en": [
-      "video"
-    ],
-    "ar": [
-      "فيديو",
-      "الفيديو"
-    ]
+    "en": ["video"],
+    "ar": ["فيديو", "الفيديو"]
   },
   "constraints": [
     "Claims only from real captures; generated scenes are illustrative.",
@@ -37,17 +32,8 @@
     "skill:facebook",
     "agent:media-qa"
   ],
-  "repos": [
-    "kun",
-    "hogwarts"
-  ],
-  "docs": [
-    "produce",
-    "edit",
-    "record",
-    "media",
-    "brand"
-  ],
+  "repos": ["kun", "hogwarts", "mkan"],
+  "docs": ["produce", "edit", "record", "media", "brand"],
   "prompt": "prompt.md",
   "defaultDriver": "claude",
   "quickActions": [
@@ -69,9 +55,7 @@
     },
     {
       "id": "video.film.plan",
-      "repos": [
-        "hogwarts"
-      ],
+      "repos": ["hogwarts"],
       "label_ar": "فيلم تعريفي",
       "label_en": "Intro film",
       "prompt": "Plan an intro film for hogwarts (viewers see the brand Balqalam).\nAudience: school owners and principals · Version: Sudan · Arabic · Destination: Facebook, vertical 9:16, mobile, about 2:00.\nGoal: the viewer books the free first month. Reference: the latest video the team approved in the WhatsApp group «المدرسة 2.0», raised to cinematic level with 3D characters.\nReturn: the brief in one line · 3 questions with recommended answers · the journey (stage → tool → gate → reuse) · the first step.",
@@ -81,9 +65,7 @@
     },
     {
       "id": "video.film.continue",
-      "repos": [
-        "hogwarts"
-      ],
+      "repos": ["hogwarts"],
       "label_ar": "متابعة الإنتاج",
       "label_en": "Continue production",
       "prompt": "Continue the open hogwarts video production.\nRead produce list and produce status for the focus version: stages done, the waiting gate, the predicted CDN URLs.\nReturn: where we stand in one line · what needs my decision · the next step with its tool and what it produces.",
@@ -93,9 +75,7 @@
     },
     {
       "id": "video.tools.check",
-      "repos": [
-        "hogwarts"
-      ],
+      "repos": ["hogwarts"],
       "label_ar": "فحص الأدوات",
       "label_en": "Tools check",
       "prompt": "Check the video line is ready.\nRun produce readiness, then confirm Blender, FilmCraft and Claude actually respond, leaving proof in ~/media/_projects/_checks/<today>/.\nReturn: a ✓/✗ table per tool · what needs fixing and the command. Do not produce the video.",
@@ -104,13 +84,8 @@
       "route": "quick"
     }
   ],
-  "cards": [
-    "media",
-    "voice"
-  ],
-  "dirs": [
-    "~/media"
-  ],
+  "cards": ["media", "voice"],
+  "dirs": ["~/media"],
   "timeoutSecs": 7200,
   "health": {
     "check": [
@@ -203,5 +178,32 @@
     "the matching project's folder (reference video, transcript, script, asset manifest)",
     "kun/content/media/brand-kit.json and markets.json (price, currency, dialect)",
     "existing captures"
+  ],
+  "data": "own",
+  "plus": [
+    {
+      "kind": "attach",
+      "id": "image"
+    },
+    {
+      "kind": "attach",
+      "id": "video"
+    },
+    {
+      "kind": "attach",
+      "id": "audio"
+    },
+    {
+      "kind": "attach",
+      "id": "document"
+    },
+    {
+      "kind": "attach",
+      "id": "link"
+    },
+    {
+      "kind": "action",
+      "id": "video.reel.footage"
+    }
   ]
 }

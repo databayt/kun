@@ -1,0 +1,84 @@
+---
+{
+  "id": "marketing.carousel.make",
+  "label": {
+    "en": "Carousel",
+    "ar": "كاروسيل"
+  },
+  "icon": "GalleryHorizontal",
+  "when": {
+    "intent": "build a multi-slide carousel for a brand"
+  },
+  "route": "do",
+  "gate": null,
+  "slots": {
+    "brand": {
+      "choice": [
+        "Balqalam",
+        "Mkan",
+        "Databayt"
+      ],
+      "default_by_repo": {
+        "hogwarts": "Balqalam",
+        "mkan": "Mkan",
+        "kun": "Databayt"
+      },
+      "default": "Balqalam"
+    },
+    "today": {
+      "context": "today"
+    },
+    "topic": {
+      "ask": "what the carousel explains, in one line"
+    },
+    "repo": {
+      "context": "repo",
+      "default": "hogwarts"
+    }
+  },
+  "data": "own",
+  "drive": 0.6,
+  "weight": 3,
+  "role": "next",
+  "board": true,
+  "record": "none",
+  "triggers": {
+    "en": [
+      "carousel",
+      "make a carousel",
+      "build a carousel",
+      "multi-slide post",
+      "slides for instagram",
+      "swipe post"
+    ],
+    "ar": [
+      "كاروسيل",
+      "اعمل كاروسيل",
+      "صمم كاروسيل",
+      "منشور متعدد الشرائح",
+      "سلايدات للانستغرام",
+      "كاروسيل لعلامة"
+    ]
+  }
+}
+---
+
+## Task
+Build a carousel for brand {{brand}} that explains: {{topic}}. Write the deck, then render the slides at the platform sizes.
+
+## Context
+- Brand: {{brand}}; repo: {{repo}}; today: {{today}}
+- Arabic first, English mirrored; one idea per slide.
+
+## References
+- Follow the carousel skill: the deck, the exact slide sizes, the checks.
+- The brand and voice doctrine: https://github.com/databayt/kun/blob/main/content/docs/brand.mdx
+
+## Constraints
+- Use the carousel skill and stop at the review queue; approval is the owner's.
+- Claims only from what the product does; read the code and docs for the feature first and cite the file.
+- No real names, faces or data of students or parents. No invented number or date.
+
+## Deliverable
+- The slides and the deck text, marked DRAFT: not approved.
+- The files you read for any claim, and a question to the owner: ready for the queue?

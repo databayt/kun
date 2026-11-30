@@ -11,7 +11,7 @@ effort: medium
 
 Triage reports, handle incidents, keep domains and deploys healthy — customer success.
 
-Request: $ARGUMENTS — if it names a repo (hogwarts · kun), add `--repo <repo>` to every station call below.
+Request: $ARGUMENTS — if it names a repo (hogwarts · kun · mkan), add `--repo <repo>` to every station call below.
 
 1. **No request** — run `node ~/kun/.claude/scripts/station.mjs board --dept support [--repo <repo>] --json` and show its up-to-three options (`label_en` / `label_ar`, `why`). The person taps one or types text.
 2. **A request** — run `node ~/kun/.claude/scripts/station.mjs match "<text>" --dept support [--repo <repo>] --json`.

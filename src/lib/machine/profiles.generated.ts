@@ -25,6 +25,23 @@ export const MACHINE_PROFILES = [
     "catalog": "all"
   },
   {
+    "login": "aseel",
+    "name": "Ali Aseel",
+    "os": "windows",
+    "department": "sales",
+    "departments": [
+      "sales",
+      "business",
+      "support"
+    ],
+    "repos": [
+      "kun",
+      "hogwarts",
+      "codebase"
+    ],
+    "catalog": "profile"
+  },
+  {
     "login": "moed",
     "name": "معد",
     "os": "windows",
@@ -77,14 +94,16 @@ export const DEPARTMENT_PACKS = [
     "name": "sales",
     "repos": [
       "kun",
-      "hogwarts"
+      "hogwarts",
+      "mkan"
     ]
   },
   {
     "name": "support",
     "repos": [
       "hogwarts",
-      "kun"
+      "kun",
+      "mkan"
     ]
   },
   {
@@ -100,7 +119,8 @@ export const DEPARTMENT_PACKS = [
     "name": "video",
     "repos": [
       "kun",
-      "hogwarts"
+      "hogwarts",
+      "mkan"
     ]
   }
 ] as const;

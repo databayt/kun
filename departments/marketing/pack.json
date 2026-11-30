@@ -3,16 +3,25 @@
   "title": "Marketing",
   "title_ar": "التسويق",
   "keywords": {
-    "en": [
-      "marketing"
-    ],
-    "ar": [
-      "التسويق",
-      "تسويق"
-    ]
+    "en": ["marketing"],
+    "ar": ["التسويق", "تسويق"]
   },
+  "constraints": [
+    "Start from the calendar (topic, brand, day), then the draft: Arabic first, English mirrored.",
+    "Nothing is published before a recorded human yes in the approve queue; delivery goes through the publish skill only.",
+    "No real names, faces or data of students or parents.",
+    "Explain a feature from the code and docs and cite the file; never invent a feature, a number or a date."
+  ],
   "description": "Plan the calendar, draft Arabic-first posts, build carousels, get approval, publish and measure.",
   "description_ar": "تخطيط التقويم، كتابة منشورات عربية أولاً، تصميم الكاروسيل، الاعتماد، النشر وقياس الأداء.",
+  "lead": "marketing",
+  "guard": "media-qa",
+  "ledger": {
+    "adapter": "none",
+    "gates": [],
+    "stages": [],
+    "signals": ["issues:dept:marketing", "sprint", "drive", "habit"]
+  },
   "items": [
     "skill:draft",
     "skill:calendar",
@@ -22,22 +31,13 @@
     "skill:approve",
     "skill:publish"
   ],
-  "repos": [
-    "kun",
-    "hogwarts",
-    "mkan"
-  ],
-  "docs": [
-    "social",
-    "brand",
-    "tweets",
-    "voice",
-    "media"
-  ],
+  "repos": ["kun", "hogwarts", "mkan"],
+  "docs": ["social", "brand", "tweets", "voice", "media"],
   "prompt": "prompt.md",
   "defaultDriver": "claude",
   "quickActions": [
     {
+      "id": "marketing.feature.post",
       "label_ar": "منشور عن ميزة",
       "label_en": "Post about a feature",
       "prompt": "اكتب منشوراً عن ميزة الحضور في هوغورتس، عربي أولاً، بعد أن تقرأ الكود والوثائق.",
@@ -45,6 +45,7 @@
       "description_ar": "اكتب منشوراً عربياً أولاً عن ميزة في هوغورتس بعد قراءة الكود والوثائق."
     },
     {
+      "id": "marketing.week.plan",
       "label_ar": "تقويم الأسبوع",
       "label_en": "This week's calendar",
       "prompt": "ما الذي ننشره هذا الأسبوع ولأي علامة؟ اقترح خطة من المنشورات.",
@@ -52,6 +53,7 @@
       "description_ar": "ما الذي ننشره هذا الأسبوع ولأي علامة، كخطة نشر جاهزة."
     },
     {
+      "id": "marketing.carousel.make",
       "label_ar": "كاروسيل",
       "label_en": "Carousel",
       "prompt": "صمّم كاروسيل من ٥ شرائح يشرح ميزة من هوغورتس لمدير مدرسة.",
@@ -59,6 +61,7 @@
       "description_ar": "كاروسيل من خمس شرائح يشرح ميزة واحدة من هوغورتس لمدير مدرسة."
     },
     {
+      "id": "marketing.post.measure",
       "label_ar": "أداء المنشورات",
       "label_en": "How did the posts do",
       "prompt": "كيف كان أداء آخر منشوراتنا؟ اعرض الوصول والتفاعل.",
@@ -66,11 +69,97 @@
       "description_ar": "الوصول والتفاعل لآخر منشوراتنا، وما الذي نكثر منه."
     }
   ],
-  "cards": [
-    "social-hub",
-    "media",
-    "tweets",
-    "voice",
-    "apps"
-  ]
+  "cards": ["social-hub", "media", "tweets", "voice", "apps"],
+  "data": "own",
+  "plus": [
+    {
+      "kind": "attach",
+      "id": "image"
+    },
+    {
+      "kind": "attach",
+      "id": "video"
+    },
+    {
+      "kind": "attach",
+      "id": "document"
+    },
+    {
+      "kind": "attach",
+      "id": "link"
+    },
+    {
+      "kind": "action",
+      "id": "marketing.draft.write"
+    },
+    {
+      "kind": "action",
+      "id": "marketing.carousel.make"
+    },
+    {
+      "kind": "source",
+      "id": "calendar",
+      "label": {
+        "en": "Calendar",
+        "ar": "التقويم"
+      }
+    }
+  ],
+  "run": {
+    "plan": {
+      "model": "opus",
+      "effort": "high",
+      "agent": "marketing"
+    },
+    "work": {
+      "model": "opus",
+      "effort": "medium",
+      "agent": "marketing"
+    }
+  },
+  "formula": {
+    "ar": "",
+    "en": "## Task\nOne line: the deliverable, for which brand and channel, and the goal.\n\n## Context\nThe brand, the channel, the topic, the repo, the date.\n\n## References\nEvery link the worker needs, each with what it is. A work order carries links only, never a local path.\n\n## Constraints\nWhat must hold: the department's rules (appended automatically) and anything specific to this task.\n\n## Deliverable\nWhat comes back and the gate it stops at. A post is a draft until the owner approves it in the queue."
+  },
+  "routes": [
+    {
+      "id": "plan",
+      "label_ar": "خطة أولاً",
+      "label_en": "Plan first",
+      "icon": "ListChecks",
+      "description_ar": "التسويق يخطط ويقترح، دون أي نشر",
+      "description_en": "Marketing plans and proposes; publishes nothing",
+      "mode": "plan",
+      "lane": "judge",
+      "model": "opus",
+      "effort": "high",
+      "agent": "marketing"
+    },
+    {
+      "id": "do",
+      "label_ar": "نفّذ الآن",
+      "label_en": "Do it now",
+      "icon": "Play",
+      "description_ar": "التسويق يكتب المسودة ويتوقف عند بوابة الاعتماد",
+      "description_en": "Marketing drafts and stops at the approval gate",
+      "mode": "auto",
+      "lane": "work",
+      "model": "opus",
+      "effort": "medium",
+      "agent": "marketing"
+    },
+    {
+      "id": "quick",
+      "label_ar": "مسار سريع",
+      "label_en": "Quick lane",
+      "icon": "Zap",
+      "description_ar": "مهام صغيرة: بحث وقراءة",
+      "description_en": "Small jobs: lookups and reads",
+      "mode": "auto",
+      "lane": "research",
+      "model": "sonnet",
+      "effort": "low"
+    }
+  ],
+  "defaultRoute": "plan"
 }

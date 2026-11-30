@@ -8,6 +8,10 @@
 .claude/memory/
 .claude/patterns/registry.json
 
+# The sprint file is written back by sprint.mjs mirror (JSON.stringify, indent 2). Prettier would
+# collapse its short arrays, and every mirror run would then show a diff.
+departments/sprint.json
+
 # A formula's header is one JSON object between two --- lines (station.mjs reads it with no
 # dependency). Prettier reads that header as YAML and reflows it with trailing commas.
 departments/*/formulas/

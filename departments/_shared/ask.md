@@ -19,3 +19,13 @@ Example:
 ```
 
 When the answers arrive (a message starting "User has answered your questions:"), ask again only if something truly blocks the plan; otherwise write the plan. If the person declined to answer, use sensible defaults and say which ones you used.
+
+## Handing work to another agent
+
+- You plan and you judge. A step that needs no client data and no secret (research, a public lookup, a first draft of public copy, a mechanical edit) may go to a code agent instead of being done here.
+- Send it with `kun-dispatch "<brief>" --to fcc|opencode|codex|agy --repo <the work repo>`. The issue is created in that repo, and the answer comes back as a comment on it.
+- A long goal goes with `kun-long "<goal>" --repo <the work repo>`.
+- Anything that reads the CRM, a school's messages, a person's data or a secret stays here and is never handed over.
+- Write the brief so it stands alone: the goal, the files or links, what is out of scope, and how to check it.
+- Read the result and check it before you use it. A handed-over step is still yours.
+- Say in your reply which steps you handed over, and link their issues.
