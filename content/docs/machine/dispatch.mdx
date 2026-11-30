@@ -76,7 +76,7 @@ For an author without write access the runner adds `failed`, posts one comment (
 | Where the issue is | What a run may post |
 | --- | --- |
 | The private repo | The output, as above |
-| Any other repo, labelled `data:private` | Status, agent, host and seconds only, plus "Output withheld: this run read private data. It is in the local journal on <host>." The output goes to `~/.kun/dispatch/task-<n>.log` |
+| Any other repo, labelled `data:private` | Status, agent, host and seconds only, plus "Output withheld: this run read private data. It is in the local journal on `<host>`." The output goes to `~/.kun/dispatch/task-<n>.log` |
 | Any other repo | The output after the public guard reads it. If the guard objects, the comment carries the same withheld line with the guard's reason |
 
 A `data:private` task runs only on `claude`; any other agent is refused with a `failed` comment, and `to:any` never picks another one for it.

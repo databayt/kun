@@ -91,7 +91,7 @@ Work repos can be public. Free agents never get private data, and nothing privat
 
 - `--private` files the issue in the private repo named by `engine.json` `dispatch.private_repo` (now `databayt/ops`). If that key is empty, the command refuses.
 - Private work runs only on `claude`. The loop refuses a `data:private` issue for any other agent.
-- A `data:private` issue may live in a work repo. There no agent output is ever posted: every comment carries the status, agent, host and seconds, plus "Output withheld: this run read private data. It is in the local journal on <host>." The output is in `~/.kun/dispatch/long-<n>.jsonl`. The loop does not plan such an issue: write its `## Steps` checklist yourself, because a plan is agent output.
+- A `data:private` issue may live in a work repo. There no agent output is ever posted: every comment carries the status, agent, host and seconds, plus "Output withheld: this run read private data. It is in the local journal on `<host>`." The output is in `~/.kun/dispatch/long-<n>.jsonl`. The loop does not plan such an issue: write its `## Steps` checklist yourself, because a plan is agent output.
 - On any other issue outside the private repo, the output tail goes through the public guard first. If it objects, that comment is withheld the same way, with the reason.
 - Before a goal is filed anywhere but the private repo, the guard reads it. A phone number, a private email, a key, a quoted chat or commission terms refuse the command and nothing is created. Name a client by CRM record id only.
 - Only an author with write access to the repo may start or resume a run. Otherwise the loop adds `failed`, posts one skip comment and never claims the issue ([Dispatch](/docs/machine/dispatch#who-may-start-a-run)).
