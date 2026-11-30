@@ -106,7 +106,7 @@ jobs:
             $errs = $null; $tok = $null
             [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f).Path, [ref]$tok, [ref]$errs)
             if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Output $_.ToString() }; exit 1 }
-            if ((Get-Content $f -Raw) -match '&&|\|\|') { Write-Output "$f uses && or ||"; exit 1 }
+            if (((Get-Content $f | Where-Object { $_ -notmatch '^\s*#' }) -join "`n") -match '&&|\|\|') { Write-Output "$f uses && or ||"; exit 1 }
           }
           # A clean runner has no OmniRoute: status says so and exits 2, not a crash.
           $s = powershell -NoProfile -ExecutionPolicy Bypass -File $o status
