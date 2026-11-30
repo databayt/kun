@@ -16,6 +16,8 @@ on:
       - ".claude/scripts/kun-ready"
       - ".claude/machine/readiness.json"
       - ".claude/scripts/readiness-catalog.test.mjs"
+      - ".claude/scripts/harvest/**"
+      - ".claude/scripts/lib/credstore.ps1"
       - ".github/workflows/server-mode.yml"
   workflow_dispatch:
 
@@ -91,11 +93,98 @@ jobs:
         shell: bash
         run: |
           # A probe answers 0 (pass), 1 (fail) or 2 (skip) and one line. Anything else means the probe itself broke.
-          for p in git.identity github.org gh.auth server.mode; do
+          for p in git.identity github.org gh.auth server.mode omniroute.cli omniroute.service pool.ready pool.keys; do
             out="$(bash .claude/scripts/kun-ready "$p")" && rc=0 || rc=$?
             echo "$p: exit $rc: $out"
             if [ "$rc" -gt 2 ] || [ -z "$out" ]; then echo "the $p probe did not run"; exit 1; fi
           done
+
+      - name: Token pool script parses and answers (Windows PowerShell 5.1)
+        run: |
+          $o = ".claude/scripts/harvest/omniroute.ps1"
+          foreach ($f in @($o, ".claude/scripts/lib/credstore.ps1")) {
+            $errs = $null; $tok = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f).Path, [ref]$tok, [ref]$errs)
+            if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Output $_.ToString() }; exit 1 }
+            if ((Get-Content $f -Raw) -match '&&|\|\|') { Write-Output "$f uses && or ||"; exit 1 }
+          }
+          # A clean runner has no OmniRoute: status says so and exits 2, not a crash.
+          $s = powershell -NoProfile -ExecutionPolicy Bypass -File $o status
+          Write-Output "status: $s (exit $LASTEXITCODE)"
+          if ($LASTEXITCODE -ne 2 -or $s -ne "missing") { exit 1 }
+          # The dry runs write nothing.
+          powershell -NoProfile -ExecutionPolicy Bypass -File $o init --dry-run
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (Test-Path "$env:USERPROFILE\.omniroute") { Write-Output "a dry run created ~/.omniroute"; exit 1 }
+          powershell -NoProfile -ExecutionPolicy Bypass -File $o uninstall --dry-run
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          powershell -NoProfile -ExecutionPolicy Bypass -File $o bogus | Out-Null
+          if ($LASTEXITCODE -ne 64) { Write-Output "an unknown verb exited $LASTEXITCODE"; exit 1 }
+          exit 0
+
+      - name: Token pool secrets - init, Credential Manager, the Node reader
+        run: |
+          $o = ".claude/scripts/harvest/omniroute.ps1"
+          powershell -NoProfile -ExecutionPolicy Bypass -File $o init
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $envf = "$env:USERPROFILE\.omniroute\.env"
+          $t = Get-Content $envf -Raw
+          foreach ($k in @("JWT_SECRET=", "API_KEY_SECRET=", "STORAGE_ENCRYPTION_KEY=", "INITIAL_PASSWORD=", "REQUIRE_API_KEY=true", "APP_BIND_HOST=127.0.0.1")) {
+            if (-not $t.Contains($k)) { Write-Output "the .env lacks $k"; exit 1 }
+          }
+          if ($t.StartsWith([string][char]0xFEFF)) { Write-Output "the .env has a BOM"; exit 1 }
+          $again = powershell -NoProfile -ExecutionPolicy Bypass -File $o init
+          if ($again -notmatch "exists") { Write-Output "a second init rewrote the secrets: $again"; exit 1 }
+          # The admin password in Credential Manager is the one in the .env, under keyring's target name.
+          $admin = powershell -NoProfile -ExecutionPolicy Bypass -File $o admin
+          if ([string]::IsNullOrEmpty($admin) -or -not $t.Contains("INITIAL_PASSWORD=$admin")) { Write-Output "admin password mismatch"; exit 1 }
+          $list = cmdkey /list
+          if (-not ($list | Select-String "OMNIROUTE_ADMIN_PASSWORD.org.databayt.kun.machine")) { Write-Output "no item under the keyring target name"; $list; exit 1 }
+          # No key minted yet: `key` says so and exits 1.
+          powershell -NoProfile -ExecutionPolicy Bypass -File $o key 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 1) { Write-Output "key exited $LASTEXITCODE"; exit 1 }
+          exit 0
+
+      - name: Token pool - the Node side reads and writes the same store
+        shell: bash
+        run: |
+          node --test .claude/scripts/harvest/pool-probe.test.mjs
+          node --input-type=module -e '
+            import { keychain, storeSecret } from "./.claude/scripts/harvest/omni.mjs";
+            const v = "sk-ci-" + Date.now();
+            storeSecret("OMNIROUTE_API_KEY", v);
+            if (keychain("OMNIROUTE_API_KEY") !== v) { console.error("FAIL: node round trip"); process.exit(1); }
+            console.log("ok: node wrote and read OMNIROUTE_API_KEY");
+          '
+          # ...and the PowerShell side sees what Node wrote.
+          out="$(powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/harvest/omniroute.ps1 key | tr -d "\r")"
+          case "$out" in sk-ci-*) echo "ok: omniroute.ps1 key reads it" ;; *) echo "FAIL: key gave '$out'"; exit 1 ;; esac
+
+      - name: Token pool - a real Scheduled Task with a stand-in gateway (experimental)
+        # A runner has no OmniRoute. A stand-in omniroute.cmd serves /api/health so the whole path runs:
+        # task registered, started at once, answering, then removed. A hosted runner's session may refuse
+        # an Interactive task; a red step here is information, not a verdict on the script.
+        continue-on-error: true
+        run: |
+          $o = ".claude/scripts/harvest/omniroute.ps1"
+          $stub = Join-Path $env:RUNNER_TEMP "omni-stub"
+          New-Item -ItemType Directory -Path $stub -Force | Out-Null
+          Set-Content -Path "$stub\server.js" -Value 'require("http").createServer((q,r)=>{r.statusCode=q.url==="/api/health"?200:404;r.end("ok")}).listen(Number(process.env.PORT||20128),"127.0.0.1")'
+          $node = (Get-Command node).Source
+          Set-Content -Path "$stub\omniroute.cmd" -Value "@echo off`r`n`"$node`" `"%~dp0server.js`""
+          $env:PATH = "$stub;$env:PATH"
+          $env:PORT = "20128"
+          try {
+            powershell -NoProfile -ExecutionPolicy Bypass -File $o install
+            if ($LASTEXITCODE -ne 0) { Get-Content "$env:USERPROFILE\.omniroute\omniroute.log" -ErrorAction SilentlyContinue; exit 1 }
+            $s = powershell -NoProfile -ExecutionPolicy Bypass -File $o status
+            if ($s -ne "ok") { Write-Output "status after install: $s"; exit 1 }
+            Get-ScheduledTask -TaskName "Databayt OmniRoute" | Select-Object TaskName, State
+          } finally {
+            powershell -NoProfile -ExecutionPolicy Bypass -File $o uninstall
+          }
+          if (Get-ScheduledTask -TaskName "Databayt OmniRoute" -ErrorAction SilentlyContinue) { Write-Output "task still registered"; exit 1 }
+          exit 0
 
       - name: The runner installer, read-only
         shell: bash

@@ -24,7 +24,8 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { api, catalog, connect, connections, keychain, unlock } from "./omni.mjs";
 
 const STATE = join(homedir(), ".claude", "state", "harvest.json");
@@ -39,8 +40,10 @@ function sh(cmd, argv, timeout = 8000) {
 }
 
 function gatewayStatus() {
-  const here = new URL(".", import.meta.url).pathname;
-  const out = sh("bash", [join(here, "omniroute.sh"), "status"]);
+  const here = dirname(fileURLToPath(import.meta.url));
+  const out = process.platform === "win32"
+    ? sh("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(here, "omniroute.ps1"), "status"], 20000)
+    : sh("bash", [join(here, "omniroute.sh"), "status"]);
   return out || "down";
 }
 

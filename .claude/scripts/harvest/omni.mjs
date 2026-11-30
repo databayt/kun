@@ -7,15 +7,16 @@
 //   node omni.mjs test <connectionId>      one upstream test
 //   node omni.mjs quota                    live quota per connection (json)
 //   node omni.mjs mint-key                 create the OmniRoute API key clients use → credential store OMNIROUTE_API_KEY
-//   node omni.mjs setup                    mint-key if missing + connect-all + combos (Machine's one fix)
+//   node omni.mjs setup                    mint-key if missing + connect-all + combos (Machine's one fix); --harvest also refreshes the ledger
 //   node omni.mjs raw <METHOD> <path> [json-body]   any admin route, for debugging
 //
 // Auth: logs in with the dashboard password (Machine's credential store, OMNIROUTE_ADMIN_PASSWORD, written by
-// omniroute.sh init) and keeps the session cookie in memory only. Provider keys are read from the
+// omniroute.sh init (Windows: omniroute.ps1 init)) and keeps the session cookie in memory only. Provider keys are read from the
 // Keychain (service databayt, account = providers.json `keychain`) and sent once to OmniRoute,
 // which stores them encrypted (API_KEY_SECRET); they are never printed. Canonical copy in kun.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -29,8 +30,16 @@ export const catalog = () => JSON.parse(readFileSync(CATALOG, "utf8"));
 // One store for every key: Machine's OS credential service. A key pasted in Machine → Brain is
 // the same item these scripts read; nothing is copied to a file.
 export const SERVICE = "org.databayt.kun.machine";
+const WIN = process.platform === "win32";
+// Windows: the same item through Credential Manager (lib/credstore.ps1 — target "<account>.<service>").
+const CREDSTORE = join(here, "..", "lib", "credstore.ps1");
+const psArgs = (verb, account) => ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", CREDSTORE, verb, account];
+
 export function keychain(account) {
   try {
+    if (WIN) {
+      return execFileSync("powershell.exe", psArgs("get", account), { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 20000 }).trim();
+    }
     return execFileSync("security", ["find-generic-password", "-s", SERVICE, "-a", account, "-w"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
@@ -43,7 +52,7 @@ export function keychain(account) {
 // Nous: Hermes's agent key (one hour) from the f lane's resolver — never stored by kun.
 export function hermesKey() {
   try {
-    return execFileSync(join(process.env.HOME, ".claude", "bin", "kun-free.sh"), ["--key"], {
+    return execFileSync(join(homedir(), ".claude", "bin", "kun-free.sh"), ["--key"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
       timeout: 20000,
@@ -66,7 +75,7 @@ export async function unlock(connectionId) {
 export function contextOverrides(p) {
   const rows = Object.entries(p.context || {});
   if (!rows.length || !p.omniroute) return;
-  const db = join(process.env.HOME, ".omniroute", "storage.sqlite");
+  const db = join(homedir(), ".omniroute", "storage.sqlite");
   const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
   const sql = rows
     .map(([m, n]) => `INSERT OR REPLACE INTO model_context_overrides (provider, model_id, real_context, source) VALUES (${q(p.omniroute)}, ${q(m)}, ${Number(n)}, 'manual');`)
@@ -144,6 +153,11 @@ export async function connect(id) {
 }
 
 export function storeSecret(account, value) {
+  if (WIN) {
+    // The value goes in on stdin, never on a command line another process could read.
+    execFileSync("powershell.exe", psArgs("set", account), { input: value, stdio: ["pipe", "ignore", "ignore"], timeout: 20000 });
+    return;
+  }
   execFileSync("security", ["add-generic-password", "-U", "-s", SERVICE, "-a", account, "-w", value], { stdio: "ignore" });
 }
 
@@ -199,6 +213,15 @@ async function main() {
         steps.combos = JSON.parse(execFileSync("node", [join(here, "combos.mjs")], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 120000 }));
       } catch (e) {
         steps.combos = { error: String(e.message || e).slice(0, 200) };
+      }
+      if (a.includes("--harvest")) {
+        // One command for the Windows catalog fix, which cannot chain with && in Windows PowerShell 5.1.
+        try {
+          execFileSync("node", [join(here, "harvest.mjs"), "--quiet"], { stdio: "ignore", timeout: 180000 });
+          steps.ledger = "refreshed";
+        } catch (e) {
+          steps.ledger = { error: String(e.message || e).slice(0, 200) };
+        }
       }
       return out(steps);
     }

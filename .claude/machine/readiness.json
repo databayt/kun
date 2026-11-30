@@ -3951,6 +3951,140 @@
       }
     },
     {
+      "id": "win.omniroute.cli",
+      "stage": "agents",
+      "title": {
+        "ar": "OmniRoute",
+        "en": "OmniRoute installed"
+      },
+      "os": [
+        "windows"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [
+        "win.node"
+      ],
+      "human": false,
+      "check": {
+        "probe": "omniroute.cli",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "auto",
+        "cmd": "npm install -g --allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild omniroute@3.8.54"
+      },
+      "uninstall": {
+        "kind": "auto",
+        "cmd": "npm rm -g omniroute"
+      }
+    },
+    {
+      "id": "win.omniroute.service",
+      "stage": "agents",
+      "title": {
+        "ar": "بوابة مجمّع الرموز تعمل",
+        "en": "Token pool gateway running"
+      },
+      "os": [
+        "windows"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [
+        "win.omniroute.cli"
+      ],
+      "human": false,
+      "check": {
+        "probe": "omniroute.service",
+        "timeoutS": 20
+      },
+      "fix": {
+        "kind": "auto",
+        "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/harvest/omniroute.ps1 install"
+      }
+    },
+    {
+      "id": "win.pool.ready",
+      "stage": "agents",
+      "title": {
+        "ar": "مجمّع الرموز جاهز",
+        "en": "Token pool ready"
+      },
+      "os": [
+        "windows"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [
+        "win.omniroute.service"
+      ],
+      "human": false,
+      "check": {
+        "probe": "pool.ready",
+        "timeoutS": 20
+      },
+      "fix": {
+        "kind": "auto",
+        "cmd": "node .claude/scripts/harvest/omni.mjs setup --harvest"
+      },
+      "guide": {
+        "en": "The **token pool** lets the agents fall back to free models when your subscription limit is reached, so work never stops. Kun sets it up and keeps it healthy on its own.",
+        "ar": "**مجمّع الرموز** يتيح للوكلاء الانتقال إلى نماذج مجانية عند بلوغ حد اشتراكك، فلا يتوقف العمل. يُعدّه كن ويحافظ عليه بنفسه.",
+        "doc": "https://kun.databayt.org/docs/machine/token-pool"
+      }
+    },
+    {
+      "id": "win.pool.keys",
+      "stage": "agents",
+      "title": {
+        "ar": "مفاتيح النماذج المجانية متصلة",
+        "en": "Free model keys connected"
+      },
+      "os": [
+        "windows"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [
+        "win.pool.ready"
+      ],
+      "human": true,
+      "check": {
+        "probe": "pool.keys",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "request",
+        "message": "Open Machine → Brain → Providers and add your own free keys (NVIDIA, OpenRouter, Google AI Studio, Groq, Mistral) — each has a Get key link; every key stays on this computer."
+      },
+      "guide": {
+        "en": "Add your own free keys (NVIDIA, OpenRouter, Google AI Studio, Groq, Mistral) in Settings → Model → Providers. Each has a *Get key* link; keys stay on this computer and add capacity to the pool.",
+        "ar": "أضف مفاتيحك المجانية (NVIDIA وOpenRouter وGoogle AI Studio وGroq وMistral) من الإعدادات ← النموذج ← المزوّدون. لكلٍ رابط *Get key*؛ تبقى المفاتيح على هذا الجهاز وتزيد سعة المجمّع.",
+        "doc": "https://kun.databayt.org/docs/machine/token-pool"
+      }
+    },
+    {
       "id": "win.engine.mirror",
       "stage": "engine",
       "title": {
