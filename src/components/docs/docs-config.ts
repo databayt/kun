@@ -33,6 +33,7 @@ export const docsNav: (DocEntry | DocSection)[] = [
       { href: "/docs/machine/onboard", label: "Onboard" },
       { href: "/docs/machine/chat", label: "Chat" },
       { href: "/docs/machine/control-room", label: "Control room" },
+      { href: "/docs/machine/server", label: "Server mode" },
       { href: "/docs/machine/agents", label: "Agents" },
       { href: "/docs/machine/pool", label: "Pool" },
       { href: "/docs/machine/compile", label: "Compile" },
