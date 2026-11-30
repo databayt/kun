@@ -15,6 +15,7 @@ on:
       - ".claude/scripts/dispatch/install.test.mjs"
       - ".claude/scripts/kun-ready"
       - ".claude/machine/readiness.json"
+      - ".claude/scripts/readiness-catalog.test.mjs"
       - ".github/workflows/server-mode.yml"
   workflow_dispatch:
 
@@ -133,6 +134,7 @@ jobs:
       - name: Script tests and the runner installer, read-only
         run: |
           node --test .claude/scripts/server-mode.test.mjs
+          node --test .claude/scripts/readiness-catalog.test.mjs
           node .claude/scripts/dispatch/install.mjs status --json
           node .claude/scripts/dispatch/install.mjs install --load --dry-run
           node .claude/scripts/dispatch/install.mjs uninstall --dry-run
