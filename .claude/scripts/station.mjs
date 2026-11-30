@@ -6,6 +6,9 @@
 //        (--project, or --set project=<id>, pins the film for every slot, ref and upload; an unknown id reports missing: ["project"])
 //   node .claude/scripts/station.mjs questions <formula-id> --dept video [--repo r] [--set k=v]… [--lang en|ar] --json
 //        (the slots still worth asking before Send, in the formula's `order`; --set slots are dropped; no model)
+//   node .claude/scripts/station.mjs plan <formula-id> --dept sales [--repo r] [--login l] [--set k=v]… --json
+//        (what the formula will do, from data only: steps (header `steps`, else the Deliverable bullets), the route,
+//        stages, agents, skills, tools, keywords, workflow, items, repos; an unknown id answers {error}, exit 0)
 //   node .claude/scripts/station.mjs match "<text in any language>" --dept video [--repo r] --json
 //   node .claude/scripts/station.mjs settings --dept video [--repo r] [--project <film>] --json
 //        (the settings menu as data: tabs, groups, options, current value per choice, the sentence, and `plus`, the
@@ -618,7 +621,7 @@ export function fill(ctx, dept, id, input = {}) {
   // `redirects` is one {to, if} or a list; the first entry whose condition holds (and whose target exists) wins.
   // `new` is reserved: a new-film request is never handed to another formula, and it is never a slot.
   const rd = f.header.redirects
-  if (rd && !inputs.set.new && state.project && isOpen(state.project)) {
+  if (rd && !input.noRedirect && !inputs.set.new && state.project && isOpen(state.project)) {
     const type = inputs.set.film_type || f.header.slots?.film_type?.default
     for (const r of Array.isArray(rd) ? rd : [rd]) {
       const ok = r.if === "open_project" || (r.if === "open_project_same_type" && (!type || sameType(state.project.category, type, dept))) || (r.if === "all_locked" && state.project.locked_all === true)
@@ -828,7 +831,66 @@ export function settings(ctx, dept, input = {}) {
       }),
     }
   })
-  return { dept, lang: englishOnly(pack) ? "en" : null, project: proj?.id ?? null, tabs, sentence: L(doc.sentence), plus: plusOf(dept) }
+  return { dept, lang: englishOnly(pack) ? "en" : null, project: proj?.id ?? null, tabs, sentence: L(doc.sentence), open: doc.open ?? null, plus: plusOf(dept) }
+}
+
+// ---- plan: what a formula will do, as data. No model, no network ------------------------------------------
+// The Machine app's Issues tab shows one issue and, under it, this plan: the steps, the tools, the workflow,
+// the keywords. An issue made from the sprint file carries only the formula id, so everything here comes
+// from the formula's header and its department pack. A header may name its own `steps`; without them the
+// bullets of the filled Deliverable are the steps, never invented ones.
+const stepText = (s) => (typeof s === "string" ? s : s?.en)
+const deliverableSteps = (prompt) => {
+  const at = prompt.search(/^## Deliverable\s*$/m)
+  if (at < 0) return []
+  const section = prompt.slice(at).split(/\r?\n/).slice(1)
+  const end = section.findIndex((l) => /^## /.test(l))
+  return (end < 0 ? section : section.slice(0, end))
+    .filter((l) => /^- /.test(l))
+    .map((l) => l.replace(/^- /, "").replace(/\[unfilled: (\w+)\]/g, "$1").trim())
+    .filter(Boolean)
+}
+export function plan(ctx, dept, id, input = {}) {
+  const pack = loadPack(dept)
+  const f = pack ? loadFormulas(dept).formulas.find((x) => x.id === id) : null
+  if (!f) return { error: `unknown formula ${id} in ${dept}` }
+  const h = f.header
+  const routeId = h.route ?? pack.defaultRoute
+  const pr = asList(pack.routes).find((x) => x.id === routeId)
+  const route = pr ? { id: pr.id, mode: pr.mode ?? null, lane: pr.lane ?? null, agent: pr.agent ?? null, label: bi(pack, { en: pr.label_en ?? pr.label?.en ?? pr.id, ar: pr.label_ar ?? pr.label?.ar }) } : null
+  let steps
+  let stepsFrom = "steps"
+  if (Array.isArray(h.steps) && h.steps.length) steps = h.steps.map((s) => ({ text: stepText(s) }))
+  else {
+    stepsFrom = "deliverable"
+    // the plan is of THIS formula, so a redirect to an open film's stage formula must not swap the body
+    steps = deliverableSteps(fill(ctx, dept, id, { ...input, noRedirect: true }).prompt).map((text) => ({ text }))
+  }
+  const stagesDoc = deptJson(dept, "stages.json")
+  const named = h.when?.stage ?? h.stage
+  const picked = asList(stagesDoc?.stages).filter((s) => !named || s.key === named)
+  const stages = picked.map((s) => ({ n: s.n, key: s.key, label: bi(pack, s.label), tool: s.tool ?? null, lane: s.lane ?? null, gate: s.gate ?? null }))
+  const items = asList(pack.items)
+  return {
+    id: f.id,
+    dept,
+    label: bi(pack, h.label),
+    intent: h.when?.intent ?? null,
+    route,
+    data: dataOf(pack, h),
+    record: h.record ?? "none",
+    gate: h.gate ?? null,
+    steps,
+    steps_from: stepsFrom,
+    stages,
+    agents: uniq([route?.agent, pack.lead, pack.guard].filter(Boolean)),
+    skills: uniq([...asList(h.skills), ...items.filter((x) => typeof x === "string" && x.startsWith("skill:")).map((x) => x.slice(6))]),
+    tools: uniq([...asList(h.tools), ...stages.map((s) => s.tool).filter(Boolean)]),
+    keywords: { en: asList(h.triggers?.en).slice(0, 6), ar: asList(h.triggers?.ar).slice(0, 6) },
+    workflow: h.workflow ?? null,
+    items,
+    repos: asList(pack.repos),
+  }
 }
 
 export function compose(ctx, dept, input = {}) {
@@ -997,6 +1059,8 @@ export function lintSettings(doc, ctxInfo = {}) {
   const slotNames = new Set(formulas.flatMap((f) => Object.keys(f.header?.slots ?? {})))
   const bil = (o) => o && typeof o.en === "string" && o.en && typeof o.ar === "string" && o.ar
   if (new RegExp("fa" + "ble", "i").test(JSON.stringify(doc ?? {}))) e("never name the escalate model")
+  // `open` is the tab the menu shows first; it has to be one of the tabs
+  if (doc?.open !== undefined && !asList(doc.tabs).some((t) => t.id === doc.open)) e(`open "${doc.open}" is not a tab id`)
   for (const t of asList(doc?.tabs)) {
     if (!t.id) e("a tab has no id")
     if (!bil(t.label)) e(`tab ${t.id}: label needs en and ar`)
@@ -1408,6 +1472,14 @@ export function lintExtras(h) {
   }
   if (h.model !== undefined && !MODELS.includes(h.model)) errs.push(`model must be one of ${MODELS.join(", ")}`)
   if (h.effort !== undefined && !EFFORTS.includes(h.effort)) errs.push(`effort must be one of ${EFFORTS.join(", ")}`)
+  if (h.steps !== undefined) {
+    if (!Array.isArray(h.steps) || !h.steps.length) errs.push("steps must be a non-empty list")
+    else h.steps.forEach((s, i) => {
+      const okStr = typeof s === "string" && s.trim()
+      const okBi = s && typeof s === "object" && typeof s.en === "string" && s.en.trim() && typeof s.ar === "string" && s.ar.trim()
+      if (!okStr && !okBi) errs.push(`steps[${i}]: a non-empty string or {en, ar}`)
+    })
+  }
   if (h.data !== undefined && !DATA_CLASSES.includes(h.data)) errs.push(`data must be one of ${DATA_CLASSES.join(", ")}`)
   return errs
 }
@@ -2298,7 +2370,8 @@ function runTests() {
     withMini(() => {
       const ctx = mk("sales-none")
       const r = settings(ctx, "mini", {})
-      eq(Object.keys(r), ["dept", "lang", "project", "tabs", "sentence", "plus"])
+      eq(Object.keys(r), ["dept", "lang", "project", "tabs", "sentence", "open", "plus"])
+      eq(r.open, null)
       eq([r.dept, r.lang, r.project], ["mini", null, null])
       eq(r.tabs[1], { id: "leads", label: { en: "Leads", ar: "العملاء" }, source: "leads" })
       const g = r.tabs[0].groups[0]
@@ -2368,6 +2441,70 @@ function runTests() {
     const st = readJson(path.join(ROOT, "departments", "video", "stages.json"))
     eq(st.stages.map((x) => x.key), STAGE_KEYS)
   })
+  // ---- plan: the formula as an execution plan ----
+  t("plan: header steps win; else the Deliverable bullets; unknown formula answers an error; data, route, agents, items", () => {
+    withMini(({ pack }) => {
+      const ctx = mk("sales-none")
+      const put = (id, extra, deliverable) => {
+        const h = { id, label: { en: id, ar: id }, icon: "Star", when: { intent: "do it" }, route: "plan", gate: null, slots: { who: { ask: "Who?" } }, drive: 0.5, weight: 1, role: "next", board: true, record: "none", triggers: { en: ["a", "b", "c", "d", "e", "f", "g"], ar: ["أ"] }, ...extra }
+        fs.writeFileSync(path.join(DEPT_DIR, "mini", "formulas", id + ".md"), "---\n" + JSON.stringify(h) + "\n---\n\n## Task\nDo it for {{who}}.\n\n## Context\n- x\n\n## References\n- x\n\n## Constraints\n- x\n\n## Deliverable\n" + deliverable)
+      }
+      put("mini.c", { steps: ["First", { en: "Second", ar: "ثانيا" }], skills: ["scrape"], tools: ["Read"], workflow: "wf" }, "- ignored bullet\n")
+      put("mini.d", {}, "- Draft for {{who}}\n- A table of {{limit}} rows\n\nnot a bullet\n")
+      const a = plan(ctx, "mini", "mini.c", {})
+      eq(a.steps, [{ text: "First" }, { text: "Second" }])
+      eq([a.steps_from, a.skills, a.tools, a.workflow, a.stages], ["steps", ["scrape"], ["Read"], "wf", []])
+      eq(a.keywords, { en: ["a", "b", "c", "d", "e", "f"], ar: ["أ"] })
+      eq([a.data, a.intent, a.record, a.gate, a.route.id, a.dept], ["private", "do it", "none", null, "plan", "mini"])
+      const b = plan(ctx, "mini", "mini.d", { set: { who: "Ali" } })
+      eq([b.steps_from, b.steps], ["deliverable", [{ text: "Draft for Ali" }, { text: "A table of limit rows" }]])
+      eq(plan(ctx, "mini", "mini.a", {}).data, "private")
+      eq(plan(ctx, "mini", "mini.b", {}).data, "own")
+      eq(plan(ctx, "mini", "nope.nope", {}), { error: "unknown formula nope.nope in mini" })
+      eq(plan(ctx, "nodept", "x.y", {}).error, "unknown formula x.y in nodept")
+      // the pack's route object, lead, guard and items come through
+      fs.writeFileSync(path.join(DEPT_DIR, "mini", "pack.json"), JSON.stringify({ ...pack, lead: "lead1", guard: "plan-agent", items: ["skill:funnel", "agent:lead"], repos: ["kun"], routes: [{ id: "plan", mode: "plan", lane: "judge", agent: "plan-agent", label_en: "Plan first", label_ar: "خطة" }] }))
+      const c = plan(ctx, "mini", "mini.c", {})
+      eq(c.route, { id: "plan", mode: "plan", lane: "judge", agent: "plan-agent", label: { en: "Plan first", ar: "خطة" } })
+      eq([c.agents, c.skills, c.items, c.repos], [["plan-agent", "lead1"], ["scrape", "funnel"], ["skill:funnel", "agent:lead"], ["kun"]])
+    })
+  })
+  t("plan: a department with stages returns them all, or the one stage the header names", () => {
+    withMini(() => {
+      const ctx = mk("sales-none")
+      const base = { id: "st.a", label: { en: "A", ar: "أ" }, icon: "Star", when: { intent: "x" }, route: "plan", gate: null, slots: {}, drive: 0.5, weight: 1, role: "next", board: true, record: "none", triggers: { en: ["a"], ar: ["أ"] } }
+      const body = "\n---\n\n## Task\nGo.\n\n## Context\n- x\n\n## References\n- x\n\n## Constraints\n- x\n\n## Deliverable\n- One\n"
+      fs.mkdirSync(path.join(DEPT_DIR, "st", "formulas"), { recursive: true })
+      fs.writeFileSync(path.join(DEPT_DIR, "st", "pack.json"), JSON.stringify({ name: "st", title: "St", routes: [{ id: "plan" }], formula: { en: "## Task" } }))
+      fs.writeFileSync(path.join(DEPT_DIR, "st", "stages.json"), JSON.stringify(miniStages()))
+      fs.writeFileSync(path.join(DEPT_DIR, "st", "formulas", "st.a.md"), "---\n" + JSON.stringify(base) + body)
+      fs.writeFileSync(path.join(DEPT_DIR, "st", "formulas", "st.b.md"), "---\n" + JSON.stringify({ ...base, id: "st.b", when: { intent: "x", stage: "script" } }) + body)
+      const all = plan(ctx, "st", "st.a", {})
+      eq(all.stages.length, STAGE_KEYS.length)
+      eq(all.stages[0], { n: 1, key: "request", label: null, tool: "produce", lane: "script", gate: null })
+      eq(all.tools, ["produce"])
+      const one = plan(ctx, "st", "st.b", {})
+      eq(one.stages.map((s) => s.key), ["script"])
+      eq(one.steps, [{ text: "One" }])
+    })
+  })
+  t("plan: lintExtras checks header steps", () => {
+    eq(lintExtras({ slots: {}, steps: ["a", { en: "b", ar: "ب" }] }), [])
+    eq(lintExtras({ slots: {}, steps: [] }).length, 1)
+    eq(lintExtras({ slots: {}, steps: "a" }).length, 1)
+    eq(lintExtras({ slots: {}, steps: ["", { en: "b" }, 3] }).length, 3)
+  })
+  t("settings: open passes through and lint names a tab that does not exist", () => {
+    withMini(({ doc }) => {
+      eq(settings(mk("sales-none"), "mini", {}).open, null)
+      fs.writeFileSync(path.join(DEPT_DIR, "mini", "settings.json"), JSON.stringify({ ...doc, open: "leads" }))
+      eq(settings(mk("sales-none"), "mini", {}).open, "leads")
+      eq(lint("mini").filter((x) => /open/.test(x)), [])
+      fs.writeFileSync(path.join(DEPT_DIR, "mini", "settings.json"), JSON.stringify({ ...doc, open: "ghost" }))
+      eq(lint("mini").filter((x) => /open/.test(x)).length, 1)
+    })
+    eq(settings(mk("sales-none"), "support", {}).open, "desk")
+  })
   t("norm: Arabic forms fold together", () => eq(norm("إنتاج  فيديو"), norm("انتاج فيديو")))
   console.log(`station: ${pass} passed, ${fails.length} failed`)
   return fails.length === 0
@@ -2422,6 +2559,7 @@ function main() {
     if (cmd === "board") return out(a, board(ctx, dept, { repo: a.repo, login: a.login, health: a.health, lang: a.lang }), (r) => r.options.map((o) => `${o.role.padEnd(8)}${o.id.padEnd(26)}${o.score}  ${o.why.join(", ")}`).join("\n"))
     if (cmd === "fill") return out(a, fill(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set, project: a.project }), (r) => r.prompt + (r.missing.length ? `\n\n(missing: ${r.missing.join(", ")})` : ""))
     if (cmd === "questions") return out(a, questions(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set, project: a.project }), (r) => r.questions.map((x) => `${x.slot} [${x.kind}] ${x.q.en} (current: ${x.current ?? "-"})`).join("\n"))
+    if (cmd === "plan") return out(a, plan(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set }), (r) => (r.error ? r.error : r.steps.map((s, i) => `${i + 1}. ${s.text}`).join("\n")))
     if (cmd === "settings") return out(a, settings(ctx, dept, { repo: a.repo, project: a.project }), (r) => (r.error ? r.error : r.tabs.map((t) => t.id).join(" · ")))
     if (cmd === "compose") return out(a, compose(ctx, dept, { repo: a.repo, login: a.login, set: a.set, project: a.project }), (r) => (r.error ? r.error : `${r.formula ?? "no formula"}\n${r.sentence.en}`))
     if (cmd === "stage") return out(a, stage(ctx, dept, a._[1], { repo: a.repo, project: a.project }), (r) => (r.error ? r.error : r.summary.join("\n")))

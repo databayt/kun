@@ -220,6 +220,8 @@ without a new app. A department that has this file gets the gear. Today Video, S
 
 **The plus menu.** The + in the chat box opens a list of rows. `pack.json` → `plus` says which rows. Each row is one of three kinds: `attach` (a file or link to add), `action` (a formula to start) or `source` (a list the app fills, such as the CRM). With no `plus`, the box shows the five default attach rows.
 
+**The menu opens on a tab.** `settings.json` may name `"open"`, the id of the tab the menu shows first. `settings` returns it as `open`, and null when the file does not name one. `lint` fails when the id is not one of the tabs. Support opens on its desk.
+
 **The data class.** `pack.json` → `data` is `private` or `own`. A formula may override it in its own header. `fill` and `board` both carry it. It tells the app whether a run may ever use a free model: private data never does.
 
 **What one choice carries.** Every option in the menu is a small record:
@@ -478,6 +480,12 @@ stage, as before. With the throwaway film all 14 locked, the real answer to
 only. `kun-plan` ends the film plan: the film, all 14 stages with their decisions and tool, and the
 cost. The app draws it as a plan card. `kun-spec` ends a stage discussion: one stage, its decisions
 and its tool. The Lock button records it, and the agent never writes the spec file itself.
+
+## The plan of a formula
+
+`station.mjs plan <formula-id> --dept <d> --json` answers one question: what will this formula do. The Machine app's Issues tab reads it. The tab shows one issue, and an issue made from the sprint file carries only the formula id. The plan under the banner comes from here, with no model and no network.
+
+The answer holds the label, the intent, the route the formula names (or the pack's default), the data class, the record and the gate. It lists the steps, the stages, the agents, the skills, the tools, the keywords, the workflow, the pack's items and its repos. A formula header may carry `steps`, a list of strings or `{en, ar}` records. Without it, the steps are the bullets under the filled Deliverable, and `steps_from` says which one was used. A slot that stayed empty loses its braces. Nothing is invented. An unknown formula answers `{ "error": "…" }` and still exits 0.
 
 ## Fill and match
 
@@ -942,6 +950,7 @@ without it the script uses `video`.
 | `fill <formula-id> --dept <d> [--repo <r>] [--login <l>] [--project <film>] [--set k=v]… --json` | Returns the filled prompt, its route, its `record`, what is `missing`, and the references to upload |
 | `match "<text>" --dept <d> [--repo <r>] --json` | Returns the formula the text fits, a confidence, the values read out of the text (`set`), and the other department when the text names one (`dept`) |
 | `lint [--dept <d>]` | Checks every formula; with no department it checks every department that has formulas |
+| `plan <formula-id> --dept <d> [--repo <r>] [--login <l>] [--set k=v]… --json` | Returns the execution plan of one formula: steps, route, stages, agents, skills, tools, keywords, workflow, items and repos |
 | `settings --dept <d> [--repo <r>] [--project <film>] --json` | Returns the tabs of the settings menu, each choice with its options and its current value |
 | `compose --dept <d> [--repo <r>] [--project <film>] [--set <choice>=<value>]… --json` | Turns menu picks into a formula, its slot values, the sentence, the keywords, the tools and what is `missing` |
 | `stage <stage> --dept video --project <film> --json` | Returns one stage of a film: its lock, its current choices, its tool and the questions the app asks |

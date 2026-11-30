@@ -1,6 +1,7 @@
 {
   "$comment": "The Support department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one. The School and Desk tabs are filled by the app.",
   "dept": "support",
+  "open": "desk",
   "tabs": [
     {
       "id": "school",
