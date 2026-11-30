@@ -40,6 +40,8 @@ CU(task) = points × quality multiplier × impact factor
 - **quality multiplier** — what review and CI say about the result (reworked, clean, exemplary).
 - **impact factor** — the value the work touches: a fix in a paying school counts more than a demo.
 
+The ledger counts in whole units, never fractions: 1 point is 1000 units (milli-points), and a task's rate is that many units. A task shared by n people is split so the parts add up exactly to the whole: each person gets the whole divided by n and rounded down, and the leftover units go one at a time to the contributors in ascending login order (1 point shared by three is 334, 333 and 333).
+
 A contributor's share of a month is their CU over everyone's:
 
 ```
@@ -85,6 +87,8 @@ themselves:
   closes.
 - **Contributor-as-owner, literally.** Points become a claim that cannot be traded, held in the
   contributor's own wallet. A point is a share of that month's money, never a fixed price.
+
+The first contract, `Ledger` (the roots only), exists in `contracts/` with its tests, and `ledger.mjs close --month` builds the root it records. It is not deployed.
 
 It is built in this order, and each step waits for the one before: the ledger of roots (no money, no
 addresses), then points, then the pools, then payouts.

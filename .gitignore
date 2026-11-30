@@ -54,6 +54,12 @@ scripts/crawl-anthropic/state/
 # Thmanyah fonts — license forbids redistribution; fetched from the official host by scripts/fetch-thmanyah.mjs
 public/fonts/thmanyah/*.woff2
 
+# contracts/ (Hardhat): dependencies, compiler output and caches
+contracts/node_modules/
+contracts/artifacts/
+contracts/cache/
+contracts/types/
+
 # Prisma generated client — regenerated on install, never committed
 src/generated/
 .claude/handoff/

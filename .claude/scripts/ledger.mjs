@@ -15,6 +15,9 @@
 //       (without --write it only prints the lines it would add; it never rewrites a line)
 //   node .claude/scripts/ledger.mjs proof --verify [file]
 //       replays the hash chain; prints "ok: N lines" or the first broken line (exit 1)
+//   node .claude/scripts/ledger.mjs close --month 2026-11 [--json]
+//       what that month's on-chain close needs: line count, total units, the Merkle root of the
+//       proof lines and each leaf. Read-only: it signs nothing, sends nothing, reads no key
 //   node .claude/scripts/ledger.mjs --test
 //       the worked example from the contract page, to the dollar, plus the acceptance rules
 //
@@ -73,6 +76,24 @@ export function policy() {
   };
 }
 const round = (x) => Math.round(x * 100) / 100;
+
+// ── whole units ────────────────────────────────────────────────────────────
+// A contract cannot replay floats, so the ledger counts in whole units: the milli-point.
+// 1 point = 1000 units. A task's rate is rate × 1000 units, shared by n people so the parts
+// SUM EXACTLY to the whole: each gets floor(units / n), and the remainder goes one unit at a
+// time to the contributors in ascending login order (compared in lower case, so every machine
+// agrees). 1 point shared by 3 is 333 + 333 + 334 units. Points are only units / 1000 on print.
+export const UNIT = 1000;
+export const toUnits = (points) => Math.round(Number(points) * UNIT);
+const byLogin = (a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : a < b ? -1 : a > b ? 1 : 0);
+export function splitUnits(units, logins) {
+  if (!Number.isSafeInteger(units) || units < 0) throw new Error("splitUnits: units must be a whole number, zero or more");
+  const who = [...new Set(logins)].sort(byLogin);
+  if (!who.length) throw new Error("splitUnits: nobody to share with");
+  const base = Math.floor(units / who.length);
+  const extra = units - base * who.length;
+  return who.map((login, k) => ({ login, units: base + (k < extra ? 1 : 0) }));
+}
 
 // ── the split ──────────────────────────────────────────────────────────────
 // salaries: { name: monthly amount }. Returns each person's share, who had their salary met,
@@ -145,7 +166,7 @@ export function scoreIssues(issues, pol, closerOf = null) {
     }
     const rateLabel = labels.find((l) => pol.rate_labels.some((p) => l.startsWith(p)));
     const rate = rateLabel ? Number(rateLabel.split(":")[1]) : NaN;
-    const who = contributors(i, labels);
+    const who = [...new Set(contributors(i, labels))];
     if (!(rate > 0) || !who.length) {
       unrated++;
       skipped.push({ issue: id, why: !(rate > 0) ? "no rate label" : "no assignee, holder or for label" });
@@ -157,14 +178,15 @@ export function scoreIssues(issues, pol, closerOf = null) {
       skipped.push({ issue: id, why: closer ? `closed by ${closer}, not an accepted closer` : "closer unknown, so not accepted" });
       continue;
     }
-    const share = round(rate / who.length);
-    for (const login of who) {
-      const name = pol.people[login] || login;
-      people[name] ||= { login, name, score: 0, tasks: [] };
-      people[name].score = round(people[name].score + rate / who.length); // one task, one rate: shared by its assignees
-      people[name].tasks.push({ issue: id, rate, share });
+    const units = toUnits(rate);
+    for (const part of splitUnits(units, who)) {
+      const name = pol.people[part.login] || part.login;
+      people[name] ||= { login: part.login, name, score: 0, units: 0, tasks: [] };
+      people[name].units += part.units; // one task, one rate: shared by its assignees, to the unit
+      people[name].score = people[name].units / UNIT;
+      people[name].tasks.push({ issue: id, rate, share: part.units / UNIT, units: part.units });
     }
-    accepted.push({ issue: id, rate, people: who, closed_at: i.closed_at || null, closed_by: closer, ref: (c && typeof c === "object" && c.commit_id) || null, _i: i });
+    accepted.push({ issue: id, rate, units, people: who, closed_at: i.closed_at || null, closed_by: closer, ref: (c && typeof c === "object" && c.commit_id) || null, _i: i });
   }
   return { people, unrated, counted: accepted.length, accepted, skipped };
 }
@@ -222,12 +244,12 @@ function liveScores(pol, month) {
 }
 export function scoresJson(s, month) {
   const people = {};
-  let total = 0;
+  let total_units = 0;
   for (const v of Object.values(s.people)) {
-    people[v.login] = { name: v.name, score: v.score, tasks: v.tasks };
-    total = round(total + v.score);
+    people[v.login] = { name: v.name, score: v.score, units: v.units, tasks: v.tasks };
+    total_units += v.units;
   }
-  return { month, people, total, skipped: s.skipped };
+  return { month, people, total: total_units / UNIT, total_units, skipped: s.skipped };
 }
 
 // The three windows in one object. Pure: issues and windows in, object out.
@@ -238,8 +260,8 @@ export function buildSummary(win, issues, pol, closerOf = null) {
   const closer = closerOf ? (i) => (seen.has(idOf(i)) ? seen.get(idOf(i)) : (seen.set(idOf(i), closerOf(i)), seen.get(idOf(i)))) : null;
   const within = (from, to) => issues.filter((i) => i.closed_at && i.closed_at.slice(0, 10) >= from && i.closed_at.slice(0, 10) <= to);
   const win_ = (from, to) => {
-    const { people, total } = scoresJson(scoreIssues(within(from, to), pol, closer), "");
-    return { people, total };
+    const { people, total, total_units } = scoresJson(scoreIssues(within(from, to), pol, closer), "");
+    return { people, total, total_units };
   };
   const [m1, m2] = monthRange(win.month);
   return {
@@ -261,8 +283,11 @@ function liveSummary(pol) {
 // ── the proof chain ────────────────────────────────────────────────────────
 const ZERO = "0".repeat(64);
 const KEYS = ["n", "issue", "rate", "people", "cu", "closed_at", "closed_by", "ref", "prev"];
+// cu_units (the exact figure) sits after cu. A line written before it existed has no such field,
+// and its hash covers exactly the fields it has, so old chains still verify.
+const keysOf = (line) => (line.cu_units === undefined ? KEYS : [...KEYS.slice(0, 5), "cu_units", ...KEYS.slice(5)]);
 // keys in fixed order, no spaces, no hash key: the same bytes on every machine
-export const canonical = (line) => JSON.stringify(Object.fromEntries(KEYS.map((k) => [k, line[k] === undefined ? null : line[k]])));
+export const canonical = (line) => JSON.stringify(Object.fromEntries(keysOf(line).map((k) => [k, line[k] === undefined ? null : line[k]])));
 export const hashLine = (line) => crypto.createHash("sha256").update(canonical(line)).digest("hex");
 export function verifyChain(lines) {
   let prev = ZERO;
@@ -283,7 +308,7 @@ export function buildProof(accepted, existing, refOf = () => null) {
   const out = [];
   let prev = existing.length ? existing[existing.length - 1].hash : ZERO;
   for (const a of todo) {
-    const line = { n: existing.length + out.length + 1, issue: a.issue, rate: a.rate, people: a.people, cu: a.rate, closed_at: a.closed_at, closed_by: a.closed_by, ref: a.ref || refOf(a) || null, prev };
+    const line = { n: existing.length + out.length + 1, issue: a.issue, rate: a.rate, people: a.people, cu: a.rate, cu_units: a.units ?? toUnits(a.rate), closed_at: a.closed_at, closed_by: a.closed_by, ref: a.ref || refOf(a) || null, prev };
     line.hash = hashLine(line);
     out.push(line);
     prev = line.hash;
@@ -305,6 +330,62 @@ function verifyFile(file) {
   const bad = lines.find((l) => l.__bad);
   if (bad) return { ok: false, line: bad.__bad, why: "not valid JSON" };
   return verifyChain(lines);
+}
+
+// ── the month's close ──────────────────────────────────────────────────────
+// What the on-chain close of one month needs, from that month's proof lines. Pure and read-only:
+// it never signs, never sends and never reads a key. The contract (contracts/src/Ledger.sol)
+// replays the same rule, so the two must not drift:
+//   leaf   = sha256 of the line's canonical bytes (Node has it built in, the EVM has a precompile)
+//   parent = sha256(left || right), both as 32-byte values, the smaller one first
+//   an odd node at the end of a level is carried up unchanged
+const sha = (buf) => crypto.createHash("sha256").update(buf).digest();
+const hexOf = (buf) => "0x" + buf.toString("hex");
+const bytesOf = (h) => {
+  if (!/^0x[0-9a-f]{64}$/i.test(h)) throw new Error("expected a 32-byte 0x-hex value");
+  return Buffer.from(h.slice(2), "hex");
+};
+const pair = (a, b) => hexOf(sha(Buffer.concat(Buffer.compare(a, b) <= 0 ? [a, b] : [b, a])));
+export const leafOf = (line) => hexOf(sha(Buffer.from(canonical(line), "utf8")));
+function levels(leaves) {
+  const out = [leaves.map(bytesOf)];
+  while (out[out.length - 1].length > 1) {
+    const cur = out[out.length - 1];
+    const next = [];
+    for (let k = 0; k < cur.length; k += 2) next.push(k + 1 < cur.length ? bytesOf(pair(cur[k], cur[k + 1])) : cur[k]);
+    out.push(next);
+  }
+  return out;
+}
+export function merkleRoot(leaves) {
+  if (!leaves.length) return null; // an empty month has no root
+  const top = levels(leaves).pop();
+  return hexOf(top[0]);
+}
+// The sibling values from a leaf up to the root. A carried node has no sibling, so that level adds none.
+export function merkleProof(leaves, index) {
+  if (!Number.isInteger(index) || index < 0 || index >= leaves.length) throw new Error("merkleProof: no such leaf");
+  const proof = [];
+  let at = index;
+  for (const level of levels(leaves).slice(0, -1)) {
+    const sib = at ^ 1;
+    if (sib < level.length) proof.push(hexOf(level[sib]));
+    at = Math.floor(at / 2);
+  }
+  return proof;
+}
+export function merkleVerify(root, leaf, proof) {
+  let h = bytesOf(leaf);
+  for (const p of proof) h = bytesOf(pair(h, bytesOf(p)));
+  return hexOf(h) === root.toLowerCase();
+}
+// lines: the proof lines in file order (already chain-verified); month: "YYYY-MM", from closed_at.
+export function closeMonth(lines, month) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error("month must look like 2026-11");
+  const mine = lines.filter((l) => String(l.closed_at || "").slice(0, 7) === month);
+  const total = mine.reduce((sum, l) => sum + BigInt(l.cu_units ?? toUnits(l.cu ?? l.rate)), 0n); // an old line has no cu_units
+  const leaves = mine.map(leafOf);
+  return { month, yyyymm: Number(month.replace("-", "")), lines: mine.length, total_units: total.toString(), root: merkleRoot(leaves), leaves };
 }
 
 // ── output ─────────────────────────────────────────────────────────────────
@@ -391,6 +472,49 @@ function test() {
   fs.writeFileSync(file, chain.map((l) => JSON.stringify(l)).join("\n").replace('"rate":2', '"rate":9') + "\n");
   t("verify reports a tampered file", verifyFile(file).ok === false);
   fs.rmSync(tmp, { recursive: true, force: true });
+  // whole units: the parts of a shared task always sum to the whole
+  const parts = (u, who) => splitUnits(u, who).map((p) => p.units);
+  t("units: 5 points shared by 2 is 2500 + 2500", parts(5000, ["b", "a"]).join() === "2500,2500");
+  t("units: 5 points shared by 3 is 1667 + 1667 + 1666 (the extra goes first in login order)", parts(5000, ["c", "a", "b"]).join() === "1667,1667,1666");
+  const one3 = splitUnits(1000, ["a", "b", "c"]);
+  t("units: 1 point shared by 3, login order, sums to 1000", one3.map((p) => p.login + p.units).join() === "a334,b333,c333" && one3.reduce((s, p) => s + p.units, 0) === 1000);
+  let sums = true;
+  for (let u = 0; u <= 60; u++) for (let n = 1; n <= 7; n++) sums &&= splitUnits(u, Array.from({ length: n }, (_, k) => "p" + k)).reduce((s, p) => s + p.units, 0) === u;
+  t("units: the parts always sum to the whole (0..60 units, 1..7 people)", sums);
+  const u3 = scoreIssues([{ number: 1, repo: "r", labels: ["rate:1"], assignees: ["c", "a", "b"] }], { ...pol0, closers: [] });
+  t("units: scores carry exact units, and the points are units / 1000", u3.people.a.units === 334 && u3.people.b.units === 333 && u3.people.a.score === 0.334 && u3.people.c.tasks[0].units === 333 && scoresJson(u3, "x").total_units === 1000);
+  const oldLine = (n, prev) => {
+    const l = { n, issue: "r#" + n, rate: 2, people: ["x"], cu: 2, closed_at: "2026-11-0" + n + "T00:00:00Z", closed_by: "abdout", ref: null, prev };
+    l.hash = crypto.createHash("sha256").update(JSON.stringify({ n: l.n, issue: l.issue, rate: l.rate, people: l.people, cu: l.cu, closed_at: l.closed_at, closed_by: l.closed_by, ref: l.ref, prev: l.prev })).digest("hex");
+    return l;
+  };
+  const o1 = oldLine(1, ZERO);
+  t("proof: a line written before cu_units still verifies, and new lines carry it", verifyChain([o1, oldLine(2, o1.hash)]).ok && chain[0].cu_units === 1000 && chain[2].cu_units === 3000 && canonical(o1).indexOf("cu_units") < 0);
+  const tamperU = chain.map((l) => ({ ...l }));
+  tamperU[0].cu_units = 1;
+  t("proof: a changed cu_units breaks the chain", !verifyChain(tamperU).ok);
+  // the month's close: tree, proofs, a changed line
+  const leavesN = (n) => Array.from({ length: n }, (_, k) => leafOf({ ...chain[0], n: k + 1 }));
+  let treeOk = true;
+  for (const n of [1, 2, 3, 5, 8]) {
+    const lv = leavesN(n);
+    const root = merkleRoot(lv);
+    for (let k = 0; k < n; k++) treeOk &&= merkleVerify(root, lv[k], merkleProof(lv, k));
+  }
+  t("merkle: 1, 2, 3, 5 and 8 leaves, every leaf's proof verifies", treeOk);
+  const lv3 = leavesN(3);
+  const [h0, h1, h2] = lv3.map(bytesOf);
+  const want3 = pair(bytesOf(pair(h0, h1)), h2);
+  t("merkle: one leaf is its own root; three leaves carry the odd one up", merkleRoot(leavesN(1)) === leavesN(1)[0] && merkleRoot(lv3) === want3 && merkleProof(lv3, 2).length === 1 && merkleProof(lv3, 0).length === 2);
+  const lv5 = leavesN(5);
+  t("merkle: a wrong proof or a wrong leaf fails", !merkleVerify(merkleRoot(lv5), lv5[0], merkleProof(lv5, 1)) && !merkleVerify(merkleRoot(lv5), lv3[0].replace(/.$/, "0"), merkleProof(lv5, 0)));
+  const c1 = closeMonth(chain, "2026-11");
+  const chg = chain.map((l) => ({ ...l }));
+  chg[1].people = ["z"];
+  t("close: a changed line changes the root", c1.lines === 3 && c1.total_units === "6000" && c1.yyyymm === 202611 && c1.root === merkleRoot(chain.map(leafOf)) && closeMonth(chg, "2026-11").root !== c1.root);
+  const c0 = closeMonth(chain, "2026-10");
+  t("close: an empty month has no root and no total", c0.root === null && c0.lines === 0 && c0.total_units === "0" && c0.leaves.length === 0);
+  t("close: an old line counts its cu in units", closeMonth([o1], "2026-11").total_units === "2000");
   const polS = { ...pol0, closers: ["abdout"] };
   const mk = (number, closed_at, rate = 4) => ({ number, repo: "r", labels: ["rate:" + rate], assignees: ["x"], closed_at });
   const win = { at: "t", sprint: { number: 2, title: "Sprint 2", from: "2026-11-22", to: "2026-12-05" }, month: "2026-11", all_from: "2026-01-01", today: "2026-11-30" };
@@ -453,6 +577,22 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
           console.log(`wrote ${fresh.length} line(s) to ${file}`);
         } else console.log(`dry run: ${fresh.length} line(s) not written; add --write to append them to ${file}`);
       }
+    } else if (cmd === "close") {
+      const given = flag("month");
+      if (!given) throw new Error("close needs --month YYYY-MM");
+      const dir = path.join(KUN, pol.proof_dir);
+      const file = path.join(dir, `${given.slice(0, 4)}.jsonl`);
+      const lines = readLines(file);
+      if (lines.some((l) => l.__bad)) throw new Error(`${file} has a line that is not valid JSON`);
+      const check = verifyChain(lines);
+      if (!check.ok) throw new Error(`${file} is broken at line ${check.line} (${check.why}); not closing a month on it`);
+      const c = closeMonth(lines, given);
+      if (argv.includes("--json")) console.log(JSON.stringify(c, null, 1));
+      else {
+        console.log(`close — ${c.month} (${c.yyyymm}): ${c.lines} line(s), ${c.total_units} units`);
+        console.log(c.root ? `root ${c.root}` : "no root: this month has no proof lines, so there is nothing to close");
+        console.log("nothing was signed or sent; the owners close the month on-chain");
+      }
     } else if (cmd === "split" || cmd === "statement") {
       const salaries = readJSON(flag("salaries", pol.salaries_file), null);
       if (!salaries) {
@@ -480,7 +620,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       console.log(`split of ${money(team)} — ${month}`);
       printSplit(r, salaries, byScore(r.above, scores));
     } else {
-      console.log("ledger.mjs scores [--month YYYY-MM] [--json] | summary [--json] | proof [--month YYYY-MM] [--write] | proof --verify [file] | split --money N | statement --month YYYY-MM --revenue N --costs N | --test");
+      console.log("ledger.mjs scores [--month YYYY-MM] [--json] | summary [--json] | proof [--month YYYY-MM] [--write] | proof --verify [file] | close --month YYYY-MM [--json] | split --money N | statement --month YYYY-MM --revenue N --costs N | --test");
     }
   } catch (e) {
     console.error(`ledger: ${e.message}`);
