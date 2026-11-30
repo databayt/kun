@@ -132,7 +132,9 @@ jobs:
           foreach ($k in @("JWT_SECRET=", "API_KEY_SECRET=", "STORAGE_ENCRYPTION_KEY=", "INITIAL_PASSWORD=", "REQUIRE_API_KEY=true", "APP_BIND_HOST=127.0.0.1")) {
             if (-not $t.Contains($k)) { Write-Output "the .env lacks $k"; exit 1 }
           }
-          if ($t.StartsWith([string][char]0xFEFF)) { Write-Output "the .env has a BOM"; exit 1 }
+          # Bytes, not StartsWith: .NET Framework's culture compare ignores U+FEFF and says yes to anything.
+          $head = [System.IO.File]::ReadAllBytes($envf)
+          if ($head.Length -ge 3 -and $head[0] -eq 0xEF -and $head[1] -eq 0xBB -and $head[2] -eq 0xBF) { Write-Output "the .env has a BOM"; exit 1 }
           $again = powershell -NoProfile -ExecutionPolicy Bypass -File $o init
           if ($again -notmatch "exists") { Write-Output "a second init rewrote the secrets: $again"; exit 1 }
           # The admin password in Credential Manager is the one in the .env, under keyring's target name.
