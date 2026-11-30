@@ -500,6 +500,107 @@
           "private": false,
           "issue": null,
           "state": null
+        },
+        {
+          "id": "s3-tech-2",
+          "dept": "tech",
+          "repo": "machine",
+          "needs": [],
+          "title": "Run the control room once in the real app: Server mode, Go long, Continue in (machine#5, #6, #9)",
+          "owner": null,
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": "databayt",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null
+        },
+        {
+          "id": "s3-tech-3",
+          "dept": "tech",
+          "repo": "kun",
+          "needs": [],
+          "title": "A Windows laptop completes Setup, takes a Providers key and claims one sales task (kun#197, #208)",
+          "owner": null,
+          "points": 3,
+          "priority": "P1",
+          "due": null,
+          "goal": "databayt",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "s3-tech-2"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null
+        },
+        {
+          "id": "s3-tech-4",
+          "dept": "tech",
+          "repo": "kun",
+          "needs": [],
+          "title": "Token pool on Windows: port the harvest job, the Unix-only checks in harvest.mjs, and context overrides without sqlite3",
+          "owner": null,
+          "points": 2,
+          "priority": "P2",
+          "due": null,
+          "goal": "databayt",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null
+        },
+        {
+          "id": "s3-tech-5",
+          "dept": "tech",
+          "repo": "machine",
+          "needs": [],
+          "title": "Release Machine 0.3.0 for Mac, Windows and Linux after the real-app run",
+          "owner": null,
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": "databayt",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "s3-tech-2"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null
+        },
+        {
+          "id": "s3-business-7",
+          "dept": "business",
+          "repo": "kun",
+          "needs": [],
+          "title": "Owners answer the three contract choices on kun#199 and say yes or no to network fees",
+          "owner": null,
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": "databayt",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "s3-business-5"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null
         }
       ]
     }
