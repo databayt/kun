@@ -1,0 +1,127 @@
+name: Server mode scripts
+
+# The Windows and Linux server-mode scripts cannot be run on the owner's Mac, so they run here.
+# Every runner is a throwaway machine. On Windows the job is already elevated, so it does one real
+# apply and one real rollback and checks the numbers. On Linux the real step needs the desktop's
+# own password prompt, which a runner does not have, so only status and the dry runs are run there.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".claude/scripts/server-mode*"
+      - ".claude/scripts/keepawake-admin.sh"
+      - ".claude/scripts/dispatch/install.mjs"
+      - ".claude/scripts/dispatch/install.test.mjs"
+      - ".github/workflows/server-mode.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-mode-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Status and dry runs change nothing
+        run: |
+          $s = ".claude/scripts/server-mode.ps1"
+          powershell -NoProfile -ExecutionPolicy Bypass -File $s status
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          powershell -NoProfile -ExecutionPolicy Bypass -File $s status --json | Out-File -Encoding ascii before.json
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Content before.json
+          powershell -NoProfile -ExecutionPolicy Bypass -File $s apply --minutes 15 --dry-run
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          powershell -NoProfile -ExecutionPolicy Bypass -File $s rollback --dry-run
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          powershell -NoProfile -ExecutionPolicy Bypass -File $s status --json | Out-File -Encoding ascii again.json
+          powershell -NoProfile -ExecutionPolicy Bypass -File $s apply --minutes 999 --dry-run
+          if ($LASTEXITCODE -eq 0) { Write-Output "a bad --minutes was accepted"; exit 1 }
+          exit 0
+
+      - name: A real apply, then a real rollback, on this throwaway machine
+        run: |
+          $s = ".claude/scripts/server-mode.ps1"
+          powershell -NoProfile -ExecutionPolicy Bypass -File $s apply --minutes 15
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          powershell -NoProfile -ExecutionPolicy Bypass -File $s status --json | Out-File -Encoding ascii applied.json
+          Get-Content applied.json
+          powershell -NoProfile -ExecutionPolicy Bypass -File $s rollback
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          powershell -NoProfile -ExecutionPolicy Bypass -File $s status --json | Out-File -Encoding ascii rolled.json
+          Get-Content rolled.json
+
+      - name: The numbers say what happened
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            const read = (f) => JSON.parse(fs.readFileSync(f, "utf8").trim().split(/\r?\n/).pop());
+            const [before, again, applied, rolled] = ["before.json", "again.json", "applied.json", "rolled.json"].map(read);
+            const keys = ["os", "supported", "applied", "display_minutes", "lock_message", "presence", "saved_before", "power", "percent", "wants"];
+            const fail = (m) => { console.error("FAIL: " + m); process.exit(1); };
+            for (const k of keys) if (!(k in before)) fail("status --json has no " + k);
+            if (before.os !== "windows" || before.supported !== true) fail("os/supported");
+            if (JSON.stringify(before.display_minutes) !== JSON.stringify(again.display_minutes) || before.saved_before !== again.saved_before) fail("a dry run changed something");
+            if (applied.applied !== true || applied.presence !== true) fail("apply did not take: " + JSON.stringify(applied));
+            if (applied.display_minutes.mains !== 15) fail("display on mains is " + applied.display_minutes.mains + ", wanted 15");
+            if (applied.saved_before !== true) fail("the before-state was not saved");
+            if (rolled.saved_before !== false) fail("rollback left the before-state file");
+            if (rolled.display_minutes.mains !== before.display_minutes.mains) fail("rollback gave " + rolled.display_minutes.mains + ", before was " + before.display_minutes.mains);
+            console.log("ok: before", JSON.stringify(before.display_minutes), "applied", JSON.stringify(applied.display_minutes), "rolled back", JSON.stringify(rolled.display_minutes));
+          '
+
+      - name: The runner installer, read-only
+        shell: bash
+        run: |
+          node .claude/scripts/dispatch/install.mjs status --json
+          node .claude/scripts/dispatch/install.mjs install --load --dry-run
+          node .claude/scripts/dispatch/install.mjs uninstall --dry-run
+          node --test .claude/scripts/dispatch/install.test.mjs
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Status and dry runs change nothing
+        run: |
+          s=.claude/scripts/server-mode-linux.sh
+          bash -n "$s"
+          bash "$s" status
+          bash "$s" status --json | tee status.json
+          bash "$s" apply --minutes 15 --dry-run
+          bash "$s" rollback --dry-run
+          if bash "$s" apply --minutes 999 --dry-run; then echo "a bad --minutes was accepted"; exit 1; fi
+          node -e '
+            const j = JSON.parse(require("fs").readFileSync("status.json", "utf8").trim().split("\n").pop());
+            for (const k of ["os", "supported"]) if (!(k in j)) { console.error("FAIL: no " + k); process.exit(1); }
+            if (j.os !== "linux") { console.error("FAIL: os is " + j.os); process.exit(1); }
+            console.log("ok:", JSON.stringify(j));
+          '
+          test ! -e /etc/systemd/logind.conf.d/99-kun-server-mode.conf
+          bash .claude/scripts/server-mode.sh status --json
+
+      - name: Script tests and the runner installer, read-only
+        run: |
+          node --test .claude/scripts/server-mode.test.mjs
+          node .claude/scripts/dispatch/install.mjs status --json
+          node .claude/scripts/dispatch/install.mjs install --load --dry-run
+          node .claude/scripts/dispatch/install.mjs uninstall --dry-run
+          node --test .claude/scripts/dispatch/install.test.mjs
