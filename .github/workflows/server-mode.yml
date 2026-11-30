@@ -13,6 +13,8 @@ on:
       - ".claude/scripts/keepawake-admin.sh"
       - ".claude/scripts/dispatch/install.mjs"
       - ".claude/scripts/dispatch/install.test.mjs"
+      - ".claude/scripts/kun-ready"
+      - ".claude/machine/readiness.json"
       - ".github/workflows/server-mode.yml"
   workflow_dispatch:
 
@@ -83,6 +85,16 @@ jobs:
             if (rolled.display_minutes.mains !== before.display_minutes.mains) fail("rollback gave " + rolled.display_minutes.mains + ", before was " + before.display_minutes.mains);
             console.log("ok: before", JSON.stringify(before.display_minutes), "applied", JSON.stringify(applied.display_minutes), "rolled back", JSON.stringify(rolled.display_minutes));
           '
+
+      - name: Readiness probes run under Git Bash
+        shell: bash
+        run: |
+          # A probe answers 0 (pass), 1 (fail) or 2 (skip) and one line. Anything else means the probe itself broke.
+          for p in git.identity github.org gh.auth server.mode; do
+            out="$(bash .claude/scripts/kun-ready "$p")" && rc=0 || rc=$?
+            echo "$p: exit $rc: $out"
+            if [ "$rc" -gt 2 ] || [ -z "$out" ]; then echo "the $p probe did not run"; exit 1; fi
+          done
 
       - name: The runner installer, read-only
         shell: bash
