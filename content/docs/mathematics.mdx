@@ -69,30 +69,37 @@ that kind of work is re-tuned from the evidence — publicly, by the governance 
 (proposal, simulation, discussion, supermajority). The hard core never moves: *justice is fair access by
 evidence of contribution.* The weights do.
 
-## 4. On-chain — the direction
+## 4. On-chain — being built
 
-> **Vision — not yet built.** Decided 2026-11-29 ([decision record](https://github.com/databayt/kun/blob/main/.claude/memory/decisions/2026-11-29-share-economy-on-chain.md)).
-> Nothing below holds money today.
+> **Not deployed. Nothing below holds money today.** The direction was set on 2026-11-29; on 2026-11-30 the
+> founder chose to build it now ([decision record](https://github.com/databayt/kun/blob/main/.claude/memory/decisions/2026-11-30-on-chain-now.md)).
 
-Today the rules are enforced by license, ledger and custody. The direction is to let them enforce
+Today the rules are enforced by license, ledger and custody. The work under way lets them enforce
 themselves:
 
-- **The ledger on a public chain.** Each closed issue — task, price, contributor, closing commit, CU
-  awarded — is written to a public chain, so the record can be checked by anyone and rewritten by no one.
+- **The ledger on a public chain.** Each month, the root of that month's proof lines and its total are
+  written to a public chain, so the record can be checked by anyone and rewritten by no one. The lines
+  themselves stay in the public repository.
 - **Smart contracts that keep the arithmetic.** The Community Pool and the Needs Fund are held by
-  contracts whose code is the formula above; payouts go out by CU share when a month closes, without a
-  person deciding.
-- **Contributor-as-owner, literally.** Accrued CU becomes a verifiable claim on the pool, held in the
-  contributor's own wallet.
+  contracts whose code is the formula above; payouts go out by share of the month's points when a month
+  closes.
+- **Contributor-as-owner, literally.** Points become a claim that cannot be traded, held in the
+  contributor's own wallet. A point is a share of that month's money, never a fixed price.
 
-What has to be true first, in this order:
+It is built in this order, and each step waits for the one before: the ledger of roots (no money, no
+addresses), then points, then the pools, then payouts.
 
-1. The decision reviewed against the [contract](/docs/share-economy), which today says *not on-chain*.
-2. The legal entity and jurisdiction for holding and paying money on-chain (Rwanda first), tax and
-   reporting, and Sharia review of the instrument.
-3. Custody: who holds keys, how a lost key is recovered, how a contract is upgraded.
-4. An independent audit of every contract before it holds a single payment.
-5. A pilot with the ledger only (proofs, no money), then the pools, then payouts.
+What stands in for the gates of the first decision:
+
+1. Every contract is owned by a multi-signature wallet of the founders, never one key.
+2. A deposit cap on every contract that can hold money, raised only by the owners. It starts small.
+3. A pause switch, and no upgrade proxies: a new version is a new deployment.
+4. Payouts to a country open only after the legal and Sharia review for that country.
+5. No key ever enters an agent session, a file or the repository. The owners create the wallets and sign.
+
+Still open, and settled before the step each one blocks: whole units and one rounding rule (payouts), how
+a claim is made without joining a person to a wallet in public (points and payouts), a month's close signed
+by the owners (payouts), and which chain (any deployment).
 
 The specification is tracked on GitHub, in the open, like every other task: [databayt/kun#199](https://github.com/databayt/kun/issues/199).
 
