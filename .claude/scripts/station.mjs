@@ -8,9 +8,12 @@
 //        (the slots still worth asking before Send, in the formula's `order`; --set slots are dropped; no model)
 //   node .claude/scripts/station.mjs match "<text in any language>" --dept video [--repo r] --json
 //   node .claude/scripts/station.mjs settings --dept video [--repo r] [--project <film>] --json
-//        (the settings menu as data: tabs, groups, options, current value per choice, the sentence)
+//        (the settings menu as data: tabs, groups, options, current value per choice, the sentence, and `plus`, the
+//        rows of the chat box "+" menu. A department with no stages.json / ledger gets the same shape with project: null;
+//        a tab with `source` is passed through as {id, label, source} for the app to fill. No settings.json = {error, plus}.)
 //   node .claude/scripts/station.mjs compose --dept video [--repo r] [--project <film>] [--set <choice>=<value>]… --json
-//        (tab picks -> formula, route, record, formula slots, one sentence, keywords, tools; --set carries CHOICE keys)
+//        (tab picks -> formula, route, record, formula slots, one sentence, keywords, tools; --set carries CHOICE keys;
+//        the first picked option on ANY tab that names a `formula` decides it, none = formula null)
 //   node .claude/scripts/station.mjs stage <stage> --dept video --project <film> --json
 //        (one stage's locked spec: current decisions, the questions worth asking, a summary, spec and file links)
 //   node .claude/scripts/station.mjs lint [--dept video]       exit 1 and list every error
@@ -20,7 +23,9 @@
 // A formula is departments/<dept>/formulas/<id>.md: one JSON header between two `---` lines, then the
 // prompt in the fixed frame (Task · Context · References · Constraints · Deliverable) with {{slot}}
 // tokens. The pack (departments/<dept>/pack.json) adds the department's `constraints`, the routes and
-// the keywords. `board` picks at most three formulas for the home screen (waiting · next · start),
+// the keywords, and optionally `plus` (the "+" menu rows: attach | action | source, see plusRows below) and
+// `data` ("private" | "own", default own; a formula header's `data` overrides it; fill and board report it).
+// `board` picks at most three formulas for the home screen (waiting · next · start),
 // `fill` turns one into the prompt, `match` maps typed text to a formula, no model anywhere.
 //
 // Rules this file keeps: Node built-ins only (teammates have the kun clone, no node_modules); macOS and
@@ -38,6 +43,8 @@ import { fileURLToPath } from "node:url"
 const SELF = fileURLToPath(import.meta.url)
 const ROOT = path.resolve(path.dirname(SELF), "../..")
 const HOME = os.homedir()
+// Where the departments live. Tests point it at a temp folder to build a mini department; nothing else moves it.
+let DEPT_DIR = path.join(ROOT, "departments")
 const CDN_HOST = "cdn.databayt.org"
 const GATES = ["script", "look", "version", "publish"]
 const ROLES = ["waiting", "next", "start"]
@@ -126,7 +133,7 @@ const hasPhrase = (text, phrase) => {
 
 // ---- packs and formulas ----------------------------------------------------------------------
 export function loadPack(dept) {
-  return readJson(path.join(ROOT, "departments", dept, "pack.json"))
+  return readJson(path.join(DEPT_DIR, dept, "pack.json"))
 }
 // A formatter that reads the header as YAML (prettier does, on every Edit) rewrites the object with
 // a comma after its last member. That is still the same object, so drop those commas before
@@ -164,7 +171,7 @@ export function parseFormula(text) {
   return { header, body: m[2].replace(/^\s+/, "").replace(/\s+$/, "") }
 }
 export function loadFormulas(dept) {
-  const dir = path.join(ROOT, "departments", dept, "formulas")
+  const dir = path.join(DEPT_DIR, dept, "formulas")
   const formulas = []
   const errors = []
   let files = []
@@ -183,7 +190,7 @@ export function loadFormulas(dept) {
 }
 const departments = () => {
   try {
-    return fs.readdirSync(path.join(ROOT, "departments"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+    return fs.readdirSync(DEPT_DIR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
   } catch {
     return []
   }
@@ -600,7 +607,7 @@ export function fill(ctx, dept, id, input = {}) {
   const pack = loadPack(dept) || {}
   const { formulas } = loadFormulas(dept)
   let f = formulas.find((x) => x.id === id)
-  if (!f) return { id, prompt: "", route: pack.defaultRoute ?? "plan", record: "none", missing: [`formula ${id}`], redirected_from: null }
+  if (!f) return { id, prompt: "", route: pack.defaultRoute ?? "plan", record: "none", data: dataOf(pack, null), missing: [`formula ${id}`], redirected_from: null }
   const state = loadState(ctx, dept, inputs)
   let redirected = null
   // `redirects` is one {to, if} or a list; the first entry whose condition holds (and whose target exists) wins.
@@ -624,7 +631,7 @@ export function fill(ctx, dept, id, input = {}) {
   body = body.replace(/\{\{(\w+)\}\}/g, (_, n) => r.get(n) ?? `[unfilled: ${n}]`)
   if (state.pinned && !state.project) r.missing.add("project") // a pinned id that is not a known film: say so, never use another
   if (f.header.record !== "issue") body = body.replace(/(^|[\s`(])~\//gm, (_, p) => `${p}${HOME.replace(/\\/g, "/")}/`)
-  return { id: f.id, prompt: body, route: f.header.route, record: f.header.record ?? "none", missing: [...r.missing].sort(), redirected_from: redirected, ...(englishOnly(pack) ? { lang: "en" } : {}), ...(f.header.model ? { model: f.header.model } : {}), ...(f.header.effort ? { effort: f.header.effort } : {}), ...(r.uploads.length ? { uploads: r.uploads } : {}) }
+  return { id: f.id, prompt: body, route: f.header.route, record: f.header.record ?? "none", data: dataOf(pack, f.header), missing: [...r.missing].sort(), redirected_from: redirected, ...(englishOnly(pack) ? { lang: "en" } : {}), ...(f.header.model ? { model: f.header.model } : {}), ...(f.header.effort ? { effort: f.header.effort } : {}), ...(r.uploads.length ? { uploads: r.uploads } : {}) }
 }
 
 // ---- questions: what to ask before Send; no model, no network ---------------------------------------
@@ -693,7 +700,7 @@ function questionsRaw(ctx, dept, id, input = {}) {
 // ---- settings / compose / stage ------------------------------------------------------------------------
 // The Video department's settings menu (departments/<dept>/settings.json) and its 14 stages (stages.json) as data,
 // for the app. Zero tokens: the standard choices only, no model.
-const deptJson = (dept, name) => readJson(path.join(ROOT, "departments", dept, name))
+const deptJson = (dept, name) => readJson(path.join(DEPT_DIR, dept, name))
 const uniq = (list) => [...new Set(list)]
 const pad2 = (n) => String(n).padStart(2, "0")
 const tabKeys = (doc) => uniq(asList(doc.tabs).flatMap((t) => asList(t.keys)))
@@ -730,9 +737,64 @@ function withTypes(doc, dept, repo) {
   return { ...doc, choices: { ...doc.choices, kind: { ...kind, options: [...typeOptions(types, repo), ...asList(kind.options)] } } }
 }
 
+// ---- the "+" menu and the data class ---------------------------------------------------------------
+// pack.plus = the rows of the "+" menu in the chat box, one of:
+//   { kind: "attach", id: "image"|"video"|"audio"|"document"|"whatsapp"|"link" }      a file or link the person adds
+//   { kind: "action", id: "<formula id>", label?: {en, ar}, icon?: "<lucide name>" }  starts a formula; label + icon default to its header
+//   { kind: "source", id: "<a tab source of settings.json>", label: {en, ar}, icon? } opens a list the app fills (leads, issues...)
+// No `plus` in the pack = the five default attach rows. pack.data and a formula header's `data`: "private" | "own"
+// (absent = "own"); the formula's value wins over the pack's.
+export const ATTACH_IDS = ["image", "video", "audio", "document", "whatsapp", "link"]
+export const PLUS_KINDS = ["attach", "action", "source"]
+export const DATA_CLASSES = ["private", "own"]
+const DEFAULT_PLUS = ["image", "video", "audio", "document", "whatsapp"].map((id) => ({ kind: "attach", id }))
+export const dataOf = (pack, header) => header?.data ?? pack?.data ?? "own"
+// Pure: the rows the app draws, from a pack and its formulas ([{id, header}]).
+export function plusRows(pack, formulas) {
+  if (!Array.isArray(pack?.plus)) return DEFAULT_PLUS.map((r) => ({ ...r }))
+  const byId = new Map(asList(formulas).map((f) => [f.id, f.header]))
+  return pack.plus.filter((r) => r && typeof r === "object").map((r) => {
+    if (r.kind === "attach") return { kind: "attach", id: r.id }
+    if (r.kind === "action") {
+      const h = byId.get(r.id)
+      const label = bi(pack, r.label?.en ? r.label : h?.label)
+      const icon = r.icon ?? h?.icon
+      return { kind: "action", id: r.id, ...(label ? { label } : {}), ...(icon ? { icon } : {}) }
+    }
+    const label = bi(pack, r.label)
+    return { kind: r.kind, id: r.id, ...(label ? { label } : {}), ...(r.icon ? { icon: r.icon } : {}) }
+  })
+}
+export const plusOf = (dept) => plusRows(loadPack(dept), loadFormulas(dept).formulas)
+// Pure lint of pack.plus and pack.data. info: { formulaIds: Set, sources: Set (the tab sources of settings.json) }
+export function lintPackExtras(pack, info = {}) {
+  const errs = []
+  if (pack?.data !== undefined && !DATA_CLASSES.includes(pack.data)) errs.push(`pack.data must be one of ${DATA_CLASSES.join(", ")}`)
+  if (pack?.plus === undefined) return errs
+  if (!Array.isArray(pack.plus)) return [...errs, "pack.plus must be an array"]
+  const seen = new Set()
+  pack.plus.forEach((r, i) => {
+    const at = (m) => errs.push(`pack.plus[${i}]: ${m}`)
+    if (!r || typeof r !== "object" || Array.isArray(r)) return at("a row must be an object")
+    if (!PLUS_KINDS.includes(r.kind)) return at(`kind "${r.kind}" must be one of ${PLUS_KINDS.join(", ")}`)
+    if (typeof r.id !== "string" || !r.id) return at("id missing")
+    if (r.kind === "attach" && !ATTACH_IDS.includes(r.id)) at(`attach id "${r.id}" must be one of ${ATTACH_IDS.join(", ")}`)
+    if (r.kind === "action" && !info.formulaIds?.has(r.id)) at(`id ${r.id} is not a formula`)
+    if (r.kind === "source" && !info.sources?.has(r.id)) at(`id ${r.id} is not a tab source of settings.json`)
+    if (r.kind === "source" && !(typeof r.label?.en === "string" && r.label.en.trim())) at("a source row needs a label with en")
+    if (r.kind === "action" && r.label !== undefined && !(typeof r.label?.en === "string" && r.label.en.trim())) at("label needs en")
+    if (r.label?.ar !== undefined && typeof r.label.ar !== "string") at("label.ar must be a string")
+    if (r.icon !== undefined && !(typeof r.icon === "string" && r.icon)) at("icon must be a lucide name")
+    const key = `${r.kind}:${r.id}`
+    if (seen.has(key)) at(`duplicate row ${key}`)
+    seen.add(key)
+  })
+  return errs
+}
+
 export function settings(ctx, dept, input = {}) {
   const raw = deptJson(dept, "settings.json")
-  if (!raw) return { error: "no settings" }
+  if (!raw) return { error: "no settings", plus: plusOf(dept) }
   const doc = withTypes(raw, dept, input.repo)
   const pack = loadPack(dept) || {}
   const L = (o) => bi(pack, o)
@@ -761,7 +823,7 @@ export function settings(ctx, dept, input = {}) {
       }),
     }
   })
-  return { dept, lang: englishOnly(pack) ? "en" : null, project: proj?.id ?? null, tabs, sentence: L(doc.sentence) }
+  return { dept, lang: englishOnly(pack) ? "en" : null, project: proj?.id ?? null, tabs, sentence: L(doc.sentence), plus: plusOf(dept) }
 }
 
 export function compose(ctx, dept, input = {}) {
@@ -793,6 +855,8 @@ export function compose(ctx, dept, input = {}) {
     }
   }
   const kindOpt = chosen.kind ?? null
+  // the first picked option that names a formula decides it (Kind for Video; any tab in a department without a Kind)
+  const formulaOpt = Object.values(chosen).find((o) => o.formula) ?? null
   // a picked film type also applies its defaults, unless the person picked that setting explicitly
   for (const [k, v] of Object.entries(kindOpt?.defaults ?? {})) {
     if (given[k] !== undefined || !choices[k]) continue
@@ -807,8 +871,9 @@ export function compose(ctx, dept, input = {}) {
   const lineKeys = asList(doc.line?.keys).filter((k) => chosen[k])
   if (doc.line?.slot && lineKeys.length) set[doc.line.slot] = lineKeys.map((k) => chosen[k].line ?? `${k} ${chosen[k].value}`).join(" · ")
   if (proj) set.project = proj.id
-  const formula = kindOpt?.formula ?? null
-  if (formula && !proj) set.new = "1"
+  const formula = formulaOpt?.formula ?? null
+  // `new` starts a new film; a department with no ledger has none
+  if (formula && !proj && ledgerOf(pack).adapter !== "none") set.new = "1"
   const sentence = {}
   for (const lang of ["en", "ar"]) {
     const tpl = (englishOnly(pack) ? doc.sentence?.en : doc.sentence?.[lang]) ?? ""
@@ -835,7 +900,7 @@ export function compose(ctx, dept, input = {}) {
     sentence,
     keywords: uniq(picked.flatMap((o) => asList(o.keywords))),
     tools: uniq(picked.flatMap((o) => asList(o.tools))),
-    workflow: kindOpt?.workflow ?? null,
+    workflow: formulaOpt?.workflow ?? kindOpt?.workflow ?? null,
     missing,
     unknown,
   }
@@ -915,7 +980,7 @@ export function stage(ctx, dept, key, input = {}) {
 }
 
 // Pure checks over the two data files. ctxInfo carries what they are checked against, so tests can pass small docs.
-//   lintSettings: { formulas: [{id, header}], vocab: Set, skills: Set, tools: Set|null }
+//   lintSettings: { formulas: [{id, header}], vocab: Set, skills: Set, tools: Set|null, hasStages?: false when the department has no stages.json }
 //   lintStages:   { settings, lanes: Set, formulaIds: Set }
 export function lintSettings(doc, ctxInfo = {}) {
   const errors = []
@@ -931,9 +996,11 @@ export function lintSettings(doc, ctxInfo = {}) {
     if (!t.id) e("a tab has no id")
     if (!bil(t.label)) e(`tab ${t.id}: label needs en and ar`)
     if (!t.keys && !t.source) e(`tab ${t.id}: needs keys or source`)
+    if (t.source !== undefined && !/^[a-z][a-z0-9-]*$/.test(String(t.source))) e(`tab ${t.id}: source "${t.source}" must be a lowercase id`)
     for (const k of asList(t.keys)) if (!choices[k]) e(`tab ${t.id}: key "${k}" is not a choice`)
   }
-  if (typeof doc?.line?.slot !== "string") e("line.slot must be a string")
+  // the line (the `settings` slot phrase) belongs to a production formula; a department without one may leave it out
+  if (doc?.line !== undefined && typeof doc.line?.slot !== "string") e("line.slot must be a string")
   for (const k of asList(doc?.line?.keys)) if (!choices[k]) e(`line.keys: "${k}" is not a choice`)
   for (const m of String(doc?.sentence?.en ?? "").matchAll(/\{(\w+)\}/g)) if (!choices[m[1]]) e(`sentence.en: {${m[1]}} is not a choice`)
   for (const k of keys) {
@@ -941,7 +1008,10 @@ export function lintSettings(doc, ctxInfo = {}) {
     const at = (m) => e(`choice ${k}: ${m}`)
     if (!bil(c.label)) at("label needs en and ar")
     if (!bil(c.q)) at("q needs en and ar")
-    if (!STAGE_KEYS.includes(c.stage)) at(`stage "${c.stage}" is not one of the 14 stages`)
+    // without stages.json a choice owns no stage: `stage` is optional, and an error when given
+    if (ctxInfo.hasStages === false) {
+      if (c.stage !== undefined) at(`stage "${c.stage}" but the department has no stages.json`)
+    } else if (!STAGE_KEYS.includes(c.stage)) at(`stage "${c.stage}" is not one of the 14 stages`)
     const opts = asList(c.options)
     if (!opts.length) at("no options")
     if (!opts.some((o) => o.value === c.default)) at(`default "${c.default}" is not an option value`)
@@ -1037,8 +1107,8 @@ export function lintTypes(doc, ctxInfo = {}) {
 }
 function lintData(dept) {
   const errors = []
-  const sFile = path.join(ROOT, "departments", dept, "settings.json")
-  const tFile = path.join(ROOT, "departments", dept, "stages.json")
+  const sFile = path.join(DEPT_DIR, dept, "settings.json")
+  const tFile = path.join(DEPT_DIR, dept, "stages.json")
   const hasS = fs.existsSync(sFile)
   const hasT = fs.existsSync(tFile)
   if (!hasS && !hasT) return errors
@@ -1053,9 +1123,9 @@ function lintData(dept) {
     skills = new Set(fs.readdirSync(path.join(ROOT, ".claude", "skills"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name))
   } catch {}
   const lanes = new Set(Object.keys(readJson(path.join(ROOT, ".claude", "engine.json"))?.lanes ?? {}).filter((k) => !k.startsWith("$")))
-  const typesDoc = readJson(path.join(ROOT, "departments", dept, "types.json"))
+  const typesDoc = readJson(path.join(DEPT_DIR, dept, "types.json"))
   if (typesDoc) errors.push(...lintTypes(typesDoc, { formulas, settings: settingsDoc }))
-  if (settingsDoc) errors.push(...lintSettings(typesDoc ? withTypes(settingsDoc, dept, null) : settingsDoc, { formulas, vocab, skills, tools: stagesDoc ? new Set(Object.keys(stagesDoc.tools ?? {})) : null }))
+  if (settingsDoc) errors.push(...lintSettings(typesDoc ? withTypes(settingsDoc, dept, null) : settingsDoc, { formulas, vocab, skills, hasStages: !!stagesDoc, tools: stagesDoc ? new Set(Object.keys(stagesDoc.tools ?? {})) : null }))
   if (stagesDoc) errors.push(...lintStages(stagesDoc, { settings: settingsDoc, lanes, formulaIds: new Set(formulas.map((f) => f.id)) }))
   return errors
 }
@@ -1259,6 +1329,7 @@ export function board(ctx, dept, input = {}) {
     icon: c.f.header.icon ?? "Circle",
     route: c.f.header.route,
     record: c.f.header.record ?? "none",
+    data: dataOf(loadPack(dept), c.f.header),
     score: Math.round(c.score * 100) / 100,
     why: c.why,
     set: c.set,
@@ -1284,7 +1355,7 @@ const slotRefs = (spec) => {
 const slotKind = (s) => ["context", "choice", "options", "json", "argv", "brand", "exec", "map", "slug", "value", "ask", "ref", "mul"].find((k) => k in s) ?? null
 export const MODELS = ["opus", "sonnet", "haiku"]
 export const EFFORTS = ["low", "medium", "high", "xhigh"]
-// Optional question/model header fields: q (per slot, en + ar), choice_ar (per choice slot), order, model, effort.
+// Optional question/model header fields: q (per slot, en + ar), choice_ar (per choice slot), order, model, effort, data ("private" | "own").
 export function lintExtras(h) {
   const errs = []
   const declared = h.slots ?? {}
@@ -1319,6 +1390,7 @@ export function lintExtras(h) {
   }
   if (h.model !== undefined && !MODELS.includes(h.model)) errs.push(`model must be one of ${MODELS.join(", ")}`)
   if (h.effort !== undefined && !EFFORTS.includes(h.effort)) errs.push(`effort must be one of ${EFFORTS.join(", ")}`)
+  if (h.data !== undefined && !DATA_CLASSES.includes(h.data)) errs.push(`data must be one of ${DATA_CLASSES.join(", ")}`)
   return errs
 }
 export function lint(dept) {
@@ -1402,6 +1474,7 @@ export function lint(dept) {
   }
   errors.push(...lintData(dept))
   for (const q of asList(pack.quickActions)) if (q.id && !seen.has(q.id)) errors.push(`pack.quickActions: id ${q.id} is not a formula`)
+  errors.push(...lintPackExtras(pack, { formulaIds: seen, sources: new Set(asList(deptJson(dept, "settings.json")?.tabs).map((t) => t.source).filter(Boolean)) }))
   const boardRoles = new Set(formulas.filter((f) => f.header.board).map((f) => f.header.role))
   for (const r of ROLES) if (!boardRoles.has(r)) errors.push(`no board formula with role "${r}"`)
   return errors
@@ -2060,6 +2133,136 @@ function runTests() {
     const x = miniSettings()
     x.tabs[0].keys = ["ghost"]
     ok(lintSettings(x, info).length === 1, "tab key that is no choice")
+  })
+  // ---- plus rows, data class, departments without a production ledger ----
+  const withMini = (fn, { settings: withSettings = true, pack: packOver = {} } = {}) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "station-mini-"))
+    const prev = DEPT_DIR
+    const wr = (rel, text) => {
+      fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true })
+      fs.writeFileSync(path.join(tmp, rel), text)
+    }
+    const formula = (id, extra) => {
+      const h = { id, label: { en: id, ar: id }, icon: "Star", when: { intent: "x" }, route: "plan", gate: null, slots: { who: { ask: "Who?" } }, drive: 0.5, weight: 1, role: "next", board: true, record: "none", triggers: { en: ["make a thing"], ar: ["اصنع شيئا"] }, ...extra }
+      return "---\n" + JSON.stringify(h, null, 2) + "\n---\n\n## Task\nDo it for {{who}}.\n\n## Context\n- x\n\n## References\n- x\n\n## Constraints\n- x\n\n## Deliverable\n- x\n"
+    }
+    const pack = {
+      name: "mini", title: "Mini", routes: [{ id: "plan" }], formula: { en: "## Task" }, data: "private",
+      plus: [
+        { kind: "attach", id: "image" },
+        { kind: "action", id: "mini.a" },
+        { kind: "action", id: "mini.b", label: { en: "Custom", ar: "مخصص" }, icon: "Wand" },
+        { kind: "source", id: "leads", label: { en: "Leads", ar: "العملاء" }, icon: "Users" },
+        { kind: "attach", id: "link" },
+      ],
+      ...packOver,
+    }
+    const doc = {
+      tabs: [{ id: "tone", label: { en: "Tone", ar: "النبرة" }, keys: ["tone"] }, { id: "leads", label: { en: "Leads", ar: "العملاء" }, source: "leads" }],
+      sentence: { en: "{tone}", ar: "{tone}" },
+      choices: { tone: { label: { en: "Tone", ar: "النبرة" }, q: { en: "Tone?", ar: "النبرة؟" }, default: "warm", options: [
+        { value: "warm", label: { en: "Warm", ar: "دافئ" }, say: { en: "Make a thing warmly", ar: "دافئ" }, formula: "mini.a", sets: { who: "Ali" }, keywords: ["produce"], tools: ["Read"] },
+        { value: "cold", label: { en: "Cold", ar: "بارد" }, say: { en: "cold", ar: "بارد" }, sets: { who: "Sam" } },
+      ] } },
+    }
+    try {
+      wr("mini/pack.json", JSON.stringify(pack))
+      wr("mini/formulas/mini.a.md", formula("mini.a", { label: { en: "Do A", ar: "افعل أ" }, icon: "Phone", role: "next" }))
+      wr("mini/formulas/mini.b.md", formula("mini.b", { role: "start", data: "own" }))
+      if (withSettings) wr("mini/settings.json", JSON.stringify(doc))
+      wr("bare/pack.json", JSON.stringify({ name: "bare", title: "Bare", routes: [{ id: "plan" }], formula: { en: "## Task" } }))
+      DEPT_DIR = tmp
+      return fn({ pack, doc })
+    } finally {
+      DEPT_DIR = prev
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  }
+  t("mini department: lint passes (only the board-role rule, which needs a third formula, is open)", () =>
+    withMini(() => eq(lint("mini").filter((x) => !/board formula with role/.test(x)), [])))
+  t("lintPackExtras: each plus and data rule has a failing case", () => {
+    const info = { formulaIds: new Set(["mini.a"]), sources: new Set(["leads"]) }
+    const src = { kind: "source", id: "leads", label: { en: "L", ar: "ل" } }
+    const bad = (plus, n = 1) => eq(lintPackExtras({ plus }, info).length, n, JSON.stringify(plus))
+    eq(lintPackExtras({ data: "own", plus: [{ kind: "attach", id: "link" }, { kind: "action", id: "mini.a" }, src] }, info), [])
+    eq(lintPackExtras({}, info), [])
+    ok(lintPackExtras({ plus: {} }, info)[0].includes("must be an array"), "plus must be an array")
+    bad([{ kind: "menu", id: "x" }])
+    bad([{ kind: "attach", id: "camera" }])
+    bad([{ kind: "action", id: "mini.zzz" }])
+    bad([{ kind: "source", id: "nope", label: { en: "N" } }])
+    bad([{ kind: "source", id: "leads" }])
+    bad([{ kind: "attach", id: "image" }, { kind: "attach", id: "image" }])
+    bad([{ kind: "action", id: "mini.a", icon: 3 }])
+    eq(lintPackExtras({ data: "public" }, info).length, 1)
+    ok(lintExtras({ slots: {}, data: "private" }).length === 0 && lintExtras({ slots: {}, data: "own" }).length === 0, "header data ok")
+    eq(lintExtras({ slots: {}, data: "shared" }).length, 1)
+  })
+  t("plusOf: action rows are completed from the formula; default rows when the pack has no plus", () => {
+    withMini(() => {
+      const rows = plusOf("mini")
+      eq(rows[0], { kind: "attach", id: "image" })
+      eq(rows[1], { kind: "action", id: "mini.a", label: { en: "Do A", ar: "افعل أ" }, icon: "Phone" })
+      eq(rows[2], { kind: "action", id: "mini.b", label: { en: "Custom", ar: "مخصص" }, icon: "Wand" })
+      eq(rows[3], { kind: "source", id: "leads", label: { en: "Leads", ar: "العملاء" }, icon: "Users" })
+      eq(rows.length, 5)
+      eq(plusOf("bare").map((r) => r.id), ["image", "video", "audio", "document", "whatsapp"])
+      ok(plusOf("bare").every((r) => r.kind === "attach"), "defaults are attach rows")
+    })
+  })
+  t("fill and board carry data: the formula's value, else the pack's, else own; a redirect decides by the target", () => {
+    withMini(() => {
+      const ctx = mk("sales-none")
+      eq(fill(ctx, "mini", "mini.a", {}).data, "private")
+      eq(fill(ctx, "mini", "mini.b", {}).data, "own")
+      eq(board(ctx, "mini", { login: "abdout" }).options.map((o) => [o.id, o.data]).sort(), [["mini.a", "private"], ["mini.b", "own"]])
+      eq(dataOf({}, {}), "own")
+      eq(fill(ctx, "video", "video.film.plan", { repo: "hogwarts" }).data, "own")
+    })
+  })
+  t("settings without a ledger: groups, passed-through source tab, project null, plus; no settings.json keeps the error and adds plus", () => {
+    withMini(() => {
+      const ctx = mk("sales-none")
+      const r = settings(ctx, "mini", {})
+      eq(Object.keys(r), ["dept", "lang", "project", "tabs", "sentence", "plus"])
+      eq([r.dept, r.lang, r.project], ["mini", null, null])
+      eq(r.tabs[1], { id: "leads", label: { en: "Leads", ar: "العملاء" }, source: "leads" })
+      const g = r.tabs[0].groups[0]
+      eq([g.key, g.default, g.current, g.options.map((o) => o.value)], ["tone", "warm", "warm", ["warm", "cold"]])
+      eq(r.plus.length, 5)
+      const b = settings(ctx, "bare", {})
+      eq(b.error, "no settings")
+      eq(b.plus.length, 5)
+    })
+  })
+  t("compose without a ledger: any tab's formula decides; no formula still returns set, sentence, keywords, tools", () => {
+    withMini(() => {
+      const ctx = mk("sales-none")
+      const a = compose(ctx, "mini", {})
+      eq([a.formula, a.route, a.set, a.workflow], ["mini.a", "plan", { who: "Ali" }, null])
+      eq([a.keywords, a.tools, a.sentence.en], [["produce"], ["Read"], "Make a thing warmly"])
+      const c = compose(ctx, "mini", { set: { tone: "cold" } })
+      eq([c.formula, c.route, c.record, c.set, c.sentence.en, c.keywords, c.tools, c.unknown], [null, null, null, { who: "Sam" }, "cold", [], [], []])
+    })
+  })
+  t("lintSettings: no stages.json makes stage optional and an error when given; any lowercase source id passes", () => {
+    const info = { formulas: miniFormulas, hasStages: false }
+    const x = miniSettings()
+    delete x.choices.kind.stage
+    x.tabs.push({ id: "s", label: { en: "S", ar: "س" }, source: "my-leads2" })
+    eq(lintSettings(x, info), [])
+    x.choices.kind.stage = "request"
+    ok(lintSettings(x, info).some((m) => m.includes("but the department has no stages.json")), "stage given without stages.json")
+    delete x.choices.kind.stage
+    x.tabs[1].source = "Leads"
+    eq(lintSettings(x, info).length, 1, "uppercase source id")
+    ok(lintSettings(miniSettings(), { formulas: miniFormulas }).length === 0, "with stages the stage is still required and checked")
+    const y = miniSettings()
+    delete y.choices.kind.stage
+    ok(lintSettings(y, { formulas: miniFormulas }).length === 1, "stage missing with stages.json")
+    const z = miniSettings()
+    delete z.line
+    eq(lintSettings(z, { formulas: miniFormulas }), [], "line is optional")
   })
   const miniStages = () => ({
     stages: STAGE_KEYS.map((k, i) => ({ key: k, n: i + 1, ask: "script", gate: null, lane: "script", tool: "produce", owns: k === "request" ? ["kind"] : [] })),
