@@ -228,7 +228,8 @@ const hasPwsh = pwsh.status === 0 && pwsh.stdout.trim() !== ''
 
 test('windows: pwsh parse check', (t) => {
   if (!hasPwsh) return t.skip('pwsh is not installed on this machine: the PowerShell script was NOT parsed, only checked as text')
-  const r = spawnSync('pwsh', ['-NoProfile', '-Command', '$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile($args[0],[ref]$null,[ref]$e); if ($e.Count) { $e | % { $_.Message }; exit 1 }', WIN], { encoding: 'utf8' })
+  // -Command takes no arguments after the script text, so the path travels in the environment
+  const r = spawnSync('pwsh', ['-NoProfile', '-Command', '$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile($env:KUN_PS1,[ref]$null,[ref]$e); if ($e.Count) { $e | % { $_.Message }; exit 1 }'], { encoding: 'utf8', env: { ...process.env, KUN_PS1: WIN } })
   assert.equal(r.status, 0, r.stdout + r.stderr)
 })
 
@@ -285,4 +286,15 @@ test('windows (text): the contract keys, the before file, the UAC prompt, and no
 
 test('both scripts: no company or person name in the files', () => {
   for (const p of [LINUX, WIN]) assert.ok(!/databayt|abdout/i.test(readFileSync(p, 'utf8')), p)
+})
+
+test('windows (text): the script is plain ASCII (Windows PowerShell 5.1 reads a file with no byte-order mark as the ANSI page)', () => {
+  const bad = [...readFileSync(WIN, 'utf8')].filter((ch) => ch.charCodeAt(0) > 126)
+  assert.equal(bad.length, 0, 'non-ASCII characters: ' + [...new Set(bad)].join(' '))
+})
+
+test('windows (text): a machine with no lid setting is not refused', () => {
+  const src = readFileSync(WIN, 'utf8')
+  assert.match(src, /if \(\$now\.Lid -ne \$null\) \{ Step 'lid action'/)
+  assert.match(src, /if \(\$b\.Lid -ne \$null\) \{ Step 'lid action'/)
 })

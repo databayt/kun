@@ -1,4 +1,4 @@
-# server-mode.ps1 — server mode for a Windows laptop: the screen goes dark after a chosen number of
+# server-mode.ps1: server mode for a Windows laptop: the screen goes dark after a chosen number of
 # idle minutes on mains power, the machine never sleeps or hibernates on mains, and a shut lid on
 # mains does nothing. Battery behaviour is left exactly as it is. The Windows twin of
 # keepawake-admin.sh (macOS); the Kun app reads the same JSON from both.
@@ -14,7 +14,7 @@
 # Commands and the settings they touch were read from Microsoft Learn on 2026-11-30:
 #   powercfg options (/query, /change, /setacvalueindex, /setactive, /getactivescheme):
 #     https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options
-#     The page says admin rights are needed only for the reports (/energy, /systempowerreport…); it
+#     The page says admin rights are needed only for the reports (/energy, /systempowerreport...); it
 #     names no such need for these options, so apply and rollback first run as the person and
 #     ask for elevation only if powercfg refuses.
 #   Lid close action  LIDACTION  5ca83367-6e45-459f-a27b-476b1d01c936  0 = Do Nothing
@@ -98,7 +98,7 @@ function Test-IsAdmin {
 }
 
 # The one place powercfg is started. Output is language-dependent, so callers read only exit codes
-# and the 0x… numbers of /query, never words.
+# and the 0x... numbers of /query, never words.
 # https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options
 function Invoke-Powercfg([string[]]$PcArgs) {
     $old = $ErrorActionPreference
@@ -119,7 +119,7 @@ function Get-ActiveScheme {
     return $null
 }
 
-# Reads one setting of a scheme; /query prints "Current AC Power Setting Index: 0x…" then the DC
+# Reads one setting of a scheme; /query prints "Current AC Power Setting Index: 0x..." then the DC
 # line, so the last two 0x numbers are mains then battery whatever the language.
 function Read-Setting([string]$Scheme, [string]$Sub, [string]$Setting) {
     # https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options
@@ -167,10 +167,15 @@ function Read-Before {  # the saved before-state, every value checked; $null whe
         foreach ($k in @('video_ac', 'standby_ac', 'hibernate_ac')) {
             if (-not (Test-Digits ([string]$j.$k) 864000)) { return $null }   # seconds, up to ten days
         }
-        if (-not (Test-Digits ([string]$j.lid_ac) 3)) { return $null }        # 0 nothing, 1 sleep, 2 hibernate, 3 shut down
+        # 0 nothing, 1 sleep, 2 hibernate, 3 shut down; null = the machine has no lid (a desktop), so there is nothing to restore
+        $lid = $null
+        if ($j.lid_ac -ne $null) {
+            if (-not (Test-Digits ([string]$j.lid_ac) 3)) { return $null }
+            $lid = [int64]$j.lid_ac
+        }
         return New-Object PSObject -Property @{
             Scheme = $scheme.ToLower(); Video = [int64]$j.video_ac; Sleep = [int64]$j.standby_ac
-            Hibernate = [int64]$j.hibernate_ac; Lid = [int64]$j.lid_ac
+            Hibernate = [int64]$j.hibernate_ac; Lid = $lid
         }
     } catch { return $null }
 }
@@ -185,9 +190,10 @@ function Show([object]$v) { if ($v -eq $null) { return 'unknown' } else { return
 function Json-Num([object]$v) { if ($v -eq $null) { return 'null' } else { return ([string][int64]$v) } }
 function Json-Bool([bool]$b) { if ($b) { return 'true' } else { return 'false' } }
 
-function Get-Applied($now) {  # mains: never sleeps, never hibernates, lid does nothing
-    if (($now.Sleep -eq $null) -or ($now.Hibernate -eq $null) -or ($now.Lid -eq $null)) { return $false }
-    return (($now.Sleep.Ac -eq 0) -and ($now.Hibernate.Ac -eq 0) -and ($now.Lid.Ac -eq 0))
+function Get-Applied($now) {  # mains: never sleeps, never hibernates, and a lid (when the machine has one) does nothing
+    if (($now.Sleep -eq $null) -or ($now.Hibernate -eq $null)) { return $false }
+    if (($now.Lid -ne $null) -and ($now.Lid.Ac -ne 0)) { return $false }
+    return (($now.Sleep.Ac -eq 0) -and ($now.Hibernate.Ac -eq 0))
 }
 
 function Show-Status {
@@ -199,16 +205,16 @@ function Show-Status {
     if ($presence) { $sleepWord = 'never' }
     $hibWord = (Show (Minutes-Of $now.Hibernate 'ac')) + ' min'
     if (($now.Hibernate -ne $null) -and ($now.Hibernate.Ac -eq 0)) { $hibWord = 'never' }
-    $lidWord = 'unknown'
+    $lidWord = 'no lid setting on this machine'
     if (($now.Lid -ne $null) -and ($now.Lid.Ac -ge 0) -and ($now.Lid.Ac -le 3)) { $lidWord = @('does nothing', 'sleeps', 'hibernates', 'shuts down')[[int]$now.Lid.Ac] }
     $presWord = 'not armed: the machine can still sleep on mains'
     if ($presence) { $presWord = 'armed (the mains sleep timeout is 0)' }
-    $savedWord = 'no — rollback has nothing to put back'
-    if ($saved) { $savedWord = 'yes — rollback restores this machine''s own values' }
+    $savedWord = 'no: rollback has nothing to put back'
+    if ($saved) { $savedWord = 'yes: rollback restores this machine''s own values' }
     $pctWord = ''
-    if ($p.Percent -ne $null) { $pctWord = ' · ' + $p.Percent + '%' }
-    Write-Output ('display sleep     mains ' + (Show (Minutes-Of $now.Video 'ac')) + ' min · battery ' + (Show (Minutes-Of $now.Video 'dc')) + ' min')
-    Write-Output ('sleep on mains    ' + $sleepWord + ' · hibernate ' + $hibWord)
+    if ($p.Percent -ne $null) { $pctWord = ' | ' + $p.Percent + '%' }
+    Write-Output ('display sleep     mains ' + (Show (Minutes-Of $now.Video 'ac')) + ' min | battery ' + (Show (Minutes-Of $now.Video 'dc')) + ' min')
+    Write-Output ('sleep on mains    ' + $sleepWord + ' | hibernate ' + $hibWord)
     Write-Output ('lid shut (mains)  ' + $lidWord)
     Write-Output 'lock message      not supported on Windows (--message is ignored)'
     Write-Output 'keyboard light    the maker''s own setting: the keyboard''s backlight key, or the maker''s own app'
@@ -241,15 +247,15 @@ function Show-StatusJson {  # one line, the contract; the Kun app's Settings rea
 function Show-DryApply {
     $now = Get-Now
     $m = Get-WantedMinutes
-    $lid = 'unknown'
-    if ($now.Lid -ne $null) { $lid = [string]$now.Lid.Ac }
+    $lidLine = '  lid shut (mains)  skipped: this machine has no lid setting'
+    if ($now.Lid -ne $null) { $lidLine = '  lid shut (mains)  powercfg /setacvalueindex <scheme> SUB_BUTTONS LIDACTION 0   (now: ' + [string]$now.Lid.Ac + ')' }
     $beforeWord = 'saved to ' + $BeforeFile
     if (Test-Path -LiteralPath $BeforeFile) { $beforeWord = 'already saved' }
     Write-Output 'apply (dry run: nothing is changed and no password is asked)'
     Write-Output ('  display           powercfg /change monitor-timeout-ac ' + $m + '   (now: ' + (Show (Minutes-Of $now.Video 'ac')) + ' min)')
     Write-Output ('  sleep on mains    powercfg /change standby-timeout-ac 0   (now: ' + (Show (Minutes-Of $now.Sleep 'ac')) + ' min)')
     Write-Output ('  hibernate         powercfg /change hibernate-timeout-ac 0   (now: ' + (Show (Minutes-Of $now.Hibernate 'ac')) + ' min)')
-    Write-Output ('  lid shut (mains)  powercfg /setacvalueindex <scheme> SUB_BUTTONS LIDACTION 0   (now: ' + $lid + ')')
+    Write-Output $lidLine
     Write-Output '  then              powercfg /setactive <scheme>'
     Write-Output '  battery           left as it is'
     Write-Output '  lock-screen line  not supported on Windows'
@@ -268,16 +274,18 @@ function Show-DryRollback {
     Write-Output ('  display           mains ' + ($b.Video / 60) + ' min   (powercfg /setacvalueindex ... SUB_VIDEO VIDEOIDLE ' + $b.Video + ')')
     Write-Output ('  sleep on mains    ' + ($b.Sleep / 60) + ' min   (STANDBYIDLE ' + $b.Sleep + ')')
     Write-Output ('  hibernate         ' + ($b.Hibernate / 60) + ' min   (HIBERNATEIDLE ' + $b.Hibernate + ')')
-    Write-Output ('  lid shut (mains)  action ' + $b.Lid + '   (LIDACTION)')
+    if ($b.Lid -ne $null) { Write-Output ('  lid shut (mains)  action ' + $b.Lid + '   (LIDACTION)') } else { Write-Output '  lid shut (mains)  nothing to put back: this machine has no lid setting' }
     Write-Output ('  then              powercfg /setactive ' + $b.Scheme + ' and remove ' + $BeforeFile)
 }
 
 function Save-Before($now) {  # first apply only, before anything changes
     if (Test-Path -LiteralPath $BeforeFile) { return $true }
-    foreach ($s in @($now.Video, $now.Sleep, $now.Hibernate, $now.Lid)) { if ($s -eq $null) { return $false } }
+    foreach ($s in @($now.Video, $now.Sleep, $now.Hibernate)) { if ($s -eq $null) { return $false } }
+    $lidJson = 'null'   # a desktop has no lid setting
+    if ($now.Lid -ne $null) { $lidJson = [string]$now.Lid.Ac }
     if (-not $now.Scheme) { return $false }
     if (-not (Test-Path -LiteralPath $BeforeDir)) { New-Item -ItemType Directory -Path $BeforeDir -Force | Out-Null }
-    $json = '{"version":1,"scheme":"' + $now.Scheme + '","video_ac":' + $now.Video.Ac + ',"standby_ac":' + $now.Sleep.Ac + ',"hibernate_ac":' + $now.Hibernate.Ac + ',"lid_ac":' + $now.Lid.Ac + '}'
+    $json = '{"version":1,"scheme":"' + $now.Scheme + '","video_ac":' + $now.Video.Ac + ',"standby_ac":' + $now.Sleep.Ac + ',"hibernate_ac":' + $now.Hibernate.Ac + ',"lid_ac":' + $lidJson + '}'
     [System.IO.File]::WriteAllText($BeforeFile, $json, (New-Object System.Text.UTF8Encoding($false)))
     return $true
 }
@@ -299,7 +307,7 @@ function Do-Apply([int]$Minutes) {  # runs as the person first, then (only if re
     # https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options
     Step 'hibernate timeout' @('/change', 'hibernate-timeout-ac', '0')
     # https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/power-button-and-lid-settings-lid-switch-close-action
-    Step 'lid action' @('/setacvalueindex', $scheme, 'SUB_BUTTONS', 'LIDACTION', '0')
+    if ($now.Lid -ne $null) { Step 'lid action' @('/setacvalueindex', $scheme, 'SUB_BUTTONS', 'LIDACTION', '0') }
     # https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options
     Step 'activate scheme' @('/setactive', $scheme)
 }
@@ -315,7 +323,7 @@ function Do-Rollback {
     # https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/sleep-settings-hibernate-idle-timeout
     Step 'hibernate timeout' @('/setacvalueindex', $s, 'SUB_SLEEP', 'HIBERNATEIDLE', [string]$b.Hibernate)
     # https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/power-button-and-lid-settings-lid-switch-close-action
-    Step 'lid action' @('/setacvalueindex', $s, 'SUB_BUTTONS', 'LIDACTION', [string]$b.Lid)
+    if ($b.Lid -ne $null) { Step 'lid action' @('/setacvalueindex', $s, 'SUB_BUTTONS', 'LIDACTION', [string]$b.Lid) }
     # https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options
     Step 'activate scheme' @('/setactive', $s)
     Remove-Item -LiteralPath $BeforeFile -Force
@@ -326,7 +334,7 @@ function Do-Rollback {
 function Invoke-Elevated([string]$Verb, [string[]]$Extra) {
     $self = $PSCommandPath
     # the path is pasted into an argument list for an elevated process: plain path characters only
-    if ((-not $self) -or ($self -match '[^A-Za-z0-9_ .:\\/()-]')) { Write-Host 'server-mode: refused — the script''s path holds a character other than letters, digits and _ . : \ / ( ) -'; return 1 }
+    if ((-not $self) -or ($self -match '[^A-Za-z0-9_ .:\\/()-]')) { Write-Host 'server-mode: refused: the script''s path holds a character other than letters, digits and _ . : \ / ( ) -'; return 1 }
     $list = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $self + '"'), $Verb) + $Extra
     try {
         $p = Start-Process -FilePath 'powershell.exe' -ArgumentList $list -Verb RunAs -WindowStyle Hidden -Wait -PassThru
@@ -367,10 +375,10 @@ function Main {
         $m = Get-WantedMinutes
         try { Do-Apply $m }
         catch {
-            if (Test-IsAdmin) { Write-Output ('server-mode: not applied — ' + $_.Exception.Message); $script:Exit = 1; return }
+            if (Test-IsAdmin) { Write-Output ('server-mode: not applied: ' + $_.Exception.Message); $script:Exit = 1; return }
             $rc = Invoke-Elevated 'apply-root' @([string]$m)
-            if ($rc -eq 2) { Write-Output 'server-mode: not applied — the Windows permission prompt was cancelled.'; $script:Exit = 1; return }
-            if ($rc -ne 0) { Write-Output 'server-mode: not applied — the elevated step failed.'; $script:Exit = 1; return }
+            if ($rc -eq 2) { Write-Output 'server-mode: not applied: the Windows permission prompt was cancelled.'; $script:Exit = 1; return }
+            if ($rc -ne 0) { Write-Output 'server-mode: not applied: the elevated step failed.'; $script:Exit = 1; return }
         }
         Write-Output ('server mode applied (display dark after ' + $m + ' min on mains, no sleep or hibernate on mains, lid shut does nothing)')
         Show-Status
@@ -382,10 +390,10 @@ function Main {
     if ((Read-Before) -eq $null) { Write-Output 'nothing to roll back: there is no usable saved before-state on this machine'; return }
     try { Do-Rollback }
     catch {
-        if (Test-IsAdmin) { Write-Output ('server-mode: not rolled back — ' + $_.Exception.Message); $script:Exit = 1; return }
+        if (Test-IsAdmin) { Write-Output ('server-mode: not rolled back: ' + $_.Exception.Message); $script:Exit = 1; return }
         $rc = Invoke-Elevated 'rollback-root' @()
-        if ($rc -eq 2) { Write-Output 'server-mode: not rolled back — the Windows permission prompt was cancelled.'; $script:Exit = 1; return }
-        if ($rc -ne 0) { Write-Output 'server-mode: not rolled back — the elevated step failed.'; $script:Exit = 1; return }
+        if ($rc -eq 2) { Write-Output 'server-mode: not rolled back: the Windows permission prompt was cancelled.'; $script:Exit = 1; return }
+        if ($rc -ne 0) { Write-Output 'server-mode: not rolled back: the elevated step failed.'; $script:Exit = 1; return }
     }
     Write-Output 'server mode rolled back to what this machine had before'
     Show-Status
