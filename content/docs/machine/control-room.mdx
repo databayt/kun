@@ -69,12 +69,12 @@ node .claude/scripts/resolve.mjs --json "follow up the school that replied" --de
 Client data and secrets run on Claude with the person's own sign-in. The app enforces this where a run starts. The class of a run is decided in Rust, from kun's files:
 
 1. The started task carries `data:private`: private.
-2. Else the formula says `"data"` in its header: that class.
-3. Else the department pack's `data`. Sales and Support are private. A typed message with no formula in a private department is private.
+2. Else the formula says `"data"` in its header: that class. This holds only for the turn that opens a chat.
+3. Else the department pack's `data`. Sales and Support are private. A typed message in a private department is private, and so is every follow-up, whatever formula opened the chat.
 
 A private run is refused before anything starts when the saved model is a free route, when the driver is not Claude, or when it is a web seat. When Claude is unavailable it waits: it does not move to a free model, and a session that fell back earlier does not stay on its fallback. The rewrite of a rough brief is refused on a free route in a private department.
 
-Own-data runs behave as before, fallback included. A teammate without Claude can still use the department's own-data formulas (research, public lookups) and can put private work in the queue.
+Own-data runs behave as before, fallback included. A teammate without Claude can still open one of the department's own-data formulas (research, public lookups): it gets its one run, and a follow-up needs Claude. Private work can go in the queue.
 
 ## Carry a chat into a code agent
 
