@@ -263,6 +263,20 @@ p_launcher_x() { launcher_probe x; }
 p_opencode_cli() { has opencode && ok "$(opencode --version 2>/dev/null | head -1)" || bad "opencode not installed"; }
 p_opencode_allow() { _ag_opencode_bypass && ok "permission allow" || bad "opencode.json lacks permission: allow"; }
 p_codex_cli() { has codex && ok "$(codex --version 2>/dev/null | head -1)" || bad "codex not installed"; }
+# Server mode is a person's choice, so it is skipped until they turn it on (Kun → Settings → General). Once
+# chosen it must be applied AND something must keep the computer awake: a dark screen alone is not a server.
+p_server_mode() {
+    has jq || return 2
+    [ "$(jq -r '.server.enabled // false' "$HOME/.kun/machine/settings.json" 2>/dev/null)" = true ] || { skip "not chosen (Kun: Settings, General, Server mode)"; return; }
+    [ -f "$SCRIPT_DIR/server-mode.sh" ] || { skip "no server-mode script in this kun"; return; }
+    local out
+    out="$(bash "$SCRIPT_DIR/server-mode.sh" status --json 2>/dev/null | tail -1)"
+    [ "$(printf '%s' "$out" | jq -r '.supported // false' 2>/dev/null)" = true ] || { skip "not supported on this system yet"; return; }
+    [ "$(printf '%s' "$out" | jq -r '.applied // false')" = true ] || { bad "chosen in Settings, not applied yet"; return; }
+    [ "$(printf '%s' "$out" | jq -r '.presence // false')" = true ] || { bad "applied, but nothing keeps this computer awake"; return; }
+    ok "screen dark after $(printf '%s' "$out" | jq -r '.display_minutes.mains // "?"') min on mains, stays awake"
+}
+
 p_hermes_cli() { has hermes && ok "$(hermes --version 2>/dev/null | head -1)" || bad "hermes not installed"; }
 p_hermes_gateway() {
     has hermes || return 2
