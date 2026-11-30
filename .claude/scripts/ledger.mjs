@@ -336,17 +336,21 @@ function verifyFile(file) {
 // What the on-chain close of one month needs, from that month's proof lines. Pure and read-only:
 // it never signs, never sends and never reads a key. The contract (contracts/src/Ledger.sol)
 // replays the same rule, so the two must not drift:
-//   leaf   = sha256 of the line's canonical bytes (Node has it built in, the EVM has a precompile)
-//   parent = sha256(left || right), both as 32-byte values, the smaller one first
+//   leaf   = sha256(0x00 || the line's canonical bytes)  (Node has sha256 built in, the EVM has a precompile)
+//   parent = sha256(0x01 || left || right), both as 32-byte values, the smaller one first
 //   an odd node at the end of a level is carried up unchanged
+// The two prefix bytes keep a leaf and an inner node apart: without them, 64 bytes that happen to be
+// two hashes could be offered as a line, and a "line" could stand in for a whole branch.
+const LEAF_TAG = Buffer.from([0x00]);
+const NODE_TAG = Buffer.from([0x01]);
 const sha = (buf) => crypto.createHash("sha256").update(buf).digest();
 const hexOf = (buf) => "0x" + buf.toString("hex");
 const bytesOf = (h) => {
   if (!/^0x[0-9a-f]{64}$/i.test(h)) throw new Error("expected a 32-byte 0x-hex value");
   return Buffer.from(h.slice(2), "hex");
 };
-const pair = (a, b) => hexOf(sha(Buffer.concat(Buffer.compare(a, b) <= 0 ? [a, b] : [b, a])));
-export const leafOf = (line) => hexOf(sha(Buffer.from(canonical(line), "utf8")));
+const pair = (a, b) => hexOf(sha(Buffer.concat([NODE_TAG, ...(Buffer.compare(a, b) <= 0 ? [a, b] : [b, a])])));
+export const leafOf = (line) => hexOf(sha(Buffer.concat([LEAF_TAG, Buffer.from(canonical(line), "utf8")])));
 function levels(leaves) {
   const out = [leaves.map(bytesOf)];
   while (out[out.length - 1].length > 1) {

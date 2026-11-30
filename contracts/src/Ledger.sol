@@ -4,9 +4,10 @@ pragma solidity 0.8.39;
 /// @title Ledger
 /// @notice Records, once a month, the root of that month's proof lines and their total.
 /// @dev The off-chain script `.claude/scripts/ledger.mjs close` builds the root. Each proof
-/// line is a hash-chained record of one accepted task. A leaf is the sha256 of the line's
-/// canonical bytes. The tree is the one `verify` replays below: sha256 of the two children as
-/// 32-byte values with the smaller first, and an odd node carried up unchanged.
+/// line is a hash-chained record of one accepted task. A leaf is sha256(0x00 || the line's
+/// canonical bytes). The tree is the one `verify` replays below: a parent is
+/// sha256(0x01 || the two children as 32-byte values, the smaller first), and an odd node is
+/// carried up unchanged. The two prefix bytes keep a leaf and an inner node apart.
 ///
 /// This contract holds no money and cannot receive any: it has no payable function and no
 /// receive or fallback, so a plain transfer is refused. It stores no contributor address and no
@@ -81,7 +82,7 @@ contract Ledger {
 
     /// @notice Check that a proof line (given as its leaf) is part of a closed month.
     /// @param yyyymm The month.
-    /// @param leaf sha256 of the proof line's canonical bytes.
+    /// @param leaf sha256(0x00 || the proof line's canonical bytes), as ledger.mjs `leafOf` gives it.
     /// @param proof The sibling values from the leaf up to the root, as ledger.mjs builds them.
     /// @return True if the proof leads from the leaf to the month's stored root. False for a
     /// month that is not closed.
@@ -92,7 +93,7 @@ contract Ledger {
         for (uint256 i = 0; i < proof.length; i++) {
             bytes32 p = proof[i];
             // The smaller value goes first, so the proof needs no left/right flags.
-            h = h <= p ? sha256(abi.encodePacked(h, p)) : sha256(abi.encodePacked(p, h));
+            h = h <= p ? sha256(abi.encodePacked(bytes1(0x01), h, p)) : sha256(abi.encodePacked(bytes1(0x01), p, h));
         }
         return h == root;
     }
