@@ -11,7 +11,7 @@
 //   docs/NORTH-STAR.md            the metric and the break-even line
 //   .claude/memory/north_star.json  the current value, the targets, the pilot's latest read
 //   docs/EPICS.md                 the epic in flight
-//   content/docs/sprint.mdx       the sprint goal
+//   departments/sprint.json       the sprint goal (the current sprint's goal.en); content/docs/sprint.mdx is the fallback
 //   content/media/markets.json    the price
 // The Machine app appends the file to the workspace CLAUDE.md the same way as departments/_shared/ask.md, and the
 // video plan formula reads its "Why this film" section through the station context key `company.why`.
@@ -20,6 +20,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { loadSprints, currentSprint, goalLine } from "./sprint.mjs"
 
 const SELF = fileURLToPath(import.meta.url)
 const ROOT = path.resolve(path.dirname(SELF), "../..")
@@ -61,6 +62,12 @@ export function sprintGoal(text) {
   const m = /\((Sprint \d+[^:()]*:[^()]+)\)/.exec(text)
   return m ? flat(m[1]) : null
 }
+// The sprint goal from the one sprint file: "Sprint 2, 22 November – 5 December 2026: <goal>", or null
+// when the file is missing or no sprint holds the date.
+export function sprintGoalFromDoc(doc, date) {
+  const s = doc ? currentSprint(doc, date) : null
+  return s?.goal?.en ? flat(goalLine(s)) : null
+}
 // The epic in flight: the "In Progress" row of the epic table.
 export function epicInFlight(text) {
   const m = /^\|\s*(E\d+:[^|]+?)\s*\|[^|]*\|[^|]*\|\s*(P\d)\s*\|\s*In Progress\s*\|/m.exec(text)
@@ -83,7 +90,8 @@ export function compile(src = {}) {
 
   const d = drive(claude)
   const m = metric(star)
-  const goal = sprintGoal(sprint)
+  // sprintJson: undefined reads departments/sprint.json, null means "none" (tests of the fallback)
+  const goal = sprintGoalFromDoc(src.sprintJson === undefined ? loadSprints(ROOT) : src.sprintJson, src.today) ?? sprintGoal(sprint)
   const epic = epicInFlight(epics)
   const prices = priceLine(markets)
   const history = (ns.weekly_history ?? []).filter((h) => h.note && flat(h.note).includes(PILOT)).at(-1)
@@ -116,7 +124,7 @@ export function compile(src = {}) {
     prices ? `${prices}.` : "No price found.",
     "",
     "## Why this film",
-    `A film earns its place only if it moves a school toward paying. North Star: ${current ?? "?"} active paying schools${next ? ` (target ${next.target} by ${next.date})` : ""}. Sprint: ${goal ? goal.replace(/^Sprint \d+[^:]*:\s*/, "") : "n/a"}. Pilot: ${PILOT}, client #1. Price: ${prices || "n/a"}. Show the product working, name the price, end on one next step.`,
+    `A film earns its place only if it moves a school toward paying. North Star: ${current ?? "?"} active paying schools${next ? ` (target ${next.target} by ${next.date})` : ""}. Sprint: ${goal ? goal.replace(/^Sprint \d+[^:]*:\s*/, "").replace(/\.$/, "") : "n/a"}. Pilot: ${PILOT}, client #1. Price: ${prices || "n/a"}. Show the product working, name the price, end on one next step.`,
   ]
   return lines.map((l) => l.replace(/\s+$/, "")).join("\n") + "\n"
 }
@@ -153,7 +161,16 @@ function runTests() {
     for (const h of ["## The Drive", "## North Star", "## Sprint", "## Pilot", "## Price", "## Why this film"]) ok(text.includes(h), h)
     ok(/Al-Ibda is client #1/.test(text), "pilot")
     ok(/24 SAR per student per year/.test(text) && /6\.4 USD/.test(text), "price")
-    ok(/close our first school/.test(text), "sprint goal")
+    ok(/close our first school/.test(compile({ sprintJson: null })), "sprint goal fallback")
+  })
+  t("the sprint goal comes from departments/sprint.json, and falls back to the sprint page when no sprint is current", () => {
+    const doc = { sprints: [{ number: 3, start: "2026-12-06", end: "2026-12-19", goal: { en: "Money in, and a house people hire.", ar: "" }, goals: [], tasks: [] }] }
+    const on = compile({ sprintJson: doc, today: "2026-12-10" })
+    ok(on.includes("Sprint 3, 6–19 December 2026: Money in, and a house people hire."), "new path")
+    ok(/Sprint: Money in, and a house people hire\./.test(on), "why this film")
+    const off = compile({ sprintJson: doc, today: "2027-02-01" })
+    ok(/close our first school/.test(off) && !off.includes("Money in"), "fallback when no sprint is current")
+    ok(sprintGoalFromDoc(null, "2026-12-10") === null, "missing file")
   })
   t("compile with empty sources still answers, never throws", () => ok(compile({ claude: "", star: "", ns: {}, epics: "", sprint: "", markets: {} }).includes("## The Drive"), "empty"))
   t("deterministic: the same sources give the same text", () => ok(compile() === compile(), "differs"))

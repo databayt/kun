@@ -1,0 +1,791 @@
+#!/usr/bin/env node
+// sprint.mjs — the one sprint file (departments/sprint.json): read it, lint it, mirror it to GitHub, render it for the docs.
+//
+//   node .claude/scripts/sprint.mjs current [--date YYYY-MM-DD] [--json]
+//       the sprint whose start..end holds the date (today by default), and the next one
+//   node .claude/scripts/sprint.mjs lint
+//       exit 1, one line per error
+//   node .claude/scripts/sprint.mjs mirror [--sprint N | --next] [--create] [--json]
+//       without --create: print the draft (milestones, issues to create or change). With --create: do it,
+//       then write "issue" and "state" back into departments/sprint.json (the only file it edits)
+//   node .claude/scripts/sprint.mjs render [--sprint N] [--file <path>]... [--stdout]
+//       the Markdown block for the docs page; rewrites only the text between the sprint:begin / sprint:end markers
+//   node .claude/scripts/sprint.mjs --test
+//       golden cases against a fake gh and temp files, no network
+//
+// Why one file: the board, the machine tasks API and the company brief all read the same sprint, and the
+// GitHub issues are a mirror of it, never the other way round. An existing issue gets its title, labels and
+// milestone updated; its body is never rewritten (people and long mode write steps there).
+// A client is named by CRM id only. Public issues pass lib/public-guard.mjs; a private task goes to the
+// private repo (engine.json -> dispatch.private_repo) and skips the guard. Node built-ins only.
+
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+import { spawnSync } from "node:child_process"
+import { refusePublic, CRM_ID } from "./lib/public-guard.mjs"
+
+const SELF = fileURLToPath(import.meta.url)
+const ROOT = path.resolve(path.dirname(SELF), "../..")
+const ORG = "databayt"
+const REPO_RE = /^[a-z0-9][a-z0-9-]*$/
+const ISO_RE = /^\d{4}-\d{2}-\d{2}$/
+const PRIORITIES = ["P0", "P1", "P2", "P3"]
+const BEGIN = "{/* sprint:begin */}"
+const END = "{/* sprint:end */}"
+
+// ── reading ────────────────────────────────────────────────────────────────
+const readJson = (p, d = null) => {
+  try {
+    return JSON.parse(fs.readFileSync(p, "utf8"))
+  } catch {
+    return d
+  }
+}
+export const sprintFile = (root = ROOT) => path.join(root, "departments", "sprint.json")
+// null when the file is missing or broken; callers fall back.
+export const loadSprints = (root = ROOT) => readJson(sprintFile(root), null)
+// 2-space JSON with a trailing newline, so a second run leaves no diff.
+export const saveSprints = (root, doc) => fs.writeFileSync(sprintFile(root), JSON.stringify(doc, null, 2) + "\n")
+
+const isoOk = (s) => {
+  if (typeof s !== "string" || !ISO_RE.test(s)) return false
+  const d = new Date(s + "T00:00:00Z")
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s
+}
+export const today = () => {
+  const d = new Date()
+  const p = (n) => String(n).padStart(2, "0")
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate())
+}
+const sprintsOf = (doc) => (Array.isArray(doc?.sprints) ? doc.sprints : [])
+
+// The sprint holding the date, start and end both inclusive.
+export const currentSprint = (doc, date = today()) => sprintsOf(doc).find((s) => s.start <= date && date <= s.end) ?? null
+// The earliest sprint that starts after the date.
+export const nextSprint = (doc, date = today()) =>
+  sprintsOf(doc)
+    .filter((s) => s.start > date)
+    .sort((a, b) => (a.start < b.start ? -1 : 1))[0] ?? null
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const ymd = (s) => s.split("-").map(Number)
+// "8–21 November 2026", "22 November – 5 December 2026", "29 December 2026 – 11 January 2027"
+export function rangeEn(start, end) {
+  const [y1, m1, d1] = ymd(start)
+  const [y2, m2, d2] = ymd(end)
+  if (y1 === y2 && m1 === m2) return d1 + "–" + d2 + " " + MONTHS[m1 - 1] + " " + y1
+  if (y1 === y2) return d1 + " " + MONTHS[m1 - 1] + " – " + d2 + " " + MONTHS[m2 - 1] + " " + y1
+  return d1 + " " + MONTHS[m1 - 1] + " " + y1 + " – " + d2 + " " + MONTHS[m2 - 1] + " " + y2
+}
+function rangeAr(start, end) {
+  const f = (s) => new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(s + "T00:00:00Z"))
+  return "من " + f(start) + " إلى " + f(end)
+}
+// "Sprint 2, 22 November – 5 December 2026: <goal>" — the line the company brief carries.
+export const goalLine = (s) => "Sprint " + s.number + ", " + rangeEn(s.start, s.end) + ": " + (s.goal?.en ?? "")
+
+// ── the kun block ──────────────────────────────────────────────────────────
+// The hidden last line of every issue body; the Machine app reads it (src/lib/machine/tasks.ts parseKunBlock).
+export function kunBlock(t) {
+  const j = (a) => (Array.isArray(a) ? a.join(",") : "")
+  return "<!-- kun: task=" + t.id + "; repos=" + j(t.needs) + "; items=" + j(t.items) + "; after=" + j(t.after) + "; formula=" + (t.formula || "") + "; weight=" + t.points + "; due=" + (t.due || "") + "; crm=" + (t.crm || "") + " -->"
+}
+function parseBlock(body) {
+  const m = /<!--\s*kun:([\s\S]*?)-->/i.exec(body ?? "")
+  if (!m) return null
+  const out = {}
+  for (const part of m[1].split(";")) {
+    const i = part.indexOf("=")
+    if (i > 0) out[part.slice(0, i).trim().toLowerCase()] = part.slice(i + 1).trim()
+  }
+  return out
+}
+// A search hit counts only when its body really carries this task inside a kun block.
+export const hasTaskBlock = (body, id) => parseBlock(body)?.task === id
+
+// ── lint ───────────────────────────────────────────────────────────────────
+export function makeCtx(root = ROOT) {
+  const team = readJson(path.join(root, "departments", "team.json"), {})
+  const priv = readJson(path.join(root, ".claude", "engine.json"), {})?.dispatch?.private_repo ?? null
+  return {
+    departments: Array.isArray(team.departments) ? team.departments : [],
+    logins: (team.people ?? []).map((p) => p.login),
+    privateRepo: typeof priv === "string" ? priv.replace(/^[^/]*\//, "") : null,
+    formulaExists: (id) => fs.existsSync(path.join(root, "departments", String(id).split(".")[0], "formulas", id + ".md")),
+  }
+}
+
+export function lintSprints(doc, ctx) {
+  const errs = []
+  const e = (m) => errs.push(m)
+  if (!doc || typeof doc !== "object" || !Array.isArray(doc.sprints)) return ["sprint.json: expected an object with a sprints array"]
+  const numbers = new Set()
+  const taskIds = new Set()
+  for (const s of doc.sprints) {
+    const at = "sprint " + s?.number
+    if (!Number.isInteger(s?.number) || s.number < 1) {
+      e("sprint: number must be a positive integer")
+      continue
+    }
+    if (numbers.has(s.number)) e(at + ": duplicate sprint number")
+    numbers.add(s.number)
+    if (typeof s.title !== "string" || !s.title) e(at + ": title must be a non-empty string")
+    if (!isoOk(s.start)) e(at + ": start must be an ISO date")
+    if (!isoOk(s.end)) e(at + ": end must be an ISO date")
+    if (isoOk(s.start) && isoOk(s.end) && s.start > s.end) e(at + ": start is after end")
+    if (!s.goal || typeof s.goal.en !== "string" || typeof s.goal.ar !== "string") e(at + ": goal needs en and ar strings")
+    if (!Array.isArray(s.goals) || !Array.isArray(s.tasks)) {
+      e(at + ": goals and tasks must be arrays")
+      continue
+    }
+    const goalIds = new Set()
+    for (const g of s.goals) {
+      if (!g?.id || typeof g.en !== "string" || typeof g.ar !== "string") e(at + ": a goal needs id, en and ar")
+      else if (goalIds.has(g.id)) e(at + ": duplicate goal id " + g.id)
+      goalIds.add(g?.id)
+    }
+    for (const t of s.tasks) {
+      const id = t?.id
+      const tt = at + " task " + id
+      if (typeof id !== "string" || !id) {
+        e(at + ": a task has no id")
+        continue
+      }
+      if (taskIds.has(id)) e(tt + ": duplicate task id")
+      taskIds.add(id)
+      if (!ctx.departments.includes(t.dept)) e(tt + ": dept " + t.dept + " is not in departments/team.json")
+      if (typeof t.repo !== "string" || !REPO_RE.test(t.repo)) e(tt + ": repo must match " + REPO_RE)
+      if (!Array.isArray(t.needs) || !t.needs.every((n) => typeof n === "string" && REPO_RE.test(n))) e(tt + ": needs must be an array of repo names")
+      if (typeof t.title !== "string" || !t.title.trim()) e(tt + ": title is empty")
+      if (!(typeof t.points === "number" && t.points > 0 && t.points <= 13)) e(tt + ": points must be a number above 0 and at most 13")
+      if (!PRIORITIES.includes(t.priority)) e(tt + ": priority must be P0..P3")
+      if (t.due != null && !(isoOk(t.due) && t.due >= s.start && t.due <= s.end)) e(tt + ": due must be null or an ISO date inside the sprint")
+      if (t.goal != null && !goalIds.has(t.goal)) e(tt + ": goal " + t.goal + " is not one of the sprint's goals")
+      if (t.formula != null && !(typeof t.formula === "string" && ctx.formulaExists(t.formula))) e(tt + ": formula " + t.formula + " has no file under departments/<dept>/formulas")
+      if (t.crm != null && !(typeof t.crm === "string" && CRM_ID.test(t.crm))) e(tt + ": crm must be null or twenty:<type>:<uuid>")
+      if (t.owner != null && !ctx.logins.includes(t.owner)) e(tt + ": owner " + t.owner + " is not a login in departments/team.json")
+      for (const k of ["items", "after"]) if (!Array.isArray(t[k])) e(tt + ": " + k + " must be an array")
+      if (typeof t.private !== "boolean") e(tt + ": private must be true or false")
+      if (t.issue != null && !/^[a-z0-9][a-z0-9-]*#\d+$/.test(t.issue)) e(tt + ": issue must be null or <repo>#<n>")
+      if (t.state != null && t.state !== "open" && t.state !== "closed") e(tt + ": state must be null, open or closed")
+      if (ctx.privateRepo) {
+        if (t.private === true && t.repo !== ctx.privateRepo) e(tt + ": a private task's repo must be " + ctx.privateRepo)
+        if (t.private === false && t.repo === ctx.privateRepo) e(tt + ": a public task cannot live in the private repo " + ctx.privateRepo)
+      }
+      if (t.private !== true && typeof t.title === "string") {
+        const why = refusePublic({ title: t.title, body: "" })
+        if (why) e(tt + ": title is not public-safe: " + why)
+      }
+    }
+  }
+  const sorted = doc.sprints.filter((s) => isoOk(s?.start) && isoOk(s?.end)).sort((a, b) => (a.start < b.start ? -1 : 1))
+  for (let i = 1; i < sorted.length; i++) if (sorted[i].start <= sorted[i - 1].end) errs.push("sprints " + sorted[i - 1].number + " and " + sorted[i].number + " overlap")
+  return errs
+}
+
+// ── mirror ─────────────────────────────────────────────────────────────────
+export const bodyFor = (t, s) => {
+  const sentence = /[.!?]$/.test(t.title.trim()) ? t.title.trim() : t.title.trim() + "."
+  const g = t.goal ? (s.goals ?? []).find((x) => x.id === t.goal) : null
+  return sentence + "\n\nSprint " + s.number + " · " + t.dept + (g ? " · " + g.en : "") + "\n\n" + kunBlock(t)
+}
+export const labelsFor = (t) => ["dept:" + t.dept, t.priority, "rate:" + t.points, ...(t.owner ? ["for:" + t.owner] : [])]
+const ownedLabel = (l) => /^(dept:|rate:|for:)/.test(l) || PRIORITIES.includes(l)
+
+// The one door to GitHub. Tests replace it with an in-memory fake.
+const LABEL_COLORS = [[/^dept:/, "1d76db"], [/^rate:/, "fbca04"], [/^for:/, "0e8a16"], [/^P[0-3]$/, "d93f0b"]]
+export function makeGh() {
+  const labelsHave = new Map() // repo -> the label names it already has
+  const run = (args) => {
+    const r = spawnSync("gh", args, { encoding: "utf8", timeout: 60000, windowsHide: true, maxBuffer: 16 * 1024 * 1024 })
+    if (r.error || r.status !== 0) throw new Error("gh " + args.slice(0, 3).join(" ") + ": " + String(r.stderr || r.error?.message || "failed").trim().split("\n")[0])
+    return r.stdout
+  }
+  const norm = (i) => ({ number: i.number, title: i.title, body: i.body ?? "", state: String(i.state).toLowerCase() === "closed" ? "closed" : "open", labels: (i.labels ?? []).map((l) => l.name ?? l), milestone: i.milestone?.title ?? null })
+  const fields = "number,title,body,state,labels,milestone"
+  return {
+    milestones: (repo) => JSON.parse(run(["api", "repos/" + ORG + "/" + repo + "/milestones?state=all&per_page=100"]) || "[]"),
+    createMilestone: (repo, m) => JSON.parse(run(["api", "-X", "POST", "repos/" + ORG + "/" + repo + "/milestones", "-f", "title=" + m.title, "-f", "due_on=" + m.due_on, "-f", "description=" + m.description])),
+    // Create a label only when the repo lacks it: --force would recolour one that people already use.
+    ensureLabel: (repo, name) => {
+      if (!labelsHave.has(repo)) labelsHave.set(repo, new Set(JSON.parse(run(["label", "list", "--repo", ORG + "/" + repo, "--limit", "500", "--json", "name"]) || "[]").map((l) => l.name)))
+      if (labelsHave.get(repo).has(name)) return
+      const color = LABEL_COLORS.find(([re]) => re.test(name))?.[1] ?? "ededed"
+      run(["label", "create", name, "--repo", ORG + "/" + repo, "--color", color])
+      labelsHave.get(repo).add(name)
+    },
+    findTask: (repo, id) => {
+      const list = JSON.parse(run(["issue", "list", "--repo", ORG + "/" + repo, "--state", "all", "--search", '"task=' + id + '" in:body', "--json", fields, "--limit", "30"]) || "[]")
+      const hit = list.find((i) => hasTaskBlock(i.body, id))
+      return hit ? norm(hit) : null
+    },
+    getIssue: (repo, n) => {
+      try {
+        return norm(JSON.parse(run(["issue", "view", String(n), "--repo", ORG + "/" + repo, "--json", fields])))
+      } catch {
+        return null
+      }
+    },
+    createIssue: (repo, i) => {
+      const args = ["issue", "create", "--repo", ORG + "/" + repo, "--title", i.title, "--body", i.body, "--milestone", i.milestone]
+      for (const l of i.labels) args.push("--label", l)
+      const url = run(args).trim().split("\n").pop()
+      const n = Number(/\/issues\/(\d+)/.exec(url)?.[1])
+      if (!n) throw new Error("gh issue create: no issue number in " + url)
+      return { number: n, state: "open" }
+    },
+    updateIssue: (repo, n, p) => {
+      const args = ["issue", "edit", String(n), "--repo", ORG + "/" + repo]
+      if (p.title != null) args.push("--title", p.title)
+      if (p.milestone != null) args.push("--milestone", p.milestone)
+      for (const l of p.addLabels ?? []) args.push("--add-label", l)
+      for (const l of p.removeLabels ?? []) args.push("--remove-label", l)
+      run(args)
+    },
+  }
+}
+
+// Plans (and with create:true, does) the mirror of one sprint. Returns rows, counts, errors.
+// onChange(task) fires after each task's issue pointer is set, so the caller can save the file as it goes.
+export function runMirror({ doc, sprint, gh, ctx, create = false, onChange = () => {} }) {
+  const rows = []
+  const errors = []
+  const counts = { create: 0, update: 0, same: 0, refused: 0 }
+  const milestones = new Map() // repo -> { title, number | null, would: bool }
+  const labelsDone = new Set()
+  const title = "Sprint " + sprint.number
+  const priv = ctx.privateRepo
+
+  const milestoneFor = (repo) => {
+    if (milestones.has(repo)) return milestones.get(repo)
+    const found = gh.milestones(repo).find((m) => m.title === title)
+    let m = { repo, title, number: found?.number ?? null, would: !found }
+    if (!found && create) {
+      const made = gh.createMilestone(repo, { title, due_on: sprint.end + "T23:59:59Z", description: sprint.goal?.en ?? "" })
+      m = { repo, title, number: made?.number ?? null, would: false, created: true }
+    }
+    milestones.set(repo, m)
+    return m
+  }
+
+  for (const t of sprint.tasks) {
+    const repo = t.private ? priv ?? t.repo : t.repo
+    const body = bodyFor(t, sprint)
+    if (!t.private) {
+      const why = refusePublic({ title: t.title, body })
+      if (why) {
+        counts.refused++
+        errors.push(t.id + ": " + why)
+        rows.push({ id: t.id, repo, action: "refused", note: why })
+        continue
+      }
+    }
+    try {
+      const ms = milestoneFor(repo)
+      let issue = null
+      const ptr = /^[a-z0-9-]+#(\d+)$/.exec(t.issue ?? "")
+      if (ptr) issue = gh.getIssue(repo, Number(ptr[1]))
+      if (!issue) issue = gh.findTask(repo, t.id)
+      const want = labelsFor(t)
+      if (!issue) {
+        counts.create++
+        rows.push({ id: t.id, repo, action: "create", title: t.title, labels: want, milestone: title })
+        if (create) {
+          for (const l of want) if (!labelsDone.has(repo + "|" + l)) (gh.ensureLabel(repo, l), labelsDone.add(repo + "|" + l))
+          const made = gh.createIssue(repo, { title: t.title, body, labels: want, milestone: title })
+          t.issue = repo + "#" + made.number
+          t.state = made.state ?? "open"
+          onChange(t)
+        }
+        continue
+      }
+      // an existing issue: title, labels and milestone only
+      const patch = {}
+      const changes = []
+      if (issue.title !== t.title) (patch.title = t.title, changes.push("title"))
+      const addLabels = want.filter((l) => !issue.labels.includes(l))
+      const removeLabels = issue.labels.filter((l) => ownedLabel(l) && !want.includes(l))
+      if (addLabels.length) (patch.addLabels = addLabels, changes.push("+" + addLabels.join(" +")))
+      if (removeLabels.length) (patch.removeLabels = removeLabels, changes.push("-" + removeLabels.join(" -")))
+      if (issue.milestone !== title) (patch.milestone = title, changes.push("milestone"))
+      const notes = []
+      const blk = parseBlock(issue.body)
+      if (blk) {
+        const cmp = [["weight", String(t.points)], ["due", t.due || ""], ["formula", t.formula || ""]]
+        for (const [k, v] of cmp) if ((blk[k] ?? "") !== v) notes.push("body says " + k + "=" + (blk[k] ?? "") + ", file says " + v)
+      }
+      if (changes.length) {
+        counts.update++
+        rows.push({ id: t.id, repo, action: "update", changes, notes, number: issue.number })
+        if (create) {
+          for (const l of addLabels) if (!labelsDone.has(repo + "|" + l)) (gh.ensureLabel(repo, l), labelsDone.add(repo + "|" + l))
+          gh.updateIssue(repo, issue.number, patch)
+        }
+      } else {
+        counts.same++
+        rows.push({ id: t.id, repo, action: "same", notes, number: issue.number })
+      }
+      if (create) {
+        const ref = repo + "#" + issue.number
+        if (t.issue !== ref || t.state !== issue.state) {
+          t.issue = ref
+          t.state = issue.state
+          onChange(t)
+        }
+      }
+    } catch (err) {
+      errors.push(t.id + ": " + err.message)
+      rows.push({ id: t.id, repo, action: "error", note: err.message })
+    }
+  }
+  return { rows, counts, errors, milestones: [...milestones.values()] }
+}
+
+function printDraft(sprint, res, create) {
+  const lines = ["Sprint " + sprint.number + " (" + sprint.start + " .. " + sprint.end + ") " + (create ? "mirror" : "draft, nothing written")]
+  for (const m of res.milestones) lines.push("milestone " + m.repo + ': "' + m.title + '" ' + (m.created ? "created" : m.would ? "would be created (due " + sprint.end + ")" : "exists"))
+  for (const r of res.rows) {
+    if (r.action === "create") lines.push("  create  " + r.repo + "  " + r.id + "  " + r.title + "  [" + r.labels.join(", ") + "]")
+    else if (r.action === "update") lines.push("  update  " + r.repo + "#" + r.number + "  " + r.id + "  " + r.changes.join(", "))
+    else if (r.action === "same") lines.push("  same    " + r.repo + "#" + r.number + "  " + r.id)
+    else lines.push("  " + r.action.padEnd(7) + " " + r.repo + "  " + r.id + "  " + r.note)
+    for (const n of r.notes ?? []) lines.push("          note: " + n)
+  }
+  lines.push(res.counts.create + " to create, " + res.counts.update + " to update, " + res.counts.same + " unchanged" + (res.counts.refused ? ", " + res.counts.refused + " refused" : ""))
+  return lines.join("\n")
+}
+
+// ── render ─────────────────────────────────────────────────────────────────
+const esc = (s) => String(s).replace(/\|/g, "\\|").replace(/\{/g, "\\{").replace(/</g, "&lt;")
+export function renderBlock(sprint, lang = "en", ctx = { privateRepo: null }) {
+  const ar = lang === "ar"
+  const nf = new Intl.NumberFormat(ar ? "ar-EG" : "en", { useGrouping: false })
+  const goal = (ar ? sprint.goal?.ar : sprint.goal?.en) || sprint.goal?.en || ""
+  const dates = ar ? rangeAr(sprint.start, sprint.end) : rangeEn(sprint.start, sprint.end)
+  const L = []
+  L.push("**" + (ar ? "السبرنت " + nf.format(sprint.number) : "Sprint " + sprint.number) + " · " + dates + ": " + goal + "**")
+  if (sprint.goals?.length) {
+    L.push("", "### " + (ar ? "الأهداف" : "Goals"), "")
+    for (const g of sprint.goals) L.push("- " + esc((ar ? g.ar : g.en) || g.en) + (g.metric ? " (" + esc(g.metric) + ")" : ""))
+  }
+  const by = new Map()
+  for (const t of sprint.tasks ?? []) by.set(t.dept, [...(by.get(t.dept) ?? []), t])
+  if (by.size) {
+    L.push("", "### " + (ar ? "المهام حسب القسم" : "Tasks by department"), "")
+    L.push(ar ? "| القسم | المهام | النقاط |" : "| Department | Tasks | Points |", "| --- | --- | --- |")
+    for (const [dept, list] of by) {
+      const pub = list.filter((t) => !t.private)
+      const hidden = list.length - pub.length
+      const cells = pub.map((t) => {
+        const m = /^([a-z0-9-]+)#(\d+)$/.exec(t.issue ?? "")
+        return m ? "[" + esc(t.title) + "](https://github.com/" + ORG + "/" + m[1] + "/issues/" + m[2] + ")" : esc(t.title)
+      })
+      if (hidden) cells.push(ar ? "+ " + nf.format(hidden) + " خاصة" : "+ " + hidden + " private")
+      L.push("| " + dept + " | " + cells.join("<br />") + " | " + list.reduce((a, t) => a + t.points, 0) + " |")
+    }
+  }
+  return L.join("\n")
+}
+// Rewrites only what sits between the markers. Returns the new text, or null when a marker is missing.
+export function replaceBetween(text, block) {
+  const a = text.indexOf(BEGIN)
+  const b = text.indexOf(END)
+  if (a < 0 || b < 0 || b < a) return null
+  return text.slice(0, a + BEGIN.length) + "\n\n" + block + "\n\n" + text.slice(b)
+}
+const defaultFiles = () => [path.join(os.homedir(), "hogwarts/content/docs-en/sprint.mdx"), path.join(os.homedir(), "hogwarts/content/docs-ar/sprint.mdx")]
+const langOf = (f) => (/docs-ar|[./]ar[./]/.test(f) ? "ar" : "en")
+
+// ── self-test ──────────────────────────────────────────────────────────────
+function fakeGh() {
+  const st = { milestones: {}, issues: {}, labels: new Set(), writes: [], n: 0 }
+  const list = (r) => (st.issues[r] ??= [])
+  return {
+    st,
+    milestones: (r) => st.milestones[r] ?? [],
+    createMilestone: (r, m) => {
+      st.writes.push("milestone " + r)
+      const x = { number: (st.milestones[r] ??= []).length + 1, ...m }
+      st.milestones[r].push(x)
+      return x
+    },
+    ensureLabel: (r, l) => void st.labels.add(r + "|" + l),
+    findTask: (r, id) => list(r).find((i) => hasTaskBlock(i.body, id)) ?? null,
+    getIssue: (r, n) => list(r).find((i) => i.number === n) ?? null,
+    createIssue: (r, i) => {
+      st.writes.push("create " + r)
+      const x = { number: ++st.n, title: i.title, body: i.body, state: "open", labels: [...i.labels], milestone: i.milestone }
+      list(r).push(x)
+      return { number: x.number, state: "open" }
+    },
+    updateIssue: (r, n, p) => {
+      st.writes.push("update " + r + "#" + n)
+      const x = list(r).find((i) => i.number === n)
+      if (p.title != null) x.title = p.title
+      if (p.milestone != null) x.milestone = p.milestone
+      x.labels = x.labels.filter((l) => !(p.removeLabels ?? []).includes(l)).concat(p.addLabels ?? [])
+    },
+  }
+}
+
+function runTests() {
+  let pass = 0
+  const fails = []
+  const t = (name, fn) => {
+    try {
+      fn()
+      pass++
+      console.log("  ok  " + name)
+    } catch (e) {
+      fails.push(name)
+      console.log("  FAIL " + name + ": " + e.message)
+    }
+  }
+  const ok = (c, m) => {
+    if (!c) throw new Error(m)
+  }
+  const eq = (a, b, m = "") => ok(JSON.stringify(a) === JSON.stringify(b), m + " expected " + JSON.stringify(b) + " got " + JSON.stringify(a))
+
+  const task = (o = {}) => ({ id: "t-1", dept: "sales", repo: "hogwarts", needs: [], title: "Call the schools", owner: null, points: 2, priority: "P1", due: null, goal: null, formula: null, crm: null, items: [], after: [], private: false, issue: null, state: null, ...o })
+  const mk = (tasks = []) => ({
+    sprints: [
+      { number: 1, title: "Sprint 1", start: "2026-11-08", end: "2026-11-21", goal: { en: "One", ar: "واحد" }, goals: [], tasks: [] },
+      { number: 2, title: "Sprint 2", start: "2026-11-22", end: "2026-12-05", goal: { en: "Two", ar: "اثنان" }, goals: [], tasks: [] },
+      { number: 4, title: "Sprint 4", start: "2026-12-20", end: "2026-12-31", goal: { en: "Four", ar: "أربعة" }, goals: [{ id: "g", en: "Goal G", ar: "هدف" }], tasks },
+    ],
+  })
+  const ctx = { departments: ["sales", "tech", "ops"], logins: ["abdout"], privateRepo: "ops", formulaExists: (id) => id === "sales.followup.today" }
+  const lint = (doc) => lintSprints(doc, ctx)
+  const withTask = (o) => lint(mk([task(o)]))
+  const has = (errs, re) => ok(errs.some((e) => re.test(e)), "no error matching " + re + " in " + JSON.stringify(errs))
+
+  t("current: inside, first day, last day", () => {
+    const d = mk()
+    eq(currentSprint(d, "2026-11-30")?.number, 2)
+    eq(currentSprint(d, "2026-11-22")?.number, 2)
+    eq(currentSprint(d, "2026-12-05")?.number, 2)
+  })
+  t("current: the day before the first sprint, and a gap, is null", () => {
+    const d = mk()
+    eq(currentSprint(d, "2026-11-07"), null)
+    eq(currentSprint(d, "2026-12-10"), null)
+  })
+  t("next: earliest sprint starting after the date, across a gap", () => {
+    const d = mk()
+    eq(nextSprint(d, "2026-11-30")?.number, 4)
+    eq(nextSprint(d, "2026-12-10")?.number, 4)
+    eq(nextSprint(d, "2026-11-07")?.number, 1)
+    eq(nextSprint(d, "2026-12-31"), null)
+  })
+  t("a valid doc lints clean", () => eq(lint(mk([task({ formula: "sales.followup.today", goal: "g", owner: "abdout", due: "2026-12-25", crm: "twenty:company:3f2b8c1e-9d4a" })])), []))
+  t("lint: shape", () => has(lint({}), /sprints array/))
+  t("lint: duplicate sprint number", () => {
+    const d = mk()
+    d.sprints[1].number = 1
+    has(lint(d), /duplicate sprint number/)
+  })
+  t("lint: start after end, bad ISO", () => {
+    const d = mk()
+    d.sprints[0].start = "2026-11-30"
+    has(lint(d), /start is after end/)
+    d.sprints[0].start = "2026-13-01"
+    has(lint(d), /start must be an ISO date/)
+  })
+  t("lint: overlapping sprints", () => {
+    const d = mk()
+    d.sprints[2].start = "2026-12-05"
+    has(lint(d), /overlap/)
+  })
+  t("lint: duplicate task id", () => has(lint(mk([task(), task()])), /duplicate task id/))
+  t("lint: dept, repo, needs", () => {
+    has(withTask({ dept: "nope" }), /dept nope/)
+    has(withTask({ repo: "Bad Repo" }), /repo must match/)
+    has(withTask({ needs: ["ok", "Bad!"] }), /needs must be/)
+    has(withTask({ needs: "hogwarts" }), /needs must be/)
+  })
+  t("lint: points", () => {
+    has(withTask({ points: 0 }), /points/)
+    has(withTask({ points: 14 }), /points/)
+    has(withTask({ points: "3" }), /points/)
+    eq(withTask({ points: 13 }), [])
+  })
+  t("lint: priority", () => has(withTask({ priority: "P4" }), /priority/))
+  t("lint: due must sit inside the sprint", () => {
+    has(withTask({ due: "2026-11-30" }), /due must be/)
+    has(withTask({ due: "soon" }), /due must be/)
+  })
+  t("lint: goal must be one of the sprint's goals", () => has(withTask({ goal: "zzz" }), /goal zzz/))
+  t("lint: formula must exist as a file", () => has(withTask({ formula: "sales.nothing" }), /formula sales.nothing/))
+  t("lint: crm must be a CRM id, never a name", () => has(withTask({ crm: "Al-Ibda School" }), /crm must be/))
+  t("lint: owner must be a login", () => has(withTask({ owner: "stranger" }), /owner stranger/))
+  t("lint: private task goes to the private repo, public stays out", () => {
+    has(withTask({ private: true, repo: "hogwarts" }), /private task's repo must be ops/)
+    has(withTask({ private: false, repo: "ops" }), /cannot live in the private repo/)
+    eq(withTask({ private: true, repo: "ops", title: "Agree commission with brokers" }), [])
+  })
+  t("lint: a public title must pass the guard", () => has(withTask({ title: "Agree commission with brokers" }), /not public-safe/))
+  t("lint: issue and state shapes", () => {
+    has(withTask({ issue: "hogwarts-412" }), /issue must be/)
+    has(withTask({ state: "done" }), /state must be/)
+  })
+
+  const mkdoc = () =>
+    mk([
+      task({ id: "a", title: "Call the schools" }),
+      task({ id: "b", repo: "kun", dept: "tech", title: "Fix the board", owner: "abdout", goal: "g", points: 5 }),
+      task({ id: "p", repo: "ops", dept: "ops", private: true, title: "Agree commission with brokers" }),
+    ])
+  const sprint4 = (d) => d.sprints[2]
+
+  t("mirror draft: reads only, writes nothing", () => {
+    const gh = fakeGh()
+    const d = mkdoc()
+    const r = runMirror({ doc: d, sprint: sprint4(d), gh, ctx })
+    eq(r.counts, { create: 3, update: 0, same: 0, refused: 0 })
+    eq(gh.st.writes, [])
+    eq(sprint4(d).tasks[0].issue, null)
+  })
+  t("mirror: first run creates milestones, labels and issues, and writes the pointers", () => {
+    const gh = fakeGh()
+    const d = mkdoc()
+    const r = runMirror({ doc: d, sprint: sprint4(d), gh, ctx, create: true })
+    eq(r.counts, { create: 3, update: 0, same: 0, refused: 0 })
+    eq(Object.keys(gh.st.milestones).sort(), ["hogwarts", "kun", "ops"])
+    eq(gh.st.milestones.kun[0], { number: 1, title: "Sprint 4", due_on: "2026-12-31T23:59:59Z", description: "Four" })
+    ok(gh.st.labels.has("kun|for:abdout") && gh.st.labels.has("kun|rate:5") && gh.st.labels.has("hogwarts|P1") && gh.st.labels.has("hogwarts|dept:sales"), "labels")
+    eq(sprint4(d).tasks.map((x) => x.issue), ["hogwarts#1", "kun#2", "ops#3"])
+    eq(sprint4(d).tasks.map((x) => x.state), ["open", "open", "open"])
+    const kb = gh.st.issues.kun[0].body
+    ok(kb.endsWith("<!-- kun: task=b; repos=; items=; after=; formula=; weight=5; due=; crm= -->"), kb)
+    ok(/Sprint 4 · tech · Goal G/.test(kb) && kb.startsWith("Fix the board."), kb)
+    eq(gh.st.issues.ops[0].title, "Agree commission with brokers")
+  })
+  t("mirror: a second run is a no-op", () => {
+    const gh = fakeGh()
+    const d = mkdoc()
+    runMirror({ doc: d, sprint: sprint4(d), gh, ctx, create: true })
+    const before = gh.st.writes.length
+    const snap = JSON.stringify(d)
+    const r = runMirror({ doc: d, sprint: sprint4(d), gh, ctx, create: true })
+    eq(r.counts, { create: 0, update: 0, same: 3, refused: 0 })
+    eq(gh.st.writes.length, before)
+    eq(JSON.stringify(d), snap)
+  })
+  t("mirror: with the pointer lost, the issue is found by its kun block, not duplicated", () => {
+    const gh = fakeGh()
+    const d = mkdoc()
+    runMirror({ doc: d, sprint: sprint4(d), gh, ctx, create: true })
+    for (const x of sprint4(d).tasks) (x.issue = null, x.state = null)
+    const r = runMirror({ doc: d, sprint: sprint4(d), gh, ctx, create: true })
+    eq(r.counts.create, 0)
+    eq(sprint4(d).tasks.map((x) => x.issue), ["hogwarts#1", "kun#2", "ops#3"])
+  })
+  t("mirror: an edited title, priority and an extra owner update the issue, never the body", () => {
+    const gh = fakeGh()
+    const d = mkdoc()
+    runMirror({ doc: d, sprint: sprint4(d), gh, ctx, create: true })
+    const body = gh.st.issues.hogwarts[0].body
+    gh.st.issues.hogwarts[0].body = body + "\nStep 1 done by Sedon"
+    sprint4(d).tasks[0].title = "Call the schools this week"
+    sprint4(d).tasks[0].priority = "P0"
+    sprint4(d).tasks[0].points = 3
+    const r = runMirror({ doc: d, sprint: sprint4(d), gh, ctx, create: true })
+    eq(r.counts, { create: 0, update: 1, same: 2, refused: 0 })
+    const i = gh.st.issues.hogwarts[0]
+    eq(i.title, "Call the schools this week")
+    ok(i.labels.includes("P0") && !i.labels.includes("P1") && i.labels.includes("rate:3") && !i.labels.includes("rate:2"), JSON.stringify(i.labels))
+    ok(i.body === body + "\nStep 1 done by Sedon", "body was rewritten")
+    ok(r.rows[0].notes.some((n) => /weight/.test(n)), "no weight note: " + JSON.stringify(r.rows[0]))
+  })
+  t("mirror: a refused title stops that task only, and a private task skips the guard", () => {
+    const gh = fakeGh()
+    const d = mkdoc()
+    sprint4(d).tasks[1].title = "Pay the broker a commission"
+    const r = runMirror({ doc: d, sprint: sprint4(d), gh, ctx, create: true })
+    eq(r.counts, { create: 2, update: 0, same: 0, refused: 1 })
+    eq(r.errors.length, 1)
+    ok(/commission/.test(r.errors[0]) || /id|b:/.test(r.errors[0]), r.errors[0])
+    eq(sprint4(d).tasks[1].issue, null)
+    eq(sprint4(d).tasks[2].issue, "ops#2")
+    eq(gh.st.issues.kun ?? [], [])
+  })
+  t("mirror: a gh failure on one task is reported and the rest go on", () => {
+    const gh = fakeGh()
+    const base = gh.createIssue
+    gh.createIssue = (r, i) => {
+      if (r === "kun") throw new Error("boom")
+      return base(r, i)
+    }
+    const d = mkdoc()
+    const r = runMirror({ doc: d, sprint: sprint4(d), gh, ctx, create: true })
+    eq(r.errors.length, 1)
+    eq(sprint4(d).tasks.map((x) => x.issue), ["hogwarts#1", null, "ops#2"])
+  })
+  t("kunBlock is read back by the machine's parser shape", () => {
+    const b = kunBlock(task({ needs: ["hogwarts", "kun"], items: ["skill:proposal"], after: ["hogwarts#40"], formula: "sales.followup.today", due: "2026-12-25", crm: "twenty:company:3f2b8c1e-9d4a" }))
+    eq(b, "<!-- kun: task=t-1; repos=hogwarts,kun; items=skill:proposal; after=hogwarts#40; formula=sales.followup.today; weight=2; due=2026-12-25; crm=twenty:company:3f2b8c1e-9d4a -->")
+    ok(hasTaskBlock(b, "t-1") && !hasTaskBlock(b, "t-"), "hasTaskBlock")
+    ok(!hasTaskBlock("mentions task=t-1; in prose", "t-1"), "prose is not a block")
+  })
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sprint-test-"))
+  t("saveSprints keeps 2-space JSON and a trailing newline; a second save is identical", () => {
+    fs.mkdirSync(path.join(tmp, "departments"), { recursive: true })
+    saveSprints(tmp, mkdoc())
+    const a = fs.readFileSync(sprintFile(tmp), "utf8")
+    ok(a.endsWith("}\n") && a.includes('\n  "sprints": ['), "format")
+    saveSprints(tmp, loadSprints(tmp))
+    eq(fs.readFileSync(sprintFile(tmp), "utf8") === a, true, "second save differs")
+  })
+  t("render: goal line, goals, table with issue links; private titles stay out", () => {
+    const d = mkdoc()
+    runMirror({ doc: d, sprint: sprint4(d), gh: fakeGh(), ctx, create: true })
+    const md = renderBlock(sprint4(d), "en", ctx)
+    ok(md.startsWith("**Sprint 4 · 20–31 December 2026: Four**"), md.split("\n")[0])
+    ok(md.includes("### Goals") && md.includes("- Goal G") && md.includes("| Department | Tasks | Points |"), md)
+    ok(md.includes("[Call the schools](https://github.com/databayt/hogwarts/issues/1)"), md)
+    ok(!md.includes("commission") && md.includes("+ 1 private"), md)
+    const ar = renderBlock(sprint4(d), "ar", ctx)
+    ok(ar.includes("الأهداف") && ar.includes("هدف"), ar)
+  })
+  t("render: rewrites only between the markers; refuses a file without them", () => {
+    const f1 = path.join(tmp, "with.mdx")
+    const f2 = path.join(tmp, "without.mdx")
+    fs.writeFileSync(f1, "# Sprint\nintro\n" + BEGIN + "\nOLD\n" + END + "\noutro\n")
+    fs.writeFileSync(f2, "# Sprint\nno markers\n")
+    const out = replaceBetween(fs.readFileSync(f1, "utf8"), "NEW")
+    ok(out.startsWith("# Sprint\nintro\n" + BEGIN) && out.includes("\nNEW\n") && out.endsWith(END + "\noutro\n") && !out.includes("OLD"), out)
+    eq(replaceBetween(fs.readFileSync(f2, "utf8"), "NEW"), null)
+    const r = spawnSync(process.execPath, [SELF, "render", "--sprint", "3", "--file", f2], { encoding: "utf8", windowsHide: true })
+    ok(r.status === 1 && /no markers/i.test(r.stderr + r.stdout), "exit " + r.status + " " + r.stderr)
+    eq(fs.readFileSync(f2, "utf8"), "# Sprint\nno markers\n")
+  })
+  t("render --file with markers rewrites a temp file and exits 0", () => {
+    const f = path.join(tmp, "ok.mdx")
+    fs.writeFileSync(f, BEGIN + "\nx\n" + END + "\n")
+    const r = spawnSync(process.execPath, [SELF, "render", "--sprint", "3", "--file", f], { encoding: "utf8", windowsHide: true })
+    eq(r.status, 0, r.stderr)
+    ok(fs.readFileSync(f, "utf8").includes("**Sprint 3 ·"), "not rendered")
+  })
+  fs.rmSync(tmp, { recursive: true, force: true })
+
+  t("departments/sprint.json itself passes lint, and its format is stable", () => {
+    const text = fs.readFileSync(sprintFile(), "utf8")
+    const errs = lint2(loadSprints())
+    eq(errs, [], "real file")
+    ok(JSON.stringify(JSON.parse(text), null, 2) + "\n" === text, "file is not 2-space JSON with a trailing newline")
+  })
+  function lint2(doc) {
+    return lintSprints(doc, makeCtx())
+  }
+  t("current/next/range helpers on the real file", () => {
+    const d = loadSprints()
+    eq(currentSprint(d, "2026-11-30")?.number, 2)
+    eq(nextSprint(d, "2026-11-30")?.number, 3)
+    eq(goalLine(currentSprint(d, "2026-11-30")).startsWith("Sprint 2, 22 November – 5 December 2026: "), true)
+    eq(rangeEn("2026-11-08", "2026-11-21"), "8–21 November 2026")
+  })
+  console.log("sprint: " + pass + " passed, " + fails.length + " failed")
+  return fails.length === 0
+}
+
+// ── cli ────────────────────────────────────────────────────────────────────
+function parseArgs(argv) {
+  const a = { _: [], file: [] }
+  const val = new Set(["date", "sprint", "file"])
+  for (let i = 0; i < argv.length; i++) {
+    const x = argv[i]
+    if (x.startsWith("--") && val.has(x.slice(2))) {
+      const v = argv[++i]
+      if (x === "--file") a.file.push(v)
+      else a[x.slice(2)] = v
+    } else if (x.startsWith("--")) a[x.slice(2)] = true
+    else a._.push(x)
+  }
+  return a
+}
+function pickSprint(doc, a) {
+  if (a.sprint) return sprintsOf(doc).find((s) => String(s.number) === String(a.sprint)) ?? null
+  if (a.next) return nextSprint(doc, a.date || today())
+  return currentSprint(doc, a.date || today())
+}
+function main() {
+  const a = parseArgs(process.argv.slice(2))
+  const cmd = a._[0]
+  if (a.test) process.exit(runTests() ? 0 : 1)
+  const doc = loadSprints()
+  if (!doc && cmd !== "lint") {
+    console.error("sprint: departments/sprint.json is missing or not valid JSON")
+    process.exit(1)
+  }
+  if (cmd === "current") {
+    const date = a.date || today()
+    const cur = currentSprint(doc, date)
+    const nxt = nextSprint(doc, date)
+    if (a.json) return void console.log(JSON.stringify({ current: cur, next: nxt }, null, 2))
+    const one = (label, s) => label + ": " + (s ? "Sprint " + s.number + " (" + s.start + " .. " + s.end + ") " + s.goal.en : "none")
+    return void console.log(one("current", cur) + "\n" + one("next", nxt))
+  }
+  if (cmd === "lint") {
+    const errs = lintSprints(doc, makeCtx())
+    for (const e of errs) console.error("sprint lint: " + e)
+    if (!errs.length) console.log("sprint lint: ok (" + sprintsOf(doc).length + " sprints, " + sprintsOf(doc).reduce((n, s) => n + s.tasks.length, 0) + " tasks)")
+    process.exit(errs.length ? 1 : 0)
+  }
+  if (cmd === "mirror") {
+    const sprint = pickSprint(doc, a)
+    if (!sprint) {
+      console.error("sprint mirror: no such sprint (use --sprint N, --next, or run inside a sprint)")
+      process.exit(1)
+    }
+    const ctx = makeCtx()
+    const bad = lintSprints(doc, ctx)
+    if (bad.length) {
+      for (const e of bad) console.error("sprint lint: " + e)
+      console.error("sprint mirror: fix the lint errors first")
+      process.exit(1)
+    }
+    // save as we go so a crash never loses a pointer to an issue that already exists
+    const res = runMirror({ doc, sprint, gh: makeGh(), ctx, create: !!a.create, onChange: () => a.create && saveSprints(ROOT, doc) })
+    if (a.create) saveSprints(ROOT, doc)
+    if (a.json) console.log(JSON.stringify({ sprint: sprint.number, ...res }, null, 2))
+    else console.log(printDraft(sprint, res, !!a.create))
+    for (const e of res.errors) console.error("sprint mirror: " + e)
+    process.exit(res.errors.length ? 1 : 0)
+  }
+  if (cmd === "render") {
+    const sprint = pickSprint(doc, a)
+    if (!sprint) {
+      console.error("sprint render: no such sprint")
+      process.exit(1)
+    }
+    const ctx = makeCtx()
+    if (a.stdout) return void console.log(renderBlock(sprint, "en", ctx))
+    let bad = 0
+    for (const f of a.file.length ? a.file : defaultFiles()) {
+      const file = path.resolve(f.replace(/^~/, os.homedir()))
+      let text
+      try {
+        text = fs.readFileSync(file, "utf8")
+      } catch {
+        console.error("sprint render: cannot read " + file)
+        bad++
+        continue
+      }
+      const next = replaceBetween(text, renderBlock(sprint, langOf(file), ctx))
+      if (next === null) {
+        console.error("sprint render: no markers " + BEGIN + " ... " + END + " in " + file + " (left untouched)")
+        bad++
+        continue
+      }
+      if (next !== text) fs.writeFileSync(file, next)
+      console.log("sprint render: " + (next === text ? "unchanged " : "wrote ") + file)
+    }
+    process.exit(bad ? 1 : 0)
+  }
+  console.error("usage: sprint.mjs current|lint|mirror|render|--test  (see the header of this file)")
+  process.exit(2)
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === SELF) main()
