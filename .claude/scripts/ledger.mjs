@@ -45,6 +45,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { loadSprints, currentSprint } from "./sprint.mjs";
 
 const HOME = os.homedir();
 const KUN = process.env.KUN_DIR || path.join(HOME, "kun");
@@ -68,6 +69,7 @@ export function policy() {
     closers: Array.isArray(l.closers) ? l.closers : [], // empty = anyone may accept
     skip_labels: Array.isArray(l.skip_labels) ? l.skip_labels : ["dispatch", "long", "queue"],
     proof_dir: l.proof_dir || "ledger",
+    since: /^\d{4}-\d{2}-\d{2}$/.test(l.since || "") ? l.since : "2026-01-01", // where "all time" starts
   };
 }
 const round = (x) => Math.round(x * 100) / 100;
@@ -189,14 +191,28 @@ function ghReceiptHash(org, i) {
   const r = cs.filter((c) => (c.body || "").includes("<!-- kun:receipt -->")).pop();
   return r ? crypto.createHash("sha256").update(r.body).digest("hex") : null;
 }
-function fetchIssues(pol, month) {
-  const [from, to] = monthRange(month);
+// Closed-as-completed issues between two dates (YYYY-MM-DD, both inclusive).
+function fetchRange(pol, from, to) {
   const q = `org:${pol.org} is:issue is:closed reason:completed closed:${from}..${to}`;
   const out = [];
   for (let page = 1; page <= 10; page++) {
     const items = gh(["api", "-X", "GET", "search/issues", "-f", `q=${q}`, "-F", "per_page=100", "-F", `page=${page}`]).items || [];
     out.push(...items.map((i) => ({ number: i.number, title: i.title, repo: i.repository_url.split("/").pop(), labels: i.labels, assignees: i.assignees, closed_at: i.closed_at })));
     if (items.length < 100) break;
+  }
+  return out;
+}
+const fetchIssues = (pol, month) => fetchRange(pol, ...monthRange(month));
+// One search holds at most 1000 results, so a long range is fetched a month at a time.
+function fetchSpan(pol, from, to) {
+  const out = [];
+  let [y, m] = from.slice(0, 7).split("-").map(Number);
+  for (;;) {
+    const ym = `${y}-${String(m).padStart(2, "0")}`;
+    const [a, b] = monthRange(ym);
+    if (a > to) break;
+    out.push(...fetchRange(pol, a < from ? from : a, b > to ? to : b));
+    if (++m > 12) (m = 1), y++;
   }
   return out;
 }
@@ -212,6 +228,34 @@ export function scoresJson(s, month) {
     total = round(total + v.score);
   }
   return { month, people, total, skipped: s.skipped };
+}
+
+// The three windows in one object. Pure: issues and windows in, object out.
+//   win = { at, sprint: { number, title, from, to } | null, month: "YYYY-MM", all_from: "YYYY-MM-DD", today: "YYYY-MM-DD" }
+// An issue belongs to a window by the date it was closed; the acceptance rules are scoreIssues' own.
+export function buildSummary(win, issues, pol, closerOf = null) {
+  const seen = new Map(); // one GitHub lookup per issue, however many windows it lands in
+  const closer = closerOf ? (i) => (seen.has(idOf(i)) ? seen.get(idOf(i)) : (seen.set(idOf(i), closerOf(i)), seen.get(idOf(i)))) : null;
+  const within = (from, to) => issues.filter((i) => i.closed_at && i.closed_at.slice(0, 10) >= from && i.closed_at.slice(0, 10) <= to);
+  const win_ = (from, to) => {
+    const { people, total } = scoresJson(scoreIssues(within(from, to), pol, closer), "");
+    return { people, total };
+  };
+  const [m1, m2] = monthRange(win.month);
+  return {
+    at: win.at,
+    sprint: win.sprint ? { ...win.sprint, ...win_(win.sprint.from, win.sprint.to) } : null,
+    month: { month: win.month, ...win_(m1, m2) },
+    all: { from: win.all_from, ...win_(win.all_from, win.today) },
+  };
+}
+function liveSummary(pol) {
+  const today = new Date().toISOString().slice(0, 10);
+  const s = currentSprint(loadSprints(KUN), today);
+  const sprint = s ? { number: s.number, title: s.title ?? `Sprint ${s.number}`, from: s.start, to: s.end } : null;
+  const month = today.slice(0, 7);
+  const issues = fetchSpan(pol, pol.since, today);
+  return buildSummary({ at: new Date().toISOString(), sprint, month, all_from: pol.since, today }, issues, pol, pol.closers.length ? ghCloser(pol.org) : null);
 }
 
 // ── the proof chain ────────────────────────────────────────────────────────
@@ -347,6 +391,14 @@ function test() {
   fs.writeFileSync(file, chain.map((l) => JSON.stringify(l)).join("\n").replace('"rate":2', '"rate":9') + "\n");
   t("verify reports a tampered file", verifyFile(file).ok === false);
   fs.rmSync(tmp, { recursive: true, force: true });
+  const polS = { ...pol0, closers: ["abdout"] };
+  const mk = (number, closed_at, rate = 4) => ({ number, repo: "r", labels: ["rate:" + rate], assignees: ["x"], closed_at });
+  const win = { at: "t", sprint: { number: 2, title: "Sprint 2", from: "2026-11-22", to: "2026-12-05" }, month: "2026-11", all_from: "2026-01-01", today: "2026-11-30" };
+  const sm = buildSummary(win, [mk(1, "2026-11-25T10:00:00Z", 4), mk(2, "2026-10-20T10:00:00Z", 3), mk(3, "2026-11-10T10:00:00Z", 2), mk(4, "2026-11-26T10:00:00Z", 9)], polS, closedBy({ 1: "abdout", 2: "abdout", 3: "abdout", 4: "bot" }));
+  t("summary: a task closed in the sprint counts in sprint, month and all", sm.sprint.total === 4 && sm.month.total === 6 && sm.all.total === 9 && sm.sprint.people.x.tasks[0].issue === "r#1");
+  t("summary: last month's task is only in all; an unaccepted closer counts nowhere", !sm.month.people.x.tasks.some((k) => k.issue === "r#2") && sm.all.people.x.tasks.length === 3 && sm.sprint.number === 2 && sm.all.from === "2026-01-01");
+  const sn = buildSummary({ ...win, sprint: null }, [], polS);
+  t("summary: no sprint is null and no issues is empty people", sn.sprint === null && sn.month.total === 0 && Object.keys(sn.all.people).length === 0);
   return ok && p1 && p2 && p3 && p4 && p5 && T.every(Boolean);
 }
 
@@ -362,6 +414,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       const s = liveScores(pol, month);
       if (argv.includes("--json")) console.log(JSON.stringify(scoresJson(s, month), null, 1));
       else printScores(s, month, pol);
+    } else if (cmd === "summary") {
+      const s = liveSummary(pol);
+      if (argv.includes("--json")) console.log(JSON.stringify(s, null, 1));
+      else {
+        const n = (w) => `${Object.keys(w.people).length} people, ${w.total} points`;
+        console.log(s.sprint ? `sprint ${s.sprint.number} (${s.sprint.from}..${s.sprint.to}): ${n(s.sprint)}` : "sprint: none is current");
+        console.log(`month ${s.month.month}: ${n(s.month)}`);
+        console.log(`all time since ${s.all.from}: ${n(s.all)}`);
+      }
     } else if (cmd === "proof") {
       const dir = path.join(KUN, pol.proof_dir);
       if (argv.includes("--verify")) {
@@ -419,7 +480,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       console.log(`split of ${money(team)} — ${month}`);
       printSplit(r, salaries, byScore(r.above, scores));
     } else {
-      console.log("ledger.mjs scores [--month YYYY-MM] [--json] | proof [--month YYYY-MM] [--write] | proof --verify [file] | split --money N | statement --month YYYY-MM --revenue N --costs N | --test");
+      console.log("ledger.mjs scores [--month YYYY-MM] [--json] | summary [--json] | proof [--month YYYY-MM] [--write] | proof --verify [file] | split --money N | statement --month YYYY-MM --revenue N --costs N | --test");
     }
   } catch (e) {
     console.error(`ledger: ${e.message}`);

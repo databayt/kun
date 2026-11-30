@@ -57,6 +57,8 @@ and the money the month can pay is split by that share, after two commitments co
 The rule already runs: `node .claude/scripts/ledger.mjs scores` (accepted tasks per person from `rate:<n>`
 issues), `scores --json` (the same scores as data), `split --money <n>` (the waterfall), `statement` (pool, needs fund, split and scores for a month), `proof` (the hash-chained record of accepted issues) and `proof --verify` (replays the chain).
 
+`summary --json` gives the same scores for three windows in a single run: the current sprint, the current month and all time since `ledger.since` (default 2026-01-01). The Points view in the Machine app reads it.
+
 The contributor is the assignee. For a teammate with no GitHub account, it is the login in a `holder:<login>` or `for:<login>` label.
 
 ## 3. Added value, measured after
