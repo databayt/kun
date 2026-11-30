@@ -52,7 +52,7 @@ test("order refuses without the film issue, and never creates in draft", () => {
   assert.equal(draft.status, 0, draft.stderr)
   assert.ok(draft.stdout.includes("DRAFT"))
   assert.ok(draft.stdout.includes("title: Blender scene: the classroom scene — "))
-  assert.ok(draft.stdout.includes("labels: dept:video, P2, for:sedon"))
+  assert.ok(draft.stdout.includes("labels: dept:video, P2, for:sedon, rate:5"), "the formula weight becomes a rate label")
   assert.ok(draft.stdout.includes("[ABSENT: would be skipped]"))
   assert.ok(draft.stdout.includes(`film=${ID}; formula=video.order.blender; weight=5`))
   assert.ok(draft.stdout.includes("items=skill:blender"))
@@ -61,6 +61,20 @@ test("order refuses without the film issue, and never creates in draft", () => {
   const create = run("order", ID, "video.order.blender", "--to", "sedon", "--create")
   assert.notEqual(create.status, 0)
   assert.match(create.stderr, /no film issue yet/)
+})
+
+test("order: a phone number in the brief warns in a draft and refuses --create", () => {
+  const stub = JSON.parse(readFileSync(join(STUB, "station.json"), "utf8"))
+  writeFileSync(join(STUB, "station.json"), JSON.stringify({ ...stub, prompt: stub.prompt + "\nCall the owner on +249 91 234 5678." }))
+  try {
+    const draft = run("order", ID, "video.order.blender", "--to", "sedon", "--set", "scene=x")
+    assert.equal(draft.status, 0, draft.stderr)
+    assert.match(draft.stderr, /produce: warning — It has a phone number.*--create would refuse/)
+    const create = run("order", ID, "video.order.blender", "--to", "sedon", "--set", "scene=x", "--create")
+    assert.notEqual(create.status, 0)
+    assert.match(create.stderr, /refusing to create: It has a phone number/)
+    assert.equal(ghLog().length, 0)
+  } finally { writeFileSync(join(STUB, "station.json"), JSON.stringify(stub)) }
 })
 
 test("order refuses missing slots and non-issue formulas", () => {

@@ -9,10 +9,10 @@ effort: medium
 
 # mkan
 
-Rental marketplace - Airbnb-style (`databayt/mkan`, at `~/oss/mkan`).
+Rental marketplace - Airbnb-style (`databayt/mkan`, at `~/mkan`).
 
 Request: $ARGUMENTS
 
-1. Read `~/oss/mkan/CLAUDE.md` and `~/oss/mkan/.claude/CLAUDE.md`, and `~/oss/mkan/.claude/blocks.json` if it exists.
+1. Read `~/mkan/CLAUDE.md` and `~/mkan/.claude/CLAUDE.md`, and `~/mkan/.claude/blocks.json` if it exists.
 2. See what is open: `gh issue list --repo databayt/mkan --state open --limit 20`.
 3. Carry the request out in that place, under that repo's own rules, with absolute paths. Work on `main`.

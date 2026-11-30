@@ -81,6 +81,10 @@ export const STAGES = [
   ["publish", "10-publishing/publishing-record.md"],
 ].map(([key, file], i) => ({ key, n: String(i + 1).padStart(2, "0"), file }))
 const STAGE_KEYS = STAGES.map((s) => s.key)
+// The public-issue guard is optional: a machine that was not updated has no guard file, and the video line must still run.
+let COMMISSION = /commission|revenue[\s-]*share|% of (?:the )?(?:first[- ]year )?revenue|عمولة|عمولات|حصة من الإيرادات/i
+let refusePublic = () => null
+try { ({ refusePublic, COMMISSION } = await import(new URL("../../../scripts/lib/public-guard.mjs", import.meta.url))) } catch { /* keep the local fallbacks */ }
 const PER_VARIANT = ["audio", "edit", "render", "qa", "approval", "cdn", "publish"]
 const HEAVY = new Set(["visual", "audio", "edit", "render"]) // expensive: need the script sign-off first
 const FOLDERS = [
@@ -831,8 +835,7 @@ function cost(id) {
 const GATE_NAMES = ["script", "look", "version", "publish"]
 const DEFAULT_REPO = "databayt/kun"
 const brandRepo = (p) => ({ hogwarts: "hogwarts", mkan: "mkan", databayt: "kun" })[p.brand] ?? p.brand
-// The only text a public tracker must never carry: commission or revenue-share terms. Prices (the public list price) are fine.
-const COMMISSION = /commission|revenue[\s-]*share|% of (?:the )?(?:first[- ]year )?revenue|عمولة|عمولات|حصة من الإيرادات/i
+// The only text a public tracker must never carry: commission or revenue-share terms (COMMISSION, loaded at the top). Prices (the public list price) are fine.
 const safeText = (t) => (t && typeof t === "string" && !COMMISSION.test(t) && t !== "TODO" ? t.replace(/\s+/g, " ").trim() : null)
 const stageDone = (p, s) => (variantMode(p) && PER_VARIANT.includes(s.key) ? variantsOf(p).every((v) => vdone(p, v.id, s.key)) : done(p, s.key))
 const gateRec = (p, g) => approval(p, g)
@@ -1000,8 +1003,11 @@ function orderCmd(id, fid) {
   const block = `<!-- kun: repos=${brandRepo(p)}; items=${items.join(",")}; after=${after.join(",")}; film=${p.id}; formula=${fid}; weight=${weight} -->`
   const body = `${f.prompt.trim()}\n\n${block}`
   const labels = ["dept:video", "P2", `for:${to}`]
+  if (Number(header.weight) > 0) labels.push(`rate:${header.weight}`) // the points ledger scores a work order by this
   const uploads = f.uploads ?? []
   if (COMMISSION.test(f.prompt)) { if (has("create")) die("refusing to create: the filled prompt states a commission or revenue share — a work order never carries those; edit the formula or the --set values"); console.error("produce: warning — the filled prompt states a commission or revenue share; --create would refuse") }
+  const why = refusePublic({ title, body })
+  if (why) { if (has("create")) die(`refusing to create: ${why}`); console.error(`produce: warning — ${why}; --create would refuse`) }
   if (!has("create")) {
     console.log(`DRAFT — nothing created, nothing uploaded.\nfilm issue: ${p.issue ?? "(none yet — run `produce issue " + id + " --create` before --create here)"}\ntitle: ${title}\nlabels: ${labels.join(", ")}\nreferences to upload (${uploads.length}):`)
     for (const u of uploads) console.log(`  ${u.local}${existsSync(u.local) ? "" : "  [ABSENT: would be skipped]"}\n    -> ${u.key}\n    => ${u.url}`)
