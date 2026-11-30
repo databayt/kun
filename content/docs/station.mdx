@@ -61,7 +61,7 @@ sources, so nobody keeps them by hand. The full list of words is on the [Places]
 
 A **formula** is a prompt written in advance for one kind of work. It has blanks, called **slots**,
 that are filled at the moment it is used. Each formula is one file:
-`departments/<department>/formulas/<id>.md`. Video has 37 formulas and Sales has 7.
+`departments/<department>/formulas/<id>.md`. Video has 37 formulas, Support has 11, Sales has 10 and Marketing has 10.
 
 A formula file has two parts. The first is a header, written as JSON between two `---` lines. The
 second is the prompt, under five fixed headings (Task, Context, References, Constraints,
@@ -216,8 +216,11 @@ clause: which film, what kind, for whom, where it is shown, how it looks, and wh
 | **Stages** | The line | The 14 stage cards, each with its lock and its gate |
 
 The menu is data, not code. It lives in `departments/<dept>/settings.json`, so a choice can change
-without a new app. A department that has this file gets the gear. Today only Video has one, and only
-Video has a Stages tab, because only Video has a ledger.
+without a new app. A department that has this file gets the gear. Today Video, Sales, Support and Marketing each have one. Only Video has a Stages tab, because only Video has a production ledger.
+
+**The plus menu.** The + in the chat box opens a list of rows. `pack.json` → `plus` says which rows. Each row is one of three kinds: `attach` (a file or link to add), `action` (a formula to start) or `source` (a list the app fills, such as the CRM). With no `plus`, the box shows the five default attach rows.
+
+**The data class.** `pack.json` → `data` is `private` or `own`. A formula may override it in its own header. `fill` and `board` both carry it. It tells the app whether a run may ever use a free model: private data never does.
 
 **What one choice carries.** Every option in the menu is a small record:
 
@@ -904,7 +907,7 @@ never by its name.
 
 ## Adding a department
 
-Sales was the second department on this contract, and it is the example to copy.
+Sales was the second department on this contract, and it is the example to copy. Support and Marketing follow the contract too. To see the tabs and the plus rows of any department, run `node .claude/scripts/station.mjs settings --dept <d> --json`.
 
 1. **The pack**, `departments/<word>/pack.json`. It holds `lead` (the agent that talks to the
    person), `guard` (the check before anything goes out), `keywords` in English and Arabic,
@@ -1067,15 +1070,49 @@ the command again.
 | `video.tools.check` | Tools check · فحص الأدوات | quick | start | — | none | yes | 1 | 0.3 |
 | `video.versions.fanout` | All versions at once · كل النسخ معاً | workflow | next | — | none | yes | 3 | 0.7 |
 
+### Marketing
+
+| Id | Label | Route | Role | Gate | Record | Board | Weight | Drive |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `marketing.carousel.make` | Carousel · كاروسيل | do | next | — | none | yes | 3 | 0.6 |
+| `marketing.draft.approve` | Review the drafts · راجع المسودات | do | waiting | — | none | yes | 2 | 0.8 |
+| `marketing.draft.write` | Draft a post · اكتب منشوراً | do | next | — | none | yes | 2 | 0.7 |
+| `marketing.feature.post` | Post about a feature · منشور عن ميزة | do | start | — | none | yes | 2 | 0.7 |
+| `marketing.order.pickup` | Start my work order · ابدأ طلب العمل | do | waiting | — | none | yes | 1 | 0.8 |
+| `marketing.page.connect` | Connect a Facebook Page · اربط صفحة فيسبوك | do | start | — | none | — | 2 | 0.3 |
+| `marketing.post.measure` | How did the posts do · أداء المنشورات | quick | next | — | none | yes | 1 | 0.5 |
+| `marketing.post.publish` | Publish the approved posts · انشر المعتمد | do | waiting | — | none | yes | 1 | 0.8 |
+| `marketing.social.run` | A post, start to finish · منشور من البداية للنهاية | do | start | — | none | yes | 3 | 0.8 |
+| `marketing.week.plan` | This week's calendar · تقويم الأسبوع | plan | next | — | none | yes | 2 | 0.7 |
+
 ### Sales
 
 | Id | Label | Route | Role | Gate | Record | Board | Weight | Drive |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `sales.followup.today` | Who to follow up · من أتابع اليوم؟ | plan | next | — | none | yes | 2 | 1 |
+| `sales.lead.qualify` | Qualify a reply · أهّل الرد | do | next | — | none | yes | 2 | 0.9 |
 | `sales.leads.find` | Find leads · عملاء جدد | plan | start | — | none | yes | 2 | 0.8 |
 | `sales.order.call` | Call or visit order · طلب اتصال أو زيارة | do | next | — | issue | — | 2 | 0.9 |
 | `sales.order.pickup` | Start my sales order · ابدأ طلب المبيعات | do | waiting | — | none | yes | 1 | 0.9 |
 | `sales.proposal.write` | Write a proposal · اكتب عرضاً | do | start | — | none | yes | 4 | 0.85 |
 | `sales.quote.school` | Quote a school · عرض سعر لمدرسة | do | start | — | none | yes | 3 | 1 |
 | `sales.reply.log` | Log a reply · سجّل رداً | do | next | — | none | yes | 1 | 0.9 |
+| `sales.request.quote` | Quote a request · عرض سعر لطلب | do | start | — | none | yes | 4 | 1 |
+| `sales.sprint.close` | Close a sprint deal · أغلق صفقة الدورة | plan | next | — | none | yes | 3 | 1 |
+
+### Support
+
+| Id | Label | Route | Role | Gate | Record | Board | Weight | Drive |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `support.case.diagnose` | Diagnose a case · شخّص حالة | do | next | — | none | — | 3 | 0.8 |
+| `support.case.reply` | Send the waiting replies · أرسل الردود المنتظرة | do | waiting | — | none | yes | 2 | 0.9 |
+| `support.deploy.sweep` | Deploy sweep · فحص النشر | quick | start | — | none | yes | 1 | 0.4 |
+| `support.domain.check` | Domain health · صحة النطاقات | quick | start | — | none | yes | 1 | 0.4 |
+| `support.group.read` | Read the school groups · اقرأ مجموعات المدرسة | do | next | — | none | yes | 2 | 0.8 |
+| `support.incident.open` | Open an incident · افتح حادثة | do | start | — | none | — | 3 | 0.7 |
+| `support.kb.record` | Record the answer · سجّل الإجابة في قاعدة المعرفة | do | next | — | none | yes | 2 | 0.6 |
+| `support.ledger.log` | Log the case · سجّل الحالة في الدفتر | do | next | — | none | — | 1 | 0.5 |
+| `support.loop.run` | Run the support loop · شغّل حلقة الدعم | do | start | — | none | yes | 3 | 0.9 |
+| `support.order.pickup` | Start my work order · ابدأ طلب العمل | do | waiting | — | none | yes | 1 | 0.8 |
+| `support.report.decide` | Take or reject the reports · اقبل أو ارفض البلاغات | plan | waiting | — | none | yes | 2 | 0.7 |
 {/* station:matrix:end */}

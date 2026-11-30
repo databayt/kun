@@ -37,6 +37,7 @@ export const docsNav: (DocEntry | DocSection)[] = [
       { href: "/docs/machine/compile", label: "Compile" },
       { href: "/docs/machine/memory", label: "Memory" },
       { href: "/docs/machine/dispatch", label: "Dispatch" },
+      { href: "/docs/machine/sprint", label: "Sprint" },
       { href: "/docs/machine/readiness", label: "Readiness" },
     ],
   },

@@ -19,10 +19,11 @@ Nothing counts that is not on the record, and the record is public.
 
 | What | Where it is recorded | Why it can be trusted |
 |---|---|---|
-| The task and its price | A GitHub issue in `databayt/*`, with a `rate:<n>` label | Priced before the work begins; anyone can read it |
+| The task and its price | A GitHub issue in `databayt/*`, with a `rate:<n>` label. The label is set when the issue is created: the sprint mirror and work orders stamp it from the task's points or the formula's weight | Priced before the work begins; anyone can read it |
 | The work | Commits on `main`, signed (`git commit -S`) | Authorship cannot be denied or taken |
-| The acceptance | Review, CI, the issue closed by `Closes #N` | Accepted means the gate passed, not that someone liked it |
+| The acceptance | The issue closed as completed by a named closer (`engine.json` → `ledger.closers`) | Accepted means a person said yes. A machine that closes its own issue does not count, and issues labelled `dispatch`, `long` or `queue` never score |
 | The run | The run ledger on each machine | Which agent did what, when, at what cost |
+| The proof | One line per accepted issue in `ledger/<year>.jsonl`, each carrying the hash of the line before it. Read it with `node .claude/scripts/ledger.mjs proof`, check it with `proof --verify` | A changed or removed line breaks the chain |
 
 One task, one issue, one price, one closing commit. If it is not on GitHub, it did not happen.
 
@@ -54,7 +55,9 @@ and the money the month can pay is split by that share, after two commitments co
 | Pay floor | $45/hour | No accepted hour is worth less |
 
 The rule already runs: `node .claude/scripts/ledger.mjs scores` (accepted tasks per person from `rate:<n>`
-issues), `split --money <n>` (the waterfall), `statement` (pool, needs fund, split and scores for a month).
+issues), `scores --json` (the same scores as data), `split --money <n>` (the waterfall), `statement` (pool, needs fund, split and scores for a month), `proof` (the hash-chained record of accepted issues) and `proof --verify` (replays the chain).
+
+The contributor is the assignee. For a teammate with no GitHub account, it is the login in a `holder:<login>` or `for:<login>` label.
 
 ## 3. Added value, measured after
 
