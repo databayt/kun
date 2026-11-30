@@ -27,6 +27,27 @@ long "Add the missing Arabic strings to the timetable block and push" --repo hog
 | `--queue` | File the issue only. A runner picks it up | off |
 | `--machine L` | Run on the machine of GitHub login `L`, or `any` | you |
 
+## A long run for an issue
+
+```bash
+long "Do the work in this sprint issue" --in databayt/hogwarts --parent databayt/hogwarts#77
+```
+
+`--parent <owner>/<repo>#<n>` files a new long issue for an issue that already exists. The existing issue is the parent. It is never converted: the loop does not label it, edit it or close it. The reason is the points. A sprint issue carries its points (`rate:<n>`) and counts only when a named person closes it. The ledger skips every issue labelled `long`, and the loop closes its own issue, so a converted issue would lose its points.
+
+The long issue says `Parent: <owner>/<repo>#<n>` on its own line at the top of the body. The parent gets two comments: one when the loop starts, with a link to the long issue and a line saying its steps run there, and one when the loop ends (done, failed or paused), with the outcome and the same link. They follow the same public-output rule as every other comment, so a private run tells the parent only that it ended and that its output is withheld. If a comment on the parent cannot be posted, the loop goes on and the failure is written to the journal. The reference must look like `databayt/<repo>#<number>`, or the command refuses and creates nothing.
+
+## From the app
+
+The Kun app reads long runs through two read-only forms. Both print one line of JSON and exit.
+
+| Command | Prints |
+| --- | --- |
+| `long status --json` | An array with one object per open long issue: `n`, `repo`, `title`, `url`, `labels`, `running`, `paused`, `last`, `parent`, `agent`, `private`, `steps` (`text` and `done`), `done` and `total` |
+| `long log <n> --json [--tail N]` | The last N entries (40 by default) of the run's journal, `~/.kun/dispatch/long-<n>.jsonl`. Any long text is cut to 2,000 characters. It does not follow the file |
+
+With no `gh` or no network, `status --json` prints `[]` and exits 0. Plain `long status` and `long log <n>` are unchanged.
+
 ## The evidence trail
 
 Everything is on the issue.
@@ -82,9 +103,13 @@ While the loop runs it starts `caffeinate -i -m -s` tied to its own process, so 
 
 ## When things fail
 
+### The ladder
+
+A step that fails twice on a free agent gets one more try on `claude`, when `claude` is installed on this machine. It runs on the build lane, on the subscription: never Fable, never an API key. If it passes, the run goes on with its own agent for the next steps. If it fails, the run stops as described below. The step comment names the agent that ran it, so the issue shows the hand-over, and the journal records it. A run that is already on `claude`, which includes every private run, never leaves it and keeps its two attempts.
+
 | Failure | What happens |
 | --- | --- |
-| A step fails | One retry. A second failure on the same step stops the loop: label `failed`, a final comment, the issue stays open |
+| A step fails | One retry. A second failure on the same step: a run on a free agent gets one try on `claude` (see below). Any other run stops: label `failed`, a final comment, the issue stays open |
 | A step times out | Counts as a failure |
 | The agent prints no `STEP:` line but exits 0 | Counts as done, with the note "no STEP line" |
 | Fable, Mythos or `escalate` | Refused up front (subscription only) |

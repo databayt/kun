@@ -2,8 +2,9 @@
 // long.mjs — long mode on the dispatch bus. A `long` issue is a goal; this loop plans it as a checklist, runs one
 // step at a time on a free or paid agent, and leaves every step as evidence on the issue (GitHub is the truth).
 //   kun-long "<goal>" [--repo R] [--in databayt/R] [--to fcc|opencode|claude|codex|agy] [--hours H] [--steps-max N] [--step-timeout MIN]
-//            [--private] [--queue] [--machine <login>|any]
-//   kun-long run <n> | status | stop <n|all> | resume <n> | log <n>
+//            [--private] [--queue] [--machine <login>|any] [--parent databayt/R#N]
+//   kun-long run <n> | status [--json] | stop <n|all> | resume <n> | log <n> [--json [--tail N]]
+// `--parent databayt/R#N` files a long run FOR an existing issue: that issue is never labelled, edited or closed, only commented on.
 // Everything is injectable (gh, exec, clock, sleep, spawn) so node:test drives it with mocks.
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -25,6 +26,12 @@ export const LONG_LABELS = [
 const DEFAULTS = { hours: 8, step_timeout_min: 30, steps_max: 15 };
 const here = path.dirname(new URL(import.meta.url).pathname);
 
+// A long run filed for an existing issue names it on its own line near the top. The parent keeps its points and is closed
+// by a person; the loop only ever comments on it.
+export const PARENT_RE = /^databayt\/[a-z0-9._-]+#\d+$/;
+const PARENT_LINE = /^Parent: databayt\/[a-z0-9._-]+#\d+[ \t]*\n*/m;
+export const parentOf = (body = "") => body.match(/^Parent: (databayt\/[a-z0-9._-]+#\d+)[ \t]*$/m)?.[1] || null;
+
 const names = (i) => (i.labels || []).map((l) => (typeof l === "string" ? l : l.name));
 const val = (i, p) => names(i).find((n) => n.startsWith(p))?.slice(p.length);
 const fmtDur = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}m` : s >= 60 ? `${Math.floor(s / 60)}m${String(s % 60).padStart(2, "0")}s` : `${s}s`);
@@ -41,7 +48,7 @@ export function parseSteps(body = "") {
 }
 
 export function goalOf(body = "") {
-  return parseBrief(body.replace(/^## Steps[ \t]*\n[\s\S]*?(?=^## |(?![\s\S]))/m, "")).brief;
+  return parseBrief(body.replace(PARENT_LINE, "").replace(/^## Steps[ \t]*\n[\s\S]*?(?=^## |(?![\s\S]))/m, "")).brief;
 }
 
 export function appendSteps(body, texts) {
@@ -204,7 +211,23 @@ export async function runIssue(n, repo, ctx) {
   if (!nm.includes("long")) return { state: "skipped", why: "not a long issue" };
   if (nm.includes("done")) return { state: "skipped", why: "done" };
   const claimedBy = nm.find((x) => x.startsWith("claimed:"));
-  const failRun = async (why) => { await say(`**long failed** — ${why}`); await label("failed"); return { state: "failed", why }; };
+  // The parent issue (if any) gets one comment when the run starts and one when it ends. Never a label, an edit or a close.
+  // What it says goes through the same public-output rule as every comment: its repo is the parent's, not this issue's.
+  const parent = parentOf(issue.body);
+  const longUrl = `https://github.com/${repo}/issues/${n}`;
+  const parentSay = async (body) => {
+    if (!parent) return;
+    const [prepo, pnum] = parent.split("#");
+    bus.jot({ kind: "parent-comment", parent, body });
+    try { await rawGh(["issue", "comment", pnum, "--repo", prepo, "--body-file", "-"], { input: body }); } catch (e) { bus.jot({ kind: "parent-comment-failed", parent, error: String(e.message).split("\n")[0] }); }
+  };
+  // facts are ours (counts, state); why may hold the agent's words, so it is guarded.
+  const parentEnd = async (headline, facts, why) => {
+    if (!parent) return;
+    const w = why ? publicOutput({ repo: parent.split("#")[0], labels: nm, output: why, engine }) : { output: "", withheld: null };
+    await parentSay([`**long run ${headline}**${facts ? ` — ${facts}` : ""}${why && !w.withheld ? `: ${why}` : ""}`, "", `Steps and evidence: ${longUrl}`, ...(w.withheld ? ["", withheldLine(w.withheld, host)] : [])].join("\n"));
+  };
+  const failRun = async (why) => { await say(`**long failed** — ${why}`); await label("failed"); await parentEnd("failed", "", why); return { state: "failed", why }; };
 
   // Only an author with write access may start or resume a run.
   const mayRun = ctx.mayRun || authorMayRun;
@@ -259,9 +282,11 @@ export async function runIssue(n, repo, ctx) {
   sigs.forEach((s) => proc.on?.(s, onSig));
   const cleanup = () => { sigs.forEach((s) => proc.removeListener?.(s, onSig)); fs.rmSync(f.pid, { force: true }); };
 
-  const envFor = (spec) => agent === "fcc" ? { ...spec, env: { ...spec.env, KUN_FREE_ROUTE: "pool", KUN_FREE_COMBO: "long" } } : spec;
-  const runAgent = async (brief, killMs) => {
-    const spec = envFor(buildCommand(agent, { brief: privateBrief(brief, { repo, labels: nm, engine }), cwd, model: agent === "opencode" ? "omniroute/long" : cfg0.model, lane, engine }));
+  const envFor = (spec, who = agent) => who === "fcc" ? { ...spec, env: { ...spec.env, KUN_FREE_ROUTE: "pool", KUN_FREE_COMBO: "long" } } : spec;
+  // `who` is another agent only on the ladder's one try on claude: the build lane's own model, never the free agent's.
+  const runAgent = async (brief, killMs, who = agent) => {
+    const up = who !== agent;
+    const spec = envFor(buildCommand(who, { brief: privateBrief(brief, { repo, labels: nm, engine }), cwd, model: who === "opencode" ? "omniroute/long" : up ? undefined : cfg0.model, lane: up ? (val(issue, "lane:") || "build") : lane, engine }), who);
     spec.onSpawn = (c) => { current.child = c; };
     const t0 = now();
     const res = await exec(spec, killMs);
@@ -287,6 +312,7 @@ export async function runIssue(n, repo, ctx) {
       "",
       "_Evidence: one comment per step, the `## Steps` checklist below, a summary at the end. Stop it with `kun-long stop " + n + "`._",
     ].join("\n"));
+    if (!resumed) await parentSay(`**long run started** — its steps run on ${longUrl}, one comment per step. This issue is not changed.`);
 
     // plan
     let { steps, hasSection } = parseSteps(issue.body);
@@ -310,6 +336,7 @@ export async function runIssue(n, repo, ctx) {
 
     const durations = new Map();
     const attempts = new Map();
+    const laddered = new Set();
     for (;;) {
       issue = await view();
       if (String(issue.state).toUpperCase() !== "OPEN") { cleanup(); return { state: "gone" }; }
@@ -326,48 +353,68 @@ export async function runIssue(n, repo, ctx) {
         await say([`**long done** — ${total}/${total} steps in ${fmtDur(secs)} on \`${host}\` (\`${agent}\`)`, "", ...lines, "", "commits since start:", "```", commits.split("\n").slice(0, 20).join("\n") || "(none)", "```"].join("\n"));
         await label("done");
         await bus.patient(["issue", "close", String(n), "--repo", repo, "--reason", "completed"], undefined, hardStop);
+        await parentEnd("done", `${total}/${total} steps in ${fmtDur(secs)}; the long issue is closed, this one is yours to close`);
         cleanup();
         return { state: "done" };
       }
       if (fs.existsSync(f.stop)) {
         fs.rmSync(f.stop, { force: true });
         await say(`**long paused** — paused by person at step ${k + 1}/${total}. Resume with \`kun-long resume ${n}\`.`);
-        await label("paused"); cleanup();
+        await label("paused"); await parentEnd("paused", `stopped by a person at step ${k + 1}/${total}`); cleanup();
         return { state: "paused", why: "stop" };
       }
       if (now() >= deadline) {
         await say(`**long paused** — deadline (${hours}h) passed at step ${k + 1}/${total}. Resume with \`kun-long resume ${n}\`.`);
-        await label("paused"); cleanup();
+        await label("paused"); await parentEnd("paused", `deadline (${hours}h) passed at step ${k + 1}/${total}`); cleanup();
         return { state: "paused", why: "deadline" };
       }
 
       const text = steps[k].text;
       const attempt = (attempts.get(text) || 0) + 1;
       attempts.set(text, attempt);
-      const r = await runAgent(stepBrief(goalOf(issue.body), steps, k), stepMs);
-      const verdict = stepVerdict(r.output);
-      const ok = r.code === 0 && !r.timedOut && (!verdict || verdict.status === "done");
-      const sp = pub(r.output);
-      if (sp.withheld) keep(`step ${k + 1}`, r.output);
-      // the agent's own words in a note count as output too
-      const said = verdict?.reason && !pub(verdict.reason).withheld ? verdict.reason : verdict?.reason ? "(withheld)" : "no reason";
-      const note = r.timedOut ? `Timed out after ${stepMs / 60_000} min.` : r.code !== 0 ? `Exit code ${r.code}.` : !verdict ? "no STEP line" : verdict.status === "failed" ? `Agent reported: ${said}` : undefined;
-      await say(longComment({ title: `long step ${k + 1}/${total} ${ok ? "done" : "failed"} (attempt ${attempt})`, agent, host, seconds: r.seconds, output: sp.output, withheld: sp.withheld, note }));
-      if (ok) {
-        durations.set(text, r.seconds);
-        const fresh = await view();
-        const next = tickStep(fresh.body, text);
-        if (next) await editBody(next);
-        else await say(`_Could not tick \`${text}\`: the line was edited on the issue; the loop re-reads the checklist._`);
-      } else if (attempt >= 2) {
-        cleanup();
-        return failRun(`step ${k + 1}/${total} failed twice (${note || "no reason"}); stopping. Fix it on the issue, then \`kun-long resume ${n}\`.`);
+      const brief = stepBrief(goalOf(issue.body), steps, k);
+      // One run of this step on `who`: its comment names the agent that ran it, and a pass ticks the box.
+      const attemptStep = async (who, nth, extra) => {
+        const r = await runAgent(brief, stepMs, who);
+        const verdict = stepVerdict(r.output);
+        const ok = r.code === 0 && !r.timedOut && (!verdict || verdict.status === "done");
+        const sp = pub(r.output);
+        if (sp.withheld) keep(`step ${k + 1}`, r.output);
+        // the agent's own words in a note count as output too
+        const said = verdict?.reason && !pub(verdict.reason).withheld ? verdict.reason : verdict?.reason ? "(withheld)" : "no reason";
+        const base = r.timedOut ? `Timed out after ${stepMs / 60_000} min.` : r.code !== 0 ? `Exit code ${r.code}.` : !verdict ? "no STEP line" : verdict.status === "failed" ? `Agent reported: ${said}` : undefined;
+        const note = extra ? (base ? `${extra} ${base}` : extra) : base;
+        await say(longComment({ title: `long step ${k + 1}/${total} ${ok ? "done" : "failed"} (attempt ${nth})`, agent: who, host, seconds: r.seconds, output: sp.output, withheld: sp.withheld, note }));
+        if (ok) {
+          durations.set(text, r.seconds);
+          const fresh = await view();
+          const next = tickStep(fresh.body, text);
+          if (next) await editBody(next);
+          else await say(`_Could not tick \`${text}\`: the line was edited on the issue; the loop re-reads the checklist._`);
+        }
+        return { ok, note: base };
+      };
+      let { ok, note } = await attemptStep(agent, attempt);
+      if (!ok && attempt >= 2) {
+        // The ladder: a free agent that failed twice gets one try on claude (build lane, subscription only) before the run stops.
+        // A claude run, and a private run (always on claude), never leave it. Later steps go back to the run's own agent.
+        const upLane = val(issue, "lane:") || "build";
+        if (agent !== "claude" && !laddered.has(text) && installed?.includes("claude") && !billingGuard({ lane: upLane })) {
+          laddered.add(text);
+          bus.jot({ kind: "handover", step: k + 1, from: agent, to: "claude", lane: upLane });
+          ({ ok } = await attemptStep("claude", attempt + 1, `Handed over: \`${agent}\` failed this step twice, so \`claude\` had one try.`));
+        }
+        if (!ok) {
+          cleanup();
+          return failRun(`step ${k + 1}/${total} failed twice (${note || "no reason"}); stopping. Fix it on the issue, then \`kun-long resume ${n}\`.`);
+        }
       }
     }
   } catch (e) {
     cleanup();
     log(`#${n}: ${String(e.message).split("\n")[0]}`);
     try { await bus.comment(`**long error** — ${String(e.message).split("\n")[0]}; the loop stopped, the issue is intact. Resume with \`kun-long resume ${n}\`.`); } catch {}
+    try { await parentEnd("stopped", "an error stopped the loop; it can be resumed"); } catch {}
     return { state: "error", why: e.message };
   }
 }
@@ -420,7 +467,7 @@ export function nextLong(rawGh, c, repos, seen) {
 }
 
 // ---- CLI -----------------------------------------------------------------------------------
-const BOOL = new Set(["private", "queue"]);
+const BOOL = new Set(["private", "queue", "json"]);
 export function parseArgs(argv) {
   const o = { _: [] };
   for (let i = 0; i < argv.length; i++) {
@@ -430,7 +477,7 @@ export function parseArgs(argv) {
   return o;
 }
 
-const USAGE = 'usage: kun-long "<goal>" [--repo R] [--in databayt/R] [--to fcc|opencode|claude|codex|agy] [--hours H] [--steps-max N] [--step-timeout MIN] [--private] [--queue] [--machine <login>|any]\n       kun-long run <n> | status | stop <n|all> | resume <n> | log <n>';
+const USAGE = 'usage: kun-long "<goal>" [--repo R] [--in databayt/R] [--to fcc|opencode|claude|codex|agy] [--hours H] [--steps-max N] [--step-timeout MIN] [--private] [--queue] [--machine <login>|any]\n       kun-long run <n> | status | stop <n|all> | resume <n> | log <n>\n       kun-long "<goal>" --parent databayt/<repo>#<n> | status --json | log <n> --json [--tail N]';
 
 // File the issue; returns {url, number, repo}.
 export function fileLong(argv, { gh = realGh, engine = loadEngine(), known } = {}) {
@@ -441,6 +488,7 @@ export function fileLong(argv, { gh = realGh, engine = loadEngine(), known } = {
   const to = o.to || (priv ? "claude" : "fcc");
   if (!LONG_AGENTS.includes(to)) throw new Error(`--to must be one of ${LONG_AGENTS.join(", ")}`);
   if (priv && to !== "claude") throw new Error("--private work runs only on claude: free agents never get private data");
+  if (o.parent !== undefined && !(typeof o.parent === "string" && PARENT_RE.test(o.parent))) throw new Error("--parent must look like databayt/<repo>#<number>");
   const issueRepo = issueHome({ repo: o.repo, in: o.in, private: priv }, engine, known);
   const num = (k, d) => { if (o[k] === undefined) return d; const v = Number(o[k]); if (!(v > 0)) throw new Error(`--${k} must be a positive number`); return v; };
   const me = login(gh);
@@ -448,13 +496,14 @@ export function fileLong(argv, { gh = realGh, engine = loadEngine(), known } = {
   const labels = ["dispatch", "long", `to:${to}`, `machine:${machine}`, ...(priv ? ["data:private"] : [])];
   // --in without --repo: the run happens in that repo's folder, not in the kun checkout
   const where = o.repo || (o.in && o.in !== true ? o.in.split("/")[1] : undefined);
-  const body = buildBody(goal, { repo: where, hours: num("hours", DEFAULTS.hours), step_timeout_min: num("step-timeout", DEFAULTS.step_timeout_min), steps_max: num("steps-max", DEFAULTS.steps_max) });
+  const brief = buildBody(goal, { repo: where, hours: num("hours", DEFAULTS.hours), step_timeout_min: num("step-timeout", DEFAULTS.step_timeout_min), steps_max: num("steps-max", DEFAULTS.steps_max) });
+  const body = o.parent ? `Parent: ${o.parent}\n\n${brief}` : brief;
   const title = `long: ${goal.split("\n")[0].slice(0, 60)}`;
   // Nothing private on a public issue: refuse before anything (labels included) is created.
   if (issueRepo !== engine?.dispatch?.private_repo) { const why = refusePublic({ title, body }); if (why) throw new Error(`refused: ${why}`); }
   ensureLabels(gh, [...LONG_LABELS, ...labels.filter((l) => l.startsWith("to:") || l.startsWith("machine:")).map((n) => [n, "1d76db", "dispatch routing"])], issueRepo);
   const url = gh(["issue", "create", "--repo", issueRepo, "--title", title, "--body", body, ...labels.flatMap((l) => ["--label", l])]).trim();
-  return { url, number: Number(url.match(/(\d+)\s*$/)?.[1]), repo: issueRepo, queue: !!o.queue };
+  return { url, number: Number(url.match(/(\d+)\s*$/)?.[1]), repo: issueRepo, queue: !!o.queue, parent: o.parent || null };
 }
 
 export function startDetached(n, repo, { stateDir = STATE_DIR, spawnFn = spawn } = {}) {
@@ -480,6 +529,44 @@ export function status(gh = realGh, { engine = loadEngine(), stateDir = STATE_DI
   return rows.sort((a, b) => a.n - b.n);
 }
 
+const cap = (v, n = 2000) => (typeof v === "string" && v.length > n ? v.slice(0, n) : v);
+
+// The app's view: every open long issue with its plan. Reads only; any failure of one repo leaves that repo out.
+export function statusJson(gh, { engine = loadEngine(), stateDir = STATE_DIR, profile } = {}) {
+  const rows = [];
+  for (const repo of busRepos(engine, profile)) {
+    let list = [];
+    try { list = JSON.parse(gh(["issue", "list", "--repo", repo, "--label", "long", "--state", "open", "--limit", "50", "--json", "number,title,body,labels,comments,url"]) || "[]"); } catch {}
+    for (const i of list) {
+      const { steps } = parseSteps(i.body);
+      const nm = names(i);
+      const lastStep = [...(i.comments || [])].reverse().find((c) => /\*\*long (step|plan|started|done|paused)/.test(c.body || ""));
+      const to = val(i, "to:");
+      rows.push({
+        n: i.number, repo, title: i.title, url: i.url || `https://github.com/${repo}/issues/${i.number}`, labels: nm,
+        running: pidAlive(files(i.number, stateDir).pid), paused: nm.includes("paused"), last: lastStep?.createdAt || null,
+        parent: parentOf(i.body), agent: !to || to === "any" ? "fcc" : to, private: nm.includes("data:private"),
+        steps, done: steps.filter((x) => x.done).length, total: steps.length,
+      });
+    }
+  }
+  return rows.sort((a, b) => a.n - b.n);
+}
+
+// The last `tail` journal entries of one run, each long string cut to 2,000 characters. No follow.
+export function logJson(n, { tail = 40, stateDir = STATE_DIR } = {}) {
+  let lines = [];
+  try { lines = fs.readFileSync(files(n, stateDir).journal, "utf8").split("\n").filter(Boolean); } catch { return []; }
+  const out = [];
+  for (const line of lines) {
+    try { const e = JSON.parse(line); for (const k of Object.keys(e)) e[k] = cap(e[k]); out.push(e); } catch {}
+  }
+  return out.slice(-tail);
+}
+
+// gh with a time limit, for the app: a laptop with no network must answer, not hang.
+const timedGh = (args, { input } = {}) => execFileSync("gh", args, { encoding: "utf8", input, timeout: 15_000, maxBuffer: 32 << 20, stdio: ["pipe", "pipe", "pipe"] });
+
 function findRepo(gh, n, engine, profile) {
   for (const repo of busRepos(engine, profile)) { try { gh(["issue", "view", String(n), "--repo", repo, "--json", "number,labels"]); return repo; } catch {} }
   return REPO;
@@ -497,6 +584,16 @@ export async function cli(argv, { gh = realGh, out = console.log } = {}) {
     keepAwake();
     const res = await runLong(Number(arg), { repo: o.in || findRepo(gh, arg, engine, profile()), log: (m) => out(`${new Date().toISOString()} ${m}`) });
     out(JSON.stringify(res));
+    return 0;
+  }
+  if (cmd === "status" && argv.length === 2 && argv[1] === "--json") {
+    let rows = [];
+    try {
+      const g = gh === realGh ? timedGh : gh;
+      const prof2 = (() => { try { return loadProfile({ login: login(g) }); } catch { return loadProfile(); } })();
+      rows = statusJson(g, { engine, profile: prof2 });
+    } catch {}
+    out(JSON.stringify(rows));
     return 0;
   }
   if (cmd === "status" && argv.length === 1) {
@@ -518,6 +615,12 @@ export async function cli(argv, { gh = realGh, out = console.log } = {}) {
     if (pidAlive(files(n).pid)) { out(`#${n}: already running`); return 0; }
     const r = startDetached(n, repo);
     out(`#${n}: resumed (pid ${r.pid}); log ${r.log}`);
+    return 0;
+  }
+  if (cmd === "log" && /^\d+$/.test(arg || "") && argv.includes("--json")) {
+    const o = parseArgs(argv.slice(2));
+    const t = o.tail === undefined ? 40 : Number(o.tail);
+    out(JSON.stringify(logJson(Number(arg), { tail: Number.isInteger(t) && t > 0 ? t : 40 })));
     return 0;
   }
   if (cmd === "log" && /^\d+$/.test(arg || "")) {

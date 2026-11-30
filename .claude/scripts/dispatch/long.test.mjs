@@ -7,7 +7,7 @@ import { EventEmitter } from "node:events";
 import { parseBrief, buildBody, clearAuthorCache } from "./lib.mjs";
 import { stableNode } from "./install.mjs";
 import { pass, longHandoff } from "./runner.mjs";
-import { parseSteps, appendSteps, tickStep, parsePlan, stepVerdict, fileLong, runIssue, runLong, makeBus, files } from "./long.mjs";
+import { parseSteps, appendSteps, tickStep, parsePlan, stepVerdict, fileLong, runIssue, runLong, makeBus, files, parentOf, statusJson, logJson, cli } from "./long.mjs";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "long-"));
 const noSleep = async () => {};
@@ -309,4 +309,160 @@ test("a verb with no number is a usage error, never a new issue", async () => {
   const calls = [];
   await assert.rejects(() => (async () => { const { cli } = await import("./long.mjs"); return cli(["stop"], { gh: (a) => (calls.push(a), ""), out() {} }); })(), /usage/);
   assert.equal(calls.length, 0);
+});
+
+// ---- a long run for an existing issue is a child ----------------------------------------------
+const PARENT = "databayt/hogwarts#77";
+const withParent = (extra = {}) => {
+  const f = fakeGh({ body: `Parent: ${PARENT}\n\ng\n\n## Steps\n\n- [ ] one\n`, ...extra });
+  f.st.issues[77] = { number: 77, author: { login: "abdout" }, title: "sprint", state: "OPEN", body: "x", labels: ["rate:3"], comments: [], events: [] };
+  return f;
+};
+const parentCalls = (st) => st.calls.filter((c) => /--repo databayt\/hogwarts/.test(c) || /^issue \w+ 77 /.test(c));
+
+test("--parent: the body line, a strict reference, and a parentOf round trip", () => {
+  const calls = [];
+  const gh = (a) => (calls.push(a), a[0] === "api" ? "abdout" : "https://github.com/databayt/kun/issues/12\n");
+  const r = fileLong(["do it", "--parent", PARENT, "--queue"], { gh, engine: {} });
+  assert.equal(r.parent, PARENT);
+  const create = calls.find((a) => a[0] === "issue" && a[1] === "create");
+  const body = create[create.indexOf("--body") + 1];
+  assert.match(body, /^Parent: databayt\/hogwarts#77\n\ndo it/);
+  assert.equal(parentOf(body), PARENT);
+  assert.equal(parentOf("no parent here"), null);
+  assert.equal(parseBrief(body).brief.startsWith("Parent:"), true, "parseBrief itself keeps it; goalOf strips it");
+  for (const bad of ["hogwarts#77", "other/hogwarts#77", "databayt/hogwarts", "databayt/Hogwarts#7", "databayt/h#7 x", "databayt/h#"]) {
+    calls.length = 0;
+    assert.throws(() => fileLong(["do it", "--parent", bad], { gh, engine: {} }), /--parent must look like/, bad);
+    assert.deepEqual(calls.filter((a) => a[0] !== "api"), [], "nothing created");
+  }
+  assert.ok(!create.includes("77"), "the parent is not a label or an argument of the create");
+});
+
+test("a child run comments on the parent at start and end, and never labels, edits or closes it", async () => {
+  const f = withParent();
+  const res = await runIssue(5, "databayt/kun", baseCtx(f.gh, tmp(), async () => ({ code: 0, output: "STEP: done", timedOut: false })));
+  assert.equal(res.state, "done");
+  const p = f.st.issues[77];
+  assert.equal(p.state, "OPEN");
+  assert.deepEqual(p.labels, ["rate:3"]);
+  assert.equal(p.body, "x");
+  assert.equal(p.comments.length, 2);
+  assert.match(p.comments[0], /^\*\*long run started\*\* — its steps run on https:\/\/github\.com\/databayt\/kun\/issues\/5, one comment per step\. This issue is not changed\.$/);
+  assert.match(p.comments[1], /^\*\*long run done\*\* — 1\/1 steps in .*\n\nSteps and evidence: https:\/\/github\.com\/databayt\/kun\/issues\/5$/);
+  const touched = f.st.calls.filter((c) => /\b77\b/.test(c) && !/^issue comment 77 --repo databayt\/hogwarts/.test(c));
+  assert.deepEqual(touched, [], "only comments reach the parent");
+  assert.ok(!f.st.issues[5].body.includes("goal") || parentOf(f.st.issues[5].body) === PARENT);
+});
+
+test("a child run's failure and pause are told to the parent; a parent that cannot be commented never stops the loop", async () => {
+  const f = withParent({ body: `Parent: ${PARENT}\n\ng\n\n## Steps\n\n- [ ] only\n` });
+  const r = await runIssue(5, "databayt/kun", baseCtx(f.gh, tmp(), async () => ({ code: 0, output: "STEP: failed — nope", timedOut: false })));
+  assert.equal(r.state, "failed");
+  assert.match(f.st.issues[77].comments.at(-1), /^\*\*long run failed\*\*: step 1\/1 failed twice/);
+  // the parent does not exist: every comment on it throws; the run still finishes
+  const g = withParent();
+  delete g.st.issues[77];
+  const dir = tmp();
+  const r2 = await runIssue(5, "databayt/kun", baseCtx(g.gh, dir, async () => ({ code: 0, output: "STEP: done", timedOut: false })));
+  assert.equal(r2.state, "done");
+  assert.match(fs.readFileSync(files(5, dir).journal, "utf8"), /parent-comment-failed/);
+  // deadline
+  const h = withParent({ body: `Parent: ${PARENT}\n\ng\n\n\`\`\`yaml\nhours: 1\n\`\`\`\n\n## Steps\n\n- [ ] a\n- [ ] b\n` });
+  let tm = 1e12;
+  const r3 = await runIssue(5, "databayt/kun", { ...baseCtx(h.gh, tmp(), async () => { tm += 2 * 3600_000; return { code: 0, output: "STEP: done", timedOut: false }; }), now: () => tm });
+  assert.equal(r3.state, "paused");
+  assert.match(h.st.issues[77].comments.at(-1), /^\*\*long run paused\*\* — deadline \(1h\) passed at step 2\/2/);
+});
+
+test("a private run's parent comment carries no output", async () => {
+  const f = withParent({ labels: ["dispatch", "long", "to:claude", "data:private"], body: `Parent: ${PARENT}\n\ng\n\n## Steps\n\n- [ ] one\n` });
+  await runIssue(5, "databayt/kun", baseCtx(f.gh, tmp(), async () => ({ code: 0, output: "STEP: failed — " + secret, timedOut: false }), { engine: { dispatch: { private_repo: "databayt/ops" } } }));
+  const all = f.st.issues[77].comments.join("\n");
+  assert.match(all, /long run started/);
+  assert.match(all, /long run failed/);
+  assert.doesNotMatch(all, /234 5678|10 SAR|phone/);
+  assert.match(all, /Output withheld: this run read private data\./);
+});
+
+// ---- status --json and log --json ----------------------------------------------------------------
+test("status --json: the shape, with a parent, steps and counts; offline gives []", async () => {
+  const f = fakeGh({ body: `Parent: ${PARENT}\n\ng\n\n## Steps\n\n- [x] a\n- [ ] b\n- [ ] c\n`, labels: ["dispatch", "long", "to:claude", "paused", "data:private"], url: "https://github.com/databayt/kun/issues/5" });
+  f.st.issues[5].comments = ["**long step 1/3 done (attempt 1)** — x"];
+  const rows = statusJson(f.gh, { engine: {}, profile: [], stateDir: tmp() });
+  const r = rows.find((x) => x.n === 5);
+  assert.deepEqual(Object.keys(r).sort(), ["agent", "done", "labels", "last", "n", "parent", "paused", "private", "repo", "running", "steps", "title", "total", "url"]);
+  assert.equal(r.parent, PARENT); assert.equal(r.agent, "claude");
+  assert.equal(r.paused, true); assert.equal(r.private, true); assert.equal(r.running, false);
+  assert.deepEqual(r.steps, [{ text: "a", done: true }, { text: "b", done: false }, { text: "c", done: false }].map((s) => ({ done: s.done, text: s.text })));
+  assert.equal(r.done, 1); assert.equal(r.total, 3);
+  assert.equal(r.last, "2026-01-01T00:00:00Z");
+  assert.equal(r.url, "https://github.com/databayt/kun/issues/5");
+  // through the CLI: one line of JSON
+  const lines = [];
+  assert.equal(await cli(["status", "--json"], { gh: f.gh, out: (x) => lines.push(x) }), 0);
+  assert.equal(lines.length, 1);
+  assert.ok(Array.isArray(JSON.parse(lines[0])));
+  // no gh, no network
+  const off = [];
+  assert.equal(await cli(["status", "--json"], { gh: () => { throw new Error("offline"); }, out: (x) => off.push(x) }), 0);
+  assert.deepEqual(off, ["[]"]);
+});
+
+test("log --json: the tail, the cap, no follow; a missing journal is []", () => {
+  const dir = tmp();
+  const f = files(9, dir);
+  const rows = Array.from({ length: 50 }, (_, i) => JSON.stringify({ ts: "t" + i, n: 9, kind: "comment", body: i === 49 ? "x".repeat(5000) : "b" + i }));
+  fs.writeFileSync(f.journal, rows.join("\n") + "\nnot json\n");
+  const d40 = logJson(9, { stateDir: dir });
+  assert.equal(d40.length, 40);
+  assert.equal(d40[0].ts, "t10");
+  assert.equal(d40.at(-1).body.length, 2000);
+  assert.equal(logJson(9, { tail: 3, stateDir: dir }).map((e) => e.ts).join(), "t47,t48,t49");
+  assert.deepEqual(logJson(8, { stateDir: dir }), []);
+});
+
+// ---- the ladder ---------------------------------------------------------------------------------
+const ONE = "g\n\n## Steps\n\n- [ ] one\n- [ ] two\n";
+const ladder = async (script, { installed = ["fcc", "claude"], labels } = {}) => {
+  const f = fakeGh({ body: ONE, ...(labels ? { labels } : {}) });
+  const seen = [];
+  const exec = async (spec) => { seen.push(spec); const r = script(seen.length, spec); return { code: r ? 0 : 1, output: r ? "STEP: done" : "STEP: failed — nope", timedOut: false }; };
+  const res = await runIssue(5, "databayt/kun", baseCtx(f.gh, tmp(), exec, { installed }));
+  return { f, seen, res };
+};
+
+test("ladder: fcc fails twice, claude passes; the next step goes back to fcc", async () => {
+  const { f, seen, res } = await ladder((n) => n >= 3);
+  assert.equal(res.state, "done");
+  assert.deepEqual(seen.map((s) => /kun-claude\.sh$/.test(s.cmd) ? "claude" : "fcc"), ["fcc", "fcc", "claude", "fcc"]);
+  const claudeArgs = seen[2].args;
+  assert.equal(claudeArgs[0], "-p");
+  assert.ok(claudeArgs.includes("--dangerously-skip-permissions"));
+  assert.doesNotMatch(claudeArgs.join(" "), /fable|mythos|escalate/i);
+  assert.equal(seen[2].env.KUN_LANE, "build");
+  assert.equal(seen[2].env.KUN_FREE_ROUTE, undefined);
+  const c = f.st.issues[5].comments.join("\n");
+  assert.match(c, /long step 1\/2 done \(attempt 3\)\*\* — `claude` on/);
+  assert.match(c, /Handed over: `fcc` failed this step twice/);
+  assert.match(c, /long step 2\/2 done \(attempt 1\)\*\* — `fcc` on/);
+  assert.equal(f.st.issues[5].state, "CLOSED");
+});
+
+test("ladder: claude fails too, or is not installed: stops as today", async () => {
+  let r = await ladder(() => false);
+  assert.equal(r.res.state, "failed");
+  assert.equal(r.seen.length, 3);
+  assert.match(r.f.st.issues[5].comments.at(-1), /step 1\/2 failed twice/);
+  assert.ok(r.f.st.issues[5].labels.includes("failed"));
+  r = await ladder(() => false, { installed: ["fcc"] });
+  assert.equal(r.res.state, "failed");
+  assert.equal(r.seen.length, 2, "no third attempt");
+});
+
+test("ladder: a claude run is unchanged (two attempts, no hand-over)", async () => {
+  const { seen, res, f } = await ladder(() => false, { labels: ["dispatch", "long", "to:claude"] });
+  assert.equal(res.state, "failed");
+  assert.equal(seen.length, 2);
+  assert.doesNotMatch(f.st.issues[5].comments.join("\n"), /Handed over/);
 });
