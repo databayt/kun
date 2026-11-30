@@ -39,6 +39,8 @@ const raw = (o: Partial<RawTask> & { id: string }): RawTask => ({
   priority: null,
   sprint: null,
   auto: false,
+  points: null,
+  private: false,
   kun: { ...noKun },
   afterOpen: [],
   body: "",
@@ -115,6 +117,18 @@ describe("parseLabels", () => {
       priority: 1,
       wip: 2,
       auto: false,
+      points: null,
+      private: false,
+    });
+  });
+  it("reads the rate as points and the private data label", () => {
+    const l = parseLabels(["rate:3", "data:private"]);
+    expect(l.points).toBe(3);
+    expect(l.private).toBe(true);
+    expect(parseLabels(["rate:1.5"]).points).toBe(1.5);
+    expect(parseLabels(["rate:x", "data:own"])).toMatchObject({
+      points: null,
+      private: false,
     });
   });
   it("reads run:auto", () => {

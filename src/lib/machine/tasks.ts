@@ -101,6 +101,10 @@ export interface ParsedLabels {
   wip: number | null;
   /** `run:auto` */
   auto: boolean;
+  /** `rate:<n>`: the points agreed before the work; null when the issue carries no rate. */
+  points: number | null;
+  /** `data:private`: the run reads private data by id, so it runs on Claude only. */
+  private: boolean;
 }
 
 export function parseLabels(names: string[]): ParsedLabels {
@@ -112,6 +116,8 @@ export function parseLabels(names: string[]): ParsedLabels {
     priority: null,
     wip: null,
     auto: false,
+    points: null,
+    private: false,
   };
   for (const raw of names) {
     const n = raw.trim();
@@ -133,6 +139,10 @@ export function parseLabels(names: string[]): ParsedLabels {
       r.auto = true;
     } else if (/^wip:\d+$/.test(lower)) {
       r.wip = Number(lower.slice(4));
+    } else if (/^rate:\d+(\.\d+)?$/.test(lower)) {
+      r.points = Number(lower.slice(5));
+    } else if (lower === "data:private") {
+      r.private = true;
     }
   }
   return r;

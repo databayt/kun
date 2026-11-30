@@ -95,6 +95,10 @@ export interface Task {
   order: number;
   /** The `run:auto` label: eligible for opt-in automatic pickup. */
   auto: boolean;
+  /** The `rate:<n>` label: the points agreed before the work started; null without one. */
+  points: number | null;
+  /** The `data:private` label: the run reads private data by id and runs on Claude only. */
+  private: boolean;
   kun: KunBlock;
   /** The `after` ids that are still open (computed by the server). Non-empty = blocked. */
   afterOpen: string[];

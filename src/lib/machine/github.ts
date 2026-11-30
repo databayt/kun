@@ -120,6 +120,8 @@ async function toRawTasks(
     holder: labels.holder,
     assignee: labels.assignee,
     auto: labels.auto,
+    points: labels.points,
+    private: labels.private,
     priority: labels.priority,
     sprint: i.milestone?.title ?? null,
     kun,
