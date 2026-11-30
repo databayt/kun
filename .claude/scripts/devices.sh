@@ -63,12 +63,16 @@ main() {
         --brief)      do_brief ;;
         --install)    do_install ;;
         --uninstall)  do_uninstall ;;
+        # Only the presence loop, for a machine that works as a server (keepawake-admin.sh apply): it holds
+        # the keep-awake rule. The Remote Control server is the owner's phone remote and stays out of it.
+        --install-presence)   mkdir -p "$HOME/Library/LaunchAgents" "$LOG_DIR"; [ -f "$SELF" ] || { echo "devices.sh is not installed at $SELF — run kun's setup.sh first" >&2; return 1; }; arm "$PRESENCE_LABEL" --presence ;;
+        --uninstall-presence) disarm "$PRESENCE_LABEL"; rm -f "$PRESENCE_FILE" ;;
         --presence)   run_presence ;;
         --server)     run_server ;;
         --serve-once) serve_once ;;
         --keepawake-setup) keepawake_setup ;;
         --power-check) power_keepawake; [ -n "${KUN_POWER_TEST:-}" ] || echo "power: $(power_source), battery $(battery_pct)%, lid $(lid_state), SleepDisabled=$(sleep_disabled)" ;;
-        *) echo "Unknown flag: $mode (use --status|--brief|--install|--uninstall|--keepawake-setup|--power-check)" >&2; return 1 ;;
+        *) echo "Unknown flag: $mode (use --status|--brief|--install|--uninstall|--install-presence|--uninstall-presence|--keepawake-setup|--power-check)" >&2; return 1 ;;
     esac
 }
 
@@ -232,8 +236,9 @@ keepawake_setup() {
     fi
     echo "Server mode is not set up on this Mac. One step, which asks for your password in a macOS dialog:"
     echo "  bash $admin apply"
-    echo "It allows exactly two pmset calls without a password, dims the display after two minutes, stops macOS"
-    echo "installing updates by itself, and puts a line on the lock screen. Undo: bash $admin rollback"
+    echo "It allows exactly two pmset calls without a password, turns the display dark after ten idle minutes"
+    echo "(or the time you pass with --minutes) and stops macOS installing updates by itself. It saves what this"
+    echo "Mac had first, so the undo is exact: bash $admin rollback. To see it without changing anything: add --dry-run"
 }
 
 # ── Services ─────────────────────────────────────────────────────
