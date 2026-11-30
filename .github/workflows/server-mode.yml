@@ -141,7 +141,12 @@ jobs:
           if ($again -notmatch "exists") { Write-Output "a second init rewrote the secrets: $again"; exit 1 }
           # The admin password in Credential Manager is the one in the .env, under keyring's target name.
           $admin = powershell -NoProfile -ExecutionPolicy Bypass -File $o admin
-          if ([string]::IsNullOrEmpty($admin) -or -not $t.Contains("INITIAL_PASSWORD=$admin")) { Write-Output "admin password mismatch"; exit 1 }
+          if ([string]::IsNullOrEmpty($admin) -or -not $t.Contains("INITIAL_PASSWORD=$admin")) {
+            $line = ($t -split "`n" | Where-Object { $_.StartsWith("INITIAL_PASSWORD=", [System.StringComparison]::Ordinal) })
+            Write-Output ("admin password mismatch: store gave " + ("$admin").Length + " chars (exit $LASTEXITCODE), .env line has " + ("$line").Length + " chars")
+            cmdkey /list | Select-String "databayt"
+            exit 1
+          }
           $list = cmdkey /list
           if (-not ($list | Select-String "OMNIROUTE_ADMIN_PASSWORD.org.databayt.kun.machine")) { Write-Output "no item under the keyring target name"; $list; exit 1 }
           # No key minted yet: `key` says so and exits 1.
