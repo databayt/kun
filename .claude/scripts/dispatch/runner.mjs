@@ -5,7 +5,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import {
   REPO, busRepos, STATE_DIR, WEB_AGENTS, realGh, hostId, login, parseBrief, matchIssue, installedAgents, busyAgents, takeLock,
-  claim, billingGuard, buildCommand, execAgent, formatComment, lastLedgerRun, loadEngine, repoCwd, publicOutput, authorMayRun, vetAuthor, loadProfile,
+  claim, billingGuard, buildCommand, execAgent, formatComment, lastLedgerRun, loadEngine, repoCwd, publicOutput, authorMayRun, vetAuthor, loadProfile, privateBrief,
 } from "./lib.mjs";
 
 const labelNames = (i) => (i.labels || []).map((l) => l.name || l);
@@ -35,7 +35,7 @@ export async function runTask(gh, issue, agent, { host, engine, exec = execAgent
     finish(false);
     return { ok: false, refused: true };
   }
-  const spec = buildCommand(agent, { brief, cwd, model: cfg.model, lane, engine });
+  const spec = buildCommand(agent, { brief: privateBrief(brief, { repo, labels, engine }), cwd, model: cfg.model, lane, engine });
   const started = now();
   const res = await exec(spec, (cfg.timeout_min || 30) * 60_000);
   const ok = res.code === 0 && !res.timedOut;

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { matchIssue, billingGuard, formatComment, claim, parseBrief, buildBody, takeLock, buildCommand, issueHome, busRepos, loadProfile, loadKnownRepos, authorMayRun, clearAuthorCache } from "./lib.mjs";
+import { matchIssue, billingGuard, formatComment, claim, parseBrief, buildBody, takeLock, buildCommand, issueHome, busRepos, loadProfile, loadKnownRepos, authorMayRun, clearAuthorCache, privateBrief, PRIVATE_NOTE } from "./lib.mjs";
 import { runTask, pass } from "./runner.mjs";
 import { send } from "./send.mjs";
 
@@ -304,4 +304,12 @@ test("the private repo still gets the output, even for data:private", async () =
   const { r } = await runWith({ repo: "databayt/ops", labels: ["dispatch", "data:private"], output: "lead +249 91 234 5678 replied" });
   assert.match(r.state.comments[0], /\+249 91 234 5678 replied/);
   assert.doesNotMatch(r.state.comments[0], /withheld/);
+});
+
+test("a private run outside the private repo is told not to write on the issue", () => {
+  const eng = { dispatch: { private_repo: "databayt/ops" } };
+  const b = privateBrief("Follow up the record.", { repo: "databayt/hogwarts", labels: [{ name: "dispatch" }, { name: "data:private" }], engine: eng });
+  assert.ok(b.startsWith(PRIVATE_NOTE) && b.endsWith("Follow up the record."));
+  assert.equal(privateBrief("x", { repo: "databayt/ops", labels: ["data:private"], engine: eng }), "x", "the private repo needs no note");
+  assert.equal(privateBrief("x", { repo: "databayt/hogwarts", labels: ["dispatch"], engine: eng }), "x", "an ordinary task is untouched");
 });

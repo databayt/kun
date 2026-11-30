@@ -113,6 +113,13 @@ export function publicOutput({ repo, labels = [], output, engine }) {
   const why = refusePublic({ body: tail });
   return why ? { output: "", withheld: { reason: why, private: false } } : { output, withheld: null };
 }
+// The runner withholds a private run's output, but the agent could still write on the issue itself. Tell it not to.
+export const PRIVATE_NOTE = "This task reads private data and its issue is public. Do not comment on the issue, and put nothing you read (a name, a number, a message, a record) into a commit message, an issue, a comment or a file in a repository. Refer to a client by CRM record id only.";
+export function privateBrief(brief, { repo, labels = [], engine } = {}) {
+  const nm = labels.map((l) => (typeof l === "string" ? l : l.name));
+  const priv = privateRepoOf(engine);
+  return nm.includes("data:private") && !(priv && repo === priv) ? `${PRIVATE_NOTE}\n\n${brief}` : brief;
+}
 export const withheldLine = (w, host) => `Output withheld: ${w.reason} It is in the local journal on ${host}.`;
 
 export const LABELS = {

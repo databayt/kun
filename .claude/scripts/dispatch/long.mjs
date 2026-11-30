@@ -12,7 +12,7 @@ import path from "node:path";
 import {
   REPO, STATE_DIR, MAX_OUTPUT, busRepos, realGh, hostId, login, parseBrief, buildBody, matchIssue, billingGuard,
   loadEngine, installedAgents, buildCommand, execAgent, takeLock, ensureLabels, repoCwd,
-  issueHome, publicOutput, withheldLine, authorMayRun, SKIP_COMMENT, PRIVATE_LABEL, loadProfile,
+  issueHome, publicOutput, withheldLine, authorMayRun, SKIP_COMMENT, PRIVATE_LABEL, loadProfile, privateBrief,
 } from "./lib.mjs";
 import { refusePublic } from "../lib/public-guard.mjs";
 
@@ -261,7 +261,7 @@ export async function runIssue(n, repo, ctx) {
 
   const envFor = (spec) => agent === "fcc" ? { ...spec, env: { ...spec.env, KUN_FREE_ROUTE: "pool", KUN_FREE_COMBO: "long" } } : spec;
   const runAgent = async (brief, killMs) => {
-    const spec = envFor(buildCommand(agent, { brief, cwd, model: agent === "opencode" ? "omniroute/long" : cfg0.model, lane, engine }));
+    const spec = envFor(buildCommand(agent, { brief: privateBrief(brief, { repo, labels: nm, engine }), cwd, model: agent === "opencode" ? "omniroute/long" : cfg0.model, lane, engine }));
     spec.onSpawn = (c) => { current.child = c; };
     const t0 = now();
     const res = await exec(spec, killMs);
