@@ -72,7 +72,10 @@ function Do-Init {
     # to a rewrite that replaces the secrets OmniRoute's database was encrypted with.
     if ([System.IO.File]::Exists($EnvFile)) {
         $existing = [System.IO.File]::ReadAllText($EnvFile)
-        if ($existing.Contains("`nJWT_SECRET=") -or $existing.StartsWith("JWT_SECRET=", [System.StringComparison]::Ordinal)) {
+        # A JWT_SECRET line with a value. (Element by element: in PowerShell a comma binds tighter than +,
+        # so `"K=" + $v, "next"` builds an array and once wrote every value on a line of its own.)
+        $jwt = $existing -split "`n" | Where-Object { $_.StartsWith("JWT_SECRET=", [System.StringComparison]::Ordinal) -and $_.Length -gt 11 }
+        if ($jwt) {
             Write-Output "omniroute: $EnvFile exists"
             return
         }
@@ -94,15 +97,15 @@ function Do-Init {
     }
     $lines = @(
         "# Written by kun .claude/scripts/harvest/omniroute.ps1 - OmniRoute's own secrets, this computer only.",
-        "JWT_SECRET=" + (New-B64 48),
-        "API_KEY_SECRET=" + (New-Hex 32),
-        "STORAGE_ENCRYPTION_KEY=" + (New-Hex 32),
+        ("JWT_SECRET=" + (New-B64 48)),
+        ("API_KEY_SECRET=" + (New-Hex 32)),
+        ("STORAGE_ENCRYPTION_KEY=" + (New-Hex 32)),
         "STORAGE_ENCRYPTION_KEY_VERSION=v1",
-        "INITIAL_PASSWORD=" + $admin,
+        ("INITIAL_PASSWORD=" + $admin),
         "REQUIRE_API_KEY=true",
         "OMNIROUTE_SERVER_HOST=127.0.0.1",
         "APP_BIND_HOST=127.0.0.1",
-        "PORT=" + $Port
+        ("PORT=" + $Port)
     )
     Write-NoBom $EnvFile (($lines -join "`n") + "`n")
     Lock-ToMe $EnvFile
@@ -136,8 +139,8 @@ function Do-Install {
     }
     $run = @(
         "# Written by kun omniroute.ps1 install - the Scheduled Task runs this.",
-        "Set-Location -LiteralPath '" + $HomeDir + "'",
-        "& '" + $bin + "' serve --no-open --no-tray --port " + $Port + " *>> '" + $LogFile + "'",
+        ("Set-Location -LiteralPath '" + $HomeDir + "'"),
+        ("& '" + $bin + "' serve --no-open --no-tray --port " + $Port + " *>> '" + $LogFile + "'"),
         "exit `$LASTEXITCODE"
     )
     if ($DryRun) {
