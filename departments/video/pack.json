@@ -199,6 +199,10 @@
     },
     {
       "kind": "attach",
+      "id": "whatsapp"
+    },
+    {
+      "kind": "attach",
       "id": "link"
     },
     {
