@@ -1,7 +1,21 @@
 // Pure task logic for the machine API: the kun-block parser, label parsing, queue ordering and
 // the claim gate. No I/O here — github.ts feeds it, the routes call it, tasks.test.ts pins it.
-import { DEPARTMENTS, DRIVERS, GATE_STALE_MS, RECEIPT_MARKER, readinessSchema } from "./contract";
-import type { ClaimError, Department, Driver, KunBlock, Receipt, Task, TaskStatus } from "./contract";
+import {
+  DEPARTMENTS,
+  DRIVERS,
+  GATE_STALE_MS,
+  RECEIPT_MARKER,
+  readinessSchema,
+} from "./contract";
+import type {
+  ClaimError,
+  Department,
+  Driver,
+  KunBlock,
+  Receipt,
+  Task,
+  TaskStatus,
+} from "./contract";
 
 export const ORG = "databayt";
 
@@ -13,14 +27,36 @@ export function normalizeRef(ref: string, ownRepo: string): string | null {
 }
 
 const list = (v: string | undefined): string[] =>
-  (v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  (v ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+/** A real calendar date written YYYY-MM-DD. */
+const isIsoDate = (s: string): boolean =>
+  /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+  new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
 
 /**
  * `<!-- kun: repos=hogwarts,kun; items=skill:proposal; after=hogwarts#40,#41; driver=codex -->`. Unknown keys and
  * a missing block are ignored; an unknown `driver` is ignored; `after` entries resolve against `ownRepo` and malformed ones drop.
  */
-export function parseKunBlock(body: string | null | undefined, ownRepo: string): KunBlock {
-  const out: KunBlock = { repos: [], items: [], after: [], driver: null, film: null, formula: null, weight: null };
+export function parseKunBlock(
+  body: string | null | undefined,
+  ownRepo: string,
+): KunBlock {
+  const out: KunBlock = {
+    repos: [],
+    items: [],
+    after: [],
+    driver: null,
+    film: null,
+    formula: null,
+    weight: null,
+    task: null,
+    due: null,
+    crm: null,
+  };
   const m = /<!--\s*kun:([\s\S]*?)-->/i.exec(body ?? "");
   if (!m) return out;
   const fields: Record<string, string> = {};
@@ -32,11 +68,18 @@ export function parseKunBlock(body: string | null | undefined, ownRepo: string):
   out.repos = list(fields.repos);
   out.items = list(fields.items);
   const driver = (fields.driver ?? "").toLowerCase();
-  out.driver = (DRIVERS as readonly string[]).includes(driver) ? (driver as Driver) : null;
+  out.driver = (DRIVERS as readonly string[]).includes(driver)
+    ? (driver as Driver)
+    : null;
   out.film = fields.film || null;
   out.formula = fields.formula || null;
   const w = Number(fields.weight);
   out.weight = fields.weight && Number.isFinite(w) ? w : null;
+  out.task = /^[a-z0-9-]+$/.test(fields.task ?? "") ? fields.task : null;
+  out.due = isIsoDate(fields.due ?? "") ? fields.due : null;
+  out.crm = /^twenty:[a-z][a-zA-Z]*:[0-9a-f-]{8,}$/.test(fields.crm ?? "")
+    ? fields.crm
+    : null;
   const seen = new Set<string>();
   for (const r of list(fields.after)) {
     const id = normalizeRef(r, ownRepo);
@@ -61,7 +104,15 @@ export interface ParsedLabels {
 }
 
 export function parseLabels(names: string[]): ParsedLabels {
-  const r: ParsedLabels = { department: null, status: "todo", holder: null, assignee: null, priority: null, wip: null, auto: false };
+  const r: ParsedLabels = {
+    department: null,
+    status: "todo",
+    holder: null,
+    assignee: null,
+    priority: null,
+    wip: null,
+    auto: false,
+  };
   for (const raw of names) {
     const n = raw.trim();
     const lower = n.toLowerCase();
@@ -88,9 +139,16 @@ export function parseLabels(names: string[]): ParsedLabels {
 }
 
 /** A task plus the sort keys the contract does not expose. */
-export type RawTask = Omit<Task, "order"> & { createdAt: string; sprintDue: string | null };
+export type RawTask = Omit<Task, "order"> & {
+  createdAt: string;
+  sprintDue: string | null;
+};
 
-const cmpNullLast = <T>(a: T | null, b: T | null, cmp: (x: T, y: T) => number): number => {
+const cmpNullLast = <T>(
+  a: T | null,
+  b: T | null,
+  cmp: (x: T, y: T) => number,
+): number => {
   if (a === null && b === null) return 0;
   if (a === null) return 1;
   if (b === null) return -1;
@@ -111,11 +169,16 @@ export function orderTasks(tasks: RawTask[]): Task[] {
     if (s) return s;
     return a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
   });
-  return sorted.map(({ createdAt: _c, sprintDue: _d, ...t }, order) => ({ ...t, order }));
+  return sorted.map(({ createdAt: _c, sprintDue: _d, ...t }, order) => ({
+    ...t,
+    order,
+  }));
 }
 
 export interface ClaimInput {
-  task: Pick<Task, "holder" | "status" | "afterOpen" | "department"> & { assignee?: string | null };
+  task: Pick<Task, "holder" | "status" | "afterOpen" | "department"> & {
+    assignee?: string | null;
+  };
   login: string;
   departments: readonly Department[];
   /** Tasks this login already holds in-progress (excluding this one). */
@@ -135,7 +198,10 @@ export interface ClaimInput {
  * A machine that never sent a gate (an app from before the doctor, or no readiness yet) is allowed for now,
  * so old app versions are not locked out; tighten this to a refusal once every app reports a gate.
  */
-export function doctorRefusal(readiness: unknown, now = new Date()): string | null {
+export function doctorRefusal(
+  readiness: unknown,
+  now = new Date(),
+): string | null {
   const parsed = readinessSchema.safeParse(readiness);
   const gate = parsed.success ? parsed.data.gate : undefined;
   if (!gate) return null;
@@ -150,12 +216,17 @@ export function doctorRefusal(readiness: unknown, now = new Date()): string | nu
 }
 
 /** The claim gate, in the order a person would explain it. null = allowed. */
-export function claimRefusal(i: ClaimInput): { error: ClaimError; detail: string } | null {
+export function claimRefusal(
+  i: ClaimInput,
+): { error: ClaimError; detail: string } | null {
   // A work order made for one person (`for:<login>`) is theirs in any department, and nobody else's.
   if (i.task.assignee && i.task.assignee !== i.login)
     return { error: "held", detail: `this order is for ${i.task.assignee}` };
   if (!i.task.assignee && !i.departments.includes(i.task.department))
-    return { error: "department", detail: `${i.task.department} is not in your profile` };
+    return {
+      error: "department",
+      detail: `${i.task.department} is not in your profile`,
+    };
   if (i.task.holder && i.task.holder !== i.login)
     return { error: "held", detail: `held by ${i.task.holder}` };
   if (i.task.holder === i.login && i.task.status === "in-progress")
@@ -165,9 +236,15 @@ export function claimRefusal(i: ClaimInput): { error: ClaimError; detail: string
   const doctor = doctorRefusal(i.readiness, i.now);
   if (doctor) return { error: "doctor", detail: doctor };
   if (i.task.afterOpen.length > 0)
-    return { error: "blocked", detail: `waiting on ${i.task.afterOpen.join(", ")}` };
+    return {
+      error: "blocked",
+      detail: `waiting on ${i.task.afterOpen.join(", ")}`,
+    };
   if (i.inProgress >= i.wipLimit)
-    return { error: "wip", detail: `you hold ${i.inProgress} (limit ${i.wipLimit})` };
+    return {
+      error: "wip",
+      detail: `you hold ${i.inProgress} (limit ${i.wipLimit})`,
+    };
   return null;
 }
 
@@ -188,7 +265,9 @@ export function splitId(id: string): { repo: string; number: number } | null {
 }
 
 export function healthOk(health: unknown): boolean | null {
-  const items = (health as { items?: { ok: boolean; healed: boolean }[] } | null)?.items;
+  const items = (
+    health as { items?: { ok: boolean; healed: boolean }[] } | null
+  )?.items;
   if (!Array.isArray(items)) return null;
   return !items.some((i) => !i.ok && !i.healed);
 }
@@ -199,8 +278,10 @@ export function receiptRefusal(
   login: string,
 ): { error: ClaimError; detail: string } | null {
   if (!task) return { error: "not-found", detail: "no such task" };
-  if (task.holder !== login) return { error: "held", detail: "you do not hold it" };
-  if (task.status === "done") return { error: "held", detail: "already closed" };
+  if (task.holder !== login)
+    return { error: "held", detail: "you do not hold it" };
+  if (task.status === "done")
+    return { error: "held", detail: "already closed" };
   return null;
 }
 
@@ -213,13 +294,23 @@ const fmtDuration = (ms: number): string => {
 
 /** The issue comment a receipt becomes. Starts with the marker; one line per fact. */
 export function formatReceipt(r: Receipt, login: string): string {
-  const bullets = (v: string[]): string => (v.length ? v.map((x) => `- ${x}`).join("\n") : "- none");
+  const bullets = (v: string[]): string =>
+    v.length ? v.map((x) => `- ${x}`).join("\n") : "- none";
   return [
     RECEIPT_MARKER,
     `### Run receipt — ${login}`,
     "",
     `Driver: ${r.driver} · Model: ${r.model} · Duration: ${fmtDuration(r.durationMs)}`,
-    ...(r.formula || r.stage ? [[r.formula ? `Formula: ${r.formula}` : "", r.stage ? `Stage: ${r.stage}` : ""].filter(Boolean).join(" · ")] : []),
+    ...(r.formula || r.stage
+      ? [
+          [
+            r.formula ? `Formula: ${r.formula}` : "",
+            r.stage ? `Stage: ${r.stage}` : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        ]
+      : []),
     "",
     "**Summary**",
     r.summary,
@@ -229,7 +320,13 @@ export function formatReceipt(r: Receipt, login: string): string {
     "",
     "**Artifacts**",
     bullets(r.artifacts),
-    ...(r.hashes ? ["", "**Hashes (sha256)**", bullets(r.artifacts.map((a, i) => `${r.hashes![i]}  ${a}`))] : []),
+    ...(r.hashes
+      ? [
+          "",
+          "**Hashes (sha256)**",
+          bullets(r.artifacts.map((a, i) => `${r.hashes![i]}  ${a}`)),
+        ]
+      : []),
     ...(r.next ? ["", "**Next**", r.next] : []),
     "",
     "Ready for review (`status:review`). Only the CEO closes.",
@@ -240,11 +337,18 @@ export function formatReceipt(r: Receipt, login: string): string {
 export function sanitizeFileName(name: string): string | null {
   const base = name.split(/[\\/]/).pop() ?? "";
   // eslint-disable-next-line no-control-regex
-  const clean = base.replace(/[\u0000-\u001f\u007f]/g, "").replace(/^\.+/, "").replace(/\s+/g, " ").trim();
+  const clean = base
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/^\.+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
   return clean && clean !== "." && clean !== ".." ? clean : null;
 }
 
-export function uploadKey(task: Pick<Task, "repo" | "number" | "kun">, name: string): string | null {
+export function uploadKey(
+  task: Pick<Task, "repo" | "number" | "kun">,
+  name: string,
+): string | null {
   const file = sanitizeFileName(name);
   if (!file) return null;
   const film = (task.kun.film || task.repo).replace(/[^a-zA-Z0-9._-]/g, "-");

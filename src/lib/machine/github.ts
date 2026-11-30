@@ -2,7 +2,20 @@
 // A task is an issue; this file maps issues to Tasks and performs the label/comment writes.
 import type { Sprint, Task, TaskComment } from "./contract";
 import { RECEIPT_MARKER } from "./contract";
-import { ORG, orderTasks, parseKunBlock, parseLabels, splitId, wipLimitFor } from "./tasks";
+import {
+  loadSprintFile,
+  currentEntry,
+  sprintFromEntry,
+  todayIso,
+} from "./sprint";
+import {
+  ORG,
+  orderTasks,
+  parseKunBlock,
+  parseLabels,
+  splitId,
+  wipLimitFor,
+} from "./tasks";
 import type { RawTask } from "./tasks";
 
 const API = "https://api.github.com";
@@ -13,7 +26,10 @@ function token(): string {
   return t;
 }
 
-export async function gh(path: string, init: RequestInit = {}): Promise<Response> {
+export async function gh(
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
   return fetch(`${API}${path}`, {
     ...init,
     headers: {
@@ -36,13 +52,19 @@ interface Issue {
   created_at: string;
   updated_at: string;
   labels: ({ name?: string } | string)[];
-  milestone: { title: string; description: string | null; due_on: string | null } | null;
+  milestone: {
+    title: string;
+    description: string | null;
+    due_on: string | null;
+  } | null;
   repository_url?: string;
   pull_request?: unknown;
 }
 
 const labelNames = (i: Issue): string[] =>
-  i.labels.map((l) => (typeof l === "string" ? l : (l.name ?? ""))).filter(Boolean);
+  i.labels
+    .map((l) => (typeof l === "string" ? l : (l.name ?? "")))
+    .filter(Boolean);
 
 function repoOf(i: Issue, fallback?: string): string {
   return i.repository_url?.split("/").pop() ?? fallback ?? "";
@@ -70,12 +92,20 @@ async function openAfter(ids: string[]): Promise<Map<string, boolean>> {
   return new Map(unique.map((id, i) => [id, states[i]]));
 }
 
-async function toRawTasks(issues: Issue[], fallbackRepo?: string): Promise<RawTask[]> {
+async function toRawTasks(
+  issues: Issue[],
+  fallbackRepo?: string,
+): Promise<RawTask[]> {
   const prepared = issues
     .filter((i) => !i.pull_request)
     .map((i) => {
       const repo = repoOf(i, fallbackRepo);
-      return { i, repo, labels: parseLabels(labelNames(i)), kun: parseKunBlock(i.body, repo) };
+      return {
+        i,
+        repo,
+        labels: parseLabels(labelNames(i)),
+        kun: parseKunBlock(i.body, repo),
+      };
     })
     .filter((x) => x.labels.department !== null);
   const states = await openAfter(prepared.flatMap((x) => x.kun.after));
@@ -104,7 +134,9 @@ async function toRawTasks(issues: Issue[], fallbackRepo?: string): Promise<RawTa
 async function search(q: string): Promise<Issue[]> {
   const out: Issue[] = [];
   for (let page = 1; page <= 3; page++) {
-    const res = await gh(`/search/issues?q=${encodeURIComponent(q)}&per_page=100&page=${page}`);
+    const res = await gh(
+      `/search/issues?q=${encodeURIComponent(q)}&per_page=100&page=${page}`,
+    );
     if (!res.ok) throw new Error(`github search ${res.status}`);
     const items = ((await res.json()) as { items: Issue[] }).items;
     out.push(...items);
@@ -118,34 +150,64 @@ export interface Board {
   sprint: Sprint | null;
 }
 
-/** Every open task of a department, in queue order, plus the sprint of the first sprinted task. */
+/** Every open task of a department, in queue order, plus the current sprint from the sprint file (milestone fallback). */
 export async function departmentBoard(department: string): Promise<Board> {
-  const issues = await search(`org:${ORG} is:issue is:open label:dept:${department}`);
+  const [file, issues] = await Promise.all([
+    loadSprintFile(),
+    search(`org:${ORG} is:issue is:open label:dept:${department}`),
+  ]);
   const board = orderTasks(await toRawTasks(issues));
-  const byTitle = new Map(issues.filter((i) => i.milestone).map((i) => [i.milestone!.title, i.milestone!]));
-  const first = board.find((t) => t.sprint);
-  const m = first?.sprint ? byTitle.get(first.sprint) : undefined;
+  const entry = currentEntry(file, todayIso());
   return {
     board,
-    sprint: m ? { title: m.title, goal: m.description || null, endsAt: m.due_on } : null,
+    sprint: entry ? sprintFromEntry(entry) : milestoneSprint(issues, board),
   };
+}
+
+/** The old rule, kept as the fallback: the milestone of the first sprinted task. */
+function milestoneSprint(issues: Issue[], board: Task[]): Sprint | null {
+  const byTitle = new Map(
+    issues
+      .filter((i) => i.milestone)
+      .map((i) => [i.milestone!.title, i.milestone!]),
+  );
+  const first = board.find((t) => t.sprint);
+  const m = first?.sprint ? byTitle.get(first.sprint) : undefined;
+  return m
+    ? {
+        title: m.title,
+        goal: m.description || null,
+        endsAt: m.due_on,
+        number: null,
+        start: null,
+        goals: [],
+      }
+    : null;
 }
 
 /** Open work orders made for this login (`for:<login>`) across the org, in any department, in queue order. */
 export async function ordersFor(login: string): Promise<Task[]> {
   const issues = await search(`org:${ORG} is:issue is:open label:for:${login}`);
-  return orderTasks((await toRawTasks(issues)).filter((t) => t.assignee === login));
+  return orderTasks(
+    (await toRawTasks(issues)).filter((t) => t.assignee === login),
+  );
 }
 
 /** Open tasks this login holds in-progress across all departments, and the WIP limit. */
-export async function holdings(login: string): Promise<{ inProgress: Task[]; wipLimit: number }> {
-  const held = await search(`org:${ORG} is:issue is:open label:holder:${login}`);
+export async function holdings(
+  login: string,
+): Promise<{ inProgress: Task[]; wipLimit: number }> {
+  const held = await search(
+    `org:${ORG} is:issue is:open label:holder:${login}`,
+  );
   const raw = await toRawTasks(held);
   const inProgress = orderTasks(raw.filter((t) => t.status === "in-progress"));
   return { inProgress, wipLimit: wipLimitFor(held.map(labelNames)) };
 }
 
-export async function readTask(id: string): Promise<{ task: Task; labels: string[] } | null> {
+export async function readTask(
+  id: string,
+): Promise<{ task: Task; labels: string[] } | null> {
   const p = splitId(id);
   if (!p) return null;
   const res = await gh(`/repos/${ORG}/${p.repo}/issues/${p.number}`);
@@ -158,10 +220,20 @@ export async function readTask(id: string): Promise<{ task: Task; labels: string
 }
 
 /** The last `n` comments of an issue (oldest of those first), bodies capped, receipts marked. */
-export async function lastComments(repo: string, number: number, n = 5): Promise<TaskComment[]> {
-  const all: { user: { login: string } | null; body: string | null; created_at: string }[] = [];
+export async function lastComments(
+  repo: string,
+  number: number,
+  n = 5,
+): Promise<TaskComment[]> {
+  const all: {
+    user: { login: string } | null;
+    body: string | null;
+    created_at: string;
+  }[] = [];
   for (let page = 1; page <= 5; page++) {
-    const res = await gh(`/repos/${ORG}/${repo}/issues/${number}/comments?per_page=100&page=${page}`);
+    const res = await gh(
+      `/repos/${ORG}/${repo}/issues/${number}/comments?per_page=100&page=${page}`,
+    );
     if (!res.ok) throw new Error(`comments ${res.status}`);
     const rows = (await res.json()) as typeof all;
     all.push(...rows);
@@ -180,18 +252,29 @@ export async function lastComments(repo: string, number: number, n = 5): Promise
 
 // ---- writes --------------------------------------------------------------------------------------
 
-const COLORS: Record<string, string> = { "status:in-progress": "fbca04", "status:review": "0e8a16" };
+const COLORS: Record<string, string> = {
+  "status:in-progress": "fbca04",
+  "status:review": "0e8a16",
+};
 
 async function ensureLabel(repo: string, name: string): Promise<void> {
   const res = await gh(`/repos/${ORG}/${repo}/labels`, {
     method: "POST",
-    body: JSON.stringify({ name, color: COLORS[name] ?? (name.startsWith("holder:") ? "5319e7" : "ededed") }),
+    body: JSON.stringify({
+      name,
+      color: COLORS[name] ?? (name.startsWith("holder:") ? "5319e7" : "ededed"),
+    }),
   });
   // 422 = already exists.
-  if (!res.ok && res.status !== 422) throw new Error(`label ${name}: ${res.status}`);
+  if (!res.ok && res.status !== 422)
+    throw new Error(`label ${name}: ${res.status}`);
 }
 
-export async function addLabels(repo: string, n: number, names: string[]): Promise<void> {
+export async function addLabels(
+  repo: string,
+  n: number,
+  names: string[],
+): Promise<void> {
   for (const l of names) await ensureLabel(repo, l);
   const res = await gh(`/repos/${ORG}/${repo}/issues/${n}/labels`, {
     method: "POST",
@@ -200,16 +283,28 @@ export async function addLabels(repo: string, n: number, names: string[]): Promi
   if (!res.ok) throw new Error(`add labels: ${res.status}`);
 }
 
-export async function removeLabels(repo: string, n: number, names: string[]): Promise<void> {
+export async function removeLabels(
+  repo: string,
+  n: number,
+  names: string[],
+): Promise<void> {
   for (const l of names) {
-    const res = await gh(`/repos/${ORG}/${repo}/issues/${n}/labels/${encodeURIComponent(l)}`, {
-      method: "DELETE",
-    });
-    if (!res.ok && res.status !== 404) throw new Error(`remove label ${l}: ${res.status}`);
+    const res = await gh(
+      `/repos/${ORG}/${repo}/issues/${n}/labels/${encodeURIComponent(l)}`,
+      {
+        method: "DELETE",
+      },
+    );
+    if (!res.ok && res.status !== 404)
+      throw new Error(`remove label ${l}: ${res.status}`);
   }
 }
 
-export async function comment(repo: string, n: number, body: string): Promise<void> {
+export async function comment(
+  repo: string,
+  n: number,
+  body: string,
+): Promise<void> {
   const res = await gh(`/repos/${ORG}/${repo}/issues/${n}/comments`, {
     method: "POST",
     body: JSON.stringify({ body }),
@@ -229,7 +324,9 @@ export interface RepoRow {
 export async function orgRepos(): Promise<RepoRow[]> {
   const out: RepoRow[] = [];
   for (let page = 1; page <= 5; page++) {
-    const res = await gh(`/orgs/${ORG}/repos?per_page=100&type=all&page=${page}`);
+    const res = await gh(
+      `/orgs/${ORG}/repos?per_page=100&type=all&page=${page}`,
+    );
     if (!res.ok) throw new Error(`github repos ${res.status}`);
     const rows = (await res.json()) as RepoRow[];
     out.push(...rows);

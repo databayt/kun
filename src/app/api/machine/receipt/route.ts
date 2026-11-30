@@ -1,7 +1,13 @@
 import { authenticate, isResponse, json, readBody } from "@/lib/machine/auth";
-import { receiptSchema } from "@/lib/machine/contract";
+import { PRIVATE_REPOS, receiptSchema } from "@/lib/machine/contract";
 import type { ClaimResponse } from "@/lib/machine/contract";
-import { addLabels, comment, readTask, removeLabels } from "@/lib/machine/github";
+import { refusePublic } from "@/lib/machine/guard";
+import {
+  addLabels,
+  comment,
+  readTask,
+  removeLabels,
+} from "@/lib/machine/github";
 import { formatReceipt, receiptRefusal, splitId } from "@/lib/machine/tasks";
 
 export const runtime = "nodejs";
@@ -18,12 +24,22 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const read = await readTask(body.id);
     const refusal = receiptRefusal(read?.task ?? null, auth.login);
-    if (refusal) return json({ ok: false, ...refusal } satisfies ClaimResponse, 409);
+    if (refusal)
+      return json({ ok: false, ...refusal } satisfies ClaimResponse, 409);
+    // A public repo never gets private text (phones, keys, commission terms): post nothing, say why.
+    const text = formatReceipt(body, auth.login);
+    if (!PRIVATE_REPOS.includes(p.repo)) {
+      const reason = refusePublic({ body: text });
+      if (reason) return json({ error: "private", reason }, 422);
+    }
     // Comment first: if it fails nothing has changed.
-    await comment(p.repo, p.number, formatReceipt(body, auth.login));
+    await comment(p.repo, p.number, text);
     await removeLabels(p.repo, p.number, ["status:in-progress"]);
     await addLabels(p.repo, p.number, ["status:review"]);
-    return json({ ok: true, task: (await readTask(body.id))?.task ?? read!.task } satisfies ClaimResponse);
+    return json({
+      ok: true,
+      task: (await readTask(body.id))?.task ?? read!.task,
+    } satisfies ClaimResponse);
   } catch {
     return json({ error: "upstream" }, 502);
   }

@@ -35,6 +35,9 @@ export const DEPARTMENTS = [
 ] as const;
 export type Department = (typeof DEPARTMENTS)[number];
 
+/** Repos whose issues are private, so a receipt there may carry private text. Mirrors .claude/engine.json → dispatch.private_repo. */
+export const PRIVATE_REPOS: readonly string[] = ["ops"];
+
 export const API_BASE_DEFAULT = "https://kun.databayt.org";
 
 // ---- tasks ---------------------------------------------------------------------------------------
@@ -42,7 +45,13 @@ export const API_BASE_DEFAULT = "https://kun.databayt.org";
 export type TaskStatus = "todo" | "in-progress" | "review" | "done";
 
 /** The agent CLIs a task may name with `driver=`. */
-export const DRIVERS = ["claude", "codex", "opencode", "agy", "hermes"] as const;
+export const DRIVERS = [
+  "claude",
+  "codex",
+  "opencode",
+  "agy",
+  "hermes",
+] as const;
 export type Driver = (typeof DRIVERS)[number];
 
 /** The parsed kun block. Ids are `databayt/<repo>#<n>`; a bare `#41` means the task's own repo. */
@@ -58,6 +67,12 @@ export interface KunBlock {
   formula: string | null;
   /** `weight=<n>` — the formula's weight; null when absent or not a number. */
   weight: number | null;
+  /** `task=` — the sprint task id (`[a-z0-9-]+`); null when absent or malformed. */
+  task: string | null;
+  /** `due=` — an ISO date YYYY-MM-DD; null when absent or malformed. */
+  due: string | null;
+  /** `crm=` — `twenty:<type>:<id>` CRM record; null when absent or malformed. */
+  crm: string | null;
 }
 
 export interface Task {
@@ -91,6 +106,12 @@ export interface Sprint {
   title: string;
   goal: string | null;
   endsAt: string | null;
+  /** The sprint number from departments/sprint.json; null on the milestone fallback. */
+  number: number | null;
+  /** ISO start date; null on the milestone fallback. */
+  start: string | null;
+  /** The per-product goals of the sprint, both languages; empty on the milestone fallback. */
+  goals: { id: string; en: string; ar: string }[];
 }
 
 /** GET /api/machine/tasks?department=<d> */
@@ -120,25 +141,34 @@ export const doneSchema = z.object({
 export const RECEIPT_MARKER = "<!-- kun:receipt -->";
 
 /** POST /api/machine/receipt — only the holder may post it; it also sets `status:review`. */
-export const receiptSchema = z.object({
-  id: taskIdSchema,
-  driver: z.enum(DRIVERS),
-  model: z.string().trim().min(1).max(100),
-  durationMs: z.number().int().min(0).max(7 * 24 * 3600 * 1000),
-  commits: z.array(z.string().trim().min(1).max(200)).max(100),
-  artifacts: z.array(z.string().trim().min(1).max(500)).max(100),
-  summary: z.string().trim().min(1).max(4000),
-  next: z.string().trim().min(1).max(1000).optional(),
-  /** The station formula the order came from (kun block `formula=`). */
-  formula: z.string().trim().min(1).max(100).optional(),
-  /** The film stage the deliverable belongs to (e.g. `visual`). */
-  stage: z.string().trim().min(1).max(40).optional(),
-  /** sha256 hex of each artifact, same order and length as `artifacts` when present. */
-  hashes: z.array(z.string().regex(/^[0-9a-f]{64}$/)).max(100).optional(),
-}).refine((r) => !r.hashes || r.hashes.length === r.artifacts.length, {
-  message: "hashes must match artifacts one to one",
-  path: ["hashes"],
-});
+export const receiptSchema = z
+  .object({
+    id: taskIdSchema,
+    driver: z.enum(DRIVERS),
+    model: z.string().trim().min(1).max(100),
+    durationMs: z
+      .number()
+      .int()
+      .min(0)
+      .max(7 * 24 * 3600 * 1000),
+    commits: z.array(z.string().trim().min(1).max(200)).max(100),
+    artifacts: z.array(z.string().trim().min(1).max(500)).max(100),
+    summary: z.string().trim().min(1).max(4000),
+    next: z.string().trim().min(1).max(1000).optional(),
+    /** The station formula the order came from (kun block `formula=`). */
+    formula: z.string().trim().min(1).max(100).optional(),
+    /** The film stage the deliverable belongs to (e.g. `visual`). */
+    stage: z.string().trim().min(1).max(40).optional(),
+    /** sha256 hex of each artifact, same order and length as `artifacts` when present. */
+    hashes: z
+      .array(z.string().regex(/^[0-9a-f]{64}$/))
+      .max(100)
+      .optional(),
+  })
+  .refine((r) => !r.hashes || r.hashes.length === r.artifacts.length, {
+    message: "hashes must match artifacts one to one",
+    path: ["hashes"],
+  });
 export type Receipt = z.infer<typeof receiptSchema>;
 
 // ---- uploads -------------------------------------------------------------------------------------
@@ -162,7 +192,13 @@ export const uploadSchema = z.object({
 export type UploadRequest = z.infer<typeof uploadSchema>;
 
 export interface UploadResponse {
-  uploads: { name: string; key: string; putUrl: string; publicUrl: string; contentType: string }[];
+  uploads: {
+    name: string;
+    key: string;
+    putUrl: string;
+    publicUrl: string;
+    contentType: string;
+  }[];
 }
 
 export interface TaskComment {
@@ -251,7 +287,12 @@ export type Readiness = z.infer<typeof readinessSchema>;
 
 /** What a machine can lend. Every field is optional so older apps and failed reads still send. Bytes are bytes. */
 export const resourcesSchema = z.object({
-  cpu: z.object({ model: z.string().max(120), cores: z.number().int().min(0).max(1024) }).optional(),
+  cpu: z
+    .object({
+      model: z.string().max(120),
+      cores: z.number().int().min(0).max(1024),
+    })
+    .optional(),
   ramTotal: z.number().min(0).optional(),
   ramFree: z.number().min(0).optional(),
   gpu: z
@@ -280,7 +321,12 @@ export const resourcesSchema = z.object({
       measuredAt: z.string().max(40).optional(),
     })
     .optional(),
-  power: z.object({ onAc: z.boolean(), batteryPercent: z.number().min(0).max(100).optional() }).optional(),
+  power: z
+    .object({
+      onAc: z.boolean(),
+      batteryPercent: z.number().min(0).max(100).optional(),
+    })
+    .optional(),
   idleSecs: z.number().min(0).optional(),
 });
 export type Resources = z.infer<typeof resourcesSchema>;
@@ -418,7 +464,6 @@ export interface TeamResponse {
   machines: MachineStatus[];
 }
 
-
 // ---- the pool (shared compute) ------------------------------------------------------------------
 //
 // Heavy jobs run on a teammate's idle machine. Rules: opt-in donors only (`share.enabled`), fixed
@@ -457,7 +502,10 @@ const fileSchema = z.object({
 
 export const transcribeParamsSchema = z.object({
   model: z.enum(["base", "small", "medium", "large-v3"]).optional(),
-  language: z.string().regex(/^[a-z]{2}$/).optional(),
+  language: z
+    .string()
+    .regex(/^[a-z]{2}$/)
+    .optional(),
   format: z.enum(["srt", "txt"]),
 });
 export const renderParamsSchema = z
@@ -467,8 +515,12 @@ export const renderParamsSchema = z
     frameEnd: z.number().int().min(0).max(1_000_000),
     format: z.enum(["png", "mp4"]),
   })
-  .refine((p) => p.frameEnd >= p.frameStart, { message: "frameEnd < frameStart" });
-export const encodeParamsSchema = z.object({ preset: z.enum(["h264-web", "hevc", "proxy"]) });
+  .refine((p) => p.frameEnd >= p.frameStart, {
+    message: "frameEnd < frameStart",
+  });
+export const encodeParamsSchema = z.object({
+  preset: z.enum(["h264-web", "hevc", "proxy"]),
+});
 
 export const poolParamsSchemas = {
   transcribe: transcribeParamsSchema,
@@ -488,17 +540,25 @@ export const poolCreateSchema = z
   .object({
     kind: poolKindSchema,
     params: z.record(z.string(), z.unknown()),
-    target: z.string().regex(/^[a-z0-9-]{1,32}$/).optional(),
+    target: z
+      .string()
+      .regex(/^[a-z0-9-]{1,32}$/)
+      .optional(),
     files: z.array(fileSchema).min(1).max(10),
     needs: poolNeedsSchema.optional(),
   })
   .superRefine((v, ctx) => {
     if (!poolParamsSchemas[v.kind].safeParse(v.params).success)
-      ctx.addIssue({ code: "custom", path: ["params"], message: "invalid params for kind" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["params"],
+        message: "invalid params for kind",
+      });
   });
 export type PoolCreate = z.infer<typeof poolCreateSchema>;
 
-export type PoolStatus = "uploading" | "queued" | "running" | "done" | "failed" | "cancelled";
+export type PoolStatus =
+  "uploading" | "queued" | "running" | "done" | "failed" | "cancelled";
 
 export interface PoolFile {
   name: string;
@@ -548,7 +608,15 @@ export interface PoolListResponse {
 
 export const poolIdSchema = z.object({ id: z.string().min(1).max(40) });
 
-export type PoolClaimError = "not-found" | "taken" | "kind" | "target" | "share" | "needs" | "own" | "doctor";
+export type PoolClaimError =
+  | "not-found"
+  | "taken"
+  | "kind"
+  | "target"
+  | "share"
+  | "needs"
+  | "own"
+  | "doctor";
 export type PoolClaimResponse =
   | { ok: true; job: PoolJob; inputs: (PoolFile & { getUrl: string })[] }
   | { ok: false; error: PoolClaimError };
@@ -571,7 +639,8 @@ export const poolDoneSchema = z.object({
   outputs: z.array(fileSchema).max(POOL_MAX_OUTPUTS).default([]),
 });
 export type PoolDone = z.infer<typeof poolDoneSchema>;
-export type PoolDoneResponse = { ok: true; uploads: PoolUpload[] } | { ok: false; error: string };
+export type PoolDoneResponse =
+  { ok: true; uploads: PoolUpload[] } | { ok: false; error: string };
 
 export const poolCancelSchema = poolIdSchema;
 export const poolReadySchema = poolIdSchema;
