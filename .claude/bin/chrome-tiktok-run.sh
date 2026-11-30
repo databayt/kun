@@ -38,6 +38,7 @@ FLAGS=(
   --user-data-dir="$PROFILE" --profile-directory=Default
   --no-first-run --no-default-browser-check --password-store=basic
   --user-agent="$UA" --lang=en-US --window-size=1440,900 --log-level=3
+  --mute-audio  # TikTok autoplays with sound; this Chrome must never be heard (11-30)
   --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling
 )
 
