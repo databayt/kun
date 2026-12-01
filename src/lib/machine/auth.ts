@@ -2,7 +2,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { db } from "@/lib/db";
-import { getProfile, type Profile } from "./profiles";
+import { resolveProfile, type Profile } from "./profiles";
 
 export async function sha256Hex(s: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -40,7 +40,7 @@ export async function authenticate(request: Request): Promise<MachineAuth | Resp
   const tokenHash = await sha256Hex(m[1]);
   const machine = await db.machine.findUnique({
     where: { tokenHash },
-    select: { id: true, login: true },
+    select: { id: true, login: true, name: true, os: true, github: true, department: true, departments: true },
   });
   if (!machine) return json({ error: "unauthorized" }, 401);
   const rl = getLimiter();
@@ -51,8 +51,7 @@ export async function authenticate(request: Request): Promise<MachineAuth | Resp
         "retry-after": String(Math.max(1, Math.ceil((r.reset - Date.now()) / 1000))),
       });
   }
-  const profile = getProfile(machine.login);
-  if (!profile) return json({ error: "no_profile" }, 403);
+  const profile = resolveProfile(machine);
   return { machineId: machine.id, login: machine.login, profile };
 }
 

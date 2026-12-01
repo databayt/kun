@@ -1,11 +1,13 @@
-// POST /api/machine/register — {githubToken, host?, os?} → {login, token}. The caller proves its
-// GitHub login (one GET /user, the token is never stored or logged); a login with a machine profile
-// gets a Machine row and a fresh bearer token, shown once. Registering again rotates the token.
+// POST /api/machine/register — {githubToken, login?, department?, name?, host?, os?} → {login, token, created}.
+// The caller proves its GitHub login (one GET /user, the token is never stored or logged); any GitHub
+// account gets a Machine row (see decideRegistration) and a fresh bearer token, shown once. Registering
+// again rotates the token.
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { db } from "@/lib/db";
 import { json, readBody, isResponse } from "@/lib/machine/auth";
-import { mintToken, registerSchema, resolveRegistrant, sha256Hex } from "@/lib/machine/register";
+import { getProfile, profileForGithub, validDepartments } from "@/lib/machine/profiles";
+import { decideRegistration, mintToken, registerSchema, resolveRegistrant, sha256Hex } from "@/lib/machine/register";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,15 +42,54 @@ export async function POST(request: Request): Promise<Response> {
   if (isResponse(body)) return body;
 
   const who = await resolveRegistrant(body.githubToken);
-  if ("error" in who) return json({ error: who.error, ...("login" in who ? { login: who.login } : {}) }, who.status);
+  if ("error" in who) return json({ error: who.error }, who.status);
+
+  const decision = await decideRegistration(who.github, body.login, {
+    rowByGithub: (github) => db.machine.findUnique({ where: { github }, select: { login: true, github: true } }),
+    rowByLogin: (login) => db.machine.findUnique({ where: { login }, select: { login: true, github: true } }),
+    staticByGithub: profileForGithub,
+    staticByLogin: getProfile,
+  });
+  if ("error" in decision) return json({ error: decision.error, login: decision.login }, decision.status);
 
   const token = mintToken();
   const tokenHash = await sha256Hex(token);
-  const os = body.os || who.profile.os;
-  await db.machine.upsert({
-    where: { login: who.login },
-    create: { login: who.login, name: who.profile.name, os, tokenHash },
-    update: { tokenHash, name: who.profile.name, ...(body.os ? { os } : {}) },
-  });
-  return json({ login: who.login, token });
+  const departments = validDepartments(body.department ? [body.department] : []);
+  const department = departments[0] ?? null;
+  const os = body.os || undefined;
+  try {
+    if (decision.kind === "create") {
+      await db.machine.create({
+        data: {
+          login: decision.login,
+          name: body.name || who.github,
+          os: os ?? "",
+          tokenHash,
+          github: who.github,
+          department,
+          departments: department ? [department] : [],
+        },
+      });
+      return json({ login: decision.login, token, created: true });
+    }
+    // An existing machine keeps its departments when a static profile governs them; a row-only one may
+    // update its own default department.
+    const own = decision.profile ? {} : department ? { department, departments: [department] } : {};
+    await db.machine.upsert({
+      where: { login: decision.login },
+      create: {
+        login: decision.login,
+        name: decision.profile?.name ?? (body.name || who.github),
+        os: os ?? decision.profile?.os ?? "",
+        tokenHash,
+        github: who.github,
+        ...(decision.profile ? {} : { department, departments: department ? [department] : [] }),
+      },
+      update: { tokenHash, github: who.github, ...(os ? { os } : {}), ...own },
+    });
+    return json({ login: decision.login, token, created: !decision.rowExists });
+  } catch {
+    // Unique violation: another registration took this login or GitHub account a moment ago.
+    return json({ error: "login_taken", login: decision.login }, 409);
+  }
 }

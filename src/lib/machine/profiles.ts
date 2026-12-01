@@ -63,3 +63,46 @@ export function allowedRepos(profile: Profile): Set<string> | null {
       for (const r of pack.repos as readonly string[]) set.add(r);
   return set;
 }
+
+/** The columns of a Machine row a Profile is built from. */
+export interface MachineRowProfile {
+  login: string;
+  name: string;
+  os: string;
+  github: string | null;
+  department: string | null;
+  departments: unknown;
+}
+
+/** Keep only real departments, once each, in order. */
+export function validDepartments(list: unknown): Department[] {
+  if (!Array.isArray(list)) return [];
+  const out: Department[] = [];
+  for (const d of list) if (typeof d === "string" && isDept(d) && !out.includes(d)) out.push(d);
+  return out;
+}
+
+/** A Profile for a self-registered machine: its row, the department packs' repos, the "profile" catalog. */
+export function profileFromRow(row: MachineRowProfile): Profile {
+  const departments = validDepartments(row.departments);
+  const department = defaultDepartment(row.department, departments);
+  if (department && !departments.includes(department)) departments.unshift(department);
+  const repos = new Set<string>();
+  for (const pack of DEPARTMENT_PACKS)
+    if (departments.includes(pack.name as Department)) for (const r of pack.repos as readonly string[]) repos.add(r);
+  return {
+    login: row.login,
+    github: row.github ?? row.login,
+    name: row.name,
+    os: row.os,
+    department,
+    departments,
+    repos: [...repos],
+    catalog: "profile",
+  };
+}
+
+/** The static profile (machines/<login>.json) if there is one, else one built from the row. */
+export function resolveProfile(row: MachineRowProfile): Profile {
+  return getProfile(row.login) ?? profileFromRow(row);
+}

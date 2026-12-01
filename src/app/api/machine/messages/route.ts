@@ -50,7 +50,8 @@ export async function POST(request: Request): Promise<Response> {
   if (isResponse(auth)) return auth;
   const body = await readBody(request, sendMessageSchema);
   if (isResponse(body)) return body;
-  if (!getProfile(body.to)) return json({ error: "unknown_recipient" }, 404);
+  if (!getProfile(body.to) && !(await db.machine.findUnique({ where: { login: body.to }, select: { id: true } })))
+    return json({ error: "unknown_recipient" }, 404);
   const row = await db.machineMessage.create({
     data: { toLogin: body.to, fromLogin: auth.login, kind: body.kind, body: body.body },
   });

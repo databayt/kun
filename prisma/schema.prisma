@@ -573,6 +573,12 @@ model Machine {
   resources   Json?
   /// pool opt-in: { enabled, kinds[], idleMinutes }
   share       Json?
+  /// the GitHub login (lowercase) that owns this machine; set on self-registration, first claim wins
+  github      String?   @unique
+  /// default department for a machine with no static profile (machines/<login>.json)
+  department  String?
+  /// string[] of departments a self-registered machine works in
+  departments Json?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }

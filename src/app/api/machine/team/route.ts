@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { authenticate, isResponse, json } from "@/lib/machine/auth";
 import { DEPARTMENTS, ONLINE_WINDOW_MS, readinessSchema, resourcesSchema, shareSchema } from "@/lib/machine/contract";
 import type { MachineStatus, TeamResponse } from "@/lib/machine/contract";
-import { allProfiles } from "@/lib/machine/profiles";
+import { allProfiles, resolveProfile } from "@/lib/machine/profiles";
 import { healthOk } from "@/lib/machine/tasks";
 
 export const runtime = "nodejs";
@@ -15,10 +15,14 @@ export async function GET(request: Request): Promise<Response> {
   if (dept && !(DEPARTMENTS as readonly string[]).includes(dept))
     return json({ error: "bad_department" }, 400);
   const rows = await db.machine.findMany({
-    select: { login: true, os: true, lastSeenAt: true, health: true, currentTask: true, resources: true, share: true, readiness: true },
+    select: { login: true, name: true, github: true, department: true, departments: true, os: true, lastSeenAt: true, health: true, currentTask: true, resources: true, share: true, readiness: true },
   });
   const byLogin = new Map(rows.map((r) => [r.login, r]));
-  const machines: MachineStatus[] = allProfiles()
+  const statics = allProfiles();
+  const staticLogins = new Set(statics.map((p) => p.login));
+  // Static profiles first, then machines that registered themselves without one.
+  const roster = [...statics, ...rows.filter((r) => !staticLogins.has(r.login)).map(resolveProfile)];
+  const machines: MachineStatus[] = roster
     .filter((p) => !dept || p.departments.includes(dept as never))
     .map((p) => {
       const r = byLogin.get(p.login);
