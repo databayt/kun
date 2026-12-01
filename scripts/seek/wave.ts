@@ -111,8 +111,17 @@ interface Request {
   out: string;
 }
 
+// One claude -p run for a whole wave wrote nothing on 2026-12-01 (44 letters,
+// exit 0, no files); small batches finish. Same shape as the CV tailor.
+const LETTER_BATCH = 4;
+
 function tailor(dir: string, requests: Request[]): void {
-  const pending = requests.filter((r) => !existsSync(r.out));
+  const all = requests.filter((r) => !existsSync(r.out));
+  for (let i = 0; i < all.length; i += LETTER_BATCH)
+    tailorBatch(dir, all.slice(i, i + LETTER_BATCH), i / LETTER_BATCH + 1, Math.ceil(all.length / LETTER_BATCH));
+}
+
+function tailorBatch(dir: string, pending: Request[], n: number, of: number): void {
   if (pending.length === 0) return;
   const prompt = `You write job application emails for ${ME.name}. Work ONLY from files.
 
@@ -133,7 +142,7 @@ Request files:
 ${pending.map((r) => join(dir, `${r.crmId}.request.json`)).join("\n")}
 
 When every "out" file is written, reply DONE.`;
-  console.log(`tailoring ${pending.length} letter(s) with claude -p …`);
+  console.log(`tailoring ${pending.length} letter(s) with claude -p — batch ${n}/${of} …`);
   const res = spawnSync(
     KUN_CLAUDE,
     [
@@ -148,7 +157,7 @@ When every "out" file is written, reply DONE.`;
     ],
     {
       encoding: "utf-8",
-      timeout: 20 * 60_000,
+      timeout: 8 * 60_000,
     },
   );
   if (res.status !== 0)

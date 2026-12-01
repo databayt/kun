@@ -175,6 +175,7 @@ export interface LedgerEvent {
     | "hold"
     | "queued"
     | "archive"
+    | "restore"
     | "error"
     | "console"; // a move the person made from the web console
   crmId: string;

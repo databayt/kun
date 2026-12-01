@@ -53,29 +53,20 @@ const REMOTE_ISH = /remote|\bhome ?[- ]?based\b|work from home|\bwfh\b|distribut
 // authorisation is still out.
 const WILL_RELOCATE = /visa sponsor|sponsors? (a )?visa|sponsorship (is )?(available|provided|offered)|we sponsor|work permit (support|sponsorship|assistance)|relocation (package|assistance|support|allowance|bonus|budget)|(we )?(help|support|assist)[^.]{0,30}relocat|relocation (is )?(available|provided|offered)/i;
 
-// ── markets (Abdout, 2026-10-03; narrowed 2026-11-07) ───────────────────────
-// On-site: Rwanda only — he lives in Kigali. Kenya, Nigeria and the
-// neighbours were on-site too from 10-03; 0 replies in 17 sends (Nigeria 0/12,
-// Kenya 0/5): a Sudanese national with no permit there, for roles where the
-// employer must show no local can do the job. Since 11-07 (Abdout) they are
-// remote-only like everywhere else, unless the employer funds the move
-// (WILL_RELOCATE), which is the permit sponsorship that makes a yes possible.
-// The Gulf (2026-10-06, Abdout: "allow on-site Gulf jobs with visa
-// sponsorship"): on-site only when the employer provides the work visa — and
-// never a posting that hires only people already in the country.
-const AFRICA_ONSITE = /\b(rwanda|kigali)\b/i;
-const GULF = /\b(saudi|ksa|riyadh|jeddah|dammam|khobar|uae|united arab emirates|dubai|abu dhabi|sharjah|qatar|doha|bahrain|manama|kuwait|oman|muscat|gcc|gulf)\b/i;
+// ── markets (widened 2026-12-01) ────────────────────────────────────────────
+// On-site is open in Rwanda, Kenya, Nigeria, Uganda, Tanzania, Sudan, Egypt and
+// the Gulf, with or without a promise of sponsorship: work-permit processing is
+// arranged on the employer's side of the table at no cost to them, so a posting
+// need not offer it. Only a posting that bars non-nationals outright
+// (CITIZENS_ONLY) is dropped. The narrowing of 2026-11-07 (remote-only outside
+// Rwanda) and the Gulf sponsorship gate of 2026-10-06 are retired.
+const AFRICA_ONSITE = /\b(rwanda|kigali|kenya|nairobi|mombasa|nigeria|lagos|abuja|port harcourt|uganda|kampala|tanzania|dar es salaam|dodoma|sudan|khartoum|port sudan|egypt|cairo|alexandria|giza)\b/i;
+const GULF = /\b(saudi|ksa|riyadh|jeddah|dammam|khobar|jubail|uae|united arab emirates|dubai|abu dhabi|sharjah|qatar|doha|bahrain|manama|kuwait|oman|muscat|gcc|gulf)\b/i;
 
-// Gulf employers say it their own way: "visa provided", "employment visa",
-// "visa + ticket + accommodation".
-const GULF_SPONSOR = /visa (will be |is )?(provided|offered|included|sponsored)|employment visa|company (provided |sponsored )?visa|(work|residence|residency) visa\b|visa,? (air ?)?(tickets?|flights?|accommodation)|(accommodation|tickets?),? (and |& )?visa/i;
-const GULF_LOCAL_ONLY = /transferr?able (iqama|visa|residency)|own (visa|sponsorship)|visit visa|(uae|ksa|saudi|qatar|gcc|kuwait|oman|bahrain) (residents?|nationals?|based candidates?) only|(must|should) (be|reside|already be) (in|within|based in) (the )?(uae|ksa|saudi|kingdom|qatar|gcc|country)|candidates? (currently )?(in|inside|within) (the )?(uae|ksa|saudi|qatar|country)|local (hire|candidates?) only|immediate(ly available)? joiners? (in|from|within)/i;
-
-/// May Abdout take this role in person? Africa yes; the Gulf when the employer
-/// sponsors the visa; elsewhere only when the employer funds the move.
+/// May Abdout take this role in person? Every market he works in, unless the
+/// posting is for nationals only; elsewhere only when the employer funds the move.
 export function onsiteAllowed(place, text = "") {
-  if (GULF.test(place)) return (WILL_RELOCATE.test(text) || GULF_SPONSOR.test(text)) && !GULF_LOCAL_ONLY.test(text);
-  if (AFRICA_ONSITE.test(place)) return true;
+  if (GULF.test(place) || AFRICA_ONSITE.test(place)) return !CITIZENS_ONLY.test(text);
   return WILL_RELOCATE.test(text);
 }
 
@@ -121,8 +112,10 @@ const LANES = [
   // 2026-10-06: plus shore-side marine electrical work that needs no STCW
   // certificate — shipyards, dry docks, ports, offshore platforms, wind farms.
   ["kivu-marine-eto", /\beto\b|electro-?technical|(marine|ship\w*|vessel|offshore|on-?board|barge|seafar\w*|fleet|\brig\b|fpso|dredg\w*|maritime|dry ?dock|dockyard|\bport\b|harbou?r|platform|wind ?farm|subsea)[\w ,/&–—-]{0,40}electric|electric\w*[\w ,/&–—-]{0,40}(marine|ship\w*|vessel|offshore|on-?board|barge|\brig\b|fpso|dredg|maritime|dry ?dock|dockyard|\bport\b|harbou?r|platform|wind ?farm|subsea)/i],
-  ["kigali-electrical-engineer", /electric|\be&i\b|electromechanical|power (plant|system)|energy engineer|maintenance (engineer|technician)|engineering technician|biomedical|instrumentation|solar|(quality|qa\/?qc).{0,30}engineer|construction.{0,30}engineer/i],
-  ["kigali-web-developer", /software|developer|\bweb\b|full[- ]?stack|front[- ]?end|back[- ]?end|data (engineer|scien|analy)|\bict\b|programmer|devops|systems? (analyst|administrator|engineer)|digital|\bit (officer|specialist|support|lead)|applications specialist|product operations|technical support|\b(ai|artificial intelligence|automation|agentic|llm) (engineer|developer|specialist|officer)\b/i],
+  ["kigali-electrical-engineer", /electric|electrician|(electrical|maintenance|plant|building|facilit\w*) (technician|supervisor|foreman)|(technician|technologist).{0,20}electr|panel (builder|wireman)|wireman|lineman|\be&i\b|electromechanical|power (plant|system)|energy engineer|maintenance (engineer|technician)|engineering technician|biomedical|instrumentation|solar|(quality|qa\/?qc).{0,30}engineer|construction.{0,30}engineer/i],
+  ["kigali-web-developer", /software|developer|\bweb\b|wordpress|word ?press|woocommerce|shopify|landing page|website|web ?site|webmaster|ui\/ux|ux\/ui|ui designer|\bcms\b|full[- ]?stack|front[- ]?end|back[- ]?end|data (engineer|scien|analy)|\bict\b|programmer|devops|systems? (analyst|administrator|engineer)|digital|\bit (officer|specialist|support|lead)|applications specialist|product operations|technical support|\b(ai|artificial intelligence|automation|agentic|llm) (engineer|developer|specialist|officer)\b/i],
+  // Any freelance or short-gig title that no lane above claimed.
+  ["freelance-contracts", /freelanc|\bgig\b|part[- ]?time|short[- ]?term contract/i],
 ];
 
 const TENDER_SOFTWARE =
@@ -779,8 +772,8 @@ const ADAPTERS = {
         if (OFF_LANG?.test(j.title) && !HIS_STACK.test(j.title)) continue;
         // Country-bound postings name the country in the title ("- India",
         // "Armenia 🇦🇲"): unless it is Rwanda, it is not open to Abdout.
-        if (/[\u{1F1E6}-\u{1F1FF}]{2}/u.test(j.title) && !/🇷🇼|🇰🇪|🇳🇬|🇺🇬|🇹🇿/u.test(j.title)) continue;
-        if (/\b(india|armenia|brazil|mexico|argentina|colombia|chile|peru|poland|romania|ukraine|serbia|portugal|spain|germany|france|italy|netherlands|uk|usa|us|canada|philippines|pakistan|egypt|morocco|s[ée]n[ée]gal|south africa|ghana|turkey|vietnam|indonesia|japan|korea|singapore|australia|latam|americas|apac)\b/i.test(j.title)) continue;
+        if (/[\u{1F1E6}-\u{1F1FF}]{2}/u.test(j.title) && !/🇷🇼|🇰🇪|🇳🇬|🇺🇬|🇹🇿|🇪🇬|🇸🇩|🇦🇪|🇸🇦|🇶🇦|🇴🇲|🇰🇼|🇧🇭/u.test(j.title)) continue;
+        if (/\b(india|armenia|brazil|mexico|argentina|colombia|chile|peru|poland|romania|ukraine|serbia|portugal|spain|germany|france|italy|netherlands|uk|usa|us|canada|philippines|pakistan|morocco|s[ée]n[ée]gal|south africa|ghana|turkey|vietnam|indonesia|japan|korea|singapore|australia|latam|americas|apac)\b/i.test(j.title)) continue;
         const place = j.place || "";
         // Kigali is home, so an on-site Rwandan posting is the top lane, not a
         // remote one — and every gate below is written for the worldwide lane,
@@ -793,6 +786,10 @@ const ADAPTERS = {
         // exist to drop roles Abdout cannot take, and a sponsored on-site role
         // is one he can.
         const relocates = GULF.test(place) ? onsiteAllowed(place, j.text) : WILL_RELOCATE.test(j.text);
+        if ((inAfrica || relocates) && CITIZENS_ONLY.test(j.text)) {
+          dropped.push(`nationals only: ${j.title} @ ${b.company}`);
+          continue;
+        }
         if (!inAfrica && !relocates) {
           if (!REMOTE_ISH.test(`${place} ${j.title}`)) continue;
           if (PLACE_BAD.test(place) && !/worldwide|anywhere|global|africa|emea/i.test(place)) continue;

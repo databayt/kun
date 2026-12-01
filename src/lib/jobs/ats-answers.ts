@@ -70,6 +70,9 @@ export interface AtsProfile {
     needsSponsorshipForCountryBoundRoles: boolean;
     canWorkAsRemoteContractorFromRwanda?: boolean;
     willingToRelocate: string;
+    /// Free-text reply to "do you require sponsorship / a visa?" on roles
+    /// outside the country of residence. Yes/no boxes stay truthful.
+    permitProcessingAnswer?: string;
   };
   compensation: Record<string, string>;
   sourceAnswer: string;
@@ -155,6 +158,22 @@ export function rangeOption(
     if (lo < n && (!below || lo > below.lo)) below = { lo, label: v.label };
   }
   return below?.label ?? null;
+}
+
+const PERMIT_PROCESSING_DEFAULT =
+  "Work permit processing arranged — no cost or delay to the employer; available immediately";
+
+/// Sponsorship / visa questions: a yes/no control keeps the truthful answer
+/// (a false box found at a background check kills an offer); a free-text
+/// field gets the permit-processing line so the card is never held for it.
+function sponsorshipAnswer(field: AtsField, profile: AtsProfile): Answer | null {
+  const isFree = field.type !== "boolean" && !field.type.startsWith("multi_value");
+  if (isFree)
+    return {
+      kind: "text",
+      value: profile.authorization.permitProcessingAnswer ?? PERMIT_PROCESSING_DEFAULT,
+    };
+  return yesNo(field, profile.authorization.needsSponsorshipForCountryBoundRoles);
 }
 
 function yesNo(field: AtsField, yes: boolean): Answer | null {
@@ -374,10 +393,7 @@ export function answerQuestion(
         };
   }
   if (/require (a )?(visa|work permit|government authori)/i.test(L))
-    return yesNo(
-      field,
-      profile.authorization.needsSponsorshipForCountryBoundRoles,
-    );
+    return sponsorshipAnswer(field, profile);
 
   // "…required to verify identity and eligibility to work in our countries of
   // operation — select where you are eligible": Rwanda is the only true answer.
@@ -663,11 +679,7 @@ export function answerQuestion(
   }
 
   // ── work authorisation & sponsorship ───────────────────────────────────────
-  if (/sponsor/i.test(L))
-    return yesNo(
-      field,
-      profile.authorization.needsSponsorshipForCountryBoundRoles,
-    );
+  if (/sponsor/i.test(L)) return sponsorshipAnswer(field, profile);
   if (
     /authori[sz](ed|ation)|legally (eligible|permitted|able|work)|can you (legally )?work in|right to work|eligible to work|work permit/i.test(
       L,
