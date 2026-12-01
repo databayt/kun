@@ -71,7 +71,8 @@ async function menu(page) {
   await page.getByRole('button', { name: 'Upload & tools' }).click();
   await page.getByRole('menu', { name: 'Menu options' }).or(page.getByRole('button', { name: /^Files$/ })).first().waitFor({ timeout: 10000 });
 }
-const uploadItem = (page) => page.getByRole('menuitem', { name: /^Upload files/ }).or(page.getByRole('button', { name: /^Files$/ })).first();
+// Gemini renders the menu twice (one copy hidden, 2026-12-01): only ever click the visible one.
+const uploadItem = (page) => page.getByRole('menuitem', { name: /^Upload files/ }).or(page.getByRole('button', { name: /^Files$/ })).filter({ visible: true }).first();
 
 async function attach(page, files) {
   for (const [i, file] of files.entries()) {
@@ -80,7 +81,12 @@ async function attach(page, files) {
       // the picker sometimes fails to open on the first click; close the menu and try once more
       try {
         await menu(page);
-        [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 15000 }), uploadItem(page).click()]);
+        const picked = page.waitForEvent('filechooser', { timeout: 15000 });
+        await uploadItem(page).click();
+        // first upload on an account: "Creating content from images and files" asks for Agree once (2026-12-01)
+        const agree = page.getByRole('button', { name: 'Agree', exact: true });
+        if (await agree.waitFor({ timeout: 2500 }).then(() => true, () => false)) await agree.click();
+        chooser = await picked;
       } catch (e) {
         if (tries >= 2) throw e;
         await page.keyboard.press('Escape');
@@ -102,7 +108,7 @@ async function imageMode(page, ratio) {
   const on = page.getByRole('button', { name: 'Deselect Images' });
   for (let tries = 0; tries < 2 && !(await on.count()); tries++) {
     await menu(page);
-    const item = page.getByRole('menuitemcheckbox', { name: /Create image/ });
+    const item = page.getByRole('menuitemcheckbox', { name: /Create image/ }).filter({ visible: true }).first();
     if (await item.isDisabled()) {
       await page.keyboard.press('Escape');
       await limitReached(page);
