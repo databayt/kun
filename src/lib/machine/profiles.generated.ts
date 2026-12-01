@@ -2,6 +2,7 @@
 export const MACHINE_PROFILES = [
   {
     "login": "abdout",
+    "github": "abdout",
     "name": "Abdout",
     "os": "macos",
     "department": "tech",
@@ -26,6 +27,7 @@ export const MACHINE_PROFILES = [
   },
   {
     "login": "aseel",
+    "github": "aseel",
     "name": "Ali Aseel",
     "os": "windows",
     "department": "sales",
@@ -43,6 +45,7 @@ export const MACHINE_PROFILES = [
   },
   {
     "login": "moed",
+    "github": "moed",
     "name": "معد",
     "os": "windows",
     "department": "sales",

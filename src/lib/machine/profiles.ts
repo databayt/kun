@@ -6,6 +6,8 @@ import { DEPARTMENT_PACKS, MACHINE_PROFILES } from "./profiles.generated";
 
 export interface Profile {
   login: string;
+  /** The GitHub login that may self-register this machine (lowercase). */
+  github: string;
   name: string;
   os: string;
   /** The default department, set by the registry; one of `departments`. */
@@ -25,6 +27,7 @@ function defaultDepartment(d: string | null, list: Department[]): Department | n
 export function allProfiles(): Profile[] {
   return MACHINE_PROFILES.map((p) => ({
     login: p.login,
+    github: p.github,
     name: p.name,
     os: p.os,
     department: defaultDepartment(p.department, [...p.departments].filter(isDept)),
@@ -36,6 +39,12 @@ export function allProfiles(): Profile[] {
 
 export function getProfile(login: string): Profile | null {
   return allProfiles().find((p) => p.login === login) ?? null;
+}
+
+/** The profile a GitHub login may register as. */
+export function profileForGithub(github: string): Profile | null {
+  const g = github.toLowerCase();
+  return allProfiles().find((p) => p.github === g) ?? null;
 }
 
 /** Departments whose pack lists `repo` (packs without a repos list contribute nothing). */

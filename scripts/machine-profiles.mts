@@ -11,6 +11,8 @@ const machines = readdirSync(join(root, "machines"))
   .map((f) => JSON.parse(readFileSync(join(root, "machines", f), "utf8")))
   .map((m) => ({
     login: m.login,
+    // The GitHub login self-registration proves; defaults to the machine login.
+    github: String(m.github ?? m.login).toLowerCase(),
     name: m.name,
     os: m.os ?? "",
     department: m.department ?? m.departments?.[0] ?? null,
