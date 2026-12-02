@@ -37,6 +37,7 @@
 //   produce list [--json] [--repo <line>]          every project, newest first, with its next stage
 //   produce stalled [--hours 48] [--json]         every film whose next action is a human gate (script|look|version|publish) waiting longer than N hours
 //   produce friction [--create] [--repo databayt/kun]   the unfiled bullets of every 09-quality/friction.md as one issue draft; --create files it and remembers the items
+//   produce doc <ID> <plan|script|storyboard|look> [--file <rel>] [--json]   read-only: a stage Markdown file as a ready Claude Docs payload (birth + fills + the record command); the agent makes the MCP calls
 //   produce readiness [--fix] [--json]             tool/runtime/disk/power/MCP/key check; exit 0 when every critical row passes
 //
 // Projects live in ~/media/_projects/<ID>/ (outside every repo; override with PRODUCE_HOME).
@@ -1742,6 +1743,98 @@ function typesCmd() {
   }
 }
 
+// ---- doc (a stage's Markdown as a ready Claude Docs payload; read-only) ---------------------------
+const DOC_FILES = { plan: "00-plan/plan.md", script: "03-script/script.md", storyboard: "04-storyboard/storyboard.md", look: "06-production/look.md" }
+const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` }
+// Strip front matter + HTML comments; neutralise literal chip tokens so source text can never become a chip.
+function cleanDocText(t) {
+  return t.replace(/^﻿/, "").replace(/\r\n?/g, "\n").replace(/^---\n[\s\S]*?\n---\n?/, "").replace(/<!--[\s\S]*?-->/g, "").replace(/<\?claude/g, "&lt;?claude")
+}
+const tableCells = (l) => l.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).length
+// Every pipe table in a section: separator row present, each row's cell count equal to the header's.
+function tableWarnings(heading, body) {
+  const w = []
+  const lines = body.split("\n")
+  let inFence = false
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*(```|~~~)/.test(lines[i])) { inFence = !inFence; continue }
+    if (inFence || !/^\s*\|/.test(lines[i])) continue
+    let j = i
+    while (j < lines.length && /^\s*\|/.test(lines[j])) j++
+    const block = lines.slice(i, j)
+    const n = tableCells(block[0])
+    if (!block[1] || !/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(block[1])) w.push(`${heading}: table at line ${i + 1} has no separator row under its header`)
+    block.forEach((row, k) => {
+      if (k === 1 || tableCells(row) === n) return
+      w.push(`${heading}: table row ${k + 1} (line ${i + k + 1}) has ${tableCells(row)} cells, header has ${n}`)
+    })
+    i = j - 1
+  }
+  return w
+}
+function docCmd(id, kind) {
+  if (!id || !DOC_FILES[kind]) die("usage: doc <ID> <plan|script|storyboard|look> [--file <rel>] [--json]", 2)
+  const p = load(id)
+  const relFile = opt("file") || DOC_FILES[kind]
+  const abs = resolveIn(p, relFile)
+  if (!existsSync(abs)) die(`no ${kind} file at ${abs}${opt("file") ? "" : ` (default for ${kind}; pass --file <rel> to use another)`}`)
+  const lines = cleanDocText(readFileSync(abs, "utf8")).split("\n")
+  let title = null, start = 0, inFence = false
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*(```|~~~)/.test(lines[i])) inFence = !inFence
+    if (!inFence && /^# \S/.test(lines[i])) { title = lines[i].slice(2).trim(); start = i + 1; break }
+  }
+  const warnings = []
+  if (!title) { title = `${p.title} — ${kind}`; warnings.push(`no "# " title line in ${relFile}; used "${title}"`) }
+  const secs = []
+  const lead = []
+  let cur = null
+  inFence = false
+  for (const l of lines.slice(start)) {
+    if (/^\s*(```|~~~)/.test(l)) inFence = !inFence
+    const h = !inFence && /^## \S/.test(l) ? l.slice(3).trim() : null
+    if (h) { cur = { heading: h, body: [] }; secs.push(cur) } else (cur ? cur.body : lead).push(l)
+  }
+  const trim = (a) => a.join("\n").replace(/^\n+|\s+$/g, "")
+  const KIND_HEADING = { plan: "Plan", script: "Script", storyboard: "Shot list", look: "Look" }
+  let sections = secs.map((s) => ({ heading: s.heading, body: trim(s.body) }))
+  let leadText = trim(lead)
+  if (!sections.length) { sections = [{ heading: KIND_HEADING[kind], body: leadText }]; leadText = "" }
+  else {
+    // keep the lead short: the first table / fenced code / list item and all after it open the first section
+    const at = lead.findIndex((l) => /^\s*(```|~~~)/.test(l) || /^\s*\|/.test(l) || /^\s*([-*+]|\d+[.)])\s+\S/.test(l))
+    let head = trim(at >= 0 ? lead.slice(0, at) : lead)
+    let moved = at >= 0 ? trim(lead.slice(at)) : ""
+    const paras = head.split(/\n{2,}/).filter(Boolean)
+    if (head.length > 600 && paras.length > 1) { head = paras[0]; moved = [paras.slice(1).join("\n\n"), moved].filter(Boolean).join("\n\n") }
+    if (moved) sections.unshift({ heading: KIND_HEADING[kind], body: moved })
+    leadText = head
+  }
+  const blocks = { asof: { type: "date", value: localDate() }, me: { type: "mention", user: "me" } }
+  const fills = []
+  sections.forEach((s, i) => {
+    const key = `s${i + 1}`
+    blocks[key] = { type: "pending", intent: `${s.heading}: from ${relFile}` }
+    fills.push({ key, heading: s.heading, markdown: `## ${s.heading}\n\n${s.body}`.replace(/\s+$/, "") })
+    warnings.push(...tableWarnings(s.heading, s.body))
+  })
+  warnings.push(...tableWarnings("lead", leadText))
+  const markdown = [`# ${title}`, "<?claude block asof?> · <?claude block me?>", ...(leadText ? [leadText] : []), ...fills.map((f) => `<?claude block ${f.key}?>`)].join("\n\n")
+  const existing = p.docs?.[kind] ?? null
+  const out = {
+    id: p.id, kind, source: abs,
+    birth: { container: { kind: "project", create: { name: title, doc: { blocks, markdown } } }, batch: [] },
+    fills, warnings,
+    record: `node ~/.claude/skills/produce/scripts/produce.mjs set ${p.id} doc ${kind} <url>`,
+    existing,
+  }
+  if (has("json")) return console.log(JSON.stringify(out, null, 2))
+  if (existing) console.log(`!! A ${kind} doc already exists: ${existing.url} (recorded ${existing.at}). Edit that doc; do not make a second one.`)
+  console.log(`${p.id}  ${kind} doc  "${title}"\n  source: ${abs}\n  ${fills.length} section(s): ${fills.map((f) => f.heading).join(" · ")}`)
+  console.log(warnings.length ? `  warnings (${warnings.length}):\n${warnings.map((x) => `    - ${x}`).join("\n")}` : "  warnings: none")
+  console.log(`  record: ${out.record}\n  (payload: re-run with --json)`)
+}
+
 const [cmd, ...rest] = pos()
 const run = {
   init,
@@ -1767,7 +1860,8 @@ const run = {
   list: listCmd,
   stalled: stalledCmd,
   friction: frictionCmd,
+  doc: () => docCmd(rest[0], rest[1]),
   "from-reference": () => fromReferenceSeed(rest[0], rest[1]),
 }[cmd]
-if (!run) die("usage: produce <init|list|types|set|status|advance|approve|lock|unlock|plan|mirror|cost|issue|order|submit|url|build|ship|index|validate|readiness|stalled|friction|from-reference> …  (see the header of this file)", 2)
+if (!run) die("usage: produce <init|list|types|set|status|advance|approve|lock|unlock|plan|mirror|cost|issue|order|submit|url|build|ship|index|validate|readiness|stalled|friction|doc|from-reference> …  (see the header of this file)", 2)
 run()

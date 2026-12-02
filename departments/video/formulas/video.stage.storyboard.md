@@ -114,5 +114,5 @@ Turn the approved script into the shot list: every scene, its source, its timing
 - Deliverable file: `{{project_dir}}/04-storyboard/shot-list.json`.
 - Each scene MAY carry the optional structured `shot` object: `{ "size", "lens", "move", "light", "mood", "beats": [{ "at", "action" }], "audio": { "line", "sfx", "ambient" }, "refs": [] }`. The rig lives in those fields and the prose prompt carries only the scene. The still, clip and Blender orders (`video.order.still`, `video.order.clip`, `video.order.blender`) read it.
 - Validate the file with `node ~/.claude/skills/produce/scripts/produce.mjs validate {{project_dir}}/04-storyboard/shot-list.json` and fix every error.
-- Add the storyboard as a Claude Doc and record it: `produce set {{project}} doc storyboard <url>`.
+- Make the storyboard a Claude Doc so the team can comment: run `produce doc {{project}} storyboard --json`; if `existing` is set edit that doc, else Docs `batch` with `birth`, one `update` per `fills` item in order, then the `record` command with the URL. If the Docs tools are unavailable, say so and keep the Markdown file.
 - When the deliverable exists, record it: `node ~/.claude/skills/produce/scripts/produce.mjs advance {{project}} storyboard --file <04-storyboard/shot-list.json>`.

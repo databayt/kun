@@ -683,3 +683,123 @@ test("friction: a draft grouped by project and date, never created without --cre
   assert.ok(!r2.stdout.includes("the first thing broke"))
   assert.ok(r2.stdout.includes("the second thing broke"))
 })
+
+// ---- doc: a stage's Markdown as a ready Claude Docs payload ---------------------------------------
+const docJson = (id, ...a) => { const r = gp("doc", id, ...a, "--json"); return { r, o: r.status === 0 ? JSON.parse(r.stdout) : null } }
+const putScript = (id, md, file = "03-script/script.md") => { mkdirSync(dirname(join(gDir(id), file)), { recursive: true }); writeFileSync(join(gDir(id), file), md) }
+
+test("doc: title, exact byline, lead, s1..s3 tokens, matching pending blocks, fills in order, Arabic byte-exact", () => {
+  const id = gNew("docok")
+  const table = "| المشهد | الوصف |\n| --- | --- |\n| ١ | مدرسة هوغورتس |"
+  putScript(id, `---\nstatus: draft\n---\n# السيناريو\n\nمقدمة قصيرة.\n<!-- hidden note -->\n\n## الافتتاح\n\nنص الافتتاح.\n\n## المشاهد\n\n${table}\n\n## الخاتمة\n\n- نقطة\n`)
+  const { r, o } = docJson(id, "script")
+  assert.equal(r.status, 0, r.stderr)
+  const md = o.birth.container.create.doc.markdown, blocks = o.birth.container.create.doc.blocks
+  assert.deepEqual(o.birth.batch, [])
+  assert.equal(o.birth.container.kind, "project")
+  assert.equal(o.birth.container.create.name, "السيناريو")
+  assert.ok(md.startsWith("# السيناريو\n\n<?claude block asof?> · <?claude block me?>\n\nمقدمة قصيرة.\n\n<?claude block s1?>"))
+  assert.ok(!md.includes("hidden note") && !md.includes("status: draft"))
+  assert.ok(md.includes("<?claude block s2?>") && md.trim().endsWith("<?claude block s3?>"))
+  assert.ok(!/^## /m.test(md), "no ## lines in the birth")
+  assert.match(blocks.asof.value, /^\d{4}-\d\d-\d\d$/)
+  assert.deepEqual(blocks.me, { type: "mention", user: "me" })
+  assert.deepEqual(blocks.s1, { type: "pending", intent: "الافتتاح: from 03-script/script.md" })
+  assert.deepEqual(o.fills.map((f) => f.key), ["s1", "s2", "s3"])
+  assert.deepEqual(o.fills.map((f) => f.heading), ["الافتتاح", "المشاهد", "الخاتمة"])
+  assert.ok(o.fills.every((f) => f.markdown.startsWith(`## ${f.heading}\n\n`)))
+  assert.ok(o.fills[1].markdown.includes(table))
+  assert.deepEqual(o.warnings, [])
+  assert.equal(o.existing, null)
+  assert.equal(o.record, `node ~/.claude/skills/produce/scripts/produce.mjs set ${id} doc script <url>`)
+})
+
+test("doc: a malformed table row warns and names the section; the table is not rewritten", () => {
+  const id = gNew("docbad")
+  putScript(id, "# T\n\n## Shots\n\n| a | b |\n| - | - |\n| 1 | 2 | 3 |\n")
+  const { o } = docJson(id, "script")
+  assert.equal(o.warnings.length, 1)
+  assert.match(o.warnings[0], /^Shots: table row 3 .* has 3 cells, header has 2/)
+  assert.ok(o.fills[0].markdown.includes("| 1 | 2 | 3 |"))
+  putScript(id, "# T\n\n## Nosep\n\n| a | b |\n| 1 | 2 |\n")
+  assert.match(docJson(id, "script").o.warnings[0], /^Nosep: .*no separator row/)
+})
+
+test("doc: a literal <?claude in the source is escaped", () => {
+  const id = gNew("docesc")
+  putScript(id, "# T\n\nlead <?claude block evil?>\n\n## A\n\nbody <?claude block me?> end\n")
+  const { o } = docJson(id, "script")
+  const all = JSON.stringify(o)
+  assert.equal((o.birth.container.create.doc.markdown.match(/<\?claude/g) ?? []).length, 3, "only byline x2 + s1")
+  assert.ok(!o.fills[0].markdown.includes("<?claude"))
+  assert.ok(all.includes("&lt;?claude block evil?>"))
+})
+
+test("doc: no ## sections gives one pending s1 named after the kind", () => {
+  const id = gNew("docflat")
+  putScript(id, "# Flat\n\nsome text\n\nmore text\n", "00-plan/plan.md")
+  const { o } = docJson(id, "plan")
+  assert.deepEqual(o.fills, [{ key: "s1", heading: "Plan", markdown: "## Plan\n\nsome text\n\nmore text" }])
+  assert.deepEqual(o.birth.container.create.doc.blocks.s1, { type: "pending", intent: "Plan: from 00-plan/plan.md" })
+  assert.ok(!o.birth.container.create.doc.markdown.includes("some text"))
+})
+
+test("doc: a missing default file exits non-zero naming the path; --file overrides", () => {
+  const id = gNew("docmiss")
+  const r = gp("doc", id, "look")
+  assert.notEqual(r.status, 0)
+  assert.ok(r.stderr.includes(join(gDir(id), "06-production/look.md")), r.stderr)
+  putScript(id, "# Other\n\n## X\n\nbody\n", "notes/other.md")
+  assert.equal(docJson(id, "look", "--file", "notes/other.md").o.birth.container.create.name, "Other")
+})
+
+test("doc: an existing docs[kind] is reported, and the payload is still printed; nothing is written", () => {
+  const id = gNew("docexist")
+  putScript(id, "# T\n\n## A\n\nbody\n")
+  assert.equal(gp("set", id, "doc", "script", "https://claude.ai/artifact/abc").status, 0)
+  const before = readFileSync(join(gDir(id), "project.json"), "utf8")
+  const { o } = docJson(id, "script")
+  assert.equal(o.existing.url, "https://claude.ai/artifact/abc")
+  assert.equal(o.fills.length, 1)
+  const h = gp("doc", id, "script")
+  assert.match(h.stdout, /already exists: https:\/\/claude\.ai\/artifact\/abc/)
+  assert.equal(readFileSync(join(gDir(id), "project.json"), "utf8"), before)
+})
+
+test("doc: a table in the lead opens the first section (Shot list for storyboard); the lead stays the short paragraph", () => {
+  const id = gNew("doclead1")
+  putScript(id, "# SB\n\nشرح قصير.\n\n| id | time |\n|---|---|\n| s01 | 0-6 |\n\n## Open decisions\n\nq\n", "04-storyboard/storyboard.md")
+  const { o } = docJson(id, "storyboard")
+  const md = o.birth.container.create.doc.markdown
+  assert.ok(md.includes("شرح قصير.\n\n<?claude block s1?>\n\n<?claude block s2?>"))
+  assert.ok(!md.includes("| s01 |"))
+  assert.deepEqual(o.fills.map((f) => [f.key, f.heading]), [["s1", "Shot list"], ["s2", "Open decisions"]])
+  assert.ok(o.fills[0].markdown.startsWith("## Shot list\n\n| id | time |"))
+  assert.deepEqual(o.warnings, [])
+})
+
+test("doc: a list or fenced block in the lead also splits it (script -> Script)", () => {
+  const id = gNew("doclead2")
+  putScript(id, "# S\n\nintro\n\n- one\n- two\n\n## B\n\nb\n")
+  const { o } = docJson(id, "script")
+  assert.deepEqual(o.fills.map((f) => f.heading), ["Script", "B"])
+  assert.ok(o.fills[0].markdown.includes("- one\n- two"))
+  putScript(id, "# S\n\nintro\n\n```text\nx\n```\n\n## B\n\nb\n")
+  assert.deepEqual(docJson(id, "script").o.fills.map((f) => f.heading), ["Script", "B"])
+})
+
+test("doc: a lead over ~600 chars keeps only its first paragraph; the rest opens a new first section", () => {
+  const id = gNew("doclead3")
+  const long = "كلمة ".repeat(150).trim()
+  putScript(id, `# P\n\nfirst para\n\n${long}\n\nthird para\n\n## B\n\nb\n`, "00-plan/plan.md")
+  const { o } = docJson(id, "plan")
+  const md = o.birth.container.create.doc.markdown
+  assert.ok(md.includes("first para\n\n<?claude block s1?>") && !md.includes("third para"))
+  assert.deepEqual(o.fills.map((f) => [f.key, f.heading]), [["s1", "Plan"], ["s2", "B"]])
+  assert.ok(o.fills[0].markdown.startsWith(`## Plan\n\n${long}\n\nthird para`))
+  // a short lead without a block is untouched
+  putScript(id, "# P\n\na\n\nb\n\n## B\n\nb\n", "00-plan/plan.md")
+  const o2 = docJson(id, "plan").o
+  assert.deepEqual(o2.fills.map((f) => f.heading), ["B"])
+  assert.ok(o2.birth.container.create.doc.markdown.includes("a\n\nb\n\n<?claude block s1?>"))
+})

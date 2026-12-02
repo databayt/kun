@@ -38,6 +38,7 @@ $P status <ID> --json           # stage_list, variants grid, gates, next, urls, 
 $P list --json [--repo hogwarts]   # every project with next stage, focus, variants
 $P stalled [--hours 48] [--json]   # films whose next action is a human gate (script|look|version|publish) waiting longer than N hours
 $P friction [--create]          # unfiled bullets of every 09-quality/friction.md as one issue draft (dept:video, P2); --create files it and remembers the items
+$P doc <ID> <plan|script|storyboard|look> [--file <rel>] [--json]   # read-only: the stage Markdown as a ready Claude Docs payload (birth + fills + record command); the agent makes the Docs MCP calls
 ```
 
 **Focus** — `project.json → focus` (e.g. `["sd-ar"]`) is the build order: Machine's starter and `build` work those versions first.

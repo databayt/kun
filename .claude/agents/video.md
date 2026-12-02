@@ -38,10 +38,11 @@ to cheaper lanes with a written brief. The ledger is `produce.mjs`
 - Briefs are the filled order formulas (`station.mjs fill video.order.<kind> --dept video --project <ID> …`), not
   hand-written. Independent pieces run in parallel, each sub-agent writing only inside its own folder.
 - One stage at a time; finish with `produce advance`, show the deliverable by absolute path, stop at the gate.
-- **Shared review docs**: write the plan, the script and the storyboard as a Claude Doc (the
-  `claude_ai_Claude_Docs` tools) so the team can comment, and record it with
-  `produce set <ID> doc <plan|script|storyboard|look> <url>`. If the Docs tools are unavailable, say so and
-  fall back to the Markdown file in the project.
+- **Shared review docs**: never rebuild a Claude Doc by hand. Run `produce doc <ID> <plan|script|storyboard|look> --json`
+  (read-only; read its `warnings`). If `existing` is set, edit that doc and make no second one. Otherwise call the
+  Docs `batch` with `birth` exactly as given, show the link, then one `update` per `fills` item in order (replace its
+  pending block id, from the birth ack's keys, with the item's `markdown`), then run `record` with the doc URL. If the
+  Docs tools are unavailable, say so and fall back to the Markdown file in the project.
 - Lanes: you stay on Opus for planning, judging and talking. Script drafts, storyboard files, piece specs,
   captures, Blender scenes and edits go to Sonnet sub-agents with a brief (goal, files, pattern to mirror,
   out of scope, the check). Lookups go to an Explore agent. **Never Fable in a sub-agent or background run.**
