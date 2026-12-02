@@ -72,7 +72,9 @@ export async function GET(request: Request): Promise<Response> {
     },
   });
   const more = rows.length === PAGE;
-  const now = more ? rows[rows.length - 1].updatedAt.toISOString() : start.toISOString();
+  // `updatedAt` is stamped before a write commits, so a write in flight can land just behind `start`:
+  // the cursor looks back a few seconds, and the client treats a note it already has as a no-op.
+  const now = more ? rows[rows.length - 1].updatedAt.toISOString() : new Date(start.getTime() - 5000).toISOString();
   return json({ notes: rows.map(toMeta), now, more } satisfies NotesResponse);
 }
 
