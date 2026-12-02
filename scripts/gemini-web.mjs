@@ -162,7 +162,16 @@ async function download(page, dest) {
     downloadButtons(page).last().click(),
   ]);
   const tmp = path.join(os.tmpdir(), `gemini-web-${Date.now()}-${dl.suggestedFilename() || 'image.jpg'}`);
-  await dl.saveAs(tmp);
+  try {
+    await dl.saveAs(tmp);
+  } catch (err) {
+    // When another CDP client has reset the browser's download behaviour, Chrome writes the file to
+    // ~/Downloads and Playwright's copy is missing (ENOENT). Take it from there instead.
+    const fallback = path.join(os.homedir(), 'Downloads', dl.suggestedFilename() || '');
+    for (let i = 0; i < 15 && !fs.existsSync(fallback); i++) await wait(1000);
+    if (!dl.suggestedFilename() || !fs.existsSync(fallback)) throw err;
+    fs.copyFileSync(fallback, tmp);
+  }
   const size = saveAs(tmp, dest);
   fs.rmSync(tmp, { force: true });
   return size;
