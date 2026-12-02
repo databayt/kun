@@ -735,3 +735,73 @@ export interface MeetResponse {
   room: string;
   expiresAt: string;
 }
+
+// ---- prompt hub ------------------------------------------------------------------------------------
+// Machines POST their prompt ledger lines; every machine GETs the team pool (src/app/api/machine/prompts).
+// Full prompts are stored; secrets never are (src/lib/machine/redact.ts runs server-side, and an item
+// that still matches a secret pattern after redaction is rejected with reason "secret").
+
+export const PROMPT_SOURCES = ["typed", "voice", "history"] as const;
+export const PROMPT_OUTCOMES = ["ok", "fail", "fallback", "pending"] as const;
+export const PROMPT_RAW_MAX = 20000;
+export const PROMPT_BATCH_MAX = 200;
+export const PROMPT_PAGE_MAX = 500;
+
+/** One prompt ledger line. `hash` = sha256 hex of `author + "\n" + createdAt + "\n" + raw` (author = the token's login, createdAt = the exact ISO string sent); the server re-verifies it. */
+export const promptItemSchema = z.object({
+  hash: z.string().regex(/^[0-9a-f]{64}$/),
+  createdAt: z.string().datetime({ offset: true }),
+  department: z.string().min(1).max(64),
+  source: z.enum(PROMPT_SOURCES),
+  raw: z.string().min(1).max(PROMPT_RAW_MAX),
+  enhanced: z.string().max(PROMPT_RAW_MAX * 2).optional(),
+  route: z.string().max(200).optional(),
+  agent: z.string().max(100).optional(),
+  lane: z.string().max(100).optional(),
+  skills: z.array(z.string().max(100)).max(50).optional(),
+  repo: z.string().max(200).optional(),
+  outcome: z.enum(PROMPT_OUTCOMES),
+  score: z.number().finite().optional(),
+  margin: z.number().finite().optional(),
+  ms: z.number().int().min(0).max(2_147_483_647).optional(),
+  redactions: z.number().int().min(0).max(100000).optional(),
+});
+export type PromptItem = z.infer<typeof promptItemSchema>;
+
+/** POST /api/machine/prompts body — 1..200 items. */
+export const postPromptsSchema = z.object({
+  prompts: z.array(promptItemSchema).min(1).max(PROMPT_BATCH_MAX),
+});
+
+/** A stored prompt as the pool returns it (adds the server-set author and receivedAt). */
+export interface PromptDoc {
+  hash: string;
+  author: string;
+  department: string;
+  source: string;
+  raw: string;
+  enhanced: string;
+  route: string | null;
+  agent: string | null;
+  lane: string | null;
+  skills: string[];
+  repo: string | null;
+  outcome: string;
+  score: number | null;
+  margin: number | null;
+  ms: number | null;
+  redactions: number;
+  createdAt: string;
+  receivedAt: string;
+}
+export type PromptRejectReason = "secret" | "hash";
+/** POST → 200 { accepted: hashes, rejected: [{ hash, reason }] }. Upsert by hash; a re-post may move `pending` to ok/fail/fallback. */
+export interface PostPromptsResponse {
+  accepted: string[];
+  rejected: { hash: string; reason: PromptRejectReason }[];
+}
+/** GET ?since=<iso>&dept=<d>&limit=<n ≤ 500> → the team pool, receivedAt ascending (>= since; dedupe by hash). `next` = cursor for the next page, null when drained. */
+export interface PromptsResponse {
+  prompts: PromptDoc[];
+  next: string | null;
+}

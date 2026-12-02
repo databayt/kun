@@ -640,3 +640,37 @@ model MachineNote {
 
   @@index([updatedAt])
 }
+
+/// The team prompt hub: every machine posts its prompt ledger lines here, every machine reads the pool.
+/// Secrets never land here — the server redacts raw/enhanced and rejects an item that still matches (src/lib/machine/redact.ts).
+model MachinePrompt {
+  id         String   @id @default(cuid())
+  /// sha256 hex of author + "\n" + createdAt ISO + "\n" + raw — computed by the client, re-verified by the server
+  hash       String   @unique
+  /// login from the machine token, never from the body
+  author     String
+  department String
+  /// "typed" | "voice" | "history"
+  source     String
+  raw        String
+  enhanced   String   @default("")
+  route      String?
+  agent      String?
+  lane       String?
+  skills     String[]
+  repo       String?
+  /// "ok" | "fail" | "fallback" | "pending"
+  outcome    String
+  score      Float?
+  margin     Float?
+  ms         Int?
+  /// how many secrets were redacted before storing
+  redactions Int      @default(0)
+  /// the client's clock
+  createdAt  DateTime
+  receivedAt DateTime @default(now())
+
+  @@index([author, createdAt])
+  @@index([department, createdAt])
+  @@index([receivedAt])
+}
