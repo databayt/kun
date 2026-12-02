@@ -745,6 +745,31 @@ export interface MeetResponse {
   token: string;
   room: string;
   expiresAt: string;
+  /** The invite link for outside guests (clients); absent when no secret signs it. */
+  guestUrl?: string;
+}
+
+/** POST /api/machine/meet/link — the guest invite link of one event's meeting. */
+export const meetLinkSchema = z.object({
+  uid: z.string().trim().min(1).max(255),
+  lang: z.enum(["en", "ar"]).optional(),
+});
+export interface MeetLinkResponse {
+  room: string;
+  guestUrl: string;
+}
+
+/** POST /api/meet/guest (public) — a guest ticket; `k` is the key from the invite link. */
+export const guestJoinSchema = z.object({
+  room: z.string().regex(/^machine-[0-9a-f]{24}$/),
+  k: z.string().regex(/^[A-Za-z0-9_-]{22}$/),
+  name: z.string().trim().min(1).max(60),
+});
+export interface GuestJoinResponse {
+  url: string;
+  token: string;
+  room: string;
+  expiresAt: string;
 }
 
 // ---- prompt hub ------------------------------------------------------------------------------------

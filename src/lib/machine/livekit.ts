@@ -59,3 +59,22 @@ export async function signToken(i: SignTokenInput): Promise<string> {
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(`${header}.${payload}`));
   return `${header}.${payload}.${b64url(new Uint8Array(sig))}`;
 }
+
+/**
+ * The guest key of one room: HMAC-SHA256(secret, "guest:" + room), base64url, first 22 chars. It rides in
+ * the invite link (`?k=`); only someone holding the link can ask for a guest ticket to that room.
+ */
+export async function guestKey(secret: string, room: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode("guest:" + room));
+  return b64url(new Uint8Array(sig)).slice(0, 22);
+}
+
+/** Constant-time check of a presented key against the real one. */
+export async function verifyGuestKey(secret: string, room: string, k: string): Promise<boolean> {
+  const want = enc.encode(await guestKey(secret, room));
+  const got = enc.encode(k);
+  let diff = want.length ^ got.length;
+  for (let i = 0; i < want.length; i++) diff |= want[i] ^ (got[i] ?? 0);
+  return diff === 0;
+}

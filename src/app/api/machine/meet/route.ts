@@ -1,6 +1,7 @@
 import { authenticate, isResponse, json, readBody } from "@/lib/machine/auth";
 import { meetSchema } from "@/lib/machine/contract";
 import type { MeetResponse } from "@/lib/machine/contract";
+import { guestUrlFor } from "@/lib/machine/guest-link";
 import { roomForUid, signToken } from "@/lib/machine/livekit";
 
 export const runtime = "nodejs";
@@ -35,5 +36,6 @@ export async function POST(request: Request): Promise<Response> {
     token,
     room,
     expiresAt: new Date((now + TTL_SECONDS) * 1000).toISOString(),
+    guestUrl: await guestUrlFor(apiSecret, room),
   } satisfies MeetResponse);
 }
