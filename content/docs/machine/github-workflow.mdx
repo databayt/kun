@@ -9,13 +9,15 @@ description: Issues track the work; databayt commits straight to main; pull requ
 
 ## Issues
 
+An issue is required: no issue, no commit. Issues are the ledger (databayt/kun#214), so every unit of work has one, technical or not.
+
 | Action | How |
 | --- | --- |
-| Open | `gh issue create --repo databayt/<repo> --title "<type>: <description>" --body "<details>"` |
-| Label | Type (`feature`, `bug`, `chore`, `docs`, `refactor`) and priority `P0` to `P3` (P0 drop everything, P1 this week, P2 this sprint, P3 backlog) |
-| Close | Put `Closes #N` in the commit message; the issue closes when the commit reaches `main` |
+| Open | `node ~/kun/scripts/issues/ensure.mjs --repo <repo> --title "<what>" --type <type> --dept <dept> --priority P<n> --rate <n> --for <kun login>`; never a bare `gh issue create` |
+| Label | Priority `P0` to `P3` (P0 drop everything, P1 this week, P2 this sprint, P3 backlog), `type:` (`feature`, `bug`, `chore`, `docs`, `refactor`, `ops`), `dept:`, `rate:<n>` and `for:<login>`; `ensure.mjs` stamps them all |
+| Finish | Move it to `status:review` with the acceptance checklist ticked and the evidence in a comment; the accept loop closes it and the department lead can challenge for 48 hours |
 
-An issue is optional: open one for visible work someone else should track.
+Two gates refuse a commit whose message names no existing open issue: the agent hook `issue-gate.sh` and the git `commit-msg` hook installed in every clone.
 
 ## Commits
 
@@ -24,7 +26,7 @@ An issue is optional: open one for visible work someone else should track.
 
 Why this change, not what (the diff shows what).
 
-Closes #N
+Refs #N
 ```
 
 Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `perf`, `style`. Keep commits small and frequent.

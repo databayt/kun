@@ -66,8 +66,8 @@ gh issue list --repo <repo> --search "<feature-name> type:feature" --state open
 
 If no issue exists, execute the `idea` workflow:
 
-1. Create structured GitHub issue with feature name, user story, acceptance criteria
-2. Label with `type:feature` and product scope
+1. Create structured GitHub issue with feature name, user story, acceptance criteria — through `scripts/issues/ensure.mjs` (never a bare `gh issue create`), so it is born with `P#`, `type:feature`, `dept:`, `rate:` and `for:`
+2. Add product scope as an extra `--label`
 3. Capture the issue number for subsequent stages
 
 ### Stage 2: SPEC — Specify
@@ -167,8 +167,10 @@ Append to issue: "Check stage complete. Build: pass. Visual: verified."
    git add <all files created in stages 3-5>
    git commit -m "feat: add <feature-name>
 
-   Closes #<issue-number>"
+   Refs #<issue-number>"
    ```
+
+   Use `Refs #N`, never `Closes #N`: the issue is closed by the department lead's accept loop, not by a push (databayt/kun#214).
 
    End the message with the attribution trailer the harness supplies (it names the model actually running) — never hardcode a model name.
 
@@ -186,18 +188,21 @@ Append to issue: "Ship stage complete. Deployment: [URL]."
 3. Screenshot and verify the page renders correctly
 4. Check console for JS errors, network for failed requests
 5. If errors found: diagnose, fix, re-deploy (delegate back to Stage 7)
-6. If clean: close the issue with a summary comment
+6. If clean: comment the evidence and move the issue to review — do NOT close it
 
-Close issue:
+Hand to acceptance:
 
 ```bash
-gh issue close <number> --repo <repo> --comment "Feature shipped.
+gh issue comment <number> --repo <repo> --body "Feature shipped and verified.
 
 **Stages completed**: idea → spec → schema → code → wire → check → ship → watch
 **Files created**: <list>
 **Deployment**: <production URL>
 **Verified**: <screenshot confirmation>"
+gh issue edit <number> --repo <repo> --add-label "status:review"
 ```
+
+The department lead's accept loop (`.claude/scripts/accept.mjs`) closes it and credits the `for:` login; a 48h challenge window stays open for the lead.
 
 ### Error Recovery
 
@@ -220,4 +225,4 @@ Adding a future product = one entry in `repositories.json`; this command needs n
 
 ### Exit Gate
 
-Feature is live in production, verified visually, issue closed with summary.
+Feature is live in production, verified visually, issue at `status:review` with the evidence comment (the accept loop closes it).

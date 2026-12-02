@@ -71,6 +71,11 @@ gh label create accepted --repo databayt/<repo> --color 0e8a16 --force \
 
 - **take** → `gh issue edit N --repo databayt/<repo> --add-label accepted`, plus a
   one-line comment: "Accepted by <who> — queued for fix."
+  Then make the issue ledger-ready (databayt/kun#214): it must carry `P#`, `type:bug`, `dept:<d>`,
+  `rate:<n>` (default 2) and `for:<kun login>` (who fixes it: the one running this, else the report's
+  department lead from `departments/team.json`). Add what is missing with
+  `gh issue edit N --repo databayt/<repo> --add-label "type:bug,dept:tech,rate:2,for:<login>"`
+  (create missing labels as above; `scripts/issues/ensure.mjs` documents the label set). Never set `holder:`.
 - **reject** → `gh issue close N --repo databayt/<repo> --reason "not planned"
 --comment "Rejected by <who>: <the reason he gave>"`. The reporter sees why.
 - **defer** (he said "later" / "not now") → leave as is.
@@ -88,9 +93,9 @@ For every issue now labeled `accepted` (or `verified-report`), oldest first, run
 6. **IDENTIFY** — root cause
 7. **FIX** — minimum diff in the target repo
 8. **BUILD** — `pnpm build` (hogwarts: `pnpm tsc --noEmit` first, the build ignores type errors)
-9. **PUSH** — commit straight to `main` with `Closes #N`; no branches, no PRs
-10. **VERIFY** — kun redeploys itself on push (Vercel). hogwarts and mkan are on Cloudflare and do NOT: say so in the close comment and either run `/deploy <repo>` or leave the one-line command for Abdout
-11. **CLOSE** — `gh issue close` with what was wrong, what changed, files, how verified
+9. **PUSH** — commit straight to `main` with `Refs #N` (never `Closes #N`: the accept loop closes); no branches, no PRs
+10. **VERIFY** — kun redeploys itself on push (Vercel). hogwarts and mkan are on Cloudflare and do NOT: say so in the evidence comment and either run `/deploy <repo>` or leave the one-line command for Abdout
+11. **REVIEW** — comment what was wrong, what changed, files, how verified, then `gh issue edit N --repo databayt/<repo> --add-label "status:review"`. Do not close: the department lead's accept loop closes and credits `for:`
 
 One issue, one commit. Fix only what was reported.
 

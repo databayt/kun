@@ -105,8 +105,9 @@ without `--create` (draft output otherwise); `gh` missing means a clear message 
 | `advance`, `approve` | with an issue on the project they tick the film issue and comment (`advance: <stage> · <deliverable> · sha · by`, `approved: <gate> · <version> · by <login>`); a GitHub failure only warns |
 | `status <ID> [--json]` | adds Contributors (who · what · when, from orders, stage records and approvals); JSON carries `issue` and `orders` |
 
-A work order's issue body **is** the filled formula; references are links, never local paths. Only the CEO closes an
-issue; the film issue closes after publish. Tests: `node --test scripts/produce.test.mjs` (`PRODUCE_STUB_DIR` stubs gh, the uploader and station).
+A work order's issue body **is** the filled formula; references are links, never local paths. Every work order is born with `dept:video`, `P2`, `for:<login>` (the `--to` login) and `rate:<n>` (the formula's weight):
+the ledger credits that login when the lead accepts it (databayt/kun#214). The department lead's accept loop closes an
+issue, never the person who did it; the film issue closes after publish. Tests: `node --test scripts/produce.test.mjs` (`PRODUCE_STUB_DIR` stubs gh, the uploader and station).
 
 ## Lock the plan (`00-plan/`)
 

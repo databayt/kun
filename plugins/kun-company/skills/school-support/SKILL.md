@@ -54,6 +54,14 @@ Read first: `~/.claude/projects/-Users-abdout-kun/memory/MEMORY.md`, then the sc
 
 `scripts/support/loop.mjs` runs steps 1, 2 (triage), 4 and 6 unattended as six `support:*` jobs (ingest, sla, promote, digest, ledger, bench). It is a dry run until `engine.json → jobs.$support.live` is true, never sends (`loop.mjs send <case>` only prints the steps and marks the case send-requested), and posts nothing to GitHub that fails the scrub gate. A case waiting at stage `send` is yours: read its draft, then step 5. `loop.mjs status` lists cases; `pin` fixes a stage to a lane. The trial (the head of support runs a school from Kun; `jobs.$support.trial`, off until Abdout flips it) adds `loop.mjs pull | close | mark | kbdraft | scorecard` — each prints one JSON line; posting needs `$support.live` OR `$support.trial` and always passes the scrub gate. "Diagnose with agent" in the app starts this skill with: `school-support alabidae case <caseId>: read the case, diagnose read-only, draft the reply. Never send, never write prod.` Docs: `content/docs/support.mdx` (the department) and `content/docs/support-loop.mdx` (the machinery).
 
+## Ledger (databayt/kun#214)
+
+One issue per case, keyed `support-<caseid>`, `--dept support` (`--type ops`, `bug` when the cause is a product fault),
+`--rate 1`, `--for <the support person's kun login>`. The loop files it with those labels (`loop.mjs`); a case worked by
+hand opens it the same way through `scripts/issues/ensure.mjs` (idempotent by key). The evidence goes on it as comments:
+the diagnosis (scrubbed), the reply draft path, the KB entry id, the backup path of any prod write, the first-reply time.
+No names, phones, PINs or message text: the scrub gate applies to every comment. Closing is the lead's accept loop.
+
 ## Write back
 
 Append one dated line per outcome to the school's memory (`project_<school>_onboarding.md`): what changed, ids, backup file, what is still open. No PINs. Then snapshot memory (local git, never pushed): `git -C ~/.claude/projects/-Users-abdout-kun/memory add -A && git -C ~/.claude/projects/-Users-abdout-kun/memory commit -qm "<what you learned>"`.

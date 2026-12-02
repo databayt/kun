@@ -28,10 +28,12 @@ Steps:
    - Determine if rollback is needed
 4. Respond based on severity:
    - P0: Alert Abdout via Slack immediately, recommend rollback
-   - P1: Create Linear issue, delegate to tech
+   - P1: Create a GitHub issue through the ledger (not Linear), delegate to tech
    - P2: Log for next sprint, inform support agent
 5. Track:
-   - Create Linear issue with all context
+   - Create the GitHub issue with all context via `scripts/issues/ensure.mjs` (databayt/kun#214):
+     `--repo <repo> --type bug --dept tech --priority P<severity> --rate <n> --for <kun login> --key incident-<yyyymmdd>-<slug>`
+     (`--type ops` for an infra-only outage); every fix commit then says `Refs #N`
    - Start resolution timer
    - Update support agent for customer communication
 6. Post-mortem (after resolution):

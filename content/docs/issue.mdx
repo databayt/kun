@@ -5,6 +5,76 @@ description: Issue pipeline — from the Report an Issue dialog to a human-gated
 
 # Issue
 
+## Issues are the ledger
+
+GitHub issues are the company's ledger (databayt/kun#214). Work that never touched an issue did
+not happen: it earns no points, carries no evidence and cannot be challenged. This holds for technical
+and non-technical work alike: a school support case, a social post, an outreach batch, a film work order.
+
+### One taxonomy
+
+`.claude/issues.json` is the single source. Every writer and every reader reads it.
+
+| Axis | Labels |
+| --- | --- |
+| Priority | `P0` drop everything, `P1` this week, `P2` this sprint, `P3` backlog |
+| Type | `type:feature`, `type:bug`, `type:chore`, `type:docs`, `type:refactor`, `type:ops` |
+| Department | `dept:tech`, `business`, `sales`, `marketing`, `video`, `image`, `support`, `rnd` |
+| Ledger | `rate:<n>` (1, 2, 3, 5 or 8 points) and `for:<kun login>` (who does the work) |
+| Machine-owned | `holder:<login>`, `status:in-progress`, `status:review`, `accepted`, `accepted-by:<lead>`, `challenge`, `rated-late` |
+
+`dispatch`, `long` and `queue` issues are machine runs: they never score. A machine run credits its
+parent issue (`--parent databayt/<repo>#<n>`), never itself. Old labels (`P1-high`, `type/feat`,
+`assign:ali` and the rest) map to the canonical ones through the `legacy` table in the same file.
+
+### Born ready
+
+Never write a bare `gh issue create`. Every issue is created through one script, which stamps the
+priority, type, department, rate and contributor and adds the kun block that names it:
+
+```bash
+node ~/kun/scripts/issues/ensure.mjs --repo <repo> --title "<what>" \
+  --type bug --dept tech --priority P1 --rate 2 --for <kun login> \
+  [--key <stable id>] [--parent databayt/<repo>#<n>] --body-file - --json
+```
+
+It is idempotent by `--key`: a second call finds the same issue (open or closed) instead of opening
+another. Logins come from `departments/team.json`. The skills `/issue`, `/idea`, `/feature`, `/qa`,
+`/report`, `/incident`, the captain and weekly task shape, the support loop and the produce work
+orders all go through it.
+
+### Two commit gates: no issue, no commit
+
+A commit message must name an issue that exists and is open (or was closed in the last 24 hours, by
+the commit that closes it): `Refs #N` or `databayt/<repo>#N`. Two gates enforce it: the PreToolUse hook
+`issue-gate.sh` for agents, and the git `commit-msg` hook that `setup.sh` installs into every databayt
+clone for people. Prefer `Refs` over `Closes`: a `Closes` commit closes the issue without a verdict.
+
+### The accept loop and the 48h challenge
+
+Finished work moves to `status:review` with its acceptance checklist ticked and the evidence in a
+comment (links, artifact paths, the deploy and watch result). The accept loop
+(`.claude/scripts/accept.mjs`) checks every piece of evidence and closes the issue as completed with a
+verdict comment that names each one. Points mint after the challenge window of 48 hours, or at once
+when the department lead labels it `accepted-by:<lead>`. During the window the lead of the issue's
+department (`departments/team.json` → `lead_of`) may add `challenge` to hold it. A person never closes
+their own issue.
+
+### The audit
+
+`node .claude/scripts/ledger.mjs audit [--days 30]` answers one question: is every piece of work on an
+issue? It lists commits that name no issue, open issues missing a rate, a contributor or a priority, and
+the offline refs the gates logged as unverified.
+
+### Clean start
+
+Scoring starts on **2026-12-06**. Before that date issues are read, not scored; an issue rated late
+carries `rated-late`. The points, the fair split and the proof chain are in
+[Mathematics](/docs/mathematics).
+
+---
+
+
 The issue pipeline connects user-reported bugs to fixes. Anyone clicks "Report an
 Issue" in the UI, a GitHub issue is created, **a human takes or rejects it**, and the
 report agent fixes what was taken.
@@ -266,10 +336,10 @@ issue "Add dark mode to dashboard"
 
 | Label | When |
 |-------|------|
-| `P0-critical` | Production down, data loss, security |
-| `P1-high` | Blocks current sprint, customer-facing bug |
-| `P2-medium` | Important but not blocking |
-| `P3-low` | Nice to have, cleanup |
+| `P0` | Production down, data loss, security |
+| `P1` | Blocks current sprint, customer-facing bug |
+| `P2` | Important but not blocking |
+| `P3` | Nice to have, cleanup |
 
 #### Type
 
@@ -278,10 +348,12 @@ issue "Add dark mode to dashboard"
 | `report` | User-reported via dialog — listed for the human gate |
 | `team` | Reported by a databayt team member |
 | `accepted` | A human took it — the report agent may fix it |
-| `bug` | Something is broken |
-| `enhancement` | Improve existing feature |
+| `type:bug` | Something is broken |
+| `type:feature` | Improve or add a feature |
 | `needs-human` | Score band; undecided until listed |
 | `cannot-reproduce` | Agent couldn't reproduce the reported issue |
+
+Creation goes through `scripts/issues/ensure.mjs` (see [Issues are the ledger](#issues-are-the-ledger)), so every issue is born with its priority, type, department, rate and contributor.
 
 ### Issue Body Template (CLI)
 

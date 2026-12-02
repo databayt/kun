@@ -117,15 +117,16 @@ This is a quick smoke test, not a full flow test.
 Feature is live and verified.
 ```
 
-If this is part of the feature pipeline, close the issue:
+If this is part of the feature pipeline, comment the evidence and move the issue to review. Do NOT close it: the department lead's accept loop closes it and credits `for:` (databayt/kun#214):
 
 ```bash
-gh issue close <number> --repo <repo> --comment "Feature verified in production.
+gh issue comment <number> --repo <repo> --body "Feature verified in production.
 
 **URL**: <production URL>
 **Visual**: Confirmed
 **Errors**: None
 **Status**: Live and healthy"
+gh issue edit <number> --repo <repo> --add-label "status:review"
 ```
 
 **If unhealthy:**
@@ -142,7 +143,7 @@ gh issue close <number> --repo <repo> --comment "Feature verified in production.
 **Recommended action**: <what to fix>
 ```
 
-If part of the pipeline: do NOT close the issue. Label `pipeline:watch-failed`. Report to human.
+If part of the pipeline: do NOT move it to review and do NOT close it. Label `pipeline:watch-failed` (kept as is). Report to human.
 
 ## Error Recovery
 
@@ -158,4 +159,4 @@ This stage does not fix code. It only observes and reports. If issues are found:
 - Page renders correctly in production
 - No console errors
 - No failed network requests
-- Feature issue closed (if in pipeline context)
+- Feature issue carries the evidence comment and `status:review` (if in pipeline context)

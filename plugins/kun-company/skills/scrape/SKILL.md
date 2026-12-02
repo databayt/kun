@@ -331,6 +331,13 @@ For a full `discover → enrich → tier → gap-report` pass, run the saved wor
 `Workflow({ name: "scrape", args: { product: "hogwarts", stages: ["enrich","tier","gap"] } })`.
 Dry-run by default; every stage that truncates logs what it dropped.
 
+## Ledger (databayt/kun#214)
+
+Per outreach batch (one lane, one product, one day), open or find one issue: `--key scrape-<lane>-<product>-<yyyymmdd>`,
+`--dept sales`, `--type chore`, `--rate 1` (2 for a batch of 50+), `--for <kun login>`. The body is the receipt: counts
+(found, enriched, loaded, contacted), the CRM view link, the artifact paths. Never lead names, phones or messages on a
+public repo; counts and CRM links only, and a batch with raw lead data files in the private repo.
+
 ## Exit gate
 
 - The gap split is reported with real numbers, not remembered ones.

@@ -104,7 +104,11 @@ function issueFor(c, raw, tri) {
   const snip = snippet(raw.text || "", 400);
   const title = ("[" + c.topic + "] " + (snippet(raw.text || "", 80) || "question in the " + chat + " group")).slice(0, 120);
   const g = guideBySlug(tri?.guideSlug);
-  const labels = ["support", "stage:" + c.stage, "lane:" + c.lane, "tier:" + c.tier];
+  // Ledger labels (databayt/kun#214): the case is born ready, so a closed one scores. `for:` is the support person's kun
+  // login — the school config's supportLogin, else $KUN_LOGIN; absent on a machine that has neither (the issue still posts).
+  const who = school(c.school).supportLogin || (process.env.KUN_LOGIN || "").trim();
+  const ledger = ["dept:support", "type:" + (["mic-camera", "live-class"].includes(c.topic) ? "bug" : "ops"), "rate:1", ...(who ? ["for:" + who] : [])];
+  const labels = ["support", "stage:" + c.stage, "lane:" + c.lane, "tier:" + c.tier, ...ledger];
   const body = [
     "## Task", "Resolve a " + c.topic + " support case from the " + c.school + " school (" + chat + " group), tier " + c.tier + ". Stage now: " + c.stage + ".", "",
     "## Context (scrubbed)", snip ? "> " + snip : "> (voice note - transcript pending)", "", "Case " + c.id.replaceAll("-", "/") + " - opened " + hm(c.openedAt) + " - SLA due " + hm(c.slaDueAt), "",
@@ -119,6 +123,7 @@ function issueFor(c, raw, tri) {
       : c.stage === "fix" ? "A code fix on main with tests green, then label stage:review." : "The next stage's output as a comment, then change the stage label.", "",
     "## Acceptance criteria", "- Root cause stated with evidence.", "- A reply draft in the school's language, 600 characters or fewer, scrub clean.", "- The answer is recorded in the knowledge base once confirmed.", "",
     "<!-- case:" + c.id.replaceAll("-", "/") + " -->",
+    "<!-- kun: task=support-" + c.id + " -->",
   ].join("\n");
   return { title, body, labels };
 }
@@ -132,7 +137,7 @@ const ghOk = (args, input) => {
   return { status: 0, stdout: "https://github.com/" + ISSUE_REPO + "/issues/9999\n", stderr: "" };
 };
 function postIssue(c, p) {
-  for (const l of p.labels) ghOk(["label", "create", l, "--repo", ISSUE_REPO, "--force", "--color", l.startsWith("tier") ? "d93f0b" : l.startsWith("lane") ? "0e8a16" : l.startsWith("stage") ? "1d76db" : "5319e7"]);
+  for (const l of p.labels) ghOk(["label", "create", l, "--repo", ISSUE_REPO, "--force", "--color", l.startsWith("tier") ? "d93f0b" : l.startsWith("lane") ? "0e8a16" : l.startsWith("stage") ? "1d76db" : l.startsWith("dept:") ? "1d76db" : l.startsWith("type:") ? "5319e7" : l.startsWith("rate:") ? "fbca04" : l.startsWith("for:") ? "0e8a16" : "5319e7"]);
   const r = ghOk(["issue", "create", "--repo", ISSUE_REPO, "--title", p.title, "--body-file", "-", ...p.labels.flatMap((l) => ["--label", l])], p.body);
   const url = (r.stdout || "").trim().split("\n").pop();
   const n = /\/issues\/(\d+)/.exec(url || "");

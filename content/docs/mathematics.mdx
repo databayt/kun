@@ -21,11 +21,11 @@ Nothing counts that is not on the record, and the record is public.
 |---|---|---|
 | The task and its price | A GitHub issue in `databayt/*`, with a `rate:<n>` label. The label is set when the issue is created: the sprint mirror and work orders stamp it from the task's points or the formula's weight | Priced before the work begins; anyone can read it |
 | The work | Commits on `main`, signed (`git commit -S`) | Authorship cannot be denied or taken |
-| The acceptance | The issue closed as completed by a named closer (`engine.json` → `ledger.closers`) | Accepted means a person said yes. A machine that closes its own issue does not count, and issues labelled `dispatch`, `long` or `queue` never score |
+| The acceptance | The issue closed as completed by the accept loop (`.claude/scripts/accept.mjs`) on evidence, after a 48-hour challenge window the department lead can use, or at once when the lead labels it `accepted-by:<lead>` | Accepted means the evidence held and the lead did not object. A person or machine that closes its own issue does not count, and issues labelled `dispatch`, `long` or `queue` never score; a machine run credits its parent issue |
 | The run | The run ledger on each machine | Which agent did what, when, at what cost |
 | The proof | One line per accepted issue in `ledger/<year>.jsonl`, each carrying the hash of the line before it. Read it with `node .claude/scripts/ledger.mjs proof`, check it with `proof --verify` | A changed or removed line breaks the chain |
 
-One task, one issue, one price, one closing commit. If it is not on GitHub, it did not happen.
+One task, one issue, one price, one verdict. No issue, no commit: a commit names its issue with `Refs #N`. If it is not on GitHub, it did not happen.
 
 ## 2. The arithmetic of fair compensation
 
@@ -113,6 +113,6 @@ The specification is tracked on GitHub, in the open, like every other task: [dat
 
 - [Share economy — the contract](/docs/share-economy) · [العقد بالعربية](/docs/share-economy.ar)
 - [Doctrine](https://github.com/databayt/kun/blob/main/docs/SHARE-ECONOMY-MODEL.md) · [CU spec](https://github.com/databayt/hogwarts/blob/main/content/docs-en/shared-economy.mdx)
-- [GitHub workflow](/docs/machine/github-workflow) — issues and `Closes #N`, the way work enters the record
+- [GitHub workflow](/docs/machine/github-workflow) — an issue for every commit, `Refs #N`, the way work enters the record
 - [Contracts](/docs/contracts) — the on-chain code
 - [الرياضيات بالعربية](/docs/mathematics.ar)

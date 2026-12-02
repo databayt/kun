@@ -24,8 +24,9 @@ Turn the person's words into one `kun-long` command, run it, and answer with the
    - he names an agent → `--to fcc|opencode|claude|codex|agy` (default `fcc`, the free pool, class `long`)
    - "queue it" or "on the other machine" → `--queue` (files only; a runner picks it up) and `--machine <login>|any`
 3. **Private work** — the goal touches leads, the CRM, email replies, WhatsApp, or schools' users or their data → add `--private`. It files in the private repo and runs only on `claude`. Never send such a goal to a free agent.
-4. Run: `kun-long "<goal>" [flags]`. It prints the issue URL and the log path and returns at once.
-5. Reply with the issue URL and one line: how to watch (`kun-long status`) and stop (`kun-long stop <n>`).
+4. The goal must be evidenced on an issue (databayt/kun#214): `kun-long` files its own, and that issue carries the steps. When the goal belongs to existing work, name that issue in the goal text so the run's issue points at it as parent: a machine run credits the parent issue's `for:` person, never itself (long/dispatch/queue issues do not score).
+5. Run: `kun-long "<goal>" [flags]`. It prints the issue URL and the log path and returns at once.
+6. Reply with the issue URL and one line: how to watch (`kun-long status`) and stop (`kun-long stop <n>`).
 
 ## Other verbs
 

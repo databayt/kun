@@ -32,7 +32,7 @@ From `$ARGUMENTS`, determine:
 ### 2. DEDUPLICATE — Check for existing issues
 
 ```bash
-gh issue list --repo <repo> --search "<feature-name>" --state open --limit 5
+gh issue list --repo <repo> --search "<feature-name>" --state all --limit 5
 ```
 
 If a matching issue exists, report it and ask: "Issue #N already exists. Use that one? (Y/n)"
@@ -77,16 +77,21 @@ As a [role], I want to [action] so that [benefit].
 - **Related features**: [existing features this connects to]
 ```
 
-### 5. CREATE — File the issue
+### 5. CREATE — File the issue (through the ledger)
+
+Never a bare `gh issue create`. Title prefix `feat: <feature-name>`; type `feature`; the department
+follows the work (default `tech`); `--for` is the person who will build it (a kun login from
+`departments/team.json`); the key makes a re-run find the same issue:
 
 ```bash
-gh issue create --repo <repo> \
-  --title "feat: <feature-name>" \
-  --label "type:feature" \
-  --body "<generated body>"
+node ~/kun/scripts/issues/ensure.mjs --repo <repo> --title "feat: <feature-name>" \
+  --type feature --dept tech --priority P2 --rate 3 --for <kun login> \
+  --key <feature-name> --body-file - --json <<'EOF'
+<generated body>
+EOF
 ```
 
-Add product-specific labels if applicable.
+It stamps `P#`, `type:feature`, `dept:`, `rate:` and `for:` and adds the kun block. Add product labels with `--label`.
 
 ### 6. REPORT — Output
 

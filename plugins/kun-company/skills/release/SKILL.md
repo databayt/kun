@@ -75,7 +75,7 @@ Refuse to proceed if any of these fail. Each check should print the offending st
      `⚠️  QA signoff issue #N is still open — a human hasn't signed off. Proceeding anyway.` and **continue**.
    - **`qa-blocked`** → print `⚠️  Block is qa-blocked (#N) — autonomous QA couldn't reach CLEAN. Proceeding anyway.`
      and **continue**.
-   - **Closed** (signed off) → note `QA signoff #N closed — clear to ship.` and continue.
+   - **Closed or accepted** (signed off) → note `QA signoff #N closed — clear to ship.` and continue.
    - **None found** → note `No QA signoff issue — block was not run through /qa.` and continue.
 
    This is advisory by design: `/qa` is the place that gates on quality; `/release` only surfaces the
@@ -87,11 +87,11 @@ Refuse to proceed if any of these fail. Each check should print the offending st
 
 1. `--issue #N` flag — use directly
 2. `Closes #N` or `Refs #N` in the most recent commit on `main` (`git log -1 --pretty=%B`)
-3. Open issue with `type/feat` label whose title fuzzy-matches the `<block>` argument:
+3. Open issue with `type:feature` label whose title fuzzy-matches the `<block>` argument:
    ```bash
-   gh issue list --repo <repo> --state open --label type/feat --search "<block>"
+   gh issue list --repo <repo> --state open --label type:feature --search "<block>"
    ```
-4. If still no match: stop and ask the user for the issue number
+4. If still no match: stop and ask the user for the issue number. Never ship without an issue (databayt/kun#214: no issue, no commit); `scripts/issues/ensure.mjs` can create one, but only after the user confirms
 
 Capture `$ISSUE_NUMBER` for Phase 6.
 
@@ -154,10 +154,10 @@ EOF
 )"
 ```
 
-Then close the issue if it is still open:
+Then move the issue to review. Do NOT close it: the department lead's accept loop (`.claude/scripts/accept.mjs`) closes it and credits `for:`, after the 48h challenge window:
 
 ```bash
-gh issue close $ISSUE_NUMBER --repo <repo>
+gh issue edit $ISSUE_NUMBER --repo <repo> --add-label "status:review"
 ```
 
 ### Phase 8 — Optional Slack
@@ -176,7 +176,7 @@ Print one report at the end. No per-stage chatter beyond what each delegated com
 ## Release — admission — COMPLETE
 
 URL:       https://kingfahad.databayt.org/admission
-Issue:     #42 (commented, closed)
+Issue:     #42 (commented, status:review)
 Slack:     #demos (posted) | (skipped)
 
 Stages:
@@ -206,7 +206,7 @@ Total elapsed: <duration>
 ## Exit gate
 
 - All four stages report PASS
-- Issue comment posted, issue closed
+- Issue comment posted, issue at `status:review` (the accept loop closes it)
 - Optional Slack post dispatched (if `--notify-slack`)
 - Sentinel keys for this release cleared from `.claude/session-state.json` (other gates' sentinels untouched)
 

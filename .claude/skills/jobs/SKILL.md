@@ -155,6 +155,13 @@ Discover writes `jobs/learn/yield-<date>.json` per adapter.
 - **Connectors:** Indeed works (no RW/KE codes, rate-limits ~40 calls; vet non-US eligibility per posting);
   Upwork connector is client-side only (can't find work); no LinkedIn connector.
 
+## Ledger (databayt/kun#214)
+
+Per application batch (one day's or one lane's sends), open or find one issue in the private repo:
+`--key jobs-<lane>-<yyyymmdd>`, `--dept business`, `--type chore`, `--rate 1`, `--for abdout`. The receipt is on it: the
+count applied, the CV/doc-pack paths, links to the postings, replies received. Applications and CVs are private data:
+never on a public repo.
+
 ## Pieces
 
 | Thing         | Where                                                                                                                                                                                                              |
