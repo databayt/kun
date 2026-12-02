@@ -1,5 +1,5 @@
 {
-  "$comment": "person -> department. Seeded from content/docs/team.mdx (login = <login>@databayt.org). A person may hold more than one department; the first is the default pack the machine suggests. Identity map for the ledger (databayt/kun#214): github = the person's GitHub login (null = no account; credit then comes through for:/holder: labels), lead_of = the departments whose work this person accepts. The only place a kun login meets a GitHub login.",
+  "$comment": "person -> department. Seeded from content/docs/team.mdx (login = <login>@databayt.org). A person may hold more than one department; the first is the default pack the machine suggests. Identity map for the ledger (databayt/kun#214): github = the person's GitHub login (null = no account; credit then comes through for:/holder: labels), lead_of = the departments whose work this person accepts (several leads per department allowed; Abdout, 2026-12-02), roles = what else they lead that is not one of the eight departments (copywriting, translation, voiceover, visionary, public-relations, coordination) — not yet labels or machine menus. The only place a kun login meets a GitHub login.",
   "departments": [
     "tech",
     "business",
@@ -20,8 +20,10 @@
       ],
       "github": "abdout",
       "lead_of": [
-        "tech",
-        "business"
+        "tech"
+      ],
+      "roles": [
+        "visionary"
       ]
     },
     {
@@ -31,7 +33,10 @@
         "business"
       ],
       "github": null,
-      "lead_of": []
+      "lead_of": [
+        "business"
+      ],
+      "roles": []
     },
     {
       "login": "ibrahim",
@@ -40,17 +45,22 @@
         "tech"
       ],
       "github": null,
-      "lead_of": []
+      "lead_of": [],
+      "roles": []
     },
     {
       "login": "moutaz",
       "name": "Moutaz",
       "departments": [
         "tech",
-        "sales"
+        "sales",
+        "business"
       ],
       "github": null,
-      "lead_of": []
+      "lead_of": [
+        "business"
+      ],
+      "roles": []
     },
     {
       "login": "aseel",
@@ -60,7 +70,11 @@
         "support"
       ],
       "github": null,
-      "lead_of": []
+      "lead_of": [
+        "sales",
+        "support"
+      ],
+      "roles": []
     },
     {
       "login": "moed",
@@ -72,7 +86,14 @@
         "image"
       ],
       "github": null,
-      "lead_of": []
+      "lead_of": [
+        "marketing",
+        "video"
+      ],
+      "roles": [
+        "copywriting",
+        "voiceover"
+      ]
     },
     {
       "login": "samia",
@@ -83,17 +104,28 @@
         "image"
       ],
       "github": null,
-      "lead_of": []
+      "lead_of": [
+        "rnd"
+      ],
+      "roles": [
+        "copywriting",
+        "translation",
+        "voiceover"
+      ]
     },
     {
       "login": "sedon",
       "name": "Sedon",
       "departments": [
         "tech",
-        "support"
+        "support",
+        "image"
       ],
       "github": "OsmanSeedon",
-      "lead_of": []
+      "lead_of": [
+        "image"
+      ],
+      "roles": []
     },
     {
       "login": "huwaida",
@@ -102,10 +134,17 @@
         "sales",
         "marketing",
         "video",
-        "image"
+        "image",
+        "business"
       ],
       "github": null,
-      "lead_of": []
+      "lead_of": [
+        "business"
+      ],
+      "roles": [
+        "public-relations",
+        "coordination"
+      ]
     }
   ]
 }
