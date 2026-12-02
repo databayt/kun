@@ -21,4 +21,4 @@ Request: $ARGUMENTS — if it names a repo (kun · hogwarts · mkan), add `--rep
 
 Tools of the department: `/scrape` · `/funnel` · `/proposal` · `/pricing` · `/jobs` · the `lead` agent · the `sales` agent.
 
-Mode: **toolkit** — the head drives; autopilot is off until a `/decide` switches it on. `node ~/kun/.claude/scripts/autopilot.mjs status` shows it.
+Mode: **autopilot** — the scheduled runner works the gate-free formulas listed in this department's `autopilot.allow` on its own and leaves evidence on an issue for the head. `node ~/kun/.claude/scripts/autopilot.mjs status` shows it.

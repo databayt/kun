@@ -86,6 +86,8 @@ alone, and `kun`, `codebase` and `marketing` never route bare. The full list is
 [Places](/docs/places). Policy: `engine.json → resolver`; registry:
 `.claude/memory/repositories.json`; per-repo block lists: `<repo>/.claude/blocks.json`.
 
+See [The main gate](/docs/machine/gate) for the same THINK step on the Machine home chat, from one send down to the lead agent.
+
 Then the session picks a lane — **the dispatch table** (`engine.json → lanes`):
 
 | Work | Lane | Model · effort |
@@ -184,7 +186,7 @@ bash ~/kun/scripts/captain/weekly.sh --status     # the Monday routine
                         │  GitHub ── code + issues + kun config   │
                         │  Slack ─── databayt-sh (human bus)      │
                         │  Cloudflare ── kun + balqalam + mkan.sd  │
-                        │  CRM ───── *.crm.databayt.org           │
+                        │  CRM ───── <product>.databayt.org           │
                         └────────▲──────────▲──────────▲──────────┘
                                  │          │          │
               git pull/push      │          │          │   browser login
@@ -254,14 +256,14 @@ Telegram and Facebook deliberately bypass Hermes — the site calls their offici
 
 ## Layer 4 — CRM: the business memory
 
-Self-hosted from `databayt/crm`, served at four product subdomains. It never runs on teammate machines — everyone reaches it by browser with **one identity** (`<id>@databayt.org`, the same login as Slack).
+Self-hosted from `databayt/crm`, served at product subdomains of databayt.org. It never runs on teammate machines — everyone reaches it by browser with **one identity** (`<id>@databayt.org`, the same login as Slack).
 
 | Workspace | URL | Pipeline |
 | --------- | --- | -------- |
-| Hogwarts | hogwarts.crm.databayt.org | Schools, sponsors, pilots |
+| Hogwarts | hogwarts.databayt.org | Schools, sponsors, pilots |
 | Mkan | mkan.databayt.org | Property/rental leads |
-| Sijillee | sijillee.crm.databayt.org | Pre-launch prospects |
-| Moallimee | moallimee.crm.databayt.org | Pre-launch prospects |
+| Sijillee | sijillee.databayt.org | Pre-launch prospects |
+| Moallimee | moallimee.databayt.org | Pre-launch prospects |
 
 Business state flows back into the engine through a human-paced loop: Aseel keeps pipelines clean → the captain reads headline numbers weekly into `kun/.claude/memory/pipeline.json` → the engine's weekly planning sees real pipeline data. Details: [CRM](/docs/crm).
 

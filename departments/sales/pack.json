@@ -1,6 +1,14 @@
 {
   "name": "sales",
-  "autopilot": {"enabled": false, "decision": null, "allow": [], "max_runs_per_day": 2},
+  "autopilot": {
+    "enabled": true,
+    "decision": "D-20261202-sales-wave-yes",
+    "allow": [
+      "funnel.tick",
+      "funnel.followup"
+    ],
+    "max_runs_per_day": 2
+  },
   "title": "Sales",
   "title_ar": "المبيعات",
   "description": "Find leads, convert replies, write proposals and price the product — the cash-flow department.",
@@ -9,18 +17,108 @@
   "line": "funnel",
   "guard": "funnel",
   "ledger": {
-    "adapter": "none",
-    "gates": [],
-    "stages": [],
-    "signals": ["issues:dept:sales", "sprint", "drive", "habit"]
+    "adapter": "funnel",
+    "gates": [
+      "reached",
+      "delivered",
+      "replied",
+      "qualified",
+      "tenant",
+      "trial",
+      "quoted",
+      "paid"
+    ],
+    "stages": [
+      {
+        "id": "reached",
+        "label": {
+          "en": "Reached",
+          "ar": "وصلنا"
+        }
+      },
+      {
+        "id": "delivered",
+        "label": {
+          "en": "Delivered",
+          "ar": "سُلّمت"
+        }
+      },
+      {
+        "id": "replied",
+        "label": {
+          "en": "Replied",
+          "ar": "ردّ"
+        }
+      },
+      {
+        "id": "qualified",
+        "label": {
+          "en": "Qualified",
+          "ar": "مؤهَّل"
+        }
+      },
+      {
+        "id": "tenant",
+        "label": {
+          "en": "Tenant",
+          "ar": "مستأجر"
+        }
+      },
+      {
+        "id": "trial",
+        "label": {
+          "en": "Trial",
+          "ar": "تجربة"
+        }
+      },
+      {
+        "id": "quoted",
+        "label": {
+          "en": "Quoted",
+          "ar": "عرض سعر"
+        }
+      },
+      {
+        "id": "paid",
+        "label": {
+          "en": "Paid",
+          "ar": "دفع"
+        }
+      }
+    ],
+    "signals": [
+      "issues:dept:sales",
+      "sprint",
+      "drive",
+      "habit",
+      "file:~/hogwarts/scripts/crm/.data/sales-metrics.json"
+    ]
   },
   "keywords": {
-    "en": ["sales", "quote", "leads", "proposal", "follow up", "crm"],
-    "ar": ["مبيعات", "المبيعات", "عرض سعر", "عملاء", "متابعة"]
+    "en": [
+      "sales",
+      "quote",
+      "leads",
+      "proposal",
+      "follow up",
+      "crm",
+      "wave",
+      "approve wave",
+      "funnel numbers"
+    ],
+    "ar": [
+      "مبيعات",
+      "المبيعات",
+      "عرض سعر",
+      "عملاء",
+      "متابعة",
+      "موجة",
+      "أرقام القمع"
+    ]
   },
   "constraints": [
     "Prices only from the approved pricing source (content/media/markets.json; terms in hogwarts pricing/rates.ts); never invent a price, a discount or a clause.",
-    "Nothing is sent in the company's name, and no message reaches a person, without the owner's explicit yes (funnel agent rule 6: a drafted touch never sends without a recorded human yes).",
+    "Nothing reaches a school outside an approved wave: one recorded yes per wave covers its recipients and exact message bodies; replies, touches 3+ and anything off-template wait for a person.",
     "Every contact is logged in the CRM; nothing lives only in the chat.",
     "No contact details or personal data outside the CRM; an issue or a note carries the CRM record id only."
   ],
@@ -33,11 +131,40 @@
     "agent:lead",
     "agent:sales"
   ],
-  "repos": ["kun", "hogwarts", "mkan"],
-  "docs": ["funnel", "scrape", "jobs", "crm", "seek"],
+  "repos": [
+    "kun",
+    "hogwarts",
+    "mkan"
+  ],
+  "docs": [
+    "funnel",
+    "scrape",
+    "jobs",
+    "crm",
+    "seek",
+    "sales-journey"
+  ],
   "prompt": "prompt.md",
   "defaultDriver": "claude",
   "quickActions": [
+    {
+      "id": "sales.wave.approve",
+      "label_ar": "اعتمد الموجة",
+      "label_en": "Approve the wave",
+      "prompt": "Show the pending wave proposal: the recipients (CRM record ids only), the exact message bodies and their hash, the send caps. Ask for the one yes; on yes record it with next-wave.ts --approve <wave> --by <login>. Approve nothing without it.",
+      "description_en": "Review the proposed wave and give the one yes that covers its recipients and exact messages.",
+      "description_ar": "راجع الموجة المقترحة وأعطِ الموافقة الواحدة التي تشمل مستلميها ونصوص رسائلها.",
+      "route": "plan"
+    },
+    {
+      "id": "sales.followup.today",
+      "label_ar": "من أتابع اليوم؟",
+      "label_en": "Who to follow up",
+      "prompt": "Tell me who to follow up today: read ~/.claude/state/sales/today.json (replied-and-stalled people first, then warm schools worked by people), each with what to say. Send nothing.",
+      "description_en": "The leads to follow up today, ranked by priority, with what to say to each.",
+      "description_ar": "العملاء الذين تتابعهم اليوم مرتبين حسب الأولوية، مع ما تقوله لكل منهم.",
+      "route": "plan"
+    },
     {
       "id": "sales.quote.school",
       "label_ar": "عرض سعر لمدرسة",
@@ -48,28 +175,28 @@
       "route": "do"
     },
     {
-      "id": "sales.followup.today",
-      "label_ar": "من أتابع اليوم؟",
-      "label_en": "Who to follow up",
-      "prompt": "Tell me who to follow up today: replied-and-stalled leads first, ranked, each with what to say. Read the CRM; send nothing.",
-      "description_en": "The leads to follow up today, ranked by priority, with what to say to each.",
-      "description_ar": "العملاء الذين تتابعهم اليوم مرتبين حسب الأولوية، مع ما تقوله لكل منهم.",
-      "route": "plan"
-    },
-    {
-      "id": "sales.leads.find",
-      "label_ar": "عملاء جدد",
-      "label_en": "Find leads",
-      "prompt": "Propose ten new schools worth contacting this week, with why each fits. Measure the contact gap first; read only.",
-      "description_en": "Ten new schools worth contacting this week, with why each one fits.",
-      "description_ar": "عشر مدارس جديدة تستحق التواصل هذا الأسبوع، مع سبب مناسبة كل منها.",
+      "id": "sales.funnel.why",
+      "label_ar": "لماذا التباطؤ؟",
+      "label_en": "Why is it slow?",
+      "prompt": "Read ~/hogwarts/scripts/crm/.data/sales-metrics.json. Name the top bottleneck, its lever and one action, with the numbers and intervals behind them. Read only.",
+      "description_en": "The funnel's biggest bottleneck, its lever and one action, from the numbers.",
+      "description_ar": "أكبر عنق زجاجة في القمع، ورافعته، وخطوة واحدة، من الأرقام.",
       "route": "plan"
     }
   ],
-  "cards": ["captain", "social-hub", "connectors", "dispatch", "voice"],
+  "cards": [
+    "captain",
+    "social-hub",
+    "connectors",
+    "dispatch",
+    "voice"
+  ],
   "timeoutSecs": 3600,
   "health": {
-    "check": ["node", "~/.claude/skills/funnel/scripts/crm-health.mjs"]
+    "check": [
+      "node",
+      "~/.claude/skills/funnel/scripts/crm-health.mjs"
+    ]
   },
   "formula": {
     "ar": "",

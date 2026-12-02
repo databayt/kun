@@ -14,13 +14,13 @@ Arabic: **المبيعات** — اكتشاف العملاء، تحويل الر
 
 ## Mode
 
-**Toolkit** — the head drives from the Machine control room or by saying the word; the agent shows the board of three, fills the formula, plans and judges. Autopilot is off until a /decide switches it on — `node .claude/scripts/autopilot.mjs status`.
+**Autopilot** — switched on by decision `D-20261202-sales-wave-yes`. The scheduled runner (`.claude/scripts/autopilot.mjs`) works only gate-free formulas named in `autopilot.allow` (allowed: `funnel.tick`, `funnel.followup`), at most 2 runs a day, leaves evidence on a GitHub issue for the head and moves it to `status:review`. It never approves, publishes, spends or messages a person.
 
 ## Say it
 
 - Door word: `sales`
-- English: `sales`, `quote`, `leads`, `proposal`, `follow up`, `crm`
-- Arabic: `مبيعات`, `المبيعات`, `عرض سعر`, `عملاء`, `متابعة`
+- English: `sales`, `quote`, `leads`, `proposal`, `follow up`, `crm`, `wave`, `approve wave`, `funnel numbers`
+- Arabic: `مبيعات`, `المبيعات`, `عرض سعر`, `عملاء`, `متابعة`, `موجة`, `أرقام القمع`
 
 ## Skills and agents
 
@@ -53,14 +53,16 @@ Arabic: **المبيعات** — اكتشاف العملاء، تحويل الر
 | Id | Label | Gate | Autopilot-eligible |
 | --- | --- | --- | --- |
 | `sales.followup.today` | Who to follow up | — | no |
+| `sales.funnel.why` | Why is it slow? | — | no |
 | `sales.leads.find` | Find leads | — | no |
 | `sales.payment.collect` | Collect a payment | — | no |
 | `sales.sprint.close` | Close a sprint deal | — | no |
+| `sales.wave.approve` | Approve the wave | — | no |
 
 ## Constraints
 
 - Prices only from the approved pricing source (content/media/markets.json; terms in hogwarts pricing/rates.ts); never invent a price, a discount or a clause.
-- Nothing is sent in the company's name, and no message reaches a person, without the owner's explicit yes (funnel agent rule 6: a drafted touch never sends without a recorded human yes).
+- Nothing reaches a school outside an approved wave: one recorded yes per wave covers its recipients and exact message bodies; replies, touches 3+ and anything off-template wait for a person.
 - Every contact is logged in the CRM; nothing lives only in the chat.
 - No contact details or personal data outside the CRM; an issue or a note carries the CRM record id only.
 
@@ -69,5 +71,6 @@ Arabic: **المبيعات** — اكتشاف العملاء، تحويل الر
 - [crm](/docs/crm)
 - [funnel](/docs/funnel)
 - [jobs](/docs/jobs)
+- [sales-journey](/docs/sales-journey)
 - [scrape](/docs/scrape)
 - [seek](/docs/seek)

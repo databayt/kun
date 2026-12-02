@@ -1,0 +1,105 @@
+---
+title: The sales journey
+description: From a cold lead to a paying school — who owns each stage, the script that runs it, the number it is judged by, and the one yes that starts a wave
+---
+
+# The sales journey
+
+One path, eight stages, one human yes per wave. The [sales department](/docs/departments/sales) declares it
+(`departments/sales/pack.json`, ledger adapter `funnel`); the funnel engine in hogwarts (`scripts/funnel`)
+runs it; the [Funnel](/docs/funnel) page explains the conversion design behind it. Decision:
+`D-20261202-sales-wave-yes`. Price: `D-20261129` (1-month trial, 24 SAR per student per year, 6,000 SAR
+minimum, four instalments of 25%).
+
+## The stages
+
+| Stage | What happens | Owner | Runs it | Metric | Gate to the next |
+| --- | --- | --- | --- | --- | --- |
+| **Lead** | A school enters the CRM with a verified channel. | loop | `/scrape`, contact-gap census | reachable, unmessaged count | a verified mobile or email |
+| **Wave proposal** | The weekly job picks recipients and the exact bodies and files one issue: "Wave N proposal — approve?". | loop | `pnpm crm:funnel-weekly` → `next-wave.ts --propose` | recipients, caps, body hash | the proposal issue exists |
+| **One yes** | A person reviews recipients and bodies and approves. | person | Machine Sales screen, Wave, or `next-wave.ts --approve <wave> --by <login>` | wave approved (who, when, hash) | a recorded yes; a changed body voids it |
+| **Touch 1–2** | Delivered automatically, inside the ramp caps. | loop | `tick.ts` (sends only approved waves whose body hash matches) | reached → delivered | delivered |
+| **Reply** | Any reply stops the clock and goes to a person. | person | inbox sync, Today list | delivered → replied, reply time | a human answers |
+| **Qualify** | Student count, market, decision maker, segment. | person | `/funnel`, `gates.ts` | replied → qualified | the gate state in the CRM |
+| **Tenant / trial** | The school gets a tenant and a one-month trial. | person | hogwarts provisioning | qualified → tenant → trial | a tenant exists, then a live trial |
+| **Quote** | A quote from the approved price, then the proposal. | person | `/pricing`, `/proposal` | trial → quoted, quoted SAR | a sent quote |
+| **Paid** | First instalment collected. | person | `sales.payment.collect` | quoted → paid, collected SAR | money received |
+| **Dormant / re-entry** | Four touches with no reply: DORMANT for 90 days, then eligible for a new wave. Touches 3+ are drafted for a person, never sent by the loop. | loop (clock) · person (touch 3+) | `gates.ts`, `queue.ts` | dormant count, re-entries | the 90 days elapse |
+
+Warm schools are worked by people and tracked on Today. The loop never messages them, and the first wave is
+the cold queue.
+
+## The weekly rhythm
+
+- **Thursday** — `pnpm crm:funnel-weekly` runs gates → metrics → learn → `next-wave --propose` and opens
+  one issue, "Wave N proposal — approve?".
+- **Sunday** — the wave goes. The yes is given before it (Machine Sales, or the issue); `tick` then sends
+  touches 1 and 2 in the caps. Touch 3+ never leaves without a person.
+- **Every day, 07:00** — `sales-daily` writes `~/.claude/state/sales/today.json` and pushes only when a person
+  is needed (a reply waiting, a quote due, a stalled warm school).
+
+## The numbers
+
+- **Conversion** at a stage is `k / n` (reached the next stage over reached this one), always shown with its counts.
+- **Wilson 95% interval** for `k` of `n`, with `z = 1.96`, `p = k / n`:
+  `(p + z²/2n ± z·sqrt(p(1−p)/n + z²/4n²)) / (1 + z²/n)`. It stays honest at small `n`, where a plain
+  percentage lies. At n = 10 waves the report is counts and intervals only.
+- **Velocity** is the median days from one stage to the next; the **stall clock** is days since the last touch
+  or reply for a lead that has not moved.
+- **Pipeline value** is `sum over open schools of (quote SAR × probability of paying from that stage)`. The
+  probabilities start as priors per stage and are replaced by fitted values as real counts arrive; the file
+  shows both. **Collected** is cash actually received; **quoted** is what was offered.
+- **Bottleneck score** ranks stages by how much expected cash is lost at them (drop at the stage weighted by
+  the value downstream), so the top row is the stage where a fix is worth the most.
+- **Lever** is the named action tied to a bottleneck. The file names it; the table below is how to read it.
+
+| Bottleneck | Lever |
+| --- | --- |
+| reached → delivered is low | fix the channel: number quality, transport (see below), sender reputation |
+| delivered → replied is low | the message: variant, opening line, send time, segment |
+| replied → qualified is low | the first human answer: speed and the value given before the ask |
+| qualified → tenant / trial is slow | provisioning and onboarding friction |
+| trial → quoted is low | trial usage: what the school actually did in the month |
+| quoted → paid is low | the offer and the instalment terms |
+
+## The learning loop
+
+`learn.ts` compares message variants and segments. **A variant gets a verdict only at 10 sends per arm
+(MIN_SAMPLE = 10)**, pooled across waves. After three waves, a variant that won its pooled test is promoted to
+the standard template set; until then it is a counted experiment. The Thursday proposal carries the verdicts.
+
+## Silent jobs
+
+| Job | When | Does |
+| --- | --- | --- |
+| `funnel` | every 30 minutes | gates, ticks the approved wave, refreshes the metrics |
+| `sales-daily` | 07:00 | writes today.json; pushes only when a person is needed |
+| `sales-weekly` | Thursday | gates → metrics → learn → the wave proposal issue |
+
+## The Machine Sales screen
+
+Sidebar: **Today** (who needs a person now), **Wave** (the proposal and one Approve button), **Funnel** (the
+stage counts and the bottleneck), **Templates** (the standard set and the variants), **Pipeline** (the open
+schools by stage). Tracked in [machine#20](https://github.com/databayt/machine/issues/20). The same
+actions are words: _"approve the wave"_, _"why is it slow"_, _"who to follow up"_.
+
+## WhatsApp transport
+
+The Evolution API is down today, so WhatsApp touches are `wa.me` links opened from Machine by a person; the
+automatic touches go by email through Resend. The redeploy is [kun#236](https://github.com/databayt/kun/issues/236);
+see [CRM](/docs/crm).
+
+## Safety rules
+
+1. Nothing reaches a school outside an approved wave. One recorded yes covers its recipients and exact bodies.
+2. The yes is bound to the body hash: edit a body and `tick` refuses it until it is approved again.
+3. Any reply stops the clock and goes to a person. Touches 3+ and anything off-template wait for a person.
+4. Four touches with no reply: DORMANT for 90 days.
+5. Ramp caps limit sends per day, so a new number is never burned in one wave.
+6. Prices only from the approved source; no invented discount or clause.
+7. Every contact is logged in the CRM, and an issue or note carries the CRM record id only, never a name,
+   number or address.
+
+## Related
+
+[Funnel](/docs/funnel) · [Scrape](/docs/scrape) · [CRM](/docs/crm) · [Sales department](/docs/departments/sales)

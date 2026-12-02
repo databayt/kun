@@ -65,10 +65,12 @@ const STAGE_KEYS = ["request", "research", "brief", "script", "storyboard", "ass
 const PER_VARIANT = ["audio", "edit", "render", "qa", "approval", "cdn", "publish"] // mirrors produce.mjs
 const PRODUCE_LEDGER = { adapter: "produce", gates: GATES, stages: STAGE_KEYS, new_label: { en: "New film", ar: "فيلم جديد" } }
 const NO_LEDGER = { adapter: "none", gates: [], stages: [], new_label: null }
+// The funnel adapter (sales): stages come from the pack, there are no projects; the numbers live in the hogwarts funnel metrics file.
+const FUNNEL_LEDGER = { ...NO_LEDGER, adapter: "funnel" }
 export const ledgerOf = (pack) => {
   const l = pack?.ledger
   if (l && typeof l === "object") {
-    const base = l.adapter === "produce" ? PRODUCE_LEDGER : NO_LEDGER
+    const base = l.adapter === "produce" ? PRODUCE_LEDGER : l.adapter === "funnel" ? FUNNEL_LEDGER : NO_LEDGER
     return { adapter: base.adapter, gates: Array.isArray(l.gates) ? l.gates : base.gates, stages: Array.isArray(l.stages) ? l.stages : base.stages, new_label: l.new_label ?? base.new_label }
   }
   return pack?.line === "produce" ? PRODUCE_LEDGER : NO_LEDGER
@@ -271,7 +273,7 @@ function loadProduceProjects(ctx, repo) {
     dir: path.join(ctx.produceHome, p.id ?? ""),
   }))
 }
-const LEDGERS = { produce: loadProduceProjects, none: () => [] }
+const LEDGERS = { produce: loadProduceProjects, funnel: () => [], none: () => [] }
 function loadProjects(ctx, ledger, repo) {
   return (LEDGERS[ledger?.adapter] ?? LEDGERS.none)(ctx, repo)
 }
@@ -1013,7 +1015,7 @@ export function compose(ctx, dept, input = {}) {
   if (proj) set.project = proj.id
   const formula = formulaOpt?.formula ?? null
   // `new` starts a new film; a department with no ledger has none
-  if (formula && !proj && ledgerOf(pack).adapter !== "none") set.new = "1"
+  if (formula && !proj && ledgerOf(pack).adapter === "produce") set.new = "1"
   const sentence = {}
   for (const lang of ["en", "ar"]) {
     const tpl = (englishOnly(pack) ? doc.sentence?.en : doc.sentence?.[lang]) ?? ""
@@ -1726,7 +1728,7 @@ export function lint(dept) {
       if (h.submit !== undefined && !["cdn", "comment"].includes(h.submit)) e('submit must be "cdn" or "comment"')
       if (!declared.to) e('record issue: a work order needs a "to" slot (the assignee)')
     }
-    if (ledger.adapter === "none") for (const [n, s] of Object.entries(declared)) if (/^project\./.test(s.context ?? "")) e(`slot "${n}": the ${dept} ledger has no projects`)
+    if (ledger.adapter !== "produce") for (const [n, s] of Object.entries(declared)) if (/^project\./.test(s.context ?? "")) e(`slot "${n}": the ${dept} ledger has no projects`)
     if (h.when?.stage_in !== undefined) {
       if (!Array.isArray(h.when.stage_in) || !h.when.stage_in.length) e("when.stage_in must be a non-empty list of stage keys")
       else for (const k of unknownStages(h.when.stage_in, ledger.stages)) e(`when.stage_in: unknown stage "${k}" (${ledger.stages.join(", ")})`)
@@ -2025,8 +2027,8 @@ function runTests() {
   })
   t("ledger: video keeps produce, sales declares none", () => {
     eq(ledgerOf(loadPack("video")).adapter, "produce")
-    eq(ledgerOf(loadPack("sales")).adapter, "none")
-    eq(ledgerOf(loadPack("sales")).gates, [])
+    eq(ledgerOf(loadPack("sales")).adapter, "funnel")
+    eq(ledgerOf(loadPack("sales")).gates.length, 8)
     eq(ledgerOf({}).adapter, "none")
   })
   t("board, sales with no issues: three next/start options, best drive first within a role", () => {

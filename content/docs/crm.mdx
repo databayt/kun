@@ -17,7 +17,7 @@ Databayt runs a self-hosted **[Twenty](https://twenty.com)** fork ([databayt/twe
 | **Moallimee** | [moallimee.databayt.org](https://moallimee.databayt.org) | Pre-launch prospects |
 | **Databayt** | [sales.databayt.org](https://sales.databayt.org) | Tech jobs (Next.js/React/TS), software house partnerships, per-project client services — plus the **Kigali** custom object (below) |
 
-The old `*.crm.databayt.org` hosts still resolve but 307-redirect to the same path on `<product>.databayt.org`. The default landing host is `app.databayt.org`.
+**Live hosts (checked 2026-12-02):** `crm-api.databayt.org` (the API), `hogwarts.databayt.org` and `sales.databayt.org`, all answering 200. The old `hogwarts.crm.databayt.org` and `crm.databayt.org` hosts no longer resolve to a working site: use the `<product>.databayt.org` form everywhere, in docs, scripts and messages.
 
 > **`mkan.databayt.org` is the CRM, not the mkan app.** The app is `mk.databayt.org`, migrating to `mkan.sd`. A script that mints an outreach or claim link must never default to the CRM host. These names also collide with hogwarts' tenant wildcard, which provisions schools at `<domain>.databayt.org` — guarded by `hogwarts/src/lib/reserved-subdomains.ts`.
 
@@ -193,6 +193,10 @@ CRM work runs on the **crm lane** (`engine.json → lanes`, sonnet · medium), a
 - **Hygiene** — dedupe, field fixes, backups checks — are scripts on the script lane (zero tokens), not agents.
 - **From Slack** — say "crm …" to Hermes; the bridge picks the crm lane and runs it as `hermes:bridge`.
 
+## WhatsApp transport
+
+Outbound WhatsApp for the funnel goes through the Evolution API. It is **down today** (HTTP 404 on its host); the redeploy on the Hetzner server `twenty-1` is tracked in [kun#236](https://github.com/databayt/kun/issues/236). Until it is back, WhatsApp touches are `wa.me` links opened from the Machine app by a person, and the email lane (Resend) carries the automatic touches. The wave loop sends nothing over a lane that is down: it skips and reports. See [the sales journey](/docs/sales-journey).
+
 ## Ownership
 
 Aseel owns pipeline hygiene. The captain mirrors headline numbers into `.claude/memory/pipeline.json` during weekly planning; that mirror is manual and drifts. Machine-readable workspace registry: `.claude/memory/crm.json`.
@@ -204,5 +208,6 @@ Aseel owns pipeline hygiene. The captain mirrors headline numbers into `.claude/
 - [Media Studio & Walkthrough Scenarios](/docs/media#scenario-mkan-walkthrough)
 - [Scrape](/docs/scrape) — finding and enriching leads, up to the first reply
 - [Funnel](/docs/funnel) — everything after the reply, through to a paying school
+- [The sales journey](/docs/sales-journey) — lead to paid, owners, numbers and the weekly wave
 - [Team](/docs/team) — who's who + the one-login-everywhere identity
 - [Slack](/docs/slack) — `databayt-sh` workspace, same identity

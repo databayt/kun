@@ -382,6 +382,15 @@ outbound slice (08-19), and the roll (08-22).
 - **A stage flip is not instant.** The trigger queue fires in ~30–45 seconds; an assertion
   read 10 seconds after a flip races the run and reads stale state (measured, the hard way).
 
+## Numbers and diagnosis
+
+Since 2026-12-02 the lane is read from one file, `scripts/crm/.data/sales-metrics.json` in hogwarts
+(`pnpm crm:funnel-metrics`): stage counts with Wilson 95% intervals, velocity, the stall clock, reply
+rates by variant and segment, cash, and the ranked bottlenecks with a lever each. Ask it with
+_"why is it slow"_ or _"funnel numbers"_ (the `sales` department). The formulas, the lever table and
+the weekly wave that acts on them live in [The sales journey](/docs/sales-journey): this page does not
+repeat them.
+
 ## Guards
 
 - **`funnel-guard`** (PreToolUse) — blocks an `--apply` that sends with no `--segment`, and a drain
