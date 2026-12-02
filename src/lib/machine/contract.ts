@@ -159,6 +159,14 @@ export const receiptSchema = z
     artifacts: z.array(z.string().trim().min(1).max(500)).max(100),
     summary: z.string().trim().min(1).max(4000),
     next: z.string().trim().min(1).max(1000).optional(),
+    /**
+     * A stable id the machine makes once per receipt and keeps in its outbox: a retry after a timeout carries the
+     * same one, so the server posts the comment only once ({@link receiptIdMarker}).
+     */
+    receiptId: z
+      .string()
+      .regex(/^[0-9a-zA-Z-]{8,64}$/)
+      .optional(),
     /** The station formula the order came from (kun block `formula=`). */
     formula: z.string().trim().min(1).max(100).optional(),
     /** The film stage the deliverable belongs to (e.g. `visual`). */
@@ -221,7 +229,14 @@ export interface TaskDetailResponse {
 
 /** Claim refusals (HTTP 409 `{ error }`). */
 export type ClaimError =
-  "held" | "wip" | "blocked" | "not-found" | "department" | "doctor";
+  | "held"
+  | "wip"
+  | "blocked"
+  | "not-found"
+  | "department"
+  | "doctor"
+  /** No `rate:<n>` label: work that was never priced can never score. */
+  | "unrated";
 
 export type ClaimResponse =
   { ok: true; task: Task } | { ok: false; error: ClaimError; detail?: string };

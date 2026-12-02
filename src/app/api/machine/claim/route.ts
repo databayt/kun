@@ -1,14 +1,14 @@
 import { db } from "@/lib/db";
 import { authenticate, isResponse, json, readBody } from "@/lib/machine/auth";
 import { claimSchema } from "@/lib/machine/contract";
-import type { ClaimResponse } from "@/lib/machine/contract";
+import type { ClaimError, ClaimResponse } from "@/lib/machine/contract";
 import { addLabels, comment, holdings, readTask, removeLabels } from "@/lib/machine/github";
 import { claimRefusal, parseLabels, splitId } from "@/lib/machine/tasks";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const refuse = (error: "held" | "wip" | "blocked" | "not-found" | "department" | "doctor", detail?: string) =>
+const refuse = (error: ClaimError, detail?: string) =>
   json({ ok: false, error, detail } satisfies ClaimResponse, 409);
 
 export async function POST(request: Request): Promise<Response> {

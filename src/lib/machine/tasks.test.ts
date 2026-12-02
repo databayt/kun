@@ -3,10 +3,12 @@ import { RECEIPT_MARKER, receiptSchema, uploadSchema } from "./contract";
 import {
   claimRefusal,
   formatReceipt,
+  hasReceiptId,
   normalizeRef,
   orderTasks,
   parseKunBlock,
   parseLabels,
+  receiptIdMarker,
   receiptRefusal,
   sanitizeFileName,
   uploadKey,
@@ -254,6 +256,16 @@ describe("receipt", () => {
       receiptRefusal({ holder: "moed", status: "in-progress" }, "moed"),
     ).toBeNull();
   });
+  it("carries the receipt id on the second line, and finds it again", () => {
+    const text = formatReceipt(
+      receiptSchema.parse({ ...ok, receiptId: "r-1234abcd" }),
+      "moed",
+    );
+    expect(text.split("\n")[0]).toBe(RECEIPT_MARKER);
+    expect(text.split("\n")[1]).toBe(receiptIdMarker("r-1234abcd"));
+    expect(hasReceiptId(["hi", text], "r-1234abcd")).toBe(true);
+    expect(hasReceiptId(["hi", text], "r-9999zzzz")).toBe(false);
+  });
   it("formats a comment that starts with the marker", () => {
     const text = formatReceipt(
       receiptSchema.parse({ ...ok, next: "ship" }),
@@ -273,6 +285,7 @@ describe("claimRefusal", () => {
       status: "todo" as const,
       afterOpen: [],
       department: "sales" as const,
+      points: 3,
     },
     login: "moed",
     departments: ["sales", "video"] as ("sales" | "video")[],
@@ -281,6 +294,11 @@ describe("claimRefusal", () => {
   };
   it("allows a free, unblocked task in profile", () =>
     expect(claimRefusal(base)).toBeNull());
+  it("refuses an unrated task (no rate:<n>) with the unrated code", () => {
+    const r = claimRefusal({ ...base, task: { ...base.task, points: null } });
+    expect(r?.error).toBe("unrated");
+    expect(r?.detail).toContain("ask your department lead to price it");
+  });
   it("refuses a department outside the profile", () =>
     expect(
       claimRefusal({ ...base, task: { ...base.task, department: "tech" } })
@@ -311,6 +329,7 @@ describe("claimRefusal doctor", () => {
       status: "todo" as const,
       afterOpen: [],
       department: "sales" as const,
+      points: 3,
     },
     login: "moed",
     departments: ["sales"] as "sales"[],
@@ -455,6 +474,7 @@ describe("work orders", () => {
         status: "todo" as const,
         afterOpen: [],
         department: "video" as const,
+        points: 2,
         assignee: "sedon",
       },
       login: "sedon",

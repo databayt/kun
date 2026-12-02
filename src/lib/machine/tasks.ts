@@ -186,7 +186,10 @@ export function orderTasks(tasks: RawTask[]): Task[] {
 }
 
 export interface ClaimInput {
-  task: Pick<Task, "holder" | "status" | "afterOpen" | "department"> & {
+  task: Pick<
+    Task,
+    "holder" | "status" | "afterOpen" | "department" | "points"
+  > & {
     assignee?: string | null;
   };
   login: string;
@@ -243,6 +246,13 @@ export function claimRefusal(
     return { error: "held", detail: "you already hold it" };
   if (i.task.status === "review")
     return { error: "held", detail: "already in review" };
+  // Work with no agreed rate can never score: the department lead prices it first.
+  if (i.task.points == null)
+    return {
+      error: "unrated",
+      detail:
+        "This task has no rate yet — ask your department lead to price it (rate:<n>)",
+    };
   const doctor = doctorRefusal(i.readiness, i.now);
   if (doctor) return { error: "doctor", detail: doctor };
   if (i.task.afterOpen.length > 0)
@@ -302,12 +312,23 @@ const fmtDuration = (ms: number): string => {
   return h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`;
 };
 
+/** The hidden line that makes a receipt comment findable by its id (second line, after {@link RECEIPT_MARKER}). */
+export const receiptIdMarker = (receiptId: string): string =>
+  `<!-- kun:receipt-id:${receiptId} -->`;
+
+/** True when one of the issue's comment bodies is the receipt with this id: a retry must not post it twice. */
+export function hasReceiptId(bodies: readonly string[], receiptId: string): boolean {
+  const marker = receiptIdMarker(receiptId);
+  return bodies.some((b) => b.includes(marker));
+}
+
 /** The issue comment a receipt becomes. Starts with the marker; one line per fact. */
 export function formatReceipt(r: Receipt, login: string): string {
   const bullets = (v: string[]): string =>
     v.length ? v.map((x) => `- ${x}`).join("\n") : "- none";
   return [
     RECEIPT_MARKER,
+    ...(r.receiptId ? [receiptIdMarker(r.receiptId)] : []),
     `### Run receipt — ${login}`,
     "",
     `Driver: ${r.driver} · Model: ${r.model} · Duration: ${fmtDuration(r.durationMs)}`,

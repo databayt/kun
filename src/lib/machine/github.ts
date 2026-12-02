@@ -252,6 +252,24 @@ export async function lastComments(
   });
 }
 
+/** Every comment body of an issue (up to 500), oldest first: used to find a receipt already posted. */
+export async function commentBodies(
+  repo: string,
+  number: number,
+): Promise<string[]> {
+  const out: string[] = [];
+  for (let page = 1; page <= 5; page++) {
+    const res = await gh(
+      `/repos/${ORG}/${repo}/issues/${number}/comments?per_page=100&page=${page}`,
+    );
+    if (!res.ok) throw new Error(`comments ${res.status}`);
+    const rows = (await res.json()) as { body: string | null }[];
+    out.push(...rows.map((c) => c.body ?? ""));
+    if (rows.length < 100) break;
+  }
+  return out;
+}
+
 // ---- writes --------------------------------------------------------------------------------------
 
 const COLORS: Record<string, string> = {

@@ -5,10 +5,16 @@ import { refusePublic } from "@/lib/machine/guard";
 import {
   addLabels,
   comment,
+  commentBodies,
   readTask,
   removeLabels,
 } from "@/lib/machine/github";
-import { formatReceipt, receiptRefusal, splitId } from "@/lib/machine/tasks";
+import {
+  formatReceipt,
+  hasReceiptId,
+  receiptRefusal,
+  splitId,
+} from "@/lib/machine/tasks";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +29,15 @@ export async function POST(request: Request): Promise<Response> {
   const p = splitId(body.id)!;
   try {
     const read = await readTask(body.id);
+    // A retry after a timeout: the comment may already be there. Say ok (before the holder/status checks, which a
+    // first success has already changed) so the machine clears its outbox, and post nothing twice.
+    if (
+      body.receiptId &&
+      read &&
+      read.task.holder === auth.login &&
+      hasReceiptId(await commentBodies(p.repo, p.number), body.receiptId)
+    )
+      return json({ ok: true, task: read.task } satisfies ClaimResponse);
     const refusal = receiptRefusal(read?.task ?? null, auth.login);
     if (refusal)
       return json({ ok: false, ...refusal } satisfies ClaimResponse, 409);
