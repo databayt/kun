@@ -90,6 +90,11 @@ and as his way to make one himself.
    skipped, one JSON line each (`chat` = the job's Gemini conversation). `--dry-run` lists the jobs.
    Exit 2 = stopped: the plan's image cap (`Limit reached. Resets <time>`) or no vault — say when it
    resets and pick up then; never loop on it.
+   **Whole packs: prefer `node scripts/media-run.mjs <pack-dir> [--seats gemini,chatgpt]`** — it
+   sleeps to the printed reset by itself, fails over to ChatGPT (GPT Image: best for lettering;
+   job field `prefer`), waits out a locked screen / low disk / memory, recovers ~/Downloads orphans,
+   and writes `report.json` + `lessons.md`. `--daemon` makes it survive the session (kun#219,
+   docs `content/docs/media-seats.mdx`).
 4. **Check every result by eye** against its spot photo and the references: the camera and the
    lake's side from the photo; every building as its mastered photo; the asked change present; no
    people, cars, plates or **lettering** (Gemini writes gibberish on sign walls — zoom on signs).
