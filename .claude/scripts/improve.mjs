@@ -269,6 +269,45 @@ const detectors = {
     const top = Object.entries(g).sort((a, b) => b[1] - a[1]);
     if (top.length) add({ detector: "resolver", subject: "global-hints", class: "TRACK", title: "Global block hints fired this week — review for false positives", evidence: top.slice(0, 5).map(([k, n]) => `${k} ×${n}`), fix: { kind: "repo", how: "if a hint was wrong: a plain word leaves engine.json → resolver.always_bare; a hyphenated key is unique by computation, so rename the folder or name its repo in never_bare" } });
   },
+  prompts() {
+    // The prompt learning loop (learn-prompts.mjs): what a fresh learning pass would add to the gate
+    // vocabulary, and how the app's gate is doing on its own ledger. No network, no tokens.
+    const VOCAB = process.env.KUN_GATE_VOCAB || path.join(HOME, ".kun", "gate-vocab.json");
+    const LEDGER_P = path.join(HOME, ".kun", "machine", "prompts.jsonl");
+    const tmp = path.join(os.tmpdir(), `kun-gate-vocab-${process.pid}.json`);
+    const r = run("node", [".claude/scripts/learn-prompts.mjs", "--out", tmp], 60000);
+    const fresh = readJSON(tmp);
+    try {
+      fs.rmSync(tmp, { force: true });
+    } catch {}
+    const cur = readJSON(VOCAB, null);
+    if (r.ok && fresh?.phrases) {
+      const had = new Map((cur?.phrases || []).map((p) => [p.phrase, p.weight]));
+      const changed = fresh.phrases.filter((p) => !had.has(p.phrase) || Math.abs(had.get(p.phrase) - p.weight) >= 0.5);
+      if (changed.length >= 10) add({ detector: "prompts", subject: "phrases", class: "SAFE", title: `${changed.length} new phrase weights learned from past prompts`, evidence: changed.slice(0, 5).map((p) => `${p.phrase} → ${p.dept} (w ${p.weight}, ×${p.count})`), metric: { name: "prompts.phrase_changes", before: changed.length, target: 0 }, fix: { kind: "local", how: "node .claude/scripts/learn-prompts.mjs (regenerates ~/.kun/gate-vocab.json)" } });
+      const known = new Set((cur?.misroutes || []).map((m) => `${m.phrase}|${m.from}|${m.to}`));
+      for (const m of fresh.misroutes || []) {
+        if (known.has(`${m.phrase}|${m.from}|${m.to}`)) continue;
+        add({ detector: "prompts", subject: `misroute:${m.phrase}|${m.from}|${m.to}`, class: "DECIDE", title: `New misroute rule: "${m.phrase}" goes to ${m.to}, not ${m.from}`, evidence: [`learned from the app's prompt ledger (${LEDGER_P.replace(HOME, "~")})`], fix: { kind: "repo", how: "approve to keep the rule in gate-vocab.json; reject by closing" } });
+      }
+    }
+    // the gate's own numbers, from the app's ledger
+    const led = jsonl(LEDGER_P, 50000);
+    if (!led.length) return;
+    const routed = led.filter((l) => Number(l.score) >= 2 && Number(l.margin) >= 1).length;
+    const fallback = led.filter((l) => l.outcome === "fallback").length;
+    const share = routed / led.length;
+    const fb = fallback / led.length;
+    add({ detector: "prompts", subject: "gate-share", class: "TRACK", title: `Gate routed ${Math.round(share * 100)}% of ${led.length} prompts confidently; ${Math.round(fb * 100)}% fell back`, evidence: [`routed (score >= 2, margin >= 1): ${routed}`, `fallback: ${fallback}`], metric: { name: "prompts.routed_share", before: Math.round(share * 1000) / 1000, target: 0.7 } });
+    // the trend, once per 6 hours, in the same log the applied fixes go to
+    const hist = jsonl(path.join(CLAUDE, "logs", "improve.jsonl"), 2000).filter((h) => h.detector === "prompts");
+    if (!hist.length || hoursAgo(hist[hist.length - 1].ts) >= 6) {
+      try {
+        fs.mkdirSync(path.join(CLAUDE, "logs"), { recursive: true });
+        fs.appendFileSync(path.join(CLAUDE, "logs", "improve.jsonl"), JSON.stringify({ ts: new Date().toISOString(), detector: "prompts", total: led.length, routed_share: Math.round(share * 1000) / 1000, fallback_rate: Math.round(fb * 1000) / 1000 }) + "\n");
+      } catch {}
+    }
+  },
   labels() {
     const r = run("gh", ["label", "list", "--repo", pol.issue_repo, "--limit", "300", "--json", "name", "-q", ".[].name"], 30000);
     if (!r.ok) return;
@@ -396,6 +435,8 @@ function applySafe(state) {
       }
     } else if (f.detector === "labels") {
       ok = (f.fix.labels || []).every((l) => run("gh", ["label", "create", l, "--repo", pol.issue_repo, "--force", "--color", l === "engine-decision" ? "5319e7" : "ededed"], 30000).ok);
+    } else if (f.detector === "prompts" && f.subject === "phrases") {
+      ok = run("node", [".claude/scripts/learn-prompts.mjs"], 60000).ok;
     } else if (f.detector === "aware" && f.subject === "disk-trend") {
       ok = run("bash", [path.join(CLAUDE, "scripts/maintain.sh"), "--run", "--quiet"], 600000).ok;
     }

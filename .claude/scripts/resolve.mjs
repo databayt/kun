@@ -451,6 +451,7 @@ export function resolve(idx, text, projectDir) {
     global,
     skill: sk?.fork ? { name: first, ...sk } : null,
     skills,
+    vocabDept: vocabDept(prompt), // learned phrases only; never rendered, only read by routeFor
   };
 }
 
@@ -473,6 +474,86 @@ function protocol(b, root) {
   return L.join("\n");
 }
 
+// ── learned vocabulary (learn-prompts.mjs → ~/.kun/gate-vocab.json) ─────────
+// Read once, synchronously, and never fail: a missing or invalid file means no learned rules.
+// Multi-word phrases score their department, and a lane word that sits inside a phrase (or a
+// misroute rule) belonging to ANOTHER department is not a lane signal on its own — "prompt
+// pipeline" is tech talk, not CRM. KUN_GATE_VOCAB overrides the path (tests).
+const VOCAB_PATH = () => process.env.KUN_GATE_VOCAB || path.join(HOME, ".kun", "gate-vocab.json");
+const DIACRITICS = /[\u064B-\u0670\u065F\u0640\u0610-\u061A]/g;
+const foldWord = (w) => {
+  let x = String(w).normalize("NFC").toLowerCase().replace(DIACRITICS, "").replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/\u0629/g, "\u0647").replace(/\u0649/g, "\u064A");
+  if (x.length > 4 && x.startsWith("\u0627\u0644")) x = x.slice(2);
+  return x;
+};
+const foldTokens = (t) => (String(t || "").match(/[\p{L}\p{N}\p{M}]+/gu) || []).map(foldWord).filter(Boolean);
+let VOCAB; // undefined = not read yet; null = none
+const LANE_DEPT = { crm: "sales" }; // the lanes that belong to a department; the rest never yield
+export function gateVocab(force = false) {
+  if (VOCAB !== undefined && !force) return VOCAB;
+  VOCAB = null;
+  try {
+    const j = JSON.parse(fs.readFileSync(VOCAB_PATH(), "utf8"));
+    if (j && j.version === 1 && Array.isArray(j.phrases)) {
+      const multi = new Map();
+      for (const p of j.phrases) {
+        const t = foldTokens(p?.phrase);
+        if (t.length >= 2 && typeof p.dept === "string") multi.set(t.join(" "), { dept: p.dept, weight: Number(p.weight) || 0 });
+      }
+      const mis = [];
+      for (const m of Array.isArray(j.misroutes) ? j.misroutes : []) {
+        const t = foldTokens(m?.phrase);
+        if (t.length && m.to) mis.push({ phrase: t.join(" "), from: String(m.from || ""), to: String(m.to) });
+      }
+      VOCAB = { multi, mis, maxN: 3 };
+    }
+  } catch {}
+  return VOCAB;
+}
+// spans [i, j) of the prompt's tokens covered by a learned phrase of another department
+function vocabSpans(v, tokens) {
+  const spans = [];
+  for (let i = 0; i < tokens.length; i++) {
+    for (let n = 2; n <= v.maxN && i + n <= tokens.length; n++) {
+      const e = v.multi.get(tokens.slice(i, i + n).join(" "));
+      if (e) spans.push({ i, j: i + n, dept: e.dept, from: null });
+    }
+    for (const m of v.mis) {
+      const mt = m.phrase.split(" ");
+      if (mt.every((w, k) => tokens[i + k] === w)) spans.push({ i, j: i + mt.length, dept: m.to, from: m.from });
+    }
+  }
+  return spans;
+}
+function occurrences(tokens, sub) {
+  const out = [];
+  for (let i = 0; i + sub.length <= tokens.length; i++) if (sub.every((w, k) => tokens[i + k] === w)) out.push([i, i + sub.length]);
+  return out;
+}
+// true when every place the lane phrase occurs lies inside a longer learned phrase of another department
+function laneYields(lane, phrase, tokens, spans) {
+  const dept = LANE_DEPT[lane];
+  if (!dept || !spans.length) return false;
+  const occ = occurrences(tokens, foldTokens(phrase));
+  if (!occ.length) return false;
+  return occ.every(([a, b]) => spans.some((s) => s.dept !== dept && s.i <= a && s.j >= b && s.j - s.i > b - a && (s.from === null || s.from === lane || s.from === dept)));
+}
+// the department the learned multi-word phrases of a prompt agree on, or null
+export function vocabDept(prompt) {
+  const v = gateVocab();
+  if (!v || !prompt) return null;
+  const tokens = foldTokens(stripLinks(prompt));
+  const score = {};
+  for (let i = 0; i < tokens.length; i++) {
+    for (let n = 2; n <= v.maxN && i + n <= tokens.length; n++) {
+      const e = v.multi.get(tokens.slice(i, i + n).join(" "));
+      if (e) score[e.dept] = (score[e.dept] || 0) + e.weight;
+    }
+  }
+  const top = Object.entries(score).sort((a, b) => b[1] - a[1]);
+  return top.length && top[0][1] >= 3 && top[0][1] >= 1.5 * (top[1]?.[1] || 0) ? top[0][0] : null;
+}
+
 // ── lane route (engine.json → lanes.$routes) ──────────────────────────────
 // Keyword/MCP phrases → lane. Whole words, case-insensitive, Unicode-aware; the longest
 // matched phrase wins, ties go to the higher lane (captain > judge > crm > build > lookup).
@@ -483,11 +564,15 @@ export function routeLane(prompt, lanes) {
   const routes = lanes && lanes["$routes"];
   if (!routes || !prompt) return null;
   prompt = stripLinks(prompt);
+  const v = gateVocab();
+  const vt = v ? foldTokens(prompt) : null;
+  const spans = v ? vocabSpans(v, vt) : [];
   let best = null;
   for (const [rank, lane] of ROUTE_ORDER.entries()) {
     for (const phrase of Array.isArray(routes[lane]) ? routes[lane] : []) {
       const body = esc(String(phrase).trim()).replace(/\s+/g, "\\s+");
       if (!body || !new RegExp(`(^|[^\\p{L}\\p{N}])${body}($|[^\\p{L}\\p{N}])`, "iu").test(prompt)) continue;
+      if (spans.length && laneYields(lane, phrase, vt, spans)) continue; // the word belongs to a learned phrase of another department
       const len = phrase.length;
       if (!best || len > best.len || (len === best.len && rank < best.rank)) best = { lane, phrase, len, rank };
     }
@@ -498,6 +583,10 @@ export function routeLane(prompt, lanes) {
 export function routeFor(res, prompt, lanes) {
   const r = routeLane(prompt, lanes);
   if (r && r.lane === "crm" && (res?.depts || []).some((d) => d !== "sales")) return null;
+  if (r && r.lane === "crm") {
+    const vd = res?.vocabDept ?? vocabDept(prompt);
+    if (vd && vd !== "sales") return null;
+  }
   return r;
 }
 const ROUTE_DIRECTIVE = {
@@ -871,7 +960,26 @@ function test(idx) {
   const bare = routeJson(null, "how many leads in the crm", { dept: "sales", lanes });
   if (bare.lane === "crm" && bare.data === "private" && bare.preface === "" && bare.index === false && bare.repo === null) pass++;
   else fails.push(`✗ json without an index: ${JSON.stringify(bare)}`);
-  const total = CASES.length + LANE_CASES.length + JSON_CASES.length + 1;
+  // learned vocabulary: a lane word inside a learned phrase of another department is not a lane signal
+  const fx = path.join(os.tmpdir(), `kun-gate-vocab-${process.pid}.json`);
+  const prevVocab = process.env.KUN_GATE_VOCAB;
+  fs.writeFileSync(fx, JSON.stringify({ version: 1, phrases: [{ phrase: "prompt pipeline", dept: "tech", weight: 2.5, count: 14 }], misroutes: [] }));
+  process.env.KUN_GATE_VOCAB = fx;
+  gateVocab(true);
+  const VOCAB_CASES = [
+    ["design the prompt pipeline for the main gate", null],
+    ["check the sales pipeline", "crm"],
+  ];
+  for (const [task, want] of VOCAB_CASES) {
+    const got = routeLane(task, lanes)?.lane || null;
+    if (got !== want) fails.push(`✗ vocab lane "${task}": got ${got} want ${want}`);
+    else pass++;
+  }
+  if (prevVocab === undefined) delete process.env.KUN_GATE_VOCAB;
+  else process.env.KUN_GATE_VOCAB = prevVocab;
+  fs.rmSync(fx, { force: true });
+  gateVocab(true);
+  const total = CASES.length + LANE_CASES.length + JSON_CASES.length + 1 + VOCAB_CASES.length;
   times.sort((a, b) => a - b);
   const p95 = times[Math.floor(times.length * 0.95)];
   console.log(`resolve --test: ${pass}/${total} pass · per-prompt p95 ${p95.toFixed(2)} ms`);
