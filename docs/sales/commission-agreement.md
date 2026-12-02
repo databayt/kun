@@ -24,21 +24,16 @@ The Salesperson is engaged to source and close school customers in **Sudan and t
 
 ## 4. Commission
 
-| The Salesperson's…                | Commission on First-Year Revenue |
-| --------------------------------- | -------------------------------- |
-| **1st through 5th** Landed School | **50%**                          |
-| **6th** Landed School onward      | **30%**                          |
+**30% of First-Year Revenue** for every Landed School, from the first school onward. One flat rate, no tiers
+(decision D-20261202-commission-30-flat; the earlier 50% → 30% tier was never signed by anyone).
 
-- The tier is a **lifetime count** of the Salesperson's Landed Schools — the 6th deal steps down to 30% and stays there.
-- Commission is on **First-Year Revenue only**. **No commission accrues on renewals** (year 2 and beyond), even if the school stays for years.
+- Commission is on **First-Year Revenue only**, meaning the money the Company actually **collects** from the school in its first 12 months. **No commission accrues on renewals** (year 2 and beyond), even if the school stays for years.
 - Each Landed School has its **own independent 12-month** First-Year-Revenue window.
-
-> **CONFIRM before signing:** the source strategy says "new deals from the same salesperson restart the commission cycle." This template reads that as _each new school opens its own fresh 12-month window_ (above), with the 50%→30% tier as a lifetime count. If the intent was different (e.g. the 5-school tier resets per period), correct this clause before use.
 
 ## 5. Payment mechanics
 
 - Commission is paid **within 30 days** of the Company **collecting** the relevant school payment.
-- If a school **churns before 12 months**, commission is recalculated as the tier % of **revenue actually collected** to the churn date (pro-rated), and any overpayment is reconciled against future commission.
+- If a school **churns before 12 months**, commission is recalculated as 30% of **revenue actually collected** to the churn date (pro-rated), and any overpayment is reconciled against future commission.
 - Payments are made by [bank transfer / agreed method] in [currency].
 
 ## 6. Conditions

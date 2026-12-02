@@ -12,7 +12,7 @@ Databayt is a 7-person team with a built, production-ready school platform (scho
 
 The offer: **1-month free trial → yearly contract at 24 SAR per student per year** (yearly minimum 6,000 SAR, covers up to 250 students). Commission-based sales run in parallel through a small bench of external salespeople with school relationships in **Sudan and Saudi Arabia**. Target: **5 signed schools** before we decide whether to build a salaried sales team.
 
-**Status (2026-12-02):** no external salesperson has been recruited and no commission is owed. Pipeline (funnel-gates 2026-11-20):
+**Status (2026-12-02):** one external rep, Nashwa (Egypt), is working at 30% with her agreement not yet signed; no commission is owed. Pipeline (funnel-gates 2026-11-20):
 
 | CRM schools | Contacted | Warm | In trial | Paid | Reachable, never messaged |
 | ----------- | --------- | ---- | -------- | ---- | ------------------------- |
@@ -22,10 +22,10 @@ The offer: **1-month free trial → yearly contract at 24 SAR per student per ye
 
 We pay salespeople a percentage of the **first-year revenue** of each school they land.
 
-| Tier                                | Commission                |
-| ----------------------------------- | ------------------------- |
-| A salesperson's **first 5** schools | **50%** of year-1 revenue |
-| Their **6th school onward**         | **30%** of year-1 revenue |
+| Rate | **30%** of the year-1 revenue we collect, for every school, from the first one (D-20261202-commission-30-flat) |
+| ---- | -------------------------------------------------------------------------------------------------------------- |
+
+> Until 2026-12-02 this read "50% for a salesperson's first 5 schools, 30% after". Nobody signed that. Ali offered Nashwa (Egypt, rep #1) 30% on 11-28 and Abdout confirmed it as the one rate.
 
 ### Scope — who counts
 
@@ -36,8 +36,8 @@ We pay salespeople a percentage of the **first-year revenue** of each school the
 
 1. Salesperson sources the school and closes the deal.
 2. School **signs a contract and makes its first payment**.
-3. We pay the salesperson their tier % of the **first-year contract value**, within **30 days** of collecting that payment.
-4. If the school leaves before 12 months, commission is the tier % of **revenue actually collected** (pro-rated, not the full year).
+3. We pay the salesperson 30% of the **first-year revenue collected**, within **30 days** of collecting that payment.
+4. If the school leaves before 12 months, commission is 30% of **revenue actually collected** (pro-rated, not the full year).
 5. **First year only.** After 12 months — even if the school renews for years 2, 3, … — no further commission accrues on that school.
 6. Each **new** deal the salesperson lands starts its own fresh 12-month commission window.
 
@@ -46,7 +46,7 @@ We pay salespeople a percentage of the **first-year revenue** of each school the
 - **Protects cash flow** — we only pay after the school pays us.
 - **Rewards stickiness** — pro-rating on early churn means reps want schools that stay.
 - **Fair both ways** — reps are paid well for the hard initial close; the company doesn't bleed margin on renewals it services itself.
-- **Scalable** — the 50% → 30% step down kicks in once the model is proven (after 5 schools).
+- **Simple** — one rate a rep can repeat in a sentence; nothing to recalculate at the 6th school.
 
 ## Recruitment
 
@@ -75,7 +75,7 @@ LinkedIn outreach · local ed-tech and school networks · referrals from existin
 | Client #1  | Al-Ibda live (48 students); instalments 1,500 SAR × 4, first due 30 Nov                |
 | Trials     | 2 schools in the 1-month trial; 3 warm                                                 |
 | Pipeline   | 3,902 in CRM, 20 contacted, 0 paid; 362 reachable schools never messaged               |
-| Salespeople| None recruited; no commission owed                                                     |
+| Salespeople| Nashwa (Egypt) at 30%, unsigned                                                   |
 | King Fahad | Dormant Apr–Oct pilot (14 students); back in discovery                                 |
 
 ### Next moves
@@ -88,7 +88,7 @@ LinkedIn outreach · local ed-tech and school networks · referrals from existin
 
 ### Post-traction
 
-Close the pipeline to **5 schools**, drop new-deal commission to **30%**, then decide: hire a salaried sales team or keep the commission bench.
+Close the pipeline to **5 schools**, then decide: hire a salaried sales team or keep the commission bench.
 
 ## Payment terms
 
@@ -124,14 +124,14 @@ Most school-management SaaS bill **annually**, some with 1–3 month free trials
 
 - Al-Ibda collects all 4 instalments (6,000 SAR) and renews.
 - The 2 trials convert; **5 paying schools** by mid-2027, then salaried-vs-commission decision.
-- Commission cost: 50% on a salesperson's first 5 — a sustainable burn against collected revenue.
+- Commission cost: 30% of collected year-1 revenue, paid only after the school pays.
 - Real trial feedback feeding product iterations.
 
 ## Next steps
 
 1. ~~Commission agreement template~~ → [`docs/sales/commission-agreement.md`](./sales/commission-agreement.md) ✅ (needs legal review before use)
 2. ~~One-pager pitch~~ → [`docs/sales/`](./sales) ✅
-3. Identify 2–3 candidate salespeople in Sudan / KSA (none recruited as of 2026-12-02).
+3. Identify 2–3 candidate salespeople in Sudan / KSA (one so far: Nashwa, Egypt, 2026-11-23).
 4. Reach out with the offer.
 5. Provide demo access + sales kit.
 6. Track pipeline weekly.
