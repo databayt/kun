@@ -362,7 +362,7 @@ export const resourcesSchema = z.object({
 export type Resources = z.infer<typeof resourcesSchema>;
 
 /** The pool job kinds a donor may accept: fixed templates only, never a Claude run. */
-export const POOL_KINDS = ["transcribe", "render", "encode"] as const;
+export const POOL_KINDS = ["transcribe", "render", "encode", "stt.vibevoice"] as const;
 export type PoolKind = (typeof POOL_KINDS)[number];
 export const poolKindSchema = z.enum(POOL_KINDS);
 
@@ -552,10 +552,21 @@ export const encodeParamsSchema = z.object({
   preset: z.enum(["h264-web", "hevc", "proxy"]),
 });
 
+/** Long recordings for the main gate's VibeVoice-ASR engine on a GPU donor (machine voice/VIBEVOICE.md). */
+export const vibevoiceParamsSchema = z.object({
+  lang: z
+    .string()
+    .regex(/^[a-z]{2}$/)
+    .nullable()
+    .optional(),
+  hotwords: z.array(z.string().max(80)).max(60),
+});
+
 export const poolParamsSchemas = {
   transcribe: transcribeParamsSchema,
   render: renderParamsSchema,
   encode: encodeParamsSchema,
+  "stt.vibevoice": vibevoiceParamsSchema,
 } as const;
 
 export const poolNeedsSchema = z.object({
