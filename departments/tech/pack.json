@@ -1,16 +1,37 @@
 {
   "name": "tech",
-  "autopilot": {"enabled": false, "decision": null, "allow": [], "max_runs_per_day": 2},
+  "autopilot": {
+    "enabled": false,
+    "decision": null,
+    "allow": [],
+    "max_runs_per_day": 2
+  },
   "title": "Technology",
   "title_ar": "التقنية",
   "keywords": {
     "en": [
       "tech",
-      "engineering"
+      "engineering",
+      "code",
+      "bug",
+      "build",
+      "deploy",
+      "api",
+      "database",
+      "schema",
+      "component",
+      "login",
+      "typescript",
+      "error"
     ],
     "ar": [
       "التقنية",
-      "الهندسة"
+      "الهندسة",
+      "كود",
+      "برمجة",
+      "خطأ",
+      "قاعدة البيانات",
+      "نشر"
     ]
   },
   "description": "Build, check, ship and watch the products — the engineering department.",
