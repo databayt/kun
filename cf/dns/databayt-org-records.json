@@ -1,309 +1,317 @@
 [
- {
-  "type": "AAAA",
-  "name": "databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "apex — proxied black hole; served by the marketing Worker (301 -> www via redirect rule)"
- },
- {
-  "type": "AAAA",
-  "name": "www.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "www — proxied black hole; served by the marketing Worker (canonical host)"
- },
- {
-  "type": "AAAA",
-  "name": "kun.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "kun — proxied black hole; served by the kun Worker route kun.databayt.org/*"
- },
- {
-  "type": "AAAA",
-  "name": "cb.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "codebase — proxied black hole; served by the codebase Worker route cb.databayt.org/*"
- },
- {
-  "type": "AAAA",
-  "name": "co.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "co — proxied black hole; served by the co Worker route co.databayt.org/* (OpenNext, no container)"
- },
- {
-  "type": "AAAA",
-  "name": "seek.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "seek — proxied; served by the seek Worker route seek.databayt.org/* (OpenNext)"
- },
- {
-  "type": "AAAA",
-  "name": "law.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "law — proxied; served by the law Worker route law.databayt.org/* (static assets, no container)"
- },
- {
-  "type": "AAAA",
-  "name": "thmanyah.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "thmanyah — proxied black hole; served by the thmanyah Worker route (static assets, no container)"
- },
- {
-  "type": "AAAA",
-  "name": "maid-web.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "maid-web — Worker custom domain for the maid-web Worker (vinext, no container)"
- },
- {
-  "type": "AAAA",
-  "name": "maid-app.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "maid-app — Worker custom domain for the maid-app Worker (Expo web export, static assets only)"
- },
- {
-  "type": "AAAA",
-  "name": "hogwarts.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "Twenty CRM workspace — proxied black hole; served by the twenty-front Worker"
- },
- {
-  "type": "AAAA",
-  "name": "mkan.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "Twenty CRM workspace (NOT the mkan app — that is mkan.sd) — twenty-front Worker"
- },
- {
-  "type": "AAAA",
-  "name": "sijillee.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "Twenty CRM workspace — twenty-front Worker"
- },
- {
-  "type": "AAAA",
-  "name": "moallimee.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "Twenty CRM workspace — twenty-front Worker"
- },
- {
-  "type": "AAAA",
-  "name": "sales.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "Twenty CRM workspace (displayName Databayt) — twenty-front Worker"
- },
- {
-  "type": "AAAA",
-  "name": "app.databayt.org",
-  "ttl": 1,
-  "content": "100::",
-  "proxied": true,
-  "comment": "Twenty CRM default/landing host (DEFAULT_SUBDOMAIN=app) — twenty-front Worker"
- },
- {
-  "type": "CNAME",
-  "name": "*.databayt.org",
-  "ttl": 1,
-  "content": "cname.vercel-dns-017.com",
-  "proxied": false,
-  "comment": "Vercel wildcard ALIAS — every unclaimed subdomain (satellites)"
- },
- {
-  "type": "CNAME",
-  "name": "mk.databayt.org",
-  "ttl": 1,
-  "content": "cname.vercel-dns.com",
-  "proxied": false,
-  "comment": "mk.databayt.org → 308 → www.mkan.sd (Vercel)"
- },
- {
-  "type": "CNAME",
-  "name": "cdn.databayt.org",
-  "ttl": 1,
-  "content": "d1dlwtcfl0db67.cloudfront.net",
-  "proxied": false,
-  "comment": "CloudFront (databayt-cdn)"
- },
- {
-  "type": "CNAME",
-  "name": "assets.databayt.org",
-  "ttl": 1,
-  "content": "d1dlwtcfl0db67.cloudfront.net",
-  "proxied": false,
-  "comment": "CloudFront (databayt-cdn)"
- },
- {
-  "type": "CNAME",
-  "name": "_64e4fa258f76ffbf7781aa45ba9d4664.cdn.databayt.org",
-  "ttl": 1,
-  "content": "_d4c98411283180c36aa24d4a2a56e86e.jkddzztszm.acm-validations.aws",
-  "proxied": false,
-  "comment": "ACM validation for cdn"
- },
- {
-  "type": "MX",
-  "name": "databayt.org",
-  "ttl": 1,
-  "content": "mx1.privateemail.com",
-  "priority": 10,
-  "proxied": false
- },
- {
-  "type": "MX",
-  "name": "databayt.org",
-  "ttl": 1,
-  "content": "mx2.privateemail.com",
-  "priority": 10,
-  "proxied": false
- },
- {
-  "type": "TXT",
-  "name": "databayt.org",
-  "ttl": 1,
-  "content": "v=spf1 include:spf.privateemail.com ~all",
-  "proxied": false
- },
- {
-  "type": "TXT",
-  "name": "_dmarc.databayt.org",
-  "ttl": 1,
-  "content": "v=DMARC1; p=quarantine; adkim=s; aspf=s;",
-  "proxied": false
- },
- {
-  "type": "TXT",
-  "name": "default._domainkey.databayt.org",
-  "ttl": 1,
-  "content": "v=DKIM1;k=rsa;p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4LSKrPAiJ81byaONM5JpqQrmk37qF2EHRJhzkNengcYnkH23kTnzR3kgPJgG0O6vJyNhSav1g01acp7pdzljx9lHSTFLEQ8/VAiUJBlFEHCx2d5/Mqkny61Uf/E6vKYshgzm7kYTUlEl0tpxDp1RIXANnOjln3R4KfG1WkzP2anel03D4cjfZ3UOMZJPw/tBBHVKqGYPT7MLeV7NZxJ8jzBmt8dTPZ3Bb6a+ar1EhQFR4XQQ6KfFh0Uy4tOBKAjCef0Iem2lOKdYgYao5O09bV29p6q5+o2kNT7Hxzucmu43IhFpjT2YL93KDr4C9PdTE49eGBexbM/tQ6m9HydNjQIDAQAB",
-  "proxied": false
- },
- {
-  "type": "MX",
-  "name": "send.databayt.org",
-  "ttl": 1,
-  "content": "feedback-smtp.ap-northeast-1.amazonses.com",
-  "priority": 10,
-  "proxied": false
- },
- {
-  "type": "TXT",
-  "name": "send.databayt.org",
-  "ttl": 1,
-  "content": "v=spf1 include:amazonses.com ~all",
-  "proxied": false
- },
- {
-  "type": "TXT",
-  "name": "resend._domainkey.databayt.org",
-  "ttl": 1,
-  "content": "p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCysgL3zAcCHqkaGYs3WI0LYC5eetZCmeb30n8KU0j/WXCNG34RI+NUbOZbZ3nCoHhOCWSb6XQh07EkdK0I7Soz5lIp4iRF9Cc949eFhlhbmxmp4dcvkHUgSUVa2GK49Yy7QIeeo0Lrb2yhk1lBEghPNd+29JkHU0kjG+LUj6uTfwIDAQAB",
-  "proxied": false
- },
- {
-  "type": "TXT",
-  "name": "_vercel.databayt.org",
-  "ttl": 1,
-  "content": "vc-domain-verify=databayt.org,87501b61cc5866d3c508",
-  "proxied": false
- },
- {
-  "type": "TXT",
-  "name": "_vercel.databayt.org",
-  "ttl": 1,
-  "content": "vc-domain-verify=www.databayt.org,d3e9f1ae359836d324e6",
-  "proxied": false
- },
- {
-  "type": "TXT",
-  "name": "_vercel.databayt.org",
-  "ttl": 1,
-  "content": "vc-domain-verify=kun.databayt.org,faa5ff9fb45f5b9aea37",
-  "proxied": false
- },
- {
-  "type": "TXT",
-  "name": "_vercel.databayt.org",
-  "ttl": 1,
-  "content": "vc-domain-verify=ed.databayt.org,c653da50012a25e4f655",
-  "proxied": false
- },
- {
-  "type": "CAA",
-  "name": "databayt.org",
-  "ttl": 1,
-  "data": {
-   "flags": 0,
-   "tag": "issue",
-   "value": "amazon.com"
+  {
+    "type": "AAAA",
+    "name": "databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "apex — proxied black hole; served by the marketing Worker (301 -> www via redirect rule)"
   },
-  "proxied": false
- },
- {
-  "type": "CAA",
-  "name": "databayt.org",
-  "ttl": 1,
-  "data": {
-   "flags": 0,
-   "tag": "issue",
-   "value": "letsencrypt.org"
+  {
+    "type": "AAAA",
+    "name": "www.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "www — proxied black hole; served by the marketing Worker (canonical host)"
   },
-  "proxied": false
- },
- {
-  "type": "CAA",
-  "name": "databayt.org",
-  "ttl": 1,
-  "data": {
-   "flags": 0,
-   "tag": "issue",
-   "value": "pki.goog"
+  {
+    "type": "AAAA",
+    "name": "kun.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "kun — proxied black hole; served by the kun Worker route kun.databayt.org/*"
   },
-  "proxied": false
- },
- {
-  "type": "CAA",
-  "name": "databayt.org",
-  "ttl": 1,
-  "data": {
-   "flags": 0,
-   "tag": "issue",
-   "value": "sectigo.com"
+  {
+    "type": "AAAA",
+    "name": "cb.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "codebase — proxied black hole; served by the codebase Worker route cb.databayt.org/*"
   },
-  "proxied": false
- },
- {
-  "type": "A",
-  "name": "evo.databayt.org",
-  "content": "2.31.202.201",
-  "ttl": 300,
-  "proxied": false,
-  "comment": "Evolution API (WhatsApp gateway for food/Charles Burgers) on Hetzner twenty-1; Caddy TLS"
- }
+  {
+    "type": "AAAA",
+    "name": "co.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "co — proxied black hole; served by the co Worker route co.databayt.org/* (OpenNext, no container)"
+  },
+  {
+    "type": "AAAA",
+    "name": "seek.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "seek — proxied; served by the seek Worker route seek.databayt.org/* (OpenNext)"
+  },
+  {
+    "type": "AAAA",
+    "name": "law.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "law — proxied; served by the law Worker route law.databayt.org/* (static assets, no container)"
+  },
+  {
+    "type": "AAAA",
+    "name": "thmanyah.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "thmanyah — proxied black hole; served by the thmanyah Worker route (static assets, no container)"
+  },
+  {
+    "type": "AAAA",
+    "name": "maid-web.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "maid-web — Worker custom domain for the maid-web Worker (vinext, no container)"
+  },
+  {
+    "type": "AAAA",
+    "name": "maid-app.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "maid-app — Worker custom domain for the maid-app Worker (Expo web export, static assets only)"
+  },
+  {
+    "type": "AAAA",
+    "name": "hogwarts.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "Twenty CRM workspace — proxied black hole; served by the twenty-front Worker"
+  },
+  {
+    "type": "AAAA",
+    "name": "mkan.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "Twenty CRM workspace (NOT the mkan app — that is mkan.sd) — twenty-front Worker"
+  },
+  {
+    "type": "AAAA",
+    "name": "sijillee.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "Twenty CRM workspace — twenty-front Worker"
+  },
+  {
+    "type": "AAAA",
+    "name": "moallimee.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "Twenty CRM workspace — twenty-front Worker"
+  },
+  {
+    "type": "AAAA",
+    "name": "sales.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "Twenty CRM workspace (displayName Databayt) — twenty-front Worker"
+  },
+  {
+    "type": "AAAA",
+    "name": "app.databayt.org",
+    "ttl": 1,
+    "content": "100::",
+    "proxied": true,
+    "comment": "Twenty CRM default/landing host (DEFAULT_SUBDOMAIN=app) — twenty-front Worker"
+  },
+  {
+    "type": "CNAME",
+    "name": "*.databayt.org",
+    "ttl": 1,
+    "content": "cname.vercel-dns-017.com",
+    "proxied": false,
+    "comment": "Vercel wildcard ALIAS — every unclaimed subdomain (satellites)"
+  },
+  {
+    "type": "CNAME",
+    "name": "mk.databayt.org",
+    "ttl": 1,
+    "content": "cname.vercel-dns.com",
+    "proxied": false,
+    "comment": "mk.databayt.org → 308 → www.mkan.sd (Vercel)"
+  },
+  {
+    "type": "CNAME",
+    "name": "cdn.databayt.org",
+    "ttl": 1,
+    "content": "d1dlwtcfl0db67.cloudfront.net",
+    "proxied": false,
+    "comment": "CloudFront (databayt-cdn)"
+  },
+  {
+    "type": "CNAME",
+    "name": "assets.databayt.org",
+    "ttl": 1,
+    "content": "d1dlwtcfl0db67.cloudfront.net",
+    "proxied": false,
+    "comment": "CloudFront (databayt-cdn)"
+  },
+  {
+    "type": "CNAME",
+    "name": "_64e4fa258f76ffbf7781aa45ba9d4664.cdn.databayt.org",
+    "ttl": 1,
+    "content": "_d4c98411283180c36aa24d4a2a56e86e.jkddzztszm.acm-validations.aws",
+    "proxied": false,
+    "comment": "ACM validation for cdn"
+  },
+  {
+    "type": "MX",
+    "name": "databayt.org",
+    "ttl": 1,
+    "content": "mx1.privateemail.com",
+    "priority": 10,
+    "proxied": false
+  },
+  {
+    "type": "MX",
+    "name": "databayt.org",
+    "ttl": 1,
+    "content": "mx2.privateemail.com",
+    "priority": 10,
+    "proxied": false
+  },
+  {
+    "type": "TXT",
+    "name": "databayt.org",
+    "ttl": 1,
+    "content": "v=spf1 include:spf.privateemail.com ~all",
+    "proxied": false
+  },
+  {
+    "type": "TXT",
+    "name": "databayt.org",
+    "ttl": 300,
+    "content": "google-site-verification=Tuy8eWJSi_UpxYoPo7UU0Tulyq7TpVJhcQP1GfQKwz8",
+    "proxied": false,
+    "comment": "Search Console domain verification, owner hi@databayt.org (kun#220) — keep, or the property unverifies"
+  },
+  {
+    "type": "TXT",
+    "name": "_dmarc.databayt.org",
+    "ttl": 1,
+    "content": "v=DMARC1; p=quarantine; adkim=s; aspf=s;",
+    "proxied": false
+  },
+  {
+    "type": "TXT",
+    "name": "default._domainkey.databayt.org",
+    "ttl": 1,
+    "content": "v=DKIM1;k=rsa;p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4LSKrPAiJ81byaONM5JpqQrmk37qF2EHRJhzkNengcYnkH23kTnzR3kgPJgG0O6vJyNhSav1g01acp7pdzljx9lHSTFLEQ8/VAiUJBlFEHCx2d5/Mqkny61Uf/E6vKYshgzm7kYTUlEl0tpxDp1RIXANnOjln3R4KfG1WkzP2anel03D4cjfZ3UOMZJPw/tBBHVKqGYPT7MLeV7NZxJ8jzBmt8dTPZ3Bb6a+ar1EhQFR4XQQ6KfFh0Uy4tOBKAjCef0Iem2lOKdYgYao5O09bV29p6q5+o2kNT7Hxzucmu43IhFpjT2YL93KDr4C9PdTE49eGBexbM/tQ6m9HydNjQIDAQAB",
+    "proxied": false
+  },
+  {
+    "type": "MX",
+    "name": "send.databayt.org",
+    "ttl": 1,
+    "content": "feedback-smtp.ap-northeast-1.amazonses.com",
+    "priority": 10,
+    "proxied": false
+  },
+  {
+    "type": "TXT",
+    "name": "send.databayt.org",
+    "ttl": 1,
+    "content": "v=spf1 include:amazonses.com ~all",
+    "proxied": false
+  },
+  {
+    "type": "TXT",
+    "name": "resend._domainkey.databayt.org",
+    "ttl": 1,
+    "content": "p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCysgL3zAcCHqkaGYs3WI0LYC5eetZCmeb30n8KU0j/WXCNG34RI+NUbOZbZ3nCoHhOCWSb6XQh07EkdK0I7Soz5lIp4iRF9Cc949eFhlhbmxmp4dcvkHUgSUVa2GK49Yy7QIeeo0Lrb2yhk1lBEghPNd+29JkHU0kjG+LUj6uTfwIDAQAB",
+    "proxied": false
+  },
+  {
+    "type": "TXT",
+    "name": "_vercel.databayt.org",
+    "ttl": 1,
+    "content": "vc-domain-verify=databayt.org,87501b61cc5866d3c508",
+    "proxied": false
+  },
+  {
+    "type": "TXT",
+    "name": "_vercel.databayt.org",
+    "ttl": 1,
+    "content": "vc-domain-verify=www.databayt.org,d3e9f1ae359836d324e6",
+    "proxied": false
+  },
+  {
+    "type": "TXT",
+    "name": "_vercel.databayt.org",
+    "ttl": 1,
+    "content": "vc-domain-verify=kun.databayt.org,faa5ff9fb45f5b9aea37",
+    "proxied": false
+  },
+  {
+    "type": "TXT",
+    "name": "_vercel.databayt.org",
+    "ttl": 1,
+    "content": "vc-domain-verify=ed.databayt.org,c653da50012a25e4f655",
+    "proxied": false
+  },
+  {
+    "type": "CAA",
+    "name": "databayt.org",
+    "ttl": 1,
+    "data": {
+      "flags": 0,
+      "tag": "issue",
+      "value": "amazon.com"
+    },
+    "proxied": false
+  },
+  {
+    "type": "CAA",
+    "name": "databayt.org",
+    "ttl": 1,
+    "data": {
+      "flags": 0,
+      "tag": "issue",
+      "value": "letsencrypt.org"
+    },
+    "proxied": false
+  },
+  {
+    "type": "CAA",
+    "name": "databayt.org",
+    "ttl": 1,
+    "data": {
+      "flags": 0,
+      "tag": "issue",
+      "value": "pki.goog"
+    },
+    "proxied": false
+  },
+  {
+    "type": "CAA",
+    "name": "databayt.org",
+    "ttl": 1,
+    "data": {
+      "flags": 0,
+      "tag": "issue",
+      "value": "sectigo.com"
+    },
+    "proxied": false
+  },
+  {
+    "type": "A",
+    "name": "evo.databayt.org",
+    "content": "2.31.202.201",
+    "ttl": 300,
+    "proxied": false,
+    "comment": "Evolution API (WhatsApp gateway for food/Charles Burgers) on Hetzner twenty-1; Caddy TLS"
+  }
 ]
