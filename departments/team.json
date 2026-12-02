@@ -1,5 +1,5 @@
 {
-  "$comment": "person -> department. Seeded from content/docs/team.mdx (login = <login>@databayt.org). A person may hold more than one department; the first is the default pack the machine suggests.",
+  "$comment": "person -> department. Seeded from content/docs/team.mdx (login = <login>@databayt.org). A person may hold more than one department; the first is the default pack the machine suggests. Identity map for the ledger (databayt/kun#214): github = the person's GitHub login (null = no account; credit then comes through for:/holder: labels), lead_of = the departments whose work this person accepts. The only place a kun login meets a GitHub login.",
   "departments": [
     "tech",
     "business",
@@ -17,6 +17,11 @@
       "departments": [
         "tech",
         "business"
+      ],
+      "github": "abdout",
+      "lead_of": [
+        "tech",
+        "business"
       ]
     },
     {
@@ -24,14 +29,18 @@
       "name": "Abobaker",
       "departments": [
         "business"
-      ]
+      ],
+      "github": null,
+      "lead_of": []
     },
     {
       "login": "ibrahim",
       "name": "Ibrahim",
       "departments": [
         "tech"
-      ]
+      ],
+      "github": null,
+      "lead_of": []
     },
     {
       "login": "moutaz",
@@ -39,7 +48,9 @@
       "departments": [
         "tech",
         "sales"
-      ]
+      ],
+      "github": null,
+      "lead_of": []
     },
     {
       "login": "aseel",
@@ -47,7 +58,9 @@
       "departments": [
         "sales",
         "support"
-      ]
+      ],
+      "github": null,
+      "lead_of": []
     },
     {
       "login": "moed",
@@ -57,7 +70,9 @@
         "marketing",
         "video",
         "image"
-      ]
+      ],
+      "github": null,
+      "lead_of": []
     },
     {
       "login": "samia",
@@ -66,7 +81,9 @@
         "rnd",
         "video",
         "image"
-      ]
+      ],
+      "github": null,
+      "lead_of": []
     },
     {
       "login": "sedon",
@@ -74,7 +91,9 @@
       "departments": [
         "tech",
         "support"
-      ]
+      ],
+      "github": null,
+      "lead_of": []
     },
     {
       "login": "huwaida",
@@ -84,7 +103,9 @@
         "marketing",
         "video",
         "image"
-      ]
+      ],
+      "github": null,
+      "lead_of": []
     }
   ]
 }

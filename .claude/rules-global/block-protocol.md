@@ -20,7 +20,8 @@ has records gets a pointer and the Stop nudge; the rest are routing keywords and
 ## Before work
 
 Read the block's `README.md` + `ISSUE.md` + `CLAUDE.md` (under the block's component dir) and
-the related GitHub issue. Skip for quick small tasks.
+the related GitHub issue. A quick small task may skip the records, never the issue: every commit
+names one (`.claude/rules-global/github-workflow.md` step 2).
 
 ## After work
 

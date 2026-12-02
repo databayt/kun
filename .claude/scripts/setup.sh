@@ -461,6 +461,22 @@ if [ -d "$KUN_DIR/.git/hooks" ] && [ ! -e "$KUN_DIR/.git/hooks/post-merge" ] && 
     info "git post-merge hook (kun compile)"
 fi
 
+# Commit-msg hook: no issue, no commit (databayt/kun#214). Every databayt clone under $HOME gets
+# it, so people, agy and opencode meet the same gate as Claude's PreToolUse hook. A repo's own
+# commit-msg hook is never replaced; ours (it names kun#214) is refreshed.
+if [ -f "$KUN_DIR/.claude/templates/commit-msg.sh" ]; then
+    n_gate=0
+    for d in "$HOME"/*/; do
+        [ -d "$d.git/hooks" ] || continue
+        git -C "$d" remote get-url origin 2>/dev/null | grep -q 'github.com[:/]databayt/' || continue
+        h="$d.git/hooks/commit-msg"
+        if [ ! -e "$h" ] || grep -q 'kun#214' "$h" 2>/dev/null; then
+            cp "$KUN_DIR/.claude/templates/commit-msg.sh" "$h" && chmod 755 "$h" && n_gate=$((n_gate + 1))
+        fi
+    done
+    info "git commit-msg issue gate in $n_gate databayt clone(s)"
+fi
+
 # Codebase clone (every machine)
 CODEBASE_DIR="$HOME/codebase"
 if [ ! -d "$CODEBASE_DIR" ]; then

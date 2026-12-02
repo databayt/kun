@@ -1,0 +1,111 @@
+{
+  "$comment": "The one issue taxonomy (databayt/kun#214). GitHub issues are the ledger: work that never touched an issue did not happen. Every writer (scripts/issues/ensure.mjs, the issue/idea/feature/report/qa/captain/weekly/incident/long/release skills, sprint.mjs, produce order, the support loop), every reader (ledger.mjs, accept.mjs, hygiene.sh, labels.mjs, station) and both commit gates (.claude/hooks/issue-gate.sh, the git commit-msg hook) read this file. Who is who lives in departments/team.json, never here.",
+  "priority": {
+    "labels": ["P0", "P1", "P2", "P3"],
+    "default": "P2",
+    "colors": {
+      "P0": "b60205",
+      "P1": "d93f0b",
+      "P2": "fbca04",
+      "P3": "0e8a16"
+    },
+    "meaning": {
+      "P0": "drop everything",
+      "P1": "this week",
+      "P2": "this sprint",
+      "P3": "backlog"
+    }
+  },
+  "type": {
+    "prefix": "type:",
+    "values": ["feature", "bug", "chore", "docs", "refactor", "ops"],
+    "default": "chore",
+    "color": "5319e7",
+    "issue_type": { "bug": "Bug", "*": "Task" }
+  },
+  "dept": {
+    "prefix": "dept:",
+    "values": [
+      "tech",
+      "business",
+      "sales",
+      "marketing",
+      "video",
+      "image",
+      "support",
+      "rnd"
+    ],
+    "default": "tech",
+    "color": "1d76db"
+  },
+  "ledger": {
+    "rate_prefix": "rate:",
+    "rate_color": "fbca04",
+    "rate_default_by_type": {
+      "feature": 3,
+      "bug": 2,
+      "chore": 1,
+      "docs": 1,
+      "refactor": 2,
+      "ops": 1
+    },
+    "rate_scale": [1, 2, 3, 5, 8],
+    "for_prefix": "for:",
+    "for_color": "0e8a16",
+    "holder_prefix": "holder:",
+    "status": ["status:in-progress", "status:review"],
+    "accepted": "accepted",
+    "accepted_by_prefix": "accepted-by:",
+    "challenge": "challenge",
+    "rated_late": "rated-late",
+    "machine": ["dispatch", "long", "queue"]
+  },
+  "flow": {
+    "report": "report",
+    "accepted_report": "accepted",
+    "needs_human": "needs-human",
+    "job_health": "job-health"
+  },
+  "legacy": {
+    "P0-critical": "P0",
+    "P1-high": "P1",
+    "P2-medium": "P2",
+    "P3-low": "P3",
+    "priority/p0": "P0",
+    "priority/p1": "P1",
+    "priority/p2": "P2",
+    "priority/p3": "P3",
+    "priority/blocking": "P0",
+    "type/feat": "type:feature",
+    "type/fix": "type:bug",
+    "type/chore": "type:chore",
+    "type/docs": "type:docs",
+    "type/refactor": "type:refactor",
+    "type/test": "type:chore",
+    "type: tests": "type:chore",
+    "type: ci": "type:ops",
+    "type: config": "type:ops",
+    "enhancement": "type:feature",
+    "bug": "type:bug",
+    "documentation": "type:docs",
+    "assign:abdout": "for:abdout",
+    "assign:ali": "for:aseel",
+    "assign:samia": "for:samia",
+    "assign:sedon": "for:sedon"
+  },
+  "gate": {
+    "$comment": "No issue, no commit — no escape (decision 2026-12-02). A message must name an issue that exists and is open, or closed within closed_grace_hours (the commit that closes it). Bare #N means the repo being committed to.",
+    "ref_patterns": [
+      "(?:databayt/)?([A-Za-z0-9_.-]+)#(\\d+)",
+      "(?<![\\w/])#(\\d+)"
+    ],
+    "closed_grace_hours": 24,
+    "cache_hours": 6
+  },
+  "accept": {
+    "$comment": "The accept loop (.claude/scripts/accept.mjs). It closes an issue as completed only when every piece of evidence holds, and leaves a verdict comment naming each. Points mint after the challenge window, or at once when the department lead labels accepted-by:<lead>.",
+    "verdict_marker": "<!-- kun:accept-verdict -->",
+    "challenge_window_hours": 48,
+    "score_from": "2026-12-06"
+  }
+}

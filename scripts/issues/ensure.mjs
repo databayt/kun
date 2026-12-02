@@ -1,0 +1,229 @@
+#!/usr/bin/env node
+// ensure.mjs — find or create one ledger-ready issue (databayt/kun#214).
+//
+// Every issue is born ready for the ledger: a priority, a type, a department, a rate and a
+// contributor, plus the kun block that names it. Work that never touched an issue did not
+// happen, so every writer — skills, scripts, the support loop, a person at the keyboard — goes
+// through here instead of a bare `gh issue create`.
+//
+//   node scripts/issues/ensure.mjs --repo kun --title "Fix the login redirect" \
+//        [--type bug] [--dept tech] [--priority P1] [--rate 2] [--for aseel] \
+//        [--key login-redirect] [--parent databayt/hogwarts#40] [--body "..." | --body-file f|-] \
+//        [--label extra] [--assignee <github login>] [--json] [--dry-run]
+//
+// --key makes it idempotent: an issue whose kun block carries task=<key> is returned instead
+// of a new one (open or closed). Without --key a key is derived from repo + title.
+// --for is the kun login (departments/team.json) who does the work; default: the person whose
+// GitHub login runs gh, else $KUN_LOGIN. The rate comes from --rate, else the type's default in
+// .claude/issues.json. Prints the issue URL (or JSON with --json). Exit 1 on any failure.
+//
+//   node scripts/issues/ensure.mjs --test     offline self-test of the pure parts
+import { spawnSync } from "node:child_process"
+import fs from "node:fs"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..")
+const ORG = "databayt"
+
+export function loadTaxonomy(root = ROOT) {
+  return JSON.parse(fs.readFileSync(path.join(root, ".claude", "issues.json"), "utf8"))
+}
+export function loadTeam(root = ROOT) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(root, "departments", "team.json"), "utf8"))
+  } catch {
+    return { people: [] }
+  }
+}
+
+export const slug = (s) =>
+  String(s)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60) || "task"
+
+// kun login for a GitHub login, via team.json people[].github (case-insensitive).
+export function kunLoginFor(github, team) {
+  if (!github) return null
+  const g = String(github).toLowerCase()
+  const p = (team.people ?? []).find((x) => String(x.github ?? "").toLowerCase() === g || (!x.github && x.login === g))
+  return p ? p.login : null
+}
+
+// The labels and body an issue is born with. Pure: no network.
+export function plan(opts, tax, team) {
+  const errors = []
+  const repo = String(opts.repo ?? "").replace(/^databayt\//, "")
+  if (!/^[A-Za-z0-9_.-]+$/.test(repo)) errors.push("--repo is required (a databayt repo name)")
+  const title = String(opts.title ?? "").trim()
+  if (!title) errors.push("--title is required")
+  const type = opts.type ?? tax.type.default
+  if (!tax.type.values.includes(type)) errors.push(`--type must be one of ${tax.type.values.join(", ")}`)
+  const dept = opts.dept ?? tax.dept.default
+  if (!tax.dept.values.includes(dept)) errors.push(`--dept must be one of ${tax.dept.values.join(", ")}`)
+  const priority = opts.priority ?? tax.priority.default
+  if (!tax.priority.labels.includes(priority)) errors.push(`--priority must be one of ${tax.priority.labels.join(", ")}`)
+  const rate = opts.rate != null ? Number(opts.rate) : tax.ledger.rate_default_by_type[type] ?? 1
+  if (!(rate > 0) || !Number.isFinite(rate)) errors.push("--rate must be a positive number")
+  const who = opts.for ?? null
+  const logins = new Set((team.people ?? []).map((p) => p.login))
+  if (!who) errors.push("no contributor: pass --for <kun login> (departments/team.json), or set github on your team.json entry")
+  else if (logins.size && !logins.has(who)) errors.push(`--for ${who} is not a login in departments/team.json`)
+  const key = opts.key ? slug(opts.key) : slug(repo + "-" + title)
+  if (opts.parent && !/^(?:databayt\/)?[A-Za-z0-9_.-]+#\d+$/.test(opts.parent)) errors.push("--parent must look like databayt/<repo>#<n>")
+  if (errors.length) return { errors }
+
+  const labels = [
+    priority,
+    tax.type.prefix + type,
+    tax.dept.prefix + dept,
+    tax.ledger.rate_prefix + rate,
+    tax.ledger.for_prefix + who,
+    ...(opts.labels ?? []),
+  ]
+  const fields = [`task=${key}`]
+  if (opts.parent) fields.push(`parent=${opts.parent.replace(/^databayt\//, "")}`)
+  const block = `<!-- kun: ${fields.join("; ")} -->`
+  let body = String(opts.body ?? "").trim()
+  if (!/^##\s*Acceptance/im.test(body) && !/- \[ \]/.test(body)) {
+    body += (body ? "\n\n" : "") + "## Acceptance\n- [ ] " + title
+  }
+  // keep an existing kun block (sprint/produce write their own) and add task= to it
+  if (/<!--\s*kun:/i.test(body)) {
+    if (!/task=/.test(body)) body = body.replace(/<!--\s*kun:\s*/i, `<!-- kun: task=${key}; `)
+  } else body += "\n\n" + block
+  const issueType = tax.type.issue_type[type] ?? tax.type.issue_type["*"]
+  return { repo, title, labels, body, key, rate, who, issueType, assignee: opts.assignee ?? null }
+}
+
+export function labelColor(name, tax) {
+  if (tax.priority.colors[name]) return tax.priority.colors[name]
+  if (name.startsWith(tax.type.prefix)) return tax.type.color
+  if (name.startsWith(tax.dept.prefix)) return tax.dept.color
+  if (name.startsWith(tax.ledger.rate_prefix)) return tax.ledger.rate_color
+  if (name.startsWith(tax.ledger.for_prefix)) return tax.ledger.for_color
+  return "ededed"
+}
+
+function gh(args, input) {
+  const r = spawnSync("gh", args, { encoding: "utf8", input, timeout: 60000, maxBuffer: 16 * 1024 * 1024 })
+  if (r.error || r.status !== 0) throw new Error("gh " + args.slice(0, 2).join(" ") + ": " + String(r.stderr || r.error?.message || "failed").trim().split("\n")[0])
+  return r.stdout
+}
+
+function currentGithub() {
+  try {
+    return gh(["api", "user", "--jq", ".login"]).trim()
+  } catch {
+    return null
+  }
+}
+
+function findByKey(repo, key) {
+  const list = JSON.parse(gh(["issue", "list", "--repo", `${ORG}/${repo}`, "--state", "all", "--search", `"task=${key}" in:body`, "--json", "number,url,state,body", "--limit", "20"]) || "[]")
+  return list.find((i) => new RegExp(`<!--\\s*kun:[^>]*\\btask=${key}(?:;|\\s|-->)`).test(i.body ?? "")) ?? null
+}
+
+function ensureLabels(repo, labels, tax) {
+  const have = new Set(JSON.parse(gh(["label", "list", "--repo", `${ORG}/${repo}`, "--limit", "500", "--json", "name"]) || "[]").map((l) => l.name))
+  for (const l of labels) if (!have.has(l)) gh(["label", "create", l, "--repo", `${ORG}/${repo}`, "--color", labelColor(l, tax)])
+}
+
+function setIssueType(repo, n, typeName) {
+  try {
+    gh(["api", "-X", "PATCH", `repos/${ORG}/${repo}/issues/${n}`, "-f", `type=${typeName}`])
+  } catch {
+    /* issue types are optional: an org without them still gets the labels */
+  }
+}
+
+function parseArgs(argv) {
+  const o = { labels: [] }
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    const v = () => argv[++i]
+    if (a === "--repo") o.repo = v()
+    else if (a === "--title") o.title = v()
+    else if (a === "--type") o.type = v()
+    else if (a === "--dept") o.dept = v()
+    else if (a === "--priority") o.priority = v()?.toUpperCase()
+    else if (a === "--rate") o.rate = v()
+    else if (a === "--for") o.for = v()
+    else if (a === "--key") o.key = v()
+    else if (a === "--parent") o.parent = v()
+    else if (a === "--body") o.body = v()
+    else if (a === "--body-file") {
+      const f = v()
+      o.body = fs.readFileSync(f === "-" ? 0 : f, "utf8")
+    } else if (a === "--label") o.labels.push(v())
+    else if (a === "--assignee") o.assignee = v()
+    else if (a === "--json") o.json = true
+    else if (a === "--dry-run") o.dryRun = true
+    else if (a === "--test") o.test = true
+    else throw new Error("unknown argument: " + a)
+  }
+  return o
+}
+
+function selfTest() {
+  const tax = loadTaxonomy()
+  const team = { people: [{ login: "abdout", github: "abdout" }, { login: "aseel", github: null }] }
+  const ok = (c, m) => {
+    if (!c) {
+      console.error("FAIL " + m)
+      process.exit(1)
+    }
+  }
+  const p = plan({ repo: "kun", title: "Fix it", type: "bug", for: "aseel" }, tax, team)
+  ok(!p.errors, "plan ok " + JSON.stringify(p.errors))
+  ok(p.labels.includes("P2") && p.labels.includes("type:bug") && p.labels.includes("dept:tech") && p.labels.includes("rate:2") && p.labels.includes("for:aseel"), "labels " + p.labels)
+  ok(/<!-- kun: task=kun-fix-it -->/.test(p.body) && /- \[ \] Fix it/.test(p.body), "body " + p.body)
+  ok(p.issueType === "Bug", "issue type")
+  ok(plan({ repo: "kun", title: "x" }, tax, team).errors.some((e) => /contributor/.test(e)), "needs a contributor")
+  ok(plan({ repo: "kun", title: "x", for: "nobody" }, tax, team).errors.some((e) => /not a login/.test(e)), "unknown login")
+  ok(plan({ repo: "kun", title: "x", for: "abdout", type: "feat" }, tax, team).errors.length === 1, "bad type")
+  const s = plan({ repo: "kun", title: "y", for: "abdout", body: "<!-- kun: repos=kun; weight=5 -->", parent: "databayt/hogwarts#40" }, tax, team)
+  ok(/<!-- kun: task=kun-y; repos=kun; weight=5 -->/.test(s.body), "existing block keeps fields " + s.body)
+  ok(kunLoginFor("ABDOUT", team) === "abdout" && kunLoginFor("aseel", team) === "aseel" && kunLoginFor("zz", team) === null, "identity")
+  console.log("ensure.mjs: ok")
+}
+
+async function main() {
+  const o = parseArgs(process.argv.slice(2))
+  if (o.test) return selfTest()
+  const tax = loadTaxonomy()
+  const team = loadTeam()
+  if (!o.for) o.for = kunLoginFor(currentGithub(), team) ?? process.env.KUN_LOGIN ?? null
+  const p = plan(o, tax, team)
+  if (p.errors) {
+    for (const e of p.errors) console.error("ensure: " + e)
+    process.exit(1)
+  }
+  if (o.dryRun) {
+    console.log(JSON.stringify(p, null, 2))
+    return
+  }
+  const hit = findByKey(p.repo, p.key)
+  if (hit) {
+    if (o.json) console.log(JSON.stringify({ repo: p.repo, number: hit.number, url: hit.url, state: hit.state.toLowerCase(), created: false }))
+    else console.log(hit.url)
+    return
+  }
+  ensureLabels(p.repo, p.labels, tax)
+  const args = ["issue", "create", "--repo", `${ORG}/${p.repo}`, "--title", p.title, "--body-file", "-"]
+  for (const l of p.labels) args.push("--label", l)
+  if (p.assignee) args.push("--assignee", p.assignee)
+  const url = gh(args, p.body).trim().split("\n").pop()
+  const n = Number(/\/issues\/(\d+)/.exec(url)?.[1])
+  if (!n) throw new Error("gh issue create returned no issue number: " + url)
+  setIssueType(p.repo, n, p.issueType)
+  if (o.json) console.log(JSON.stringify({ repo: p.repo, number: n, url, state: "open", created: true }))
+  else console.log(url)
+}
+
+main().catch((e) => {
+  console.error("ensure: " + e.message)
+  process.exit(1)
+})
