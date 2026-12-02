@@ -11,7 +11,205 @@
         "ar": "أول دخل في ٣٠ نوفمبر؛ مدرستان في شهرهما المجاني."
       },
       "goals": [],
-      "tasks": []
+      "tasks": [
+        {
+          "id": "s2-sales-money",
+          "dept": "sales",
+          "repo": "ops",
+          "needs": [],
+          "title": "First money from the live school: founding offer, signed contract, first instalment",
+          "owner": "abdout",
+          "points": 3,
+          "priority": "P0",
+          "due": "2026-12-05",
+          "goal": null,
+          "formula": "sales.sprint.close",
+          "crm": "twenty:company:8b2d7e20-c2e7-4d1e-a424-bc4824703de9",
+          "items": [],
+          "after": [],
+          "private": true,
+          "issue": "ops#2",
+          "state": "open"
+        },
+        {
+          "id": "s2-sales-money-1",
+          "dept": "sales",
+          "repo": "ops",
+          "needs": [],
+          "title": "Pick the founding price (default 4,800 SAR as 8 x 600; floor 3,600) and record it with /decide",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P0",
+          "due": "2026-12-03",
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": true,
+          "issue": "ops#5",
+          "state": "open",
+          "parent": "s2-sales-money"
+        },
+        {
+          "id": "s2-sales-money-2",
+          "dept": "sales",
+          "repo": "ops",
+          "needs": [],
+          "title": "Send the founding offer (outbox 08) in the school group",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P0",
+          "due": "2026-12-03",
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": true,
+          "issue": "ops#6",
+          "state": "open",
+          "parent": "s2-sales-money"
+        },
+        {
+          "id": "s2-sales-money-3",
+          "dept": "sales",
+          "repo": "ops",
+          "needs": [],
+          "title": "Contract signed through /contract",
+          "owner": "moutaz",
+          "points": 1,
+          "priority": "P0",
+          "due": "2026-12-05",
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": true,
+          "issue": "ops#7",
+          "state": "open",
+          "parent": "s2-sales-money"
+        },
+        {
+          "id": "s2-sales-money-4",
+          "dept": "sales",
+          "repo": "ops",
+          "needs": [],
+          "title": "First instalment collected and logged",
+          "owner": "aseel",
+          "points": 1,
+          "priority": "P0",
+          "due": "2026-12-05",
+          "goal": null,
+          "formula": "sales.payment.collect",
+          "crm": "twenty:company:8b2d7e20-c2e7-4d1e-a424-bc4824703de9",
+          "items": [],
+          "after": [],
+          "private": true,
+          "issue": "ops#8",
+          "state": "open",
+          "parent": "s2-sales-money"
+        },
+        {
+          "id": "s2-sales-rep",
+          "dept": "sales",
+          "repo": "ops",
+          "needs": [],
+          "title": "Egypt rep on correct terms: price, 30% agreement, lead attributed",
+          "owner": "huwaida",
+          "points": 2,
+          "priority": "P0",
+          "due": "2026-12-05",
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": true,
+          "issue": "ops#3",
+          "state": "open"
+        },
+        {
+          "id": "s2-sales-rep-1",
+          "dept": "sales",
+          "repo": "ops",
+          "needs": [],
+          "title": "Send Nashwa the price correction (outbox 07): 24 SAR per student, 6,000 SAR minimum, 30%",
+          "owner": "aseel",
+          "points": 1,
+          "priority": "P0",
+          "due": "2026-12-03",
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": true,
+          "issue": "ops#9",
+          "state": "open",
+          "parent": "s2-sales-rep"
+        },
+        {
+          "id": "s2-sales-rep-2",
+          "dept": "sales",
+          "repo": "ops",
+          "needs": [],
+          "title": "Fill and sign her agreement from docs/sales/commission-agreement.md",
+          "owner": "huwaida",
+          "points": 1,
+          "priority": "P1",
+          "due": "2026-12-05",
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": true,
+          "issue": "ops#10",
+          "state": "open",
+          "parent": "s2-sales-rep"
+        },
+        {
+          "id": "s2-sales-rep-3",
+          "dept": "sales",
+          "repo": "ops",
+          "needs": [],
+          "title": "Merge the Abu Dharr CRM duplicates and attribute the lead to her",
+          "owner": "aseel",
+          "points": 1,
+          "priority": "P1",
+          "due": "2026-12-05",
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": true,
+          "issue": "ops#11",
+          "state": "open",
+          "parent": "s2-sales-rep"
+        },
+        {
+          "id": "s2-sales-crmkey",
+          "dept": "sales",
+          "repo": "ops",
+          "needs": [],
+          "title": "Rotate the CRM password that was posted in the Machine group (outbox 10)",
+          "owner": "aseel",
+          "points": 1,
+          "priority": "P0",
+          "due": "2026-12-03",
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": true,
+          "issue": "ops#4",
+          "state": "open"
+        }
+      ]
     },
     {
       "number": 3,
@@ -49,7 +247,7 @@
           "repo": "hogwarts",
           "needs": [],
           "title": "Daily follow-up list for the schools in the pipeline",
-          "owner": null,
+          "owner": "aseel",
           "points": 2,
           "priority": "P1",
           "due": null,
@@ -59,8 +257,9 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "hogwarts#516",
+          "state": "open",
+          "parent": "s3-sales-slots"
         },
         {
           "id": "s3-sales-2",
@@ -68,7 +267,7 @@
           "repo": "hogwarts",
           "needs": [],
           "title": "Quotes for the schools in their free month",
-          "owner": null,
+          "owner": "moutaz",
           "points": 3,
           "priority": "P1",
           "due": null,
@@ -78,27 +277,9 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
-        },
-        {
-          "id": "s3-sales-3",
-          "dept": "sales",
-          "repo": "hogwarts",
-          "needs": [],
-          "title": "Close the new-year offer with the school that is already live",
-          "owner": null,
-          "points": 3,
-          "priority": "P1",
-          "due": null,
-          "goal": "hogwarts",
-          "formula": "sales.sprint.close",
-          "crm": null,
-          "items": [],
-          "after": [],
-          "private": false,
-          "issue": null,
-          "state": null
+          "issue": "hogwarts#517",
+          "state": "open",
+          "parent": "s3-sales-slots"
         },
         {
           "id": "s3-sales-4",
@@ -116,8 +297,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "mkan#95",
+          "state": "open"
         },
         {
           "id": "s3-sales-5",
@@ -135,8 +316,365 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "marketing#52",
+          "state": "open"
+        },
+        {
+          "id": "s3-sales-open",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Opening message with a video for the shortlisted schools",
+          "owner": "aseel",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#507",
+          "state": "open"
+        },
+        {
+          "id": "s3-sales-open-1",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Rewrite the WhatsApp opener as wa-ar@2: one-month trial, one yes/no ask, a {video} slot",
+          "owner": "moed",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#518",
+          "state": "open",
+          "parent": "s3-sales-open"
+        },
+        {
+          "id": "s3-sales-open-2",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Choose the 30-60 second Arabic video that goes with the opener; it ends on the WhatsApp call to action",
+          "owner": "moed",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#519",
+          "state": "open",
+          "parent": "s3-sales-open"
+        },
+        {
+          "id": "s3-sales-open-3",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Publish that video on the CDN with a stable link and a thumbnail preview",
+          "owner": "sedon",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#520",
+          "state": "open",
+          "parent": "s3-sales-open"
+        },
+        {
+          "id": "s3-sales-open-4",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "tick.ts fills {video} and prints the attachment for the manual WhatsApp send",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#521",
+          "state": "open",
+          "parent": "s3-sales-open"
+        },
+        {
+          "id": "s3-sales-open-5",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Activate wa-ar@2 and retire wa-ar@1 (it still promises three months)",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#522",
+          "state": "open",
+          "parent": "s3-sales-open"
+        },
+        {
+          "id": "s3-sales-chat",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Chat funnel: the chatbot sells the current offer and hands every reply to the CRM",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#508",
+          "state": "open"
+        },
+        {
+          "id": "s3-sales-chat-1",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Chatbot offer copy: one-month trial and the price from rates.ts",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#523",
+          "state": "open",
+          "parent": "s3-sales-chat"
+        },
+        {
+          "id": "s3-sales-chat-2",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Chatbot sends the video link when someone asks how it works or for a demo",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#524",
+          "state": "open",
+          "parent": "s3-sales-chat"
+        },
+        {
+          "id": "s3-sales-chat-3",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "One WhatsApp sales number as the call to action on every post and video; replies land in Twenty as WARM",
+          "owner": "aseel",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#525",
+          "state": "open",
+          "parent": "s3-sales-chat"
+        },
+        {
+          "id": "s3-sales-chat-4",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Fix the hogwarts install so pnpm crm:funnel-gates runs, then re-count the funnel",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#526",
+          "state": "open",
+          "parent": "s3-sales-chat"
+        },
+        {
+          "id": "s3-sales-chat-5",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Every Sunday: reply rate per opener variant (crm:funnel-learn)",
+          "owner": "aseel",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#527",
+          "state": "open",
+          "parent": "s3-sales-chat"
+        },
+        {
+          "id": "s3-sales-slots",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Ten school slots in the CRM, refilled every week",
+          "owner": "aseel",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": "sales.followup.today",
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#509",
+          "state": "open"
+        },
+        {
+          "id": "s3-sales-slots-1",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Mark the first ten schools SHORTLISTED in Twenty after Abdout says yes",
+          "owner": "aseel",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#528",
+          "state": "open",
+          "parent": "s3-sales-slots"
+        },
+        {
+          "id": "s3-sales-slots-2",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Add the two offline schools that want the system to the CRM",
+          "owner": "abobaker",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#529",
+          "state": "open",
+          "parent": "s3-sales-slots"
+        },
+        {
+          "id": "s3-sales-slots-3",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Add the open negotiation and the school list to the CRM",
+          "owner": "huwaida",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#530",
+          "state": "open",
+          "parent": "s3-sales-slots"
+        },
+        {
+          "id": "s3-sales-slots-4",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Add the client from 18 November to the CRM",
+          "owner": "aseel",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#531",
+          "state": "open",
+          "parent": "s3-sales-slots"
+        },
+        {
+          "id": "s3-sales-slots-5",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "CRM hygiene: delete the four test rows and merge duplicate companies",
+          "owner": "aseel",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": "hogwarts",
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#532",
+          "state": "open",
+          "parent": "s3-sales-slots"
         },
         {
           "id": "s3-marketing-1",
@@ -154,8 +692,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "kun#221",
+          "state": "open"
         },
         {
           "id": "s3-marketing-2",
@@ -173,8 +711,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "hogwarts#510",
+          "state": "open"
         },
         {
           "id": "s3-marketing-3",
@@ -192,8 +730,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "hogwarts#511",
+          "state": "open"
         },
         {
           "id": "s3-marketing-4",
@@ -211,8 +749,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "mkan#96",
+          "state": "open"
         },
         {
           "id": "s3-marketing-5",
@@ -230,8 +768,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "marketing#53",
+          "state": "open"
         },
         {
           "id": "s3-marketing-6",
@@ -249,8 +787,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "marketing#54",
+          "state": "open"
         },
         {
           "id": "s3-video-1",
@@ -258,7 +796,7 @@
           "repo": "kun",
           "needs": [],
           "title": "Publish the Balqalam intro film",
-          "owner": null,
+          "owner": "moed",
           "points": 5,
           "priority": "P1",
           "due": null,
@@ -268,8 +806,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "kun#222",
+          "state": "open"
         },
         {
           "id": "s3-video-2",
@@ -287,8 +825,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "mkan#97",
+          "state": "open"
         },
         {
           "id": "s3-video-3",
@@ -306,8 +844,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "marketing#55",
+          "state": "open"
         },
         {
           "id": "s3-support-1",
@@ -325,8 +863,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "hogwarts#512",
+          "state": "open"
         },
         {
           "id": "s3-support-2",
@@ -344,8 +882,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "hogwarts#513",
+          "state": "open"
         },
         {
           "id": "s3-support-3",
@@ -363,8 +901,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "hogwarts#514",
+          "state": "open"
         },
         {
           "id": "s3-business-1",
@@ -382,8 +920,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "kun#223",
+          "state": "open"
         },
         {
           "id": "s3-business-2",
@@ -401,8 +939,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "kun#224",
+          "state": "open"
         },
         {
           "id": "s3-business-3",
@@ -420,8 +958,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "kun#225",
+          "state": "open"
         },
         {
           "id": "s3-business-4",
@@ -439,8 +977,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "kun#226",
+          "state": "open"
         },
         {
           "id": "s3-business-5",
@@ -458,8 +996,8 @@
           "items": [],
           "after": [],
           "private": true,
-          "issue": null,
-          "state": null
+          "issue": "ops#12",
+          "state": "open"
         },
         {
           "id": "s3-business-6",
@@ -477,8 +1015,8 @@
           "items": [],
           "after": [],
           "private": true,
-          "issue": null,
-          "state": null
+          "issue": "ops#13",
+          "state": "open"
         },
         {
           "id": "s3-tech-1",
@@ -498,8 +1036,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "hogwarts#515",
+          "state": "open"
         },
         {
           "id": "s3-tech-2",
@@ -517,8 +1055,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "machine#11",
+          "state": "open"
         },
         {
           "id": "s3-tech-3",
@@ -538,8 +1076,8 @@
             "s3-tech-2"
           ],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "kun#227",
+          "state": "open"
         },
         {
           "id": "s3-tech-4",
@@ -557,8 +1095,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "kun#228",
+          "state": "open"
         },
         {
           "id": "s3-tech-5",
@@ -578,8 +1116,8 @@
             "s3-tech-2"
           ],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "machine#12",
+          "state": "open"
         },
         {
           "id": "s3-business-7",
@@ -599,8 +1137,8 @@
             "s3-business-5"
           ],
           "private": false,
-          "issue": null,
-          "state": null
+          "issue": "kun#229",
+          "state": "open"
         }
       ]
     }

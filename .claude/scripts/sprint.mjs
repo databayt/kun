@@ -88,9 +88,10 @@ export const goalLine = (s) => "Sprint " + s.number + ", " + rangeEn(s.start, s.
 
 // ── the kun block ──────────────────────────────────────────────────────────
 // The hidden last line of every issue body; the Machine app reads it (src/lib/machine/tasks.ts parseKunBlock).
-export function kunBlock(t) {
+// parentRef (<repo>#<n>) is added only for a sub-task whose parent issue already exists.
+export function kunBlock(t, parentRef = null) {
   const j = (a) => (Array.isArray(a) ? a.join(",") : "")
-  return "<!-- kun: task=" + t.id + "; repos=" + j(t.needs) + "; items=" + j(t.items) + "; after=" + j(t.after) + "; formula=" + (t.formula || "") + "; weight=" + t.points + "; due=" + (t.due || "") + "; crm=" + (t.crm || "") + " -->"
+  return "<!-- kun: task=" + t.id + "; repos=" + j(t.needs) + "; items=" + j(t.items) + "; after=" + j(t.after) + "; formula=" + (t.formula || "") + "; weight=" + t.points + "; due=" + (t.due || "") + "; crm=" + (t.crm || "") + (parentRef ? "; parent=" + parentRef : "") + " -->"
 }
 function parseBlock(body) {
   const m = /<!--\s*kun:([\s\S]*?)-->/i.exec(body ?? "")
@@ -112,6 +113,8 @@ export function makeCtx(root = ROOT) {
   return {
     departments: Array.isArray(team.departments) ? team.departments : [],
     logins: (team.people ?? []).map((p) => p.login),
+    // kun login -> GitHub login, for the issue's assignee (null = no account; the for: label carries it)
+    githubOf: Object.fromEntries((team.people ?? []).filter((p) => p.github).map((p) => [p.login, p.github])),
     privateRepo: typeof priv === "string" ? priv.replace(/^[^/]*\//, "") : null,
     formulaExists: (id) => fs.existsSync(path.join(root, "departments", String(id).split(".")[0], "formulas", id + ".md")),
   }
@@ -179,6 +182,18 @@ export function lintSprints(doc, ctx) {
         if (why) e(tt + ": title is not public-safe: " + why)
       }
     }
+    // parent: the id of another task in the same sprint and repo; one level only (a parent has no parent)
+    const byId = new Map(s.tasks.filter((t) => t?.id).map((t) => [t.id, t]))
+    const home = (t) => (t.private && ctx.privateRepo ? ctx.privateRepo : t.repo)
+    for (const t of s.tasks) {
+      if (t?.parent == null) continue
+      const tt = at + " task " + t.id
+      const p = byId.get(t.parent)
+      if (typeof t.parent !== "string" || !p) e(tt + ": parent " + t.parent + " is not a task in this sprint")
+      else if (p === t) e(tt + ": a task cannot be its own parent")
+      else if (p.parent != null) e(tt + ": parent " + p.id + " has a parent itself (one level only)")
+      else if (home(p) !== home(t)) e(tt + ": parent " + p.id + " lives in " + home(p) + ", not " + home(t))
+    }
   }
   const sorted = doc.sprints.filter((s) => isoOk(s?.start) && isoOk(s?.end)).sort((a, b) => (a.start < b.start ? -1 : 1))
   for (let i = 1; i < sorted.length; i++) if (sorted[i].start <= sorted[i - 1].end) errs.push("sprints " + sorted[i - 1].number + " and " + sorted[i].number + " overlap")
@@ -186,10 +201,10 @@ export function lintSprints(doc, ctx) {
 }
 
 // ── mirror ─────────────────────────────────────────────────────────────────
-export const bodyFor = (t, s) => {
+export const bodyFor = (t, s, parentRef = null) => {
   const sentence = /[.!?]$/.test(t.title.trim()) ? t.title.trim() : t.title.trim() + "."
   const g = t.goal ? (s.goals ?? []).find((x) => x.id === t.goal) : null
-  return sentence + "\n\nSprint " + s.number + " · " + t.dept + (g ? " · " + g.en : "") + "\n\n" + kunBlock(t)
+  return sentence + "\n\nSprint " + s.number + " · " + t.dept + (g ? " · " + g.en : "") + "\n\n" + kunBlock(t, parentRef)
 }
 export const labelsFor = (t) => ["dept:" + t.dept, t.priority, "rate:" + t.points, ...(t.owner ? ["for:" + t.owner] : [])]
 const ownedLabel = (l) => /^(dept:|rate:|for:)/.test(l) || PRIORITIES.includes(l)
@@ -231,6 +246,7 @@ export function makeGh() {
     createIssue: (repo, i) => {
       const args = ["issue", "create", "--repo", ORG + "/" + repo, "--title", i.title, "--body", i.body, "--milestone", i.milestone]
       for (const l of i.labels) args.push("--label", l)
+      for (const a of i.assignees ?? []) args.push("--assignee", a)
       const url = run(args).trim().split("\n").pop()
       const n = Number(/\/issues\/(\d+)/.exec(url)?.[1])
       if (!n) throw new Error("gh issue create: no issue number in " + url)
@@ -244,6 +260,12 @@ export function makeGh() {
       for (const l of p.removeLabels ?? []) args.push("--remove-label", l)
       run(args)
     },
+    // GitHub sub-issues: the child is named by its database id, not its number
+    subIssues: (repo, n) => JSON.parse(run(["api", "repos/" + ORG + "/" + repo + "/issues/" + n + "/sub_issues?per_page=100"]) || "[]").map((i) => i.number),
+    addSubIssue: (repo, parent, child) => {
+      const id = run(["api", "repos/" + ORG + "/" + repo + "/issues/" + child, "--jq", ".id"]).trim()
+      run(["api", "-X", "POST", "repos/" + ORG + "/" + repo + "/issues/" + parent + "/sub_issues", "-F", "sub_issue_id=" + id])
+    },
   }
 }
 
@@ -253,6 +275,7 @@ export function runMirror({ doc, sprint, gh, ctx, create = false, onChange = () 
   const rows = []
   const errors = []
   const counts = { create: 0, update: 0, same: 0, refused: 0 }
+  let links = 0
   const milestones = new Map() // repo -> { title, number | null, would: bool }
   const labelsDone = new Set()
   const title = "Sprint " + sprint.number
@@ -270,9 +293,12 @@ export function runMirror({ doc, sprint, gh, ctx, create = false, onChange = () 
     return m
   }
 
-  for (const t of sprint.tasks) {
+  // parents first, so a child's body can name its parent's issue
+  const byId = new Map(sprint.tasks.map((t) => [t.id, t]))
+  const ordered = [...sprint.tasks.filter((t) => t.parent == null), ...sprint.tasks.filter((t) => t.parent != null)]
+  for (const t of ordered) {
     const repo = t.private ? priv ?? t.repo : t.repo
-    const body = bodyFor(t, sprint)
+    const body = bodyFor(t, sprint, t.parent != null ? byId.get(t.parent)?.issue ?? null : null)
     if (!t.private) {
       const why = refusePublic({ title: t.title, body })
       if (why) {
@@ -294,7 +320,8 @@ export function runMirror({ doc, sprint, gh, ctx, create = false, onChange = () 
         rows.push({ id: t.id, repo, action: "create", title: t.title, labels: want, milestone: title })
         if (create) {
           for (const l of want) if (!labelsDone.has(repo + "|" + l)) (gh.ensureLabel(repo, l), labelsDone.add(repo + "|" + l))
-          const made = gh.createIssue(repo, { title: t.title, body, labels: want, milestone: title })
+          const assignees = t.owner && ctx.githubOf?.[t.owner] ? [ctx.githubOf[t.owner]] : []
+          const made = gh.createIssue(repo, { title: t.title, body, labels: want, milestone: title, assignees })
           t.issue = repo + "#" + made.number
           t.state = made.state ?? "open"
           onChange(t)
@@ -340,7 +367,32 @@ export function runMirror({ doc, sprint, gh, ctx, create = false, onChange = () 
       rows.push({ id: t.id, repo, action: "error", note: err.message })
     }
   }
-  return { rows, counts, errors, milestones: [...milestones.values()] }
+  // link each sub-task under its parent as a GitHub sub-issue (idempotent: skips a link that exists)
+  const linked = new Map() // parent ref -> child numbers already under it
+  for (const t of ordered) {
+    if (t.parent == null) continue
+    const p = byId.get(t.parent)
+    const repo = t.private ? priv ?? t.repo : t.repo
+    const pn = Number(/#(\d+)$/.exec(p?.issue ?? "")?.[1])
+    const cn = Number(/#(\d+)$/.exec(t.issue ?? "")?.[1])
+    if (!pn || !cn) {
+      rows.push({ id: t.id, repo, action: "link", note: "under " + t.parent + " once both issues exist" })
+      links++
+      continue
+    }
+    try {
+      const key = repo + "#" + pn
+      if (!linked.has(key)) linked.set(key, gh.subIssues(repo, pn))
+      if (linked.get(key).includes(cn)) continue
+      links++
+      rows.push({ id: t.id, repo, action: "link", note: repo + "#" + cn + " under #" + pn })
+      if (create) (gh.addSubIssue(repo, pn, cn), linked.get(key).push(cn))
+    } catch (err) {
+      errors.push(t.id + ": link: " + err.message)
+      rows.push({ id: t.id, repo, action: "error", note: "link: " + err.message })
+    }
+  }
+  return { rows, counts, links, errors, milestones: [...milestones.values()] }
 }
 
 function printDraft(sprint, res, create) {
@@ -353,7 +405,7 @@ function printDraft(sprint, res, create) {
     else lines.push("  " + r.action.padEnd(7) + " " + r.repo + "  " + r.id + "  " + r.note)
     for (const n of r.notes ?? []) lines.push("          note: " + n)
   }
-  lines.push(res.counts.create + " to create, " + res.counts.update + " to update, " + res.counts.same + " unchanged" + (res.counts.refused ? ", " + res.counts.refused + " refused" : ""))
+  lines.push(res.counts.create + " to create, " + res.counts.update + " to update, " + res.counts.same + " unchanged" + (res.counts.refused ? ", " + res.counts.refused + " refused" : "") + (res.links ? ", " + res.links + " sub-issue links" : ""))
   return lines.join("\n")
 }
 
@@ -416,7 +468,7 @@ function fakeGh() {
     getIssue: (r, n) => list(r).find((i) => i.number === n) ?? null,
     createIssue: (r, i) => {
       st.writes.push("create " + r)
-      const x = { number: ++st.n, title: i.title, body: i.body, state: "open", labels: [...i.labels], milestone: i.milestone }
+      const x = { number: ++st.n, title: i.title, body: i.body, state: "open", labels: [...i.labels], milestone: i.milestone, assignees: i.assignees ?? [] }
       list(r).push(x)
       return { number: x.number, state: "open" }
     },
@@ -426,6 +478,11 @@ function fakeGh() {
       if (p.title != null) x.title = p.title
       if (p.milestone != null) x.milestone = p.milestone
       x.labels = x.labels.filter((l) => !(p.removeLabels ?? []).includes(l)).concat(p.addLabels ?? [])
+    },
+    subIssues: (r, n) => [...((st.subs ??= {})[r + "#" + n] ?? [])],
+    addSubIssue: (r, p, c) => {
+      st.writes.push("sub " + r + "#" + p + "<" + c)
+      ;((st.subs ??= {})[r + "#" + p] ??= []).push(c)
     },
   }
 }
@@ -610,6 +667,28 @@ function runTests() {
     eq(sprint4(d).tasks[1].issue, null)
     eq(sprint4(d).tasks[2].issue, "ops#2")
     eq(gh.st.issues.kun ?? [], [])
+  })
+  t("lint: a parent must be a task in the same sprint and repo, one level deep", () => {
+    has(lint(mk([task({ id: "c", parent: "nope" })])), /parent nope is not a task/)
+    has(lint(mk([task({ id: "p" }), task({ id: "c", parent: "p", repo: "kun" })])), /lives in hogwarts, not kun/)
+    has(lint(mk([task({ id: "a" }), task({ id: "p", parent: "a" }), task({ id: "c", parent: "p" })])), /one level only/)
+    eq(lint(mk([task({ id: "p" }), task({ id: "c", parent: "p" })])), [])
+  })
+  t("mirror: a sub-task is created after its parent, names it, is linked once, and an owner with GitHub is assigned", () => {
+    const gh = fakeGh()
+    const d = mk([task({ id: "c", parent: "p", owner: "abdout" }), task({ id: "p", title: "Parent work" })])
+    const sp = d.sprints[2]
+    const c2 = { ...ctx, githubOf: { abdout: "abdout" } }
+    const r = runMirror({ doc: d, sprint: sp, gh, ctx: c2, create: true })
+    eq(sp.tasks.map((x) => x.issue), ["hogwarts#2", "hogwarts#1"])
+    ok(/; parent=hogwarts#1 -->$/.test(gh.st.issues.hogwarts[1].body), gh.st.issues.hogwarts[1].body)
+    eq(gh.st.issues.hogwarts[1].assignees, ["abdout"])
+    eq(gh.st.issues.hogwarts[0].assignees, [])
+    eq(r.links, 1)
+    eq(gh.st.subs["hogwarts#1"], [2])
+    const again = runMirror({ doc: d, sprint: sp, gh, ctx: c2, create: true })
+    eq(again.links, 0)
+    eq(gh.st.subs["hogwarts#1"], [2])
   })
   t("mirror: a gh failure on one task is reported and the rest go on", () => {
     const gh = fakeGh()
