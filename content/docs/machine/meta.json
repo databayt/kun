@@ -4,21 +4,18 @@
     "index",
     "install",
     "onboard",
-    "onboarding",
-    "github-workflow",
-    "agents-sign-in",
-    "token-pool",
+    "readiness",
     "chat",
     "control-room",
-    "server",
     "agents",
     "pool",
     "web",
+    "dispatch",
+    "long",
+    "sprint",
+    "server",
     "compile",
     "memory",
-    "dispatch",
-    "sprint",
-    "long",
-    "readiness"
+    "github-workflow"
   ]
 }

@@ -64,6 +64,22 @@ Done when **Setup** shows 100%, or at least the gate is not red:
 bash ~/kun/.claude/scripts/kun-ready --gate    # GREEN, ORANGE (extras missing) or RED (core missing)
 ```
 
+## The order in Settings
+
+After Heal, **Settings** walks the rest in this order. Each step unlocks the next, and **Setup** shows what is still open.
+
+| # | Step | What you do | More |
+| --- | --- | --- | --- |
+| 1 | **GitHub** | Sign in with `gh auth login` | [GitHub workflow](/docs/machine/github-workflow) |
+| 2 | **databayt organization** | Accept the invitation, or ask Abdout to send one | [Readiness](/docs/machine/readiness) (`github.org`) |
+| 3 | **How we work** | Read the workflow: issues, commits straight to main | [GitHub workflow](/docs/machine/github-workflow) |
+| 4 | **API keys** | Add the keys your department needs; they go to this computer's credential store only | [Readiness](/docs/machine/readiness) |
+| 5 | **Coding agents** | Sign in to each agent with your own subscription | [Agents](/docs/machine/agents#sign-in) |
+| 6 | **Plugins** | Install the engine's plugins and MCP servers; Heal does this | [Onboard](/docs/machine/onboard) |
+| 7 | **Token pool** | Add free model keys so the free agents work when Claude runs out | [Pool](/docs/machine/pool#join) |
+
+Done when **Setup** shows 100%, or at least the gate is not red: `bash ~/kun/.claude/scripts/kun-ready --gate`. Red blocks claiming tasks only; see [Readiness](/docs/machine/readiness#the-gate).
+
 ## Day 2
 
 A daily heartbeat (09:17 local) keeps the machine current without you:

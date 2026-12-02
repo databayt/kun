@@ -7,6 +7,22 @@ description: The Kun desktop app on a teammate's computer — onboard with the l
 
 > Machine is the Kun desktop app (repo [databayt/machine](https://github.com/databayt/machine)) and the computer it runs on. Rust + Tauri 2, no server of its own: it talks to kun.databayt.org and GitHub, and starts the unmodified `claude` binary on your own sign-in.
 
+## The gate
+
+Machine is how a person reaches the company. There are three doors, and all of them lead to the same [eight department leads](/docs/departments):
+
+| Door | Where | Best for |
+| --- | --- | --- |
+| **The app** | The Kun desktop app: Setup, the [control room](/docs/machine/control-room), Terminal tabs | Running your department from its board of three |
+| **Chat** | Hermes in Slack or WhatsApp, or the chat in the app ([Chat](/docs/machine/chat)) | A quick ask from your phone. Real work becomes a [Dispatch](/docs/machine/dispatch) task |
+| **The terminal** | `c`, `o`, `f` and the other [agent letters](/docs/machine/agents) | Building, and saying a department word (`support`, `video`, …) in plain language |
+
+Behind every door, a department's lead agent works in one of two modes:
+- **toolkit:** the department's head drives it.
+- **autopilot:** it runs gate-free work on a schedule and leaves the evidence on an issue for the head.
+
+See [Departments](/docs/departments).
+
 ## What it gives you
 
 | # | Outcome | Where |

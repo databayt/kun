@@ -81,6 +81,22 @@ const nextConfig: NextConfig = {
         destination: "/:lang/docs/mkan/:page",
         permanent: true,
       },
+      // Three thin Machine pages folded into their siblings (2026-12-02, kun#230).
+      {
+        source: "/:lang(en|ar)/docs/machine/onboarding",
+        destination: "/:lang/docs/machine/onboard#the-order-in-settings",
+        permanent: true,
+      },
+      {
+        source: "/:lang(en|ar)/docs/machine/agents-sign-in",
+        destination: "/:lang/docs/machine/agents#sign-in",
+        permanent: true,
+      },
+      {
+        source: "/:lang(en|ar)/docs/machine/token-pool",
+        destination: "/:lang/docs/machine/pool#join",
+        permanent: true,
+      },
       // The Social Hub moved up out of /engine — keep old links alive.
       {
         source: "/:lang/engine/social",
