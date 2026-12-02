@@ -1,0 +1,92 @@
+---
+title: Case Study
+description: "How a paying school's story becomes outreach material: the facts, the two approvals, and the kit (a WhatsApp message, a post and a carousel) that sales sends to schools we have never messaged."
+---
+
+A **case study** is one school's real story, told so that another school owner can picture the
+same result. It is the strongest piece of marketing we have. The Page has no audience yet, but
+the CRM holds hundreds of schools nobody has messaged, and a story from a school like theirs is
+what makes the first message worth answering.
+
+The case study is a **sales asset first and a post second**. It is written for `sales` and the
+`lead` agent to send in outreach. Publishing it on the Page comes after, as the archive.
+
+## The two approvals
+
+Nothing about a client is used until both of these have happened, in this order:
+
+1. **Abdout approves the wording.** The draft comes to him first.
+2. **The school approves the wording.** The request goes in the school's own support group,
+   never in a parents group, and asks three questions:
+   - May we name the school and show its logo?
+   - Should we keep any hard moment the story mentions (for example a difficult first week), or
+     leave it out?
+   - Would the administration like to add a short line of its own, under its name?
+
+Until the school says yes, the draft is private. It lives in `~/.claude/state/team/case-study/`,
+**never in this repository**, because kun is public.
+
+## Facts, not adjectives
+
+Every claim in the kit comes from a record: org memory, the onboarding log, or production. The
+kit opens with a table that lists each claim next to where it came from. If a fact has no source,
+it is cut.
+
+- **Use** dates, what changed, and what the school can now do (for example, "every grade's
+  timetable on the platform, with no teacher clashes, in under two weeks").
+- **Confirm before using** any number about the school itself, such as its student count. Ask the
+  school; do not quote memory.
+- **Never** invent a quote, a number, a feature or a price. Prices come only from `/pricing` and
+  are never written into a case study.
+- **Never** show the real names, faces or data of students or parents. Teacher names are blurred
+  on every screenshot.
+
+## The kit
+
+The formula `marketing.case.study` (in `departments/marketing/formulas/`) produces three pieces,
+each in Arabic first with the English mirrored.
+
+| Piece | For | Shape |
+|-------|-----|-------|
+| **WhatsApp message** | Outreach: a person forwards it to a school owner | Four or five lines: what the school is, what changed, what it can do now, then the trial link |
+| **Post** | The Facebook Page, and LinkedIn later | 400–900 Arabic characters: a short hook, the before, the after as a short list, the honest moment, the call to action |
+| **Carousel** | The Page, and as an image set to send in a chat | Five slides: the result, where it started, the turning point, what it does now, the call to action. Rendered with `/carousel` |
+
+Every piece ends with the same call to action: **try Balqalam free for a month.**
+
+### Copy rules
+
+The kit follows [Copy](/docs/social/copy) and is checked by `scripts/lib/craft.mjs` before it
+goes to Abdout:
+
+- A hook of 12 words or fewer, and the call to action in the last fifth.
+- At most one question, one emoji and one link. No hashtags on WhatsApp or LinkedIn.
+- Latin digits only. Never open with «نحن» or the brand's name.
+- The WhatsApp message is shorter than the post's 400-character floor on purpose: it is a message
+  a person forwards, not a post. Its link carries the UTM tag by hand
+  (`utm_source=whatsapp&utm_medium=social`). The post's links stay plain, because `/publish` adds
+  the tag at delivery.
+
+## After the school says yes
+
+1. Record the consent in the kit with the date and the school's exact words.
+2. Render the carousel (`/carousel balqalam`), then run `media-qa` on it.
+3. Give the WhatsApp message to `sales` for the never-messaged schools in the CRM. Each send is
+   logged as outreach activity, so the metric "schools reached with the case study" is counted,
+   not guessed.
+4. Send the post through `/approve`, then `/publish`, to put it on the Page.
+
+## The share kit
+
+The case study's small sibling is `marketing.share.kit`: a message of under 60 words, with an
+image and a tagged link, that a teammate forwards to the school owners they know. In Sudan,
+reach comes through WhatsApp forwards, so the Balqalam menu defaults to the WhatsApp channel.
+A share kit is only posted in groups we run, or sent to people we know.
+
+## Status
+
+| | |
+|---|---|
+| Formula | `marketing.case.study`, on the marketing board since 2026-12-02 |
+| First kit | Client #1, drafted 2026-12-02. Waiting for Abdout's approval, then the school's |
+| Published | Nothing yet |
