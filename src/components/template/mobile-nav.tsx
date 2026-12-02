@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import type { DocEntry, DocSection } from "@/components/docs/docs-config"
+import type { DocGroup } from "@/components/docs/docs-groups"
 import type { SiteNavItem } from "./config"
 import { GitHubLink } from "./github-link"
 import { LangSwitcher } from "./lang-switcher"
@@ -17,14 +17,14 @@ import { UserButton } from "./user-button"
 
 interface MobileNavProps {
   items?: SiteNavItem[]
-  sections?: (DocEntry | DocSection)[]
+  groups?: DocGroup[]
   className?: string
   lang?: string
 }
 
 export function MobileNav({
   items = [],
-  sections,
+  groups,
   className,
   lang = "en",
 }: MobileNavProps) {
@@ -37,7 +37,7 @@ export function MobileNav({
 
   // Surface the docs tree only while reading docs — the desktop sidebar that
   // normally carries it is hidden below lg.
-  const showDocs = !!sections && pathname?.includes("/docs")
+  const showDocs = !!groups && pathname?.includes("/docs")
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -106,33 +106,27 @@ export function MobileNav({
 
           {/* Full docs tree (only on /docs) */}
           {showDocs &&
-            sections!.map((entry, i) =>
-              "title" in entry ? (
-                <div key={entry.title} className="flex flex-col gap-4">
+            groups!.map((group) => (
+              <div key={group.id} className="flex flex-col gap-4">
+                {group.label && (
                   <div className="text-muted-foreground text-sm font-medium">
-                    {entry.title}
+                    {group.label}
                   </div>
-                  <div className="flex flex-col gap-3">
-                    {entry.items.map((item) => (
-                      <MobileLink
-                        key={item.href}
-                        href={item.href}
-                        lang={lang}
-                        onOpenChange={setOpen}
-                      >
-                        {item.label}
-                      </MobileLink>
-                    ))}
-                  </div>
+                )}
+                <div className="flex flex-col gap-3">
+                  {group.items.map((item) => (
+                    <MobileLink
+                      key={item.url}
+                      href={item.url}
+                      lang={lang}
+                      onOpenChange={setOpen}
+                    >
+                      {item.name}
+                    </MobileLink>
+                  ))}
                 </div>
-              ) : (
-                <div key={i} className="flex flex-col gap-3">
-                  <MobileLink href={entry.href} lang={lang} onOpenChange={setOpen}>
-                    {entry.label}
-                  </MobileLink>
-                </div>
-              )
-            )}
+              </div>
+            ))}
 
           {/* Actions — same controls the desktop header carries on the right */}
           <div className="flex items-center gap-2 border-t pt-4 **:data-[slot=separator]:!h-4">

@@ -7,7 +7,8 @@ import { UserButton } from "./user-button"
 import { MobileNav } from "./mobile-nav"
 import { siteNav } from "./config"
 import { Separator } from "@/components/ui/separator"
-import { docsNav } from "@/components/docs/docs-config"
+import { buildDocGroups } from "@/components/docs/docs-groups"
+import { docsSource } from "@/lib/source"
 
 interface SiteHeaderProps {
   lang: string
@@ -50,7 +51,7 @@ export function SiteHeader({ lang }: SiteHeaderProps) {
             className="flex md:ms-auto lg:hidden"
             lang={lang}
             items={siteNav}
-            sections={docsNav}
+            groups={buildDocGroups(docsSource.pageTree)}
           />
         </div>
       </div>

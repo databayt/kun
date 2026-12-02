@@ -1,10 +1,15 @@
 "use client"
 
+import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { Minus, Plus } from "lucide-react"
 
-import type { docsSource } from "@/lib/source"
-import { docsNav, type DocEntry } from "./docs-config"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import {
   Sidebar,
   SidebarContent,
@@ -15,34 +20,70 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import type { DocGroup, DocItem } from "./docs-groups"
+
+const STORAGE_KEY = "docs-sidebar-open"
+
+/** Remembered open/closed choices; unreadable storage just means defaults. */
+function readStored(): Record<string, boolean> {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}")
+  } catch {
+    return {}
+  }
+}
 
 export function DocsSidebar({
-  tree,
+  groups,
   lang,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
-  tree: typeof docsSource.pageTree
+  groups: DocGroup[]
   lang?: string
 }) {
   const pathname = usePathname()
   const prefix = lang ? `/${lang}` : ""
 
-  function renderLink(item: DocEntry) {
-    const fullHref = `${prefix}${item.href}`
-    const isActive = pathname === fullHref || pathname === item.href
+  const isActive = (url: string) =>
+    pathname === `${prefix}${url}` || pathname === url
+  const defaultOpen = (g: DocGroup) => g.items.some((i) => isActive(i.url))
 
-    return (
-      <SidebarMenuItem key={item.href}>
-        <SidebarMenuButton
-          asChild
-          isActive={isActive}
-          className="relative h-[30px] w-full border border-transparent text-[0.8rem] font-medium p-0"
-        >
-          <Link href={fullHref} className="block w-full">{item.label}</Link>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    )
-  }
+  const [stored, setStored] = React.useState<Record<string, boolean>>({})
+  const setOpen = React.useCallback((id: string, open: boolean) => {
+    setStored((prev) => {
+      const next = { ...prev, [id]: open }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+      } catch {}
+      return next
+    })
+  }, [])
+  // Landing on a page reopens its group, even one the visitor had closed.
+  const activeId = groups.find((g) => g.items.some((i) => isActive(i.url)))?.id
+  React.useEffect(() => {
+    setStored((prev) => {
+      const base = Object.keys(prev).length ? prev : readStored()
+      return activeId && base[activeId] === false
+        ? { ...base, [activeId]: true }
+        : base
+    })
+  }, [activeId])
+
+  const menu = (items: DocItem[]) => (
+    <SidebarMenu>
+      {items.map((item) => (
+        <SidebarMenuItem key={item.url}>
+          <SidebarMenuButton
+            asChild
+            isActive={isActive(item.url)}
+            className="data-[active=true]:border-accent data-[active=true]:bg-accent relative h-9 border border-transparent text-[15px] font-medium"
+          >
+            <Link href={`${prefix}${item.url}`}>{item.name}</Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      ))}
+    </SidebarMenu>
+  )
 
   return (
     <Sidebar
@@ -51,33 +92,41 @@ export function DocsSidebar({
       {...props}
     >
       <SidebarContent className="no-scrollbar overflow-x-hidden">
-        <div className="pb-4 pt-2 pl-0">
-          {docsNav.map((entry, i) => {
-            if ("title" in entry) {
-              return (
-                <SidebarGroup key={entry.title} className="p-0 pt-4">
-                  <SidebarGroupLabel className="px-0 text-[0.7rem] font-semibold uppercase tracking-wider text-muted-foreground">
-                    {entry.title}
+        <div className="ps-0 pt-2 pb-4">
+          {groups.map((group) =>
+            group.label ? (
+              <Collapsible
+                key={group.id}
+                // The visitor's last choice wins over the default.
+                open={stored[group.id] ?? defaultOpen(group)}
+                onOpenChange={(open) => setOpen(group.id, open)}
+                className="group/collapsible"
+              >
+                <SidebarGroup className="p-0">
+                  <SidebarGroupLabel
+                    asChild
+                    className="text-muted-foreground hover:text-foreground h-9 text-[15px] font-medium"
+                  >
+                    <CollapsibleTrigger className="w-full justify-start gap-2">
+                      <Plus className="group-data-[state=open]/collapsible:hidden" />
+                      <Minus className="group-data-[state=closed]/collapsible:hidden" />
+                      {group.label}
+                    </CollapsibleTrigger>
                   </SidebarGroupLabel>
-                  <SidebarGroupContent>
-                    <SidebarMenu>
-                      {entry.items.map(renderLink)}
-                    </SidebarMenu>
-                  </SidebarGroupContent>
+                  <CollapsibleContent>
+                    {/* The vertical line drops from the +/− icon's center. */}
+                    <SidebarGroupContent className="border-sidebar-border ms-4 w-auto border-s ps-1">
+                      {menu(group.items)}
+                    </SidebarGroupContent>
+                  </CollapsibleContent>
                 </SidebarGroup>
-              )
-            }
-
-            return (
-              <SidebarGroup key={i} className="p-0">
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {renderLink(entry)}
-                  </SidebarMenu>
-                </SidebarGroupContent>
+              </Collapsible>
+            ) : (
+              <SidebarGroup key={group.id} className="p-0">
+                <SidebarGroupContent>{menu(group.items)}</SidebarGroupContent>
               </SidebarGroup>
             )
-          })}
+          )}
         </div>
       </SidebarContent>
     </Sidebar>
