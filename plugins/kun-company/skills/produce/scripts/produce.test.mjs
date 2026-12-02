@@ -575,3 +575,111 @@ test("types: alias, default subject, slug <type>/<subject>, refusals, predicted 
   assert.ok(!t.types.some((x) => x.id === "feature"))
   assert.match(sp("types", "--brand", "hogwarts").stdout, /feature +Feature +1:00 9:16 Facebook/)
 })
+
+// ---- identity path, storyboard gate, capture check, stalled, friction ---------------------------------
+import { cpSync, symlinkSync } from "node:fs"
+import { createHash } from "node:crypto"
+const gHome = mkdtempSync(join(tmpdir(), "produce-gates-"))
+const gMedia = join(gHome, "media")
+const gEnv = { ...process.env, PRODUCE_HOME: join(gHome, "projects"), PRODUCE_STUB_DIR: join(gHome, "stub"), PRODUCE_MEDIA: gMedia, KUN_LOGIN: "tester" }
+const gp = (...a) => spawnSync("node", [PRODUCE, ...a], { encoding: "utf8", env: gEnv })
+const gNew = (subject) => JSON.parse(gp("init", "--brand", "hogwarts", "--category", "intro", "--subject", subject, "--lang", "ar").stdout).id
+const gDir = (id) => join(gHome, "projects", id)
+
+test("identity and markets resolve through KUN_DIR when the HERE-relative content path is absent (installed copy)", () => {
+  // an installed copy: <root>/.claude/skills/produce is a real copy, <root>/.claude/skills/edit is the shared dep,
+  // and <root>/content does not exist, so the old HERE/../../../../content path points at nothing
+  const root2 = join(gHome, "installed")
+  mkdirSync(join(root2, ".claude", "skills"), { recursive: true })
+  cpSync(join(dirname(PRODUCE), ".."), join(root2, ".claude", "skills", "produce"), { recursive: true })
+  symlinkSync(join(dirname(PRODUCE), "..", "..", "edit"), join(root2, ".claude", "skills", "edit"))
+  assert.ok(!existsSync(join(root2, "content")))
+  const kunDir = join(dirname(PRODUCE), "..", "..", "..", "..")
+  const r = spawnSync("node", [join(root2, ".claude/skills/produce/scripts/produce.mjs"), "init", "--brand", "hogwarts", "--category", "intro", "--subject", "installed", "--identity", "hogwarts", "--markets", "sd", "--lang", "ar"], { encoding: "utf8", env: { ...gEnv, KUN_DIR: kunDir } })
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(JSON.parse(r.stdout).identity, "hogwarts")
+  assert.deepEqual(JSON.parse(r.stdout).markets, ["sd"])
+})
+
+test("advance storyboard refuses until the script gate is approved; --force skips; approval opens it", () => {
+  const id = gNew("sbgate")
+  const sl = join(gDir(id), "04-storyboard/shot-list.json")
+  const one = { id, scenes: [{ id: "s1", durationS: 3, narration: { ar: "x" }, visual: "v", camera: "static", source: { type: "capture", ref: "a/b/c.png" }, transition: "cut", sound: "none" }] }
+  writeFileSync(sl, JSON.stringify(one))
+  const r = gp("advance", id, "storyboard", "--file", sl)
+  assert.notEqual(r.status, 0)
+  assert.match(r.stderr, /"storyboard" needs the signed script.*produce approve .* --gate script/)
+  assert.equal(gp("advance", id, "storyboard", "--file", sl, "--force").status, 0)
+  const id2 = gNew("sbgate2")
+  assert.equal(gp("approve", id2, "--gate", "script", "--version", "V001", "--by", "tester").status, 0)
+  writeFileSync(join(gDir(id2), "04-storyboard/shot-list.json"), JSON.stringify({ ...one, id: id2 }))
+  assert.equal(gp("advance", id2, "storyboard", "--file", join(gDir(id2), "04-storyboard/shot-list.json")).status, 0)
+})
+
+test("advance script fails with the list of missing CAPTURE paths; --force and existing files pass; banned names are ignored", () => {
+  const id = gNew("capcheck")
+  const script = join(gDir(id), "03-script/script.md")
+  mkdirSync(join(gMedia, "hogwarts/add-student/iphone-16"), { recursive: true })
+  writeFileSync(join(gMedia, "hogwarts/add-student/iphone-16/06-personal-filled-ar.png"), "x")
+  writeFileSync(join(gMedia, "hogwarts/add-student/iphone-16/07-father-ar.png"), "x")
+  writeFileSync(script, [
+    "- **CAPTURE** = real capture. Base path: `~/media/hogwarts/<flow>/iphone-16/`.",
+    "| 6 | **CAPTURE** `add-student/iphone-16/05-personal-filled-ar.png` → `07-father-ar.png` → `09-academic-ar.png`. | x |",
+    "| 4 | **CAPTURE** `feature-dashboard/iphone-16/01-top-ar.png`. Do **not** use `02-middle-ar.png`. | x |",
+    "| 7 | **ILLUSTRATIVE** `not-a-capture/x/y.png` | x |",
+  ].join("\n"))
+  const r = gp("advance", id, "script", "--file", script)
+  assert.notEqual(r.status, 0)
+  assert.match(r.stderr, /3 captures missing/)
+  for (const m of ["add-student/iphone-16/05-personal-filled-ar.png", "add-student/iphone-16/09-academic-ar.png", "feature-dashboard/iphone-16/01-top-ar.png"]) assert.ok(r.stderr.includes(m), m)
+  for (const m of ["07-father", "02-middle", "not-a-capture"]) assert.ok(!r.stderr.includes(m), `${m} must not be reported`)
+  assert.equal(gp("advance", id, "script", "--file", script, "--force").status, 0)
+  // every path exists: passes without --force
+  const id2 = gNew("capok")
+  const s2 = join(gDir(id2), "03-script/script.md")
+  writeFileSync(s2, "| 6 | **CAPTURE** `add-student/iphone-16/06-personal-filled-ar.png` → `07-father-ar.png` | x |")
+  assert.equal(gp("advance", id2, "script", "--file", s2).status, 0)
+})
+
+test("stalled --json lists a gate waiting longer than the threshold, with the stage record's time", () => {
+  const id = gNew("stall")
+  const s = join(gDir(id), "03-script/script.md")
+  writeFileSync(s, "# script")
+  assert.equal(gp("advance", id, "script", "--file", s).status, 0)
+  assert.equal(JSON.parse(gp("stalled", "--json").stdout).filter((x) => x.id === id).length, 0, "just recorded: not stalled")
+  const pj = join(gDir(id), "project.json")
+  const p = JSON.parse(readFileSync(pj, "utf8"))
+  p.stages.script.at = new Date(Date.now() - 9 * 24 * 3600 * 1000).toISOString()
+  writeFileSync(pj, JSON.stringify(p))
+  const list = JSON.parse(gp("stalled", "--json").stdout)
+  const row = list.find((x) => x.id === id)
+  assert.equal(row.gate, "script")
+  assert.equal(row.days, 9)
+  assert.equal(row.since, p.stages.script.at)
+  assert.match(gp("stalled").stdout, new RegExp(`${id}  script gate waiting 9d`))
+  assert.equal(JSON.parse(gp("stalled", "--hours", "400", "--json").stdout).filter((x) => x.id === id).length, 0)
+  // signing the gate clears it
+  assert.equal(gp("approve", id, "--gate", "script", "--version", "V001", "--by", "tester").status, 0)
+  assert.equal(JSON.parse(gp("stalled", "--json").stdout).filter((x) => x.id === id).length, 0)
+})
+
+test("friction: a draft grouped by project and date, never created without --create, and filed items are remembered", () => {
+  const id = gNew("fric")
+  mkdirSync(join(gDir(id), "09-quality"), { recursive: true })
+  writeFileSync(join(gDir(id), "09-quality/friction.md"), "## 2026-11-22 — init\n- the first thing broke\n- the second thing broke\n\n## 2026-11-23 — script\n- a third thing\n")
+  const r = gp("friction")
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /^title: video: friction from productions \(\d+ items\)\nlabels: dept:video, P2\n/)
+  assert.ok(r.stdout.includes(`### ${id}`))
+  assert.ok(r.stdout.includes("**2026-11-22 — init**\n- the first thing broke\n- the second thing broke"))
+  assert.ok(r.stdout.includes("**2026-11-23 — script**\n- a third thing"))
+  assert.ok(!existsSync(join(gHome, "stub/gh.log")), "a draft calls no gh")
+  assert.ok(!existsSync(join(gHome, "projects/_index/friction-filed.json")), "a draft records nothing")
+  // seed the filed state as --create would, then only new bullets are drafted (no gh call in this test)
+  const h = (t) => createHash("sha256").update(`${id}\n${t}`).digest("hex").slice(0, 12)
+  mkdirSync(join(gHome, "projects/_index"), { recursive: true })
+  writeFileSync(join(gHome, "projects/_index/friction-filed.json"), JSON.stringify({ filed: { [h("the first thing broke")]: { issue: "x", at: "now" } } }))
+  const r2 = gp("friction")
+  assert.ok(!r2.stdout.includes("the first thing broke"))
+  assert.ok(r2.stdout.includes("the second thing broke"))
+})

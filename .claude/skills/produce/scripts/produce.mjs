@@ -11,7 +11,8 @@
 //   produce set <ID> identity <brand-kit key>      (change which brand-kit face appears on film)
 //   produce set <ID> slug <slug>  |  set <ID> markets sa,ae,eg,sd   (markets: content/media/markets.json)
 //   produce status <ID>                            shared stages, then a variant x per-variant-stage grid + predicted URLs
-//   produce advance <ID> <stage> --file <deliverable> [--verdict pass|fail] [--variant <v>]   (--variant for audio edit render qa publish)
+//   produce advance <ID> <stage> --file <deliverable> [--verdict pass|fail] [--variant <v>] [--force]   (--variant for audio edit render qa publish)
+//        script: every CAPTURE path in the script must exist under ~/media/<repo>/ · storyboard: needs the signed script (--force skips both)
 //   produce approve <ID> --version Vnnn --by <login> [--gate script|version|publish] [--variant <v>|--all] [--destination facebook] [--issue databayt/x#n]
 //   produce cost <ID> --item <what> --usd <n> [--note "…"]
 //   produce issue <ID> [--repo databayt/kun] [--create] [--sync]   the FILM issue (tracker); no flag = print the draft
@@ -34,6 +35,8 @@
 //                                                   record it in project.json `voice` as the voice source (a single-variant project needs no --variant)
 //   produce status <ID> --json                     shared stages, variant grid, gates, next, predicted URLs, and the shot-list / asset-manifest paths
 //   produce list [--json] [--repo <line>]          every project, newest first, with its next stage
+//   produce stalled [--hours 48] [--json]         every film whose next action is a human gate (script|look|version|publish) waiting longer than N hours
+//   produce friction [--create] [--repo databayt/kun]   the unfiled bullets of every 09-quality/friction.md as one issue draft; --create files it and remembers the items
 //   produce readiness [--fix] [--json]             tool/runtime/disk/power/MCP/key check; exit 0 when every critical row passes
 //
 // Projects live in ~/media/_projects/<ID>/ (outside every repo; override with PRODUCE_HOME).
@@ -163,16 +166,25 @@ function shotListRules(sl) {
   return errs
 }
 
+// content/media/<name>: KUN_DIR first (works from the installed ~/.claude/skills copy), then the repo-relative path
+function contentFile(name) {
+  for (const base of [KUN_DIR, join(HERE, "..", "..", "..", "..")]) {
+    const f = join(base, "content", "media", name)
+    if (existsSync(f)) return f
+  }
+  return join(KUN_DIR, "content", "media", name)
+}
+
 // identity = which brand-kit face appears on film; must be a key of brand-kit.json brands or production.
 function checkIdentity(id) {
-  const kit = readJson(join(HERE, "..", "..", "..", "..", "content", "media", "brand-kit.json"))
+  const kit = readJson(contentFile("brand-kit.json"))
   const keys = new Set([...Object.keys(kit.brands ?? {}), ...Object.keys(kit.production ?? {})].filter((k) => !k.startsWith("$")))
   if (!keys.has(id)) die(`unknown identity "${id}" — not a key in brand-kit.json (${[...keys].join(", ")})`, 2)
   return id
 }
 
 // ---- markets + variants ------------------------------------------------------------------------
-const MARKETS_FILE = join(HERE, "..", "..", "..", "..", "content", "media", "markets.json")
+const MARKETS_FILE = contentFile("markets.json")
 const loadMarkets = () => Object.fromEntries(Object.entries(readJson(MARKETS_FILE)).filter(([k]) => k !== "readme" && !k.startsWith("$")))
 function parseMarkets(csv) {
   const M = loadMarkets()
@@ -478,6 +490,7 @@ function advance(id, stage) {
   if (perVariant && has("all")) die("advance takes one --variant at a time (the deliverable differs per variant)", 2)
   if (stage === "publish" && !approval(p, "publish")) die("publish needs its own approval first: produce approve <ID> --gate publish --version Vnnn --by <login> --destination facebook")
   if (HEAVY.has(stage) && !approval(p, "script") && !has("force")) die(`"${stage}" is expensive production: sign the script off first (produce approve <ID> --gate script --version ${p.version} --by <login>), or pass --force`)
+  if (stage === "storyboard" && !approval(p, "script") && !has("force")) die(`"storyboard" needs the signed script (a script change redoes every shot): sign the script off first (produce approve <ID> --gate script --version ${p.version} --by <login>), or pass --force`)
   if (HEAVY.has(stage) && !p.locks?.[stage] && !has("force")) die(`"${stage}" is not locked: lock its spec first (produce lock ${id} ${stage} [--set k=v]…, or produce lock ${id} --all), or pass --force`)
   // a stage whose spec was re-locked after it was done must be redone first: the stages after it wait for it
   const stale = STAGE_KEYS.slice(0, STAGE_KEYS.indexOf(stage)).find((k) => p.locks?.[k]?.changed)
@@ -487,6 +500,10 @@ function advance(id, stage) {
   const abs = resolveIn(p, file)
   if (!existsSync(abs)) die(`deliverable not found: ${abs}`)
   if (!statSync(abs).isFile()) die(`deliverable is not a file: ${abs}`)
+  if (stage === "script" && !has("force")) {
+    const missing = missingCaptures(p, abs)
+    if (missing.length) die(`the script cites ${missing.length} capture${missing.length === 1 ? "" : "s"} missing from ${captureBase(p, readFileSync(abs, "utf8"))}:\n  ${missing.join("\n  ")}\nfix the path (or shoot the capture), or pass --force`)
+  }
   if (stage === "storyboard") {
     const sl = readJson(abs)
     const errs = [...validate(sl, schemaOf("shot-list")), ...shotListRules(sl)]
@@ -517,6 +534,37 @@ function advance(id, stage) {
   save(p)
   console.log(`${id}: ${stage} ${status} (${rel(p, abs)})`)
   syncFilm(p, `advance: ${stage} · ${rel(p, abs)} · sha ${sha256(abs)} · by ${actor()}`)
+}
+
+// ---- advance: script capture paths --------------------------------------------------------------
+// A script cites real captures as `flow/device/NN-name-ar.png` in backticks on a **CAPTURE** row; later names on the same
+// row may be bare file names (`07-father-ar.png`, same folder as the last full path). Captures live under
+// ~/media/<repo>/ (the script's own "Base path: `~/media/<repo>/…`" line wins, else the brand's repo). A name that
+// follows "not"/"never" is a prohibition, not a reference.
+const MEDIA_ROOT = process.env.PRODUCE_MEDIA || join(homedir(), "media")
+const CAPTURE_EXT = "(?:png|jpe?g|webp|gif|mp4|mov|webm)"
+function captureBase(p, text) {
+  const m = /~\/media\/([a-z0-9][a-z0-9_-]*)\//i.exec(text)
+  return join(MEDIA_ROOT, m ? m[1] : brandRepo(p))
+}
+function captureRefs(text) {
+  const refs = new Set()
+  for (const line of text.split("\n")) {
+    if (!/CAPTURE/.test(line)) continue
+    let lastDir = null
+    for (const m of line.matchAll(/`([^`\n]+)`/g)) {
+      const ref = m[1].trim()
+      if (/(?:\bnot|\bnever|\bavoid|\bbanned)\W*(?:\w+\W*)?$/i.test(line.slice(Math.max(0, m.index - 25), m.index))) continue
+      if (new RegExp(`^(?:[\\w.-]+/)+[\\w.-]+\\.${CAPTURE_EXT}$`, "i").test(ref)) { refs.add(ref); lastDir = ref.slice(0, ref.lastIndexOf("/")) }
+      else if (lastDir && new RegExp(`^[\\w.-]+\\.${CAPTURE_EXT}$`, "i").test(ref)) refs.add(`${lastDir}/${ref}`)
+    }
+  }
+  return [...refs]
+}
+function missingCaptures(p, file) {
+  const text = readFileSync(file, "utf8")
+  const base = captureBase(p, text)
+  return captureRefs(text).filter((r) => !existsSync(join(base, r)))
 }
 
 // ---- approve ---------------------------------------------------------------------------------
@@ -1560,6 +1608,99 @@ function readiness() {
   process.exit(okAll ? 0 : 1)
 }
 
+// ---- stalled: human gates that have waited too long -------------------------------------------------
+// The next action of a film is a person's when a gate is due: script (script stage done, not signed), look (visual
+// done, not signed), version (qa passed on every variant, not approved), publish (on the CDN, not approved).
+// "Waiting since" is the time of the stage record that made the gate due.
+function dueGates(p) {
+  const out = []
+  const vm = variantMode(p)
+  const at = (st) => st?.at ?? null
+  if (done(p, "script") && !approval(p, "script")) out.push({ gate: "script", since: at(p.stages.script) })
+  if (done(p, "visual") && !approval(p, "look")) out.push({ gate: "look", since: at(p.stages.visual) })
+  const qaRecs = vm ? variantsOf(p).map((v) => vst(p, v.id, "qa")) : [p.stages.qa]
+  const qaPassed = qaRecs.length > 0 && qaRecs.every((r) => r?.status === "passed")
+  if (qaPassed && !approval(p, "version")) out.push({ gate: "version", since: qaRecs.map(at).filter(Boolean).sort().at(-1) ?? null })
+  if (approval(p, "version") && done(p, "cdn") && !approval(p, "publish")) out.push({ gate: "publish", since: at(p.stages.cdn) })
+  return out
+}
+function stalledList(hours) {
+  const t = Date.now(), out = []
+  for (const d of existsSync(HOME) ? readdirSync(HOME) : []) {
+    if (d.startsWith("_")) continue
+    let p
+    try { p = readJson(join(HOME, d, "project.json")) } catch { continue }
+    for (const g of dueGates(p)) {
+      const ms = g.since ? t - Date.parse(g.since) : NaN
+      if (!Number.isFinite(ms)) continue
+      const h = ms / 36e5
+      if (h >= hours) out.push({ id: p.id, gate: g.gate, since: g.since, hours: Math.floor(h), days: Math.floor(h / 24), issue: p.issue ?? null })
+    }
+  }
+  return out.sort((a, b) => b.hours - a.hours)
+}
+const waited = (x) => (x.hours >= 48 ? `${x.days}d` : `${x.hours}h`)
+function stalledCmd() {
+  const hours = Number(opt("hours", "48"))
+  if (!Number.isFinite(hours) || hours < 0) die("--hours takes a number of hours", 2)
+  const list = stalledList(hours)
+  if (has("json")) return console.log(JSON.stringify(list, null, 2))
+  if (!list.length) return console.log(`no human gate has waited more than ${hours}h`)
+  for (const x of list) console.log(`${x.id}  ${x.gate} gate waiting ${waited(x)}  (since ${x.since})${x.issue ? `  ${x.issue}` : ""}`)
+}
+
+// ---- friction: what the productions learned, filed once ----------------------------------------------------
+// Bullets of ~/media/_projects/*/09-quality/friction.md (under `## <date> — <what>` headings) become one issue.
+// Filed bullets are remembered by hash in <HOME>/_index/friction-filed.json so the next run lists only new ones.
+const FRICTION_STATE = () => join(HOME, "_index", "friction-filed.json")
+const frictionHash = (project, text) => createHash("sha256").update(`${project}\n${text}`).digest("hex").slice(0, 12)
+function frictionItems() {
+  const state = existsSync(FRICTION_STATE()) ? readJson(FRICTION_STATE()) : {}
+  const filed = state.filed ?? {}
+  const items = []
+  for (const d of (existsSync(HOME) ? readdirSync(HOME) : []).sort()) {
+    const f = join(HOME, d, "09-quality", "friction.md")
+    if (d.startsWith("_") || !existsSync(f)) continue
+    let section = "undated"
+    for (const line of readFileSync(f, "utf8").split("\n")) {
+      const h = /^##\s+(.+?)\s*$/.exec(line)
+      if (h) { section = h[1]; continue }
+      const b = /^\s*[-*]\s+(.+?)\s*$/.exec(line)
+      if (!b) continue
+      const hash = frictionHash(d, b[1])
+      if (!filed[hash]) items.push({ project: d, section, text: b[1], hash })
+    }
+  }
+  return { items, state }
+}
+function frictionCmd() {
+  const { items, state } = frictionItems()
+  if (!items.length) return console.log("no unfiled friction")
+  const title = `video: friction from productions (${items.length} items)`
+  const labels = ["dept:video", "P2"]
+  const byProject = new Map()
+  for (const it of items) {
+    if (!byProject.has(it.project)) byProject.set(it.project, new Map())
+    const secs = byProject.get(it.project)
+    if (!secs.has(it.section)) secs.set(it.section, [])
+    secs.get(it.section).push(it.text)
+  }
+  const body = ["Collected from `09-quality/friction.md` of the productions. Each item is something that slowed a film down; fix the line, not the film.", "",
+    ...[...byProject].flatMap(([proj, secs]) => [`### ${proj}`, "", ...[...secs].flatMap(([sec, texts]) => [`**${sec}**`, ...texts.map((t) => `- ${t}`), ""])])].join("\n").trim() + "\n"
+  if (!has("create")) return console.log(`title: ${title}\nlabels: ${labels.join(", ")}\n(draft: --create files it in ${opt("repo", DEFAULT_REPO)} and marks these ${items.length} items filed)\n\n${body}`)
+  const why = refusePublic({ title, body })
+  if (why) die(`refusing to create: ${why}`)
+  const repo = opt("repo", DEFAULT_REPO)
+  ensureLabels(repo, labels)
+  const url = gh(["issue", "create", "--repo", repo, "--title", title, "--body", body, ...labels.flatMap((l) => ["--label", l])])
+  const at = now()
+  state.filed = { ...(state.filed ?? {}) }
+  for (const it of items) state.filed[it.hash] = { issue: url, project: it.project, at }
+  mkdirSync(dirname(FRICTION_STATE()), { recursive: true })
+  writeJson(FRICTION_STATE(), state)
+  console.log(url)
+}
+
 // `list [--json] [--repo <brand>]` — every project, newest first, with its next stage: what Machine's
 // "Continue" branch lists. A project folder without a readable project.json is skipped.
 function listCmd() {
@@ -1624,7 +1765,9 @@ const run = {
   validate: () => validateFile(rest[0]),
   readiness,
   list: listCmd,
+  stalled: stalledCmd,
+  friction: frictionCmd,
   "from-reference": () => fromReferenceSeed(rest[0], rest[1]),
 }[cmd]
-if (!run) die("usage: produce <init|list|types|set|status|advance|approve|lock|unlock|plan|mirror|cost|issue|order|submit|url|build|ship|index|validate|readiness|from-reference> …  (see the header of this file)", 2)
+if (!run) die("usage: produce <init|list|types|set|status|advance|approve|lock|unlock|plan|mirror|cost|issue|order|submit|url|build|ship|index|validate|readiness|stalled|friction|from-reference> …  (see the header of this file)", 2)
 run()

@@ -38,9 +38,6 @@
     "version": {
       "context": "project.version"
     },
-    "variant": {
-      "context": "project.focus.0"
-    },
     "platform": {
       "choice": [
         "Facebook",
@@ -96,7 +93,7 @@ Turn the approved script into the shot list: every scene, its source, its timing
 
 ## Context
 - Repo / brand: {{repo}} / {{brand}} (the name the viewer sees)
-- Project: {{project}} · version {{version}} · variant: {{variant}}
+- Project: {{project}} · version {{version}}
 - Destination: {{platform}} · {{format}} · {{length}}
 - Video settings: {{settings}}
 - Stage: 05 storyboard

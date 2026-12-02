@@ -15,7 +15,12 @@
   "gate": "look",
   "slots": {
     "login": {
-      "context": "login"
+      "context": "login",
+      "ask": "the login of the reviewer who approves this gate, e.g. abdout",
+      "q": {
+        "en": "Who is the reviewer (login)?",
+        "ar": "من المراجع (اسم الدخول)؟"
+      }
     },
     "repo": {
       "context": "repo",

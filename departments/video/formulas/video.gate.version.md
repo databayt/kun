@@ -15,7 +15,12 @@
   "gate": "version",
   "slots": {
     "login": {
-      "context": "login"
+      "context": "login",
+      "ask": "the login of the reviewer who approves this gate, e.g. abdout",
+      "q": {
+        "en": "Who is the reviewer (login)?",
+        "ar": "من المراجع (اسم الدخول)؟"
+      }
     },
     "repo": {
       "context": "repo",
@@ -104,5 +109,5 @@ Walk {{login}} through the version gate of the film: present this exact version 
 
 ## Deliverable
 - A one-screen review: what is here · what I checked · what worries me · my recommendation.
-- The exact command to approve: `node ~/.claude/skills/produce/scripts/produce.mjs produce approve {{project}} --gate version --version {{version}} --variant {{variant}} --by {{login}}`.
+- The exact command to approve: `node ~/.claude/skills/produce/scripts/produce.mjs approve {{project}} --gate version --version {{version}} --variant {{variant}} --by {{login}}`.
 - If the person asks for changes: list them as work for the owning stage and name the stage's formula.

@@ -15,7 +15,12 @@
   "gate": "script",
   "slots": {
     "login": {
-      "context": "login"
+      "context": "login",
+      "ask": "the login of the reviewer who approves this gate, e.g. abdout",
+      "q": {
+        "en": "Who is the reviewer (login)?",
+        "ar": "من المراجع (اسم الدخول)؟"
+      }
     },
     "repo": {
       "context": "repo",
@@ -106,5 +111,5 @@ Walk {{login}} through the script gate of the film: present the script (the word
 
 ## Deliverable
 - A one-screen review: what is here · what I checked · what worries me · my recommendation.
-- The exact command to approve: `node ~/.claude/skills/produce/scripts/produce.mjs produce approve {{project}} --gate script --version {{version}} --by {{login}}`.
+- The exact command to approve: `node ~/.claude/skills/produce/scripts/produce.mjs approve {{project}} --gate script --version {{version}} --by {{login}}`.
 - If the person asks for changes: list them as work for the owning stage and name the stage's formula.

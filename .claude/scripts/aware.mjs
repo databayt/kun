@@ -574,6 +574,14 @@ function support() {
   };
 }
 
+// Video gates: films whose next action is a human gate (script / look / version / publish) that has waited
+// 48 h or more. Zero tokens: `produce stalled --json` reads the ledger folders, nothing else. null = none waiting.
+function videoGates() {
+  const out = run(process.execPath, [path.join(KUN, ".claude", "skills", "produce", "scripts", "produce.mjs"), "stalled", "--json"], 8000);
+  const list = readJSONString(out || "");
+  return Array.isArray(list) && list.length ? list.map((x) => ({ id: x.id, gate: x.gate, hours: x.hours, days: x.days })) : null;
+}
+
 // ── alerts: transitions, confirmed twice, capped per day ───────────────────
 function candidates(s) {
   const c = {};
@@ -658,6 +666,7 @@ function markdown(s) {
     const su = s.support;
     L.push(`Support ${su.mode}: cases ${su.cases_age_h == null ? "never" : `${su.cases_age_h} h old`} · scorecard ${su.scorecard_age_h == null ? "never" : `${su.scorecard_age_h} h old`} · this week ${su.week_cases ?? "?"} case(s) · gate ${su.gate_pass ? "PASS" : "not yet"}`);
   }
+  if (s.video_gates) L.push(`Video gates waiting: ${s.video_gates.map((g) => `${g.id} ${g.gate} ${g.hours >= 48 ? `${g.days}d` : `${g.hours}h`}`).join(" · ")}`);
   const m = s.machine;
   L.push(`Machine: disk ${m.disk_gb} GB${m.disk_delta_24h != null ? ` (${m.disk_delta_24h >= 0 ? "+" : ""}${m.disk_delta_24h} GB/24h)` : ""}${m.swap_pct != null ? ` · swap ${m.swap_pct}%` : ""} · ${m.sessions ?? "?"} sessions${m.rc_armed ? ` · RC ${m.rc_up ? "up" : "DOWN"}` : ""}`);
   if (m.power) {
@@ -729,6 +738,7 @@ async function refresh() {
     running: running(),
     pool: pool(),
     support: support(),
+    video_gates: videoGates(),
   };
   s.alerts = deliver(prev, s);
   writeAtomic(SNAP, JSON.stringify(s, null, 1));
