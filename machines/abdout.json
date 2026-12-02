@@ -26,5 +26,7 @@
     "catalog": "all",
     "engine": true
   },
-  "secrets": []
+  "secrets": [
+    "TWENTY_API_KEY"
+  ]
 }
