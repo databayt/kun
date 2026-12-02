@@ -17,7 +17,7 @@ minimum, four instalments of 25%).
 | --- | --- | --- | --- | --- | --- |
 | **Lead** | A school enters the CRM with a verified channel. | loop | `/scrape`, contact-gap census | reachable, unmessaged count | a verified mobile or email |
 | **Wave proposal** | The weekly job picks recipients and the exact bodies and files one issue: "Wave N proposal — approve?". | loop | `pnpm crm:funnel-weekly` → `next-wave.ts --propose` | recipients, caps, body hash | the proposal issue exists |
-| **One yes** | A person reviews recipients and bodies and approves. | person | Machine Sales screen, Wave, or `next-wave.ts --approve <wave> --by <login>` | wave approved (who, when, hash) | a recorded yes; a changed body voids it |
+| **One yes** | A person reviews recipients and bodies and approves. | person | Machine home, Sales selected, gear → Wave, or `next-wave.ts --approve <wave> --by <login>` | wave approved (who, when, hash) | a recorded yes; a changed body voids it |
 | **Touch 1–2** | Delivered automatically, inside the ramp caps. | loop | `tick.ts` (sends only approved waves whose body hash matches) | reached → delivered | delivered |
 | **Reply** | Any reply stops the clock and goes to a person. | person | inbox sync, Today list | delivered → replied, reply time | a human answers |
 | **Qualify** | Student count, market, decision maker, segment. | person | `/funnel`, `gates.ts` | replied → qualified | the gate state in the CRM |
@@ -76,11 +76,12 @@ the standard template set; until then it is a counted experiment. The Thursday p
 | `sales-daily` | 07:00 | writes today.json; pushes only when a person is needed |
 | `sales-weekly` | Thursday | gates → metrics → learn → the wave proposal issue |
 
-## The Machine Sales screen
+## Sales in Machine
 
-Sidebar: **Today** (who needs a person now), **Wave** (the proposal and one Approve button), **Funnel** (the
+On the home page, with **Sales** as the selected department, the gear beside the chat box opens the sales
+views as its first tabs (no sidebar page): **Today** (who needs a person now), **Wave** (the proposal and one Approve button), **Funnel** (the
 stage counts and the bottleneck), **Templates** (the standard set and the variants), **Pipeline** (the open
-schools by stage). Tracked in [machine#20](https://github.com/databayt/machine/issues/20). The same
+schools by stage), then the request choices (kind, product, market, stage, channel, record). Tracked in [machine#20](https://github.com/databayt/machine/issues/20). The same
 actions are words: _"approve the wave"_, _"why is it slow"_, _"who to follow up"_.
 
 ## WhatsApp transport

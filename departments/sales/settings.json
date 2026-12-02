@@ -1,7 +1,48 @@
 {
-  "$comment": "The Sales department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one.",
+  "$comment": "The Sales department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one. The first five tabs are the Sales views (Today, Wave, Funnel, Templates, Pipeline), drawn by the Machine app inside the home page gear; Sales has no sidebar page.",
   "dept": "sales",
+  "open": "today",
   "tabs": [
+    {
+      "id": "today",
+      "label": {
+        "en": "Today",
+        "ar": "اليوم"
+      },
+      "source": "sales-today"
+    },
+    {
+      "id": "wave",
+      "label": {
+        "en": "Wave",
+        "ar": "الموجة"
+      },
+      "source": "sales-wave"
+    },
+    {
+      "id": "funnel",
+      "label": {
+        "en": "Funnel",
+        "ar": "القمع"
+      },
+      "source": "sales-funnel"
+    },
+    {
+      "id": "templates",
+      "label": {
+        "en": "Templates",
+        "ar": "القوالب"
+      },
+      "source": "sales-templates"
+    },
+    {
+      "id": "pipeline",
+      "label": {
+        "en": "Pipeline",
+        "ar": "المسار"
+      },
+      "source": "sales-pipeline"
+    },
     {
       "id": "kind",
       "label": {
