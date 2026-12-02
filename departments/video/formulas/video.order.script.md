@@ -143,6 +143,7 @@ Write the script for {{scene}}, in {{language}} ({{dialect}} dialect) for the {{
 - Follow the brief and the shot list; keep to the time the shot list gives this piece.
 - Write for the ear: short sentences, numbers and currency as the viewer says them.
 - State for every line whether its picture is a real capture or illustrative.
+- Name the cast before the first beat (each person: role, gender, name if any) and keep every person the same in every beat.
 - The order is one piece for one person. If something blocks you, say so on the issue instead of widening the work.
 
 ## Deliverable

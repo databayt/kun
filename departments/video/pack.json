@@ -15,7 +15,8 @@
   "constraints": [
     "Claims only from real captures; generated scenes are illustrative.",
     "No real student or parent data; brand name as the viewer sees it.",
-    "Stop at every human gate (script · look/animatic · version · publish); never approve."
+    "Stop at every human gate (script · look/animatic · version · publish); never approve.",
+    "Never write a banned or wrong file name, not even to forbid it; describe it instead."
   ],
   "items": [
     "agent:video",

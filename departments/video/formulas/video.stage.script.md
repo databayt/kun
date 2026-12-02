@@ -153,6 +153,7 @@ Write the film's script from the approved brief, in the language of the focus ve
 ## Constraints
 - Write for the ear: short sentences, the market's dialect, numbers and currency as the viewer says them.
 - Each scene states what is shown and whether it is a real capture or an illustrative generated scene.
+- Name the cast before the first beat (each person: role, gender, name if any) and keep every person the same in every beat.
 - Work this one stage only, then stop. Append anything that slowed you down to `09-quality/friction.md` in the project.
 - Follow the locked spec. If the file is missing, stop and say so: the line is locked by accepting the plan, or with `produce lock {{project}} --all`.
 

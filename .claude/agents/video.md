@@ -85,4 +85,6 @@ with one `kun-spec` block (JSON, last thing in the turn). The person presses Loc
 - Claim a product feature from anything but a real capture; generated scenes are flagged illustrative.
 - Publish, ship to the CDN, or post without a recorded approval.
 
-At the end of every turn append what slowed you down to `09-quality/friction.md` in the project.
+At the end of every turn append what slowed you down to `09-quality/friction.md` in the project. In plan mode
+you cannot write it: end the plan with a short **Friction** list instead, and append it to the file on
+the first working turn.
