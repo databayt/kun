@@ -676,3 +676,62 @@ export const poolCancelSchema = poolIdSchema;
 export const poolReadySchema = poolIdSchema;
 /** POST /pool/ready: the requester says every input is PUT. 409 `{ok:false}` when it is not yours or not `uploading`. */
 export type PoolReadyResponse = { ok: true } | { ok: false; error: string };
+
+// ---- notes ----
+
+/** A note path: relative, '/'-separated; each segment letters/digits (any script), space, '.', '_', '-', not starting or ending with space or '.', no '..'; ends in `.md`; ≤ 200 chars. Windows-safe. */
+export const notePathSchema = z
+  .string()
+  .max(200)
+  .regex(
+    /^(?:[\p{L}\p{N}_-](?:[\p{L}\p{N} ._-]*[\p{L}\p{N}_-])?\/)*[\p{L}\p{N}_-](?:[\p{L}\p{N} ._-]*[\p{L}\p{N}_-])?\.md$/u,
+  );
+export const NOTE_MAX_BYTES = 256 * 1024;
+export interface NoteMeta {
+  path: string;
+  hash: string;
+  author: string;
+  department: string | null;
+  updatedAt: string;
+  deleted: boolean;
+}
+export interface NoteDoc extends NoteMeta {
+  body: string;
+}
+/** GET /api/machine/notes?since=<iso> → changes (tombstones included) with updatedAt >= since, oldest first, at most 500. `now` is the cursor for the next call. */
+export interface NotesResponse {
+  notes: NoteMeta[];
+  now: string;
+  more: boolean;
+}
+/** GET /api/machine/notes?path=<p> → { note } or 404 { error: "not_found" } */
+export interface NoteResponse {
+  note: NoteDoc;
+}
+/** POST /api/machine/notes — write or delete, guarded by the hash the writer last saw (null = it believes the note is new). */
+export const putNoteSchema = z.object({
+  path: notePathSchema,
+  body: z.string().max(NOTE_MAX_BYTES),
+  baseHash: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .nullable(),
+  deleted: z.boolean().optional(),
+});
+/** 200 { ok: true, note: NoteMeta } · 409 { ok: false, error: "conflict", note: NoteDoc } (the server's copy) */
+export interface PutNoteResponse {
+  ok: boolean;
+  error?: "conflict";
+  note: NoteMeta | NoteDoc;
+}
+
+// ---- meet ----
+
+/** POST /api/machine/meet — a LiveKit ticket for the meeting of one calendar event. The room is derived from the uid on the server; a client never names a room. */
+export const meetSchema = z.object({ uid: z.string().trim().min(1).max(255) });
+export interface MeetResponse {
+  url: string;
+  token: string;
+  room: string;
+  expiresAt: string;
+}

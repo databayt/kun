@@ -621,3 +621,22 @@ model MachineMessage {
 
   @@index([toLogin, readAt])
 }
+
+/// A team note from the Machine app (Markdown). Team-shared: every machine token reads all of them.
+model MachineNote {
+  id         String   @id @default(cuid())
+  /// relative, '/'-separated, ends in .md — see notePathSchema
+  path       String   @unique
+  body       String   @default("")
+  /// sha256 hex of body (UTF-8)
+  hash       String
+  /// login of the last writer
+  author     String
+  department String?
+  /// a tombstone: the note was deleted; kept so other machines delete it too
+  deleted    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([updatedAt])
+}
