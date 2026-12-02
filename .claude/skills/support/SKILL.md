@@ -20,3 +20,5 @@ Request: $ARGUMENTS — if it names a repo (hogwarts · kun · mkan), add `--rep
 3. The agent plans and judges; building goes to cheaper lanes with a written brief. It stops at every human gate and never approves.
 
 Tools of the department: `/report` · `/incident` · `/domains` · `/monitor` · `/school-support` · the `support` agent.
+
+Mode: **toolkit** — the head drives; autopilot is off until a `/decide` switches it on. `node ~/kun/.claude/scripts/autopilot.mjs status` shows it.

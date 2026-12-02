@@ -1,0 +1,14 @@
+{
+  "title": "Departments",
+  "pages": [
+    "index",
+    "tech",
+    "business",
+    "sales",
+    "marketing",
+    "video",
+    "image",
+    "support",
+    "rnd"
+  ]
+}
