@@ -4,7 +4,8 @@
  * A pack is one folder: the photos and references, a prompt.txt for a person, and pack.json for a runner:
  *   { "title": "...", "followUps": ["..."],
  *     "jobs": [{ "id": "01", "title": "...", "attach": ["01-x.jpg", "A.jpg"],
- *                "prompt": "...", "ratio": "16:9", "save": "01-after.jpg" }] }
+ *                "prompt": "...", "ratio": "16:9", "save": "01-after.jpg",
+ *                "kind": "image", "prefer": "gemini" }] }   // kind and prefer are optional (media-run.mjs)
  * Jobs run in order, so a later job may attach an earlier job's `save`.
  */
 
@@ -13,6 +14,8 @@ import path from 'path';
 import os from 'os';
 import { execFileSync } from 'child_process';
 
+export const KINDS = ['image']; // job kinds a seat can make today
+export const SEATS = ['gemini', 'chatgpt']; // valid `prefer` values; keep in step with scripts/media-seats/index.mjs
 export const home = (p) => (p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : p);
 export const print = (o) => console.log(JSON.stringify(o));
 
@@ -26,6 +29,9 @@ export function loadPack(dir, { maxRefs = Infinity } = {}) {
   for (const j of pack.jobs) {
     for (const k of ['id', 'prompt', 'save']) if (!j[k]) throw new Error(`job ${j.id ?? '?'} lacks "${k}"`);
     j.id = String(j.id);
+    j.kind ??= 'image'; // optional: what the job makes (media-run routes by it)
+    if (!KINDS.includes(j.kind)) throw new Error(`job ${j.id}: kind "${j.kind}" is not one of ${KINDS.join(', ')}`);
+    if (j.prefer != null && !SEATS.includes(j.prefer)) throw new Error(`job ${j.id}: prefer "${j.prefer}" is not one of ${SEATS.join(', ')}`);
     j.attach ??= [];
     if (j.attach.length > maxRefs) {
       throw new Error(`job ${j.id} attaches ${j.attach.length} images; this renderer takes ${maxRefs} at most`);
@@ -72,9 +78,10 @@ export function log(dir, r) {
 }
 
 // The last run of a job that left a chat behind (gemini-web), for a follow-up in the same chat.
-export function lastChat(dir, id) {
+export function lastChat(dir, id, seat) {
   const file = path.join(dir, 'runs.jsonl');
   if (!fs.existsSync(file)) return null;
   const rows = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-  return rows.filter((r) => r.id === id && r.chat).at(-1)?.chat ?? null;
+  // rows from before media-run have no `seat` and are Gemini's; a seat filter keeps a ChatGPT chat out of gemini-web --fix
+  return rows.filter((r) => r.id === id && r.chat && (!seat || (r.seat ?? 'gemini') === seat)).at(-1)?.chat ?? null;
 }

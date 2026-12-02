@@ -1,0 +1,85 @@
+---
+title: Media seats
+description: Render an image pack across Abdout's own seats — Gemini and ChatGPT — failing over on a limit and resuming by itself
+---
+
+# Media seats
+
+A pack (`pack.json`, the contract in `scripts/lib/media-pack.mjs`) is a list of image jobs. A **seat** is one paid
+account in the signed-in vault Chrome that can render them: no API key, no per-image spend, one picture at a time at
+a person's pace. `scripts/media-run.mjs` is the supervisor: it takes the next job that has no valid file, runs it on
+a seat, and when a seat says its limit is reached it moves to the other seat, or sleeps until the reset and goes on.
+
+| Seat | Adapter | Best at | Takes |
+| --- | --- | --- | --- |
+| `gemini` | `scripts/media-seats/gemini.mjs` | Reference-driven house style: food, product shots that must match attached photos (Nano Banana) | up to many references, exact ratios from a menu (2K) |
+| `chatgpt` | `scripts/media-seats/chatgpt.mjs` | Text inside the scene, packaging, signs, labels, edits that must obey a long instruction (GPT Image) | references by upload; the ratio is asked for in words |
+
+> **Status (2026-12-02):** the Gemini seat is the old, proven path. The ChatGPT seat is built and its login-wall detection is
+> tested live, but the vault Chrome was not signed in to ChatGPT, so attach, send, wait, save, limit text and `fix` have **not**
+> run against the real signed-in page yet. Sign in once in the vault Chrome, run one job with `--seats chatgpt`, and adjust
+> `scripts/media-seats/chatgpt.mjs` where the page differs.
+
+`scripts/gemini-web.mjs` is still the single-seat CLI (same flags, same exit codes) and is a thin wrapper over the
+Gemini adapter. Use it when you want exactly one seat; use `media-run` when the pack must finish.
+
+## Commands
+
+```bash
+node scripts/media-run.mjs <pack> --dry-run                 # remaining jobs, the seat each would take, the seat state
+node scripts/media-run.mjs <pack>                           # run until the pack is done (sleeps through limits)
+node scripts/media-run.mjs <pack> --seats chatgpt --only 06 # one job on one seat
+node scripts/media-run.mjs <pack> --until 23:00 --once      # one pass, stop at 23:00, never wait for a reset
+node scripts/media-run.mjs <pack> --sweep                  # only recover orphaned downloads
+node scripts/media-run.mjs <pack> --daemon                 # write the launchd plist, print the bootstrap line
+```
+
+`--daemon` writes `~/Library/LaunchAgents/com.databayt.media-run.<pack>.plist` (one-shot, log at `<pack>/media-run.log`,
+entry point `job-run.sh` so the run ledger records it) and prints `launchctl bootstrap gui/$(id -u) <plist>`. It does not run it.
+
+Per-job fields, both optional: `kind` (`image`, the default) and `prefer` (`gemini` or `chatgpt`: that seat is tried first).
+Seat order otherwise follows `--seats`. A job whose files are not there yet because an earlier job makes them waits for it.
+
+## What it keeps
+
+| File | What |
+| --- | --- |
+| `~/.claude/state/media-seats.json` | `{ seat: { limitedUntil, lastOk, failStreak } }` — survives restarts |
+| `<pack>/runs.jsonl` | one line per event, with `seat` (the file `gemini-web` writes too) |
+| `<pack>/report.json` | done ids, given-up ids with errors, per-seat counts, what remains |
+| `<pack>/lessons.md` | one dated line per lesson: limits with their reset times, words-only replies, recovered downloads |
+
+Exit 0: every job has a valid file. 1: a job was given up. 2: stopped early (`--until`, `--once`) with work left (an addition to gemini-web's 0/1/2).
+A file counts as done only if `sips` reads it at more than 256 px both ways.
+
+## Guards
+
+Before each job it waits (one log line per wait, then silence) while the screen is locked, the disk has under 5 GB free,
+or free memory is under 10%. Before each job it also sweeps orphans: a run that failed with `ENOENT` on a
+`Gemini_Generated_Image_*.jpeg` left the file in `~/Downloads`, so if that job's result is missing the file is converted into
+place and logged `ok` with `recovered:true`.
+
+## Limits and failure modes
+
+| What happened | Status | What the supervisor does |
+| --- | --- | --- |
+| Gemini: `Limit reached. Resets 3:02 PM` | `limited` | seat blocked until that time (no time found: +75 min); job goes to the next seat |
+| ChatGPT: "you've hit the plan limit for image generations … try again after 15:02" | `limited` | same, with the parsed time |
+| All seats limited | `waiting` line | sleeps until the earliest reset + 3 min, then continues (`--once`: exits) |
+| ChatGPT not signed in | `failed`, `needs login` | seat blocked 30 min and retried; sign in once in the vault Chrome (it never logs in itself) |
+| Words-only reply, no image | `failed` | the adapter retries once fresh; then the other seat; then the job is given up |
+| Download `ENOENT` (another CDP client reset downloads) | `failed` | adapters read `~/Downloads`; the sweep recovers what they missed |
+| Saved file missing or tiny | `failed` | never logged `ok`; same retry path |
+| No vault Chrome on :9222 | `waiting` line | `bash ~/.claude/bin/chrome-debug.sh`, it retries every minute |
+| Given up on every seat | `gave-up` | listed in `report.json`; exit 1 |
+
+All browser work is in hidden pages (`quietPage`): nothing comes to the front and no tab of his is touched.
+Never Midjourney, never a paid image API.
+
+## Add a seat
+
+1. Write `scripts/media-seats/<id>.mjs` exporting `{ id, kinds, run(page, job, ctx), fix(page, chat, note, job, ctx), fetch(page, chat, job, ctx) }`.
+   Each returns `{ id, status: 'ok' | 'failed' | 'limited', file?, chat?, error?, resetsAt? }`; for `limited` give an ISO `resetsAt`
+   (`parseReset` in `media-seats/common.mjs` reads "Resets 3:02 PM" style lines). A login wall is `failed` with the error `needs login`.
+2. Register it in `scripts/media-seats/index.mjs` and add its id to `SEATS` in `scripts/lib/media-pack.mjs` so `prefer` accepts it.
+3. `node scripts/media-run.mjs <pack> --seats <id> --dry-run`, then one real job.
