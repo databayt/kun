@@ -16,7 +16,11 @@
     "film_label": {
       "map": {
         "introduction": "introduction film",
-        "feature": "feature film",
+        "spotlight": "spotlight video",
+        "course": "course video",
+        "academy": "academy video",
+        "whats-new": "what's new video",
+        "feature": "spotlight video",
         "tutorial": "tutorial video",
         "support": "tech support video",
         "pitch": "pitch video",
@@ -351,7 +355,11 @@
       "announcement video",
       "listing video",
       "product film",
-      "case study video"
+      "case study video",
+      "spotlight video",
+      "course video",
+      "academy video",
+      "what's new video"
     ],
     "ar": [
       "فيديو تعريفي",
@@ -373,6 +381,10 @@
       "فيديو عقار",
       "فيلم منتج",
       "فيديو قصة نجاح",
+      "فيديو ميزة",
+      "فيديو درس",
+      "فيديو تدريب",
+      "فيديو ما الجديد",
       "فيديو دعم"
     ]
   },

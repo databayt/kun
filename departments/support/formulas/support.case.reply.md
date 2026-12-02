@@ -56,6 +56,22 @@
         "approved": "send only the replies the owner has already approved in this chat; hold the rest"
       },
       "of": "gate_mode"
+    },
+    "lane_kind": {
+      "choice": [
+        "reply"
+      ],
+      "default": "reply"
+    },
+    "recipe": {
+      "lane": "recipe",
+      "of": "lane_kind",
+      "default": "No lane recipe for this job yet: use the steps below."
+    },
+    "lane_questions": {
+      "lane": "questions",
+      "of": "lane_kind",
+      "default": "none"
     }
   },
   "data": "private",
@@ -89,6 +105,11 @@
 Draft the replies for the open cases of school {{school}} that wait for an answer, each one ready for the owner to read.
 
 ## Context
+- The lane ({{lane_kind}}): the tools, model lanes, effort and gates it was built for.
+
+{{recipe}}
+
+- Lane questions (when you ask the owner anything, ask only these; a lane question replaces a generic one about the same choice): {{lane_questions}}
 - School: {{school}}; its config is the file of that name in scripts/support/schools. One school per run.
 - Language and tone: {{reply_language}}; calm, short, no promise of a date we do not own.
 - Send rule: {{gate_rule}}.

@@ -30,6 +30,22 @@
     },
     "today": {
       "context": "today"
+    },
+    "lane_kind": {
+      "choice": [
+        "incident"
+      ],
+      "default": "incident"
+    },
+    "recipe": {
+      "lane": "recipe",
+      "of": "lane_kind",
+      "default": "No lane recipe for this job yet: use the steps below."
+    },
+    "lane_questions": {
+      "lane": "questions",
+      "of": "lane_kind",
+      "default": "none"
     }
   },
   "data": "own",
@@ -63,6 +79,11 @@
 Open an incident for repo {{repo}}: {{what}}. Start at severity {{severity}} and confirm it.
 
 ## Context
+- The lane ({{lane_kind}}): the tools, model lanes, effort and gates it was built for.
+
+{{recipe}}
+
+- Lane questions (when you ask the owner anything, ask only these; a lane question replaces a generic one about the same choice): {{lane_questions}}
 - Repo: {{repo}}; today: {{today}}
 - A school that is down is P0.
 

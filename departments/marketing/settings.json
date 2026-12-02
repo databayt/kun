@@ -3,12 +3,24 @@
   "dept": "marketing",
   "tabs": [
     {
+      "id": "kind",
+      "label": {
+        "en": "Kind",
+        "ar": "النوع"
+      },
+      "keys": [
+        "kind"
+      ]
+    },
+    {
       "id": "brand",
       "label": {
         "en": "Brand",
         "ar": "العلامة"
       },
-      "keys": ["brand"]
+      "keys": [
+        "brand"
+      ]
     },
     {
       "id": "channel",
@@ -16,7 +28,9 @@
         "en": "Channel",
         "ar": "القناة"
       },
-      "keys": ["channel"]
+      "keys": [
+        "channel"
+      ]
     },
     {
       "id": "format",
@@ -24,7 +38,9 @@
         "en": "Format",
         "ar": "الصيغة"
       },
-      "keys": ["format"]
+      "keys": [
+        "format"
+      ]
     },
     {
       "id": "voice",
@@ -32,7 +48,9 @@
         "en": "Voice",
         "ar": "النبرة"
       },
-      "keys": ["voice"]
+      "keys": [
+        "voice"
+      ]
     },
     {
       "id": "week",
@@ -44,10 +62,22 @@
     }
   ],
   "sentence": {
-    "en": "{brand} · {channel} · {format} · {voice}",
-    "ar": "{brand} · {channel} · {format} · {voice}"
+    "en": "{kind} · {brand} · {channel} · {format} · {voice}",
+    "ar": "{kind} · {brand} · {channel} · {format} · {voice}"
   },
   "choices": {
+    "kind": {
+      "label": {
+        "en": "Kind",
+        "ar": "النوع"
+      },
+      "q": {
+        "en": "What are we doing?",
+        "ar": "ماذا نعمل؟"
+      },
+      "default": "feature-post",
+      "options": []
+    },
     "brand": {
       "label": {
         "en": "Brand",

@@ -1,0 +1,314 @@
+{
+  "$comment": "The rnd department's lanes: what a repo offers. `repos` maps a repo to its brand, `brands` lists the lane ids each brand has, `aliases` map short words to a lane. Per lane: labels, the sentence a person says (say.en contains a trigger of the plan formula), the subject, defaults (values of settings.json choices other than kind) and a recipe (tools, models by step, effort, gates, at most three questions). No stages.json, so no recipe skips. Read by station.mjs lanes|settings|compose|lint. Docs: content/docs/lanes.mdx.",
+  "formula": "rnd.lane.plan",
+  "slot": "lane",
+  "repos": {
+    "kun": "kun",
+    "catalog": "catalog",
+    "codebase": "codebase"
+  },
+  "brands": {
+    "kun": [
+      "teardown",
+      "market",
+      "patterns"
+    ],
+    "codebase": [
+      "teardown",
+      "patterns",
+      "market"
+    ],
+    "catalog": [
+      "teardown",
+      "market",
+      "textbook",
+      "patterns"
+    ]
+  },
+  "aliases": {
+    "reverse": "teardown",
+    "competitor": "teardown",
+    "books": "textbook",
+    "learn": "patterns"
+  },
+  "types": {
+    "teardown": {
+      "label": {
+        "en": "Competitor teardown",
+        "ar": "تفكيك منافس"
+      },
+      "say": {
+        "en": "Competitor teardown",
+        "ar": "تفكيك منافس"
+      },
+      "hint": {
+        "en": "How another product does a feature: requests, routes, API shape.",
+        "ar": "كيف ينفّذ منتج آخر ميزة: الطلبات والمسارات وشكل الواجهة."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the product or feature to dissect"
+      },
+      "keywords": [
+        "reverse"
+      ],
+      "defaults": {},
+      "recipe": {
+        "tools": [
+          "reverse"
+        ],
+        "models": {
+          "plan": "judge",
+          "work": "research",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Evidence saved for every finding"
+        ],
+        "questions": [
+          {
+            "id": "depth",
+            "q": {
+              "en": "How deep?",
+              "ar": "إلى أي عمق؟"
+            },
+            "options": [
+              {
+                "value": "skim",
+                "label": {
+                  "en": "Public pages only",
+                  "ar": "الصفحات العامة فقط"
+                }
+              },
+              {
+                "value": "traffic",
+                "label": {
+                  "en": "Plus network traffic",
+                  "ar": "مع حركة الشبكة"
+                }
+              },
+              {
+                "value": "har",
+                "label": {
+                  "en": "From a HAR I give you",
+                  "ar": "من ملف HAR أعطيك إياه"
+                }
+              }
+            ],
+            "default": "traffic"
+          }
+        ]
+      }
+    },
+    "market": {
+      "label": {
+        "en": "Market research",
+        "ar": "بحث السوق"
+      },
+      "say": {
+        "en": "Market research",
+        "ar": "بحث السوق"
+      },
+      "hint": {
+        "en": "Competitors, pricing and usage for a vertical.",
+        "ar": "المنافسون والتسعير والاستخدام لقطاع."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the vertical or market"
+      },
+      "keywords": [
+        "sync"
+      ],
+      "defaults": {},
+      "recipe": {
+        "tools": [
+          "rnd"
+        ],
+        "models": {
+          "plan": "judge",
+          "work": "research",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Sources listed beside each number"
+        ],
+        "questions": [
+          {
+            "id": "angle",
+            "q": {
+              "en": "What do you need to know?",
+              "ar": "ماذا تريد أن تعرف؟"
+            },
+            "options": [
+              {
+                "value": "competitors",
+                "label": {
+                  "en": "Who the competitors are",
+                  "ar": "من المنافسون"
+                }
+              },
+              {
+                "value": "pricing",
+                "label": {
+                  "en": "What they charge",
+                  "ar": "بكم يبيعون"
+                }
+              },
+              {
+                "value": "demand",
+                "label": {
+                  "en": "How much demand exists",
+                  "ar": "حجم الطلب"
+                }
+              }
+            ],
+            "default": "competitors"
+          }
+        ]
+      }
+    },
+    "textbook": {
+      "label": {
+        "en": "Textbook twin",
+        "ar": "نسخة الكتاب"
+      },
+      "say": {
+        "en": "Textbook twin",
+        "ar": "نسخة الكتاب"
+      },
+      "hint": {
+        "en": "A verified Markdown twin of a curriculum textbook PDF.",
+        "ar": "نسخة Markdown موثّقة من كتاب منهج PDF."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the book id or grade"
+      },
+      "keywords": [
+        "textbook"
+      ],
+      "defaults": {},
+      "recipe": {
+        "tools": [
+          "textbook",
+          "md"
+        ],
+        "models": {
+          "plan": "judge",
+          "work": "build",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Blind re-reads agree before a page lands"
+        ],
+        "questions": [
+          {
+            "id": "step",
+            "q": {
+              "en": "Which step?",
+              "ar": "أي خطوة؟"
+            },
+            "options": [
+              {
+                "value": "transcribe",
+                "label": {
+                  "en": "Transcribe a book",
+                  "ar": "انسخ كتاباً"
+                }
+              },
+              {
+                "value": "verify",
+                "label": {
+                  "en": "Verify or repair a twin",
+                  "ar": "تحقق من نسخة أو أصلحها"
+                }
+              },
+              {
+                "value": "bench",
+                "label": {
+                  "en": "Run the benchmark",
+                  "ar": "شغّل القياس"
+                }
+              }
+            ],
+            "default": "transcribe"
+          }
+        ]
+      }
+    },
+    "patterns": {
+      "label": {
+        "en": "Mine patterns",
+        "ar": "استخرج الأنماط"
+      },
+      "say": {
+        "en": "Mine patterns",
+        "ar": "استخرج الأنماط"
+      },
+      "hint": {
+        "en": "Conventions mined from git history and the databayt repos.",
+        "ar": "اتفاقيات مستخرجة من تاريخ git ومستودعات databayt."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the repo or the area"
+      },
+      "keywords": [
+        "learn"
+      ],
+      "defaults": {},
+      "recipe": {
+        "tools": [
+          "learn",
+          "pattern"
+        ],
+        "models": {
+          "plan": "judge",
+          "work": "research",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Each pattern cites a file or commit"
+        ],
+        "questions": [
+          {
+            "id": "source",
+            "q": {
+              "en": "Mine from where?",
+              "ar": "من أين نستخرج؟"
+            },
+            "options": [
+              {
+                "value": "history",
+                "label": {
+                  "en": "Git history",
+                  "ar": "تاريخ git"
+                }
+              },
+              {
+                "value": "code",
+                "label": {
+                  "en": "The current code",
+                  "ar": "الشيفرة الحالية"
+                }
+              },
+              {
+                "value": "both",
+                "label": {
+                  "en": "Both",
+                  "ar": "الاثنان"
+                }
+              }
+            ],
+            "default": "both"
+          }
+        ]
+      }
+    }
+  }
+}

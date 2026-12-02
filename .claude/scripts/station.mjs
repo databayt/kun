@@ -1439,8 +1439,25 @@ function matchIn(ctx, dept, text, repo) {
 export function match(ctx, dept, text, repo) {
   const own = deptWords(dept).some((w) => hasPhrase(text, w))
   const other = own ? null : departments().filter((d) => d !== dept).find((d) => deptWords(d).some((w) => hasPhrase(text, w))) ?? null
-  const r = matchIn(ctx, other ?? dept, text, repo)
-  return { id: r.id, confidence: r.confidence, dept: other, set: r.set }
+  const d = other ?? dept
+  const r = matchIn(ctx, d, text, repo)
+  const lane = laneIn(d, text, repo)
+  if (!lane) return { id: r.id, confidence: r.confidence, dept: other, set: r.set }
+  // the words name a lane: it sets its slot, and lands on its formula unless the words already chose that formula
+  const id = lane.formula && lane.formula !== r.id ? lane.formula : r.id
+  return { id, confidence: Math.max(r.confidence ?? 0, 0.9), dept: other, set: { ...r.set, [lane.slot]: lane.id }, lane: lane.id }
+}
+// The lane a person's words name: its sentence, label or id (en or ar), or an alias of it; the longest phrase wins.
+export function laneIn(dept, text, repo) {
+  const lanes = lanesOf(dept, repo || null)
+  if (!lanes.length) return null
+  const al = deptJson(dept, "types.json")?.aliases ?? {}
+  let best = null
+  for (const l of lanes) {
+    const words = [l.say?.en, l.say?.ar, l.label?.en, l.label?.ar, l.id.replace(/-/g, " "), ...Object.keys(al).filter((a) => al[a] === l.id)]
+    for (const w of words.filter((x) => typeof x === "string" && x.trim().length > 2)) if (hasPhrase(text, w) && (!best || w.length > best.len)) best = { lane: l, len: w.length }
+  }
+  return best?.lane ?? null
 }
 
 // ---- board ---------------------------------------------------------------------------------------
@@ -2344,23 +2361,25 @@ function runTests() {
   })
   t("kind: generated from types.json per brand, then reel, script, versions", () => {
     const kinds = (repo) => settings(mk("none"), "video", { repo }).tabs[1].groups[0].options.map((o) => o.value)
-    eq(kinds("hogwarts").slice(0, 5), ["introduction", "feature", "tutorial", "support", "pitch"])
+    eq(kinds("hogwarts").slice(0, 5), ["introduction", "spotlight", "tutorial", "support", "course"])
     eq(kinds("hogwarts").slice(-3), ["reel", "script", "versions"])
     ok(kinds("mkan").includes("listing") && !kinds("mkan").includes("feature"), "mkan has listing, not feature")
     ok(kinds("kun").includes("case-study"), "kun maps to the databayt brand")
     eq(settings(mk("none"), "video", { repo: "hogwarts" }).tabs[1].groups[0].default, "introduction")
   })
   t("compose: a film type sets film_type and applies its defaults unless picked", () => {
-    const r = compose(mk("none"), "video", { repo: "hogwarts", set: { kind: "feature" } })
-    eq([r.formula, r.set.film_type, r.set.length, r.picks.length], ["video.film.plan", "feature", "about 1:00", "1:00"])
+    const r = compose(mk("none"), "video", { repo: "hogwarts", set: { kind: "spotlight" } })
+    eq([r.formula, r.set.film_type, r.set.length, r.picks.length], ["video.film.plan", "spotlight", "about 0:30", "0:30"])
     eq(compose(mk("none"), "video", { repo: "hogwarts", set: { kind: "tutorial" } }).set.format, "horizontal 16:9, desktop")
-    eq(compose(mk("none"), "video", { repo: "hogwarts", set: { kind: "feature", length: "0:30" } }).set.length, "about 0:30")
+    eq(compose(mk("none"), "video", { repo: "hogwarts", set: { kind: "spotlight", length: "1:00" } }).set.length, "about 1:00")
     eq(compose(mk("none"), "video", { repo: "hogwarts", set: { kind: "listing" } }).unknown, ["kind=listing"], "a brand's type is not another brand's")
   })
   t("lintTypes: the shipped file is clean; each break is caught", () => {
     const types = readJson(path.join(ROOT, "departments", "video", "types.json"))
     const settingsDoc = readJson(path.join(ROOT, "departments", "video", "settings.json"))
-    const info = { formulas: loadFormulas("video").formulas, settings: settingsDoc }
+    const stagesDoc = readJson(path.join(ROOT, "departments", "video", "stages.json"))
+    const lanes = new Set(Object.keys(readJson(path.join(ROOT, ".claude", "engine.json"))?.lanes ?? {}).filter((k) => !k.startsWith("$")))
+    const info = { formulas: loadFormulas("video").formulas, settings: settingsDoc, stages: stagesDoc, lanes }
     eq(lintTypes(types, info), [])
     const d = (fn) => { const x = JSON.parse(JSON.stringify(types)); fn(x); return lintTypes(x, info) }
     ok(d((x) => x.brands.mkan.push("ghost")).length === 1, "brand type that is undefined")
@@ -2780,14 +2799,22 @@ function runTests() {
       eq([l[0].formula, l[0].slot, l[0].defaults, l[0].recipe.effort, l[1].recipe], ["lane.make", "lane_type", { tone: "cold" }, "low", null])
       ok(laneLine(l[0]).includes("a ") && laneLine(l[0]).includes("→ lane.make") && laneLine(l[0]).includes("tone=cold") && laneLine(l[0]).includes("[tools scrape · models draft:build+review:judge · effort low · gates 1 · 1 question]"), laneLine(l[0]))
     })
-    eq(lanesOf("sales", null), [])
+    eq(lanesOf("no-such-dept", null), [])
     eq(lanesOf("video", "mkan").map((x) => x.id).includes("listing"), true)
-    eq(lanesOf("video", "mkan").map((x) => x.id).includes("feature"), false, "per repo")
-    const r = spawnSync(process.execPath, [SELF, "lanes", "--dept", "sales", "--json"], { encoding: "utf8" })
+    eq(lanesOf("video", "mkan").map((x) => x.id).includes("spotlight"), false, "per repo")
+    const r = spawnSync(process.execPath, [SELF, "lanes", "--dept", "no-such-dept", "--json"], { encoding: "utf8" })
     eq([r.status, JSON.parse(r.stdout).lanes], [0, []])
     const v = spawnSync(process.execPath, [SELF, "lanes", "--dept", "video", "--repo", "hogwarts"], { encoding: "utf8" })
     eq(v.status, 0)
     ok(v.stdout.split("\n")[0].startsWith("introduction") && v.stdout.includes("→ video.film.plan"), v.stdout)
+  })
+  t("match: the words name a lane and set its slot", () => {
+    const m = match(mk("none"), "video", "make an academy video for teachers", "hogwarts")
+    eq([m.id, m.set.film_type, m.lane], ["video.film.plan", "academy", "academy"])
+    const a = match(mk("none"), "video", "فيديو درس للرياضيات", "hogwarts")
+    eq(a.set.film_type, "course")
+    eq(match(mk("none"), "tech", "fix a bug on the login page", "hogwarts").set.lane, "bug")
+    eq(laneIn("video", "a listing video", "hogwarts"), null, "per repo")
   })
   t("norm: Arabic forms fold together", () => eq(norm("إنتاج  فيديو"), norm("انتاج فيديو")))
   console.log(`station: ${pass} passed, ${fails.length} failed`)

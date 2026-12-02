@@ -33,6 +33,22 @@
     },
     "today": {
       "context": "today"
+    },
+    "lane_kind": {
+      "choice": [
+        "case"
+      ],
+      "default": "case"
+    },
+    "recipe": {
+      "lane": "recipe",
+      "of": "lane_kind",
+      "default": "No lane recipe for this job yet: use the steps below."
+    },
+    "lane_questions": {
+      "lane": "questions",
+      "of": "lane_kind",
+      "default": "none"
     }
   },
   "data": "private",
@@ -66,6 +82,11 @@
 Find the cause of case {{case_id}} ({{case_kind}}) for school {{school}} and say what fixes it.
 
 ## Context
+- The lane ({{lane_kind}}): the tools, model lanes, effort and gates it was built for.
+
+{{recipe}}
+
+- Lane questions (when you ask the owner anything, ask only these; a lane question replaces a generic one about the same choice): {{lane_questions}}
 - School: {{school}}; case {{case_id}} in the support ledger. Read the rest of the case from the ledger, never from this chat.
 - Today: {{today}}
 

@@ -3,12 +3,24 @@
   "dept": "sales",
   "tabs": [
     {
+      "id": "kind",
+      "label": {
+        "en": "Kind",
+        "ar": "النوع"
+      },
+      "keys": [
+        "kind"
+      ]
+    },
+    {
       "id": "product",
       "label": {
         "en": "Product",
         "ar": "المنتج"
       },
-      "keys": ["product"]
+      "keys": [
+        "product"
+      ]
     },
     {
       "id": "market",
@@ -16,7 +28,9 @@
         "en": "Market",
         "ar": "السوق"
       },
-      "keys": ["market"]
+      "keys": [
+        "market"
+      ]
     },
     {
       "id": "stage",
@@ -24,7 +38,9 @@
         "en": "Stage",
         "ar": "المرحلة"
       },
-      "keys": ["stage"]
+      "keys": [
+        "stage"
+      ]
     },
     {
       "id": "channel",
@@ -32,7 +48,9 @@
         "en": "Channel",
         "ar": "القناة"
       },
-      "keys": ["channel"]
+      "keys": [
+        "channel"
+      ]
     },
     {
       "id": "record",
@@ -44,10 +62,22 @@
     }
   ],
   "sentence": {
-    "en": "{product} · {market} · {stage} · {channel}",
-    "ar": "{product} · {market} · {stage} · {channel}"
+    "en": "{kind} · {product} · {market} · {stage} · {channel}",
+    "ar": "{kind} · {product} · {market} · {stage} · {channel}"
   },
   "choices": {
+    "kind": {
+      "label": {
+        "en": "Kind",
+        "ar": "النوع"
+      },
+      "q": {
+        "en": "What are we doing?",
+        "ar": "ماذا نعمل؟"
+      },
+      "default": "proposal",
+      "options": []
+    },
     "product": {
       "label": {
         "en": "Product",

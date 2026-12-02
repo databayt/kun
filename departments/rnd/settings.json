@@ -1,0 +1,34 @@
+{
+  "$comment": "The rnd department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). `kind` is filled from types.json (the repo's lanes). No stages, so no choice names one.",
+  "dept": "rnd",
+  "tabs": [
+    {
+      "id": "kind",
+      "label": {
+        "en": "Lane",
+        "ar": "المسار"
+      },
+      "keys": [
+        "kind"
+      ]
+    }
+  ],
+  "sentence": {
+    "en": "{kind}",
+    "ar": "{kind}"
+  },
+  "choices": {
+    "kind": {
+      "label": {
+        "en": "Lane",
+        "ar": "المسار"
+      },
+      "q": {
+        "en": "What do you need?",
+        "ar": "ماذا تحتاج؟"
+      },
+      "default": "teardown",
+      "options": []
+    }
+  }
+}

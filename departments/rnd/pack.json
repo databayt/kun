@@ -66,5 +66,98 @@
     "mcp",
     "skills",
     "agents"
+  ],
+  "lead": "rnd",
+  "ledger": {
+    "adapter": "none",
+    "gates": [],
+    "stages": [],
+    "signals": [
+      "issues:dept:rnd",
+      "sprint",
+      "drive",
+      "habit"
+    ]
+  },
+  "constraints": [
+    "Every claim carries its source or its evidence; no unsourced numbers.",
+    "Textbook twins: never touch a book's pages-md outside the textbook workflow.",
+    "Research output is a reply or an issue comment, never a new markdown report file in a repo.",
+    "Anything adopted into the engine goes through a decision, not a silent edit."
+  ],
+  "formula": {
+    "ar": "",
+    "en": "## Task\nOne line: the deliverable, for which school or lead, and the goal.\n\n## Context\nThe CRM record id (never a name or a number), the market, the price and currency from the approved pricing, the date.\n\n## References\nEvery link the worker needs, each with what it is. A work order carries links only, never a local path.\n\n## Constraints\nWhat must hold: the department's rules (appended automatically) and anything specific to this task.\n\n## Deliverable\nWhat comes back and where it is logged. Anything addressed to a person is a draft that waits for the owner's yes."
+  },
+  "run": {
+    "plan": {
+      "model": "opus",
+      "effort": "high",
+      "agent": "rnd"
+    },
+    "work": {
+      "model": "opus",
+      "effort": "medium",
+      "agent": "rnd"
+    }
+  },
+  "routes": [
+    {
+      "id": "plan",
+      "label_ar": "خطة أولاً",
+      "label_en": "Plan first",
+      "icon": "ListChecks",
+      "description_ar": "البحث والتطوير يقرأ ويقترح، دون أي تعديل أو إرسال",
+      "description_en": "Rnd reads and proposes; changes and sends nothing",
+      "mode": "plan",
+      "lane": "judge",
+      "model": "opus",
+      "effort": "high",
+      "agent": "rnd"
+    },
+    {
+      "id": "do",
+      "label_ar": "نفّذ الآن",
+      "label_en": "Do it now",
+      "icon": "Play",
+      "description_ar": "البحث والتطوير ينفّذ العمل، وأي إرسال بموافقتك",
+      "description_en": "Rnd does the work; anything sent waits for your yes",
+      "mode": "auto",
+      "lane": "work",
+      "model": "opus",
+      "effort": "medium",
+      "agent": "rnd"
+    },
+    {
+      "id": "quick",
+      "label_ar": "مسار سريع",
+      "label_en": "Quick lane",
+      "icon": "Zap",
+      "description_ar": "مهام صغيرة: بحث وقراءة",
+      "description_en": "Small jobs: lookups and reads",
+      "mode": "auto",
+      "lane": "research",
+      "model": "sonnet",
+      "effort": "low"
+    }
+  ],
+  "defaultRoute": "plan",
+  "plus": [
+    {
+      "kind": "attach",
+      "id": "document"
+    },
+    {
+      "kind": "attach",
+      "id": "image"
+    },
+    {
+      "kind": "attach",
+      "id": "link"
+    },
+    {
+      "kind": "action",
+      "id": "rnd.lane.plan"
+    }
   ]
 }

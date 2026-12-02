@@ -1,0 +1,599 @@
+{
+  "$comment": "The image department's lanes: what a repo offers. `repos` maps a repo to its brand, `brands` lists the lane ids each brand has, `aliases` map short words to a lane. Per lane: labels, the sentence a person says (say.en contains a trigger of the plan formula), the subject, defaults (values of settings.json choices other than kind) and a recipe (tools, models by step, effort, gates, at most three questions). No stages.json, so no recipe skips. Read by station.mjs lanes|settings|compose|lint. Docs: content/docs/lanes.mdx.",
+  "formula": "image.lane.plan",
+  "slot": "lane",
+  "repos": {
+    "kun": "databayt",
+    "hogwarts": "hogwarts"
+  },
+  "brands": {
+    "databayt": [
+      "hero",
+      "og",
+      "carousel",
+      "mockup",
+      "lifestyle",
+      "screens",
+      "brand-kit"
+    ],
+    "hogwarts": [
+      "hero",
+      "og",
+      "carousel",
+      "mockup",
+      "lifestyle",
+      "screens",
+      "brand-kit"
+    ]
+  },
+  "aliases": {
+    "thumbnail": "hero",
+    "cover": "og",
+    "slides": "carousel",
+    "screenshot": "screens",
+    "brand": "brand-kit"
+  },
+  "types": {
+    "hero": {
+      "label": {
+        "en": "Hero image",
+        "ar": "صورة رئيسية"
+      },
+      "say": {
+        "en": "Hero image",
+        "ar": "صورة رئيسية"
+      },
+      "hint": {
+        "en": "A generated hero for a landing page or a post.",
+        "ar": "صورة رئيسية مولّدة لصفحة هبوط أو منشور."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the page or product it heads"
+      },
+      "keywords": [
+        "higgs"
+      ],
+      "defaults": {
+        "ratio": "16:9",
+        "platform": "Website"
+      },
+      "recipe": {
+        "tools": [
+          "higgs",
+          "media-qa",
+          "image"
+        ],
+        "models": {
+          "brief": "judge",
+          "render": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Brief approved before any render",
+          "media-qa pass before it leaves"
+        ],
+        "questions": [
+          {
+            "id": "scene",
+            "q": {
+              "en": "What is in the picture?",
+              "ar": "ماذا في الصورة؟"
+            },
+            "options": [
+              {
+                "value": "people",
+                "label": {
+                  "en": "People in a real setting",
+                  "ar": "أشخاص في مكان حقيقي"
+                },
+                "hint": {
+                  "en": "A teacher or owner in a Sudanese classroom."
+                }
+              },
+              {
+                "value": "product",
+                "label": {
+                  "en": "The product screen",
+                  "ar": "شاشة المنتج"
+                },
+                "hint": {
+                  "en": "The app on a device, no people."
+                }
+              },
+              {
+                "value": "abstract",
+                "label": {
+                  "en": "Abstract brand art",
+                  "ar": "فن تجريدي للهوية"
+                }
+              }
+            ],
+            "default": "people"
+          }
+        ]
+      }
+    },
+    "og": {
+      "label": {
+        "en": "OG image",
+        "ar": "صورة المشاركة"
+      },
+      "say": {
+        "en": "OG image",
+        "ar": "صورة المشاركة"
+      },
+      "hint": {
+        "en": "The link-preview card with the title in Arabic and English.",
+        "ar": "بطاقة معاينة الرابط بعنوان عربي وإنجليزي."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the page it previews"
+      },
+      "keywords": [
+        "carousel"
+      ],
+      "defaults": {
+        "ratio": "16:9",
+        "platform": "Website"
+      },
+      "recipe": {
+        "tools": [
+          "carousel",
+          "media-qa"
+        ],
+        "models": {
+          "brief": "judge",
+          "render": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Title text approved",
+          "media-qa pass (Arabic shaping, safe area)"
+        ],
+        "questions": [
+          {
+            "id": "lang",
+            "q": {
+              "en": "Which language leads?",
+              "ar": "أي لغة تتصدّر؟"
+            },
+            "options": [
+              {
+                "value": "ar",
+                "label": {
+                  "en": "Arabic first",
+                  "ar": "العربية أولاً"
+                }
+              },
+              {
+                "value": "en",
+                "label": {
+                  "en": "English first",
+                  "ar": "الإنجليزية أولاً"
+                }
+              },
+              {
+                "value": "both",
+                "label": {
+                  "en": "Both side by side",
+                  "ar": "الاثنتان معاً"
+                }
+              }
+            ],
+            "default": "ar"
+          }
+        ]
+      }
+    },
+    "carousel": {
+      "label": {
+        "en": "Carousel",
+        "ar": "كاروسيل"
+      },
+      "say": {
+        "en": "Carousel",
+        "ar": "كاروسيل"
+      },
+      "hint": {
+        "en": "A multi-slide bilingual deck at exact platform sizes.",
+        "ar": "شرائح ثنائية اللغة بمقاسات المنصة الدقيقة."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the feature or story it tells"
+      },
+      "keywords": [
+        "carousel"
+      ],
+      "defaults": {
+        "ratio": "4:5",
+        "platform": "Instagram"
+      },
+      "recipe": {
+        "tools": [
+          "carousel",
+          "media-qa",
+          "image"
+        ],
+        "models": {
+          "brief": "judge",
+          "render": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Slide copy approved",
+          "media-qa pass on every slide"
+        ],
+        "questions": [
+          {
+            "id": "slides",
+            "q": {
+              "en": "How many slides?",
+              "ar": "كم شريحة؟"
+            },
+            "options": [
+              {
+                "value": "5",
+                "label": {
+                  "en": "Five",
+                  "ar": "خمس"
+                }
+              },
+              {
+                "value": "7",
+                "label": {
+                  "en": "Seven",
+                  "ar": "سبع"
+                }
+              },
+              {
+                "value": "10",
+                "label": {
+                  "en": "Ten",
+                  "ar": "عشر"
+                }
+              }
+            ],
+            "default": "5"
+          },
+          {
+            "id": "angle",
+            "q": {
+              "en": "What is the angle?",
+              "ar": "ما الزاوية؟"
+            },
+            "options": [
+              {
+                "value": "feature",
+                "label": {
+                  "en": "One feature",
+                  "ar": "ميزة واحدة"
+                }
+              },
+              {
+                "value": "proof",
+                "label": {
+                  "en": "Proof from a school",
+                  "ar": "دليل من مدرسة"
+                }
+              },
+              {
+                "value": "howto",
+                "label": {
+                  "en": "How-to steps",
+                  "ar": "خطوات الاستخدام"
+                }
+              }
+            ],
+            "default": "feature"
+          }
+        ]
+      }
+    },
+    "mockup": {
+      "label": {
+        "en": "Mockup",
+        "ar": "مجسّم"
+      },
+      "say": {
+        "en": "Mockup",
+        "ar": "مجسّم"
+      },
+      "hint": {
+        "en": "The product shown on a device or in a scene.",
+        "ar": "المنتج على جهاز أو داخل مشهد."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the screen or flow shown"
+      },
+      "keywords": [
+        "higgs",
+        "shoot"
+      ],
+      "defaults": {
+        "ratio": "1:1",
+        "platform": "Facebook"
+      },
+      "recipe": {
+        "tools": [
+          "shoot",
+          "higgs",
+          "media-qa"
+        ],
+        "models": {
+          "brief": "judge",
+          "render": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Real screenshot chosen first",
+          "media-qa pass (no PII on screen)"
+        ],
+        "questions": [
+          {
+            "id": "device",
+            "q": {
+              "en": "Which device?",
+              "ar": "أي جهاز؟"
+            },
+            "options": [
+              {
+                "value": "phone",
+                "label": {
+                  "en": "Phone",
+                  "ar": "هاتف"
+                }
+              },
+              {
+                "value": "laptop",
+                "label": {
+                  "en": "Laptop",
+                  "ar": "حاسوب محمول"
+                }
+              },
+              {
+                "value": "tablet",
+                "label": {
+                  "en": "Tablet",
+                  "ar": "جهاز لوحي"
+                }
+              }
+            ],
+            "default": "phone"
+          }
+        ]
+      }
+    },
+    "lifestyle": {
+      "label": {
+        "en": "Lifestyle scene",
+        "ar": "مشهد حياتي"
+      },
+      "say": {
+        "en": "Lifestyle image",
+        "ar": "صورة حياتية"
+      },
+      "hint": {
+        "en": "A generated scene of the product in daily use.",
+        "ar": "مشهد مولّد للمنتج أثناء الاستخدام اليومي."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the scene's setting"
+      },
+      "keywords": [
+        "higgs"
+      ],
+      "defaults": {
+        "ratio": "4:5",
+        "platform": "Instagram"
+      },
+      "recipe": {
+        "tools": [
+          "higgs",
+          "media-qa",
+          "image"
+        ],
+        "models": {
+          "brief": "judge",
+          "render": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Scene brief approved",
+          "media-qa pass (no real people, brand colours)"
+        ],
+        "questions": [
+          {
+            "id": "who",
+            "q": {
+              "en": "Who is in the scene?",
+              "ar": "من في المشهد؟"
+            },
+            "options": [
+              {
+                "value": "teacher",
+                "label": {
+                  "en": "A teacher",
+                  "ar": "معلمة"
+                }
+              },
+              {
+                "value": "owner",
+                "label": {
+                  "en": "A school owner",
+                  "ar": "مالك مدرسة"
+                }
+              },
+              {
+                "value": "parent",
+                "label": {
+                  "en": "A parent",
+                  "ar": "ولي أمر"
+                }
+              }
+            ],
+            "default": "teacher"
+          }
+        ]
+      }
+    },
+    "screens": {
+      "label": {
+        "en": "Screenshots",
+        "ar": "لقطات شاشة"
+      },
+      "say": {
+        "en": "Screenshots",
+        "ar": "لقطات شاشة"
+      },
+      "hint": {
+        "en": "Clean framed stills of real pages and flows.",
+        "ar": "لقطات نظيفة مؤطّرة لصفحات وتدفقات حقيقية."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the route or flow"
+      },
+      "keywords": [
+        "shoot"
+      ],
+      "defaults": {
+        "ratio": "16:9",
+        "platform": "Facebook"
+      },
+      "recipe": {
+        "tools": [
+          "shoot",
+          "media-qa"
+        ],
+        "models": {
+          "brief": "judge",
+          "render": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Demo data only, no real students",
+          "media-qa pass"
+        ],
+        "questions": [
+          {
+            "id": "scope",
+            "q": {
+              "en": "How much to capture?",
+              "ar": "كم نلتقط؟"
+            },
+            "options": [
+              {
+                "value": "page",
+                "label": {
+                  "en": "One page",
+                  "ar": "صفحة واحدة"
+                }
+              },
+              {
+                "value": "flow",
+                "label": {
+                  "en": "One flow",
+                  "ar": "تدفق واحد"
+                }
+              },
+              {
+                "value": "set",
+                "label": {
+                  "en": "A full set",
+                  "ar": "مجموعة كاملة"
+                }
+              }
+            ],
+            "default": "page"
+          }
+        ]
+      }
+    },
+    "brand-kit": {
+      "label": {
+        "en": "Brand kit",
+        "ar": "طقم الهوية"
+      },
+      "say": {
+        "en": "Brand kit",
+        "ar": "طقم الهوية"
+      },
+      "hint": {
+        "en": "The logo, colour and type pack for a brand.",
+        "ar": "حزمة الشعار واللون والخط لعلامة."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the brand it covers"
+      },
+      "keywords": [
+        "higgs"
+      ],
+      "defaults": {
+        "ratio": "1:1",
+        "platform": "Website"
+      },
+      "recipe": {
+        "tools": [
+          "higgs",
+          "media-qa",
+          "image"
+        ],
+        "models": {
+          "brief": "judge",
+          "render": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Existing kit read before drawing anything new",
+          "media-qa pass"
+        ],
+        "questions": [
+          {
+            "id": "scope",
+            "q": {
+              "en": "What does the kit cover?",
+              "ar": "ماذا يشمل الطقم؟"
+            },
+            "options": [
+              {
+                "value": "social",
+                "label": {
+                  "en": "Social avatars and covers",
+                  "ar": "صور حسابات وأغلفة"
+                }
+              },
+              {
+                "value": "print",
+                "label": {
+                  "en": "Print and documents",
+                  "ar": "طباعة ومستندات"
+                }
+              },
+              {
+                "value": "full",
+                "label": {
+                  "en": "Everything",
+                  "ar": "كل شيء"
+                }
+              }
+            ],
+            "default": "social"
+          }
+        ]
+      }
+    }
+  }
+}

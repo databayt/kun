@@ -1,0 +1,93 @@
+{
+  "$comment": "The tech department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). `kind` is filled from types.json (the repo's lanes). No stages, so no choice names one.",
+  "dept": "tech",
+  "tabs": [
+    {
+      "id": "kind",
+      "label": {
+        "en": "Lane",
+        "ar": "المسار"
+      },
+      "keys": [
+        "kind"
+      ]
+    },
+    {
+      "id": "env",
+      "label": {
+        "en": "Environment",
+        "ar": "البيئة"
+      },
+      "keys": [
+        "env"
+      ]
+    }
+  ],
+  "sentence": {
+    "en": "{kind} · {env}",
+    "ar": "{kind} · {env}"
+  },
+  "choices": {
+    "kind": {
+      "label": {
+        "en": "Lane",
+        "ar": "المسار"
+      },
+      "q": {
+        "en": "What do you need?",
+        "ar": "ماذا تحتاج؟"
+      },
+      "default": "bug",
+      "options": []
+    },
+    "env": {
+      "label": {
+        "en": "Environment",
+        "ar": "البيئة"
+      },
+      "q": {
+        "en": "Prod or preview?",
+        "ar": "إنتاج أم معاينة؟"
+      },
+      "default": "preview",
+      "options": [
+        {
+          "value": "preview",
+          "label": {
+            "en": "preview",
+            "ar": "معاينة"
+          },
+          "say": {
+            "en": "preview",
+            "ar": "معاينة"
+          },
+          "hint": {
+            "en": "A preview deploy, safe to break.",
+            "ar": "معاينة آمنة."
+          },
+          "sets": {
+            "env": "preview"
+          }
+        },
+        {
+          "value": "prod",
+          "label": {
+            "en": "prod",
+            "ar": "الإنتاج"
+          },
+          "say": {
+            "en": "prod",
+            "ar": "الإنتاج"
+          },
+          "hint": {
+            "en": "Production, verified live after.",
+            "ar": "الإنتاج مع تحقق حي."
+          },
+          "sets": {
+            "env": "production"
+          }
+        }
+      ]
+    }
+  }
+}

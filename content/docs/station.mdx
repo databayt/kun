@@ -210,7 +210,7 @@ clause: which film, what kind, for whom, where it is shown, how it looks, and wh
 | Tab | Clause | What it holds |
 | --- | --- | --- |
 | **Film** | Which film | A new film, or one card for each open film |
-| **Kind** | What | The brand's film types from `types.json` (Hogwarts: introduction, feature, tutorial, support, pitch, promo, testimonial, announcement; mkan has `listing`; databayt has `product` and `case-study`), then reel from a video, video script, all versions |
+| **Kind** | What | The repo's lanes from `types.json` (Hogwarts: introduction, spotlight, tutorial, support, course, academy, what's new, testimonial, promo; mkan has `listing`; databayt has `product` and `case-study`), then reel from a video, video script, all versions |
 | **Audience** | For whom | The audience and the version (market and language, such as `sd-ar`) |
 | **Format** | Where | Platform, ratio, length, resolution, frame rate |
 | **Style** | How | The look, the voice, the captions, the music |
@@ -913,6 +913,42 @@ the 24 SAR per student per year in `content/media/markets.json`. A commission or
 is not. `produce order` checks the filled prompt for those words in English and Arabic; a draft
 prints a warning, and `--create` refuses. A Sales issue names a school by its CRM record id only,
 never by its name.
+
+## Lanes
+
+A **lane** is a ready-made kind of work that a department offers for one repo. Video × Hogwarts offers
+introduction, spotlight, tutorial, support, course, academy, what's new, testimonial and promo. Tech ×
+Hogwarts offers bug, feature, qa, deploy, speed and security. A person taps a lane in the **Kind** tab, or says it in a
+few words ("an academy video", «فيديو درس»), and the station lands on the lane's formula with its slot set.
+
+Every department carries its lanes in `departments/<dept>/types.json`:
+
+| Key | What it holds |
+| --- | --- |
+| `formula`, `slot` | The department's plan formula, and the slot a lane sets on it |
+| `repos`, `brands` | Repo → brand, and brand → the lanes it offers, in order |
+| `aliases` | Old or short words for a lane (`feature` → `spotlight`) |
+| `types.<lane>` | `label`, `say`, `hint` (en + ar), `subject`, `keywords`, an optional own `formula` |
+| `defaults` | Values of any choice in the department's `settings.json` (length, ratio, voice…) |
+| `recipe` | `skip` (stages not needed), `tools` (cheapest first), `models` (step → engine lane), `effort`, `gates`, up to 3 `questions` |
+
+The plan formula renders the recipe as `{{recipe}}`, a table of step → tool → model lane → effort → gate. It
+renders the questions as `{{lane_questions}}` in the kun-questions block. `produce init --category <lane>` keeps
+the lane's defaults for `lock` and marks its skipped stages. A stage's own decision still wins.
+
+| Department | Lanes (by repo) |
+| --- | --- |
+| video | hogwarts: introduction · spotlight · tutorial · support · course · academy · whats-new · testimonial · promo — mkan: introduction · listing · tutorial · support · promo · testimonial · announcement — kun: introduction · product · case-study · pitch · tutorial · announcement |
+| image | hero · og · carousel · mockup · lifestyle · screens · brand-kit |
+| marketing | feature-post · case-study · week · carousel · share-kit · campaign (mkan without case-study) |
+| sales | hogwarts: quote · proposal · follow-up · leads · collect — kun and mkan: a subset |
+| support | case · reply · incident · kb · reports (kun without reply) |
+| tech | bug · feature · qa · deploy · speed · security (codebase without qa) |
+| rnd | teardown · market · patterns, plus textbook on catalog |
+| business | week · decision · price · premortem |
+
+`node .claude/scripts/station.mjs lanes --dept <d> --repo <r>` lists a repo's lanes with their recipes. `lint`
+checks that every lane's formula, choices, tools and model lanes exist.
 
 ## Adding a department
 

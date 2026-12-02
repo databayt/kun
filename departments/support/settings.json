@@ -4,6 +4,16 @@
   "open": "desk",
   "tabs": [
     {
+      "id": "kind",
+      "label": {
+        "en": "Kind",
+        "ar": "النوع"
+      },
+      "keys": [
+        "kind"
+      ]
+    },
+    {
       "id": "school",
       "label": {
         "en": "School",
@@ -17,7 +27,9 @@
         "en": "Case",
         "ar": "الحالة"
       },
-      "keys": ["case"]
+      "keys": [
+        "case"
+      ]
     },
     {
       "id": "reply",
@@ -25,7 +37,9 @@
         "en": "Reply",
         "ar": "الرد"
       },
-      "keys": ["reply"]
+      "keys": [
+        "reply"
+      ]
     },
     {
       "id": "gate",
@@ -33,7 +47,9 @@
         "en": "Gate",
         "ar": "البوابة"
       },
-      "keys": ["gate"]
+      "keys": [
+        "gate"
+      ]
     },
     {
       "id": "desk",
@@ -45,10 +61,22 @@
     }
   ],
   "sentence": {
-    "en": "{case} · {reply} · {gate}",
-    "ar": "{case} · {reply} · {gate}"
+    "en": "{kind} · {case} · {reply} · {gate}",
+    "ar": "{kind} · {case} · {reply} · {gate}"
   },
   "choices": {
+    "kind": {
+      "label": {
+        "en": "Kind",
+        "ar": "النوع"
+      },
+      "q": {
+        "en": "What are we doing?",
+        "ar": "ماذا نعمل؟"
+      },
+      "default": "case",
+      "options": []
+    },
     "case": {
       "label": {
         "en": "Case",

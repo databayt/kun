@@ -1,0 +1,212 @@
+{
+  "$comment": "The image department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). `kind` is filled from types.json (the repo's lanes). No stages, so no choice names one.",
+  "dept": "image",
+  "tabs": [
+    {
+      "id": "kind",
+      "label": {
+        "en": "Lane",
+        "ar": "المسار"
+      },
+      "keys": [
+        "kind"
+      ]
+    },
+    {
+      "id": "ratio",
+      "label": {
+        "en": "Ratio",
+        "ar": "النسبة"
+      },
+      "keys": [
+        "ratio"
+      ]
+    },
+    {
+      "id": "platform",
+      "label": {
+        "en": "Platform",
+        "ar": "المنصة"
+      },
+      "keys": [
+        "platform"
+      ]
+    }
+  ],
+  "sentence": {
+    "en": "{kind} · {ratio} · {platform}",
+    "ar": "{kind} · {ratio} · {platform}"
+  },
+  "choices": {
+    "kind": {
+      "label": {
+        "en": "Lane",
+        "ar": "المسار"
+      },
+      "q": {
+        "en": "What do you need?",
+        "ar": "ماذا تحتاج؟"
+      },
+      "default": "hero",
+      "options": []
+    },
+    "ratio": {
+      "label": {
+        "en": "Ratio",
+        "ar": "النسبة"
+      },
+      "q": {
+        "en": "Which shape?",
+        "ar": "ما الشكل؟"
+      },
+      "default": "16:9",
+      "options": [
+        {
+          "value": "16:9",
+          "label": {
+            "en": "16:9",
+            "ar": "أفقي 16:9"
+          },
+          "say": {
+            "en": "16:9",
+            "ar": "أفقي 16:9"
+          },
+          "hint": {
+            "en": "Horizontal, for the web.",
+            "ar": "أفقي للويب."
+          },
+          "sets": {
+            "ratio": "landscape 16:9"
+          }
+        },
+        {
+          "value": "4:5",
+          "label": {
+            "en": "4:5",
+            "ar": "طولي 4:5"
+          },
+          "say": {
+            "en": "4:5",
+            "ar": "طولي 4:5"
+          },
+          "hint": {
+            "en": "Portrait, for feeds.",
+            "ar": "طولي للخلاصات."
+          },
+          "sets": {
+            "ratio": "portrait 4:5"
+          }
+        },
+        {
+          "value": "1:1",
+          "label": {
+            "en": "1:1",
+            "ar": "مربع 1:1"
+          },
+          "say": {
+            "en": "1:1",
+            "ar": "مربع 1:1"
+          },
+          "hint": {
+            "en": "Square.",
+            "ar": "مربع."
+          },
+          "sets": {
+            "ratio": "square 1:1"
+          }
+        },
+        {
+          "value": "9:16",
+          "label": {
+            "en": "9:16",
+            "ar": "عمودي 9:16"
+          },
+          "say": {
+            "en": "9:16",
+            "ar": "عمودي 9:16"
+          },
+          "hint": {
+            "en": "Vertical, for stories.",
+            "ar": "عمودي للقصص."
+          },
+          "sets": {
+            "ratio": "vertical 9:16"
+          }
+        }
+      ]
+    },
+    "platform": {
+      "label": {
+        "en": "Platform",
+        "ar": "المنصة"
+      },
+      "q": {
+        "en": "Where will it be posted?",
+        "ar": "أين سيُنشر؟"
+      },
+      "default": "Website",
+      "options": [
+        {
+          "value": "Website",
+          "label": {
+            "en": "Website",
+            "ar": "الموقع"
+          },
+          "say": {
+            "en": "Website",
+            "ar": "الموقع"
+          },
+          "hint": {
+            "en": "The product site.",
+            "ar": "موقع المنتج."
+          },
+          "sets": {
+            "platform": "Website"
+          }
+        },
+        {
+          "value": "Facebook",
+          "label": {
+            "en": "Facebook",
+            "ar": "فيسبوك"
+          },
+          "say": {
+            "en": "Facebook",
+            "ar": "فيسبوك"
+          },
+          "sets": {
+            "platform": "Facebook"
+          }
+        },
+        {
+          "value": "Instagram",
+          "label": {
+            "en": "Instagram",
+            "ar": "إنستغرام"
+          },
+          "say": {
+            "en": "Instagram",
+            "ar": "إنستغرام"
+          },
+          "sets": {
+            "platform": "Instagram"
+          }
+        },
+        {
+          "value": "LinkedIn",
+          "label": {
+            "en": "LinkedIn",
+            "ar": "لينكدإن"
+          },
+          "say": {
+            "en": "LinkedIn",
+            "ar": "لينكدإن"
+          },
+          "sets": {
+            "platform": "LinkedIn"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -46,6 +46,22 @@
     },
     "crm_doc_url": {
       "value": "https://github.com/databayt/kun/blob/main/content/docs/crm.mdx"
+    },
+    "lane_kind": {
+      "choice": [
+        "leads"
+      ],
+      "default": "leads"
+    },
+    "recipe": {
+      "lane": "recipe",
+      "of": "lane_kind",
+      "default": "No lane recipe for this job yet: use the steps below."
+    },
+    "lane_questions": {
+      "lane": "questions",
+      "of": "lane_kind",
+      "default": "none"
     }
   },
   "drive": 0.8,
@@ -77,6 +93,11 @@
 Propose {{count}} new schools in {{market_name}} worth contacting this week, each with the reason it fits. Contact gap first, discovery last. Read only; change nothing.
 
 ## Context
+- The lane ({{lane_kind}}): the tools, model lanes, effort and gates it was built for.
+
+{{recipe}}
+
+- Lane questions (when you ask the owner anything, ask only these; a lane question replaces a generic one about the same choice): {{lane_questions}}
 - Today: {{today}} · repo {{repo}}
 - The constraint is contactability, not discovery: measure the contact gap before looking for anything new.
 - Order of sources: schools already in the CRM that we can reach and have never messaged (CONTACTABLE); then schools whose contact can be enriched cheaply (a Facebook page or a website, not yet read); raw discovery only if the first two cannot fill the list, and then say so.

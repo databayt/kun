@@ -33,6 +33,22 @@
     },
     "today": {
       "context": "today"
+    },
+    "lane_kind": {
+      "choice": [
+        "kb"
+      ],
+      "default": "kb"
+    },
+    "recipe": {
+      "lane": "recipe",
+      "of": "lane_kind",
+      "default": "No lane recipe for this job yet: use the steps below."
+    },
+    "lane_questions": {
+      "lane": "questions",
+      "of": "lane_kind",
+      "default": "none"
     }
   },
   "data": "own",
@@ -66,6 +82,11 @@
 Turn the solved case {{case_id}} ({{case_kind}}) into one entry of the support knowledge base, so the next case like it is answered at once.
 
 ## Context
+- The lane ({{lane_kind}}): the tools, model lanes, effort and gates it was built for.
+
+{{recipe}}
+
+- Lane questions (when you ask the owner anything, ask only these; a lane question replaces a generic one about the same choice): {{lane_questions}}
 - School: {{school}}; case {{case_id}}. Read what was solved from the ledger.
 - Today: {{today}}
 

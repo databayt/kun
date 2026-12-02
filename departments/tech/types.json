@@ -1,0 +1,576 @@
+{
+  "$comment": "The tech department's lanes: what a repo offers. `repos` maps a repo to its brand, `brands` lists the lane ids each brand has, `aliases` map short words to a lane. Per lane: labels, the sentence a person says (say.en contains a trigger of the plan formula), the subject, defaults (values of settings.json choices other than kind) and a recipe (tools, models by step, effort, gates, at most three questions). No stages.json, so no recipe skips. Read by station.mjs lanes|settings|compose|lint. Docs: content/docs/lanes.mdx.",
+  "formula": "tech.lane.plan",
+  "slot": "lane",
+  "repos": {
+    "kun": "kun",
+    "hogwarts": "hogwarts",
+    "codebase": "codebase",
+    "mkan": "mkan"
+  },
+  "brands": {
+    "kun": [
+      "bug",
+      "feature",
+      "qa",
+      "deploy",
+      "speed",
+      "security"
+    ],
+    "hogwarts": [
+      "bug",
+      "feature",
+      "qa",
+      "deploy",
+      "speed",
+      "security"
+    ],
+    "mkan": [
+      "bug",
+      "feature",
+      "qa",
+      "deploy",
+      "speed",
+      "security"
+    ],
+    "codebase": [
+      "bug",
+      "feature",
+      "deploy",
+      "speed",
+      "security"
+    ]
+  },
+  "aliases": {
+    "fix": "bug",
+    "ship": "deploy",
+    "perf": "speed",
+    "performance": "speed",
+    "audit": "security"
+  },
+  "types": {
+    "bug": {
+      "label": {
+        "en": "Fix a bug",
+        "ar": "أصلح خطأ"
+      },
+      "say": {
+        "en": "Fix a bug",
+        "ar": "أصلح خطأ"
+      },
+      "hint": {
+        "en": "Reproduce, fix and verify one bug, or work a filed report.",
+        "ar": "أعد إنتاج الخطأ وأصلحه وتحقق منه، أو اعمل على بلاغ مفتوح."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the route or the report"
+      },
+      "keywords": [
+        "report"
+      ],
+      "defaults": {},
+      "recipe": {
+        "tools": [
+          "report",
+          "fix",
+          "check"
+        ],
+        "models": {
+          "plan": "judge",
+          "build": "build",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Reproduced before any edit",
+          "check green before commit"
+        ],
+        "questions": [
+          {
+            "id": "severity",
+            "q": {
+              "en": "How bad is it?",
+              "ar": "ما مدى خطورته؟"
+            },
+            "options": [
+              {
+                "value": "p0",
+                "label": {
+                  "en": "Production is down",
+                  "ar": "الإنتاج متوقف"
+                },
+                "hint": {
+                  "en": "P0: drop everything."
+                }
+              },
+              {
+                "value": "p1",
+                "label": {
+                  "en": "A feature is broken",
+                  "ar": "ميزة معطلة"
+                },
+                "hint": {
+                  "en": "P1: this week."
+                }
+              },
+              {
+                "value": "p2",
+                "label": {
+                  "en": "A rough edge",
+                  "ar": "عيب بسيط"
+                },
+                "hint": {
+                  "en": "P2: this sprint."
+                }
+              }
+            ],
+            "default": "p1"
+          },
+          {
+            "id": "where",
+            "q": {
+              "en": "Where does it happen?",
+              "ar": "أين يحدث؟"
+            },
+            "options": [
+              {
+                "value": "route",
+                "label": {
+                  "en": "A specific route",
+                  "ar": "مسار محدد"
+                }
+              },
+              {
+                "value": "action",
+                "label": {
+                  "en": "A server action or API",
+                  "ar": "إجراء خادم أو واجهة"
+                }
+              },
+              {
+                "value": "unknown",
+                "label": {
+                  "en": "Not sure yet",
+                  "ar": "لست متأكداً"
+                }
+              }
+            ],
+            "default": "route"
+          }
+        ]
+      }
+    },
+    "feature": {
+      "label": {
+        "en": "Build a feature",
+        "ar": "ابنِ ميزة"
+      },
+      "say": {
+        "en": "Build a feature",
+        "ar": "ابنِ ميزة"
+      },
+      "hint": {
+        "en": "Idea to production on one issue, with one human gate at the spec.",
+        "ar": "من الفكرة إلى الإنتاج على بلاغ واحد، بنقطة موافقة بشرية عند المواصفة."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the feature's name"
+      },
+      "keywords": [
+        "feature"
+      ],
+      "defaults": {},
+      "recipe": {
+        "tools": [
+          "feature",
+          "spec",
+          "plan",
+          "code",
+          "wire",
+          "check"
+        ],
+        "models": {
+          "plan": "judge",
+          "build": "build",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Spec approved by a human",
+          "check green before ship"
+        ],
+        "questions": [
+          {
+            "id": "scope",
+            "q": {
+              "en": "How big is it?",
+              "ar": "ما حجمها؟"
+            },
+            "options": [
+              {
+                "value": "small",
+                "label": {
+                  "en": "One screen or action",
+                  "ar": "شاشة أو إجراء واحد"
+                }
+              },
+              {
+                "value": "medium",
+                "label": {
+                  "en": "A flow across screens",
+                  "ar": "تدفق عبر شاشات"
+                }
+              },
+              {
+                "value": "block",
+                "label": {
+                  "en": "A whole block",
+                  "ar": "كتلة كاملة"
+                }
+              }
+            ],
+            "default": "small"
+          },
+          {
+            "id": "mirror",
+            "q": {
+              "en": "Is there a pattern to mirror?",
+              "ar": "هل هناك نمط نحاكيه؟"
+            },
+            "options": [
+              {
+                "value": "codebase",
+                "label": {
+                  "en": "Yes, from codebase",
+                  "ar": "نعم، من codebase"
+                }
+              },
+              {
+                "value": "repo",
+                "label": {
+                  "en": "Yes, in this repo",
+                  "ar": "نعم، في هذا المستودع"
+                }
+              },
+              {
+                "value": "none",
+                "label": {
+                  "en": "No, it is new",
+                  "ar": "لا، جديد"
+                }
+              }
+            ],
+            "default": "codebase"
+          }
+        ]
+      }
+    },
+    "qa": {
+      "label": {
+        "en": "QA a block",
+        "ar": "افحص كتلة"
+      },
+      "say": {
+        "en": "QA a block",
+        "ar": "افحص كتلة"
+      },
+      "hint": {
+        "en": "Autonomous QA of every route, one human signoff on the residual.",
+        "ar": "فحص آلي لكل مسار مع موافقة بشرية واحدة على المتبقي."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the block's name"
+      },
+      "keywords": [
+        "qa"
+      ],
+      "defaults": {},
+      "recipe": {
+        "tools": [
+          "qa",
+          "handover",
+          "test"
+        ],
+        "models": {
+          "plan": "judge",
+          "build": "build",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "One signoff issue for what cannot be auto-fixed"
+        ],
+        "questions": [
+          {
+            "id": "depth",
+            "q": {
+              "en": "How deep?",
+              "ar": "إلى أي عمق؟"
+            },
+            "options": [
+              {
+                "value": "routes",
+                "label": {
+                  "en": "Every route, detect only",
+                  "ar": "كل المسارات، كشف فقط"
+                }
+              },
+              {
+                "value": "fix",
+                "label": {
+                  "en": "Detect and fix the safe tiers",
+                  "ar": "كشف وإصلاح الآمن"
+                }
+              },
+              {
+                "value": "full",
+                "label": {
+                  "en": "Full run to signoff",
+                  "ar": "تشغيل كامل حتى الموافقة"
+                }
+              }
+            ],
+            "default": "fix"
+          }
+        ]
+      }
+    },
+    "deploy": {
+      "label": {
+        "en": "Deploy",
+        "ar": "انشر"
+      },
+      "say": {
+        "en": "Deploy",
+        "ar": "انشر"
+      },
+      "hint": {
+        "en": "Check, ship and verify a repo live.",
+        "ar": "فحص ونشر وتحقق حي لمستودع."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the repo or the release"
+      },
+      "keywords": [
+        "deploy"
+      ],
+      "defaults": {
+        "env": "preview"
+      },
+      "recipe": {
+        "tools": [
+          "check",
+          "deploy",
+          "watch"
+        ],
+        "models": {
+          "plan": "judge",
+          "build": "build",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "check green first",
+          "Hogwarts prod only after 21:00 school time or on Thu/Fri",
+          "watch confirms it is live"
+        ],
+        "questions": [
+          {
+            "id": "target",
+            "q": {
+              "en": "Which target?",
+              "ar": "أي بيئة؟"
+            },
+            "options": [
+              {
+                "value": "preview",
+                "label": {
+                  "en": "Preview",
+                  "ar": "معاينة"
+                }
+              },
+              {
+                "value": "prod",
+                "label": {
+                  "en": "Production",
+                  "ar": "الإنتاج"
+                }
+              }
+            ],
+            "default": "preview"
+          },
+          {
+            "id": "data",
+            "q": {
+              "en": "Does it carry a migration?",
+              "ar": "هل فيه ترحيل بيانات؟"
+            },
+            "options": [
+              {
+                "value": "no",
+                "label": {
+                  "en": "No migration",
+                  "ar": "بلا ترحيل"
+                }
+              },
+              {
+                "value": "yes",
+                "label": {
+                  "en": "Yes, restore point first",
+                  "ar": "نعم، نقطة استعادة أولاً"
+                }
+              }
+            ],
+            "default": "no"
+          }
+        ]
+      }
+    },
+    "speed": {
+      "label": {
+        "en": "Speed audit",
+        "ar": "تدقيق السرعة"
+      },
+      "say": {
+        "en": "Speed audit",
+        "ar": "تدقيق السرعة"
+      },
+      "hint": {
+        "en": "Measure Core Web Vitals, bundle and queries, then fix the worst.",
+        "ar": "قِس مؤشرات الويب والحزمة والاستعلامات ثم أصلح الأسوأ."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the slow page or query"
+      },
+      "keywords": [
+        "performance"
+      ],
+      "defaults": {},
+      "recipe": {
+        "tools": [
+          "performance",
+          "check"
+        ],
+        "models": {
+          "plan": "judge",
+          "build": "build",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Numbers before and after"
+        ],
+        "questions": [
+          {
+            "id": "focus",
+            "q": {
+              "en": "What feels slow?",
+              "ar": "ما البطيء؟"
+            },
+            "options": [
+              {
+                "value": "page",
+                "label": {
+                  "en": "A page load",
+                  "ar": "تحميل صفحة"
+                }
+              },
+              {
+                "value": "query",
+                "label": {
+                  "en": "A database query",
+                  "ar": "استعلام قاعدة بيانات"
+                }
+              },
+              {
+                "value": "bundle",
+                "label": {
+                  "en": "The bundle size",
+                  "ar": "حجم الحزمة"
+                }
+              }
+            ],
+            "default": "page"
+          }
+        ]
+      }
+    },
+    "security": {
+      "label": {
+        "en": "Security audit",
+        "ar": "تدقيق الأمان"
+      },
+      "say": {
+        "en": "Security audit",
+        "ar": "تدقيق الأمان"
+      },
+      "hint": {
+        "en": "OWASP, dependencies, tenant isolation and exposed secrets.",
+        "ar": "OWASP والاعتماديات وعزل المستأجرين والأسرار المكشوفة."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the area to audit"
+      },
+      "keywords": [
+        "security"
+      ],
+      "defaults": {},
+      "recipe": {
+        "tools": [
+          "security",
+          "guardian",
+          "check"
+        ],
+        "models": {
+          "plan": "judge",
+          "build": "build",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Findings before fixes",
+          "Rotate any leaked key before closing"
+        ],
+        "questions": [
+          {
+            "id": "area",
+            "q": {
+              "en": "Which area?",
+              "ar": "أي منطقة؟"
+            },
+            "options": [
+              {
+                "value": "auth",
+                "label": {
+                  "en": "Auth and tenant isolation",
+                  "ar": "المصادقة وعزل المستأجرين"
+                }
+              },
+              {
+                "value": "deps",
+                "label": {
+                  "en": "Dependencies",
+                  "ar": "الاعتماديات"
+                }
+              },
+              {
+                "value": "secrets",
+                "label": {
+                  "en": "Secrets and exposure",
+                  "ar": "الأسرار والانكشاف"
+                }
+              }
+            ],
+            "default": "auth"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -67,5 +67,99 @@
     "dispatch",
     "cowork",
     "memory"
+  ],
+  "lead": "business",
+  "ledger": {
+    "adapter": "none",
+    "gates": [],
+    "stages": [],
+    "signals": [
+      "issues:dept:business",
+      "sprint",
+      "drive",
+      "habit"
+    ]
+  },
+  "constraints": [
+    "Cash flow first: when two options tie, the one closer to revenue wins.",
+    "Prices only from the approved pricing; never invent a tier or a discount (a change is a decision).",
+    "A strategy or hiring call surfaces one book from the canon and one operating move, grounded in a principle.",
+    "Nothing is sent in the company's name without the owner's explicit yes."
+  ],
+  "formula": {
+    "ar": "",
+    "en": "## Task\nOne line: the deliverable, for which school or lead, and the goal.\n\n## Context\nThe CRM record id (never a name or a number), the market, the price and currency from the approved pricing, the date.\n\n## References\nEvery link the worker needs, each with what it is. A work order carries links only, never a local path.\n\n## Constraints\nWhat must hold: the department's rules (appended automatically) and anything specific to this task.\n\n## Deliverable\nWhat comes back and where it is logged. Anything addressed to a person is a draft that waits for the owner's yes."
+  },
+  "run": {
+    "plan": {
+      "model": "opus",
+      "effort": "high",
+      "agent": "business"
+    },
+    "work": {
+      "model": "opus",
+      "effort": "medium",
+      "agent": "business"
+    }
+  },
+  "routes": [
+    {
+      "id": "plan",
+      "label_ar": "خطة أولاً",
+      "label_en": "Plan first",
+      "icon": "ListChecks",
+      "description_ar": "الأعمال يقرأ ويقترح، دون أي تعديل أو إرسال",
+      "description_en": "Business reads and proposes; changes and sends nothing",
+      "mode": "plan",
+      "lane": "judge",
+      "model": "opus",
+      "effort": "high",
+      "agent": "business"
+    },
+    {
+      "id": "do",
+      "label_ar": "نفّذ الآن",
+      "label_en": "Do it now",
+      "icon": "Play",
+      "description_ar": "الأعمال ينفّذ العمل، وأي إرسال بموافقتك",
+      "description_en": "Business does the work; anything sent waits for your yes",
+      "mode": "auto",
+      "lane": "work",
+      "model": "opus",
+      "effort": "medium",
+      "agent": "business"
+    },
+    {
+      "id": "quick",
+      "label_ar": "مسار سريع",
+      "label_en": "Quick lane",
+      "icon": "Zap",
+      "description_ar": "مهام صغيرة: بحث وقراءة",
+      "description_en": "Small jobs: lookups and reads",
+      "mode": "auto",
+      "lane": "research",
+      "model": "sonnet",
+      "effort": "low"
+    }
+  ],
+  "defaultRoute": "plan",
+  "data": "private",
+  "plus": [
+    {
+      "kind": "attach",
+      "id": "document"
+    },
+    {
+      "kind": "attach",
+      "id": "image"
+    },
+    {
+      "kind": "attach",
+      "id": "link"
+    },
+    {
+      "kind": "action",
+      "id": "business.lane.plan"
+    }
   ]
 }

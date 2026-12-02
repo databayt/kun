@@ -34,6 +34,22 @@
     "repo": {
       "context": "repo",
       "default": "hogwarts"
+    },
+    "lane_kind": {
+      "choice": [
+        "carousel"
+      ],
+      "default": "carousel"
+    },
+    "recipe": {
+      "lane": "recipe",
+      "of": "lane_kind",
+      "default": "No lane recipe for this job yet: use the steps below."
+    },
+    "lane_questions": {
+      "lane": "questions",
+      "of": "lane_kind",
+      "default": "none"
     }
   },
   "data": "own",
@@ -67,6 +83,11 @@
 Build a carousel for brand {{brand}} that explains: {{topic}}. Write the deck, then render the slides at the platform sizes.
 
 ## Context
+- The lane ({{lane_kind}}): the tools, model lanes, effort and gates it was built for.
+
+{{recipe}}
+
+- Lane questions (when you ask the owner anything, ask only these; a lane question replaces a generic one about the same choice): {{lane_questions}}
 - Brand: {{brand}}; repo: {{repo}}; today: {{today}}
 - Arabic first, English mirrored; one idea per slide.
 

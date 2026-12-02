@@ -34,6 +34,22 @@
     "repo": {
       "context": "repo",
       "default": "hogwarts"
+    },
+    "lane_kind": {
+      "choice": [
+        "share-kit"
+      ],
+      "default": "share-kit"
+    },
+    "recipe": {
+      "lane": "recipe",
+      "of": "lane_kind",
+      "default": "No lane recipe for this job yet: use the steps below."
+    },
+    "lane_questions": {
+      "lane": "questions",
+      "of": "lane_kind",
+      "default": "none"
     }
   },
   "data": "own",
@@ -67,6 +83,11 @@
 Make one WhatsApp share kit for brand {{brand}} about: {{topic}} — a short message and one image brief that every teammate forwards from their own WhatsApp to the schools and groups they know. Arabic first, English mirrored.
 
 ## Context
+- The lane ({{lane_kind}}): the tools, model lanes, effort and gates it was built for.
+
+{{recipe}}
+
+- Lane questions (when you ask the owner anything, ask only these; a lane question replaces a generic one about the same choice): {{lane_questions}}
 - Brand: {{brand}}; repo: {{repo}}; today: {{today}}.
 - Our brand pages have almost no followers; reach comes from people forwarding. The message must read well as a forward from a person, not as an ad.
 

@@ -681,9 +681,9 @@ function specFor(p, d, sources) {
   const decisions = {}
   for (const k of d.owns ?? []) if (choiceOf(k)?.default !== undefined) decisions[k] = choiceOf(k).default
   let source = "default"
-  if (prior?.decisions) Object.assign(decisions, prior.decisions)
-  // the lane's defaults sit at plan.picks level, under the picks of an explicit plan; they are still defaults (source stays "default")
+  // the lane's defaults sit over the settings default and under what a stage already decided and an explicit plan; source stays "default"
   for (const k of d.owns ?? []) if (p.laneDefaults?.[k] !== undefined) decisions[k] = p.laneDefaults[k]
+  if (prior?.decisions) Object.assign(decisions, prior.decisions)
   for (const k of d.owns ?? []) if (plan.picks?.[k] !== undefined) { decisions[k] = plan.picks[k]; source = "plan" }
   const ps = plan.stages?.[d.key]
   if (ps) { Object.assign(decisions, ps.decisions ?? {}); source = "plan" }

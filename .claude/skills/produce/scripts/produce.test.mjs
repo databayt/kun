@@ -552,28 +552,28 @@ test("types: alias, default subject, slug <type>/<subject>, refusals, predicted 
   assert.equal(a.slug, "introduction/owners")
   assert.equal(JSON.parse(readFileSync(join(home, a.id, "project.json"), "utf8")).category, "introduction")
   // the subject defaults to the type's default
-  assert.equal(JSON.parse(sp("init", "--brand", "hogwarts", "--category", "feature", "--lang", "ar").stdout).slug, "feature/main")
+  assert.equal(JSON.parse(sp("init", "--brand", "hogwarts", "--category", "spotlight", "--lang", "ar").stdout).slug, "spotlight/main")
   // a type the brand does not have is refused and the brand's types are listed
   const bad = sp("init", "--brand", "hogwarts", "--category", "listing", "--subject", "x")
   assert.notEqual(bad.status, 0)
-  assert.match(bad.stderr, /introduction, feature, tutorial, support, pitch/)
+  assert.match(bad.stderr, /introduction, spotlight, tutorial, support, course/)
   assert.notEqual(sp("init", "--brand", "mkan", "--category", "product", "--subject", "x").status, 0)
   // a slug has at most one slash
-  assert.notEqual(sp("init", "--brand", "hogwarts", "--category", "feature", "--subject", "x", "--slug", "a/b/c").status, 0)
+  assert.notEqual(sp("init", "--brand", "hogwarts", "--category", "spotlight", "--subject", "x", "--slug", "a/b/c").status, 0)
   // the predicted URL follows the rule
-  const f = JSON.parse(sp("init", "--brand", "hogwarts", "--category", "feature", "--subject", "attendance", "--lang", "ar", "--markets", "sd").stdout).id
-  assert.equal(f, "hogwarts-feature-attendance-v001")
-  assert.match(sp("url", f).stdout, /https:\/\/cdn\.databayt\.org\/hogwarts\/video\/feature\/attendance\/sd-ar\/fb-9x16\.mp4/)
-  assert.match(sp("url", f).stdout, /manifest https:\/\/cdn\.databayt\.org\/hogwarts\/video\/feature\/attendance\/manifest\.json/)
+  const f = JSON.parse(sp("init", "--brand", "hogwarts", "--category", "spotlight", "--subject", "attendance", "--lang", "ar", "--markets", "sd").stdout).id
+  assert.equal(f, "hogwarts-spotlight-attendance-v001")
+  assert.match(sp("url", f).stdout, /https:\/\/cdn\.databayt\.org\/hogwarts\/video\/spotlight\/attendance\/sd-ar\/fb-9x16\.mp4/)
+  assert.match(sp("url", f).stdout, /manifest https:\/\/cdn\.databayt\.org\/hogwarts\/video\/spotlight\/attendance\/manifest\.json/)
   // set slug accepts the slash form, and a ship dry-run needs only the approval (the slug path is not the blocker)
-  assert.equal(sp("set", f, "slug", "feature/attendance-2").status, 0)
-  assert.match(sp("url", f).stdout, /feature\/attendance-2\/sd-ar/)
+  assert.equal(sp("set", f, "slug", "spotlight/attendance-2").status, 0)
+  assert.match(sp("url", f).stdout, /spotlight\/attendance-2\/sd-ar/)
   // the listing
   const t = JSON.parse(sp("types", "--brand", "mkan", "--json").stdout)
   assert.equal(t.id, "mkan-<type>-<subject>-v<NNN>")
   assert.ok(t.types.some((x) => x.id === "listing"))
-  assert.ok(!t.types.some((x) => x.id === "feature"))
-  assert.match(sp("types", "--brand", "hogwarts").stdout, /feature +Feature +1:00 9:16 Facebook/)
+  assert.ok(!t.types.some((x) => x.id === "spotlight"))
+  assert.match(sp("types", "--brand", "hogwarts").stdout, /spotlight +Spotlight +0:30 9:16 Facebook/)
 })
 
 // ---- identity path, storyboard gate, capture check, stalled, friction ---------------------------------
@@ -814,13 +814,13 @@ test("init --category: a lane's defaults feed lock --all and its recipe.skip sta
   cpSync(join(repoRoot, "departments", "video"), join(kunDir, "departments", "video"), { recursive: true })
   const tf = join(kunDir, "departments", "video", "types.json")
   const types = JSON.parse(readFileSync(tf, "utf8"))
-  types.types.feature.defaults = { length: "0:30", ratio: "1:1", platform: "Instagram" }
-  types.types.feature.recipe = { skip: ["research", "visual"], tools: ["filmcraft"], effort: "low" }
+  types.types.spotlight.defaults = { length: "0:30", ratio: "1:1", platform: "Instagram" }
+  types.types.spotlight.recipe = { skip: ["research", "visual"], tools: ["filmcraft"], effort: "low" }
   writeFileSync(tf, JSON.stringify(types))
   const lenv = { ...gEnv, KUN_DIR: kunDir, PRODUCE_STUB_DIR: join(gHome, "stub-lane") }
   mkdirSync(lenv.PRODUCE_STUB_DIR, { recursive: true })
   const lp2 = (...a) => spawnSync("node", [PRODUCE, ...a], { encoding: "utf8", env: lenv })
-  const r = lp2("init", "--brand", "hogwarts", "--category", "feature", "--subject", "lane", "--lang", "ar")
+  const r = lp2("init", "--brand", "hogwarts", "--category", "spotlight", "--subject", "lane", "--lang", "ar")
   assert.equal(r.status, 0, r.stderr)
   const id = JSON.parse(r.stdout).id
   const p = JSON.parse(readFileSync(join(gHome, "projects", id, "project.json"), "utf8"))

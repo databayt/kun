@@ -113,6 +113,22 @@
     },
     "crm_doc_url": {
       "value": "https://github.com/databayt/kun/blob/main/content/docs/crm.mdx"
+    },
+    "lane_kind": {
+      "choice": [
+        "proposal"
+      ],
+      "default": "proposal"
+    },
+    "recipe": {
+      "lane": "recipe",
+      "of": "lane_kind",
+      "default": "No lane recipe for this job yet: use the steps below."
+    },
+    "lane_questions": {
+      "lane": "questions",
+      "of": "lane_kind",
+      "default": "none"
     }
   },
   "drive": 0.85,
@@ -143,6 +159,11 @@
 Write the proposal for one school ({{students}} students, {{market_name}}): the challenge, the solution, the price, the timeline and why databayt. Draft for the owner's review; send nothing.
 
 ## Context
+- The lane ({{lane_kind}}): the tools, model lanes, effort and gates it was built for.
+
+{{recipe}}
+
+- Lane questions (when you ask the owner anything, ask only these; a lane question replaces a generic one about the same choice): {{lane_questions}}
 - School: CRM record {{record_id}}. Read its name, contact, stage and any notes from the CRM; never copy them elsewhere.
 - Brand: {{brand}} (the name the school sees) · repo {{repo}}
 - Language: {{language}}

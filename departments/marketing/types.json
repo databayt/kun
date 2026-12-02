@@ -1,0 +1,620 @@
+{
+  "$comment": "The marketing department's lanes: the predefined jobs a repo offers in the home chat. Each lane lands on an existing marketing formula and sets its `lane_kind` slot; `repos` maps a repo to its brand and `brands` lists the lanes each brand offers, in order. say.en holds a trigger of the formula. Read by station.mjs lanes|settings|compose|lint (zero tokens).",
+  "formula": "marketing.feature.post",
+  "slot": "lane_kind",
+  "repos": {
+    "kun": "databayt",
+    "hogwarts": "hogwarts",
+    "mkan": "mkan"
+  },
+  "brands": {
+    "databayt": [
+      "feature-post",
+      "case-study",
+      "week",
+      "carousel",
+      "share-kit",
+      "campaign"
+    ],
+    "hogwarts": [
+      "feature-post",
+      "case-study",
+      "week",
+      "carousel",
+      "share-kit",
+      "campaign"
+    ],
+    "mkan": [
+      "feature-post",
+      "week",
+      "carousel",
+      "share-kit",
+      "campaign"
+    ]
+  },
+  "aliases": {
+    "post": "feature-post",
+    "calendar": "week",
+    "slides": "carousel",
+    "share": "share-kit",
+    "social": "campaign"
+  },
+  "types": {
+    "feature-post": {
+      "label": {
+        "en": "Feature post",
+        "ar": "منشور ميزة"
+      },
+      "say": {
+        "en": "Post about a feature",
+        "ar": "منشور عن ميزة"
+      },
+      "hint": {
+        "en": "One product feature, told for the person it helps.",
+        "ar": "ميزة واحدة من المنتج بلسان من تفيده."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the feature: attendance, timetable, exams, finance"
+      },
+      "defaults": {
+        "format": "post"
+      },
+      "formula": "marketing.feature.post",
+      "recipe": {
+        "tools": [
+          "draft",
+          "higgs",
+          "approve"
+        ],
+        "models": {
+          "read": "research",
+          "copy": "build",
+          "review": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "the owner approves the draft before it goes to the review queue"
+        ],
+        "questions": [
+          {
+            "id": "reader",
+            "q": {
+              "en": "Who is the post for?",
+              "ar": "لمن المنشور؟"
+            },
+            "options": [
+              {
+                "value": "owner",
+                "label": {
+                  "en": "School owners",
+                  "ar": "ملاك المدارس"
+                }
+              },
+              {
+                "value": "family",
+                "label": {
+                  "en": "Teachers and parents",
+                  "ar": "المعلمون وأولياء الأمور"
+                }
+              },
+              {
+                "value": "dev",
+                "label": {
+                  "en": "Developers",
+                  "ar": "المطورون"
+                }
+              }
+            ],
+            "default": "owner"
+          },
+          {
+            "id": "media",
+            "q": {
+              "en": "What media goes with it?",
+              "ar": "ما الوسائط المرافقة؟"
+            },
+            "options": [
+              {
+                "value": "image",
+                "label": {
+                  "en": "One image",
+                  "ar": "صورة واحدة"
+                }
+              },
+              {
+                "value": "none",
+                "label": {
+                  "en": "Text only",
+                  "ar": "نص فقط"
+                }
+              },
+              {
+                "value": "carousel",
+                "label": {
+                  "en": "A carousel",
+                  "ar": "كاروسيل"
+                }
+              }
+            ],
+            "default": "image"
+          }
+        ]
+      }
+    },
+    "case-study": {
+      "label": {
+        "en": "Case study",
+        "ar": "قصة نجاح"
+      },
+      "say": {
+        "en": "Case study",
+        "ar": "قصة نجاح"
+      },
+      "hint": {
+        "en": "A paying school turned into proof for outreach.",
+        "ar": "مدرسة تدفع تتحول إلى دليل نجاح للتواصل."
+      },
+      "subject": {
+        "default": "alabidae",
+        "hint": "the school"
+      },
+      "defaults": {
+        "format": "post",
+        "voice": "precise"
+      },
+      "formula": "marketing.case.study",
+      "recipe": {
+        "tools": [
+          "draft",
+          "carousel",
+          "approve"
+        ],
+        "models": {
+          "read": "research",
+          "copy": "build",
+          "review": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "the school's consent is recorded before any name is used",
+          "the owner approves the draft"
+        ],
+        "questions": [
+          {
+            "id": "naming",
+            "q": {
+              "en": "Name the school?",
+              "ar": "نذكر اسم المدرسة؟"
+            },
+            "options": [
+              {
+                "value": "named",
+                "label": {
+                  "en": "Yes, consent recorded",
+                  "ar": "نعم، الموافقة مسجلة"
+                }
+              },
+              {
+                "value": "anon",
+                "label": {
+                  "en": "No, anonymous",
+                  "ar": "لا، دون اسم"
+                }
+              }
+            ],
+            "default": "named"
+          },
+          {
+            "id": "shape",
+            "q": {
+              "en": "How big is the kit?",
+              "ar": "ما حجم الحزمة؟"
+            },
+            "options": [
+              {
+                "value": "kit",
+                "label": {
+                  "en": "Full kit",
+                  "ar": "حزمة كاملة"
+                }
+              },
+              {
+                "value": "one",
+                "label": {
+                  "en": "One page",
+                  "ar": "صفحة واحدة"
+                }
+              }
+            ],
+            "default": "kit"
+          }
+        ]
+      }
+    },
+    "week": {
+      "label": {
+        "en": "Week plan",
+        "ar": "خطة الأسبوع"
+      },
+      "say": {
+        "en": "Plan the week",
+        "ar": "خطة الأسبوع"
+      },
+      "hint": {
+        "en": "What each brand publishes this week, and on which day.",
+        "ar": "ما تنشره كل علامة هذا الأسبوع وفي أي يوم."
+      },
+      "subject": {
+        "default": "this week",
+        "hint": "the week or a brand"
+      },
+      "defaults": {},
+      "formula": "marketing.week.plan",
+      "recipe": {
+        "tools": [
+          "calendar",
+          "measure"
+        ],
+        "models": {
+          "read": "research",
+          "plan": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "the owner picks the slots before any drafting starts"
+        ],
+        "questions": [
+          {
+            "id": "posts",
+            "q": {
+              "en": "How many posts per brand?",
+              "ar": "كم منشورا لكل علامة؟"
+            },
+            "options": [
+              {
+                "value": "3",
+                "label": {
+                  "en": "Three",
+                  "ar": "ثلاثة"
+                }
+              },
+              {
+                "value": "5",
+                "label": {
+                  "en": "Five",
+                  "ar": "خمسة"
+                }
+              },
+              {
+                "value": "7",
+                "label": {
+                  "en": "Seven",
+                  "ar": "سبعة"
+                }
+              }
+            ],
+            "default": "3"
+          },
+          {
+            "id": "source",
+            "q": {
+              "en": "Where do topics come from?",
+              "ar": "من أين تأتي المواضيع؟"
+            },
+            "options": [
+              {
+                "value": "shipped",
+                "label": {
+                  "en": "What shipped this week",
+                  "ar": "ما أُنجز هذا الأسبوع"
+                }
+              },
+              {
+                "value": "backlog",
+                "label": {
+                  "en": "The topic backlog",
+                  "ar": "قائمة المواضيع"
+                }
+              }
+            ],
+            "default": "shipped"
+          }
+        ]
+      }
+    },
+    "carousel": {
+      "label": {
+        "en": "Carousel",
+        "ar": "كاروسيل"
+      },
+      "say": {
+        "en": "Make a carousel",
+        "ar": "اعمل كاروسيل"
+      },
+      "hint": {
+        "en": "A swipe post: slides written, rendered and sized for the platform.",
+        "ar": "منشور شرائح مكتوب ومصمم بمقاس المنصة."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the topic or block"
+      },
+      "defaults": {
+        "format": "carousel"
+      },
+      "formula": "marketing.carousel.make",
+      "recipe": {
+        "tools": [
+          "draft",
+          "carousel",
+          "approve"
+        ],
+        "models": {
+          "read": "research",
+          "copy": "build",
+          "review": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "the owner approves the deck before slides render"
+        ],
+        "questions": [
+          {
+            "id": "slides",
+            "q": {
+              "en": "How many slides?",
+              "ar": "كم شريحة؟"
+            },
+            "options": [
+              {
+                "value": "5",
+                "label": {
+                  "en": "Five",
+                  "ar": "خمس"
+                }
+              },
+              {
+                "value": "7",
+                "label": {
+                  "en": "Seven",
+                  "ar": "سبع"
+                }
+              },
+              {
+                "value": "9",
+                "label": {
+                  "en": "Nine",
+                  "ar": "تسع"
+                }
+              }
+            ],
+            "default": "7"
+          },
+          {
+            "id": "goal",
+            "q": {
+              "en": "What is it for?",
+              "ar": "ما هدفه؟"
+            },
+            "options": [
+              {
+                "value": "explain",
+                "label": {
+                  "en": "Explain",
+                  "ar": "شرح"
+                }
+              },
+              {
+                "value": "persuade",
+                "label": {
+                  "en": "Persuade",
+                  "ar": "إقناع"
+                }
+              },
+              {
+                "value": "announce",
+                "label": {
+                  "en": "Announce",
+                  "ar": "إعلان"
+                }
+              }
+            ],
+            "default": "explain"
+          }
+        ]
+      }
+    },
+    "share-kit": {
+      "label": {
+        "en": "Share kit",
+        "ar": "حزمة مشاركة"
+      },
+      "say": {
+        "en": "Share kit",
+        "ar": "حزمة مشاركة"
+      },
+      "hint": {
+        "en": "One message and image the team forwards from their own WhatsApp.",
+        "ar": "رسالة وصورة يعيد الفريق توجيهها من واتساب."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the topic"
+      },
+      "defaults": {
+        "channel": "WhatsApp",
+        "format": "post"
+      },
+      "formula": "marketing.share.kit",
+      "recipe": {
+        "tools": [
+          "draft",
+          "higgs"
+        ],
+        "models": {
+          "copy": "build",
+          "review": "judge"
+        },
+        "effort": "low",
+        "gates": [
+          "the owner reads the message before the team gets it"
+        ],
+        "questions": [
+          {
+            "id": "lang",
+            "q": {
+              "en": "Which language?",
+              "ar": "بأي لغة؟"
+            },
+            "options": [
+              {
+                "value": "ar",
+                "label": {
+                  "en": "Arabic",
+                  "ar": "العربية"
+                }
+              },
+              {
+                "value": "both",
+                "label": {
+                  "en": "Arabic then English",
+                  "ar": "العربية ثم الإنجليزية"
+                }
+              },
+              {
+                "value": "en",
+                "label": {
+                  "en": "English",
+                  "ar": "الإنجليزية"
+                }
+              }
+            ],
+            "default": "ar"
+          },
+          {
+            "id": "length",
+            "q": {
+              "en": "How long?",
+              "ar": "كم الطول؟"
+            },
+            "options": [
+              {
+                "value": "line",
+                "label": {
+                  "en": "One line",
+                  "ar": "سطر واحد"
+                }
+              },
+              {
+                "value": "short",
+                "label": {
+                  "en": "A short paragraph",
+                  "ar": "فقرة قصيرة"
+                }
+              }
+            ],
+            "default": "short"
+          }
+        ]
+      }
+    },
+    "campaign": {
+      "label": {
+        "en": "Social run",
+        "ar": "منشور كامل"
+      },
+      "say": {
+        "en": "Run a social post",
+        "ar": "شغل منشور تواصل"
+      },
+      "hint": {
+        "en": "One post taken the whole way to the approval gate.",
+        "ar": "منشور واحد يمشي كل الطريق حتى بوابة الاعتماد."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the topic"
+      },
+      "defaults": {},
+      "formula": "marketing.social.run",
+      "recipe": {
+        "tools": [
+          "calendar",
+          "draft",
+          "higgs",
+          "approve",
+          "publish",
+          "measure"
+        ],
+        "models": {
+          "read": "research",
+          "copy": "build",
+          "review": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "the owner approves the draft",
+          "nothing publishes without a recorded yes"
+        ],
+        "questions": [
+          {
+            "id": "media",
+            "q": {
+              "en": "Which media?",
+              "ar": "أي وسائط؟"
+            },
+            "options": [
+              {
+                "value": "image",
+                "label": {
+                  "en": "A generated image",
+                  "ar": "صورة مولّدة"
+                }
+              },
+              {
+                "value": "carousel",
+                "label": {
+                  "en": "A carousel",
+                  "ar": "كاروسيل"
+                }
+              },
+              {
+                "value": "none",
+                "label": {
+                  "en": "None",
+                  "ar": "بدون"
+                }
+              }
+            ],
+            "default": "image"
+          },
+          {
+            "id": "after",
+            "q": {
+              "en": "After approval?",
+              "ar": "بعد الاعتماد؟"
+            },
+            "options": [
+              {
+                "value": "stop",
+                "label": {
+                  "en": "Stop at the approved draft",
+                  "ar": "نتوقف عند المسودة المعتمدة"
+                }
+              },
+              {
+                "value": "publish",
+                "label": {
+                  "en": "Schedule the publish",
+                  "ar": "نجدول النشر"
+                }
+              }
+            ],
+            "default": "stop"
+          }
+        ]
+      }
+    }
+  }
+}

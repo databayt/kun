@@ -41,9 +41,25 @@
     },
     "funnel_doc_url": {
       "value": "https://github.com/databayt/kun/blob/main/content/docs/funnel.mdx"
+    },
+    "lane_kind": {
+      "choice": [
+        "collect"
+      ],
+      "default": "collect"
+    },
+    "recipe": {
+      "lane": "recipe",
+      "of": "lane_kind",
+      "default": "No lane recipe for this job yet: use the steps below."
+    },
+    "lane_questions": {
+      "lane": "questions",
+      "of": "lane_kind",
+      "default": "none"
     }
   },
-  "drive": 1.0,
+  "drive": 1,
   "weight": 4,
   "role": "next",
   "board": true,
@@ -74,6 +90,11 @@
 For {{login}}: list every school instalment that is late or falls due in the next {{window}} days, and draft one reminder for each. Read only; send nothing.
 
 ## Context
+- The lane ({{lane_kind}}): the tools, model lanes, effort and gates it was built for.
+
+{{recipe}}
+
+- Lane questions (when you ask the owner anything, ask only these; a lane question replaces a generic one about the same choice): {{lane_questions}}
 - Today: {{today}} · repo {{repo}}
 - Terms: {{terms}}
 - There is no in-app billing yet: `trialEndsAt` is never set and invoices go out by hand (WhatsApp or email). The contract dates and amounts on each deal in the CRM are the only schedule, so read them, never a remembered figure.

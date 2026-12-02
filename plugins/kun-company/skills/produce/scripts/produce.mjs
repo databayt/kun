@@ -5,6 +5,8 @@
 //
 //   produce init --brand hogwarts|mkan|databayt --category <film type: introduction|feature|tutorial|…> [--subject <slug, default = the type's default>] [--lang ar,en] [--title "…"]
 //        (the category is normalised through types.json aliases and must be a type the brand has; id = <brand>-<type>-<subject>-v<NNN>)
+//        (the type's lane rides along: its `defaults` are kept in project.json as laneDefaults and `lock` applies them at plan.picks level;
+//        the stages of its recipe.skip are recorded as status "skipped": done and not needed for next, status and the issue)
 //   produce types [--brand b] [--json]             the brand's film types, subject hints, defaults and the URL pattern
 //        [--identity <brand-kit key, default = the brand>] [--audience "…"] [--objective "…"]
 //        [--markets sa,ae,eg,sd] [--slug <stable CDN slug, default = <type>/<subject>>]
@@ -241,6 +243,14 @@ const resolveIn = (p, file) => (isAbsolute(file) ? file : join(dirOf(p.id), file
 const rel = (p, file) => (resolve(file).startsWith(dirOf(p.id) + "/") ? resolve(file).slice(dirOf(p.id).length + 1) : resolve(file))
 const approval = (p, gate, version = p.version) => p.approvals.filter((a) => a.gate === gate && a.version === version).at(-1)
 const done = (p, k) => ["done", "passed"].includes(p.stages[k]?.status)
+// A skipped stage is not needed (a lane's recipe.skip): `next`, `status` and the issue treat it as done, but it is not `done()`,
+// so no gate waits on work that never happened.
+const isSkipped = (p, k) => p.stages?.[k]?.status === "skipped"
+function markSkipped(p, k, why) {
+  const rec = { status: "skipped", why, at: now() }
+  if (variantMode(p) && PER_VARIANT.includes(k)) for (const v of variantsOf(p)) setV(p, v.id, k, { ...rec })
+  else p.stages[k] = rec
+}
 const masterFile = (p) => {
   const f = p.stages.render?.file
   return f ? resolveIn(p, f) : join(dirOf(p.id), "08-render/masters/master.mp4")
@@ -339,6 +349,12 @@ function init() {
   writeFileSync(join(dir, "10-publishing/metadata.json"), JSON.stringify({ id, brand: b, cdn: kit.cdn, destination: "facebook", caption: "TODO", hashtags: [] }, null, 2) + "\n")
   p.stages.request = { status: "done", file: "01-brief/request.json", at: now() }
   p.status = "in-production"
+  // the lane (the type's catalogue entry): its defaults become plan.picks-level decisions at `lock`, its recipe.skip stages are not needed
+  const lane = types?.types?.[category]
+  if (lane?.defaults && Object.keys(lane.defaults).length) p.laneDefaults = { ...lane.defaults }
+  const laneSkip = (Array.isArray(lane?.recipe?.skip) ? lane.recipe.skip : []).filter((k) => STAGE_KEYS.includes(k) && k !== "request")
+  if (laneSkip.length) p.laneSkip = laneSkip
+  for (const k of laneSkip) markSkipped(p, k, `not needed for the ${category} lane`)
   save(p)
   const ref = opt("from-reference")
   if (ref) fromReferenceSeed(id, ref, true)
@@ -369,7 +385,7 @@ function statusJson(p) {
     let status = st?.status ?? "todo"
     if (vm && per) {
       const cells = variantsOf(p).map((v) => cellOf(v.id, s.key))
-      status = cells.every((c) => ["done", "passed"].includes(c)) ? "done" : cells.some((c) => c !== "todo") ? "partial" : "todo"
+      status = cells.every((c) => c === "skipped") ? "skipped" : cells.every((c) => ["done", "passed", "skipped"].includes(c)) ? "done" : cells.some((c) => c !== "todo") ? "partial" : "todo"
     }
     const d = defs.find((x) => x.key === s.key)
     const sp = d && existsSync(specPath(p.id, d)) ? specPath(p.id, d) : null
@@ -403,9 +419,9 @@ function status(id) {
   let next = null
   for (const s of vm ? STAGES.filter((x) => !PER_VARIANT.includes(x.key)) : STAGES) {
     const st = p.stages[s.key]
-    const mark = st ? (st.status === "failed" ? "x" : "v") : " "
+    const mark = st ? (st.status === "failed" ? "x" : st.status === "skipped" ? "-" : "v") : " "
     if (!st && !next) next = s
-    console.log(`  [${mark}] ${s.n} ${s.key.padEnd(10)} ${st ? `${st.status}  ${st.file ?? ""}  ${st.at}` : `todo  → ${s.file}`}`)
+    console.log(`  [${mark}] ${s.n} ${s.key.padEnd(10)} ${st ? `${st.status}  ${st.file ?? st.why ?? ""}  ${st.at}` : `todo  → ${s.file}`}`)
   }
   if (vm) {
     const cell = (v, k) => { const st = vst(p, v, k); return st ? (st.status === "failed" ? "✗" : "✓") : "·" }
@@ -665,6 +681,8 @@ function specFor(p, d, sources) {
   const decisions = {}
   for (const k of d.owns ?? []) if (choiceOf(k)?.default !== undefined) decisions[k] = choiceOf(k).default
   let source = "default"
+  // the lane's defaults sit over the settings default and under what a stage already decided and an explicit plan; source stays "default"
+  for (const k of d.owns ?? []) if (p.laneDefaults?.[k] !== undefined) decisions[k] = p.laneDefaults[k]
   if (prior?.decisions) Object.assign(decisions, prior.decisions)
   for (const k of d.owns ?? []) if (plan.picks?.[k] !== undefined) { decisions[k] = plan.picks[k]; source = "plan" }
   const ps = plan.stages?.[d.key]
@@ -886,7 +904,7 @@ const DEFAULT_REPO = "databayt/kun"
 const brandRepo = (p) => ({ hogwarts: "hogwarts", mkan: "mkan", databayt: "kun" })[p.brand] ?? p.brand
 // The only text a public tracker must never carry: commission or revenue-share terms (COMMISSION, loaded at the top). Prices (the public list price) are fine.
 const safeText = (t) => (t && typeof t === "string" && !COMMISSION.test(t) && t !== "TODO" ? t.replace(/\s+/g, " ").trim() : null)
-const stageDone = (p, s) => (variantMode(p) && PER_VARIANT.includes(s.key) ? variantsOf(p).every((v) => vdone(p, v.id, s.key)) : done(p, s.key))
+const stageDone = (p, s) => (variantMode(p) && PER_VARIANT.includes(s.key) ? variantsOf(p).every((v) => vdone(p, v.id, s.key) || vst(p, v.id, s.key)?.status === "skipped") : done(p, s.key) || isSkipped(p, s.key))
 const gateRec = (p, g) => approval(p, g)
 const gateState = (p, g) => {
   const a = gateRec(p, g)
@@ -931,7 +949,7 @@ const rememberClosed = (p, states) => {
   if (changed) save(p)
 }
 function issueBody(p, states = orderStates(p)) {
-  const box = (s) => `- [${stageDone(p, s) ? "x" : " "}] ${s.n} ${s.key} → \`${s.file}\` · ${p.locks?.[s.key] ? `locked by ${p.locks[s.key].by}` : "open"}`
+  const box = (s) => `- [${stageDone(p, s) ? "x" : " "}] ${s.n} ${s.key} → \`${s.file}\` · ${stageDone(p, s) && (variantMode(p) && PER_VARIANT.includes(s.key) ? variantsOf(p).every((v) => vst(p, v.id, s.key)?.status === "skipped") : isSkipped(p, s.key)) ? "skipped" : p.locks?.[s.key] ? `locked by ${p.locks[s.key].by}` : "open"}`
   const orders = (p.orders ?? []).map((o) => `- [${states[o.issue] ? "x" : " "}] #${o.issue.split("#").pop()} ${o.label ?? o.formula} — ${o.to}`)
   const urls = filmUrls(p).map((u) => `- ${u.id}: ${u.url}`)
   const repo = (p.issue ?? DEFAULT_REPO).split("#")[0].split("/").pop()

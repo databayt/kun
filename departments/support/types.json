@@ -1,0 +1,452 @@
+{
+  "$comment": "The support department's lanes: the predefined jobs a repo offers in the home chat. Each lane lands on an existing support formula and sets its `lane_kind` slot; `repos` maps a repo to its brand and `brands` lists the lanes each brand offers, in order. say.en holds a trigger of the formula. Read by station.mjs lanes|settings|compose|lint (zero tokens).",
+  "formula": "support.case.diagnose",
+  "slot": "lane_kind",
+  "repos": {
+    "hogwarts": "hogwarts",
+    "kun": "databayt",
+    "mkan": "mkan"
+  },
+  "brands": {
+    "hogwarts": [
+      "case",
+      "reply",
+      "incident",
+      "kb",
+      "reports"
+    ],
+    "databayt": [
+      "case",
+      "incident",
+      "kb",
+      "reports"
+    ],
+    "mkan": [
+      "case",
+      "reply",
+      "incident",
+      "kb",
+      "reports"
+    ]
+  },
+  "aliases": {
+    "diagnose": "case",
+    "answer": "reply",
+    "outage": "incident",
+    "knowledge": "kb",
+    "report": "reports"
+  },
+  "types": {
+    "case": {
+      "label": {
+        "en": "Case",
+        "ar": "حالة"
+      },
+      "say": {
+        "en": "Diagnose a case",
+        "ar": "شخّص حالة"
+      },
+      "hint": {
+        "en": "Find the cause of one support case and what fixes it.",
+        "ar": "اعرف سبب حالة دعم واحدة وما يصلحها."
+      },
+      "subject": {
+        "default": "case",
+        "hint": "the case id from the support ledger"
+      },
+      "defaults": {},
+      "formula": "support.case.diagnose",
+      "recipe": {
+        "tools": [
+          "school-support",
+          "support"
+        ],
+        "models": {
+          "read": "research",
+          "diagnose": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "a production write or a code change waits for the owner's apply"
+        ],
+        "questions": [
+          {
+            "id": "where",
+            "q": {
+              "en": "Where do we reproduce it?",
+              "ar": "أين نعيد المشكلة؟"
+            },
+            "options": [
+              {
+                "value": "demo",
+                "label": {
+                  "en": "On the demo tenant first",
+                  "ar": "في المدرسة التجريبية أولا"
+                }
+              },
+              {
+                "value": "prod",
+                "label": {
+                  "en": "Read-only on production",
+                  "ar": "قراءة فقط على الإنتاج"
+                }
+              }
+            ],
+            "default": "demo"
+          },
+          {
+            "id": "depth",
+            "q": {
+              "en": "How deep?",
+              "ar": "إلى أي عمق؟"
+            },
+            "options": [
+              {
+                "value": "quick",
+                "label": {
+                  "en": "Cause only",
+                  "ar": "السبب فقط"
+                }
+              },
+              {
+                "value": "full",
+                "label": {
+                  "en": "Cause, repro and fix",
+                  "ar": "السبب والإعادة والحل"
+                }
+              }
+            ],
+            "default": "quick"
+          }
+        ]
+      }
+    },
+    "reply": {
+      "label": {
+        "en": "Reply",
+        "ar": "رد"
+      },
+      "say": {
+        "en": "Answer the school",
+        "ar": "رد على المدرسة"
+      },
+      "hint": {
+        "en": "Draft the replies for the cases that wait for an answer.",
+        "ar": "صياغة الردود للحالات المنتظرة."
+      },
+      "subject": {
+        "default": "school",
+        "hint": "the school"
+      },
+      "defaults": {},
+      "formula": "support.case.reply",
+      "recipe": {
+        "tools": [
+          "school-support",
+          "support"
+        ],
+        "models": {
+          "read": "research",
+          "draft": "build",
+          "review": "judge"
+        },
+        "effort": "low",
+        "gates": [
+          "no reply is sent without a recorded yes"
+        ],
+        "questions": [
+          {
+            "id": "steps",
+            "q": {
+              "en": "How detailed?",
+              "ar": "ما مستوى التفصيل؟"
+            },
+            "options": [
+              {
+                "value": "short",
+                "label": {
+                  "en": "A short answer",
+                  "ar": "إجابة قصيرة"
+                }
+              },
+              {
+                "value": "steps",
+                "label": {
+                  "en": "Step by step",
+                  "ar": "خطوة بخطوة"
+                }
+              }
+            ],
+            "default": "short"
+          },
+          {
+            "id": "which",
+            "q": {
+              "en": "Which cases?",
+              "ar": "أي الحالات؟"
+            },
+            "options": [
+              {
+                "value": "all",
+                "label": {
+                  "en": "All waiting",
+                  "ar": "كل المنتظر"
+                }
+              },
+              {
+                "value": "oldest",
+                "label": {
+                  "en": "The oldest first",
+                  "ar": "الأقدم أولا"
+                }
+              }
+            ],
+            "default": "all"
+          }
+        ]
+      }
+    },
+    "incident": {
+      "label": {
+        "en": "Incident",
+        "ar": "حادثة"
+      },
+      "say": {
+        "en": "Open an incident",
+        "ar": "افتح حادثة"
+      },
+      "hint": {
+        "en": "Production is broken: classify, diagnose, recover, write the postmortem.",
+        "ar": "الإنتاج متعطل: صنّف وشخّص واستعد واكتب التقرير اللاحق."
+      },
+      "subject": {
+        "default": "incident",
+        "hint": "what is broken"
+      },
+      "defaults": {},
+      "formula": "support.incident.open",
+      "recipe": {
+        "tools": [
+          "incident",
+          "support"
+        ],
+        "models": {
+          "read": "research",
+          "diagnose": "judge"
+        },
+        "effort": "high",
+        "gates": [
+          "a rollback or a production write waits for the owner's yes"
+        ],
+        "questions": [
+          {
+            "id": "severity",
+            "q": {
+              "en": "How severe is it?",
+              "ar": "ما مدى خطورتها؟"
+            },
+            "options": [
+              {
+                "value": "p0",
+                "label": {
+                  "en": "P0: everyone is down",
+                  "ar": "P0: الجميع متوقف"
+                }
+              },
+              {
+                "value": "p1",
+                "label": {
+                  "en": "P1: a main flow is broken",
+                  "ar": "P1: مسار أساسي معطل"
+                }
+              },
+              {
+                "value": "p2",
+                "label": {
+                  "en": "P2: a part is degraded",
+                  "ar": "P2: جزء متأثر"
+                }
+              }
+            ],
+            "default": "p1"
+          },
+          {
+            "id": "goal",
+            "q": {
+              "en": "What do we do now?",
+              "ar": "ماذا نفعل الآن؟"
+            },
+            "options": [
+              {
+                "value": "diagnose",
+                "label": {
+                  "en": "Diagnose only",
+                  "ar": "تشخيص فقط"
+                }
+              },
+              {
+                "value": "fix",
+                "label": {
+                  "en": "Diagnose and propose the fix",
+                  "ar": "تشخيص واقتراح الحل"
+                }
+              }
+            ],
+            "default": "diagnose"
+          }
+        ]
+      }
+    },
+    "kb": {
+      "label": {
+        "en": "Knowledge",
+        "ar": "قاعدة المعرفة"
+      },
+      "say": {
+        "en": "Record the answer",
+        "ar": "سجّل الإجابة"
+      },
+      "hint": {
+        "en": "A solved case becomes a knowledge-base entry.",
+        "ar": "حالة محلولة تصبح مدخلا في قاعدة المعرفة."
+      },
+      "subject": {
+        "default": "case",
+        "hint": "the solved case id"
+      },
+      "defaults": {},
+      "formula": "support.kb.record",
+      "recipe": {
+        "tools": [
+          "school-support",
+          "support"
+        ],
+        "models": {
+          "read": "research",
+          "write": "build"
+        },
+        "effort": "low",
+        "gates": [
+          "the entry names the case id, never a person"
+        ],
+        "questions": [
+          {
+            "id": "entry",
+            "q": {
+              "en": "What kind of entry?",
+              "ar": "أي نوع مدخل؟"
+            },
+            "options": [
+              {
+                "value": "fix",
+                "label": {
+                  "en": "A fix",
+                  "ar": "حل"
+                }
+              },
+              {
+                "value": "howto",
+                "label": {
+                  "en": "A how-to",
+                  "ar": "شرح"
+                }
+              },
+              {
+                "value": "known",
+                "label": {
+                  "en": "A known issue",
+                  "ar": "مشكلة معروفة"
+                }
+              }
+            ],
+            "default": "fix"
+          },
+          {
+            "id": "bot",
+            "q": {
+              "en": "Also update the chatbot docs?",
+              "ar": "نحدّث مستندات الشات بوت أيضا؟"
+            },
+            "options": [
+              {
+                "value": "yes",
+                "label": {
+                  "en": "Yes",
+                  "ar": "نعم"
+                }
+              },
+              {
+                "value": "no",
+                "label": {
+                  "en": "No",
+                  "ar": "لا"
+                }
+              }
+            ],
+            "default": "yes"
+          }
+        ]
+      }
+    },
+    "reports": {
+      "label": {
+        "en": "Reports",
+        "ar": "البلاغات"
+      },
+      "say": {
+        "en": "List the reports",
+        "ar": "اعرض البلاغات"
+      },
+      "hint": {
+        "en": "The open user reports in one table: take or reject each.",
+        "ar": "بلاغات المستخدمين المفتوحة في جدول واحد: اقبل أو ارفض."
+      },
+      "subject": {
+        "default": "queue",
+        "hint": "the queue or one report"
+      },
+      "defaults": {},
+      "formula": "support.report.decide",
+      "recipe": {
+        "tools": [
+          "report",
+          "support"
+        ],
+        "models": {
+          "read": "research",
+          "judge": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "nothing is fixed or closed until the owner takes or rejects it"
+        ],
+        "questions": [
+          {
+            "id": "lane",
+            "q": {
+              "en": "Which reports?",
+              "ar": "أي البلاغات؟"
+            },
+            "options": [
+              {
+                "value": "accepted",
+                "label": {
+                  "en": "Accepted and verified first",
+                  "ar": "المقبولة والموثقة أولا"
+                }
+              },
+              {
+                "value": "all",
+                "label": {
+                  "en": "All open",
+                  "ar": "كل المفتوحة"
+                }
+              }
+            ],
+            "default": "accepted"
+          }
+        ]
+      }
+    }
+  }
+}

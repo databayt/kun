@@ -11,7 +11,8 @@
   },
   "aliases": {
     "intro": "introduction",
-    "explainer": "feature",
+    "explainer": "spotlight",
+    "feature": "spotlight",
     "support": "support"
   },
   "types": {
@@ -35,37 +36,126 @@
       "defaults": {
         "length": "2:00",
         "ratio": "9:16",
-        "platform": "Facebook"
+        "platform": "Facebook",
+        "threed": "blender",
+        "stills": "gemini",
+        "editor": "filmcraft",
+        "structure": "problem-proof-cta",
+        "look": "mixed"
       },
       "keywords": [
         "produce"
-      ]
-    },
-    "feature": {
-      "label": {
-        "en": "Feature",
-        "ar": "ميزة"
-      },
-      "say": {
-        "en": "Feature film",
-        "ar": "فيلم عن ميزة"
-      },
-      "hint": {
-        "en": "One feature, shown at its best.",
-        "ar": "ميزة واحدة في أفضل صورة."
-      },
-      "subject": {
-        "default": "main",
-        "hint": "the product block: attendance, timetable, exams, finance, admission"
-      },
-      "defaults": {
-        "length": "1:00",
-        "ratio": "9:16",
-        "platform": "Facebook"
-      },
-      "keywords": [
-        "produce"
-      ]
+      ],
+      "recipe": {
+        "skip": [],
+        "tools": [
+          "explore",
+          "blender",
+          "record",
+          "shoot",
+          "gemini-web",
+          "hyperframes",
+          "voice",
+          "brand-bed",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "visual": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "high",
+        "gates": [
+          "the look gate before any 3D render",
+          "script approved before assets"
+        ],
+        "questions": [
+          {
+            "id": "audience",
+            "q": {
+              "en": "Who is it for?",
+              "ar": "لمن هذا الفيلم؟"
+            },
+            "options": [
+              {
+                "value": "owners",
+                "label": {
+                  "en": "School owners",
+                  "ar": "ملاك المدارس"
+                }
+              },
+              {
+                "value": "teachers",
+                "label": {
+                  "en": "Teachers",
+                  "ar": "المعلمون"
+                }
+              },
+              {
+                "value": "parents",
+                "label": {
+                  "en": "Parents",
+                  "ar": "أولياء الأمور"
+                }
+              }
+            ],
+            "default": "owners"
+          },
+          {
+            "id": "threed",
+            "q": {
+              "en": "Use a 3D scene?",
+              "ar": "هل نستخدم مشهدا ثلاثي الأبعاد؟"
+            },
+            "options": [
+              {
+                "value": "blender",
+                "label": {
+                  "en": "Yes, Blender",
+                  "ar": "نعم، بلندر"
+                }
+              },
+              {
+                "value": "none",
+                "label": {
+                  "en": "No, captures only",
+                  "ar": "لا، لقطات فقط"
+                }
+              }
+            ],
+            "default": "blender"
+          },
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "1:00",
+                "label": {
+                  "en": "1 minute",
+                  "ar": "دقيقة"
+                }
+              },
+              {
+                "value": "2:00",
+                "label": {
+                  "en": "2 minutes",
+                  "ar": "دقيقتان"
+                }
+              }
+            ],
+            "default": "2:00"
+          }
+        ]
+      }
     },
     "tutorial": {
       "label": {
@@ -87,12 +177,100 @@
       "defaults": {
         "length": "2:00",
         "ratio": "16:9",
-        "platform": "YouTube"
+        "platform": "YouTube",
+        "threed": "none",
+        "stills": "none",
+        "editor": "filmcraft",
+        "voice": "stock",
+        "music": "none",
+        "structure": "walkthrough",
+        "look": "captures"
       },
       "keywords": [
         "produce",
         "record"
-      ]
+      ],
+      "recipe": {
+        "skip": [],
+        "tools": [
+          "record",
+          "shoot",
+          "video-use",
+          "filmcraft",
+          "voice",
+          "brand-bed",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "every step is shown on a real screen, in the demo school"
+        ],
+        "questions": [
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "1:00",
+                "label": {
+                  "en": "1 minute",
+                  "ar": "دقيقة"
+                }
+              },
+              {
+                "value": "2:00",
+                "label": {
+                  "en": "2 minutes",
+                  "ar": "دقيقتان"
+                }
+              },
+              {
+                "value": "source",
+                "label": {
+                  "en": "As long as the flow",
+                  "ar": "بقدر طول الخطوات"
+                }
+              }
+            ],
+            "default": "2:00"
+          },
+          {
+            "id": "voice",
+            "q": {
+              "en": "Narration?",
+              "ar": "هل يوجد تعليق صوتي؟"
+            },
+            "options": [
+              {
+                "value": "stock",
+                "label": {
+                  "en": "Stock voice",
+                  "ar": "صوت جاهز"
+                }
+              },
+              {
+                "value": "none",
+                "label": {
+                  "en": "None, captions only",
+                  "ar": "بدون صوت، نصوص فقط"
+                }
+              }
+            ],
+            "default": "stock"
+          }
+        ]
+      }
     },
     "support": {
       "label": {
@@ -114,11 +292,99 @@
       "defaults": {
         "length": "0:30",
         "ratio": "9:16",
-        "platform": "Facebook"
+        "platform": "Facebook",
+        "threed": "none",
+        "stills": "none",
+        "editor": "video-use",
+        "voice": "stock",
+        "music": "none",
+        "structure": "walkthrough",
+        "look": "captures"
       },
       "keywords": [
         "produce"
-      ]
+      ],
+      "recipe": {
+        "skip": [
+          "research"
+        ],
+        "tools": [
+          "record",
+          "shoot",
+          "video-use",
+          "filmcraft",
+          "voice",
+          "media-qa"
+        ],
+        "models": {
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "no personal data of the reporter on screen"
+        ],
+        "questions": [
+          {
+            "id": "channel",
+            "q": {
+              "en": "Where will it be sent?",
+              "ar": "أين سيُرسل؟"
+            },
+            "options": [
+              {
+                "value": "whatsapp",
+                "label": {
+                  "en": "WhatsApp group",
+                  "ar": "مجموعة واتساب"
+                }
+              },
+              {
+                "value": "facebook",
+                "label": {
+                  "en": "Facebook page",
+                  "ar": "صفحة فيسبوك"
+                }
+              }
+            ],
+            "default": "whatsapp"
+          },
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "0:15",
+                "label": {
+                  "en": "15 seconds",
+                  "ar": "15 ثانية"
+                }
+              },
+              {
+                "value": "0:30",
+                "label": {
+                  "en": "30 seconds",
+                  "ar": "30 ثانية"
+                }
+              },
+              {
+                "value": "1:00",
+                "label": {
+                  "en": "1 minute",
+                  "ar": "دقيقة"
+                }
+              }
+            ],
+            "default": "0:30"
+          }
+        ]
+      }
     },
     "pitch": {
       "label": {
@@ -140,11 +406,100 @@
       "defaults": {
         "length": "1:00",
         "ratio": "16:9",
-        "platform": "YouTube"
+        "platform": "YouTube",
+        "threed": "none",
+        "stills": "gemini",
+        "editor": "filmcraft",
+        "voice": "stock",
+        "music": "brand bed",
+        "structure": "problem-proof-cta",
+        "look": "mixed"
       },
       "keywords": [
         "produce"
-      ]
+      ],
+      "recipe": {
+        "skip": [],
+        "tools": [
+          "explore",
+          "record",
+          "hyperframes",
+          "gemini-web",
+          "voice",
+          "brand-bed",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "high",
+        "gates": [
+          "every number on screen is checked against the approved price"
+        ],
+        "questions": [
+          {
+            "id": "audience",
+            "q": {
+              "en": "Who decides?",
+              "ar": "من صاحب القرار؟"
+            },
+            "options": [
+              {
+                "value": "owners",
+                "label": {
+                  "en": "School owners",
+                  "ar": "ملاك المدارس"
+                }
+              },
+              {
+                "value": "investors",
+                "label": {
+                  "en": "Investors",
+                  "ar": "المستثمرون"
+                }
+              },
+              {
+                "value": "ministry",
+                "label": {
+                  "en": "A ministry",
+                  "ar": "جهة حكومية"
+                }
+              }
+            ],
+            "default": "owners"
+          },
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "1:00",
+                "label": {
+                  "en": "1 minute",
+                  "ar": "دقيقة"
+                }
+              },
+              {
+                "value": "2:00",
+                "label": {
+                  "en": "2 minutes",
+                  "ar": "دقيقتان"
+                }
+              }
+            ],
+            "default": "1:00"
+          }
+        ]
+      }
     },
     "promo": {
       "label": {
@@ -166,11 +521,102 @@
       "defaults": {
         "length": "0:30",
         "ratio": "9:16",
-        "platform": "Instagram"
+        "platform": "Instagram",
+        "threed": "none",
+        "stills": "gemini",
+        "editor": "filmcraft",
+        "voice": "stock",
+        "music": "brand bed",
+        "structure": "problem-proof-cta",
+        "look": "mixed"
       },
       "keywords": [
         "produce"
-      ]
+      ],
+      "recipe": {
+        "skip": [
+          "research"
+        ],
+        "tools": [
+          "record",
+          "shoot",
+          "gemini-web",
+          "hyperframes",
+          "voice",
+          "brand-bed",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "one offer, one call to action, the terms stated exactly"
+        ],
+        "questions": [
+          {
+            "id": "platform",
+            "q": {
+              "en": "Where will it run?",
+              "ar": "أين سيُنشر؟"
+            },
+            "options": [
+              {
+                "value": "Instagram",
+                "label": {
+                  "en": "Instagram",
+                  "ar": "إنستغرام"
+                }
+              },
+              {
+                "value": "Facebook",
+                "label": {
+                  "en": "Facebook",
+                  "ar": "فيسبوك"
+                }
+              },
+              {
+                "value": "TikTok",
+                "label": {
+                  "en": "TikTok",
+                  "ar": "تيك توك"
+                }
+              }
+            ],
+            "default": "Instagram"
+          },
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "0:15",
+                "label": {
+                  "en": "15 seconds",
+                  "ar": "15 ثانية"
+                }
+              },
+              {
+                "value": "0:30",
+                "label": {
+                  "en": "30 seconds",
+                  "ar": "30 ثانية"
+                }
+              }
+            ],
+            "default": "0:30"
+          }
+        ]
+      }
     },
     "testimonial": {
       "label": {
@@ -192,11 +638,99 @@
       "defaults": {
         "length": "1:00",
         "ratio": "9:16",
-        "platform": "Facebook"
+        "platform": "Facebook",
+        "threed": "none",
+        "stills": "none",
+        "editor": "video-use",
+        "voice": "source",
+        "music": "brand bed",
+        "structure": "day-in-the-life",
+        "look": "captures",
+        "captions": "burned in"
       },
       "keywords": [
         "produce"
-      ]
+      ],
+      "recipe": {
+        "skip": [
+          "research",
+          "visual"
+        ],
+        "tools": [
+          "person",
+          "video-use",
+          "filmcraft",
+          "brand-bed",
+          "media-qa"
+        ],
+        "models": {
+          "script": "judge",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "the speaker's consent is recorded before the edit starts",
+          "the speaker approves the cut before publishing"
+        ],
+        "questions": [
+          {
+            "id": "speaker",
+            "q": {
+              "en": "Who speaks?",
+              "ar": "من يتحدث؟"
+            },
+            "options": [
+              {
+                "value": "owner",
+                "label": {
+                  "en": "The school owner",
+                  "ar": "مالك المدرسة"
+                }
+              },
+              {
+                "value": "teacher",
+                "label": {
+                  "en": "A teacher",
+                  "ar": "معلم"
+                }
+              },
+              {
+                "value": "parent",
+                "label": {
+                  "en": "A parent",
+                  "ar": "ولي أمر"
+                }
+              }
+            ],
+            "default": "owner"
+          },
+          {
+            "id": "footage",
+            "q": {
+              "en": "Where is the footage from?",
+              "ar": "من أين اللقطات؟"
+            },
+            "options": [
+              {
+                "value": "sent",
+                "label": {
+                  "en": "They sent a recording",
+                  "ar": "أرسلوا تسجيلا"
+                }
+              },
+              {
+                "value": "shoot",
+                "label": {
+                  "en": "We film them",
+                  "ar": "نصورهم نحن"
+                }
+              }
+            ],
+            "default": "sent"
+          }
+        ]
+      }
     },
     "announcement": {
       "label": {
@@ -218,11 +752,69 @@
       "defaults": {
         "length": "0:30",
         "ratio": "9:16",
-        "platform": "Facebook"
+        "platform": "Facebook",
+        "threed": "none",
+        "stills": "none",
+        "editor": "filmcraft",
+        "voice": "none",
+        "music": "brand bed",
+        "structure": "walkthrough",
+        "look": "captures"
       },
       "keywords": [
         "produce"
-      ]
+      ],
+      "recipe": {
+        "skip": [
+          "research"
+        ],
+        "tools": [
+          "record",
+          "shoot",
+          "hyperframes",
+          "brand-bed",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "only what is live in production is announced"
+        ],
+        "questions": [
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "0:15",
+                "label": {
+                  "en": "15 seconds",
+                  "ar": "15 ثانية"
+                }
+              },
+              {
+                "value": "0:30",
+                "label": {
+                  "en": "30 seconds",
+                  "ar": "30 ثانية"
+                }
+              }
+            ],
+            "default": "0:30"
+          }
+        ]
+      }
     },
     "listing": {
       "label": {
@@ -244,11 +836,98 @@
       "defaults": {
         "length": "0:30",
         "ratio": "9:16",
-        "platform": "TikTok"
+        "platform": "TikTok",
+        "threed": "none",
+        "stills": "none",
+        "editor": "video-use",
+        "voice": "none",
+        "music": "brand bed",
+        "structure": "walkthrough",
+        "look": "captures",
+        "captions": "burned in"
       },
       "keywords": [
         "produce"
-      ]
+      ],
+      "recipe": {
+        "skip": [
+          "research",
+          "visual"
+        ],
+        "tools": [
+          "video-use",
+          "filmcraft",
+          "brand-bed",
+          "media-qa"
+        ],
+        "models": {
+          "script": "judge",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "low",
+        "gates": [
+          "the home is shown as it is, no staged footage",
+          "no phone number or address on screen"
+        ],
+        "questions": [
+          {
+            "id": "platform",
+            "q": {
+              "en": "Where will it run?",
+              "ar": "أين سيُنشر؟"
+            },
+            "options": [
+              {
+                "value": "TikTok",
+                "label": {
+                  "en": "TikTok",
+                  "ar": "تيك توك"
+                }
+              },
+              {
+                "value": "Facebook",
+                "label": {
+                  "en": "Facebook",
+                  "ar": "فيسبوك"
+                }
+              },
+              {
+                "value": "Instagram",
+                "label": {
+                  "en": "Instagram",
+                  "ar": "إنستغرام"
+                }
+              }
+            ],
+            "default": "TikTok"
+          },
+          {
+            "id": "voice",
+            "q": {
+              "en": "Narration?",
+              "ar": "هل يوجد تعليق صوتي؟"
+            },
+            "options": [
+              {
+                "value": "none",
+                "label": {
+                  "en": "None, music and captions",
+                  "ar": "بدون صوت، موسيقى ونصوص"
+                }
+              },
+              {
+                "value": "stock",
+                "label": {
+                  "en": "Stock voice",
+                  "ar": "صوت جاهز"
+                }
+              }
+            ],
+            "default": "none"
+          }
+        ]
+      }
     },
     "product": {
       "label": {
@@ -270,11 +949,101 @@
       "defaults": {
         "length": "1:00",
         "ratio": "16:9",
-        "platform": "YouTube"
+        "platform": "YouTube",
+        "threed": "none",
+        "stills": "gemini",
+        "editor": "filmcraft",
+        "voice": "stock",
+        "music": "brand bed",
+        "structure": "problem-proof-cta",
+        "look": "mixed"
       },
       "keywords": [
         "produce"
-      ]
+      ],
+      "recipe": {
+        "skip": [],
+        "tools": [
+          "explore",
+          "record",
+          "shoot",
+          "hyperframes",
+          "gemini-web",
+          "voice",
+          "brand-bed",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "high",
+        "gates": [
+          "claims about the product match what is live"
+        ],
+        "questions": [
+          {
+            "id": "product",
+            "q": {
+              "en": "Which product?",
+              "ar": "أي منتج؟"
+            },
+            "options": [
+              {
+                "value": "hogwarts",
+                "label": {
+                  "en": "Hogwarts",
+                  "ar": "هوغورتس"
+                }
+              },
+              {
+                "value": "mkan",
+                "label": {
+                  "en": "Mkan",
+                  "ar": "مكان"
+                }
+              },
+              {
+                "value": "kun",
+                "label": {
+                  "en": "Kun",
+                  "ar": "كن"
+                }
+              }
+            ],
+            "default": "hogwarts"
+          },
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "1:00",
+                "label": {
+                  "en": "1 minute",
+                  "ar": "دقيقة"
+                }
+              },
+              {
+                "value": "2:00",
+                "label": {
+                  "en": "2 minutes",
+                  "ar": "دقيقتان"
+                }
+              }
+            ],
+            "default": "1:00"
+          }
+        ]
+      }
     },
     "case-study": {
       "label": {
@@ -296,23 +1065,633 @@
       "defaults": {
         "length": "2:00",
         "ratio": "16:9",
-        "platform": "YouTube"
+        "platform": "YouTube",
+        "threed": "none",
+        "stills": "none",
+        "editor": "filmcraft",
+        "voice": "stock",
+        "music": "brand bed",
+        "structure": "day-in-the-life",
+        "look": "mixed"
       },
       "keywords": [
         "produce"
-      ]
+      ],
+      "recipe": {
+        "skip": [],
+        "tools": [
+          "person",
+          "explore",
+          "video-use",
+          "record",
+          "hyperframes",
+          "voice",
+          "brand-bed",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "high",
+        "gates": [
+          "the client's consent is recorded and the figures are theirs",
+          "the client approves the cut"
+        ],
+        "questions": [
+          {
+            "id": "evidence",
+            "q": {
+              "en": "What carries the story?",
+              "ar": "ما الذي يحمل القصة؟"
+            },
+            "options": [
+              {
+                "value": "numbers",
+                "label": {
+                  "en": "Their numbers",
+                  "ar": "أرقامهم"
+                }
+              },
+              {
+                "value": "person",
+                "label": {
+                  "en": "Their voice on camera",
+                  "ar": "صوتهم أمام الكاميرا"
+                }
+              }
+            ],
+            "default": "numbers"
+          },
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "1:00",
+                "label": {
+                  "en": "1 minute",
+                  "ar": "دقيقة"
+                }
+              },
+              {
+                "value": "2:00",
+                "label": {
+                  "en": "2 minutes",
+                  "ar": "دقيقتان"
+                }
+              }
+            ],
+            "default": "2:00"
+          }
+        ]
+      }
+    },
+    "spotlight": {
+      "label": {
+        "en": "Spotlight",
+        "ar": "تسليط الضوء"
+      },
+      "say": {
+        "en": "Spotlight video",
+        "ar": "فيديو ميزة"
+      },
+      "hint": {
+        "en": "One feature in 30 to 60 seconds: real captures and one HyperFrames card.",
+        "ar": "ميزة واحدة في 30 إلى 60 ثانية: لقطات حقيقية وبطاقة واحدة من HyperFrames."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the product block: attendance, timetable, exams, finance, admission"
+      },
+      "defaults": {
+        "length": "0:30",
+        "ratio": "9:16",
+        "platform": "Facebook",
+        "threed": "none",
+        "stills": "none",
+        "editor": "filmcraft",
+        "voice": "stock",
+        "music": "brand bed",
+        "structure": "problem-proof-cta",
+        "look": "captures"
+      },
+      "keywords": [
+        "produce"
+      ],
+      "recipe": {
+        "skip": [],
+        "tools": [
+          "record",
+          "shoot",
+          "hyperframes",
+          "voice",
+          "brand-bed",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "the script is approved before any capture",
+          "one HyperFrames card, never more"
+        ],
+        "questions": [
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "0:30",
+                "label": {
+                  "en": "30 seconds",
+                  "ar": "30 ثانية"
+                }
+              },
+              {
+                "value": "1:00",
+                "label": {
+                  "en": "60 seconds",
+                  "ar": "60 ثانية"
+                }
+              }
+            ],
+            "default": "0:30"
+          },
+          {
+            "id": "structure",
+            "q": {
+              "en": "How should it unfold?",
+              "ar": "كيف يُعرض الفيلم؟"
+            },
+            "options": [
+              {
+                "value": "problem-proof-cta",
+                "label": {
+                  "en": "Problem, proof, call to action",
+                  "ar": "مشكلة ثم دليل ثم دعوة"
+                }
+              },
+              {
+                "value": "walkthrough",
+                "label": {
+                  "en": "A short walkthrough",
+                  "ar": "جولة قصيرة في الميزة"
+                }
+              }
+            ],
+            "default": "problem-proof-cta"
+          },
+          {
+            "id": "voice",
+            "q": {
+              "en": "Narration?",
+              "ar": "هل يوجد تعليق صوتي؟"
+            },
+            "options": [
+              {
+                "value": "stock",
+                "label": {
+                  "en": "Stock voice",
+                  "ar": "صوت جاهز"
+                }
+              },
+              {
+                "value": "none",
+                "label": {
+                  "en": "None, captions only",
+                  "ar": "بدون صوت، نصوص فقط"
+                }
+              }
+            ],
+            "default": "stock"
+          }
+        ]
+      }
+    },
+    "course": {
+      "label": {
+        "en": "Course lesson",
+        "ar": "درس"
+      },
+      "say": {
+        "en": "Course video",
+        "ar": "فيديو درس"
+      },
+      "hint": {
+        "en": "A lesson for students from catalog content, narrated over HyperFrames slides. No product screens.",
+        "ar": "درس للطلاب من محتوى المنهج بتعليق صوتي وشرائح HyperFrames، بدون شاشات المنتج."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "subject-grade-unit from the catalog: math-g7-fractions"
+      },
+      "defaults": {
+        "length": "5:00",
+        "ratio": "16:9",
+        "platform": "YouTube",
+        "threed": "none",
+        "stills": "none",
+        "editor": "filmcraft",
+        "voice": "stock",
+        "music": "none",
+        "structure": "walkthrough",
+        "look": "generated"
+      },
+      "keywords": [
+        "produce"
+      ],
+      "recipe": {
+        "skip": [
+          "visual"
+        ],
+        "tools": [
+          "explore",
+          "hyperframes",
+          "voice",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "high",
+        "gates": [
+          "every fact is checked against the catalog unit before the script gate",
+          "the script gate is a teacher's yes"
+        ],
+        "questions": [
+          {
+            "id": "source",
+            "q": {
+              "en": "Where does the lesson come from?",
+              "ar": "من أين يأتي محتوى الدرس؟"
+            },
+            "options": [
+              {
+                "value": "catalog",
+                "label": {
+                  "en": "The catalog unit",
+                  "ar": "وحدة من المنهج في الكتالوج"
+                }
+              },
+              {
+                "value": "textbook",
+                "label": {
+                  "en": "The textbook twin",
+                  "ar": "نسخة الكتاب المدرسي"
+                }
+              },
+              {
+                "value": "notes",
+                "label": {
+                  "en": "Notes I give you",
+                  "ar": "ملاحظات أقدمها لك"
+                }
+              }
+            ],
+            "default": "catalog"
+          },
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "5:00",
+                "label": {
+                  "en": "About 5 minutes",
+                  "ar": "نحو 5 دقائق"
+                }
+              },
+              {
+                "value": "10:00",
+                "label": {
+                  "en": "About 10 minutes",
+                  "ar": "نحو 10 دقائق"
+                }
+              }
+            ],
+            "default": "5:00"
+          },
+          {
+            "id": "language",
+            "q": {
+              "en": "In which language?",
+              "ar": "بأي لغة؟"
+            },
+            "options": [
+              {
+                "value": "ar",
+                "label": {
+                  "en": "Arabic",
+                  "ar": "العربية"
+                }
+              },
+              {
+                "value": "en",
+                "label": {
+                  "en": "English",
+                  "ar": "الإنجليزية"
+                }
+              }
+            ],
+            "default": "ar"
+          }
+        ]
+      }
+    },
+    "academy": {
+      "label": {
+        "en": "Academy episode",
+        "ar": "حلقة أكاديمية"
+      },
+      "say": {
+        "en": "Academy video",
+        "ar": "فيديو تدريب"
+      },
+      "hint": {
+        "en": "A training series on the app for school staff, one episode per role or module, from real captures.",
+        "ar": "سلسلة تدريب على التطبيق لموظفي المدرسة، حلقة لكل دور أو وحدة، من لقطات حقيقية."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the role or module: registrar-admissions, teacher-attendance"
+      },
+      "defaults": {
+        "length": "5:00",
+        "ratio": "16:9",
+        "platform": "YouTube",
+        "threed": "none",
+        "stills": "none",
+        "editor": "filmcraft",
+        "voice": "stock",
+        "music": "none",
+        "structure": "walkthrough",
+        "look": "captures"
+      },
+      "keywords": [
+        "produce",
+        "record"
+      ],
+      "recipe": {
+        "skip": [],
+        "tools": [
+          "record",
+          "shoot",
+          "video-use",
+          "filmcraft",
+          "voice",
+          "hyperframes",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "the demo school only: no real student data on screen"
+        ],
+        "questions": [
+          {
+            "id": "role",
+            "q": {
+              "en": "Which staff role is it for?",
+              "ar": "لأي دور وظيفي هذه الحلقة؟"
+            },
+            "options": [
+              {
+                "value": "admin",
+                "label": {
+                  "en": "Principal or admin",
+                  "ar": "المدير أو الإدارة"
+                }
+              },
+              {
+                "value": "registrar",
+                "label": {
+                  "en": "Registrar",
+                  "ar": "شؤون الطلاب"
+                }
+              },
+              {
+                "value": "teacher",
+                "label": {
+                  "en": "Teacher",
+                  "ar": "المعلم"
+                }
+              },
+              {
+                "value": "finance",
+                "label": {
+                  "en": "Finance",
+                  "ar": "المالية"
+                }
+              }
+            ],
+            "default": "teacher"
+          },
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "2:00",
+                "label": {
+                  "en": "About 2 minutes",
+                  "ar": "نحو دقيقتين"
+                }
+              },
+              {
+                "value": "5:00",
+                "label": {
+                  "en": "About 5 minutes",
+                  "ar": "نحو 5 دقائق"
+                }
+              }
+            ],
+            "default": "2:00"
+          },
+          {
+            "id": "captions",
+            "q": {
+              "en": "Burned-in captions?",
+              "ar": "هل تُحرق الترجمة على الفيديو؟"
+            },
+            "options": [
+              {
+                "value": "burned in",
+                "label": {
+                  "en": "Yes, burned in",
+                  "ar": "نعم، على الفيديو"
+                }
+              },
+              {
+                "value": "off",
+                "label": {
+                  "en": "No",
+                  "ar": "لا"
+                }
+              }
+            ],
+            "default": "burned in"
+          }
+        ]
+      }
+    },
+    "whats-new": {
+      "label": {
+        "en": "What's new",
+        "ar": "ما الجديد"
+      },
+      "say": {
+        "en": "What's new video",
+        "ar": "فيديو ما الجديد"
+      },
+      "hint": {
+        "en": "The app's release notes in 30 seconds: captures and HyperFrames.",
+        "ar": "ملاحظات إصدار التطبيق في 30 ثانية: لقطات وHyperFrames."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the release: 2026-12 or live-classes"
+      },
+      "defaults": {
+        "length": "0:30",
+        "ratio": "9:16",
+        "platform": "Facebook",
+        "threed": "none",
+        "stills": "none",
+        "editor": "filmcraft",
+        "voice": "none",
+        "music": "brand bed",
+        "structure": "walkthrough",
+        "look": "captures"
+      },
+      "keywords": [
+        "produce"
+      ],
+      "recipe": {
+        "skip": [
+          "research"
+        ],
+        "tools": [
+          "record",
+          "shoot",
+          "hyperframes",
+          "brand-bed",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "only what is live in production is shown"
+        ],
+        "questions": [
+          {
+            "id": "items",
+            "q": {
+              "en": "How many changes?",
+              "ar": "كم تغييرا يُعرض؟"
+            },
+            "options": [
+              {
+                "value": "one",
+                "label": {
+                  "en": "One headline change",
+                  "ar": "تغيير رئيسي واحد"
+                }
+              },
+              {
+                "value": "three",
+                "label": {
+                  "en": "Up to three",
+                  "ar": "حتى ثلاثة تغييرات"
+                }
+              }
+            ],
+            "default": "three"
+          },
+          {
+            "id": "voice",
+            "q": {
+              "en": "Narration?",
+              "ar": "هل يوجد تعليق صوتي؟"
+            },
+            "options": [
+              {
+                "value": "none",
+                "label": {
+                  "en": "None, captions only",
+                  "ar": "بدون صوت، نصوص فقط"
+                }
+              },
+              {
+                "value": "stock",
+                "label": {
+                  "en": "Stock voice",
+                  "ar": "صوت جاهز"
+                }
+              }
+            ],
+            "default": "none"
+          }
+        ]
+      }
     }
   },
   "brands": {
     "hogwarts": [
       "introduction",
-      "feature",
+      "spotlight",
       "tutorial",
       "support",
-      "pitch",
-      "promo",
+      "course",
+      "academy",
+      "whats-new",
       "testimonial",
-      "announcement"
+      "promo"
     ],
     "mkan": [
       "introduction",

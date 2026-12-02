@@ -32,6 +32,22 @@
         "LinkedIn"
       ],
       "default": "WhatsApp"
+    },
+    "lane_kind": {
+      "choice": [
+        "case-study"
+      ],
+      "default": "case-study"
+    },
+    "recipe": {
+      "lane": "recipe",
+      "of": "lane_kind",
+      "default": "No lane recipe for this job yet: use the steps below."
+    },
+    "lane_questions": {
+      "lane": "questions",
+      "of": "lane_kind",
+      "default": "none"
     }
   },
   "data": "own",
@@ -65,6 +81,11 @@
 Turn the paying school {{school}} into a Balqalam case study kit for outreach to schools we have never messaged: one {{channel}} message, one post, and a 5-slide carousel outline. Arabic first, English mirrored.
 
 ## Context
+- The lane ({{lane_kind}}): the tools, model lanes, effort and gates it was built for.
+
+{{recipe}}
+
+- Lane questions (when you ask the owner anything, ask only these; a lane question replaces a generic one about the same choice): {{lane_questions}}
 - Brand: Balqalam (school-facing name; never "Hogwarts" in the copy). Repo: {{repo}}. Today: {{today}}.
 - The reader is a school owner or principal in Sudan or Saudi Arabia who has never heard of us.
 - The kit feeds sales outreach (the never-messaged schools in the CRM), so the call to action is a free one-month trial.

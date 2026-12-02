@@ -99,9 +99,25 @@
     },
     "crm_doc_url": {
       "value": "https://github.com/databayt/kun/blob/main/content/docs/crm.mdx"
+    },
+    "lane_kind": {
+      "choice": [
+        "quote"
+      ],
+      "default": "quote"
+    },
+    "recipe": {
+      "lane": "recipe",
+      "of": "lane_kind",
+      "default": "No lane recipe for this job yet: use the steps below."
+    },
+    "lane_questions": {
+      "lane": "questions",
+      "of": "lane_kind",
+      "default": "none"
     }
   },
-  "drive": 1.0,
+  "drive": 1,
   "weight": 3,
   "role": "start",
   "board": true,
@@ -129,6 +145,11 @@
 Prepare a quote for one school: {{students}} students in {{market_name}}, priced from the approved pricing, ready for the owner to review. Draft only; send nothing.
 
 ## Context
+- The lane ({{lane_kind}}): the tools, model lanes, effort and gates it was built for.
+
+{{recipe}}
+
+- Lane questions (when you ask the owner anything, ask only these; a lane question replaces a generic one about the same choice): {{lane_questions}}
 - School: CRM record {{record_id}}. Read its name, contact and stage from the CRM; never copy them anywhere else.
 - Brand: {{brand}} (the name the school sees) · repo {{repo}}
 - Students: {{students}}

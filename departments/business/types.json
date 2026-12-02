@@ -1,0 +1,323 @@
+{
+  "$comment": "The business department's lanes: what a repo offers. `repos` maps a repo to its brand, `brands` lists the lane ids each brand has, `aliases` map short words to a lane. Per lane: labels, the sentence a person says (say.en contains a trigger of the plan formula), the subject, defaults (values of settings.json choices other than kind) and a recipe (tools, models by step, effort, gates, at most three questions). No stages.json, so no recipe skips. Read by station.mjs lanes|settings|compose|lint. Docs: content/docs/lanes.mdx.",
+  "formula": "business.lane.plan",
+  "slot": "lane",
+  "repos": {
+    "kun": "kun"
+  },
+  "brands": {
+    "kun": [
+      "week",
+      "decision",
+      "price",
+      "premortem"
+    ]
+  },
+  "aliases": {
+    "weekly": "week",
+    "decide": "decision",
+    "pricing": "price",
+    "risk": "premortem"
+  },
+  "types": {
+    "week": {
+      "label": {
+        "en": "Weekly plan",
+        "ar": "خطة الأسبوع"
+      },
+      "say": {
+        "en": "Weekly plan",
+        "ar": "خطة الأسبوع"
+      },
+      "hint": {
+        "en": "Allocate the team for the week against paying schools.",
+        "ar": "وزّع الفريق على الأسبوع مقابل المدارس الدافعة."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the week or the cycle step"
+      },
+      "keywords": [
+        "weekly"
+      ],
+      "defaults": {},
+      "recipe": {
+        "tools": [
+          "weekly",
+          "captain"
+        ],
+        "models": {
+          "plan": "judge",
+          "work": "captain",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "The plan names the paying-school number it moves"
+        ],
+        "questions": [
+          {
+            "id": "step",
+            "q": {
+              "en": "Which step of the cycle?",
+              "ar": "أي خطوة من الدورة؟"
+            },
+            "options": [
+              {
+                "value": "plan",
+                "label": {
+                  "en": "Plan the week",
+                  "ar": "خطط الأسبوع"
+                }
+              },
+              {
+                "value": "check",
+                "label": {
+                  "en": "Mid-week check",
+                  "ar": "فحص منتصف الأسبوع"
+                }
+              },
+              {
+                "value": "review",
+                "label": {
+                  "en": "End-of-week review",
+                  "ar": "مراجعة نهاية الأسبوع"
+                }
+              }
+            ],
+            "default": "plan"
+          }
+        ]
+      }
+    },
+    "decision": {
+      "label": {
+        "en": "Log a decision",
+        "ar": "سجّل قراراً"
+      },
+      "say": {
+        "en": "Log a decision",
+        "ar": "سجّل قراراً"
+      },
+      "hint": {
+        "en": "Type 1 or 2, the premortem, expected outcome and review date.",
+        "ar": "النوع 1 أو 2 ومخاطر الفشل والنتيجة المتوقعة وتاريخ المراجعة."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the decision in one line"
+      },
+      "keywords": [
+        "decide",
+        "canon"
+      ],
+      "defaults": {},
+      "recipe": {
+        "tools": [
+          "decide",
+          "canon"
+        ],
+        "models": {
+          "plan": "judge",
+          "work": "judge",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Reversible or not, stated first",
+          "Review date set"
+        ],
+        "questions": [
+          {
+            "id": "kind",
+            "q": {
+              "en": "Can it be undone?",
+              "ar": "هل يمكن التراجع عنه؟"
+            },
+            "options": [
+              {
+                "value": "two",
+                "label": {
+                  "en": "Yes, cheaply (Type 2)",
+                  "ar": "نعم بتكلفة قليلة (نوع 2)"
+                }
+              },
+              {
+                "value": "one",
+                "label": {
+                  "en": "No, or at a high cost (Type 1)",
+                  "ar": "لا أو بتكلفة عالية (نوع 1)"
+                }
+              }
+            ],
+            "default": "two"
+          }
+        ]
+      }
+    },
+    "price": {
+      "label": {
+        "en": "Price a school",
+        "ar": "سعّر مدرسة"
+      },
+      "say": {
+        "en": "Price a school",
+        "ar": "سعّر مدرسة"
+      },
+      "hint": {
+        "en": "A quote from the approved price: minimum, total and instalments.",
+        "ar": "عرض من السعر المعتمد: الحد الأدنى والإجمالي والأقساط."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the school or the student count"
+      },
+      "keywords": [
+        "pricing"
+      ],
+      "defaults": {},
+      "recipe": {
+        "tools": [
+          "pricing",
+          "proposal"
+        ],
+        "models": {
+          "plan": "judge",
+          "work": "judge",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Only the approved price, never a new tier"
+        ],
+        "questions": [
+          {
+            "id": "market",
+            "q": {
+              "en": "Which market?",
+              "ar": "أي سوق؟"
+            },
+            "options": [
+              {
+                "value": "sd",
+                "label": {
+                  "en": "Sudan",
+                  "ar": "السودان"
+                }
+              },
+              {
+                "value": "sa",
+                "label": {
+                  "en": "Saudi Arabia",
+                  "ar": "السعودية"
+                }
+              },
+              {
+                "value": "other",
+                "label": {
+                  "en": "Another market",
+                  "ar": "سوق آخر"
+                }
+              }
+            ],
+            "default": "sd"
+          },
+          {
+            "id": "out",
+            "q": {
+              "en": "What do you need?",
+              "ar": "ماذا تحتاج؟"
+            },
+            "options": [
+              {
+                "value": "quote",
+                "label": {
+                  "en": "A quick quote",
+                  "ar": "عرض سعر سريع"
+                }
+              },
+              {
+                "value": "proposal",
+                "label": {
+                  "en": "A written proposal",
+                  "ar": "عرض مكتوب"
+                }
+              }
+            ],
+            "default": "quote"
+          }
+        ]
+      }
+    },
+    "premortem": {
+      "label": {
+        "en": "Premortem",
+        "ar": "ما قبل الفشل"
+      },
+      "say": {
+        "en": "Premortem",
+        "ar": "ما قبل الفشل"
+      },
+      "hint": {
+        "en": "Imagine it failed, write the story, surface the risks.",
+        "ar": "تخيّل أنه فشل واكتب القصة واستخرج المخاطر."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the plan or decision to stress-test"
+      },
+      "keywords": [
+        "premortem"
+      ],
+      "defaults": {},
+      "recipe": {
+        "tools": [
+          "premortem",
+          "canon"
+        ],
+        "models": {
+          "plan": "judge",
+          "work": "judge",
+          "check": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "Top risk has an owner and a mitigation"
+        ],
+        "questions": [
+          {
+            "id": "horizon",
+            "q": {
+              "en": "How far ahead?",
+              "ar": "إلى أي مدى؟"
+            },
+            "options": [
+              {
+                "value": "month",
+                "label": {
+                  "en": "One month",
+                  "ar": "شهر"
+                }
+              },
+              {
+                "value": "quarter",
+                "label": {
+                  "en": "One quarter",
+                  "ar": "ربع سنة"
+                }
+              },
+              {
+                "value": "year",
+                "label": {
+                  "en": "One year",
+                  "ar": "سنة"
+                }
+              }
+            ],
+            "default": "quarter"
+          }
+        ]
+      }
+    }
+  }
+}

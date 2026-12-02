@@ -44,6 +44,22 @@
         "WhatsApp"
       ],
       "default": "Facebook"
+    },
+    "lane_kind": {
+      "choice": [
+        "feature-post"
+      ],
+      "default": "feature-post"
+    },
+    "recipe": {
+      "lane": "recipe",
+      "of": "lane_kind",
+      "default": "No lane recipe for this job yet: use the steps below."
+    },
+    "lane_questions": {
+      "lane": "questions",
+      "of": "lane_kind",
+      "default": "none"
     }
   },
   "data": "own",
@@ -77,6 +93,11 @@
 Write a {{channel}} post for brand {{brand}} about the feature: {{topic}}. Arabic first, English mirrored.
 
 ## Context
+- The lane ({{lane_kind}}): the tools, model lanes, effort and gates it was built for.
+
+{{recipe}}
+
+- Lane questions (when you ask the owner anything, ask only these; a lane question replaces a generic one about the same choice): {{lane_questions}}
 - Brand: {{brand}}; repo: {{repo}}; channel: {{channel}}; today: {{today}}
 - The reader is the person the feature helps, not a developer, unless the brand is Databayt.
 

@@ -1,0 +1,502 @@
+{
+  "$comment": "The sales department's lanes: the predefined jobs a repo offers in the home chat. Each lane lands on an existing sales formula and sets its `lane_kind` slot; `repos` maps a repo to its brand and `brands` lists the lanes each brand offers, in order (the school quote is Hogwarts only). say.en holds a trigger of the formula. Read by station.mjs lanes|settings|compose|lint (zero tokens).",
+  "formula": "sales.proposal.write",
+  "slot": "lane_kind",
+  "repos": {
+    "kun": "databayt",
+    "hogwarts": "hogwarts",
+    "mkan": "mkan"
+  },
+  "brands": {
+    "hogwarts": [
+      "quote",
+      "proposal",
+      "follow-up",
+      "leads",
+      "collect"
+    ],
+    "databayt": [
+      "proposal",
+      "follow-up",
+      "leads",
+      "collect"
+    ],
+    "mkan": [
+      "leads",
+      "follow-up",
+      "proposal"
+    ]
+  },
+  "aliases": {
+    "followup": "follow-up",
+    "prospect": "leads",
+    "payment": "collect",
+    "offer": "proposal"
+  },
+  "types": {
+    "quote": {
+      "label": {
+        "en": "Quote",
+        "ar": "عرض سعر"
+      },
+      "say": {
+        "en": "Quote a school",
+        "ar": "عرض سعر لمدرسة"
+      },
+      "hint": {
+        "en": "A price from the approved table: minimum, total, instalments.",
+        "ar": "سعر من الجدول المعتمد: الحد الأدنى والإجمالي والأقساط."
+      },
+      "subject": {
+        "default": "school",
+        "hint": "the school's CRM record id"
+      },
+      "defaults": {
+        "product": "hogwarts"
+      },
+      "formula": "sales.quote.school",
+      "recipe": {
+        "tools": [
+          "pricing",
+          "sales"
+        ],
+        "models": {
+          "price": "build",
+          "review": "judge"
+        },
+        "effort": "low",
+        "gates": [
+          "the owner reads the quote before anything is sent"
+        ],
+        "questions": [
+          {
+            "id": "count",
+            "q": {
+              "en": "Is the student count confirmed?",
+              "ar": "هل عدد الطلاب مؤكد؟"
+            },
+            "options": [
+              {
+                "value": "confirmed",
+                "label": {
+                  "en": "Confirmed",
+                  "ar": "مؤكد"
+                }
+              },
+              {
+                "value": "estimate",
+                "label": {
+                  "en": "An estimate",
+                  "ar": "تقدير"
+                }
+              }
+            ],
+            "default": "confirmed"
+          },
+          {
+            "id": "shape",
+            "q": {
+              "en": "How should it read?",
+              "ar": "كيف يُكتب؟"
+            },
+            "options": [
+              {
+                "value": "message",
+                "label": {
+                  "en": "A short message",
+                  "ar": "رسالة قصيرة"
+                }
+              },
+              {
+                "value": "table",
+                "label": {
+                  "en": "A table",
+                  "ar": "جدول"
+                }
+              }
+            ],
+            "default": "message"
+          }
+        ]
+      }
+    },
+    "proposal": {
+      "label": {
+        "en": "Proposal",
+        "ar": "عرض تجاري"
+      },
+      "say": {
+        "en": "Write a proposal",
+        "ar": "اكتب عرضا"
+      },
+      "hint": {
+        "en": "The school's challenge, our solution, the approved price and the trial-to-go-live timeline.",
+        "ar": "تحدي المدرسة وحلنا والسعر المعتمد وجدول التجربة حتى التشغيل."
+      },
+      "subject": {
+        "default": "school",
+        "hint": "the school's CRM record id"
+      },
+      "defaults": {},
+      "formula": "sales.proposal.write",
+      "recipe": {
+        "tools": [
+          "proposal",
+          "pricing",
+          "sales"
+        ],
+        "models": {
+          "read": "research",
+          "write": "build",
+          "review": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "the owner reads the proposal before it is sent"
+        ],
+        "questions": [
+          {
+            "id": "length",
+            "q": {
+              "en": "How long?",
+              "ar": "كم الطول؟"
+            },
+            "options": [
+              {
+                "value": "page",
+                "label": {
+                  "en": "One page",
+                  "ar": "صفحة واحدة"
+                }
+              },
+              {
+                "value": "full",
+                "label": {
+                  "en": "Full proposal",
+                  "ar": "عرض كامل"
+                }
+              }
+            ],
+            "default": "page"
+          },
+          {
+            "id": "lang",
+            "q": {
+              "en": "Which language?",
+              "ar": "بأي لغة؟"
+            },
+            "options": [
+              {
+                "value": "ar",
+                "label": {
+                  "en": "Arabic",
+                  "ar": "العربية"
+                }
+              },
+              {
+                "value": "both",
+                "label": {
+                  "en": "Arabic then English",
+                  "ar": "العربية ثم الإنجليزية"
+                }
+              },
+              {
+                "value": "en",
+                "label": {
+                  "en": "English",
+                  "ar": "الإنجليزية"
+                }
+              }
+            ],
+            "default": "ar"
+          },
+          {
+            "id": "trial",
+            "q": {
+              "en": "Include the trial timeline?",
+              "ar": "نضمّن جدول التجربة؟"
+            },
+            "options": [
+              {
+                "value": "yes",
+                "label": {
+                  "en": "Yes",
+                  "ar": "نعم"
+                }
+              },
+              {
+                "value": "no",
+                "label": {
+                  "en": "No",
+                  "ar": "لا"
+                }
+              }
+            ],
+            "default": "yes"
+          }
+        ]
+      }
+    },
+    "follow-up": {
+      "label": {
+        "en": "Follow-up",
+        "ar": "المتابعة"
+      },
+      "say": {
+        "en": "Who to follow up",
+        "ar": "من أتابع اليوم"
+      },
+      "hint": {
+        "en": "Replied and stalled leads first, each with what to say.",
+        "ar": "العملاء الذين ردّوا وتوقفوا أولا، ولكل منهم ما يُقال."
+      },
+      "subject": {
+        "default": "today",
+        "hint": "the day or a segment"
+      },
+      "defaults": {},
+      "formula": "sales.followup.today",
+      "recipe": {
+        "tools": [
+          "funnel",
+          "lead"
+        ],
+        "models": {
+          "read": "research",
+          "rank": "judge"
+        },
+        "effort": "low",
+        "gates": [
+          "nothing is sent: the list waits for the owner's yes"
+        ],
+        "questions": [
+          {
+            "id": "scope",
+            "q": {
+              "en": "Which leads?",
+              "ar": "أي العملاء؟"
+            },
+            "options": [
+              {
+                "value": "stalled",
+                "label": {
+                  "en": "Replied and stalled",
+                  "ar": "ردّوا وتوقفوا"
+                }
+              },
+              {
+                "value": "due",
+                "label": {
+                  "en": "Everything due",
+                  "ar": "كل ما حان موعده"
+                }
+              }
+            ],
+            "default": "stalled"
+          },
+          {
+            "id": "limit",
+            "q": {
+              "en": "How many?",
+              "ar": "كم عميلا؟"
+            },
+            "options": [
+              {
+                "value": "5",
+                "label": {
+                  "en": "Five",
+                  "ar": "خمسة"
+                }
+              },
+              {
+                "value": "10",
+                "label": {
+                  "en": "Ten",
+                  "ar": "عشرة"
+                }
+              }
+            ],
+            "default": "5"
+          }
+        ]
+      }
+    },
+    "leads": {
+      "label": {
+        "en": "Leads",
+        "ar": "عملاء جدد"
+      },
+      "say": {
+        "en": "Find leads",
+        "ar": "عملاء جدد"
+      },
+      "hint": {
+        "en": "New schools worth contacting this week, contact gap first.",
+        "ar": "مدارس جديدة تستحق التواصل هذا الأسبوع، وفجوة التواصل أولا."
+      },
+      "subject": {
+        "default": "week",
+        "hint": "the market or the week"
+      },
+      "defaults": {},
+      "formula": "sales.leads.find",
+      "recipe": {
+        "tools": [
+          "scrape",
+          "lead"
+        ],
+        "models": {
+          "read": "research",
+          "rank": "judge"
+        },
+        "effort": "low",
+        "gates": [
+          "no contact is made: the list waits for the owner"
+        ],
+        "questions": [
+          {
+            "id": "count",
+            "q": {
+              "en": "How many?",
+              "ar": "كم مدرسة؟"
+            },
+            "options": [
+              {
+                "value": "10",
+                "label": {
+                  "en": "Ten",
+                  "ar": "عشر"
+                }
+              },
+              {
+                "value": "20",
+                "label": {
+                  "en": "Twenty",
+                  "ar": "عشرون"
+                }
+              }
+            ],
+            "default": "10"
+          },
+          {
+            "id": "start",
+            "q": {
+              "en": "Where do we start?",
+              "ar": "من أين نبدأ؟"
+            },
+            "options": [
+              {
+                "value": "gap",
+                "label": {
+                  "en": "Enrich the contact gap",
+                  "ar": "إكمال بيانات التواصل الناقصة"
+                }
+              },
+              {
+                "value": "new",
+                "label": {
+                  "en": "Discover new schools",
+                  "ar": "اكتشاف مدارس جديدة"
+                }
+              }
+            ],
+            "default": "gap"
+          }
+        ]
+      }
+    },
+    "collect": {
+      "label": {
+        "en": "Collect",
+        "ar": "التحصيل"
+      },
+      "say": {
+        "en": "Collect a payment",
+        "ar": "تحصيل دفعة"
+      },
+      "hint": {
+        "en": "Which instalments are due or late, and the reminder for each.",
+        "ar": "أي الأقساط مستحقة أو متأخرة، والتذكير لكل منها."
+      },
+      "subject": {
+        "default": "window",
+        "hint": "the school or the window"
+      },
+      "defaults": {},
+      "formula": "sales.payment.collect",
+      "recipe": {
+        "tools": [
+          "funnel",
+          "pricing",
+          "sales"
+        ],
+        "models": {
+          "read": "research",
+          "draft": "build",
+          "review": "judge"
+        },
+        "effort": "low",
+        "gates": [
+          "no reminder is sent without the owner's yes"
+        ],
+        "questions": [
+          {
+            "id": "window",
+            "q": {
+              "en": "Which instalments?",
+              "ar": "أي الأقساط؟"
+            },
+            "options": [
+              {
+                "value": "late",
+                "label": {
+                  "en": "Overdue only",
+                  "ar": "المتأخرة فقط"
+                }
+              },
+              {
+                "value": "week",
+                "label": {
+                  "en": "Due this week",
+                  "ar": "المستحقة هذا الأسبوع"
+                }
+              },
+              {
+                "value": "all",
+                "label": {
+                  "en": "Everything due",
+                  "ar": "كل المستحق"
+                }
+              }
+            ],
+            "default": "late"
+          },
+          {
+            "id": "tone",
+            "q": {
+              "en": "What tone?",
+              "ar": "أي نبرة؟"
+            },
+            "options": [
+              {
+                "value": "polite",
+                "label": {
+                  "en": "A polite reminder",
+                  "ar": "تذكير لطيف"
+                }
+              },
+              {
+                "value": "firm",
+                "label": {
+                  "en": "A firm reminder",
+                  "ar": "تذكير حازم"
+                }
+              }
+            ],
+            "default": "polite"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -59,5 +59,98 @@
     "media",
     "social-hub",
     "apps"
+  ],
+  "lead": "image",
+  "ledger": {
+    "adapter": "none",
+    "gates": [],
+    "stages": [],
+    "signals": [
+      "issues:dept:image",
+      "sprint",
+      "drive",
+      "habit"
+    ]
+  },
+  "constraints": [
+    "Nothing is published before media-qa passes and a human approval is recorded.",
+    "No real faces, names or data of students or parents in any frame.",
+    "One file per image: overwrite the old one, never branch variants.",
+    "Never commit or redistribute licensed fonts or assets."
+  ],
+  "formula": {
+    "ar": "",
+    "en": "## Task\nOne line: the deliverable, for which school or lead, and the goal.\n\n## Context\nThe CRM record id (never a name or a number), the market, the price and currency from the approved pricing, the date.\n\n## References\nEvery link the worker needs, each with what it is. A work order carries links only, never a local path.\n\n## Constraints\nWhat must hold: the department's rules (appended automatically) and anything specific to this task.\n\n## Deliverable\nWhat comes back and where it is logged. Anything addressed to a person is a draft that waits for the owner's yes."
+  },
+  "run": {
+    "plan": {
+      "model": "opus",
+      "effort": "high",
+      "agent": "image"
+    },
+    "work": {
+      "model": "opus",
+      "effort": "medium",
+      "agent": "image"
+    }
+  },
+  "routes": [
+    {
+      "id": "plan",
+      "label_ar": "خطة أولاً",
+      "label_en": "Plan first",
+      "icon": "ListChecks",
+      "description_ar": "الصور يقرأ ويقترح، دون أي تعديل أو إرسال",
+      "description_en": "Image reads and proposes; changes and sends nothing",
+      "mode": "plan",
+      "lane": "judge",
+      "model": "opus",
+      "effort": "high",
+      "agent": "image"
+    },
+    {
+      "id": "do",
+      "label_ar": "نفّذ الآن",
+      "label_en": "Do it now",
+      "icon": "Play",
+      "description_ar": "الصور ينفّذ العمل، وأي إرسال بموافقتك",
+      "description_en": "Image does the work; anything sent waits for your yes",
+      "mode": "auto",
+      "lane": "work",
+      "model": "opus",
+      "effort": "medium",
+      "agent": "image"
+    },
+    {
+      "id": "quick",
+      "label_ar": "مسار سريع",
+      "label_en": "Quick lane",
+      "icon": "Zap",
+      "description_ar": "مهام صغيرة: بحث وقراءة",
+      "description_en": "Small jobs: lookups and reads",
+      "mode": "auto",
+      "lane": "research",
+      "model": "sonnet",
+      "effort": "low"
+    }
+  ],
+  "defaultRoute": "plan",
+  "plus": [
+    {
+      "kind": "attach",
+      "id": "document"
+    },
+    {
+      "kind": "attach",
+      "id": "image"
+    },
+    {
+      "kind": "attach",
+      "id": "link"
+    },
+    {
+      "kind": "action",
+      "id": "image.lane.plan"
+    }
   ]
 }
