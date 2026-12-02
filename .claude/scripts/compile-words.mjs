@@ -228,7 +228,7 @@ function deptDoc(d, team, root) {
   const heads = headsOf(team, word);
   const L = [];
   L.push(`---`, `title: ${yamlQ(pack.title)}`, `description: ${yamlQ(pack.description || pack.title)}`, `---`, ``, DOC_MARK(d.dir), ``);
-  L.push(`# ${esc(pack.title)}`, ``, `${esc(pack.description || pack.title)}`, ``, `Arabic: **${esc(pack.title_ar || "")}**${pack.description_ar ? " — " + esc(pack.description_ar) : ""}`, ``);
+  L.push(`Arabic: **${esc(pack.title_ar || "")}**${pack.description_ar ? " — " + esc(pack.description_ar) : ""}`, ``);
   L.push(`## Lead agent and heads`, ``, `- **Lead agent**: the \`${word}\` agent (see [Agents](/docs/agents)).`, `- **Heads**: ${heads.length ? esc(heads.join(", ")) : "none named yet"}.`, ``);
   if ((pack.subs || []).length) {
     L.push(`## Sub-departments`, ``);
@@ -267,7 +267,7 @@ function deptDoc(d, team, root) {
 
 function indexDoc(depts, team) {
   const L = [`---`, `title: "Departments"`, `description: "Eight departments, each with a lead agent, run from the Machine"`, `---`, ``, DOC_MARK_INDEX, ``];
-  L.push(`# Departments`, ``, `Two pillars carry the company.`, ``);
+  L.push(`Two pillars carry the company.`, ``);
   L.push(`1. **Machine** — the gate. The Kun desktop app, chat through Hermes in Slack and WhatsApp, and the terminal. See [Machine](/docs/machine).`);
   L.push(`2. **The eight department leads** — one lead agent per department: ${depts.map((d) => "`" + d.word + "`").join(", ")}.`, ``);
   L.push(`## Two modes`, ``, `- **Toolkit** (default) — the human head drives from the Machine control room or by saying the department word. The agent shows the board of three, fills the formula, plans and judges.`, `- **Autopilot** — off until Abdout records a /decide. The scheduled runner \`.claude/scripts/autopilot.mjs\` runs only the gate-free formulas the decision names in the pack's \`autopilot.allow\` list, leaves evidence on a GitHub issue for the head and moves it to \`status:review\`. It never approves, publishes, spends or messages a person.`, ``);
