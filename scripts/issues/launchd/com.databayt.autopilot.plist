@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>DISABLE_AUTOUPDATER</key>
+		<string>1</string>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/Users/abdout/.local/bin</string>
+	</dict>
+	<key>Label</key>
+	<string>com.databayt.autopilot</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>/Users/abdout/.claude/bin/job-run.sh</string>
+		<string>autopilot</string>
+		<string>--</string>
+		<string>/opt/homebrew/bin/node</string>
+		<string>/Users/abdout/kun/.claude/scripts/autopilot.mjs</string>
+		<string>run</string>
+	</array>
+	<key>StandardErrorPath</key>
+	<string>/Users/abdout/.claude/logs/autopilot-launchd.err</string>
+	<key>StandardOutPath</key>
+	<string>/Users/abdout/.claude/logs/autopilot-launchd.out</string>
+	<key>StartInterval</key>
+	<integer>7200</integer>
+	<key>WorkingDirectory</key>
+	<string>/Users/abdout/kun</string>
+</dict>
+</plist>

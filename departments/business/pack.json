@@ -1,5 +1,6 @@
 {
   "name": "business",
+  "autopilot": {"enabled": false, "decision": null, "allow": [], "max_runs_per_day": 2},
   "title": "Business",
   "title_ar": "الأعمال",
   "keywords": {

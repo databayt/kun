@@ -1,5 +1,6 @@
 {
   "name": "tech",
+  "autopilot": {"enabled": false, "decision": null, "allow": [], "max_runs_per_day": 2},
   "title": "Technology",
   "title_ar": "التقنية",
   "keywords": {

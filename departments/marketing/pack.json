@@ -1,5 +1,6 @@
 {
   "name": "marketing",
+  "autopilot": {"enabled": false, "decision": null, "allow": [], "max_runs_per_day": 2},
   "title": "Marketing",
   "title_ar": "التسويق",
   "keywords": {

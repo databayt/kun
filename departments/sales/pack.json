@@ -1,5 +1,6 @@
 {
   "name": "sales",
+  "autopilot": {"enabled": false, "decision": null, "allow": [], "max_runs_per_day": 2},
   "title": "Sales",
   "title_ar": "المبيعات",
   "description": "Find leads, convert replies, write proposals and price the product — the cash-flow department.",

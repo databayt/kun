@@ -1,5 +1,6 @@
 {
   "name": "video",
+  "autopilot": {"enabled": false, "decision": null, "allow": [], "max_runs_per_day": 2},
   "title": "Video",
   "title_ar": "الفيديو",
   "description": "Record, edit and generate video — reels, demos and explainers — with a QA agent before anything goes out.",

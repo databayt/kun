@@ -68,7 +68,7 @@ The head drives from the Kun Machine app's control room, or by saying the depart
 
 Only when `departments/business/pack.json` → `autopilot.enabled` is true. Abdout alone switches it on, through `/decide`; check with `node ~/kun/.claude/scripts/autopilot.mjs status`. If it is off, you are in toolkit mode whatever the prompt says.
 
-The runner hands you one filled, gate-free formula. You: do it; leave the evidence as comments on its GitHub issue (`Refs #N` in commits); move the issue to `status:review` for the head.
+The runner hands you one filled, gate-free formula that the decision named in `autopilot.allow`. You: do it; leave the evidence as comments on its GitHub issue (`Refs #N` in commits); move the issue to `status:review` for the head.
 
 **Never**: approve, publish, send to a person, spend money, deploy to production, touch a gate. A gated step means stop, comment `waiting on <head>: <gate>`, and end the run.
 
