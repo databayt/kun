@@ -100,6 +100,16 @@ and as his way to make one himself.
    SendUserFile the boards to his phone. Register AI images where the repo asks (farm: media.csv,
    `place=generated`; caption "Concept render · planned").
 
+Known failures and what the runner does about them (learned on the TCC menu, 2026-12-02):
+
+| Failure | Sign | What happens |
+| --- | --- | --- |
+| Chrome saves the render to ~/Downloads, Playwright's copy is gone | `download.saveAs: ENOENT` | runner takes `~/Downloads/<suggested name>` (kun#218); old runs: copy `Gemini_Generated_Image_*.jpeg` from ~/Downloads by hand |
+| Plan cap | `Limit reached. Resets 3:02 PM` | exit 2; resume after the printed time, not a guess |
+| Screen locked | jobs hang, nothing renders | wait for unlock (`ioreg -n Root -d1 \| grep IOConsoleLocked`) before a run |
+| Low memory / swap | the background loop dies silently | check swap before a long run; a dead task leaves no output |
+| Session ends | the scheduled wait dies with it | re-arm it at the next session |
+
 Limits: his plan's image cap per window (~9 images on 2026-11-07, reset after ~75 min) · one picture at
 a time, at a person's pace · Mac-local, never behind a server or a public endpoint (it is a personal
 seat). `agy-image.mjs` is the headless alternative once Antigravity's account check is cleared, for
