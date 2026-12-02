@@ -1,0 +1,85 @@
+---
+{
+  "id": "marketing.share.kit",
+  "label": {
+    "en": "Share kit for the team",
+    "ar": "حزمة مشاركة للفريق"
+  },
+  "icon": "Share2",
+  "when": {
+    "intent": "make one forwardable message and image the team shares from their own WhatsApp"
+  },
+  "route": "do",
+  "gate": null,
+  "slots": {
+    "brand": {
+      "choice": [
+        "Balqalam",
+        "Mkan",
+        "Databayt"
+      ],
+      "default_by_repo": {
+        "hogwarts": "Balqalam",
+        "mkan": "Mkan",
+        "kun": "Databayt"
+      },
+      "default": "Balqalam"
+    },
+    "today": {
+      "context": "today"
+    },
+    "topic": {
+      "ask": "what the message is about, in a few words"
+    },
+    "repo": {
+      "context": "repo",
+      "default": "hogwarts"
+    }
+  },
+  "data": "own",
+  "drive": 0.8,
+  "weight": 2,
+  "role": "next",
+  "board": true,
+  "record": "none",
+  "triggers": {
+    "en": [
+      "share kit",
+      "something the team can forward",
+      "whatsapp message to forward",
+      "message for the team to share",
+      "forwardable post",
+      "share on whatsapp"
+    ],
+    "ar": [
+      "حزمة مشاركة",
+      "رسالة للفريق ينشرها",
+      "رسالة واتساب للمشاركة",
+      "شيء نعيد توجيهه",
+      "منشور للمشاركة",
+      "انشروا على واتساب"
+    ]
+  }
+}
+---
+
+## Task
+Make one WhatsApp share kit for brand {{brand}} about: {{topic}} — a short message and one image brief that every teammate forwards from their own WhatsApp to the schools and groups they know. Arabic first, English mirrored.
+
+## Context
+- Brand: {{brand}}; repo: {{repo}}; today: {{today}}.
+- Our brand pages have almost no followers; reach comes from people forwarding. The message must read well as a forward from a person, not as an ad.
+
+## References
+- Read the code and docs behind every claim in repo {{repo}} and keep the file names.
+- Follow the draft skill (WhatsApp copy-out shape) and the higgs or carousel skill for the image brief.
+
+## Constraints
+- Under 60 words, one link with UTM tags, one call to action.
+- No real names, faces or data of students or parents. No invented number, price or date.
+- Never post into a group we do not run (the Al-Ibda parents group is read-only). Each teammate decides where they forward.
+- It stops at a draft; the owner approves before anyone forwards it.
+
+## Deliverable
+- The message (Arabic, then English), the image brief, and the UTM link.
+- A one-line note for the team on who to forward it to, and a question to the owner: approve for the team?

@@ -37,6 +37,22 @@
   "defaultDriver": "claude",
   "quickActions": [
     {
+      "id": "marketing.case.study",
+      "label_ar": "قصة نجاح",
+      "label_en": "Case study kit",
+      "prompt": "حوّل مدرسة الإبداع إلى قصة نجاح لبالقلم: رسالة واتساب ومنشور وكاروسيل من ٥ شرائح، عربي أولاً، للمدارس التي لم نراسلها بعد.",
+      "description_en": "Turn Al-Ibda into a case study kit (WhatsApp message, post, 5 slides) for schools we have never messaged.",
+      "description_ar": "حوّل مدرسة الإبداع إلى قصة نجاح (رسالة واتساب، منشور، ٥ شرائح) للمدارس التي لم نراسلها."
+    },
+    {
+      "id": "marketing.share.kit",
+      "label_ar": "حزمة مشاركة",
+      "label_en": "Share kit for the team",
+      "prompt": "اكتب رسالة واتساب قصيرة وصورة واحدة يعيد كل عضو في الفريق توجيهها للمدارس التي يعرفها.",
+      "description_en": "One short WhatsApp message and image every teammate forwards to the schools they know.",
+      "description_ar": "رسالة واتساب قصيرة وصورة واحدة يعيد كل عضو في الفريق توجيهها للمدارس التي يعرفها."
+    },
+    {
       "id": "marketing.feature.post",
       "label_ar": "منشور عن ميزة",
       "label_en": "Post about a feature",

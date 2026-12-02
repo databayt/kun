@@ -70,11 +70,12 @@
             "ar": "بالقلم"
           },
           "hint": {
-            "en": "Schools.",
-            "ar": "المدارس."
+            "en": "Schools. Reach is WhatsApp forwards first.",
+            "ar": "المدارس. الوصول عبر واتساب أولاً."
           },
           "sets": {
-            "brand": "Balqalam"
+            "brand": "Balqalam",
+            "channel": "WhatsApp"
           }
         },
         {
