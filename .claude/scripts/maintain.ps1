@@ -168,6 +168,9 @@ function Get-DiskFreeGB { [int]((Get-Item $env:USERPROFILE).PSDrive.Free / 1GB) 
 # Mirror note (2026-11-03): maintain.sh also removes containers stopped longer than
 # devices.hygiene.docker_container_idle_days (never one holding an anonymous volume) and leaves
 # Docker alone while a deploy build runs. Not mirrored here: untested on Windows.
+# Mirror note (2026-12-02, kun#239): maintain.sh also removes idle Cargo target/ folders, the
+# node_modules/.next of dormant repos (devices.hygiene.build_output_keep_days, dormant_repo_days)
+# and cleans the Homebrew + npm caches. Not mirrored here yet: untested on Windows.
 function Prune-Caches($cacheCapGB, $imageAge) {
     if (Get-Command uv -ErrorAction SilentlyContinue) {
         $env:UV_LOCK_TIMEOUT = "10"

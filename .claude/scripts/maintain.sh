@@ -266,7 +266,40 @@ prune_caches() {
             rm -rf -- "$d" && log "  removed idle build copy $(basename "$d")"
         done < <(find "$cfb" -mindepth 1 -maxdepth 1 -type d 2>/dev/null)
     fi
+    prune_build_outputs
+    command -v brew >/dev/null 2>&1 && brew cleanup -s >/dev/null 2>&1 && log "  cleaned the Homebrew cache"
+    command -v npm >/dev/null 2>&1 && npm cache clean --force >/dev/null 2>&1 && log "  cleaned the npm cache"
     prune_docker
+}
+
+# Build outputs that rebuild themselves (approved 2026-12-02, kun#239). On 12-02 the disk
+# fell to 7 GB with ~50 GB of them outside the cache rules above: a 24 GB Rust target/ and
+# node_modules in repos nobody had touched for weeks.
+#  - a Cargo target/ under ~/<repo> or ~/<repo>/<dir> with no file newer than
+#    BUILD_OUTPUT_KEEP_DAYS (the next cargo/tauri build recreates it)
+#  - node_modules and .next of a git repo directly under ~ whose last commit is older than
+#    DORMANT_REPO_DAYS and whose working files are just as idle (pnpm install restores them)
+# Source, .git, .env and out/ are never touched. Fail safe: a find error skips the folder.
+prune_build_outputs() {
+    local t rc recent repo last now
+    while IFS= read -r t; do
+        [ -f "$(dirname "$t")/Cargo.toml" ] || continue
+        recent=$(find "$t" -type f -mtime "-${BUILD_OUTPUT_KEEP_DAYS}" -print -quit 2>/dev/null); rc=$?
+        [ "$rc" -ne 0 ] || [ -n "$recent" ] && continue
+        rm -rf -- "$t" && log "  removed idle Rust build output ${t#"$HOME"/}"
+    done < <(find "$HOME" -mindepth 2 -maxdepth 3 -type d -name target -not -path '*/node_modules/*' -not -path "$HOME/Library/*" -not -path "$HOME/.*" 2>/dev/null)
+    now=$(date +%s)
+    for repo in "$HOME"/*/; do
+        repo="${repo%/}"
+        [ -d "$repo/.git" ] || continue
+        [ -d "$repo/node_modules" ] || [ -d "$repo/.next" ] || continue
+        last=$(git -C "$repo" log -1 --format=%ct 2>/dev/null) || continue
+        [ -n "$last" ] || continue
+        [ $(( (now - last) / 86400 )) -ge "$DORMANT_REPO_DAYS" ] || continue
+        recent=$(find "$repo" \( -name node_modules -o -name .next -o -name .git \) -prune -o -type f -mtime "-${DORMANT_REPO_DAYS}" -print -quit 2>/dev/null); rc=$?
+        [ "$rc" -ne 0 ] || [ -n "$recent" ] && continue
+        rm -rf -- "$repo/node_modules" "$repo/.next" && log "  removed node_modules/.next of dormant repo $(basename "$repo")"
+    done
 }
 
 # Docker: the build cache above its cap, containers stopped for a week, unused old images,
@@ -309,13 +342,15 @@ step_disk() {
     DISK_FREE_GB="${DISK_FREE_GB:-0}"
     DISK_PRUNED="no"
     local engine="$KUN_DIR/.claude/engine.json" floor=30 before
-    DOCKER_CACHE_CAP_GB=8; DOCKER_IMAGE_AGE=72h; DOCKER_CONTAINER_IDLE_DAYS=7; CF_BUILD_KEEP_DAYS=3
+    DOCKER_CACHE_CAP_GB=8; DOCKER_IMAGE_AGE=72h; DOCKER_CONTAINER_IDLE_DAYS=7; CF_BUILD_KEEP_DAYS=3; BUILD_OUTPUT_KEEP_DAYS=3; DORMANT_REPO_DAYS=14
     if command -v jq >/dev/null 2>&1 && [ -f "$engine" ]; then
         floor=$(jq -r '.devices.hygiene.prune_below_gb // 30' "$engine")
         DOCKER_CACHE_CAP_GB=$(jq -r '.devices.hygiene.docker_cache_cap_gb // 8' "$engine")
         DOCKER_IMAGE_AGE=$(jq -r '.devices.hygiene.docker_image_age // "72h"' "$engine")
         DOCKER_CONTAINER_IDLE_DAYS=$(jq -r '.devices.hygiene.docker_container_idle_days // 7' "$engine")
         CF_BUILD_KEEP_DAYS=$(jq -r '.devices.hygiene.cf_build_keep_days // 3' "$engine")
+        BUILD_OUTPUT_KEEP_DAYS=$(jq -r '.devices.hygiene.build_output_keep_days // 3' "$engine")
+        DORMANT_REPO_DAYS=$(jq -r '.devices.hygiene.dormant_repo_days // 14' "$engine")
     fi
     if [ "$DISK_FREE_GB" -lt "$floor" ]; then
         before="$DISK_FREE_GB"
