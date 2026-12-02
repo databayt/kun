@@ -280,17 +280,17 @@
   "minutes": 30
  },
  "ledger": {
-  "$comment": "The share-economy ledger (.claude/scripts/ledger.mjs, Kun v5 §6). The rule itself is the contract page's (hogwarts content/docs-en/shared-economy.mdx): 5% of revenue to the community pool, 2.5% of net profit to the needs fund, the rest split equally with each person capped at a written salary (lowest met first), and anything above every salary shared by score. A score is the sum of a person's accepted tasks; a task carries its rate as a label before anyone starts it and counts when its issue is closed as completed. Salaries are private: they live in salaries_file on the owner's machine, never in git. people maps a GitHub login to a name on the statement. require_label, when set, makes a task count only with that label too (for example verified).",
+  "$comment": "The share-economy ledger (.claude/scripts/ledger.mjs, Kun v5 §6). The rule itself is the contract page's (hogwarts content/docs-en/shared-economy.mdx): 5% of revenue to the community pool, 2.5% of net profit to the needs fund, the rest split equally with each person capped at a written salary (lowest met first), and anything above every salary shared by score. A score is the sum of a person's accepted tasks; a task carries its rate as a label before anyone starts it and counts when its issue is closed as completed. Salaries are private: they live in salaries_file on the owner's machine, never in git. Identity is departments/team.json (github -> kun login, lead_of -> who accepts which dept), never this file: an issue counts when a lead of its dept (or an owner closer below) closed it, or the accept loop (.claude/scripts/accept.mjs) left a PASS verdict, with no open challenge and after the 48 h window or an accepted-by:<lead> label; only issues closed on/after .claude/issues.json accept.score_from score. require_label, when set, makes a task count only with that label too (for example verified).",
   "org": "databayt",
   "pool_pct": 5,
   "needs_fund_pct": 2.5,
   "rate_labels": ["rate:", "cu:"],
   "require_label": null,
   "closers": ["abdout"],
+  "$closers": "the owner closers (GitHub logins) who accept any dept; every team.json lead_of person is added on top, and the accept loop (PASS verdict) accepts for anyone. Falls back to abdout when empty.",
   "skip_labels": ["dispatch", "long", "queue"],
   "proof_dir": "ledger",
-  "salaries_file": "~/.claude/state/team/salaries.json",
-  "people": {}
+  "salaries_file": "~/.claude/state/team/salaries.json"
  },
  "resolver": {
   "$comment": "Declared POLICY for .claude/scripts/resolve.mjs (the UserPromptSubmit router). Since 2026-11-14 every block key gets a class when the index is built — unique (bare from any session), shared (several repos own it, or it is already a repo, skill, agent or spell), common (a plain single word) — so the hand-kept global_blocks list is gone. always_bare: plain single words promoted to unique (Abdout's curated four from the old list; the six hyphenated ones are unique by computation). never_bare: repo names too common in prose to route without an explicit form — they also get no repo-before-block match ('marketing video' is not the marketing repo). The public list: content/docs/places.mdx (resolve.mjs --page).",
@@ -335,6 +335,7 @@
   "support:promote": { "label": "com.databayt.support-promote", "cadence_hours": 24, "logs": ["~/.claude/logs/support-promote-*.log"], "owner": "support", "lane": "hermes", "resume": "auto", "max_attempts": 3, "needs": ["network","neon"], "max_wait": 120, "max_minutes": 30, "deadline_hours": 26 },
   "support:digest": { "label": "com.databayt.support-digest", "cadence_hours": 24, "logs": ["~/.claude/logs/support-digest-*.log"], "owner": "support", "lane": "script", "resume": "auto", "max_attempts": 3, "needs": ["network"], "max_wait": 60, "max_minutes": 10, "deadline_hours": 26 },
   "support:ledger": { "label": "com.databayt.support-ledger", "cadence_hours": 168, "logs": ["~/.claude/logs/support-ledger-*.log"], "owner": "support", "lane": "script", "resume": "auto", "max_attempts": 1, "needs": ["network"], "max_wait": 120, "max_minutes": 15 },
+  "accept": { "label": "com.databayt.accept", "cadence_hours": 6, "logs": ["~/.claude/logs/accept-*.log"], "owner": "kun", "lane": "script", "resume": "auto", "max_attempts": 1, "needs": ["network", "github"], "max_wait": 120, "max_minutes": 20, "$comment": "The accept loop (.claude/scripts/accept.mjs, databayt/kun#214): judges status:review issues, closes the ones whose evidence holds with a PASS verdict, then appends the month's proof lines. Plist source: scripts/issues/launchd/com.databayt.accept.plist (not loaded by anything)." },
   "support:bench": { "label": "com.databayt.support-bench", "cadence_hours": 168, "logs": ["~/.claude/logs/support-bench-*.log"], "owner": "support", "lane": "free", "resume": "auto", "max_attempts": 1, "needs": ["network"], "max_wait": 120, "max_minutes": 90 },
   "mkan-monetize-snapshot": { "label": "com.databayt.mkan-monetize-snapshot", "cadence_hours": 1, "logs": ["~/Library/Logs/mkan-monetize-snapshot.log"], "owner": "mkan", "resume": "tick", "needs": ["network"], "max_minutes": 10 },
   "mkan-master-sweep": { "label": "com.databayt.mkan-master-sweep", "cadence_hours": 1, "logs": ["~/Library/Logs/mkan-master-sweep.log"], "owner": "mkan", "resume": "tick", "needs": ["network"], "max_minutes": 50 },

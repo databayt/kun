@@ -18,6 +18,9 @@
 //   node .claude/scripts/ledger.mjs close --month 2026-11 [--json]
 //       what that month's on-chain close needs: line count, total units, the Merkle root of the
 //       proof lines and each leaf. Read-only: it signs nothing, sends nothing, reads no key
+//   node .claude/scripts/ledger.mjs audit [--days 30] [--json]
+//       read-only health of the "GitHub issues are the ledger" rule across the active repos:
+//       commits with no issue ref, open issues missing rate/for/P#, closed issues with no verdict
 //   node .claude/scripts/ledger.mjs --test
 //       the worked example from the contract page, to the dollar, plus the acceptance rules
 //
@@ -31,11 +34,15 @@
 //     team agrees on before the first month it applies.
 //   - A score is the sum of a person's accepted tasks. Every task carries its rate before
 //     anyone starts it (a `rate:<n>` label on the issue); it counts when it is accepted.
-//   - Accepted means a person said yes: the issue was closed as completed AND the one who
-//     closed it is in ledger.closers (empty list = anyone). A machine that closes its own
-//     issue cannot mint points. Issues labelled dispatch, long or queue never score.
-//   - The contributor is the assignee; with none, the login in a holder:<login> label; with
-//     none, for:<login> (a teammate may have no GitHub account). One task, one rate, shared.
+//   - Accepted (databayt/kun#214) means: closed as completed on/after accept.score_from AND
+//     (the closer leads that issue's dept (departments/team.json lead_of) or is an owner closer,
+//     OR the accept loop left a PASS verdict) AND no `challenge` label AND (an accepted-by:<lead>
+//     label from a lead who is not the contributor, OR the 48 h challenge window has passed).
+//     Nobody is the only acceptor of their own work. Issues labelled dispatch, long or queue
+//     never score; if they name a parent, the parent is recorded as having machine evidence.
+//   - The contributor is the assignee (GitHub login mapped to a kun login through team.json);
+//     with none, the login in a holder:<login> label; with none, for:<login>. One task, one
+//     rate, shared.
 //   - Every accepted issue leaves one line in ledger/<year>.jsonl, each carrying the hash of
 //     the line before it, so a changed or removed line breaks the chain.
 //
@@ -59,17 +66,47 @@ const readJSON = (p, d = null) => {
     return d;
   }
 };
+// departments/team.json is the only identity map: github -> kun login, lead_of -> who accepts a dept.
+export function identity(team = readJSON(path.join(KUN, "departments/team.json"), { people: [] })) {
+  const gh2kun = {};
+  const leads = {}; // dept -> [github login, lower case]
+  const leadKun = new Set();
+  for (const p of team.people || []) {
+    const g = p.github ? String(p.github).toLowerCase() : null;
+    if (g) gh2kun[g] = p.login;
+    for (const d of p.lead_of || []) {
+      leadKun.add(p.login);
+      if (g) (leads[d] ||= []).push(g);
+    }
+  }
+  const leadGh = [...new Set(Object.values(leads).flat())];
+  return { gh2kun, leads, leadKun, leadGh };
+}
 export function policy() {
   const l = readJSON(path.join(KUN, ".claude/engine.json"), {}).ledger || {};
+  const tax = readJSON(path.join(KUN, ".claude/issues.json"), {});
+  const acc = tax.accept || {};
+  const lg = tax.ledger || {};
+  const id = identity();
+  const owner = (Array.isArray(l.closers) && l.closers.length ? l.closers : ["abdout"]).map((x) => String(x).toLowerCase());
   return {
+    ...id,
+    owner_closers: owner,
+    closers: [...new Set([...owner, ...id.leadGh])], // owner plus every lead, as GitHub logins
+    from: acc.score_from || null,
+    window_hours: acc.challenge_window_hours ?? 48,
+    verdict_marker: acc.verdict_marker || "<!-- kun:accept-verdict -->",
+    verdict_authors: (acc.verdict_authors && acc.verdict_authors.length ? acc.verdict_authors : owner).map((x) => String(x).toLowerCase()),
+    challenge_label: lg.challenge || "challenge",
+    accepted_by_prefix: lg.accepted_by_prefix || "accepted-by:",
+    accepted_label: lg.accepted || "accepted",
     org: l.org || "databayt",
     pool_pct: l.pool_pct ?? 5,
     needs_fund_pct: l.needs_fund_pct ?? 2.5,
     rate_labels: l.rate_labels || ["rate:", "cu:"],
     require_label: l.require_label || null,
     salaries_file: (l.salaries_file || "~/.claude/state/team/salaries.json").replace(/^~/, HOME),
-    people: l.people || {},
-    closers: Array.isArray(l.closers) ? l.closers : [], // empty = anyone may accept
+    people: {}, // names on the statement are kun logins; team.json is the source (no engine.json people)
     skip_labels: Array.isArray(l.skip_labels) ? l.skip_labels : ["dispatch", "long", "queue"],
     proof_dir: l.proof_dir || "ledger",
     since: /^\d{4}-\d{2}-\d{2}$/.test(l.since || "") ? l.since : "2026-01-01", // where "all time" starts
@@ -137,9 +174,10 @@ function monthRange(month) {
 const labelNames = (i) => (i.labels || []).map((l) => (typeof l === "string" ? l : l.name));
 const loginOf = (x) => (typeof x === "string" ? x : x.login);
 const idOf = (i) => (i.repo ? `${i.repo}#${i.number}` : `#${i.number ?? "?"}`);
-// assignees first; a teammate without a GitHub account is a holder:<login> or for:<login> label
-export function contributors(i, labels = labelNames(i)) {
-  const who = (i.assignees || []).map(loginOf);
+// assignees first (a GitHub login, mapped to its kun login); a teammate without a GitHub account is
+// a holder:<login> or for:<login> label
+export function contributors(i, labels = labelNames(i), gh2kun = {}) {
+  const who = (i.assignees || []).map(loginOf).map((g) => gh2kun[String(g).toLowerCase()] || g);
   if (who.length) return who;
   for (const p of ["holder:", "for:"]) {
     const l = labels.find((x) => x.startsWith(p) && x.length > p.length);
@@ -147,26 +185,94 @@ export function contributors(i, labels = labelNames(i)) {
   }
   return [];
 }
-// closerOf(issue) → a login, or { login, commit_id }, or null. Tests pass a map; the real one asks GitHub.
-export function scoreIssues(issues, pol, closerOf = null) {
+// the parent a machine issue was filed for: kun block parent=<repo>#<n> or a "Parent: databayt/<repo>#<n>" line
+export function parentRefOf(body = "") {
+  const k = String(body).match(/<!--\s*kun:[^>]*?\bparent=(?:databayt\/)?([A-Za-z0-9_.-]+#\d+)/i);
+  if (k) return k[1];
+  const m = String(body).match(/^Parent:\s*(?:databayt\/)?([A-Za-z0-9_.-]+#\d+)\s*$/m);
+  return m ? m[1] : null;
+}
+// The newest verdict among comments: "PASS" | "HOLD" | null.
+// With `authors` (GitHub logins), only their comments count: anyone can type the marker, only
+// the accept loop's own account (issues.json accept.verdict_authors) can mint a verdict.
+export function verdictOfComments(comments, marker = "<!-- kun:accept-verdict -->", authors = null) {
+  let v = null;
+  const trusted = authors && authors.length ? new Set(authors.map((a) => String(a).toLowerCase())) : null;
+  for (const c of comments || []) {
+    if (trusted && !trusted.has(String(c.user?.login || "").toLowerCase())) continue;
+    const b = String(c.body || "");
+    const at = b.indexOf(marker);
+    if (at < 0) continue;
+    const m = b.slice(at + marker.length).match(/\b(PASS|HOLD)\b/);
+    v = m ? m[1] : v;
+  }
+  return v;
+}
+// An accepted-by:<lead> label counts only when that lead (by their team.json github) or an owner
+// closer added it — a label anyone with write access can type is not an acceptance.
+export function acceptedByActorOk(actor, leadKunLogin, pol) {
+  if (!actor) return false;
+  const a = String(actor).toLowerCase();
+  if ((pol.owner_closers || []).map((x) => x.toLowerCase()).includes(a)) return true;
+  return (pol.gh2kun || {})[a] === leadKunLogin;
+}
+// who added a label to an issue (newest labeled event), via the issue's events
+export function ghLabelActor(pol) {
+  const seen = new Map();
+  return (i, label) => {
+    const k = idOf(i);
+    if (!seen.has(k)) {
+      let ev = [];
+      try {
+        ev = gh(["api", "-X", "GET", `repos/${pol.org}/${i.repo}/issues/${i.number}/events`, "-F", "per_page=100"]);
+      } catch {}
+      seen.set(k, Array.isArray(ev) ? ev : []);
+    }
+    const hit = [...seen.get(k)].reverse().find((e) => e.event === "labeled" && e.label?.name === label);
+    return hit ? hit.actor?.login || null : null;
+  };
+}
+// Is `closer` (a GitHub login) allowed to accept an issue of this dept?
+function closerOk(closer, dept, pol) {
+  const owner = (pol.owner_closers || pol.closers || []).map((x) => x.toLowerCase());
+  const leads = pol.leads || {};
+  if (!owner.length && !Object.keys(leads).length) return true; // nobody configured: anyone
+  const c = closer ? String(closer).toLowerCase() : null;
+  if (!c) return false;
+  if (owner.includes(c)) return true;
+  if (dept && leads[dept]) return leads[dept].includes(c);
+  return !dept && Object.values(leads).some((l) => l.includes(c));
+}
+// closerOf(issue) -> a login, or { login, commit_id }, or null. Tests pass a map; the real one asks GitHub.
+// ctx = { verdictOf(issue) -> "PASS"|"HOLD"|null, now: ms } — only asked when it can change the answer.
+export function scoreIssues(issues, pol, closerOf = null, ctx = {}) {
   const people = {};
   const accepted = [];
   const skipped = [];
+  const machine = []; // machine issues that name a parent: that parent has machine evidence, nothing scores here
   const skipLabels = pol.skip_labels || ["dispatch", "long", "queue"];
-  const closers = pol.closers || [];
+  const now = ctx.now ?? Date.now();
+  const gh2kun = pol.gh2kun || {};
   let unrated = 0;
+  let before_cutoff = 0;
   for (const i of issues) {
     const labels = labelNames(i);
     const id = idOf(i);
     if (pol.require_label && !labels.includes(pol.require_label)) continue;
+    if (pol.from && i.closed_at && i.closed_at.slice(0, 10) < pol.from) {
+      before_cutoff++;
+      continue;
+    }
     const hit = labels.find((l) => skipLabels.includes(l));
     if (hit) {
-      skipped.push({ issue: id, why: `labelled ${hit}: machine work never scores` });
+      const parent = parentRefOf(i.body);
+      if (parent) machine.push({ issue: id, parent });
+      skipped.push({ issue: id, why: `labelled ${hit}: machine work never scores${parent ? ` (credits parent ${parent})` : ""}` });
       continue;
     }
     const rateLabel = labels.find((l) => pol.rate_labels.some((p) => l.startsWith(p)));
     const rate = rateLabel ? Number(rateLabel.split(":")[1]) : NaN;
-    const who = [...new Set(contributors(i, labels))];
+    const who = [...new Set(contributors(i, labels, gh2kun))];
     if (!(rate > 0) || !who.length) {
       unrated++;
       skipped.push({ issue: id, why: !(rate > 0) ? "no rate label" : "no assignee, holder or for label" });
@@ -174,9 +280,33 @@ export function scoreIssues(issues, pol, closerOf = null) {
     }
     const c = closerOf ? closerOf(i) : null;
     const closer = c && typeof c === "object" ? c.login : c || null;
-    if (closers.length && !closers.includes(closer)) {
+    const dept = (labels.find((l) => l.startsWith("dept:")) || "").slice(5) || null;
+    let verdict;
+    const passed = () => (verdict === undefined ? (verdict = ctx.verdictOf ? ctx.verdictOf(i) : null) : verdict) === "PASS";
+    const leadClose = (pol.closers || []).length || Object.keys(pol.leads || {}).length ? closerOk(closer, dept, pol) : true;
+    if (!leadClose && !passed()) {
       skipped.push({ issue: id, why: closer ? `closed by ${closer}, not an accepted closer` : "closer unknown, so not accepted" });
       continue;
+    }
+    const closerKun = closer ? gh2kun[String(closer).toLowerCase()] || closer : null;
+    const leadKun = pol.leadKun || new Set();
+    const accBy = labels.filter((l) => l.startsWith(pol.accepted_by_prefix || "accepted-by:")).map((l) => l.slice((pol.accepted_by_prefix || "accepted-by:").length));
+    const byOk = (x) => (ctx.labelActor ? acceptedByActorOk(ctx.labelActor(i, (pol.accepted_by_prefix || "accepted-by:") + x), x, pol) : true);
+    const otherLead = accBy.filter((x) => (leadKun.size ? leadKun.has(x) : true) && !who.includes(x) && byOk(x));
+    if (closerKun && who.includes(closerKun) && !otherLead.length && !passed()) {
+      skipped.push({ issue: id, why: "self-accepted: the closer is the contributor and no PASS verdict or other lead's accepted-by exists" });
+      continue;
+    }
+    if (labels.includes(pol.challenge_label || "challenge")) {
+      skipped.push({ issue: id, why: "held: open challenge label" });
+      continue;
+    }
+    if (pol.window_hours && !otherLead.length && i.closed_at) {
+      const left = Date.parse(i.closed_at) + pol.window_hours * 3600e3 - now;
+      if (left > 0) {
+        skipped.push({ issue: id, why: `challenge window open for ${Math.ceil(left / 3600e3)} more hour(s)` });
+        continue;
+      }
     }
     const units = toUnits(rate);
     for (const part of splitUnits(units, who)) {
@@ -188,7 +318,7 @@ export function scoreIssues(issues, pol, closerOf = null) {
     }
     accepted.push({ issue: id, rate, units, people: who, closed_at: i.closed_at || null, closed_by: closer, ref: (c && typeof c === "object" && c.commit_id) || null, _i: i });
   }
-  return { people, unrated, counted: accepted.length, accepted, skipped };
+  return { people, unrated, counted: accepted.length, accepted, skipped, machine, before_cutoff };
 }
 function gh(args) {
   const r = spawnSync("gh", args, { encoding: "utf8", timeout: 60000, maxBuffer: 1 << 26, windowsHide: true });
@@ -219,7 +349,7 @@ function fetchRange(pol, from, to) {
   const out = [];
   for (let page = 1; page <= 10; page++) {
     const items = gh(["api", "-X", "GET", "search/issues", "-f", `q=${q}`, "-F", "per_page=100", "-F", `page=${page}`]).items || [];
-    out.push(...items.map((i) => ({ number: i.number, title: i.title, repo: i.repository_url.split("/").pop(), labels: i.labels, assignees: i.assignees, closed_at: i.closed_at })));
+    out.push(...items.map((i) => ({ number: i.number, title: i.title, repo: i.repository_url.split("/").pop(), body: i.body || "", labels: i.labels, assignees: i.assignees, closed_at: i.closed_at })));
     if (items.length < 100) break;
   }
   return out;
@@ -238,9 +368,23 @@ function fetchSpan(pol, from, to) {
   }
   return out;
 }
+// the newest verdict comment on an issue (one request; asked only when it can change the answer)
+export function ghVerdict(pol) {
+  const seen = new Map();
+  return (i) => {
+    const k = idOf(i);
+    if (!seen.has(k)) {
+      let v = null;
+      try {
+        v = verdictOfComments(gh(["api", "-X", "GET", `repos/${pol.org}/${i.repo}/issues/${i.number}/comments`, "-F", "per_page=100"]), pol.verdict_marker, pol.verdict_authors);
+      } catch {}
+      seen.set(k, v);
+    }
+    return seen.get(k);
+  };
+}
 function liveScores(pol, month) {
-  const s = scoreIssues(fetchIssues(pol, month), pol, pol.closers.length ? ghCloser(pol.org) : null);
-  return s;
+  return scoreIssues(fetchIssues(pol, month), pol, pol.closers.length ? ghCloser(pol.org) : null, { verdictOf: ghVerdict(pol), labelActor: ghLabelActor(pol) });
 }
 export function scoresJson(s, month) {
   const people = {};
@@ -255,12 +399,12 @@ export function scoresJson(s, month) {
 // The three windows in one object. Pure: issues and windows in, object out.
 //   win = { at, sprint: { number, title, from, to } | null, month: "YYYY-MM", all_from: "YYYY-MM-DD", today: "YYYY-MM-DD" }
 // An issue belongs to a window by the date it was closed; the acceptance rules are scoreIssues' own.
-export function buildSummary(win, issues, pol, closerOf = null) {
+export function buildSummary(win, issues, pol, closerOf = null, ctx = {}) {
   const seen = new Map(); // one GitHub lookup per issue, however many windows it lands in
   const closer = closerOf ? (i) => (seen.has(idOf(i)) ? seen.get(idOf(i)) : (seen.set(idOf(i), closerOf(i)), seen.get(idOf(i)))) : null;
   const within = (from, to) => issues.filter((i) => i.closed_at && i.closed_at.slice(0, 10) >= from && i.closed_at.slice(0, 10) <= to);
   const win_ = (from, to) => {
-    const { people, total, total_units } = scoresJson(scoreIssues(within(from, to), pol, closer), "");
+    const { people, total, total_units } = scoresJson(scoreIssues(within(from, to), pol, closer, ctx), "");
     return { people, total, total_units };
   };
   const [m1, m2] = monthRange(win.month);
@@ -277,7 +421,7 @@ function liveSummary(pol) {
   const sprint = s ? { number: s.number, title: s.title ?? `Sprint ${s.number}`, from: s.start, to: s.end } : null;
   const month = today.slice(0, 7);
   const issues = fetchSpan(pol, pol.since, today);
-  return buildSummary({ at: new Date().toISOString(), sprint, month, all_from: pol.since, today }, issues, pol, pol.closers.length ? ghCloser(pol.org) : null);
+  return buildSummary({ at: new Date().toISOString(), sprint, month, all_from: pol.since, today }, issues, pol, pol.closers.length ? ghCloser(pol.org) : null, { verdictOf: ghVerdict(pol), labelActor: ghLabelActor(pol) });
 }
 
 // ── the proof chain ────────────────────────────────────────────────────────
@@ -396,7 +540,8 @@ export function closeMonth(lines, month) {
 const money = (x) => `$${Number(x).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 function printScores(s, month, pol = policy()) {
   console.log(`scores — ${month}: ${s.counted} accepted and rated task(s); ${s.skipped.length} closed task(s) do not count`);
-  if (!pol.closers.length) console.log("  note: ledger.closers is empty, so anyone who closed an issue counts as accepting it");
+  if (!pol.closers.length) console.log("  note: no closers or leads configured, so anyone who closed an issue counts as accepting it");
+  if (pol.from) console.log(`  counting issues closed on/after ${pol.from}${s.before_cutoff ? ` (${s.before_cutoff} earlier ignored)` : ""}`);
   const rows = Object.entries(s.people).sort((a, b) => b[1].score - a[1].score);
   if (!rows.length) console.log("  nobody has a score yet: a task counts when its issue carries a rate label (rate:<n>) and an assignee, and is closed as completed");
   for (const [name, v] of rows) console.log(`  ${name.padEnd(18)} ${String(v.score).padStart(8)}   ${v.tasks.length} task(s)`);
@@ -406,6 +551,111 @@ function printSplit(r, salaries, scoreShare) {
   for (const [n, v] of Object.entries(r.paid)) console.log(`  ${n.padEnd(18)} ${money(v).padStart(10)}${r.met.includes(n) ? "   salary met" : `   of ${money(salaries[n])}`}${scoreShare[n] ? `   + ${money(scoreShare[n])} by score` : ""}`);
   for (const n of r.unwritten) console.log(`  ${n.padEnd(18)} ${"—".padStart(10)}   no salary written: the rule can only pay what is written`);
   if (r.above > 0) console.log(`  above every salary: ${money(r.above)}${Object.keys(scoreShare).length ? " — shared by score (a proposal until the team agrees)" : " — no scores this month, so it is not shared yet"}`);
+}
+
+// ── audit: is every piece of work on an issue? ─────────────────────────────
+// Read-only. Per active databayt repo (pushed within --days, with a local clone under ~/<repo>):
+// commits on main with no issue ref, open issues missing rate/for/P#, closed-as-completed issues
+// since accept.score_from with no verdict and no accepted-by, refs the commit gate could not verify.
+export function openIssueGaps(issues, tax) {
+  const lg = tax.ledger || {};
+  const pr = new Set(tax.priority?.labels || ["P0", "P1", "P2", "P3"]);
+  const legacy = tax.legacy || {};
+  const out = [];
+  for (const i of issues) {
+    const labels = labelNames(i);
+    if (labels.some((l) => (lg.machine || ["dispatch", "long", "queue"]).includes(l))) continue;
+    const missing = [];
+    if (!labels.some((l) => pr.has(l) || pr.has(legacy[l]))) missing.push("P#");
+    if (!labels.some((l) => l.startsWith(lg.rate_prefix || "rate:") || l.startsWith("cu:"))) missing.push("rate");
+    if (!labels.some((l) => l.startsWith(lg.for_prefix || "for:") || l.startsWith(lg.holder_prefix || "holder:")) && !(i.assignees || []).length) missing.push("for");
+    if (missing.length) out.push({ number: i.number, title: i.title, missing });
+  }
+  return out;
+}
+function gitLog(dir, days) {
+  const branch = spawnSync("git", ["-C", dir, "rev-parse", "--verify", "-q", "main"], { encoding: "utf8" }).status === 0 ? "main" : "HEAD";
+  const r = spawnSync("git", ["-C", dir, "log", branch, `--since=${days} days ago`, "--no-merges", "--format=%H%x1f%an%x1f%s%n%b%x1e"], { encoding: "utf8", maxBuffer: 1 << 26 });
+  if (r.status !== 0) return [];
+  return r.stdout.split("\x1e").map((x) => x.trim()).filter(Boolean).map((x) => {
+    const [head, author, ...msg] = x.split("\x1f");
+    return { sha: head, author, message: msg.join("\x1f") };
+  });
+}
+async function audit(pol, days, asJson) {
+  const { refsIn, databaytRepo, isAutoMessage } = await import("../../scripts/issues/gate.mjs");
+  const tax = readJSON(path.join(KUN, ".claude/issues.json"), {});
+  const repos = gh(["repo", "list", pol.org, "--json", "name,pushedAt", "--limit", "200", "--no-archived"]);
+  const cut = Date.now() - days * 86400e3;
+  const active = repos.filter((r) => Date.parse(r.pushedAt) >= cut).map((r) => r.name).sort();
+  const report = [];
+  const byAuthor = {};
+  for (const name of active) {
+    const dir = path.join(HOME, name);
+    const row = { repo: name, clone: false, commits: 0, noRef: 0, noRefSamples: [], openGaps: [] };
+    if (fs.existsSync(dir) && databaytRepo(dir) === name) {
+      row.clone = true;
+      for (const c of gitLog(dir, days)) {
+        if (isAutoMessage(c.message)) continue;
+        row.commits++;
+        const has = refsIn(c.message, name).length > 0;
+        const au = String(c.author).toLowerCase();
+        byAuthor[au] ||= { commits: 0, withRef: 0 };
+        byAuthor[au].commits++;
+        if (has) byAuthor[au].withRef++;
+        else {
+          row.noRef++;
+          if (row.noRefSamples.length < 3) row.noRefSamples.push(`${c.sha.slice(0, 7)} ${c.message.split("\n")[0].slice(0, 70)}`);
+        }
+      }
+    }
+    try {
+      row.openGaps = openIssueGaps(gh(["issue", "list", "--repo", `${pol.org}/${name}`, "--state", "open", "--limit", "500", "--json", "number,title,labels,assignees"]), tax);
+    } catch {}
+    report.push(row);
+  }
+  // closed-as-completed since score_from: no verdict and no accepted-by
+  const from = pol.from;
+  const noVerdict = [];
+  if (from && from <= new Date().toISOString().slice(0, 10)) {
+    const q = `org:${pol.org} is:issue is:closed reason:completed closed:>=${from}`;
+    const items = gh(["api", "-X", "GET", "search/issues", "-f", `q=${q}`, "-F", "per_page=100"]).items || [];
+    const verdictOf = ghVerdict(pol);
+    for (const i of items) {
+      const labels = labelNames(i);
+      if (labels.some((l) => l.startsWith(pol.accepted_by_prefix))) continue;
+      const it = { repo: i.repository_url.split("/").pop(), number: i.number };
+      if (!verdictOf(it)) noVerdict.push(`${it.repo}#${it.number} ${String(i.title).slice(0, 60)}`);
+    }
+  }
+  const state = readJSON(path.join(HOME, ".claude/state/issue-gate.json"), { unverified: [] });
+  const unverified = (state.unverified || []).filter((u) => Date.parse(u.at) >= cut).map((u) => u.ref);
+  const authors = Object.entries(byAuthor).map(([a, v]) => ({ author: a, ...v, share: v.commits ? Math.round((100 * v.withRef) / v.commits) : 0 })).sort((x, y) => y.commits - x.commits);
+  const totals = {
+    repos: active.length,
+    clones: report.filter((r) => r.clone).length,
+    commits: report.reduce((a, r) => a + r.commits, 0),
+    commits_no_ref: report.reduce((a, r) => a + r.noRef, 0),
+    open_issues_missing: report.reduce((a, r) => a + r.openGaps.length, 0),
+    closed_no_verdict: noVerdict.length,
+    unverified_refs: unverified.length,
+  };
+  const out = { days, from, repos: report, closed_no_verdict: noVerdict, unverified, authors, totals };
+  if (asJson) return console.log(JSON.stringify(out, null, 1));
+  console.log(`audit — last ${days} days, ${active.length} active repo(s), ${totals.clones} with a local clone`);
+  console.log(`${"repo".padEnd(22)} ${"commits".padStart(7)} ${"no-ref".padStart(6)} ${"open gaps".padStart(9)}`);
+  for (const r of report) console.log(`${r.repo.padEnd(22)} ${(r.clone ? String(r.commits) : "-").padStart(7)} ${(r.clone ? String(r.noRef) : "-").padStart(6)} ${String(r.openGaps.length).padStart(9)}`);
+  console.log(`${"TOTAL".padEnd(22)} ${String(totals.commits).padStart(7)} ${String(totals.commits_no_ref).padStart(6)} ${String(totals.open_issues_missing).padStart(9)}`);
+  if (authors.length) {
+    console.log("\nref share per author (commits naming an issue):");
+    for (const a of authors) console.log(`  ${a.author.padEnd(20)} ${a.withRef}/${a.commits} (${a.share}%)`);
+  }
+  const gaps = report.flatMap((r) => r.openGaps.map((g) => `${r.repo}#${g.number} [${g.missing.join(",")}] ${g.title.slice(0, 55)}`));
+  if (gaps.length) console.log(`\nopen issues missing rate/for/P# (${gaps.length}, first 10):\n  ` + gaps.slice(0, 10).join("\n  "));
+  console.log(`\nclosed as completed since ${from || "(no cutoff)"} with no verdict and no accepted-by: ${noVerdict.length}`);
+  for (const n of noVerdict.slice(0, 10)) console.log("  " + n);
+  console.log(`unverified refs in ~/.claude/state/issue-gate.json (last ${days} d): ${unverified.length}`);
+  for (const u of unverified.slice(0, 10)) console.log("  " + u);
 }
 
 function test() {
@@ -527,6 +777,45 @@ function test() {
   t("summary: last month's task is only in all; an unaccepted closer counts nowhere", !sm.month.people.x.tasks.some((k) => k.issue === "r#2") && sm.all.people.x.tasks.length === 3 && sm.sprint.number === 2 && sm.all.from === "2026-01-01");
   const sn = buildSummary({ ...win, sprint: null }, [], polS);
   t("summary: no sprint is null and no issues is empty people", sn.sprint === null && sn.month.total === 0 && Object.keys(sn.all.people).length === 0);
+  // ── #214 acceptance rules ──
+  const ID = identity({ people: [{ login: "abdout", github: "abdout", lead_of: ["tech"] }, { login: "sedon", github: "sedonlead", lead_of: ["video"] }, { login: "samia", github: "samia-gh", lead_of: [] }, { login: "aseel", github: null, lead_of: [] }] });
+  const polA = { rate_labels: ["rate:", "cu:"], require_label: null, people: {}, skip_labels: ["dispatch", "long", "queue"], ...ID, owner_closers: ["abdout"], closers: ["abdout", "sedonlead"], from: "2026-12-06", window_hours: 48, challenge_label: "challenge", accepted_by_prefix: "accepted-by:" };
+  const NOW = Date.parse("2026-12-20T00:00:00Z");
+  const old = "2026-12-10T00:00:00Z"; // 10 days before NOW: the window has passed
+  const mkA = (number, labels, o = {}) => ({ number, repo: "r", labels: ["rate:3", ...labels], assignees: [], closed_at: old, body: "", ...o });
+  const scoreA = (iss, closers, verdicts = {}) => scoreIssues(iss, polA, (i) => closers[i.number] || null, { now: NOW, verdictOf: (i) => verdicts[i.number] || null });
+  const g1 = scoreA([mkA(1, ["for:samia", "dept:video"])], { 1: "sedonlead" });
+  t("accept: the dept lead closing someone else's work counts", g1.people.samia?.score === 3);
+  const g2 = scoreA([mkA(2, ["for:abdout", "dept:tech"])], { 2: "abdout" });
+  t("accept: self-accepted (closer is the contributor, no verdict) is skipped with the reason", !g2.counted && /self-accepted/.test(g2.skipped[0].why));
+  const g2b = scoreA([mkA(3, ["for:abdout", "dept:tech"])], { 3: "abdout" }, { 3: "PASS" });
+  t("accept: a PASS verdict lets a self-closed issue count", g2b.people.abdout?.score === 3);
+  const g2c = scoreA([mkA(4, ["for:samia", "dept:tech"])], { 4: "stranger" }, { 4: "PASS" });
+  t("accept: verdict acceptance works when the closer is not a lead", g2c.people.samia?.score === 3);
+  const g2d = scoreA([mkA(5, ["for:samia", "dept:tech"])], { 5: "stranger" }, { 5: "HOLD" });
+  t("accept: a HOLD verdict from a non-lead closer does not count", !g2d.counted && /not an accepted closer/.test(g2d.skipped[0].why));
+  const g2e = scoreA([mkA(6, ["for:abdout", "dept:video", "accepted-by:sedon"])], { 6: "abdout" });
+  t("accept: another lead's accepted-by clears a self-closed issue", g2e.people.abdout?.score === 3);
+  const g3 = scoreA([mkA(7, ["for:samia", "dept:video", "challenge"])], { 7: "sedonlead" });
+  t("accept: an open challenge label holds the issue", !g3.counted && /challenge/.test(g3.skipped[0].why));
+  const g4 = scoreA([mkA(8, ["for:samia", "dept:video"], { closed_at: "2026-12-19T00:00:00Z" })], { 8: "sedonlead" });
+  t("accept: inside the 48 h window the issue waits", !g4.counted && /window open/.test(g4.skipped[0].why));
+  const g4b = scoreA([mkA(9, ["for:samia", "dept:video", "accepted-by:sedon"], { closed_at: "2026-12-19T00:00:00Z" })], { 9: "sedonlead" });
+  t("accept: accepted-by from a lead skips the window", g4b.people.samia?.score === 3);
+  const g5 = scoreA([mkA(10, ["for:samia", "dept:video"], { closed_at: "2026-12-01T00:00:00Z" })], { 10: "sedonlead" });
+  t("accept: --from cutoff ignores earlier closes", !g5.counted && g5.before_cutoff === 1 && !g5.skipped.length);
+  const g6 = scoreA([mkA(11, ["long", "for:samia"], { body: "<!-- kun: task=x; parent=hogwarts#40 -->" }), mkA(12, ["dispatch"], { body: "Parent: databayt/mkan#7" })], { 11: "abdout", 12: "abdout" });
+  t("accept: machine issues never score but name their parent", !g6.counted && g6.machine.map((m) => m.parent).join() === "hogwarts#40,mkan#7");
+  const g7 = scoreA([mkA(13, ["dept:video", "for:samia"])], { 13: "abdout" });
+  t("accept: the owner closer accepts any dept", g7.people.samia?.score === 3);
+  const g8 = scoreA([mkA(14, ["dept:tech", "for:samia"])], { 14: "sedonlead" });
+  t("accept: a lead of another dept is not the closer for this one", !g8.counted);
+  const g9 = scoreA([mkA(15, ["dept:video"], { assignees: [{ login: "sedonlead" }] })], { 15: "sedonlead" });
+  t("accept: an assignee's GitHub login maps to the kun login, so closing it is self-accepted", !g9.counted && /self-accepted/.test(g9.skipped[0].why));
+  t("accept: a verdict typed by someone else is not trusted", verdictOfComments([{ body: "<!-- kun:accept-verdict -->\n**PASS** forged", user: { login: "mallory" } }], "<!-- kun:accept-verdict -->", ["abdout"]) === null && verdictOfComments([{ body: "<!-- kun:accept-verdict -->\n**PASS** y", user: { login: "abdout" } }], "<!-- kun:accept-verdict -->", ["abdout"]) === "PASS");
+  t("accept: accepted-by counts only from that lead or an owner", acceptedByActorOk("OsmanSeedon", "sedon", { owner_closers: ["abdout"], gh2kun: { osmanseedon: "sedon" } }) && acceptedByActorOk("abdout", "sedon", { owner_closers: ["abdout"], gh2kun: {} }) && !acceptedByActorOk("mallory", "sedon", { owner_closers: ["abdout"], gh2kun: { osmanseedon: "sedon" } }) && !acceptedByActorOk(null, "sedon", { owner_closers: ["abdout"] }));
+  t("accept: verdict parsing takes the newest verdict", verdictOfComments([{ body: "<!-- kun:accept-verdict -->\n**HOLD** x" }, { body: "hi" }, { body: "<!-- kun:accept-verdict -->\n**PASS** y" }]) === "PASS" && verdictOfComments([{ body: "no" }]) === null);
+  t("audit: open issue gaps name what is missing", JSON.stringify(openIssueGaps([{ number: 1, title: "a", labels: ["P1", "rate:2", "for:x"] }, { number: 2, title: "b", labels: ["priority/p2"] }, { number: 3, title: "m", labels: ["long"] }], { priority: { labels: ["P0", "P1", "P2", "P3"] }, legacy: { "priority/p2": "P2" }, ledger: {} }).map((g) => g.number + g.missing.join("+"))) === '["2rate+for"]');
   return ok && p1 && p2 && p3 && p4 && p5 && T.every(Boolean);
 }
 
@@ -536,12 +825,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   const flag = (n, d = null) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : d);
   const pol = policy();
   const month = flag("month", new Date().toISOString().slice(0, 7));
+  if (flag("from")) pol.from = flag("from");
   try {
     if (cmd === "--test") process.exitCode = test() ? 0 : 1;
     else if (cmd === "scores") {
       const s = liveScores(pol, month);
       if (argv.includes("--json")) console.log(JSON.stringify(scoresJson(s, month), null, 1));
       else printScores(s, month, pol);
+    } else if (cmd === "audit") {
+      await audit(pol, Number(flag("days", 30)), argv.includes("--json"));
     } else if (cmd === "summary") {
       const s = liveSummary(pol);
       if (argv.includes("--json")) console.log(JSON.stringify(s, null, 1));
@@ -624,7 +916,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       console.log(`split of ${money(team)} — ${month}`);
       printSplit(r, salaries, byScore(r.above, scores));
     } else {
-      console.log("ledger.mjs scores [--month YYYY-MM] [--json] | summary [--json] | proof [--month YYYY-MM] [--write] | proof --verify [file] | close --month YYYY-MM [--json] | split --money N | statement --month YYYY-MM --revenue N --costs N | --test");
+      console.log("ledger.mjs scores [--month YYYY-MM] [--from YYYY-MM-DD] [--json] | audit [--days N] [--json] | summary [--json] | proof [--month YYYY-MM] [--write] | proof --verify [file] | close --month YYYY-MM [--json] | split --money N | statement --month YYYY-MM --revenue N --costs N | --test");
     }
   } catch (e) {
     console.error(`ledger: ${e.message}`);

@@ -497,7 +497,9 @@ export function fileLong(argv, { gh = realGh, engine = loadEngine(), known } = {
   // --in without --repo: the run happens in that repo's folder, not in the kun checkout
   const where = o.repo || (o.in && o.in !== true ? o.in.split("/")[1] : undefined);
   const brief = buildBody(goal, { repo: where, hours: num("hours", DEFAULTS.hours), step_timeout_min: num("step-timeout", DEFAULTS.step_timeout_min), steps_max: num("steps-max", DEFAULTS.steps_max) });
-  const body = o.parent ? `Parent: ${o.parent}\n\n${brief}` : brief;
+  // The kun block carries parent=R#N so the ledger and the accept loop credit the PARENT (databayt/kun#214); this issue never scores.
+  const parentBlock = o.parent ? `\n\n<!-- kun: task=long-${goal.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "run"}; parent=${o.parent.replace(/^databayt\//, "")} -->` : "";
+  const body = o.parent ? `Parent: ${o.parent}\n\n${brief}${parentBlock}` : brief;
   const title = `long: ${goal.split("\n")[0].slice(0, 60)}`;
   // Nothing private on a public issue: refuse before anything (labels included) is created.
   if (issueRepo !== engine?.dispatch?.private_repo) { const why = refusePublic({ title, body }); if (why) throw new Error(`refused: ${why}`); }

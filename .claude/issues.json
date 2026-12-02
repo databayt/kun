@@ -1,7 +1,12 @@
 {
   "$comment": "The one issue taxonomy (databayt/kun#214). GitHub issues are the ledger: work that never touched an issue did not happen. Every writer (scripts/issues/ensure.mjs, the issue/idea/feature/report/qa/captain/weekly/incident/long/release skills, sprint.mjs, produce order, the support loop), every reader (ledger.mjs, accept.mjs, hygiene.sh, labels.mjs, station) and both commit gates (.claude/hooks/issue-gate.sh, the git commit-msg hook) read this file. Who is who lives in departments/team.json, never here.",
   "priority": {
-    "labels": ["P0", "P1", "P2", "P3"],
+    "labels": [
+      "P0",
+      "P1",
+      "P2",
+      "P3"
+    ],
     "default": "P2",
     "colors": {
       "P0": "b60205",
@@ -18,10 +23,20 @@
   },
   "type": {
     "prefix": "type:",
-    "values": ["feature", "bug", "chore", "docs", "refactor", "ops"],
+    "values": [
+      "feature",
+      "bug",
+      "chore",
+      "docs",
+      "refactor",
+      "ops"
+    ],
     "default": "chore",
     "color": "5319e7",
-    "issue_type": { "bug": "Bug", "*": "Task" }
+    "issue_type": {
+      "bug": "Bug",
+      "*": "Task"
+    }
   },
   "dept": {
     "prefix": "dept:",
@@ -49,16 +64,29 @@
       "refactor": 2,
       "ops": 1
     },
-    "rate_scale": [1, 2, 3, 5, 8],
+    "rate_scale": [
+      1,
+      2,
+      3,
+      5,
+      8
+    ],
     "for_prefix": "for:",
     "for_color": "0e8a16",
     "holder_prefix": "holder:",
-    "status": ["status:in-progress", "status:review"],
+    "status": [
+      "status:in-progress",
+      "status:review"
+    ],
     "accepted": "accepted",
     "accepted_by_prefix": "accepted-by:",
     "challenge": "challenge",
     "rated_late": "rated-late",
-    "machine": ["dispatch", "long", "queue"]
+    "machine": [
+      "dispatch",
+      "long",
+      "queue"
+    ]
   },
   "flow": {
     "report": "report",
@@ -106,6 +134,10 @@
     "$comment": "The accept loop (.claude/scripts/accept.mjs). It closes an issue as completed only when every piece of evidence holds, and leaves a verdict comment naming each. Points mint after the challenge window, or at once when the department lead labels accepted-by:<lead>.",
     "verdict_marker": "<!-- kun:accept-verdict -->",
     "challenge_window_hours": 48,
-    "score_from": "2026-12-06"
+    "score_from": "2026-12-06",
+    "verdict_authors": [
+      "abdout"
+    ],
+    "$verdict_authors": "GitHub logins whose verdict comments count — the account the accept loop runs as. Anyone can type the marker; only these can mint a verdict."
   }
 }
