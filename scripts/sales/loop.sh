@@ -13,6 +13,8 @@ set -euo pipefail
 mode="${1:-}"
 HOGWARTS="${HOGWARTS_DIR:-$HOME/hogwarts}"
 STATE="$HOME/.claude/state/sales"
+# hogwarts needs pnpm 10 (pnpm 12 refuses its package.json overrides)
+export PATH="$HOME/.cache/cf-build/pnpm10:$PATH"
 mkdir -p "$STATE"
 . "$HOME/.claude/scripts/lib/notify.sh" 2>/dev/null || kun_notify() { :; }
 
