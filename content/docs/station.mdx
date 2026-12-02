@@ -61,7 +61,7 @@ sources, so nobody keeps them by hand. The full list of words is on the [Places]
 
 A **formula** is a prompt written in advance for one kind of work. It has blanks, called **slots**,
 that are filled at the moment it is used. Each formula is one file:
-`departments/<department>/formulas/<id>.md`. Video has 37 formulas, Support has 11, Sales has 10 and Marketing has 10.
+`departments/<department>/formulas/<id>.md`. Video has 37 formulas, Support has 11, Sales has 11 and Marketing has 10.
 
 A formula file has two parts. The first is a header, written as JSON between two `---` lines. The
 second is the prompt, under five fixed headings (Task, Context, References, Constraints,
@@ -105,6 +105,7 @@ Some formulas carry a few more fields:
 | `argv` | The output of a read-only command: `node` and a script inside kun or `~/.claude`, never a shell | a film's predicted video link |
 | `map` | Looked up from another slot's value | `language` from `lang` |
 | `mul` | Numbers multiplied together | the total of a quote: price times students |
+| `max` | The largest of the numbers | a quote never below the yearly minimum |
 | `slug` | Another slot's value made safe for a file name | `scene_slug` |
 | `value` | A fixed text | the brand kit's link |
 | `ref` | A file in the film's folder, turned into a link | `script_url` |
@@ -578,7 +579,7 @@ It returns `{ id, intro: {en, ar} | null, questions: [{ slot, kind, q: {en, ar},
 `intro` is the optional header line (`{{slot}}` placeholders filled like the body, so it names the brand).
 `kind` is `choice` (a list), `ask` (free text, `options` empty) or `market` (one question, options from
 `content/media/markets.json`, such as "Sudan · Arabic + English · 6.4 USD per student per year"). Slots
-already in `--set`, and every context, map, json, argv, slug, value, ref and mul slot, are skipped.
+already in `--set`, and every context, map, json, argv, slug, value, ref, mul and max slot, are skipped.
 
 A choice slot can be a combined question: `options: [{ value, label: {en, ar}, sets: { platform, format, length } }]`.
 Picking one (`fill --set cut=<value>`) sets the other slots in `sets`; an explicit `--set` of one of those

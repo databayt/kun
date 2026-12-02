@@ -28,7 +28,11 @@ All in Arabic (and English), with multi-branch support.
 
 ## The offer
 
-**A free 3-month pilot** — try the platform on your school's real data, no commitment. After that, a simple annual subscription (paid annually or monthly, your choice).
+**A free 1-month trial** — try the platform on your school's real data, no commitment. After that, one simple price:
+
+- **24 SAR per student per year** (about $6.40), all-in, no VAT added.
+- **Yearly minimum 6,000 SAR**, which covers up to 250 students; +24 SAR per student above 250.
+- **Paid in 4 monthly instalments** of 25% each.
 
 ## Why us
 
@@ -38,12 +42,12 @@ All in Arabic (and English), with multi-branch support.
 
 ## Who uses it
 
-**King Fahad Schools (Sudan) — 3 branches** go live on the platform soon (September 2026) as our first documented proof of concept. _(Case study added after launch.)_
+**An online school in Khartoum** — 48 students, teaching live on the platform since November 2026. _(Named case study once the school consents.)_
 
 ---
 
 ## Get started
 
-Request a free demo and let's start your pilot:
+Request a free demo and let's start your free trial:
 
 **Databayt** · databayt.org · ✉️ ****\_\_**** · 📱 ****\_\_****

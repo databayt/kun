@@ -37,22 +37,31 @@
       "json": "content/media/markets.json",
       "path": "{{market}}.price"
     },
-    "total": {
+    "minimum_students": {
+      "value": "250"
+    },
+    "minimum": {
+      "mul": [
+        "price",
+        "minimum_students"
+      ]
+    },
+    "subtotal": {
       "mul": [
         "price",
         "students"
       ]
     },
-    "signing": {
-      "mul": [
-        "total",
-        "0.5"
+    "total": {
+      "max": [
+        "minimum",
+        "subtotal"
       ]
     },
     "instalment": {
       "mul": [
         "total",
-        "0.125"
+        "0.25"
       ]
     },
     "record_id": {
@@ -80,7 +89,7 @@
       "context": "today"
     },
     "terms": {
-      "value": "a free first month, then the price per student per year; 50% at signing and four instalments of 12.5% at months 3, 6, 9 and 12; quoted all-in with no VAT added; no discount"
+      "value": "a free first month, then the price per student per year with a yearly minimum (the minimum covers up to 250 students; every student above 250 adds the per-student price); paid in four equal instalments of 25% on the last day of four consecutive months from the month billing starts; quoted all-in with no VAT added; no discount (decision D-20261129-pricing-minimum-quarters)"
     },
     "markets_url": {
       "value": "https://github.com/databayt/kun/blob/main/content/media/markets.json"
@@ -124,8 +133,9 @@ Prepare a quote for one school: {{students}} students in {{market_name}}, priced
 - Brand: {{brand}} (the name the school sees) · repo {{repo}}
 - Students: {{students}}
 - Market: {{market_name}} · price {{price}} {{currency}} per student per year
-- Total for the year: {{total}} {{currency}}
-- Payment: {{signing}} {{currency}} at signing, then four instalments of {{instalment}} {{currency}} at months 3, 6, 9 and 12
+- Total for the year: {{total}} {{currency}} (the larger of the minimum and students × price)
+- Yearly minimum: {{minimum}} {{currency}} (covers up to {{minimum_students}} students) · students × price: {{subtotal}} {{currency}}
+- Payment: four equal instalments of {{instalment}} {{currency}} on the last day of four consecutive months, starting the month billing starts (after the free month)
 - Terms: {{terms}}
 - Today: {{today}}
 

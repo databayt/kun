@@ -2,15 +2,21 @@
 
 > **Internal · Confidential.** Contains commission terms. Do **not** publish to the public docs site (`content/docs/`) or share with prospects. The prospect-facing material lives in [`docs/sales/`](./sales) and carries no commission figures.
 
-> Last updated 2026-06-04.
+> Last updated 2026-12-02. Terms: decision D-20261129-pricing-minimum-quarters (source: hogwarts `src/components/saas-marketing/pricing/rates.ts`).
 
 > **Related:** social-media marketing build plan lives in [`docs/SOCIAL-AUTOMATION.md`](./SOCIAL-AUTOMATION.md) (channel-feasibility matrix, credential plan, phasing). Public social docs: `content/docs/social/`.
 
 ## Executive summary
 
-Databayt is a 7-person team with a built, production-ready school platform. The first pilot — **King Fahad Schools (Sudan, 3 branches)** — goes live by **September 2026** and becomes our proof of concept. We run commission-based sales **in parallel** so that by the time King Fahad proves the model, a pipeline of schools is ready to convert.
+Databayt is a 7-person team with a built, production-ready school platform (school-facing brand: **Balqalam / بالقلم**). **Client #1 is مدارس الإبداع أونلاين (Al-Ibda)** — an online school in Khartoum, 48 students, live since 2026-11-09, contract 1 Nov 2026 → 30 Jun 2027, 6,000 SAR = 4 × 1,500 (first instalment due 30 Nov). It is now the case study. King Fahad Schools was a dormant Apr–Oct pilot (14 students) and is back in discovery; it is no longer the proof of concept.
 
-The model: **free 3-month pilot → annual contract**, sold through a small bench of commission salespeople with existing school relationships in **Sudan and Saudi Arabia**. Target: **5 signed schools** before we decide whether to build a salaried sales team.
+The offer: **1-month free trial → yearly contract at 24 SAR per student per year** (yearly minimum 6,000 SAR, covers up to 250 students). Commission-based sales run in parallel through a small bench of external salespeople with school relationships in **Sudan and Saudi Arabia**. Target: **5 signed schools** before we decide whether to build a salaried sales team.
+
+**Status (2026-12-02):** no external salesperson has been recruited and no commission is owed. Pipeline (funnel-gates 2026-11-20):
+
+| CRM schools | Contacted | Warm | In trial | Paid | Reachable, never messaged |
+| ----------- | --------- | ---- | -------- | ---- | ------------------------- |
+| 3,902       | 20        | 3    | 2        | 0    | 362                       |
 
 ## Sales model — commission partnerships
 
@@ -58,30 +64,43 @@ LinkedIn outreach · local ed-tech and school networks · referrals from existin
 - Commission agreement — [`docs/sales/commission-agreement.md`](./sales/commission-agreement.md)
 - Demo access to the platform
 - Talking points / pitch templates
-- King Fahad case study — **add once live (September 2026)**
+- Al-Ibda case study — live since 2026-11-09, 48 students, first instalment 1,500 SAR (prospect-facing use needs the school's consent)
 
 ## Timeline
 
-### Now → September 2026
+### Now (2026-12-02)
 
-1. Recruit 2–3 commission salespeople.
-2. Arm them with the sales kit + demo access.
-3. They pitch schools in their networks.
-4. Track pipeline: interest, decision timeline, budget clarity.
-5. Screen for quality (see filters below).
-6. Aim for **2–3 schools in advanced talks** by September.
+| Track      | State                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------- |
+| Client #1  | Al-Ibda live (48 students); instalments 1,500 SAR × 4, first due 30 Nov                |
+| Trials     | 2 schools in the 1-month trial; 3 warm                                                 |
+| Pipeline   | 3,902 in CRM, 20 contacted, 0 paid; 362 reachable schools never messaged               |
+| Salespeople| None recruited; no commission owed                                                     |
+| King Fahad | Dormant Apr–Oct pilot (14 students); back in discovery                                 |
 
-### September — King Fahad milestone
+### Next moves
 
-King Fahad goes live with **3 branches (Sudan)**. Document the rollout, capture testimonials, and turn it into the marketing engine for closing the rest of the pipeline.
+1. Convert the 2 trials to paid; first paid school beyond Al-Ibda is the next milestone.
+2. Message the 362 reachable schools never contacted (lead lane, trial offer).
+3. Write the Al-Ibda case study once the school consents.
+4. Recruit 2–3 commission salespeople (Sudan / KSA) and arm them with the sales kit + demo access.
+5. Track pipeline weekly against funnel-gates; screen deals with the quality filters below.
 
-### Post-pilot
+### Post-traction
 
 Close the pipeline to **5 schools**, drop new-deal commission to **30%**, then decide: hire a salaried sales team or keep the commission bench.
 
 ## Payment terms
 
-**School:** free **3-month pilot** to reduce friction, then an **annual contract** — billed annual-upfront or monthly-recurring (company's choice).
+**School:**
+
+| Term         | Value                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------- |
+| Trial        | **1 month free** for every new school (the 3-month pilot / MENA-10 cohort ended 2026-11-08)     |
+| Price        | **24 SAR per student per year** ($6.40), all-in, no VAT added                                   |
+| Minimum      | **6,000 SAR per year**, covers up to 250 students; **+24 SAR** per student above 250            |
+| Instalments  | **4 equal 25%**, due the last day of 4 consecutive months from the month billing starts         |
+| Currency     | Sudan: price fixed in USD, paid in SDG at the day's rate via Bankak. Saudi: SAR bank            |
 
 **Salesperson:** paid only after the school **signs and the first payment is collected**, within **30 days** of that collection; pro-rated to actual revenue if the school churns inside 12 months. All of this is written into the [commission agreement](./sales/commission-agreement.md) (definition of "landed", payment mechanics, dispute resolution).
 
@@ -99,21 +118,20 @@ Screen every deal before closing:
 
 ## Competitive context
 
-Most school-management SaaS bill **annually**, some with 1–3 month free trials. Databayt follows the same shape — free pilot, then annual commitment — so the offer reads as familiar to school buyers, with our open-source / sharing-economy positioning as the differentiator.
+Most school-management SaaS bill **annually**, some with 1–3 month free trials. Databayt follows the same shape — 1-month free trial, then a yearly contract — with a flat per-student price and a low minimum, so the offer reads as familiar to school buyers, with our open-source / sharing-economy positioning as the differentiator.
 
 ## Success metrics (next 6 months)
 
-- King Fahad **live and successful** by September.
-- **5 schools signed** through commission salespeople by end of year.
-- Commission cost: 50% on the first 5 — a sustainable burn against collected revenue.
-- Real pilot feedback feeding product iterations.
-- Proof of concept established for future funding / scaling.
+- Al-Ibda collects all 4 instalments (6,000 SAR) and renews.
+- The 2 trials convert; **5 paying schools** by mid-2027, then salaried-vs-commission decision.
+- Commission cost: 50% on a salesperson's first 5 — a sustainable burn against collected revenue.
+- Real trial feedback feeding product iterations.
 
 ## Next steps
 
 1. ~~Commission agreement template~~ → [`docs/sales/commission-agreement.md`](./sales/commission-agreement.md) ✅ (needs legal review before use)
 2. ~~One-pager pitch~~ → [`docs/sales/`](./sales) ✅
-3. Identify 2–3 candidate salespeople in Sudan / KSA.
+3. Identify 2–3 candidate salespeople in Sudan / KSA (none recruited as of 2026-12-02).
 4. Reach out with the offer.
 5. Provide demo access + sales kit.
 6. Track pipeline weekly.

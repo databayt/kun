@@ -551,6 +551,9 @@ function makeResolver(ctx, f, inputs, state) {
     } else if (spec.mul) {
       const nums = spec.mul.map((x) => (/^-?\d+(\.\d+)?$/.test(String(x)) ? Number(x) : Number(get(String(x), stack))))
       if (nums.length && nums.every((n) => Number.isFinite(n))) v = String(Math.round(nums.reduce((a, b) => a * b, 1) * 100) / 100)
+    } else if (spec.max) {
+      const nums = spec.max.map((x) => (/^-?\d+(\.\d+)?$/.test(String(x)) ? Number(x) : Number(get(String(x), stack))))
+      if (nums.length && nums.every((n) => Number.isFinite(n))) v = String(Math.round(Math.max(...nums) * 100) / 100)
     } else if (spec.map) {
       const k = get(spec.of, stack)
       v = k == null ? null : spec.map[k] ?? null
@@ -647,7 +650,7 @@ export function fill(ctx, dept, id, input = {}) {
 // names; when present it is also the whole list: slots it leaves out keep their defaults), else in
 // header slot order. choice -> "choice", ask -> "ask", the `market` choice that market-derived slots
 // read ({{market}}) -> "market" with options from content/media/markets.json. Everything else
-// (context, map, json, argv, slug, value, ref, mul) and anything already in --set is skipped.
+// (context, map, json, argv, slug, value, ref, mul, max) and anything already in --set is skipped.
 const humanise = (n) => n.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())
 const LANG_NAME = { ar: { en: "Arabic", ar: "العربية" }, en: { en: "English", ar: "الإنجليزية" } }
 export function marketOptions(ctx) {
@@ -1432,9 +1435,10 @@ const slotRefs = (spec) => {
   if (spec.of) out.add(spec.of)
   if (spec.slug) out.add(spec.slug)
   for (const x of asList(spec.mul)) if (!/^-?\d+(\.\d+)?$/.test(String(x))) out.add(String(x))
+  for (const x of asList(spec.max)) if (!/^-?\d+(\.\d+)?$/.test(String(x))) out.add(String(x))
   return out
 }
-const slotKind = (s) => ["context", "choice", "options", "json", "argv", "brand", "exec", "map", "slug", "value", "ask", "ref", "mul"].find((k) => k in s) ?? null
+const slotKind = (s) => ["context", "choice", "options", "json", "argv", "brand", "exec", "map", "slug", "value", "ask", "ref", "mul", "max"].find((k) => k in s) ?? null
 export const MODELS = ["opus", "sonnet", "haiku"]
 export const EFFORTS = ["low", "medium", "high", "xhigh"]
 // Optional question/model header fields: q (per slot, en + ar), choice_ar (per choice slot), order, model, effort, data ("private" | "own").
@@ -1857,7 +1861,7 @@ function runTests() {
     const b = board(mk("sales-none"), "sales", { login: "abdout" })
     eq(b.options.length, 3)
     ok(b.options.every((o) => o.role === "next" || o.role === "start"), "no waiting without an order")
-    eq(b.options.map((o) => o.id), ["sales.followup.today", "sales.quote.school", "sales.request.quote"])
+    eq(b.options.map((o) => o.id), ["sales.followup.today", "sales.payment.collect", "sales.quote.school"])
     const order = b.options.map((o) => ROLES.indexOf(o.role))
     eq(order, [...order].sort((x, y) => x - y), "role order")
     const next = b.options.filter((o) => o.role === "next").map((o) => o.score)
@@ -1926,10 +1930,10 @@ function runTests() {
     const r = fill(mk("sales-none"), "sales", "sales.quote.school", { login: "abdout", set: { students: "48", market: "sa" } })
     const heads = [...r.prompt.matchAll(/^## (.+)$/gm)].map((m) => m[1])
     eq(heads, HEADINGS)
-    const total = Math.round(sa.price * 48 * 100) / 100
-    ok(r.prompt.includes(`${total} ${sa.currency}`), "total = price x students")
+    const total = Math.max(sa.price * 250, Math.round(sa.price * 48 * 100) / 100)
+    ok(r.prompt.includes(`Total for the year: ${total} ${sa.currency}`), "total = max(minimum, price x students)")
     ok(r.prompt.includes(`${sa.price} ${sa.currency} per student`), "unit price")
-    ok(r.prompt.includes(`${total * 0.5} ${sa.currency} at signing`), "signing share")
+    ok(r.prompt.includes(`instalments of ${total * 0.25} ${sa.currency}`), "four 25% instalments")
     eq(r.missing, ["record_id"])
     ok(r.prompt.includes("[unfilled: record_id]"), "the asked slot is visible, not silent")
     ok(!r.prompt.replace("[unfilled: record_id]", "").includes("{{"), "no other token left")
