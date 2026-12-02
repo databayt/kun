@@ -6,6 +6,35 @@
     "en": ["marketing"],
     "ar": ["التسويق", "تسويق"]
   },
+  "subs": [
+    {
+      "name": "copywriting",
+      "title": "Copywriting",
+      "title_ar": "كتابة المحتوى",
+      "keywords": {
+        "en": ["copywriting", "copywriter"],
+        "ar": ["كتابة المحتوى", "كتابة إعلانية"]
+      }
+    },
+    {
+      "name": "translation",
+      "title": "Translation",
+      "title_ar": "الترجمة",
+      "keywords": {
+        "en": ["translation"],
+        "ar": ["الترجمة", "ترجمة"]
+      }
+    },
+    {
+      "name": "relations",
+      "title": "Public relations",
+      "title_ar": "العلاقات العامة",
+      "keywords": {
+        "en": ["relations", "public relations"],
+        "ar": ["العلاقات العامة"]
+      }
+    }
+  ],
   "constraints": [
     "Start from the calendar (topic, brand, day), then the draft: Arabic first, English mirrored.",
     "Nothing is published before a recorded human yes in the approve queue; delivery goes through the publish skill only.",

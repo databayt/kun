@@ -17,16 +17,19 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
+import { subdepartments } from "./depts.mjs"
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..")
 const ORG = "databayt"
 export const loadTaxonomy = (root = ROOT) => JSON.parse(fs.readFileSync(path.join(root, ".claude", "issues.json"), "utf8"))
 
 // [{name, color, description}] — every canonical label that is not lazy.
-export function canonicalLabels(tax) {
+export function canonicalLabels(tax, subs = subdepartments()) {
   const out = []
   for (const p of tax.priority.labels) out.push({ name: p, color: tax.priority.colors[p] ?? "ededed", description: tax.priority.meaning?.[p] ?? "priority" })
   for (const v of tax.type.values) out.push({ name: tax.type.prefix + v, color: tax.type.color, description: "type" })
   for (const v of tax.dept.values) out.push({ name: tax.dept.prefix + v, color: tax.dept.color, description: "department" })
+  for (const [v, s] of Object.entries(subs)) out.push({ name: (tax.sub?.prefix ?? "sub:") + v, color: tax.sub?.color ?? "5319e7", description: `sub-department of ${s.parent}` })
   const lg = tax.ledger
   out.push({ name: lg.accepted, color: "0e8a16", description: "accepted by a department lead or the accept loop" })
   out.push({ name: lg.challenge, color: "b60205", description: "holds an accepted issue out of the ledger until resolved" })
@@ -115,7 +118,7 @@ function selfTest() {
   }
   const all = canonicalLabels(tax)
   const names = all.map((l) => l.name)
-  ok(["P0", "P3", "type:bug", "dept:rnd", "accepted", "challenge", "status:review", "status:in-progress", "rated-late"].every((n) => names.includes(n)), "canonical set")
+  ok(["P0", "P3", "type:bug", "dept:rnd", "accepted", "challenge", "status:review", "status:in-progress", "rated-late", "sub:voiceover"].every((n) => names.includes(n)), "canonical set")
   ok(new Set(names).size === names.length, "no duplicates")
   ok(missingLabels(["p1", "Accepted", "bug"], tax).every((l) => l.name !== "P1" && l.name !== "accepted") && missingLabels([], tax).length === all.length, "missing is case-insensitive")
   const plan = relabelPlan([{ number: 1, labels: [{ name: "priority/p1" }, { name: "P1" }, { name: "type/feat" }] }, { number: 2, labels: ["enhancement", "documentation"] }, { number: 3, labels: ["P2"] }], tax)

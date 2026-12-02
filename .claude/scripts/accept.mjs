@@ -55,9 +55,14 @@ export function checklist(body = "") {
 const names = (i) => (i.labels || []).map((l) => (typeof l === "string" ? l : l.name));
 export const deptOf = (labels) => (labels.find((l) => l.startsWith("dept:")) || "dept:tech").slice(5);
 
-// Who accepts work of a dept, as mentions: @github when the person has an account, else their name.
-export function leadsFor(dept, t = team()) {
-  return (t.people || []).filter((p) => (p.lead_of || []).includes(dept)).map((p) => (p.github ? `@${p.github}` : p.name || p.login));
+export const subOf = (labels) => (labels.find((l) => l.startsWith("sub:")) || "").slice(4) || null;
+
+// Who accepts work of a dept (and its sub, when the issue names one: the sub's leads first, then
+// the department's), as mentions: @github when the person has an account, else their name.
+export function leadsFor(dept, t = team(), sub = null) {
+  const of = (d) => (t.people || []).filter((p) => (p.lead_of || []).includes(d));
+  const people = [...new Set([...(sub ? of(sub) : []), ...of(dept)])];
+  return people.map((p) => (p.github ? `@${p.github}` : p.name || p.login));
 }
 
 // Combine a commit's combined status and check-runs: success | failure | pending | none.
@@ -113,7 +118,7 @@ export function evaluate(f, tx = tax()) {
 export function buildVerdict(res, f, tx = tax(), t = team()) {
   const marker = tx.accept?.verdict_marker || "<!-- kun:accept-verdict -->";
   const hours = tx.accept?.challenge_window_hours ?? 48;
-  const leads = leadsFor(deptOf(f.labels), t);
+  const leads = leadsFor(deptOf(f.labels), t, subOf(f.labels));
   const who = leads.length ? leads.join(", ") : "the department lead";
   const lines = [marker];
   if (res.pass) {
@@ -305,6 +310,8 @@ function test() {
   ok("a challenge label is skipped", /challenge/.test(evaluate({ ...good, labels: [...good.labels, "challenge"] }, tx).skip));
   ok("ci: status and checks combine", ciState({ total_count: 1, state: "success" }, { check_runs: [{ status: "completed", conclusion: "success" }] }) === "success" && ciState({ total_count: 0 }, { check_runs: [] }) === "none" && ciState({ total_count: 1, state: "success" }, { check_runs: [{ status: "completed", conclusion: "failure" }] }) === "failure" && ciState(null, { check_runs: [{ status: "in_progress" }] }) === "pending" && ciState({ total_count: 1, state: "pending" }, null) === "pending");
   ok("leads: @github when set, else the name", leadsFor("tech", t).join() === "@abdout" && leadsFor("business", t).join() === "Abobaker" && leadsFor("video", t).length === 0);
+  const ts = { people: [...t.people, { login: "huwaida", name: "Huwaida", github: null, lead_of: ["coordination"] }] };
+  ok("leads: a sub's leads first, then the department's", leadsFor("business", ts, "coordination").join() === "Huwaida,Abobaker" && leadsFor("business", ts).join() === "Abobaker");
   const pass = buildVerdict(r1, good, tx, t);
   ok("PASS verdict: marker first, PASS, evidence lines, lead, window", pass.startsWith(tx.accept.verdict_marker) && /\*\*PASS\*\*/.test(pass) && pass.split("\n").filter((l) => l.startsWith("- [x]")).length === 4 && /@abdout/.test(pass) && /48 h/.test(pass));
   const hold = buildVerdict(evaluate({ ...good, commits: [] }, tx), { ...good, labels: ["rate:1", "for:x", "dept:business"] }, tx, t);

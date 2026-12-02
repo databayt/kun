@@ -264,7 +264,9 @@ export function build() {
     for (const d of fs.readdirSync(path.join(KUN, "departments")).sort()) {
       const pack = readJSON(path.join(KUN, "departments", d, "pack.json"));
       if (!pack?.name) continue;
-      const words = [pack.name, pack.title_ar, ...(pack.keywords?.en || []), ...(pack.keywords?.ar || [])].filter(Boolean).map((w) => String(w).toLowerCase().trim());
+      // a sub-department's words route to its parent department (departments/<parent>/pack.json → subs)
+      const subWords = (pack.subs || []).flatMap((s) => [s.name, s.title_ar, ...(s.keywords?.en || []), ...(s.keywords?.ar || [])]);
+      const words = [pack.name, pack.title_ar, ...(pack.keywords?.en || []), ...(pack.keywords?.ar || []), ...subWords].filter(Boolean).map((w) => String(w).toLowerCase().trim());
       depts.push({ word: pack.name, title: pack.title || pack.name, title_ar: pack.title_ar || "", words: [...new Set(words)] });
     }
   } catch {}
@@ -767,6 +769,8 @@ const CASES = [
   ["tech review of the stack", "~/kun", { depts: ["tech"] }],
   ["التقنية الجديدة", "~/kun", { depts: ["tech"] }],
   ["rnd on the new model", "~/kun", { depts: ["rnd"] }],
+  ["voiceover for the hogwarts intro", "~/kun", { depts: ["video"] }], // a sub-department routes to its parent
+  ["قسم التنسيق", "~/kun", { depts: ["business"] }],
   ["the new model needs r&d", "~/kun", { depts: ["rnd"] }], // rnd and r&d are not ordinary words: anywhere
   ["البحث والتطوير", "~/kun", { depts: ["rnd"] }],
   ["video pipeline page", "~/kun", { depts: ["video"], route: null }], // "pipeline" is not the crm lane inside a video prompt

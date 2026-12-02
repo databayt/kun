@@ -1,5 +1,5 @@
 {
-  "$comment": "person -> department. Seeded from content/docs/team.mdx (login = <login>@databayt.org). A person may hold more than one department; the first is the default pack the machine suggests. Identity map for the ledger (databayt/kun#214): github = the person's GitHub login (null = no account; credit then comes through for:/holder: labels), lead_of = the departments whose work this person accepts (several leads per department allowed; Abdout, 2026-12-02), roles = what else they lead that is not one of the eight departments (copywriting, translation, voiceover, visionary, public-relations, coordination) — not yet labels or machine menus. The only place a kun login meets a GitHub login.",
+  "$comment": "person -> department. Seeded from content/docs/team.mdx (login = <login>@databayt.org). A person may hold more than one department; the first is the default pack the machine suggests. Identity map for the ledger (databayt/kun#214): github = the person's GitHub login (null = no account; credit then comes through for:/holder: labels), lead_of = the departments whose work this person accepts (several leads per department allowed; Abdout, 2026-12-02) (a department or one of its sub-departments: a sub lead accepts that sub only, a department lead accepts the whole department and its subs). The only place a kun login meets a GitHub login.",
   "departments": [
     "tech",
     "business",
@@ -14,137 +14,65 @@
     {
       "login": "abdout",
       "name": "Abdout",
-      "departments": [
-        "tech",
-        "business"
-      ],
+      "departments": ["tech", "business"],
       "github": "abdout",
-      "lead_of": [
-        "tech"
-      ],
-      "roles": [
-        "visionary"
-      ]
+      "lead_of": ["tech", "vision"]
     },
     {
       "login": "abobaker",
       "name": "Abobaker",
-      "departments": [
-        "business"
-      ],
+      "departments": ["business"],
       "github": null,
-      "lead_of": [
-        "business"
-      ],
-      "roles": []
+      "lead_of": ["business"]
     },
     {
       "login": "ibrahim",
       "name": "Ibrahim",
-      "departments": [
-        "tech"
-      ],
+      "departments": ["tech"],
       "github": null,
-      "lead_of": [],
-      "roles": []
+      "lead_of": []
     },
     {
       "login": "moutaz",
       "name": "Moutaz",
-      "departments": [
-        "tech",
-        "sales",
-        "business"
-      ],
+      "departments": ["tech", "sales", "business"],
       "github": null,
-      "lead_of": [
-        "business"
-      ],
-      "roles": []
+      "lead_of": ["business"]
     },
     {
       "login": "aseel",
       "name": "Ali Aseel",
-      "departments": [
-        "sales",
-        "support"
-      ],
+      "departments": ["sales", "support"],
       "github": null,
-      "lead_of": [
-        "sales",
-        "support"
-      ],
-      "roles": []
+      "lead_of": ["sales", "support"]
     },
     {
       "login": "moed",
       "name": "Moed",
-      "departments": [
-        "sales",
-        "marketing",
-        "video",
-        "image"
-      ],
+      "departments": ["sales", "marketing", "video", "image"],
       "github": null,
-      "lead_of": [
-        "marketing",
-        "video"
-      ],
-      "roles": [
-        "copywriting",
-        "voiceover"
-      ]
+      "lead_of": ["marketing", "video", "copywriting", "voiceover"]
     },
     {
       "login": "samia",
       "name": "Samia",
-      "departments": [
-        "rnd",
-        "video",
-        "image"
-      ],
+      "departments": ["rnd", "video", "image"],
       "github": null,
-      "lead_of": [
-        "rnd"
-      ],
-      "roles": [
-        "copywriting",
-        "translation",
-        "voiceover"
-      ]
+      "lead_of": ["rnd", "copywriting", "translation", "voiceover"]
     },
     {
       "login": "sedon",
       "name": "Sedon",
-      "departments": [
-        "tech",
-        "support",
-        "image"
-      ],
+      "departments": ["tech", "support", "image"],
       "github": "OsmanSeedon",
-      "lead_of": [
-        "image"
-      ],
-      "roles": []
+      "lead_of": ["image"]
     },
     {
       "login": "huwaida",
       "name": "هويدا",
-      "departments": [
-        "sales",
-        "marketing",
-        "video",
-        "image",
-        "business"
-      ],
+      "departments": ["sales", "marketing", "video", "image", "business"],
       "github": null,
-      "lead_of": [
-        "business"
-      ],
-      "roles": [
-        "public-relations",
-        "coordination"
-      ]
+      "lead_of": ["business", "relations", "coordination"]
     }
   ]
 }

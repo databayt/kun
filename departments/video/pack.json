@@ -12,6 +12,17 @@
     "en": ["video"],
     "ar": ["فيديو", "الفيديو"]
   },
+  "subs": [
+    {
+      "name": "voiceover",
+      "title": "Voiceover",
+      "title_ar": "التعليق الصوتي",
+      "keywords": {
+        "en": ["voiceover", "voice over"],
+        "ar": ["التعليق الصوتي", "تعليق صوتي"]
+      }
+    }
+  ],
   "constraints": [
     "Claims only from real captures; generated scenes are illustrative.",
     "No real student or parent data; brand name as the viewer sees it.",

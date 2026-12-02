@@ -1368,7 +1368,9 @@ const DEPT_WORDS = {
 function deptWords(d) {
   const p = loadPack(d) || {}
   const k = p.keywords ?? {}
-  return [...new Set([d, ...asList(DEPT_WORDS[d]), ...asList(k.en), ...asList(k.ar)])]
+  // a sub-department's words route to its parent (pack.subs)
+  const sub = (p.subs ?? []).flatMap((s) => [s.name, s.title_ar, ...asList(s.keywords?.en), ...asList(s.keywords?.ar)])
+  return [...new Set([d, ...asList(DEPT_WORDS[d]), ...asList(k.en), ...asList(k.ar), ...sub].filter(Boolean))]
 }
 // A hand-over sentence: "give|hand|assign|send <piece> to <login>" or "اعط|أعط|سلّم|سلم|كلّف <piece> لـ|ل|إلى <login>".
 const HAND_EN = /\b(?:give|hand|assign|send)\s+(.+?)\s+to\s+@?([^\s.!?]+)\s*[.!?]*$/i

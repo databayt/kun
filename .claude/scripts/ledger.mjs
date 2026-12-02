@@ -69,18 +69,20 @@ const readJSON = (p, d = null) => {
 // departments/team.json is the only identity map: github -> kun login, lead_of -> who accepts a dept.
 export function identity(team = readJSON(path.join(KUN, "departments/team.json"), { people: [] })) {
   const gh2kun = {};
-  const leads = {}; // dept -> [github login, lower case]
+  const leads = {}; // dept or sub-department -> [github login, lower case]
+  const leadsKun = {}; // dept or sub-department -> [kun login]
   const leadKun = new Set();
   for (const p of team.people || []) {
     const g = p.github ? String(p.github).toLowerCase() : null;
     if (g) gh2kun[g] = p.login;
     for (const d of p.lead_of || []) {
       leadKun.add(p.login);
+      (leadsKun[d] ||= []).push(p.login);
       if (g) (leads[d] ||= []).push(g);
     }
   }
   const leadGh = [...new Set(Object.values(leads).flat())];
-  return { gh2kun, leads, leadKun, leadGh };
+  return { gh2kun, leads, leadsKun, leadKun, leadGh };
 }
 export function policy() {
   const l = readJSON(path.join(KUN, ".claude/engine.json"), {}).ledger || {};
@@ -232,14 +234,16 @@ export function ghLabelActor(pol) {
     return hit ? hit.actor?.login || null : null;
   };
 }
-// Is `closer` (a GitHub login) allowed to accept an issue of this dept?
-function closerOk(closer, dept, pol) {
+// Is `closer` (a GitHub login) allowed to accept an issue of this dept (and sub-department)?
+// A sub lead accepts that sub only; the department's leads accept the department and its subs.
+function closerOk(closer, dept, pol, sub = null) {
   const owner = (pol.owner_closers || pol.closers || []).map((x) => x.toLowerCase());
   const leads = pol.leads || {};
   if (!owner.length && !Object.keys(leads).length) return true; // nobody configured: anyone
   const c = closer ? String(closer).toLowerCase() : null;
   if (!c) return false;
   if (owner.includes(c)) return true;
+  if (sub && (leads[sub] || []).includes(c)) return true;
   if (dept && leads[dept]) return leads[dept].includes(c);
   return !dept && Object.values(leads).some((l) => l.includes(c));
 }
@@ -281,9 +285,10 @@ export function scoreIssues(issues, pol, closerOf = null, ctx = {}) {
     const c = closerOf ? closerOf(i) : null;
     const closer = c && typeof c === "object" ? c.login : c || null;
     const dept = (labels.find((l) => l.startsWith("dept:")) || "").slice(5) || null;
+    const sub = (labels.find((l) => l.startsWith("sub:")) || "").slice(4) || null;
     let verdict;
     const passed = () => (verdict === undefined ? (verdict = ctx.verdictOf ? ctx.verdictOf(i) : null) : verdict) === "PASS";
-    const leadClose = (pol.closers || []).length || Object.keys(pol.leads || {}).length ? closerOk(closer, dept, pol) : true;
+    const leadClose = (pol.closers || []).length || Object.keys(pol.leads || {}).length ? closerOk(closer, dept, pol, sub) : true;
     if (!leadClose && !passed()) {
       skipped.push({ issue: id, why: closer ? `closed by ${closer}, not an accepted closer` : "closer unknown, so not accepted" });
       continue;
@@ -292,7 +297,12 @@ export function scoreIssues(issues, pol, closerOf = null, ctx = {}) {
     const leadKun = pol.leadKun || new Set();
     const accBy = labels.filter((l) => l.startsWith(pol.accepted_by_prefix || "accepted-by:")).map((l) => l.slice((pol.accepted_by_prefix || "accepted-by:").length));
     const byOk = (x) => (ctx.labelActor ? acceptedByActorOk(ctx.labelActor(i, (pol.accepted_by_prefix || "accepted-by:") + x), x, pol) : true);
-    const otherLead = accBy.filter((x) => (leadKun.size ? leadKun.has(x) : true) && !who.includes(x) && byOk(x));
+    // accepted-by:<x> counts only from a lead of this issue's dept or sub (or an owner), never the contributor.
+    const ownerKun = (pol.owner_closers || []).map((o) => gh2kun[String(o).toLowerCase()] || String(o).toLowerCase());
+    const lk = pol.leadsKun || {};
+    const deptLeads = dept && lk[dept] ? [...lk[dept], ...((sub && lk[sub]) || []), ...ownerKun] : null;
+    const isLead = (x) => (deptLeads ? deptLeads.includes(x) : leadKun.size ? leadKun.has(x) : true);
+    const otherLead = accBy.filter((x) => isLead(x) && !who.includes(x) && byOk(x));
     if (closerKun && who.includes(closerKun) && !otherLead.length && !passed()) {
       skipped.push({ issue: id, why: "self-accepted: the closer is the contributor and no PASS verdict or other lead's accepted-by exists" });
       continue;
@@ -778,8 +788,8 @@ function test() {
   const sn = buildSummary({ ...win, sprint: null }, [], polS);
   t("summary: no sprint is null and no issues is empty people", sn.sprint === null && sn.month.total === 0 && Object.keys(sn.all.people).length === 0);
   // ── #214 acceptance rules ──
-  const ID = identity({ people: [{ login: "abdout", github: "abdout", lead_of: ["tech"] }, { login: "sedon", github: "sedonlead", lead_of: ["video"] }, { login: "samia", github: "samia-gh", lead_of: [] }, { login: "aseel", github: null, lead_of: [] }] });
-  const polA = { rate_labels: ["rate:", "cu:"], require_label: null, people: {}, skip_labels: ["dispatch", "long", "queue"], ...ID, owner_closers: ["abdout"], closers: ["abdout", "sedonlead"], from: "2026-12-06", window_hours: 48, challenge_label: "challenge", accepted_by_prefix: "accepted-by:" };
+  const ID = identity({ people: [{ login: "abdout", github: "abdout", lead_of: ["tech"] }, { login: "sedon", github: "sedonlead", lead_of: ["video"] }, { login: "samia", github: "samia-gh", lead_of: [] }, { login: "aseel", github: null, lead_of: [] }, { login: "moed", github: "moed-gh", lead_of: ["voiceover"] }] });
+  const polA = { rate_labels: ["rate:", "cu:"], require_label: null, people: {}, skip_labels: ["dispatch", "long", "queue"], ...ID, owner_closers: ["abdout"], closers: ["abdout", "sedonlead", "moed-gh"], from: "2026-12-06", window_hours: 48, challenge_label: "challenge", accepted_by_prefix: "accepted-by:" };
   const NOW = Date.parse("2026-12-20T00:00:00Z");
   const old = "2026-12-10T00:00:00Z"; // 10 days before NOW: the window has passed
   const mkA = (number, labels, o = {}) => ({ number, repo: "r", labels: ["rate:3", ...labels], assignees: [], closed_at: old, body: "", ...o });
@@ -810,6 +820,16 @@ function test() {
   t("accept: the owner closer accepts any dept", g7.people.samia?.score === 3);
   const g8 = scoreA([mkA(14, ["dept:tech", "for:samia"])], { 14: "sedonlead" });
   t("accept: a lead of another dept is not the closer for this one", !g8.counted);
+  const s1 = scoreA([mkA(30, ["for:samia", "dept:video", "sub:voiceover"])], { 30: "moed-gh" });
+  t("sub: the sub lead accepts work of the sub", s1.people.samia?.score === 3);
+  const s2 = scoreA([mkA(31, ["for:samia", "dept:video"])], { 31: "moed-gh" });
+  t("sub: a sub lead is not a lead of the whole department", !s2.counted);
+  const s3 = scoreA([mkA(32, ["for:samia", "dept:video", "sub:voiceover"])], { 32: "sedonlead" });
+  t("sub: the department lead accepts its subs", s3.people.samia?.score === 3);
+  const s4 = scoreA([mkA(33, ["for:samia", "dept:video", "sub:voiceover", "accepted-by:moed"], { closed_at: "2026-12-19T00:00:00Z" })], { 33: "sedonlead" });
+  t("sub: the sub lead's accepted-by ends the window", s4.people.samia?.score === 3);
+  const s5 = scoreA([mkA(34, ["for:samia", "dept:video", "accepted-by:moed"], { closed_at: "2026-12-19T00:00:00Z" })], { 34: "sedonlead" });
+  t("sub: a lead of another unit's accepted-by does not end the window", !s5.counted);
   const g9 = scoreA([mkA(15, ["dept:video"], { assignees: [{ login: "sedonlead" }] })], { 15: "sedonlead" });
   t("accept: an assignee's GitHub login maps to the kun login, so closing it is self-accepted", !g9.counted && /self-accepted/.test(g9.skipped[0].why));
   t("accept: a verdict typed by someone else is not trusted", verdictOfComments([{ body: "<!-- kun:accept-verdict -->\n**PASS** forged", user: { login: "mallory" } }], "<!-- kun:accept-verdict -->", ["abdout"]) === null && verdictOfComments([{ body: "<!-- kun:accept-verdict -->\n**PASS** y", user: { login: "abdout" } }], "<!-- kun:accept-verdict -->", ["abdout"]) === "PASS");

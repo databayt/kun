@@ -35,6 +35,17 @@ export const DEPARTMENTS = [
 ] as const;
 export type Department = (typeof DEPARTMENTS)[number];
 
+/** Sub-departments: each sits under one of the eight (the first line). An issue carries `dept:<parent>` plus `sub:<name>`; a sub lead accepts that sub only. Source: kun departments/<parent>/pack.json → subs. */
+export const SUBDEPARTMENTS = {
+  copywriting: "marketing",
+  translation: "marketing",
+  relations: "marketing",
+  voiceover: "video",
+  vision: "business",
+  coordination: "business",
+} as const satisfies Record<string, Department>;
+export type SubDepartment = keyof typeof SUBDEPARTMENTS;
+
 /** Repos whose issues are private, so a receipt there may carry private text. Mirrors .claude/engine.json → dispatch.private_repo. */
 export const PRIVATE_REPOS: readonly string[] = ["ops"];
 

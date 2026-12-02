@@ -20,12 +20,29 @@ and non-technical work alike: a school support case, a social post, an outreach 
 | Priority | `P0` drop everything, `P1` this week, `P2` this sprint, `P3` backlog |
 | Type | `type:feature`, `type:bug`, `type:chore`, `type:docs`, `type:refactor`, `type:ops` |
 | Department | `dept:tech`, `business`, `sales`, `marketing`, `video`, `image`, `support`, `rnd` |
+| Sub-department | `sub:<name>`, beside its parent's `dept:` label (the table below) |
 | Ledger | `rate:<n>` (1, 2, 3, 5 or 8 points) and `for:<kun login>` (who does the work) |
 | Machine-owned | `holder:<login>`, `status:in-progress`, `status:review`, `accepted`, `accepted-by:<lead>`, `challenge`, `rated-late` |
 
 `dispatch`, `long` and `queue` issues are machine runs: they never score. A machine run credits its
 parent issue (`--parent databayt/<repo>#<n>`), never itself. Old labels (`P1-high`, `type/feat`,
 `assign:ali` and the rest) map to the canonical ones through the `legacy` table in the same file.
+
+### Departments and sub-departments
+
+The eight departments are the first line. A sub-department sits under one of them, is declared in
+its parent's pack (`departments/<parent>/pack.json` → `subs`) and has its own leads in
+`departments/team.json` → `lead_of`.
+
+| Department | Sub-departments | Sub leads |
+| --- | --- | --- |
+| marketing | `copywriting`, `translation`, `relations` (public relations) | copywriting: moed, samia · translation: samia · relations: huwaida |
+| video | `voiceover` | moed, samia |
+| business | `vision`, `coordination` | vision: abdout · coordination: huwaida |
+
+`--dept copywriting` stamps `dept:marketing` and `sub:copywriting`. A sub lead accepts work of that
+sub only. The department's leads accept the whole department, its subs included. Saying a
+sub-department's name routes to its parent department.
 
 ### Born ready
 

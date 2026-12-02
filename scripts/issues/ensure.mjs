@@ -7,7 +7,7 @@
 // through here instead of a bare `gh issue create`.
 //
 //   node scripts/issues/ensure.mjs --repo kun --title "Fix the login redirect" \
-//        [--type bug] [--dept tech] [--priority P1] [--rate 2] [--for aseel] \
+//        [--type bug] [--dept tech|<sub>] [--priority P1] [--rate 2] [--for aseel] \
 //        [--key login-redirect] [--parent databayt/hogwarts#40] [--body "..." | --body-file f|-] \
 //        [--label extra] [--assignee <github login>] [--json] [--dry-run]
 //
@@ -15,13 +15,16 @@
 // of a new one (open or closed). Without --key a key is derived from repo + title.
 // --for is the kun login (departments/team.json) who does the work; default: the person whose
 // GitHub login runs gh, else $KUN_LOGIN. The rate comes from --rate, else the type's default in
-// .claude/issues.json. Prints the issue URL (or JSON with --json). Exit 1 on any failure.
+// .claude/issues.json. --dept takes one of the eight or a sub-department (scripts/issues/depts.mjs):
+// a sub stamps dept:<parent> plus sub:<name>. Prints the issue URL (or JSON with --json). Exit 1 on any failure.
 //
 //   node scripts/issues/ensure.mjs --test     offline self-test of the pure parts
 import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+
+import { resolveDept, subdepartments } from "./depts.mjs"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..")
 const ORG = "databayt"
@@ -53,7 +56,7 @@ export function kunLoginFor(github, team) {
 }
 
 // The labels and body an issue is born with. Pure: no network.
-export function plan(opts, tax, team) {
+export function plan(opts, tax, team, subs = subdepartments()) {
   const errors = []
   const repo = String(opts.repo ?? "").replace(/^databayt\//, "")
   if (!/^[A-Za-z0-9_.-]+$/.test(repo)) errors.push("--repo is required (a databayt repo name)")
@@ -61,8 +64,10 @@ export function plan(opts, tax, team) {
   if (!title) errors.push("--title is required")
   const type = opts.type ?? tax.type.default
   if (!tax.type.values.includes(type)) errors.push(`--type must be one of ${tax.type.values.join(", ")}`)
-  const dept = opts.dept ?? tax.dept.default
-  if (!tax.dept.values.includes(dept)) errors.push(`--dept must be one of ${tax.dept.values.join(", ")}`)
+  const where = resolveDept(opts.dept ?? tax.dept.default, tax.dept.values, subs)
+  if (!where) errors.push(`--dept must be one of ${tax.dept.values.join(", ")} or a sub-department (${Object.keys(subs).join(", ")})`)
+  const dept = where?.dept
+  const sub = where?.sub
   const priority = opts.priority ?? tax.priority.default
   if (!tax.priority.labels.includes(priority)) errors.push(`--priority must be one of ${tax.priority.labels.join(", ")}`)
   const rate = opts.rate != null ? Number(opts.rate) : tax.ledger.rate_default_by_type[type] ?? 1
@@ -79,6 +84,7 @@ export function plan(opts, tax, team) {
     priority,
     tax.type.prefix + type,
     tax.dept.prefix + dept,
+    ...(sub ? [(tax.sub?.prefix ?? "sub:") + sub] : []),
     tax.ledger.rate_prefix + rate,
     tax.ledger.for_prefix + who,
     ...(opts.labels ?? []),
@@ -102,6 +108,7 @@ export function labelColor(name, tax) {
   if (tax.priority.colors[name]) return tax.priority.colors[name]
   if (name.startsWith(tax.type.prefix)) return tax.type.color
   if (name.startsWith(tax.dept.prefix)) return tax.dept.color
+  if (tax.sub && name.startsWith(tax.sub.prefix)) return tax.sub.color
   if (name.startsWith(tax.ledger.rate_prefix)) return tax.ledger.rate_color
   if (name.startsWith(tax.ledger.for_prefix)) return tax.ledger.for_color
   return "ededed"
@@ -186,6 +193,11 @@ function selfTest() {
   ok(plan({ repo: "kun", title: "x", for: "abdout", type: "feat" }, tax, team).errors.length === 1, "bad type")
   const s = plan({ repo: "kun", title: "y", for: "abdout", body: "<!-- kun: repos=kun; weight=5 -->", parent: "databayt/hogwarts#40" }, tax, team)
   ok(/<!-- kun: task=kun-y; repos=kun; weight=5 -->/.test(s.body), "existing block keeps fields " + s.body)
+  const subs = { copywriting: { parent: "marketing" } }
+  const c = plan({ repo: "kun", title: "z", for: "abdout", dept: "copywriting" }, tax, team, subs)
+  ok(c.labels.includes("dept:marketing") && c.labels.includes("sub:copywriting"), "a sub stamps its parent " + c.labels)
+  ok(!plan({ repo: "kun", title: "z", for: "abdout", dept: "marketing" }, tax, team, subs).labels.some((l) => l.startsWith("sub:")), "a department has no sub label")
+  ok(plan({ repo: "kun", title: "z", for: "abdout", dept: "poetry" }, tax, team, subs).errors.some((e) => /--dept/.test(e)), "unknown dept")
   ok(kunLoginFor("ABDOUT", team) === "abdout" && kunLoginFor("aseel", team) === "aseel" && kunLoginFor("zz", team) === null, "identity")
   console.log("ensure.mjs: ok")
 }
