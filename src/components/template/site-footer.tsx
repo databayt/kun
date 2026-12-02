@@ -1,9 +1,6 @@
-import { auth } from "@/auth"
-import { ReportIssue } from "@/components/report-issue"
+import { FooterReport } from "./footer-report"
 
-export async function SiteFooter() {
-  const session = await auth().catch(() => null)
-
+export function SiteFooter() {
   return (
     <footer className="border-grid border-t py-6 md:py-0 md:mt-4">
       <div className="container-wrapper px-responsive">
@@ -28,11 +25,7 @@ export async function SiteFooter() {
               GitHub
             </a>
             .{" "}
-            <ReportIssue
-              signedIn={Boolean(session?.user)}
-              signInHref="/login"
-              turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
-            />
+            <FooterReport />
           </div>
         </div>
       </div>
