@@ -1,0 +1,293 @@
+---
+title: The main gate
+description: What happens from one small interaction on the Machine home chat down to a department lead and its harness, in order
+---
+
+# The main gate
+
+> One send on the home chat sets off a fixed waterfall: the gate cleans the words, finds the department, fills its formula, picks the route and writes a ledger line. Then Claude runs the department lead with its harness. The screen stays bare and the routing is silent.
+
+See also [Chat](/docs/machine/chat), [Dispatch](/docs/machine/dispatch) and [Interconnection](/docs/interconnection).
+
+## The entry
+
+The home route `machine/src/app/[lang]/page.tsx` renders `ChatRoute`, which renders the `Composer` (`src/components/chat/composer.tsx`). Input arrives in one of two ways:
+
+- **Typed.** The person types in Arabic or English.
+- **Spoken.** `VoiceButton` records, and the local whisper.cpp model transcribes it (`plugin:voice|transcribe`). For long recordings an optional VibeVoice-ASR engine runs on a GPU machine through kun's `/api/machine/pool`, with the learned hotwords.
+
+There are no tabs and no toolbars. The person never picks a route.
+
+## The waterfall
+
+Read it top to bottom. Gold is the person, teal is local and deterministic, blue is a model call, green is the record.
+
+```mermaid
+flowchart TD
+    A(["Person types or speaks"]):::you
+    A --> B["Composer<br/>typing loop, no model call"]
+    B --> C["1 Capture<br/>text, voice flag, department, repo"]
+    C --> D["2 Normalize and auto-correct<br/>Arabic folding, edit distance up to 2"]
+    D --> E["3 Keyword and skill detection<br/>chat/keywords.ts"]
+    E --> F["4 Department detection<br/>score the 8 packs, cross-check resolve.mjs"]
+    F --> G{"Score 2 or more<br/>and margin 1 or more?"}
+    G -- "yes" --> H["Detected department"]
+    G -- "no, a tie" --> I["The manually chosen department"]
+    H --> J["5 Enhance<br/>fill the department formula"]
+    I --> J
+    J --> K{"Input too loose?<br/>under 3 words or no clear department"}
+    K -- "yes" --> L["refine<br/>one model call on the user's own Claude CLI"]:::model
+    K -- "no" --> M["6 Route<br/>plan, do or quick; lead, model, effort, data class"]
+    L --> M
+    M --> N["7 Ledger<br/>append to ~/.kun/machine/prompts.jsonl"]:::rec
+    N --> O["chat::ask then driver<br/>claude -p with --agent --model --effort"]
+    O --> P["Hook block-context.sh<br/>resolve.mjs emits kun-route"]
+    P --> Q["Lead agent plus its harness"]:::model
+    Q --> R["Outcome<br/>ok, fail or fallback"]:::rec
+    R --> S["station-log.jsonl timing line"]:::rec
+    R --> T["Hub sync<br/>POST /api/machine/prompts"]:::rec
+    R --> U["Spoken reply<br/>only for a voice send"]
+    classDef you fill:#f5d68a,stroke:#a8821c,color:#000
+    classDef model fill:#bcd9f5,stroke:#2f6ea8,color:#000
+    classDef rec fill:#c4e8c4,stroke:#3a8a3a,color:#000
+```
+
+## While typing
+
+Nothing here calls a model. It is all local and deterministic.
+
+| Helper | What it does |
+| --- | --- |
+| Personal dictionary | Auto-corrects words you often mistype |
+| Ghost text | Autocomplete from the prompt pool; Tab accepts |
+| Keyword and skill detection | `chat/keywords.ts` marks the keywords and skills in the text |
+
+## The seven stages
+
+The gate lives in `machine/src/components/gate/`. It has a pure TypeScript part and a Rust part for the ledger and the driver.
+
+| # | Stage | What it does | Kind |
+| --- | --- | --- | --- |
+| 1 | Capture | Takes the text, the voice flag, the chosen department and repo | Deterministic |
+| 2 | Normalize and auto-correct | Folds Arabic letters, fixes words within edit distance 2 | Deterministic |
+| 3 | Keyword and skill detection | Finds the keywords and skills with `chat/keywords.ts` | Deterministic |
+| 4 | Department detection | Scores the 8 departments, cross-checks `resolve.mjs` | Deterministic |
+| 5 | Enhance | Fills the department formula; `refine` only when the input is loose | Deterministic, model when loose |
+| 6 | Route | Picks the route, the lead, the model, the effort and the data class | Deterministic |
+| 7 | Ledger | Appends one line, then hands over to `chat::ask` | Deterministic |
+
+### Stage 4: the department score
+
+The 8 departments are business, image, marketing, rnd, sales, support, tech and video. Each score comes from three things:
+
+- the department's `kun/departments/<d>/pack.json` (its keywords, items and repos);
+- plus the learned phrase weights;
+- minus the known misroutes.
+
+The gate picks a department when the score is at least 2 and the margin over the next one is at least 1. Otherwise the department the person chose by hand breaks the tie. The result is cross-checked against kun's `resolve.mjs`.
+
+### Stage 5: the formula
+
+Every pack has a `formula` with five sections: `## Task`, `## Context`, `## References`, `## Constraints`, `## Deliverable`. The gate fills them from the input and appends the pack's `constraints`. The lead is told to restate the input as the formula, then execute.
+
+The `refine` rewrite is the only model call before the run. It happens only when the input has fewer than 3 words or no clear department.
+
+### Stage 6: the route
+
+Each pack has routes: `plan`, `do` and `quick`, plus `workflow` for video. The lead is `route.agent`, and the model and effort come from the route. The data class decides where it may run: private work never goes to web seats.
+
+### Stage 7: the ledger
+
+The gate appends one line to `~/.kun/machine/prompts.jsonl`, then calls `chat::ask`. The driver starts:
+
+```bash
+claude -p <prompt> --agent <lead> --model <model> --effort <effort> --output-format stream-json
+```
+
+## One interaction, in order
+
+The same path as a sequence: who calls whom, and where the three branches are.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as Person
+    participant C as Composer
+    participant GP as Gate pure
+    participant GR as Gate rust
+    participant RP as Route preview
+    participant CA as chat ask
+    participant D as Driver
+    participant CL as Claude CLI
+    participant H as Hook
+    participant L as Lead agent
+    participant LG as Ledger
+    participant HB as Hub
+    participant T as TTS
+
+    loop typing, debounced
+        P->>C: keystroke
+        C->>GP: normalize, correct, detect keywords
+        GP-->>C: ghost text and keyword marks
+        C->>RP: score departments
+        RP-->>C: quiet route preview
+    end
+    P->>C: Enter
+    C->>GP: run stages 1 to 6
+    alt input too loose
+        GP->>GR: refine the input
+        GR->>CL: one model call, user's own Claude CLI
+        CL-->>GR: rewritten input
+        GR-->>GP: refined text
+    end
+    alt tie, no clear department
+        GP-->>GP: use the manually chosen department
+    end
+    GP-->>C: enhanced prompt, lead, model, effort, data class
+    C->>GR: send
+    GR->>LG: append line to prompts.jsonl
+    GR->>CA: ask
+    CA->>D: start the run
+    D->>CL: claude -p with agent, model, effort
+    CL->>H: UserPromptSubmit
+    H-->>CL: kun-route with repo, dept, lane
+    CL->>L: run the lead with its harness
+    alt Claude unavailable
+        D->>D: fallback route, once: codex, agy or free
+    end
+    L-->>CL: answer stream
+    CL-->>D: stream-json
+    D-->>C: reply shown
+    D->>LG: outcome ok, fail or fallback
+    D->>LG: station-log timing line
+    LG->>HB: POST /api/machine/prompts, secrets redacted
+    opt voice send
+        D->>T: speak the reply
+    end
+```
+
+## Inside Claude: the lead and its harness
+
+Before the model sees the prompt, the `UserPromptSubmit` hook `.claude/hooks/block-context.sh` runs `.claude/scripts/resolve.mjs --hook`. It emits a `<kun-route>` hint: the repo, the department and the lane (from `engine.json` `lanes.$routes`). This is the same THINK step described in [Interconnection](/docs/interconnection).
+
+The lead agent is `plugins/kun-company/agents/<dept>.md`, on opus. It works with its harness:
+
+| Part of the harness | Where it comes from |
+| --- | --- |
+| Department skill | `skills/<dept>/SKILL.md` |
+| Pack items | The skills and agents listed in `pack.json` |
+| MCP servers | The servers the department uses |
+| Hooks | `block-context.sh` and the other session hooks |
+| Lane | `engine.json` lanes: `judge` for a plan, `work` for a do |
+| Fallback routes | `codex`, `agy` or free, once, if Claude is unavailable |
+
+## The fan-out
+
+One gate, eight departments. Each lead brings its own harness. This view is compact; the exact items are in each `pack.json`.
+
+```mermaid
+flowchart LR
+    G(["Gate<br/>stage 4 and 6"]):::gate
+    G --> BU
+    G --> IM
+    G --> MK
+    G --> RD
+    G --> SA
+    G --> SU
+    G --> TE
+    G --> VI
+    subgraph BU ["business"]
+        direction LR
+        BUL["lead business"] --> BUH["skills, MCP, lane, data class"]
+    end
+    subgraph IM ["image"]
+        direction LR
+        IML["lead image"] --> IMH["skills, MCP, lane, data class"]
+    end
+    subgraph MK ["marketing"]
+        direction LR
+        MKL["lead marketing"] --> MKH["skills, MCP, lane, data class"]
+    end
+    subgraph RD ["rnd"]
+        direction LR
+        RDL["lead rnd"] --> RDH["skills, MCP, lane, data class"]
+    end
+    subgraph SA ["sales"]
+        direction LR
+        SAL["lead sales"] --> SAH["skills, MCP, lane, data class"]
+    end
+    subgraph SU ["support"]
+        direction LR
+        SUL["lead support"] --> SUH["skills, MCP, lane, data class"]
+    end
+    subgraph TE ["tech"]
+        direction LR
+        TEL["lead tech"] --> TEH["skills, MCP, lane, data class"]
+    end
+    subgraph VI ["video"]
+        direction LR
+        VIL["lead video"] --> VIH["skills, MCP, lane, data class, workflow"]
+    end
+    classDef gate fill:#f5d68a,stroke:#a8821c,color:#000
+```
+
+## After the run
+
+| Record | Where | Content |
+| --- | --- | --- |
+| Ledger outcome | `~/.kun/machine/prompts.jsonl` | `ok`, `fail` or `fallback` |
+| Timing | `~/.kun/machine/station-log.jsonl` | One station-log line per run |
+| Spoken reply | `voice/tts.rs` | Only when the send was by voice |
+| Team hub | kun's `MachinePrompt` table, `POST /api/machine/prompts` | Ledger lines; secrets are redacted on the Mac and checked again on the server |
+
+`GET /api/machine/prompts` returns the shared team pool, which feeds the ghost-text autocomplete.
+
+## The learning loop
+
+The gate gets better from what was really asked. Three sources feed one script, one file is the result, and four readers use it.
+
+```mermaid
+flowchart TD
+    H1["~/.claude/history.jsonl<br/>20k+ past prompts"]
+    H2["Transcripts<br/>harvest-transcripts.mjs"]
+    H3["The ledger<br/>prompts.jsonl"]
+    H1 --> LP
+    H2 --> LP
+    H3 --> LP
+    LP["learn-prompts.mjs"]:::run
+    LP --> V["~/.kun/gate-vocab.json<br/>dictionary, phrases to dept, intents, misroutes, hotwords"]:::file
+    V --> R1["keywords and gate in the app"]
+    V --> R2["resolve.mjs in the hook"]
+    V --> R3["whisper initial prompt"]
+    LP --> IM["improve.mjs, prompts source"]:::run
+    IM --> S["SAFE: phrase weights<br/>applied by the Monday routine"]
+    IM --> DC["DECIDE: new misroute rules<br/>wait for a human"]
+    IM --> TR["TRACK: routed share, fallback rate<br/>to aware-history.jsonl"]
+    classDef run fill:#bcd9f5,stroke:#2f6ea8,color:#000
+    classDef file fill:#c4e8c4,stroke:#3a8a3a,color:#000
+```
+
+The loop fixes real misroutes. "prompt pipeline" used to route to the crm lane because of the word "pipeline". A misroute rule now sends it to its right department.
+
+## Before and with the gate
+
+| Before | With the gate |
+| --- | --- |
+| The department was picked by hand | It is detected from the words, and the hand choice only breaks a tie |
+| No record of what was asked | Every send is a ledger line, synced to the team hub |
+| Refine was a manual step | Refine runs by itself, and only when the input is loose |
+| Whisper heard blind | Whisper gets the learned hotwords as its initial prompt |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Home route | `machine/src/app/[lang]/page.tsx` |
+| Composer | `machine/src/components/chat/composer.tsx` |
+| Keywords | `machine/src/components/chat/keywords.ts` |
+| Gate | `machine/src/components/gate/` |
+| Hook | `.claude/hooks/block-context.sh` |
+| Resolver | `.claude/scripts/resolve.mjs` |
+| Learning | `.claude/scripts/learn-prompts.mjs`, `harvest-transcripts.mjs`, `improve.mjs` |
+| Lead agents | `plugins/kun-company/agents/<dept>.md` |
+| Packs | `departments/<d>/pack.json` |

@@ -17,6 +17,8 @@ description: Talk to the org from Machine, from Hermes in Slack or WhatsApp, or 
 
 Chatting with the org and every repo is never blocked by readiness. Only claiming a task is, and only when the gate is red ([Readiness](/docs/machine/readiness)).
 
+See [The main gate](/docs/machine/gate) for what one send sets off, step by step.
+
 ## What the org knows
 
 Every agent reads `~/kun/.claude/memory` first, then live state: `~/.claude/state/aware.md` (jobs, disk, spend, queue, CI; refreshed every 30 minutes) and the open `dispatch` issues. Gabriel answers "where is X" from those, names the source of every claim, and says "unchecked" when it did not check. No source, no claim.
