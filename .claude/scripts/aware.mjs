@@ -551,6 +551,29 @@ function pool() {
   };
 }
 
+// ── support trial: is the loop actually turning? ───────────────────────────
+// $support.trial or .live on, yet no case or scorecard refresh for a day on a school day
+// (Sat–Wed, this Mac's clock = school time) means the trial clock is not running.
+function support() {
+  const sw = readJSON(path.join(KUN, ".claude", "engine.json"), null)?.jobs?.$support;
+  if (!sw || (!sw.trial && !sw.live)) return null;
+  const dir = path.join(STATE_DIR, "support");
+  const ageH = (ms) => (ms == null || Number.isNaN(ms) ? null : Math.round((Date.now() - ms) / 36e5));
+  let casesMs = null;
+  try {
+    casesMs = fs.statSync(path.join(dir, "cases.json")).mtimeMs;
+  } catch {}
+  const sc = readJSON(path.join(dir, "scorecard.json"), null);
+  const week = sc?.weeks?.at(-1) || {};
+  return {
+    mode: sw.live ? "live" : "trial",
+    cases_age_h: ageH(casesMs),
+    scorecard_age_h: ageH(sc?.updated ? Date.parse(sc.updated) : null),
+    week_cases: week.cases ?? null,
+    gate_pass: sc?.gate?.pass ?? null,
+  };
+}
+
 // ── alerts: transitions, confirmed twice, capped per day ───────────────────
 function candidates(s) {
   const c = {};
@@ -566,6 +589,12 @@ function candidates(s) {
   if (s.surfaces?.hermes_installed && s.surfaces.hermes_up === false) c.hermes_down = "Hermes gateway is not running";
   if (s.pool && (s.pool.gateway !== "ok" || !s.pool.ready)) c.pool_down = `Token pool ${s.pool.gateway !== "ok" ? `gateway ${s.pool.gateway}` : "not ready"} — free runs fall back to Claude; Machine → Brain → Providers`;
   if (s.pool && s.pool.age_min > 120) c.pool_stale = `Token pool ledger ${s.pool.age_min} min old — com.databayt.harvest not running`;
+  const su = s.support;
+  const schoolDay = ![4, 5].includes(new Date().getDay());
+  if (su && schoolDay) {
+    const age = Math.max(su.cases_age_h ?? Infinity, su.scorecard_age_h ?? Infinity);
+    if (age > 24) c.support_stall = `Support ${su.mode} stalled — no case or scorecard refresh for ${age === Infinity ? "ever" : `${age} h`}: run scripts/support/loop.mjs pull, then loop.mjs scorecard`;
+  }
   if (m.rc_armed && m.rc_up === false) c.rc_down = "Remote Control server is down (the phone can't reach the Mac)";
   if (m.power?.source === "battery") c.on_battery = `The Mac is on battery (${m.power.pct ?? "?"}%) — mains power is gone`;
   if (m.power?.hot) c.running_hot = "The Mac is throttling from heat — give it air";
@@ -625,6 +654,10 @@ function markdown(s) {
   if (s.jobs) L.push(`Jobs: ${s.jobs.red.length} red${s.jobs.red.length ? ` (${s.jobs.red.map((j) => j.job).join(", ")})` : ""} · ${s.jobs.stale.length} stale · ${s.jobs.total} watched`);
   const sv = s.jobs?.supervisor;
   if (sv) L.push(`Job supervisor: last tick ${sv.age_min == null ? "never" : `${sv.age_min} min ago`} · re-fired ${sv.fired_today} · healed ${sv.healed_today} today${sv.open.length ? ` · open: ${sv.open.join(", ")}` : ""} — node ~/kun/.claude/scripts/supervise.mjs --status`);
+  if (s.support) {
+    const su = s.support;
+    L.push(`Support ${su.mode}: cases ${su.cases_age_h == null ? "never" : `${su.cases_age_h} h old`} · scorecard ${su.scorecard_age_h == null ? "never" : `${su.scorecard_age_h} h old`} · this week ${su.week_cases ?? "?"} case(s) · gate ${su.gate_pass ? "PASS" : "not yet"}`);
+  }
   const m = s.machine;
   L.push(`Machine: disk ${m.disk_gb} GB${m.disk_delta_24h != null ? ` (${m.disk_delta_24h >= 0 ? "+" : ""}${m.disk_delta_24h} GB/24h)` : ""}${m.swap_pct != null ? ` · swap ${m.swap_pct}%` : ""} · ${m.sessions ?? "?"} sessions${m.rc_armed ? ` · RC ${m.rc_up ? "up" : "DOWN"}` : ""}`);
   if (m.power) {
@@ -695,6 +728,7 @@ async function refresh() {
     wip: wip(),
     running: running(),
     pool: pool(),
+    support: support(),
   };
   s.alerts = deliver(prev, s);
   writeAtomic(SNAP, JSON.stringify(s, null, 1));

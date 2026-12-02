@@ -1,7 +1,7 @@
 ---
 name: school-support
 description: School technical support from WhatsApp — read the groups and voice notes, diagnose on prod, draft the reply, record the answer in the knowledge base, log it in the ledger
-when_to_use: "Use when a school's WhatsApp groups need reading and answering — login, mic/camera, timetable, accounts, add a teacher or student, a class moved. Works on any lane. One school per run (argument), the school's config lives in scripts/support/schools/<school>.json. Triggers on: school support, support desk, دعم المدرسة, Al-Ibda, الابداع, alabidae, read the parents group, حسابات استفسارات, add teacher, add student, the mic/login issue in the group, support ledger."
+when_to_use: "Use for the NEW support pipeline — the head-of-support trial, the support loop, a case from the Kun app, the ledger or scorecard, or a school other than Al-Ibda (config: scripts/support/schools/<school>.json). Real Al-Ibda replies today are alabidae-support. Triggers on: school support, support desk, دعم المدرسة, support trial, support loop, support scorecard, support ledger."
 argument-hint: <school> [chat|case]
 lane: work
 effort: medium
@@ -9,7 +9,8 @@ effort: medium
 
 # School support runbook (any model, any lane)
 
-> **New pipeline — development. Never sends, never writes prod. Today's pipeline is `alabidae-support`.**
+> **New pipeline — development. Never sends, never writes prod. Today's pipeline is `alabidae-support`:** a request
+> to read or answer Al-Ibda's WhatsApp groups for real goes there, not here, until Abdout approves the autopilot.
 
 Argument: `$ARGUMENTS` — the school (default `alabidae`). Config: `scripts/support/schools/<school>.json`
 (`schoolId`, `chats`, `replyChat`, `readOnlyChats`). Tools: `scripts/support/` (see its README). Paths below are

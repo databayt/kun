@@ -19,4 +19,4 @@ Request: $ARGUMENTS — if it names a repo (hogwarts · kun · mkan), add `--rep
    - `id` is null: no formula fits. Hand the request to the `support` agent in the department's frame (`departments/support/pack.json` → `formula.en`: Task · Context · References · Constraints · Deliverable).
 3. The agent plans and judges; building goes to cheaper lanes with a written brief. It stops at every human gate and never approves.
 
-Tools of the department: `/report` · `/incident` · `/domains` · `/monitor` · the `support` agent.
+Tools of the department: `/report` · `/incident` · `/domains` · `/monitor` · `/school-support` · the `support` agent.

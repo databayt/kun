@@ -27,6 +27,7 @@
     "skill:incident",
     "skill:domains",
     "skill:monitor",
+    "skill:school-support",
     "agent:support"
   ],
   "repos": ["hogwarts", "kun", "mkan"],
