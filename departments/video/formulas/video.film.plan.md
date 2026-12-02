@@ -205,6 +205,16 @@
       ],
       "default": "introduction"
     },
+    "recipe": {
+      "lane": "recipe",
+      "of": "film_type",
+      "default": "No lane recipe for this film type yet: use the generic journey below."
+    },
+    "lane_questions": {
+      "lane": "questions",
+      "of": "film_type",
+      "default": "none"
+    },
     "market": {
       "choice": [
         "sd",
@@ -395,6 +405,10 @@ Plan a new {{film_label}} for {{brand}} ({{repo}}) in two turns: first ask the q
 - Open projects ({{line}} line): {{projects}}
 - Why this film: {{why}}
 - The request's settings (kind, audience, version, platform, shape, length, look, voice, captions, music) were already chosen in the app and are given above. Do not ask about them again: turn 1 asks only what still changes the film.
+- The lane (this film type's recipe: the tools, model lanes, effort and gates it was built for; the journey follows it, and a step it skips is left out):
+
+{{recipe}}
+
 - Today: {{today}}. If an open project above matches this film type, say so and propose continuing it instead.
 
 ## References
@@ -412,7 +426,11 @@ Plan a new {{film_label}} for {{brand}} ({{repo}}) in two turns: first ask the q
 - Write the plan in your reply only; do not write a plan file.
 
 ## Deliverable
-**Turn 1: questions only.** After the read-only gathering, write one line saying what you read and what you found (an existing project, the reference status), then end the turn with a `kun-questions` block (the protocol in CLAUDE.md): up to three questions that change the film, each option a real choice, the recommended option first with "(Recommended)" at the end of its label. No brief, no journey and no plan in this turn. Never write the questions as prose.
+**Turn 1: questions only.** After the read-only gathering, write one line saying what you read and what you found (an existing project, the reference status), then end the turn with a `kun-questions` block (the protocol in CLAUDE.md): up to three questions in all that change the film, each option a real choice, the recommended option first with "(Recommended)" at the end of its label. No brief, no journey and no plan in this turn. Never write the questions as prose.
+
+Lane questions: {{lane_questions}}
+
+A lane question replaces any generic question about the same choice (audience, goal, destination, shape, length), so the total stays at three; with none listed above, ask only the generic ones.
 
 **Turn 2, after the answers:** if an answer opens a new question that changes the film, ask it the same way. Otherwise write the plan:
 - The brief in one line: what · for whom · which version · the goal · the destination.

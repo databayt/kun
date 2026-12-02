@@ -19,6 +19,9 @@
 //        the first picked option on ANY tab that names a `formula` decides it, none = formula null)
 //   node .claude/scripts/station.mjs stage <stage> --dept video --project <film> --json
 //        (one stage's locked spec: current decisions, the questions worth asking, a summary, spec and file links)
+//   node .claude/scripts/station.mjs lanes --dept video [--repo r] [--json]
+//        (the department's lanes = departments/<dept>/types.json, in order: id, label, say, hint, formula, defaults, recipe;
+//        --json gives {department, repo, lanes}; a department with no types.json has none: empty list, exit 0)
 //   node .claude/scripts/station.mjs lint [--dept video]       exit 1 and list every error
 //   node .claude/scripts/station.mjs --test                    golden cases, deterministic, no network
 //   node .claude/scripts/station.mjs --page                    the formula matrix between markers in content/docs/station.mdx
@@ -554,6 +557,9 @@ function makeResolver(ctx, f, inputs, state) {
     } else if (spec.max) {
       const nums = spec.max.map((x) => (/^-?\d+(\.\d+)?$/.test(String(x)) ? Number(x) : Number(get(String(x), stack))))
       if (nums.length && nums.every((n) => Number.isFinite(n))) v = String(Math.round(Math.max(...nums) * 100) / 100)
+    } else if (spec.lane) {
+      const k = spec.of ? get(spec.of, stack) : null
+      v = k == null ? null : laneSlot(String(f.header.id).split(".")[0], k, spec.lane)
     } else if (spec.map) {
       const k = get(spec.of, stack)
       v = k == null ? null : spec.map[k] ?? null
@@ -590,6 +596,53 @@ function makeResolver(ctx, f, inputs, state) {
     return v
   }
   return { get, missing, uploads }
+}
+
+// ---- lane slots: the recipe of the chosen type, rendered for a plan formula ---------------------------
+// A slot {"lane": "recipe" | "questions", "of": "<the type slot>", "default": "…"} reads departments/<dept>/types.json:
+// the type chosen in slot `of` and its `recipe`. No recipe (or no types.json) resolves to null, so the slot's default shows.
+const LANE_KINDS = ["recipe", "questions"]
+const cellOf = (x) => String(x ?? "-").replace(/\|/g, "\\|").replace(/\s+/g, " ").trim() || "-"
+export function recipeTable(r, stagesDoc) {
+  const stages = asList(stagesDoc?.stages)
+  const rows = []
+  const models = r.models && typeof r.models === "object" ? Object.entries(r.models) : []
+  for (const [step, lane] of models) {
+    const def = stages.find((x) => x.key === step)
+    const tool = def?.tool && asList(r.tools).includes(def.tool) ? def.tool : asList(r.tools).length === 1 ? r.tools[0] : "-"
+    const gate = def?.gate && (!asList(r.gates).length || asList(r.gates).some((g) => String(g).toLowerCase().includes(def.gate))) ? def.gate : "-"
+    rows.push([step, tool, lane, r.effort ?? "-", gate])
+  }
+  if (!rows.length) rows.push(["all steps", asList(r.tools).join(", ") || "-", "-", r.effort ?? "-", asList(r.gates).join("; ") || "-"])
+  const out = ["| Step | Tool | Model lane | Effort | Gate |", "| --- | --- | --- | --- | --- |", ...rows.map((x) => `| ${x.map(cellOf).join(" | ")} |`)]
+  if (models.length && asList(r.tools).length) out.push("", `Tools allowed: ${r.tools.join(", ")}.`)
+  if (asList(r.gates).length) out.push("", `Gates: ${r.gates.join("; ")}.`)
+  if (asList(r.skip).length) out.push("", `Skipped stages (not needed for this lane): ${r.skip.join(", ")}.`)
+  return out.join("\n")
+}
+// One kun-questions question object per lane question (the format of departments/_shared/ask.md): the default option
+// first, with " (Recommended)" at the end of its label; the option's value is its description.
+export function laneQuestionObjects(r) {
+  return asList(r.questions).map((q) => {
+    const opts = [...asList(q.options)].sort((a, b) => (a.value === q.default ? -1 : b.value === q.default ? 1 : 0))
+    return {
+      question: q.q?.en ?? q.id,
+      header: humanise(String(q.id)).slice(0, 12),
+      multiSelect: false,
+      options: opts.map((o) => ({ label: `${o.label?.en ?? o.value}${o.value === q.default ? " (Recommended)" : ""}`, description: String(o.hint?.en ?? o.value) })),
+    }
+  })
+}
+export function laneSlot(dept, typeId, which) {
+  const types = deptJson(dept, "types.json")
+  if (!types) return null
+  const id = types.aliases?.[typeId] ?? typeId
+  const r = types.types?.[id]?.recipe
+  if (!r) return null
+  if (which === "recipe") return recipeTable(r, deptJson(dept, "stages.json"))
+  const qs = laneQuestionObjects(r)
+  if (!qs.length) return null
+  return `Put these ${qs.length} lane question${qs.length === 1 ? "" : "s"} first in the \`kun-questions\` block, as they are (JSON objects for its \`questions\` list, one per line); the block holds three questions at most, so add a generic one only where room is left and the lane does not already settle it:\n\n${qs.map((q) => JSON.stringify(q)).join("\n")}`
 }
 
 // ---- state for one ticket ------------------------------------------------------------------------
@@ -733,12 +786,16 @@ const findOption = (choice, value) => asList(choice?.options).find((o) => o.valu
 
 // The Kind group is generated: the brand's film types (departments/<dept>/types.json) first, then the static
 // non-film options of settings.json (reel, script, versions). repo null = every type (the lint).
+// A type lands on its own `formula`, else the file's top-level `formula`; it sets the slot named by the top-level
+// `slot` (default film_type) to its id. The top-level `workflow` (video: film-line) is carried to compose. A department
+// whose file has no `brands` offers every type to every repo.
 export function typeOptions(types, repo) {
   const brand = repo === null ? null : types.repos?.[repo] ?? "hogwarts"
-  const ids = brand === null ? uniq(Object.values(types.brands ?? {}).flat()) : asList(types.brands?.[brand])
-  return ids.filter((id) => types.types?.[id]).map((id) => {
+  const ids = brand === null || !types.brands ? Object.keys(types.types ?? {}) : asList(types.brands?.[brand])
+  const slot = typeof types.slot === "string" && types.slot ? types.slot : "film_type"
+  return uniq(ids).filter((id) => types.types?.[id]).map((id) => {
     const t = types.types[id]
-    return { value: id, label: t.label, say: t.say, hint: t.hint, when: "new", formula: "video.film.plan", sets: { film_type: id }, defaults: t.defaults, keywords: t.keywords ?? ["produce"], workflow: "film-line" }
+    return { value: id, label: t.label, say: t.say, hint: t.hint, when: "new", formula: t.formula ?? types.formula ?? null, sets: { [slot]: id }, defaults: t.defaults, keywords: t.keywords ?? ["produce"], ...(types.workflow ? { workflow: types.workflow } : {}), ...(t.recipe ? { recipe: t.recipe } : {}) }
   })
 }
 function withTypes(doc, dept, repo) {
@@ -747,6 +804,19 @@ function withTypes(doc, dept, repo) {
   const kind = doc.choices.kind
   return { ...doc, choices: { ...doc.choices, kind: { ...kind, options: [...typeOptions(types, repo), ...asList(kind.options)] } } }
 }
+
+// ---- lanes: a department's types catalogue, shown to people as lanes --------------------------------
+// `lanes --dept <d> [--repo r]`: the repo's lanes in order. A department with no types.json has none.
+export function lanesOf(dept, repo) {
+  const types = deptJson(dept, "types.json")
+  if (!types) return []
+  return typeOptions(types, repo ? repo : null).map((o) => {
+    const t = types.types[o.value]
+    return { id: o.value, label: t.label, say: t.say, hint: t.hint, subject: t.subject ?? null, formula: o.formula, slot: Object.keys(o.sets)[0], defaults: t.defaults ?? {}, recipe: t.recipe ?? null }
+  })
+}
+const recipeSummary = (r) => (r ? [r.skip?.length ? `skip ${r.skip.join("+")}` : "", r.tools?.length ? `tools ${r.tools.join("+")}` : "", r.models ? `models ${Object.entries(r.models).map(([k, v]) => `${k}:${v}`).join("+")}` : "", r.effort ? `effort ${r.effort}` : "", r.gates?.length ? `gates ${r.gates.length}` : "", r.questions?.length ? `${r.questions.length} question${r.questions.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") : "")
+export const laneLine = (l) => [l.id.padEnd(16), (l.label?.en ?? "").padEnd(16), `"${l.say?.en ?? ""}"`, `→ ${l.formula ?? "no formula"}`, Object.keys(l.defaults).length ? Object.entries(l.defaults).map(([k, v]) => `${k}=${v}`).join(" ") : "", recipeSummary(l.recipe) ? `[${recipeSummary(l.recipe)}]` : ""].filter(Boolean).join("  ")
 
 // ---- the "+" menu and the data class ---------------------------------------------------------------
 // pack.plus = the rows of the "+" menu in the chat box, one of:
@@ -1149,27 +1219,101 @@ export function lintStages(doc, ctxInfo = {}) {
   }
   return errors
 }
-// types.json: every brand type exists, labels and sentences in en + ar, the sentence lands on video.film.plan,
-// defaults are option values of settings.json, aliases point at types.
-//   ctxInfo: { formulas: [{id, header}], settings }
+// types.json: the department's lanes. Every brand type exists, labels and sentences in en + ar, the sentence lands on the
+// type's formula (its own `formula`, else the top-level one), defaults are option values of settings.json choices, the recipe
+// names real stages, tools and model lanes, aliases point at types.
+//   ctxInfo: { formulas: [{id, header}], settings, stages (stages.json doc or null), lanes (Set of engine.json lane names),
+//              skills (Set), agents (Set) }
+export const RECIPE_EFFORTS = ["low", "medium", "high"]
+export const MAX_LANE_QUESTIONS = 3
 export function lintTypes(doc, ctxInfo = {}) {
   const errors = []
   const e = (m) => errors.push(`types.json: ${m}`)
   const bil = (o) => o && typeof o.en === "string" && o.en && typeof o.ar === "string" && o.ar
   const types = doc?.types ?? {}
   if (new RegExp("fa" + "ble", "i").test(JSON.stringify(doc ?? {}))) e("never name the escalate model")
-  const plan = asList(ctxInfo.formulas).find((f) => f.id === "video.film.plan")
-  const phrases = asList(plan?.header?.triggers?.en).map((x) => String(x).toLowerCase())
+  const haveFormulas = Array.isArray(ctxInfo.formulas)
   const choices = ctxInfo.settings?.choices ?? {}
+  const stageKeys = ctxInfo.stages ? new Set(asList(ctxInfo.stages.stages).map((x) => x.key)) : null
+  const stageTools = ctxInfo.stages ? new Set(Object.keys(ctxInfo.stages.tools ?? {})) : null
+  const slot = doc?.slot ?? "film_type"
+  if (typeof slot !== "string" || !/^\w+$/.test(slot)) e("slot must be a slot name (letters, digits, underscore)")
+  if (doc?.formula !== undefined && typeof doc.formula !== "string") e("formula must be a formula id")
   for (const [id, t] of Object.entries(types)) {
     const at = (m) => e(`type ${id}: ${m}`)
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) at("the id must be lowercase a-z, 0-9 and hyphens")
     for (const k of ["label", "say", "hint"]) if (!bil(t[k])) at(`${k} needs en and ar`)
-    if (plan && !phrases.some((p) => String(t.say?.en ?? "").toLowerCase().includes(p))) at(`say.en must contain a trigger of video.film.plan (${phrases.join(" | ")})`)
+    const fid = t.formula ?? doc?.formula
+    if (!fid) at("no formula: set `formula` on the type or at the top of the file")
+    else if (haveFormulas) {
+      const f = ctxInfo.formulas.find((x) => x.id === fid)
+      if (!f) at(`formula ${fid} is not a formula of this department`)
+      else {
+        const phrases = asList(f.header?.triggers?.en).map((x) => String(x).toLowerCase())
+        if (!phrases.some((p) => String(t.say?.en ?? "").toLowerCase().includes(p))) at(`say.en must contain a trigger of ${fid} (${phrases.join(" | ")})`)
+        if (!f.header?.slots?.[slot]) at(`formula ${fid} has no slot "${slot}" for the type to set`)
+      }
+    }
     if (typeof t.subject?.default !== "string" || typeof t.subject?.hint !== "string") at("subject needs default and hint")
-    for (const [k, v] of Object.entries(t.defaults ?? {})) {
-      if (!["length", "ratio", "platform"].includes(k)) at(`defaults.${k} is not length, ratio or platform`)
-      else if (ctxInfo.settings && !asList(choices[k]?.options).some((o) => o.value === v)) at(`defaults.${k} "${v}" is not an option of settings.json`)
+    if (t.defaults !== undefined && (!t.defaults || typeof t.defaults !== "object" || Array.isArray(t.defaults))) at("defaults must be an object")
+    else if (ctxInfo.settings) {
+      for (const [k, v] of Object.entries(t.defaults ?? {})) {
+        if (k === "kind" || !choices[k]) at(`defaults.${k} is not a choice of settings.json`)
+        else if (Array.isArray(choices[k].options) && !choices[k].options.some((o) => o.value === v)) at(`defaults.${k} "${v}" is not an option of settings.json`)
+      }
+    }
+    const r = t.recipe
+    if (r === undefined) continue
+    if (!r || typeof r !== "object" || Array.isArray(r)) {
+      at("recipe must be an object")
+      continue
+    }
+    const ra = (m) => at(`recipe.${m}`)
+    for (const k of Object.keys(r)) if (!["skip", "tools", "models", "effort", "gates", "questions"].includes(k)) ra(`${k} is not a recipe field (skip, tools, models, effort, gates, questions)`)
+    if (r.skip !== undefined) {
+      if (!Array.isArray(r.skip)) ra("skip must be a list of stage keys")
+      else if (!stageKeys) { if (r.skip.length) ra("skip needs the department's stages.json") }
+      else for (const k of r.skip) if (!stageKeys.has(k)) ra(`skip: "${k}" is not a stage of stages.json`)
+    }
+    if (r.tools !== undefined) {
+      if (!Array.isArray(r.tools) || r.tools.some((x) => typeof x !== "string")) ra("tools must be a list of ids")
+      else for (const x of r.tools) {
+        if (stageTools) { if (!stageTools.has(x)) ra(`tools: "${x}" is not in stages.json tools`) }
+        else if (!ctxInfo.skills?.has(x) && !ctxInfo.agents?.has(x)) ra(`tools: "${x}" is neither a skill nor an agent`)
+      }
+    }
+    if (r.models !== undefined) {
+      if (!r.models || typeof r.models !== "object" || Array.isArray(r.models)) ra("models must map a stage or step name to a model lane")
+      else for (const [k, lane] of Object.entries(r.models)) {
+        if (!ctxInfo.lanes?.has(lane) || lane === "escalate") ra(`models.${k}: "${lane}" is not a usable lane (a key of engine.json lanes, never escalate)`)
+      }
+    }
+    if (r.effort !== undefined && !RECIPE_EFFORTS.includes(r.effort)) ra(`effort must be one of ${RECIPE_EFFORTS.join(", ")}`)
+    if (r.gates !== undefined && (!Array.isArray(r.gates) || r.gates.some((x) => typeof x !== "string" || !x.trim()))) ra("gates must be a list of non-empty strings")
+    if (r.questions !== undefined) {
+      if (!Array.isArray(r.questions)) ra("questions must be a list")
+      else {
+        if (r.questions.length > MAX_LANE_QUESTIONS) ra(`questions: at most ${MAX_LANE_QUESTIONS}, found ${r.questions.length}`)
+        const ids = new Set()
+        r.questions.forEach((q, i) => {
+          const qa = (m) => ra(`questions[${i}]: ${m}`)
+          if (!q || typeof q.id !== "string" || !q.id.trim()) return qa("id missing")
+          if (ids.has(q.id)) qa(`duplicate id "${q.id}"`)
+          ids.add(q.id)
+          if (!bil(q.q)) qa("q needs en and ar")
+          const opts = asList(q.options)
+          if (opts.length < 2) qa("needs at least 2 options")
+          if (opts.length > 4) qa("at most 4 options")
+          const vals = new Set()
+          for (const o of opts) {
+            if (!o || typeof o.value !== "string" || !o.value) qa("every option needs a string value")
+            else if (vals.has(o.value)) qa(`duplicate option value "${o.value}"`)
+            else vals.add(o.value)
+            if (!bil(o?.label)) qa(`option "${o?.value}" label needs en and ar`)
+          }
+          if (!vals.has(q.default)) qa(`default "${q.default}" is not one of its options`)
+        })
+      }
     }
   }
   for (const [brand, ids] of Object.entries(doc?.brands ?? {})) for (const id of asList(ids)) if (!types[id]) e(`brand ${brand}: type "${id}" is not defined in types`)
@@ -1181,22 +1325,30 @@ function lintData(dept) {
   const errors = []
   const sFile = path.join(DEPT_DIR, dept, "settings.json")
   const tFile = path.join(DEPT_DIR, dept, "stages.json")
+  const yFile = path.join(DEPT_DIR, dept, "types.json")
   const hasS = fs.existsSync(sFile)
   const hasT = fs.existsSync(tFile)
-  if (!hasS && !hasT) return errors
+  const hasY = fs.existsSync(yFile)
+  if (!hasS && !hasT && !hasY) return errors
   const settingsDoc = hasS ? readJson(sFile) : null
   const stagesDoc = hasT ? readJson(tFile) : null
   if (hasS && !settingsDoc) errors.push("settings.json is not valid JSON")
   if (hasT && !stagesDoc) errors.push("stages.json is not valid JSON")
   const { formulas } = loadFormulas(dept)
   const vocab = new Set(asList(readJson(path.join(ROOT, ".claude", "vocabulary.json"))?.schools).flatMap((sc) => asList(sc.spells).map((x) => x.name)))
-  let skills = new Set()
-  try {
-    skills = new Set(fs.readdirSync(path.join(ROOT, ".claude", "skills"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name))
-  } catch {}
+  const dirNames = (dir, ext) => {
+    try {
+      return new Set(fs.readdirSync(path.join(ROOT, ".claude", dir), { withFileTypes: true }).filter((d) => (ext ? d.isFile() && d.name.endsWith(ext) : d.isDirectory())).map((d) => (ext ? d.name.slice(0, -ext.length) : d.name)))
+    } catch {
+      return new Set()
+    }
+  }
+  const skills = dirNames("skills")
+  const agents = dirNames("agents", ".md")
   const lanes = new Set(Object.keys(readJson(path.join(ROOT, ".claude", "engine.json"))?.lanes ?? {}).filter((k) => !k.startsWith("$")))
-  const typesDoc = readJson(path.join(DEPT_DIR, dept, "types.json"))
-  if (typesDoc) errors.push(...lintTypes(typesDoc, { formulas, settings: settingsDoc }))
+  const typesDoc = hasY ? readJson(yFile) : null
+  if (hasY && !typesDoc) errors.push("types.json is not valid JSON")
+  if (typesDoc) errors.push(...lintTypes(typesDoc, { formulas, settings: settingsDoc, stages: stagesDoc, lanes, skills, agents }))
   if (settingsDoc) errors.push(...lintSettings(typesDoc ? withTypes(settingsDoc, dept, null) : settingsDoc, { formulas, vocab, skills, hasStages: !!stagesDoc, tools: stagesDoc ? new Set(Object.keys(stagesDoc.tools ?? {})) : null }))
   if (stagesDoc) errors.push(...lintStages(stagesDoc, { settings: settingsDoc, lanes, formulaIds: new Set(formulas.map((f) => f.id)) }))
   return errors
@@ -1438,7 +1590,7 @@ const slotRefs = (spec) => {
   for (const x of asList(spec.max)) if (!/^-?\d+(\.\d+)?$/.test(String(x))) out.add(String(x))
   return out
 }
-const slotKind = (s) => ["context", "choice", "options", "json", "argv", "brand", "exec", "map", "slug", "value", "ask", "ref", "mul", "max"].find((k) => k in s) ?? null
+const slotKind = (s) => ["context", "choice", "options", "json", "argv", "brand", "exec", "map", "slug", "value", "ask", "ref", "mul", "max", "lane"].find((k) => k in s) ?? null
 export const MODELS = ["opus", "sonnet", "haiku"]
 export const EFFORTS = ["low", "medium", "high", "xhigh"]
 // Optional question/model header fields: q (per slot, en + ar), choice_ar (per choice slot), order, model, effort, data ("private" | "own").
@@ -1528,9 +1680,10 @@ export function lint(dept) {
     for (const [n, s] of Object.entries(declared)) {
       if (!refd.has(n) && !(Array.isArray(s.options) && s.options.some((o) => o.sets))) e(`slot "${n}" is declared but never used`)
       const k = slotKind(s)
-      if (!k) e(`slot "${n}" has no known source (context, choice, options, json, argv, brand, exec, map, slug, value, ask, ref, mul)`)
+      if (!k) e(`slot "${n}" has no known source (context, choice, options, json, argv, brand, exec, map, slug, value, ask, ref, mul, lane)`)
       for (const r of slotRefs(s)) if (!declared[r]) e(`slot "${n}" refers to undeclared slot {{${r}}}`)
       if (k === "argv" && !argvAllowed(s.argv.map((a) => (/\{\{\w+\}\}/.test(a) ? "x" : a)))) e(`slot "${n}": argv must be node + a script under the kun repo or ~/.claude`)
+      if (k === "lane" && (!LANE_KINDS.includes(s.lane) || typeof s.of !== "string")) e(`slot "${n}": lane needs "lane" (${LANE_KINDS.join(" | ")}) and "of" (the type slot)`)
       if (k === "brand" && !BRAND_FIELDS.includes(s.field)) e(`slot "${n}": brand needs a field, one of ${BRAND_FIELDS.join(", ")}`)
       if (k === "exec") {
         const x = EXEC[s.exec]
@@ -2509,6 +2662,133 @@ function runTests() {
     })
     eq(settings(mk("sales-none"), "support", {}).open, "desk")
   })
+  // ---- lanes: a department's types.json is a generic contract (formula, slot, any choice in defaults, recipe) ----
+  const withLane = (fn) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "station-lane-"))
+    const prev = DEPT_DIR
+    const wr = (rel, text) => {
+      fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true })
+      fs.writeFileSync(path.join(tmp, rel), typeof text === "string" ? text : JSON.stringify(text))
+    }
+    const header = { id: "lane.make", label: { en: "Make", ar: "اصنع" }, icon: "Star", when: { intent: "x" }, route: "plan", gate: null, drive: 0.5, weight: 1, role: "next", board: true, record: "none", triggers: { en: ["make a thing"], ar: ["اصنع شيئا"] },
+      slots: { lane_type: { choice: ["a", "b"], default: "a" }, recipe: { lane: "recipe", of: "lane_type", default: "no recipe" }, lane_questions: { lane: "questions", of: "lane_type", default: "none" } } }
+    const formula = "---\n" + JSON.stringify(header, null, 2) + "\n---\n\n## Task\nMake {{lane_type}}.\n\n## Context\n- The lane:\n\n{{recipe}}\n\n- Lane questions: {{lane_questions}}\n\n## References\n- x\n\n## Constraints\n- x\n\n## Deliverable\n- x\n"
+    const bil = (en, ar) => ({ en, ar })
+    const settingsDoc = {
+      tabs: [{ id: "kind", label: bil("Kind", "النوع"), keys: ["kind"] }, { id: "tone", label: bil("Tone", "النبرة"), keys: ["tone"] }],
+      sentence: bil("{kind} · {tone}", "{kind} · {tone}"),
+      choices: {
+        kind: { label: bil("Kind", "النوع"), q: bil("Which?", "أيهما؟"), default: "a", options: [] },
+        tone: { label: bil("Tone", "النبرة"), q: bil("Tone?", "النبرة؟"), default: "warm", options: [{ value: "warm", label: bil("Warm", "دافئ"), say: bil("warm", "دافئ") }, { value: "cold", label: bil("Cold", "بارد"), say: bil("cold", "بارد") }] },
+      },
+    }
+    const typesDoc = {
+      formula: "lane.make", slot: "lane_type",
+      types: {
+        a: { label: bil("Alpha", "ألفا"), say: bil("Make a thing for alpha", "اصنع شيئا"), hint: bil("h", "ه"), subject: { default: "main", hint: "who" }, defaults: { tone: "cold" },
+          recipe: { tools: ["scrape"], models: { draft: "build", review: "judge" }, effort: "low", gates: ["the owner reads the draft"],
+            questions: [{ id: "depth", q: bil("How deep?", "ما العمق؟"), options: [{ value: "short", label: bil("Short", "قصير") }, { value: "long", label: bil("Long", "طويل"), hint: bil("Takes longer", "أطول") }], default: "long" }] } },
+        b: { label: bil("Beta", "بيتا"), say: bil("Make a thing for beta", "اصنع شيئا"), hint: bil("h", "ه"), subject: { default: "main", hint: "who" } },
+      },
+    }
+    try {
+      wr("lane/pack.json", { name: "lane", title: "Lane", routes: [{ id: "plan" }], formula: { en: "## Task" } })
+      wr("lane/formulas/lane.make.md", formula)
+      wr("lane/settings.json", settingsDoc)
+      wr("lane/types.json", typesDoc)
+      DEPT_DIR = tmp
+      return fn({ typesDoc, settingsDoc, wr })
+    } finally {
+      DEPT_DIR = prev
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  }
+  const SKILLS_OK = new Set(["scrape"])
+  const LANES_OK = new Set(["build", "judge", "script", "escalate"])
+  t("lanes: a non-video department's types.json lints clean and withTypes injects its options with its formula and slot", () => {
+    withLane(() => {
+      eq(lint("lane").filter((x) => !/board formula with role/.test(x)), [])
+      const o = withTypes(readJson(path.join(DEPT_DIR, "lane", "settings.json")), "lane", "anyrepo").choices.kind.options
+      eq(o.map((x) => x.value), ["a", "b"])
+      eq([o[0].formula, o[0].sets, o[0].workflow, o[0].recipe.effort, o[1].recipe], ["lane.make", { lane_type: "a" }, undefined, "low", undefined])
+      eq(settings(mk("sales-none"), "lane", {}).tabs[0].groups[0].options.map((x) => x.value), ["a", "b"])
+      const c = compose(mk("sales-none"), "lane", { set: { kind: "a" } })
+      eq([c.formula, c.set.lane_type, c.picks.tone, c.unknown], ["lane.make", "a", "cold", []])
+      eq(compose(mk("sales-none"), "lane", { set: { kind: "b" } }).set.lane_type, "b")
+    })
+  })
+  t("lintTypes: defaults, models, questions, formula, skip, tools and effort each have a failing case", () => {
+    withLane(({ typesDoc, settingsDoc }) => {
+      const { formulas } = loadFormulas("lane")
+      const info = { formulas, settings: settingsDoc, stages: null, lanes: LANES_OK, skills: SKILLS_OK, agents: new Set(["video"]) }
+      eq(lintTypes(typesDoc, info), [])
+      const d = (fn, over = {}) => { const x = JSON.parse(JSON.stringify(typesDoc)); fn(x); return lintTypes(x, { ...info, ...over }) }
+      const one = (errs, re, label) => (eq(errs.length, 1, `${label}: ${errs.join(" | ")}`), ok(re.test(errs[0]), `${label}: ${errs[0]}`))
+      one(d((x) => (x.types.a.defaults.tone = "lukewarm")), /defaults\.tone "lukewarm" is not an option/, "bad default value")
+      one(d((x) => (x.types.a.defaults = { mood: "x" })), /defaults\.mood is not a choice/, "bad default key")
+      one(d((x) => (x.types.a.recipe.models.draft = "nope")), /models\.draft: "nope"/, "bad model lane")
+      one(d((x) => (x.types.a.recipe.models.draft = "escalate")), /models\.draft: "escalate"/, "escalate lane")
+      one(d((x) => { const q = x.types.a.recipe.questions[0]; x.types.a.recipe.questions = [q, { ...q, id: "q2" }, { ...q, id: "q3" }, { ...q, id: "q4" }] }), /at most 3/, "four questions")
+      one(d((x) => { const q = x.types.a.recipe.questions[0]; q.options = [q.options[0]]; q.default = q.options[0].value }), /at least 2 options/, "one option")
+      one(d((x) => (x.types.a.recipe.questions[0].default = "zzz")), /default "zzz"/, "default not an option")
+      one(d((x) => delete x.types.a.recipe.questions[0].q.ar), /q needs en and ar/, "question not bilingual")
+      one(d((x) => (x.types.a.formula = "lane.ghost")), /formula lane\.ghost is not a formula/, "missing formula")
+      one(d((x) => { delete x.formula; x.types.b.formula = "lane.make" }), /type a: no formula/, "no formula resolvable")
+      one(d((x) => (x.types.a.say.en = "Do something")), /say\.en must contain a trigger of lane\.make/, "say misses a trigger")
+      const gs = d((x) => (x.slot = "ghost"))
+      ok(gs.length === 2 && gs.every((m) => /no slot "ghost"/.test(m)), `slot the formula lacks (one error per type): ${gs.join(" | ")}`)
+      one(d((x) => (x.types.a.recipe.skip = ["research"])), /skip needs the department's stages\.json/, "skip without stages")
+      one(d((x) => { x.types.a.recipe.tools = ["produce"]; x.types.a.recipe.skip = ["ghost"] }, { stages: miniStages() }), /skip: "ghost"/, "unknown stage")
+      eq(d((x) => { x.types.a.recipe.tools = ["produce"]; x.types.a.recipe.skip = ["research"] }, { stages: miniStages() }), [], "a real stage and a stage tool")
+      one(d((x) => (x.types.a.recipe.tools = ["nothing"])), /"nothing" is neither a skill nor an agent/, "unknown tool")
+      eq(d((x) => (x.types.a.recipe.tools = ["video"])), [], "an agent is a tool too")
+      one(d((x) => (x.types.a.recipe.tools = ["scrape"]), { stages: miniStages() }), /"scrape" is not in stages\.json tools/, "with stages the tool must be a stage tool")
+      one(d((x) => (x.types.a.recipe.effort = "max")), /effort must be one of/, "bad effort")
+      one(d((x) => (x.types.a.recipe.extra = 1)), /extra is not a recipe field/, "unknown recipe field")
+      one(d((x) => (x.types.a.hint.en = "Fable")), /never name the escalate model/, "escalate model name")
+    })
+  })
+  t("fill: {{recipe}} renders the table, {{lane_questions}} the kun-questions objects; a type without a recipe shows the defaults", () => {
+    withLane(() => {
+      const a = fill(mk("sales-none"), "lane", "lane.make", { set: { lane_type: "a" } })
+      eq(a.missing, [])
+      ok(a.prompt.includes("| Step | Tool | Model lane | Effort | Gate |"), "table head")
+      ok(a.prompt.includes("| draft | scrape | build | low | - |") && a.prompt.includes("| review | scrape | judge | low | - |"), `rows: ${a.prompt}`)
+      ok(a.prompt.includes("Tools allowed: scrape.") && a.prompt.includes("Gates: the owner reads the draft."), "tools and gates lines")
+      const line = a.prompt.split("\n").find((l) => l.startsWith('{"question"'))
+      const q = JSON.parse(line)
+      eq([q.question, q.header, q.multiSelect, q.options.map((o) => o.label), q.options.map((o) => o.description)], ["How deep?", "Depth", false, ["Long (Recommended)", "Short"], ["Takes longer", "short"]])
+      ok(a.prompt.includes("Put these 1 lane question first in the `kun-questions` block"), "instruction line")
+      const b = fill(mk("sales-none"), "lane", "lane.make", { set: { lane_type: "b" } })
+      ok(b.prompt.includes("no recipe") && b.prompt.includes("Lane questions: none"), "defaults")
+      eq(b.missing, [])
+      eq(fill(mk("sales-none"), "lane", "lane.make", {}).prompt.includes("| draft |"), true, "the slot default type is a")
+    })
+  })
+  t("recipeTable: skipped stages, a model-less recipe and the stage's own tool and gate", () => {
+    const stages = { stages: [{ key: "script", tool: "agent", gate: "script" }, { key: "assets", tool: "shoot", gate: null }] }
+    const t1 = recipeTable({ tools: ["agent", "shoot"], models: { script: "judge", assets: "build" }, effort: "high", gates: ["script gate: owner"], skip: ["visual", "audio"] }, stages)
+    ok(t1.includes("| script | agent | judge | high | script |") && t1.includes("| assets | shoot | build | high | - |"), t1)
+    ok(t1.includes("Skipped stages (not needed for this lane): visual, audio."), "skip line")
+    ok(recipeTable({ tools: ["a", "b"], effort: "low" }, null).includes("| all steps | a, b | - | low | - |"), "no models")
+    eq(laneQuestionObjects({}), [])
+  })
+  t("lanes command: the catalogue in order, per repo, empty for a department without types.json", () => {
+    withLane(() => {
+      const l = lanesOf("lane", null)
+      eq(l.map((x) => x.id), ["a", "b"])
+      eq([l[0].formula, l[0].slot, l[0].defaults, l[0].recipe.effort, l[1].recipe], ["lane.make", "lane_type", { tone: "cold" }, "low", null])
+      ok(laneLine(l[0]).includes("a ") && laneLine(l[0]).includes("→ lane.make") && laneLine(l[0]).includes("tone=cold") && laneLine(l[0]).includes("[tools scrape · models draft:build+review:judge · effort low · gates 1 · 1 question]"), laneLine(l[0]))
+    })
+    eq(lanesOf("sales", null), [])
+    eq(lanesOf("video", "mkan").map((x) => x.id).includes("listing"), true)
+    eq(lanesOf("video", "mkan").map((x) => x.id).includes("feature"), false, "per repo")
+    const r = spawnSync(process.execPath, [SELF, "lanes", "--dept", "sales", "--json"], { encoding: "utf8" })
+    eq([r.status, JSON.parse(r.stdout).lanes], [0, []])
+    const v = spawnSync(process.execPath, [SELF, "lanes", "--dept", "video", "--repo", "hogwarts"], { encoding: "utf8" })
+    eq(v.status, 0)
+    ok(v.stdout.split("\n")[0].startsWith("introduction") && v.stdout.includes("→ video.film.plan"), v.stdout)
+  })
   t("norm: Arabic forms fold together", () => eq(norm("إنتاج  فيديو"), norm("انتاج فيديو")))
   console.log(`station: ${pass} passed, ${fails.length} failed`)
   return fails.length === 0
@@ -2567,13 +2847,14 @@ function main() {
     if (cmd === "settings") return out(a, settings(ctx, dept, { repo: a.repo, project: a.project }), (r) => (r.error ? r.error : r.tabs.map((t) => t.id).join(" · ")))
     if (cmd === "compose") return out(a, compose(ctx, dept, { repo: a.repo, login: a.login, set: a.set, project: a.project }), (r) => (r.error ? r.error : `${r.formula ?? "no formula"}\n${r.sentence.en}`))
     if (cmd === "stage") return out(a, stage(ctx, dept, a._[1], { repo: a.repo, project: a.project }), (r) => (r.error ? r.error : r.summary.join("\n")))
+    if (cmd === "lanes") return out(a, { department: dept, repo: a.repo || null, lanes: lanesOf(dept, a.repo) }, (r) => r.lanes.map(laneLine).join("\n"))
     if (cmd === "match") return out(a, match(ctx, dept, a._.slice(1).join(" "), a.repo), (r) => `${r.id ?? "none"} (${r.confidence})${r.dept ? ` dept=${r.dept}` : ""}`)
   } catch (e) {
     // never fail loudly: the app reads JSON and treats an empty answer as "nothing to show"
     console.log(JSON.stringify({ error: String(e?.message ?? e), department: dept, options: [] }))
     return
   }
-  console.error("usage: station.mjs board|fill|questions|match|settings|compose|stage|lint|selftest|--page  (see the header of this file)")
+  console.error("usage: station.mjs board|fill|questions|match|settings|compose|stage|lanes|lint|selftest|--page  (see the header of this file)")
   process.exit(2)
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === SELF) main()

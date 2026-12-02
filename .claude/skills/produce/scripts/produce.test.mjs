@@ -803,3 +803,58 @@ test("doc: a lead over ~600 chars keeps only its first paragraph; the rest opens
   assert.deepEqual(o2.fills.map((f) => f.heading), ["B"])
   assert.ok(o2.birth.container.create.doc.markdown.includes("a\n\nb\n\n<?claude block s1?>"))
 })
+
+// ---- lanes: init --category carries the type's defaults and recipe.skip into the project ----------------
+test("init --category: a lane's defaults feed lock --all and its recipe.skip stages are skipped (done for next, status and the issue)", () => {
+  const repoRoot = join(dirname(PRODUCE), "..", "..", "..", "..")
+  const kunDir = join(gHome, "kun-lane")
+  mkdirSync(join(kunDir, "departments"), { recursive: true })
+  symlinkSync(join(repoRoot, ".claude"), join(kunDir, ".claude"))
+  symlinkSync(join(repoRoot, "content"), join(kunDir, "content"))
+  cpSync(join(repoRoot, "departments", "video"), join(kunDir, "departments", "video"), { recursive: true })
+  const tf = join(kunDir, "departments", "video", "types.json")
+  const types = JSON.parse(readFileSync(tf, "utf8"))
+  types.types.feature.defaults = { length: "0:30", ratio: "1:1", platform: "Instagram" }
+  types.types.feature.recipe = { skip: ["research", "visual"], tools: ["filmcraft"], effort: "low" }
+  writeFileSync(tf, JSON.stringify(types))
+  const lenv = { ...gEnv, KUN_DIR: kunDir, PRODUCE_STUB_DIR: join(gHome, "stub-lane") }
+  mkdirSync(lenv.PRODUCE_STUB_DIR, { recursive: true })
+  const lp2 = (...a) => spawnSync("node", [PRODUCE, ...a], { encoding: "utf8", env: lenv })
+  const r = lp2("init", "--brand", "hogwarts", "--category", "feature", "--subject", "lane", "--lang", "ar")
+  assert.equal(r.status, 0, r.stderr)
+  const id = JSON.parse(r.stdout).id
+  const p = JSON.parse(readFileSync(join(gHome, "projects", id, "project.json"), "utf8"))
+  assert.deepEqual(p.laneDefaults, { length: "0:30", ratio: "1:1", platform: "Instagram" })
+  assert.deepEqual(p.laneSkip, ["research", "visual"])
+  assert.equal(p.stages.research.status, "skipped")
+  assert.equal(p.stages.visual.status, "skipped")
+  assert.equal(p.stages.script, undefined)
+  // next steps over request (done) and research (skipped): brief
+  const list = JSON.parse(lp2("list", "--json", "--repo", "hogwarts").stdout).find((x) => x.id === id)
+  assert.equal(list.next, "brief")
+  const st = JSON.parse(lp2("status", id, "--json").stdout)
+  assert.equal(st.stage_list.find((s) => s.key === "research").status, "skipped")
+  assert.equal(st.stage_list.find((s) => s.key === "research").done, true)
+  assert.equal(st.next, "brief")
+  assert.equal(st.stage_list.find((s) => s.key === "script").done, false)
+  // no gate waits on a stage that never ran
+  assert.ok(!st.gates.look)
+  assert.match(lp2("status", id).stdout, /\[-\] 02 research/)
+  assert.match(lp2("issue", id).stdout, /- \[x\] 02 research .*· skipped/)
+  // lock --all: the lane's defaults are the decisions (a plan's own pick still wins)
+  assert.equal(lp2("lock", id, "--all", "--no-sync", "--json").status, 0)
+  const spec = (n, k) => JSON.parse(readFileSync(join(gHome, "projects", id, "00-plan", `${n}-${k}.spec.json`), "utf8"))
+  assert.equal(spec("01", "request").decisions.length, "0:30")
+  assert.equal(spec("01", "request").decisions.ratio, "1:1")
+  assert.equal(spec("01", "request").decisions.platform, "Instagram")
+  const planFile = join(gHome, "plan-lane.json")
+  writeFileSync(planFile, JSON.stringify({ picks: { length: "2:00" } }))
+  assert.equal(lp2("lock", id, "--all", "--no-sync", "--plan", planFile).status, 0)
+  assert.equal(spec("01", "request").decisions.length, "2:00")
+  assert.equal(spec("01", "request").decisions.ratio, "1:1")
+  // a type without defaults or a recipe leaves both out
+  const plain = JSON.parse(lp2("init", "--brand", "hogwarts", "--category", "tutorial", "--subject", "plain", "--lang", "ar").stdout).id
+  const pp = JSON.parse(readFileSync(join(gHome, "projects", plain, "project.json"), "utf8"))
+  assert.equal(pp.laneSkip, undefined)
+  assert.equal(pp.stages.research, undefined)
+})
