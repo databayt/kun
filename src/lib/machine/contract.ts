@@ -791,15 +791,17 @@ export const promptItemSchema = z.object({
   source: z.enum(PROMPT_SOURCES),
   raw: z.string().min(1).max(PROMPT_RAW_MAX),
   enhanced: z.string().max(PROMPT_RAW_MAX * 2).optional(),
-  route: z.string().max(200).optional(),
-  agent: z.string().max(100).optional(),
-  lane: z.string().max(100).optional(),
-  skills: z.array(z.string().max(100)).max(50).optional(),
-  repo: z.string().max(200).optional(),
+  // nullish, not optional: Machine 0.2.x sends `null` for a send the gate routed without a lead, and one
+  // refused item failed the whole batch, so that machine's prompts never arrived again (machine 53aa26c).
+  route: z.string().max(200).nullish(),
+  agent: z.string().max(100).nullish(),
+  lane: z.string().max(100).nullish(),
+  skills: z.array(z.string().max(100)).max(50).nullish(),
+  repo: z.string().max(200).nullish(),
   outcome: z.enum(PROMPT_OUTCOMES),
-  score: z.number().finite().optional(),
-  margin: z.number().finite().optional(),
-  ms: z.number().int().min(0).max(2_147_483_647).optional(),
+  score: z.number().finite().nullish(),
+  margin: z.number().finite().nullish(),
+  ms: z.number().int().min(0).max(2_147_483_647).nullish(),
   redactions: z.number().int().min(0).max(100000).optional(),
 });
 export type PromptItem = z.infer<typeof promptItemSchema>;
