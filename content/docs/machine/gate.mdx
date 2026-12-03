@@ -1,52 +1,69 @@
 ---
 title: The main gate
-description: What happens from one small interaction on the Machine home chat down to a department lead and its harness, in order
+description: The silent pipeline every chat send goes through before it reaches a department lead — what it reads, what it decides, what it writes, as the code does it today
 ---
 
 # The main gate
 
-> One send on the home chat sets off a fixed waterfall: the gate cleans the words, finds the department, fills its formula, picks the route and writes a ledger line. Then Claude runs the department lead with its harness. The screen stays bare and the routing is silent.
+> The gate takes the words a person sends from the home chat and decides where they go. It corrects the words, scores the departments, picks a route, fills the department formula and writes a ledger line. Then `chat::ask` runs the department lead on Claude. The screen stays bare and the routing is silent. If any step fails, the person's own text goes as typed: the gate never costs a send.
 
-See also [Chat](/docs/machine/chat), [Dispatch](/docs/machine/dispatch) and [Interconnection](/docs/interconnection).
+See [The first interaction](/docs/machine/first) for the walk from launch to the first answer, and [Chat](/docs/machine/chat) for the doors around it. All paths on this page are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`.
 
-## The entry
+## The block at a glance
 
-The home route `machine/src/app/[lang]/page.tsx` renders `ChatRoute`, which renders the `Composer` (`src/components/chat/composer.tsx`). Input arrives in one of two ways:
+| | |
+| --- | --- |
+| **Folder** | `src/components/gate/` |
+| **Pure part** | `pure.ts`: correct, score, route, enhance, the ledger line. No React, no IPC, tested with `node --test` |
+| **Pool part** | `pool-pure.ts`: the one ranking for ghost text and the empty-box suggestions |
+| **Async face** | `actions.ts`: `prepare()`, the one call the chat makes, plus the IPC wrappers |
+| **Rust part** | `rust.rs` (plugin `gate`), `ledger.rs`, `vocab.rs`, `pool.rs`, `redact.rs`, `sync.rs` |
+| **Commands** | `plugin:gate\|vocab`, `packs`, `record`, `finish`, `pool` |
+| **Reads** | `~/.kun/gate-vocab.json`, `kun/departments/<d>/pack.json` |
+| **Writes** | `~/.kun/machine/prompts.jsonl`, then kun's `MachinePrompt` table, redacted |
+| **Called by** | `src/components/chat/content.tsx` (`send`, `closeGate`) |
 
-- **Typed.** The person types in Arabic or English.
-- **Spoken.** `VoiceButton` records, and the local whisper.cpp model transcribes it (`plugin:voice|transcribe`). For long recordings an optional VibeVoice-ASR engine runs on a GPU machine through kun's `/api/machine/pool`, with the learned hotwords.
+## Which sends go through it
 
-There are no tabs and no toolbars. The person never picks a route.
+The chat decides the gate mode in `sendRouted`. A send gets one of three treatments:
+
+| Send | Gate mode | What happens |
+| --- | --- | --- |
+| A new chat's first message, typed or spoken | `full` | The whole pipeline below |
+| Retry of that first message | `full` | The same pipeline, run again |
+| A reply in a running chat | `record` | The words are corrected and recorded; route and department stay as they are |
+| A filled formula (a home option, or a sentence the station matched) | `record` | Its text is kept word for word and recorded |
+| A task run, a stage chat, a work order, an Accept | none | Not the gate's; sent as they are |
+
+So the gate does its real work once per chat, on the first message. Every later turn stays in the department and route the first one picked.
 
 ## The waterfall
 
-Read it top to bottom. Gold is the person, teal is local and deterministic, blue is a model call, green is the record.
+Gold is the person, teal is local and deterministic, blue is a model call, green is a record.
 
 ```mermaid
 flowchart TD
     A(["Person types or speaks"]):::you
-    A --> B["Composer<br/>typing loop, no model call"]
-    B --> C["1 Capture<br/>text, voice flag, department, repo"]
-    C --> D["2 Normalize and auto-correct<br/>Arabic folding, edit distance up to 2"]
-    D --> E["3 Keyword and skill detection<br/>chat/keywords.ts"]
-    E --> F["4 Department detection<br/>score the 8 packs, cross-check resolve.mjs"]
-    F --> G{"Score 2 or more<br/>and margin 1 or more?"}
-    G -- "yes" --> H["Detected department"]
-    G -- "no, a tie" --> I["The manually chosen department"]
-    H --> J["5 Enhance<br/>fill the department formula"]
+    A --> B["Composer<br/>ghost text and chips, no model call"]
+    B --> C["1 Capture<br/>text, typed or voice, selected department, repo"]
+    C --> D["2 Correct<br/>whole-word fixes from the learned dictionary"]
+    D --> E["3 Score<br/>the departments this machine may use"]
+    E --> G{"Top score 2 or more<br/>and 1 ahead of the next?"}
+    G -- "yes" --> H["The detected department"]
+    G -- "no" --> I["The selected department stands"]
+    H --> J["4 Route<br/>the pack's default, or do when the words ask to act"]
     I --> J
-    J --> K{"Input too loose?<br/>under 3 words or no clear department"}
-    K -- "yes" --> L["refine<br/>one model call on the user's own Claude CLI"]:::model
-    K -- "no" --> M["6 Route<br/>plan, do or quick; lead, model, effort, data class"]
-    L --> M
-    M --> N["7 Ledger<br/>append to ~/.kun/machine/prompts.jsonl"]:::rec
-    N --> O["chat::ask then driver<br/>claude -p with --agent --model --effort"]
-    O --> P["Hook block-context.sh<br/>resolve.mjs emits kun-route"]
-    P --> Q["Lead agent plus its harness"]:::model
-    Q --> R["Outcome<br/>ok, fail or fallback"]:::rec
-    R --> S["station-log.jsonl timing line"]:::rec
-    R --> T["Hub sync<br/>POST /api/machine/prompts"]:::rec
-    R --> U["Spoken reply<br/>only for a voice send"]
+    J --> K{"Loose?<br/>under 3 words, or no detected department"}
+    K -- "yes" --> L["refine<br/>one fresh plan-mode Claude turn"]:::model
+    K -- "no" --> M["5 Enhance<br/>fill the pack's five-heading formula"]
+    L --> N["The refined brief<br/>already a formula"]
+    M --> O["6 Record<br/>one line in prompts.jsonl"]:::rec
+    N --> O
+    O --> P["chat::ask<br/>data class, route flags, driver"]
+    P --> Q["Claude Code runs the lead<br/>its hook adds the kun-route line"]:::model
+    Q --> R["finish<br/>ok, fail or fallback"]:::rec
+    R --> S["Upload, redacted<br/>POST /api/machine/prompts"]:::rec
+    R --> T["Spoken reply<br/>only for a voice send"]
     classDef you fill:#f5d68a,stroke:#a8821c,color:#000
     classDef model fill:#bcd9f5,stroke:#2f6ea8,color:#000
     classDef rec fill:#c4e8c4,stroke:#3a8a3a,color:#000
@@ -54,240 +71,189 @@ flowchart TD
 
 ## While typing
 
-Nothing here calls a model. It is all local and deterministic.
+Nothing here calls a model, and nothing here is the gate deciding. The composer only helps.
 
-| Helper | What it does |
-| --- | --- |
-| Personal dictionary | Auto-corrects words you often mistype |
-| Ghost text | Autocomplete from the prompt pool; Tab accepts |
-| Keyword and skill detection | `chat/keywords.ts` marks the keywords and skills in the text |
+| Helper | What it does | Code |
+| --- | --- | --- |
+| Ghost text | 150 ms after the last key, the gate's pool completes the line under the caret. Tab accepts | `chat/composer.tsx`, `gate/pool-pure.ts` |
+| Chips | 250 ms after the last key (3 words or more), the station's formula match, else kun's route preview, else a skill the text names. Tab fills a formula chip | `chat/content.tsx` (`probe`), `route/rust.rs` |
+| Empty-box options | At most three: "For you" items, then prompts this department sends again and again, then the board | `chat/content.tsx`, `gate/pool-pure.ts` (`topPrompts`) |
 
-## The seven stages
+No route chip is ever drawn. The person never picks a route, and is never shown one.
 
-The gate lives in `machine/src/components/gate/`. It has a pure TypeScript part and a Rust part for the ledger and the driver.
+The pool is local. Rust builds it from the ledger and the vocabulary's intents (`gate/pool.rs`). `pool-pure.ts` ranks it by frequency, recency (half-life 30 days) and same department; a whole prompt ranks a little above a phrase. A prompt has to be sent at least twice to show on the empty box.
+
+## The six stages
+
+`prepare()` in `gate/actions.ts` runs them. Stages 1 to 4 are `runGate()` in `pure.ts`, and the same input always gives the same result.
 
 | # | Stage | What it does | Kind |
 | --- | --- | --- | --- |
-| 1 | Capture | Takes the text, the voice flag, the chosen department and repo | Deterministic |
-| 2 | Normalize and auto-correct | Folds Arabic letters, fixes words within edit distance 2 | Deterministic |
-| 3 | Keyword and skill detection | Finds the keywords and skills with `chat/keywords.ts` | Deterministic |
-| 4 | Department detection | Scores the 8 departments, cross-checks `resolve.mjs` | Deterministic |
-| 5 | Enhance | Fills the department formula; `refine` only when the input is loose | Deterministic, model when loose |
-| 6 | Route | Picks the route, the lead, the model, the effort and the data class | Deterministic |
-| 7 | Ledger | Appends one line, then hands over to `chat::ask` | Deterministic |
+| 1 | Capture | The text, `typed` or `voice`, the selected department, the selected repo | Deterministic |
+| 2 | Correct | Whole-word fixes from `vocab.dictionary`, matched with the keyword folding; the case of the word is kept | Deterministic |
+| 3 | Score | Points per department; pick or fall back to the selected one | Deterministic |
+| 4 | Route | The route inside the used department's pack, its agent and lane, the repo, up to 3 skills | Deterministic |
+| 5 | Enhance | Refine when loose, else fill the formula | Model only when loose |
+| 6 | Record | One ledger line, then the run | Deterministic |
 
-### Stage 4: the department score
+### Stage 2: correct
 
-The 8 departments are business, image, marketing, rnd, sales, support, tech and video. Each score comes from three things:
+The correction is a dictionary lookup, not fuzzy matching. `~/.kun/gate-vocab.json` holds `typo → fix` pairs learned from past prompts. A token is folded the same way the keyword matcher folds it: case, diacritics, alef forms, taa marbuta, the article. Only whole single words are fixed, and `Promt` becomes `Prompt`, keeping the capital.
 
-- the department's `kun/departments/<d>/pack.json` (its keywords, items and repos);
-- plus the learned phrase weights;
-- minus the known misroutes.
+### Stage 3: the department score
 
-The gate picks a department when the score is at least 2 and the margin over the next one is at least 1. Otherwise the department the person chose by hand breaks the tie. The result is cross-checked against kun's `resolve.mjs`.
+Only the departments the machine's profile allows are scored (`plugin:gate|packs` filters by `kun/machines/<login>`). For each of them:
 
-### Stage 5: the formula
+| Hit | Points |
+| --- | --- |
+| A pack keyword, English or Arabic | +3 |
+| A skill or agent from the pack's `items` | +2 |
+| A repo from the pack's `repos` | +1 |
+| A learned phrase of several words | + its weight |
+| A learned single word | + its weight, at most 3 |
+| A known misroute phrase | −3 to the department it wrongly went to |
 
-Every pack has a `formula` with five sections: `## Task`, `## Context`, `## References`, `## Constraints`, `## Deliverable`. The gate fills them from the input and appends the pack's `constraints`. The lead is told to restate the input as the formula, then execute.
+An Arabic word also matches without its one-letter prefix (و ب ل ف ك). A word inside a matched multi-word phrase does not count twice.
 
-The `refine` rewrite is the only model call before the run. It happens only when the input has fewer than 3 words or no clear department.
+The gate picks the top department when its score is at least 2 and it leads the next by at least 1. Otherwise the department the person has selected stands. The gate does not call `resolve.mjs` here; kun's router is asked separately, for the composer's chips and for the run's route line.
 
-### Stage 6: the route
+### Stage 4: the route
 
-Each pack has routes: `plan`, `do` and `quick`, plus `workflow` for video. The lead is `route.agent`, and the model and effort come from the route. The data class decides where it may run: private work never goes to web seats.
+Every pack has `plan`, `do` and `quick` routes, and video also has `workflow`. Today every pack's default route is `plan`.
 
-### Stage 7: the ledger
+- The default route is used, unless the words ask to act now: "do it", "go ahead", "now", "asap", "نفذ", "الان". Then `do`.
+- `plan` runs Claude in plan mode: it reads and proposes, and changes nothing until the person presses **Accept**.
+- The route gives the lead agent (`route.agent`, else the pack's `lead`) and the lane.
+- The repo is one of the pack's repos named in the text, else the repo selected in the chat.
 
-The gate appends one line to `~/.kun/machine/prompts.jsonl`, then calls `chat::ask`. The driver starts:
+The pure gate decides only the route. The model, effort and agent flags, and the data class, are decided later in Rust (see [The run](#the-run)).
+
+### Stage 5: enhance, and refine when loose
+
+The text is **loose** when it has fewer than 3 words or no department was detected.
+
+- **Not loose:** `enhance()` fills the pack's five-heading formula: `Task`, `Context`, `References`, `Constraints`, `Deliverable` (Arabic headings when the app is in Arabic and the pack has an Arabic formula). Task is the corrected text. Context is the department, route and lane, repo and skills. Constraints are the pack's own. The prompt ends with "Restate this as the formula, then execute."
+- **Loose:** `refine` runs once first. It is a fresh plan-mode Claude turn on sonnet at medium effort, at most 240 seconds, with no session kept. It reads the department's `CLAUDE.md` and the pack's `gather` list read-only, then writes one English brief in the pack's formula headings. That brief is already a formula, so it goes as it is.
+- Refine is refused for a private department on a free route. Then, or on any failure, the unrefined text goes on.
+- Refine also ends with a `route:` line. The gate strips it and keeps its own route.
+
+A text that already starts with a `## Task` heading is never wrapped twice.
+
+### Stage 6: record
+
+`record` appends one line to `~/.kun/machine/prompts.jsonl`. Rust stamps the time and a hash of author, time and raw text. The line keeps the raw text, the corrected text and the enhanced prompt, the department, score, margin, route, agent, lane, skills and repo, with outcome `pending`. If the ledger cannot be written, the send goes on.
+
+In `full` mode, when the gate picked a department other than the selected one, the chat pins the session to it. Later turns stay there.
+
+## The run
+
+`chat::ask` in `src/components/chat/rust.rs` takes over. In order:
+
+1. **Data class.** It is read from kun's files, never from the webview: a private task is private, else the formula's own class, else the pack's `data`. Today business, sales, support and tech are `private`; marketing and video are `own`; image and rnd declare none, which reads as `own`.
+2. **Route flags.** `pack::route_flags_for` turns the route into `--model`, `--effort` and `--agent`. A model chip or a formula's own pick overrides them for this run. **Settings → Model** can pin opus or sonnet; Fable is never used.
+3. **Route line.** Claude Code with kun's hook installed (`~/.claude/hooks/block-context.sh` and `~/.claude/kun-index.json`) gets the `<kun-route>` line from the hook. Any other agent, or Claude without the hook, gets the same line from the app (`route::preview`, which asks `kun/.claude/scripts/resolve.mjs` and gives up after 3 seconds). A web seat gets the person's words only.
+4. **The driver.** A new session also gets a one-line preface naming the department and repo, and the route's suffix. The Claude command line is:
 
 ```bash
-claude -p <prompt> --agent <lead> --model <model> --effort <effort> --output-format stream-json
+claude -p "<prompt>" --output-format stream-json --permission-mode <plan|auto> \
+  --model <model> --effort <effort> --agent <lead> [--add-dir <repo>]
 ```
 
-## One interaction, in order
+### When Claude is unavailable
 
-The same path as a sequence: who calls whom, and where the three branches are.
+The first attempt is held back until it is clear Claude answered. If Claude is unavailable, **Settings → Fallback** decides:
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant P as Person
-    participant C as Composer
-    participant GP as Gate pure
-    participant GR as Gate rust
-    participant RP as Route preview
-    participant CA as chat ask
-    participant D as Driver
-    participant CL as Claude CLI
-    participant H as Hook
-    participant L as Lead agent
-    participant LG as Ledger
-    participant HB as Hub
-    participant T as TTS
+| Policy | What happens |
+| --- | --- |
+| Off | One line: Claude is not available |
+| Ask | One line naming the free route that is ready, and where to switch |
+| Automatic | The ladder runs, once, never in a loop |
 
-    loop typing, debounced
-        P->>C: keystroke
-        C->>GP: normalize, correct, detect keywords
-        GP-->>C: ghost text and keyword marks
-        C->>RP: score departments
-        RP-->>C: quiet route preview
-    end
-    P->>C: Enter
-    C->>GP: run stages 1 to 6
-    alt input too loose
-        GP->>GR: refine the input
-        GR->>CL: one model call, user's own Claude CLI
-        CL-->>GR: rewritten input
-        GR-->>GP: refined text
-    end
-    alt tie, no clear department
-        GP-->>GP: use the manually chosen department
-    end
-    GP-->>C: enhanced prompt, lead, model, effort, data class
-    C->>GR: send
-    GR->>LG: append line to prompts.jsonl
-    GR->>CA: ask
-    CA->>D: start the run
-    D->>CL: claude -p with agent, model, effort
-    CL->>H: UserPromptSubmit
-    H-->>CL: kun-route with repo, dept, lane
-    CL->>L: run the lead with its harness
-    alt Claude unavailable
-        D->>D: fallback route, once: codex, agy or free
-    end
-    L-->>CL: answer stream
-    CL-->>D: stream-json
-    D-->>C: reply shown
-    D->>LG: outcome ok, fail or fallback
-    D->>LG: station-log timing line
-    LG->>HB: POST /api/machine/prompts, secrets redacted
-    opt voice send
-        D->>T: speak the reply
-    end
-```
+The ladder, in order: the free routes that are ready, then the installed agents (Codex, Agy, Opencode, Hermes), then the signed-in web seats with an adapter (Gemini, ChatGPT, DeepSeek, GLM, then the rest). A rung that fails before showing anything is skipped silently. A session that fell back stays on its free route for its next turns.
+
+Private work never falls back. It waits for Claude, with one line that says so.
 
 ## Inside Claude: the lead and its harness
 
-Before the model sees the prompt, the `UserPromptSubmit` hook `.claude/hooks/block-context.sh` runs `.claude/scripts/resolve.mjs --hook`. It emits a `<kun-route>` hint: the repo, the department and the lane (from `engine.json` `lanes.$routes`). This is the same THINK step described in [Interconnection](/docs/interconnection).
+Before the model sees the prompt, the `UserPromptSubmit` hook `kun/.claude/hooks/block-context.sh` runs `kun/.claude/scripts/resolve.mjs --hook` and emits a `<kun-route>` line: the repo, the department and the lane. This is the same THINK step as in [Interconnection](/docs/interconnection).
 
-The lead agent is `plugins/kun-company/agents/<dept>.md`, on opus. It works with its harness:
+The lead is `kun/plugins/kun-company/agents/<dept>.md`. On the `plan` and `do` routes it runs on opus; the `quick` route runs on sonnet with no agent.
 
 | Part of the harness | Where it comes from |
 | --- | --- |
-| Department skill | `skills/<dept>/SKILL.md` |
-| Pack items | The skills and agents listed in `pack.json` |
-| MCP servers | The servers the department uses |
+| Department skill | `kun/skills/<dept>/SKILL.md` |
+| Pack items | The skills and agents in `pack.json` `items` |
+| Extra folders and timeout | `pack.json`, added as `--add-dir` |
 | Hooks | `block-context.sh` and the other session hooks |
-| Lane | `engine.json` lanes: `judge` for a plan, `work` for a do |
-| Fallback routes | `codex`, `agy` or free, once, if Claude is unavailable |
-
-## The fan-out
-
-One gate, eight departments. Each lead brings its own harness. This view is compact; the exact items are in each `pack.json`.
-
-```mermaid
-flowchart LR
-    G(["Gate<br/>stage 4 and 6"]):::gate
-    G --> BU
-    G --> IM
-    G --> MK
-    G --> RD
-    G --> SA
-    G --> SU
-    G --> TE
-    G --> VI
-    subgraph BU ["business"]
-        direction LR
-        BUL["lead business"] --> BUH["skills, MCP, lane, data class"]
-    end
-    subgraph IM ["image"]
-        direction LR
-        IML["lead image"] --> IMH["skills, MCP, lane, data class"]
-    end
-    subgraph MK ["marketing"]
-        direction LR
-        MKL["lead marketing"] --> MKH["skills, MCP, lane, data class"]
-    end
-    subgraph RD ["rnd"]
-        direction LR
-        RDL["lead rnd"] --> RDH["skills, MCP, lane, data class"]
-    end
-    subgraph SA ["sales"]
-        direction LR
-        SAL["lead sales"] --> SAH["skills, MCP, lane, data class"]
-    end
-    subgraph SU ["support"]
-        direction LR
-        SUL["lead support"] --> SUH["skills, MCP, lane, data class"]
-    end
-    subgraph TE ["tech"]
-        direction LR
-        TEL["lead tech"] --> TEH["skills, MCP, lane, data class"]
-    end
-    subgraph VI ["video"]
-        direction LR
-        VIL["lead video"] --> VIH["skills, MCP, lane, data class, workflow"]
-    end
-    classDef gate fill:#f5d68a,stroke:#a8821c,color:#000
-```
+| Lane | The route's `lane`: `judge` for plan, `work` for do, `research` for quick |
 
 ## After the run
 
+`closeGate` in `chat/content.tsx` closes the loop.
+
 | Record | Where | Content |
 | --- | --- | --- |
-| Ledger outcome | `~/.kun/machine/prompts.jsonl` | `ok`, `fail` or `fallback` |
-| Timing | `~/.kun/machine/station-log.jsonl` | One station-log line per run |
-| Spoken reply | `voice/tts.rs` | Only when the send was by voice |
-| Team hub | kun's `MachinePrompt` table, `POST /api/machine/prompts` | Ledger lines; secrets are redacted on the Mac and checked again on the server |
+| Outcome | `finish` appends to `prompts.jsonl` | `ok`, `fail`, or `fallback` when the session ended on a free route; and the time in ms |
+| Timing | `~/.kun/machine/station-log.jsonl` | One `run` line from `chat::ask`: tap, send, setup, done |
+| Spoken reply | `voice` feature, `speakReply` | Only for a voice send, when it did not fail and read-aloud is off: the first sentences, up to 300 characters |
+| Team hub | kun's `MachinePrompt` table | The ledger, uploaded by a background loop |
 
-`GET /api/machine/prompts` returns the shared team pool, which feeds the ghost-text autocomplete.
+The upload loop starts 12 seconds after launch and runs every minute, or 5 seconds after a record or finish. It sends batches of 200. A prompt still `pending` is held back for 10 minutes so its outcome usually arrives first. Before upload, every credential is replaced by `[redacted]` (`gate/redact.rs`); emails and phone numbers are not touched. The local file keeps the original text. Nothing is uploaded without a machine login.
 
 ## The learning loop
 
-The gate gets better from what was really asked. Three sources feed one script, one file is the result, and four readers use it.
+The gate improves from what was really asked. `learn-prompts.mjs` reads two sources and writes one file. Zero tokens, zero network.
 
 ```mermaid
 flowchart TD
-    H1["~/.claude/history.jsonl<br/>20k+ past prompts"]
-    H2["Transcripts<br/>harvest-transcripts.mjs"]
-    H3["The ledger<br/>prompts.jsonl"]
+    H1["~/.claude/history.jsonl<br/>past prompts"]
+    H3["The ledger<br/>~/.kun/machine/prompts.jsonl"]
     H1 --> LP
-    H2 --> LP
     H3 --> LP
     LP["learn-prompts.mjs"]:::run
-    LP --> V["~/.kun/gate-vocab.json<br/>dictionary, phrases to dept, intents, misroutes, hotwords"]:::file
-    V --> R1["keywords and gate in the app"]
-    V --> R2["resolve.mjs in the hook"]
-    V --> R3["whisper initial prompt"]
-    LP --> IM["improve.mjs, prompts source"]:::run
-    IM --> S["SAFE: phrase weights<br/>applied by the Monday routine"]
-    IM --> DC["DECIDE: new misroute rules<br/>wait for a human"]
-    IM --> TR["TRACK: routed share, fallback rate<br/>to aware-history.jsonl"]
+    LP --> V["~/.kun/gate-vocab.json<br/>dictionary, phrases, misroutes, intents, hotwords"]:::file
+    V --> R1["The gate: correct and score"]
+    V --> R2["The pool: intents"]
+    V --> R3["resolve.mjs in the hook"]
+    V --> R4["Speech: whisper's initial prompt"]
+    LP --> IM["improve.mjs, prompts detector"]:::run
+    IM --> S["SAFE: new phrase weights"]
+    IM --> DC["DECIDE: a new misroute rule<br/>waits for a person"]
+    IM --> TR["TRACK: routed share and fallback rate"]
     classDef run fill:#bcd9f5,stroke:#2f6ea8,color:#000
     classDef file fill:#c4e8c4,stroke:#3a8a3a,color:#000
 ```
 
-The loop fixes real misroutes. "prompt pipeline" used to route to the crm lane because of the word "pipeline". A misroute rule now sends it to its right department.
+A prompt that matches a secret pattern is dropped before anything is counted. The speech engines take up to 60 hotwords: the department's phrases first, then the file's hotwords, then built-in defaults (`voice/hotwords.rs`).
 
-## Before and with the gate
+The loop fixes real misroutes. "prompt pipeline" used to go to the crm lane because of the word "pipeline". A misroute rule now sends it to its right department.
 
-| Before | With the gate |
+## Limits
+
+| Limit | Value |
 | --- | --- |
-| The department was picked by hand | It is detected from the words, and the hand choice only breaks a tie |
-| No record of what was asked | Every send is a ledger line, synced to the team hub |
-| Refine was a manual step | Refine runs by itself, and only when the input is loose |
-| Whisper heard blind | Whisper gets the learned hotwords as its initial prompt |
+| Longest prompt the ledger takes | 20,000 bytes |
+| Pick threshold | score 2, margin 1 |
+| Loose | under 3 words, or no detected department |
+| Refine | sonnet, medium effort, 240 s, plan mode |
+| Route line from the app | 3 s, the first 2,000 characters |
+| Vocabulary and packs cache in the app | 30 s and 2 min |
 
 ## Where the code is
 
 | Part | Path |
 | --- | --- |
-| Home route | `machine/src/app/[lang]/page.tsx` |
-| Composer | `machine/src/components/chat/composer.tsx` |
-| Keywords | `machine/src/components/chat/keywords.ts` |
-| Gate | `machine/src/components/gate/` |
-| Hook | `.claude/hooks/block-context.sh` |
-| Resolver | `.claude/scripts/resolve.mjs` |
-| Learning | `.claude/scripts/learn-prompts.mjs`, `harvest-transcripts.mjs`, `improve.mjs` |
-| Lead agents | `plugins/kun-company/agents/<dept>.md` |
-| Packs | `departments/<d>/pack.json` |
+| Home route | `src/app/[lang]/page.tsx` |
+| Chat and the send | `src/components/chat/content.tsx` |
+| Composer | `src/components/chat/composer.tsx` |
+| Keyword folding | `src/components/chat/keywords.ts` |
+| Refine | `src/components/chat/refine.ts`, `chat/rust.rs` (`refine`) |
+| The gate | `src/components/gate/` |
+| The run and the ladder | `src/components/chat/rust.rs` (`ask`, `ladder`) |
+| Route flags | `src/components/pack/rust.rs` (`route_flags_for`, `with_override`) |
+| Route preview | `src/components/route/rust.rs` |
+| Hotwords | `src/components/voice/hotwords.rs` |
+| Hook and router | `kun/.claude/hooks/block-context.sh`, `kun/.claude/scripts/resolve.mjs` |
+| Learning | `kun/.claude/scripts/learn-prompts.mjs`, `kun/.claude/scripts/improve.mjs` |
+| Packs and leads | `kun/departments/<d>/pack.json`, `kun/plugins/kun-company/agents/<dept>.md` |
+| Hub | `kun/src/app/api/machine/prompts/` |

@@ -1,0 +1,141 @@
+---
+title: The first interaction
+description: From opening the Kun app to the first answer — what the person sees, what the app decides, and which building block does each step
+---
+
+# The first interaction
+
+> A person opens the app and lands on a bare chat. They type or say one sentence and press Enter. Behind that one send, the app checks the computer, offers what to ask, routes the words through [the main gate](/docs/machine/gate) and runs the department lead on Claude. The first answer is a plan, and nothing changes until they press **Accept**.
+
+All paths are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`.
+
+## The walk, step by step
+
+| # | The person | The app | Block |
+| --- | --- | --- | --- |
+| 1 | Opens Kun | The launch check reads readiness | `readiness` (`launch.tsx`) |
+| 2 | Sees the home: a box, and at most three options | Loads the options and the pool | `chat`, `turn`, `gate` |
+| 3 | Types, or holds the microphone | Ghost text and chips; speech is transcribed on the computer | `chat` (composer), `gate` (pool), `voice` |
+| 4 | Presses Enter | A formula match fills the box, or the send goes | `chat` (`submitText`) |
+| 5 | Waits | The gate runs in `full` mode | `gate` |
+| 6 | Watches the answer stream | `chat::ask` runs the lead on Claude, or the fallback ladder | `chat` (Rust), `driver`, `brain` |
+| 7 | Reads the plan, presses Accept | The same session continues on the working route | `chat` (`accept`) |
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as Person
+    participant L as Launch check
+    participant H as Home chat
+    participant G as Gate
+    participant A as chat ask
+    participant C as Claude Code
+    P->>L: opens the app
+    alt readiness is red
+        L-->>P: moved to Settings, to finish setup
+    else
+        L-->>H: stays home
+    end
+    H-->>P: the box, up to three options
+    P->>H: types or speaks, Enter
+    alt the sentence matches a formula
+        H-->>P: the box is filled, nothing sent
+        P->>H: Enter again, sent as a filled formula
+    else
+        H->>G: prepare, full mode
+        G-->>H: route, department, prompt, ledger id
+    end
+    H->>A: ask
+    A->>C: claude -p, plan mode, the lead agent
+    C-->>H: the answer stream
+    H->>G: finish: ok, fail or fallback
+    P->>H: Accept
+    H->>A: same session, the working route
+```
+
+## 1. Opening the app
+
+The home route `src/app/[lang]/page.tsx` renders two things: `LaunchGate` and the chat.
+
+- **Outside the app.** In a plain browser the page shows "open in the app" and nothing else. Every IPC read is empty there.
+- **Readiness red.** Once per app session, `LaunchGate` reads the last readiness state and listens for the launch doctor's verdict for one minute. If a core step is missing (level red) and the person is still on the home, it moves them to **Settings** to finish setup. Anyone who already went somewhere else is not pulled away.
+- **An update waiting.** A small link at the bottom corner says so. It never blocks the chat.
+
+Chatting is never blocked by readiness. Only claiming a task is ([Readiness](/docs/machine/readiness)).
+
+## 2. The home
+
+The work area is bare: no title, no toolbar. The box sits in the middle and the sidebar is the only navigation.
+
+The chat runs in the **selected department**. It is the one saved in Settings, when the machine's profile allows it, else the profile's default. The gate may move a first message to another department; the selection is only its tie-breaker.
+
+Above the box are at most three options, in this order:
+
+1. **For you:** what only this person can unblock now.
+2. **The pool:** prompts this department sends again and again (sent at least twice).
+3. **The board:** the department's departure board, or its quick actions.
+
+Tapping an option fills the box. It never sends.
+
+## 3. Typing or speaking
+
+| Help | When | Effect |
+| --- | --- | --- |
+| Ghost text | 150 ms after the last key | Completes the line from the local pool; Tab accepts |
+| A chip | 250 ms after the last key, 3 words or more | A formula the station is sure of, kun's route, or a skill; Tab fills a formula |
+| The microphone | Hold and speak | whisper.cpp transcribes on the computer (about 142 MB, downloaded once), with up to 60 learned hotwords. The text arrives marked `voice` |
+
+No model is called while typing, and no route is shown.
+
+## 4. Enter
+
+`submitText` in `src/components/chat/content.tsx` decides:
+
+- **A formula match.** In a new chat, if the station matches the sentence to one of the department's formulas, the box is filled with the formula's script and nothing is sent. The next Enter sends it as a filled formula: recorded, not rewritten.
+- **Anything else** goes to `sendRouted`. A new chat's first message gets the gate in `full` mode.
+
+The person's bubble always shows what they said. The agent is asked what the gate made of it. The session is titled with the first 80 characters.
+
+## 5. The gate
+
+[The main gate](/docs/machine/gate) runs once, here. In short:
+
+1. Correct the words from the learned dictionary.
+2. Score the departments; pick one at score 2 and margin 1, else keep the selected one.
+3. Pick the route: `plan` by default, `do` when the words say "now", "do it" or "نفذ".
+4. Refine with one Claude call if the text is under 3 words or no department was detected; else fill the department's five-heading formula.
+5. Write the ledger line.
+
+If the gate picked another department, the session is pinned to it for every later turn.
+
+## 6. The run
+
+`chat::ask` reads the data class from kun's files, turns the route into `--model`, `--effort` and `--agent`, and starts `claude -p` in plan mode. Claude Code's hook adds the `<kun-route>` line before the lead sees the prompt. The answer streams in as text and tool steps.
+
+If Claude is out and the fallback policy is automatic, the app climbs the ladder once: free routes, other agents, web seats. Private work never climbs it; it waits for Claude. Details are in [The run](/docs/machine/gate#the-run).
+
+When the run ends, the ledger gets its outcome. A spoken send gets a short spoken reply.
+
+## 7. Accept
+
+The first answer runs on the `plan` route, so it reads and proposes and changes nothing. It may end with questions (a wizard), a plan card or a spec card.
+
+- **Reply** to change the plan: the reply stays on the plan route and goes through the gate in `record` mode.
+- **Accept** to start the work: the plan card and any panel picks are saved to a file, and the same session continues on the first working route (`do`).
+
+## The blocks behind it
+
+| Block | Its part in the first interaction |
+| --- | --- |
+| `readiness` | The launch check, and Settings when red |
+| `update` | The "update ready" link |
+| `shell` | The bare frame, the sidebar, "open in the app" |
+| `chat` | The home, the composer, the send, Accept, the run in Rust |
+| `turn` | The "For you" options |
+| `gate` | Correct, score, route, enhance, the ledger, the pool |
+| `route` | kun's route for the chips and for agents with no hook |
+| `voice` | Speech to text, hotwords, the spoken reply |
+| `pack` | The department's routes, formula and route flags |
+| `profile` | Which departments this machine may use |
+| `driver` | The `claude` process and its stream |
+| `brain` | The free routes and the fallback state |
