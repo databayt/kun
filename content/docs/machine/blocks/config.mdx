@@ -1,0 +1,129 @@
+---
+title: Config
+description: The Configuration screen and the guarded writes behind it: department, notifications line, personal settings keys, MCP servers and team secrets
+---
+
+# Config
+
+> Config is the small screen where a person tunes their own computer: the department, the one-line notification, the keys of `~/.claude/settings.json` that kun does not manage, and the MCP servers. Every change to the engine's files goes through one guard: back up, validate, write atomically, run kun's health check and put the backup back if health turns red. Secrets are never shown.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/config/` |
+| **Screen** | `/config/` (page `src/app/[lang]/config/page.tsx`, view `content.tsx`). Inside the app only; in a browser it shows an "open in Machine" prompt |
+| **Pure part** | The rules are Rust: `settings.rs` (which keys), `mcp.rs` (server names, list parsing, call arguments), `guard.rs` (the guarded write) |
+| **Async face** | `actions.ts`: `configLoad`, `setNotify`, `setSetting`, `removeSetting`, `mcpList`, `mcpRemove`, `mcpAdd`, `loadSecrets` |
+| **Rust part** | Plugin `config`: `rust.rs`, `guard.rs`, `settings.rs`, `mcp.rs`, `model.rs` (types and errors); tests in `rust_test.rs` |
+| **Commands** | `plugin:config\|config_load`, `config_set_notify`, `config_set_setting`, `config_remove_setting`, `config_mcp_list`, `config_mcp_remove`, `config_mcp_add`, `config_load_secrets` |
+| **Reads** | `~/.claude/settings.json`, `<kun>/.claude/settings.json` (the template), `~/.claude/.kun-notify`, whether `~/.claude/.env` exists, `~/.claude.json`, `<kun>/.claude/mcp.json`, `claude mcp list` |
+| **Writes** | `~/.claude/settings.json`, `~/.claude/.kun-notify`, `~/.claude.json` (through `claude mcp`), backups in `~/.claude/state/backups/` |
+| **Called by** | `src/components/config/content.tsx`; `src/components/plugins/content.tsx` and `src/components/catalog/mcp.tsx` (MCP calls); the Root `.claude` screen links its three loose files here |
+
+## The first interaction
+
+1. The person opens Configuration from the settings list, or taps `CLAUDE.md`, `settings.json` or `.env` inside Root's `.claude`.
+2. The page calls `configLoad`, reads the saved settings and the department list.
+3. Four sections show: Department, Notifications line, Personal settings, Team secrets.
+4. The person edits one field and saves. A message says "Saved" with the health verdict, or that health went red and the previous content was restored.
+
+## How it works
+
+### Guarded writes
+
+Every write follows the same steps (`rust.rs` and `guard.rs`):
+
+```mermaid
+flowchart TD
+    A["Run health.sh --json<br/>the verdict before"] --> B["Back up the file<br/>~/.claude/state/backups/name.unix"]
+    B --> C["Validate the new content"]
+    C --> D["Write atomically<br/>temp file and rename"]
+    D --> E["Run health.sh --json again<br/>the verdict after"]
+    E --> F{"After is red,<br/>before was not?"}
+    F -- "yes" --> G["Restore the backup<br/>rolled_back is true"]
+    F -- "no" --> H["Keep the change<br/>say the verdict"]
+```
+
+- The verdict is the `verdict` field of the last JSON line `health.sh --json` prints: `green`, `warn` or `red`. A missing script, a timeout of 2 minutes, or unreadable output is `unknown`, and an unknown verdict keeps the change ("saved; health could not run").
+- A red that was already red before the write is not blamed on it, so the change stays.
+- A backup is a copy named `<file>.<unix seconds>`. Each file keeps its 20 newest copies. A file that did not exist has no copy: restoring removes what the write created.
+- The write is a temp file beside the target and a rename, with the old permissions kept.
+- `~/.claude.json` is rewritten by running sessions all the time, so for MCP changes the restore puts back only the `mcpServers` key and leaves the rest as it is now.
+
+### Which settings keys can be edited
+
+A key is editable when it is `model` or `voice`, or when it is not a key of kun's own template (`<kun>/.claude/settings.json`) and not in the never list. If the template cannot be read, only `model` and `voice` edit: the app fails closed.
+
+| Rule | Keys |
+| --- | --- |
+| Always editable | `model`, `voice` |
+| Never editable here | `hooks`, `env`, `permissions`, `apiKeyHelper`, `statusLine`, `awsAuthRefresh`, `awsCredentialExport`, `otelHeadersHelper`, `mcpServers`, `enabledMcpjsonServers`, `disabledMcpjsonServers` |
+| Listed but hidden, and not editable | A key whose name contains `key`, `token`, `secret`, `password` or `credential` (any case) |
+
+A key is up to 64 letters, digits and `_`. A value is JSON text and must parse. After the edit the whole file must still be a JSON object. The screen lists the editable entries sorted by key, and lets the person add a new key with a JSON value.
+
+### The notifications line
+
+`~/.claude/.kun-notify` is one line of 1 to 200 characters with no control character. The screen shows the first line of the file.
+
+### Department
+
+The select is not a guarded write. It reads and saves the person's settings through the [settings](/docs/machine/blocks/settings) feature (`loadSettings`, `saveSettings`) and lists the departments from the pack block (`departments`).
+
+### MCP servers
+
+| Call | What it runs |
+| --- | --- |
+| `config_mcp_list` | `claude mcp list` (health-checks every server, so up to 2 minutes), parsed by `parse_list` |
+| `config_mcp_remove` | `claude mcp remove <name> -s user`, guarded, up to 1 minute |
+| `config_mcp_add` | `claude mcp add-json -s user <name> <json>` from kun's `.claude/mcp.json`, guarded, up to 1 minute |
+
+The list is parsed line by line: `name: command - status`. A name must pass `valid_name` (up to 64 of letters, digits, `.`, `_`, `-`, `:`, not starting with `-` or `.`). The status is connected on `✓`, not connected on `✗`, else unknown. The summary has secrets removed by the gate's redactor (`KEY=value` pairs and long token-like words) and is cut to 200 characters. The Claude binary is the first installed Claude driver found by the app; with none, the error is "claude is not installed".
+
+`add` takes the catalog entry, drops `description` and every key starting with `$`, and sends the rest. Catalog entries not installed are the `available` list; one with `$skipRegistration` is marked skipped, meaning setup deliberately does not register it. If a `claude mcp` call fails, the `mcpServers` key is restored in case it half-applied.
+
+### Team secrets
+
+`~/.claude/.env` is shown only as present (it exists and is not empty) or absent. Its content is never read. To load the team secrets the person types a gist id (6 to 64 letters and digits) and the app opens Terminal with `cd <kun> && bash .claude/scripts/secrets.sh <id>`, or on Windows `secrets.ps1 -GistId <id>` in PowerShell. Kun's script fetches the secrets into `~/.claude/.env`. Nothing comes back to the app.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `config_load` | nothing | `ConfigView`: notify line, managed keys, editable settings, `env_present`, `template_found` | |
+| `config_set_notify` | `text` | `WriteOutcome` | Guarded |
+| `config_set_setting` | `key`, `value` as JSON text | `WriteOutcome` | Guarded; refused for a managed, never or secret-looking key |
+| `config_remove_setting` | `key` | `WriteOutcome` | Guarded; same refusals |
+| `config_mcp_list` | nothing | `McpView`: installed and available | Slow |
+| `config_mcp_remove` | `name` | `WriteOutcome` | Guarded |
+| `config_mcp_add` | `name` | `WriteOutcome` | Guarded; the name must be in kun's catalog |
+| `config_load_secrets` | `gistId` | nothing | Opens Terminal |
+
+`WriteOutcome` is `ok`, `rolled_back`, `verdict`, `backup` (the path of the copy, or none) and `detail`. Errors are plain strings: the key is managed, not valid JSON, not a JSON object, the line is not 1 to 200 characters, not a gist id, not in kun's MCP catalog, claude is not installed.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Backups kept per file | 20 |
+| Health script limit | 2 min |
+| `claude mcp list` | 2 min |
+| `claude mcp add` or `remove` | 1 min |
+| Notification line | 1 to 200 characters |
+| Setting key | 64 characters, letters, digits, `_` |
+| MCP summary | 200 characters |
+| Gist id | 6 to 64 letters and digits |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Screen | `src/components/config/content.tsx` |
+| Commands and the MCP calls | `src/components/config/rust.rs` |
+| The guarded write | `src/components/config/guard.rs` |
+| Editable keys | `src/components/config/settings.rs` |
+| MCP parsing and arguments | `src/components/config/mcp.rs` |
+| Types and errors | `src/components/config/model.rs`, `types.ts` |
+| Fixtures for the tests | `src/components/config/fixtures/` |
+| Paths (`~/.claude`, `~/kun`) | `src/components/engine/rust.rs` (`claude_dir`, `kun_dir`) |

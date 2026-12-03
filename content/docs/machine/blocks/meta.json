@@ -1,0 +1,18 @@
+{
+  "title": "Blocks",
+  "pages": [
+    "index",
+    "---The run---",
+    "chat", "sessions", "turn", "route", "driver", "brain", "voice",
+    "---Shell and setup---",
+    "shell", "menu", "settings", "profile", "signin", "readiness", "update", "help", "quiet",
+    "---Departments---",
+    "pack", "catalog", "plugins", "apps", "config", "engine", "tools", "gear",
+    "---Work---",
+    "tasks", "long", "production", "server", "terminal", "launchers", "repos",
+    "---Office---",
+    "mail", "calendar", "contacts", "notes", "meeting", "office", "notifications", "files", "media",
+    "---Network and desks---",
+    "network", "machines", "pool", "points", "wallet", "sales", "support", "web"
+  ]
+}

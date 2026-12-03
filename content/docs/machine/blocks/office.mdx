@@ -1,0 +1,75 @@
+---
+title: Office
+description: The one breadcrumb that joins mail, calendar, notes, contacts and meetings into a single place behind the mail icon
+---
+
+# Office
+
+> The office is not a screen. It is a breadcrumb. Mail, calendar, notes, contacts and meetings are five features that sit behind one icon, and this folder holds the line that lets a person move between them. Its own comment says these screens never touch the sidebar, and the line sits where Back sits on other screens.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/office/` (one file, `crumbs.tsx`) |
+| **Screen** | None of its own. It draws on `/messages/`, `/calendar/`, `/meeting/`, `/notes/` and `/contacts/` |
+| **Pure part** | None here. It uses `defaultBox` (calendar), `addressOfBox`, `boxOf`, `defaultMailbox`, `folderLabel` (mail), `noteLabel`, `notesHref` (notes) and the tables in `src/components/shell/nav.ts` |
+| **Async face** | None. It reads mail folders through `useMailFolders` and notes through `useNotes` |
+| **Rust part** | None |
+| **Reads** | The address (path and query), the department, the folder list of the open mailbox, the note list |
+| **Writes** | Nothing |
+| **Called by** | `mail/content.tsx`, `calendar/content.tsx`, `contacts/content.tsx`, `notes/content.tsx`, `meeting/content.tsx`, passed to `PageShell` as its `crumbs` |
+
+## The first interaction
+
+1. The person presses the envelope on the tools row (`src/components/menu/tools.tsx`). It opens `/messages/`, and a dot on it means unread mail.
+2. At the top of the page, where Back sits on other screens, a line appears: `Messages ▾ › General ▾ › Inbox ▾`.
+3. Every level that has siblings is a drop-down. Opening `Messages` lists Messages, Calendar, Notes and Contacts; opening `General` lists the two mailboxes; opening `Inbox` lists the mailbox's folders.
+4. Choosing an item is a plain link. The line is the only way across the office.
+
+## How it works
+
+The section is read from the path: `/calendar` and `/meeting` are Calendar, `/notes` is Notes, `/contacts` is Contacts, anything else is Messages. The first crumb is always the section, with the four sections as its options. What follows depends on the section.
+
+| Screen | Crumbs after the section | Options of each |
+| --- | --- | --- |
+| Messages | Mailbox, then folder | The two mailboxes (`MESSAGES_BOXES`); the folders of the open mailbox, labelled in the page's language |
+| Contacts | Mailbox | The two mailboxes, keeping the screen |
+| Calendar | View, then mailbox | Day, week, month, keeping the day and mailbox; the two mailboxes, keeping the view and day |
+| Meeting | The title of the call, when `t` is given | None. The first crumb links back to Calendar |
+| Notes | The open note, when `?f=` is given | Every note, by label |
+
+Rules:
+
+- The default mailbox is the department's own: sales and business open `sales@`, every other department opens `hi@`. `?box=` overrides it. A `box` value that is not one of the two is ignored.
+- The folder list loads only while the Messages section is open. While it loads, or if it fails, the folder crumb is missing or is the bare `INBOX`.
+- A note that is not in the list yet shows its file name without `.md`.
+- In Arabic the separator turns from `›` to `‹`.
+- Labels use `dir="auto"` and truncate at 14 rem; the line wraps on a narrow window.
+
+The comments disagree about the sidebar: `office/crumbs.tsx` says these screens never touch it, while the heads of `mail/content.tsx` and `calendar/content.tsx` say the sidebar tree carries the mailbox and the view. `shell/nav.ts` still maps these addresses to a place in the tree. The breadcrumb is what each screen draws.
+
+## Contract
+
+| Export | Takes | Notes |
+| --- | --- | --- |
+| `OfficeCrumbs` | `lang` | Reads `usePathname`, `useSearchParams` and `useDepartment`; returns the `nav` element |
+
+No Tauri command, no file, no endpoint.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Drop-down height | 20 rem, then it scrolls |
+| One crumb's width | 14 rem, truncated |
+| Sections | 4 (Messages, Calendar, Notes, Contacts); Meeting is shown under Calendar |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| The breadcrumb | `src/components/office/crumbs.tsx` |
+| Address and option tables | `src/components/shell/nav.ts` |
+| The door | `src/components/menu/tools.tsx` |
+| The five screens | `src/components/mail/`, `calendar/`, `notes/`, `contacts/`, `meeting/` |

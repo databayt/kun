@@ -1,0 +1,113 @@
+---
+title: Sessions
+description: The list of chats this computer has started, so the person can reopen one or delete it
+---
+
+# Sessions
+
+> Sessions is the app's memory of which chats it started. It keeps the id, title, department, repo and agent of each one, and nothing of the conversation. The agent CLI owns the transcript; the app only remembers enough to reopen it.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/sessions/` |
+| **Screen** | `/sessions/` (the list), and the recent-chats popover in the menu footer |
+| **Pure part** | `group.ts`: `groupSessions` (day heads) |
+| **Async face** | `actions.ts`: `listSessions`, `getSession`, `renameSession`, `removeSession` |
+| **Rust part** | `rust.rs` (plugin `sessions`), tests in `rust_test.rs` |
+| **Commands** | `plugin:sessions\|list`, `get`, `rename`, `remove` |
+| **Reads** | `~/.kun/machine/sessions.json` |
+| **Writes** | the same file, by temp file and rename |
+| **Called by** | `src/components/chat/rust.rs` (`sessions::touch`), `src/components/chat/content.tsx` (`getSession`), `src/components/menu/footer.tsx` (`listSessions`) |
+
+## The first interaction
+
+The person never creates a session. It appears on its own.
+
+| Step | Person | App |
+| --- | --- | --- |
+| 1 | Sends the first message in a chat | The agent starts and reports its session id in a `started` event |
+| 2 | Waits | `deliver` in `chat/rust.rs` calls `sessions::touch` with the id, the title, the department, the repo and the agent. A new row is written |
+| 3 | Sends a second message | The id comes back in `started` or `done`; `touch` finds the row and only bumps `updated_at` |
+| 4 | Opens the menu footer | The five newest sessions are listed, newest first |
+| 5 | Opens Sessions | Every session is listed under Today, Yesterday, Previous 7 days and Older |
+| 6 | Taps a row | The app opens `/?s=<id>`; the chat looks the session up with `get` and shows its title |
+
+Outside the app (a plain browser) the screen shows the "open in Machine" notice and `listSessions` returns an empty list.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Agent reports a session id"]) --> B["chat deliver<br/>sessions touch"]
+    B --> C{"Id already in sessions.json?"}
+    C -- "no" --> D["Add a row<br/>title, department, repo, agent, times"]
+    C -- "yes" --> E["Bump updated_at only"]
+    D --> F["Write temp file, rename over sessions.json"]
+    E --> F
+    F --> G["Sessions screen<br/>list, newest first, grouped by day"]
+    G --> H["Open: /?s=id"]
+    G --> I["Delete: ask, then remove"]
+```
+
+### What is kept
+
+`touch` is an upsert. A row that exists keeps its title, department and repo. Only `updated_at` moves. So the title is the one the first message gave, never rewritten by later turns. A session records the department it started in; the chat reads it back on resume so later turns and Accept use that department's routes.
+
+### The title
+
+`clean_title` collapses whitespace and rejects an empty title or any control character. A title over 120 characters is cut to 120. The chat itself sends a title of at most 60 characters (a trailing ellipsis when longer); see [Chat](/docs/machine/blocks/chat).
+
+### Remove
+
+`remove` forgets the row. The CLI's own transcript is left alone. The screen asks first ("Delete this session?" with Delete and Keep), then removes the row from the list at once, even if the command failed.
+
+### Safety
+
+- One process-wide lock serialises writers. Writes go to `sessions.json.tmp` and are renamed over the file, so a reader never sees half a file.
+- A damaged `sessions.json` is reported as an error ("fix or delete it") and is never overwritten.
+- An id may hold only letters, digits, `-` and `_`, up to 128 characters.
+- `KUN_HOME`, when set, replaces `~/.kun` as the base folder.
+
+### Grouping
+
+`groupSessions` sorts by `updated_at`, newest first, and files each session by local midnight: today, yesterday (the 24 hours before midnight), the 7 days before that, older. Empty groups are dropped. Arabic and English heads are in `content.tsx`.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:sessions\|list` | none | `Session[]` | Newest first by `updated_at`. Empty when the file does not exist |
+| `plugin:sessions\|get` | `id` | `Session` | `no such session` when unknown |
+| `plugin:sessions\|rename` | `id`, `title` | `Session` | Title rules above. No screen calls it today |
+| `plugin:sessions\|remove` | `id` | nothing | `no such session` when unknown |
+
+`Session` is `id`, `title`, `department`, `repo` (null for all repos and for rows written before the field existed), `driver`, `created_at`, `updated_at` (seconds). The type is generated from `rust.rs` by ts-rs into `types.ts`.
+
+`touch` is a Rust function, not a command: only the chat run calls it.
+
+| File | Use |
+| --- | --- |
+| `~/.kun/machine/sessions.json` | `{ "sessions": [...] }`, pretty-printed |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Session id length | 128 characters, letters, digits, `-`, `_` |
+| Title length | 1 to 120 characters, no control characters |
+| Recent chats in the menu footer | 5 |
+| Day groups | Today, Yesterday, Previous 7 days, Older |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| List, store, commands | `src/components/sessions/rust.rs` |
+| Rust tests | `src/components/sessions/rust_test.rs` |
+| IPC wrappers | `src/components/sessions/actions.ts` |
+| Day grouping | `src/components/sessions/group.ts` |
+| Screen | `src/components/sessions/content.tsx` |
+| Generated type | `src/components/sessions/types.ts` |
+| Recorder | `src/components/chat/rust.rs` (`deliver`) |

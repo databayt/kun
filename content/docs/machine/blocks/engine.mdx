@@ -1,0 +1,120 @@
+---
+title: Engine
+description: The Engine screen and plugin: where the kun checkout is, how far behind it is, a safe update, the health check and the live state file
+---
+
+# Engine
+
+> The engine is the person's own checkout of the kun repo (`~/kun`). This block shows its version and how far behind its upstream it is, updates it by fast-forward only, runs kun's health script and shows `~/.claude/state/aware.md`. It does nothing clever itself: it runs the real `git` and `bash` as subprocesses and reads their output. It also holds the two path helpers every other block uses to find kun and `~/.claude`.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/engine/` |
+| **Screen** | `/engine/` (page `src/app/[lang]/engine/page.tsx`, view `content.tsx`). A child of Settings, shown only when the machine's profile allows the engine, and only inside the app |
+| **Pure part** | Inside `rust.rs`, unit-tested: `strip_ansi`, `parse_behind`, `summarize_pull`, `parse_head`, `clip_tail` |
+| **Async face** | `actions.ts`: `engineStatus`, `engineUpdate`, `engineHealth`, `engineState` |
+| **Rust part** | Plugin `engine`: `rust.rs`, tests in `rust_test.rs` |
+| **Commands** | `plugin:engine\|status`, `update`, `health`, `state` |
+| **Reads** | Git in `~/kun` (`log`, `rev-parse`, `status`, `fetch`, `rev-list`), `kun/.claude/scripts/health.sh` (`health.ps1` on Windows), `~/.claude/state/aware.md` |
+| **Writes** | Only through `git pull --ff-only` in the checkout |
+| **Called by** | `content.tsx`. Rust: `engine::kun_dir()` and `engine::claude_dir()` are called from 42 sites outside engine and config, and from config itself |
+
+## The first interaction
+
+1. The person opens Settings, then Engine. Outside the app the page offers to open the app.
+2. The page runs one refresh: the status and the live state file, in parallel. The fetch inside the status is quiet and takes a moment.
+3. The Version and update card shows the short hash, the branch, "Up to date" or "N behind", "Local changes" when the tree is dirty, the commit subject and the folder.
+4. The Health card says "Not run yet" until the person presses Run check. The last health result of this app session, if any, comes with the status.
+5. The Live state card shows the text of `aware.md`, or "No state file yet".
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant P as Person
+    participant S as Screen
+    participant R as Rust engine
+    participant G as git and bash
+    P->>S: Open Engine
+    S->>R: status and state
+    R->>G: log, rev-parse, status, fetch, rev-list
+    G-->>R: sha, branch, dirty, behind
+    R-->>S: EngineStatus and LiveState
+    P->>S: Update
+    S->>R: update
+    R->>G: git pull --ff-only
+    G-->>R: output
+    R-->>S: UpdateReport
+    S->>R: status again
+    P->>S: Run check
+    S->>R: health
+    R->>G: bash health.sh
+    G-->>R: output and exit code
+    R-->>S: HealthReport
+```
+
+### Status
+
+`read_status` always returns a value. With no `.git` in the checkout it says "no kun checkout at the path" in `note`, `exists` is false and the rest is empty. Otherwise it runs these git calls, each with a 30-second limit, and a failed one only leaves its field empty:
+
+| Field | Git call |
+| --- | --- |
+| `sha`, `subject` | `log -1 --format=%h%x09%s` |
+| `branch` | `rev-parse --abbrev-ref HEAD` |
+| `dirty` | `status --porcelain --untracked-files=no` has output |
+| `behind` | `rev-list --count HEAD..@{u}` after a quiet `fetch` |
+
+If the fetch fails (offline), `note` says `fetch failed: ...` and `behind` keeps whatever the last fetched upstream says. `health` is the result of the last health run in this app session, kept in memory.
+
+### Update
+
+`update` is `git pull --ff-only`, two minutes at most. It never resets and never forces. It reads the short hash before and after. `up_to_date` is true when the pull succeeded and said "already up to date". A failed pull (for example local changes in the way) returns `ok: false` with git's own output, and nothing is forced. The Update button is enabled only when the checkout exists and the status says it is behind.
+
+### Health
+
+`run_health` runs `kun/.claude/scripts/health.sh` under `bash`, or `health.ps1` under PowerShell with `-NoProfile -ExecutionPolicy Bypass` on Windows, in the checkout folder, for at most 3 minutes. `ok` is the exit status. The output is stripped of colors and capped. The screen opens the result when it is not ok.
+
+### Output cleaning
+
+`strip_ansi` removes color and cursor codes and terminal title sequences, turns `\r\n` into a newline and drops a lone `\r` (a progress redraw). `clip_tail` keeps the last 64 KB on a character boundary, so the verdict at the end stays. Git runs with `GIT_TERMINAL_PROMPT=0` and `NO_COLOR=1`, with no stdin, and is killed if dropped.
+
+### Finding tools
+
+`find_tool` looks in `/usr/bin`, `/bin`, `/opt/homebrew/bin`, `/usr/local/bin` and then the `PATH` (on Windows, Git's folders then `PATH`, with `.exe`). A GUI app starts with a short `PATH`, so this is needed. If it finds none, the error is "git is not installed or not on a known path".
+
+### Live state
+
+`read_state` reads `~/.claude/state/aware.md`. A missing file is `exists: false`, not an error. The text is clipped to 64 KB from the end.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `status` | nothing | `EngineStatus`: `dir`, `exists`, `branch`, `sha`, `subject`, `behind`, `dirty`, `health`, `note` | Fetches first |
+| `update` | nothing | `UpdateReport`: `ok`, `up_to_date`, `before`, `after`, `output` | Fast-forward only. Errors if there is no checkout |
+| `health` | nothing | `HealthReport`: `ok`, `at` (unix seconds), `output` | Errors if the script is missing |
+| `state` | nothing | `LiveState`: `path`, `exists`, `text` | |
+
+The checkout is `KUN_DIR` or `~/kun`. The Claude folder is `CLAUDE_DIR` or `~/.claude`. An empty value counts as unset.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Each git call | 30 s |
+| `git pull --ff-only` | 2 min |
+| Health script | 3 min |
+| Output kept | 64 KB (the tail) |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Screen | `src/components/engine/content.tsx` |
+| Commands and helpers | `src/components/engine/rust.rs` |
+| TS face and types | `src/components/engine/actions.ts`, `types.ts` |
+| Tests | `src/components/engine/rust_test.rs` |
+| The health script | `kun/.claude/scripts/health.sh`, `health.ps1` |
+| Settings entry | `src/components/shell/nav.ts` (`SETTINGS_CHILDREN`) |

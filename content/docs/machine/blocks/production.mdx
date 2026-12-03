@@ -1,0 +1,137 @@
+---
+title: Production
+description: The video line's panel above the chat box — films, the 14 stages, their lights and locks, Format and Style choices, and the plan card
+---
+
+# Production
+
+> This block shows the state of a film on the video production line and lets the person lock choices into the film's ledger. It reads and writes the ledger only through kun's `produce` script, never through a model. The concepts are in [Station](/docs/station) and [Pipeline](/docs/pipeline); this page is the code view.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/production/` |
+| **Screen** | The settings panel above the chat composer, opened by the composer's gear when the department is `video` or its settings document is a ledger. `src/components/gear/content.tsx` draws `ProductionStrip`; the chat draws `PlanCard` |
+| **Pure part** | `pure.ts` (films, stages, lights, gates, scenes, brand, formulas, settings), `settings-pure.ts` (the panel as data, the fallback) |
+| **Async face** | `actions.ts`: `listFilms`, `filmData`, `brandOf`, `thumbOf`, `filesExist`, `lockStage`, `savePlan` |
+| **Rust part** | `rust.rs` (plugin `production`), tests in `rust_test.rs` |
+| **Commands** | `plugin:production\|production_list`, `production_status`, `production_brand`, `production_thumb`, `production_exist`, `production_lock`, `production_save_plan` |
+| **Reads** | kun's `produce.mjs` (`list --json`, `status <id> --json`), the film's `shot-list.json` and `asset-manifest.json`, `kun/content/media/brand-kit.json`, the station's settings and compose (through the pack block), `localStorage` for saved picks |
+| **Writes** | The film's ledger (through `produce lock`); `~/.kun/machine/video/specs/<id>-<stage>-<ms>.json`; `~/.kun/machine/video/plans/<ms>.json` |
+| **Called by** | `src/components/gear/content.tsx` (the strip), `src/components/chat/content.tsx` (`PlanCard`, `lockStage`, `savePlan`, `filmData`, `fillSlots`, `slotsFor`, `stageFormula`) |
+
+## The first interaction
+
+1. The person is in the chat of the video department and opens the gear on the composer.
+2. The panel reads the films of the selected repo (`produce list --json`) and opens on the most recently updated one. With no films it opens on the Film tab.
+3. The tabs come from the station's settings (`station settings`): Film, Kind, Audience, Format, Style and Stages. An older kun has none, and the panel falls back to the choices written in `settings-pure.ts`.
+4. The Stages tab shows 14 cards: the stage number, a light, a lock mark when the stage is locked, the stage name, how many variants are done, and the gate (`script`, `look`, `version`, `publish`) with its sign-off mark. Tapping a card brings that stage into the chat. Nothing fills the box and no model runs.
+5. A choice on a new film only composes the request: the composer shows it and sends it. A choice on an open film locks the stage that owns it, by script, and the panel reads again.
+6. When a plan turn ends, the chat draws the film plan as a card: one row per stage (number, name, tool), a gate mark on the four gated stages, and the cost lines under it. Accept saves the plan to a file and names it in the accept message.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Panel opens"]) --> B["production_list<br/>produce list --json"]
+    B --> C["Pick the newest film<br/>or keep the person's choice"]
+    C --> D["production_status<br/>status JSON + shot list + manifest"]
+    D --> E["parseStatus:<br/>14 stage lights, gates, variants, locks"]
+    C --> F["station settings<br/>tabs and choices"]
+    F --> G{"Person picks a chip"}
+    G -- "new film" --> H["station compose:<br/>the request for the composer"]
+    G -- "open film" --> I["production_lock<br/>produce lock --set key=value"]
+    I --> J["Panel reads again"]
+```
+
+### Stage lights
+
+`parseStatus` reads a film's status and is tolerant of the shape: a stage map, a list of `{ name }`, or a `stage_list`; a variant grid as a map or a list. A field kun adds or drops never throws; the part is left out.
+
+| Light | Rule |
+| --- | --- |
+| red | The stage, or one of its variants, failed (a QA fail) |
+| green | The stage is done |
+| orange | It is the next stage |
+| grey | Not started |
+
+A cell counts as done when it is `true`, a done word (`done`, `approved`, `complete`, `completed`, `ok`, `pass`, `passed`, `signed`, `published`, `yes`) or an object that says so. The next stage is the one the status names, else the first not done. A stage is locked when `locks` names it, or the stage list or cell says `locked`.
+
+The 14 stages, in order: `request`, `research`, `brief`, `script`, `storyboard`, `assets`, `visual`, `audio`, `edit`, `render`, `qa`, `approval`, `cdn`, `publish`. Four gates sit on stages: `script` on `script`, `look` on `visual`, `version` on `approval`, `publish` on `publish`.
+
+### Formulas
+
+A stage card fills the formula `video.stage.<name>`. A scene's work order uses `video.order.capture`, `video.order.blender`, `video.order.image` or `video.order.filmcraft` by the scene's kind; a graphic or an unknown kind falls to `video.stage.visual`. `fillSlots` adds the selected film as `project` for formulas that work on an existing film (`video.stage.*`, `video.order.*`, `video.gate.*`, `video.film.continue`, `video.film.run`, `video.spec.stage`) and never for `video.film.plan`, which starts a new one. The attached video joins as `source`, and the caller's own values win.
+
+### Locking
+
+`production_lock` records a stage's decisions in the film's ledger with `produce lock <id> <stage> --set key=value ... --by <login> --no-sync --json`, or `--all` for every stage. It takes a stage or `--all`, never both and never neither. A spec (the text of a `kun-spec` block, a JSON object whose `stage` is the stage being locked) is written to a file first and handed over as `--spec <file>`; a spec cannot go with `--all`. A bad id, stage, key or value is refused before anything runs. For lock the script is looked for in kun's checkout first, because a freshly updated kun can be ahead of the installed copy; for list and status the person's skills folder comes first. An older kun with no `lock` makes the call reject, and the panel falls back to saving the choice in `localStorage`.
+
+### Settings, the fallback
+
+Without the station's settings the panel uses these choices, the first of each being its default:
+
+| Setting | Choices |
+| --- | --- |
+| ratio | 9:16, 4:5, 1:1, 16:9 |
+| length | source, 0:15, 0:30, 1:00, 2:00 |
+| resolution | 1080p, 4K |
+| fps | 30, 60 |
+| platform | Facebook, Instagram, TikTok, YouTube |
+| look | mixed, captures, 3D |
+| voice | source, stock, none |
+| captions | burned in, off |
+| music | brand bed, none |
+| version | sd-ar, sa-ar, ae-ar, eg-ar, sd-en, sa-en, rw-en |
+
+Saved values outside these lists are dropped. `settingsSlots` turns the choices into formula slots: `format` (for example "vertical 9:16, mobile"), `length`, `platform`, `market` (the part of the version before the dash) and one `settings` line for the rest. The choices of a new film are kept in `localStorage` under `kun.video.settings._new`; an open film's under `kun.video.settings.<id>`.
+
+### Runs and refresh
+
+The panel reads the films when the repo changes, when a run ends (`busy` goes false) and when the chat changes the ledger (`refresh`). It does not read while a run is going.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `production_list` | `repo` (optional) | array | `produce list --json [--repo <repo>]`. Newest first by `updatedAt`, else `createdAt` |
+| `production_status` | `id` | `{ status, shotList, assetManifest }` | The two files are read from the status's paths, else `04-storyboard/shot-list.json` and `05-assets/asset-manifest.json` under the film's folder; only files under the home folder are read |
+| `production_lock` | `id`, `stage`, `all`, `set`, `spec` | the script's JSON object | No model |
+| `production_save_plan` | `plan` (JSON text) | absolute path | Written to `~/.kun/machine/video/plans/<ms>.json`, pretty-printed |
+| `production_brand` | `identity` | brand kit | From `production.<identity>` in `brand-kit.json`; read once and cached |
+| `production_thumb` | `path` | data URL or null | An image under the home folder, 1.5 MB at most |
+| `production_exist` | `paths` | booleans | Files under the home folder only |
+
+Every call is a program and an argument list. The script path must pass `safe_argv` (it must be `node` and a script under an allowed skills folder). Films live in `PRODUCE_HOME`, else `~/media/_projects`.
+
+`actions.ts` never rejects for the reads: a failure is no films, a null status, or all paths present, and the panel stays quiet. `lockStage` and `savePlan` reject with the message.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| `produce list` and `status` timeout | 10 seconds |
+| `produce lock` timeout | 20 seconds |
+| Spec size | 64 KB (`MAX_SPEC_BYTES`) |
+| Plan size | 256 KB (`MAX_PLAN_BYTES`) |
+| Thumbnail | 1,500,000 bytes (`MAX_THUMB_BYTES`) |
+| Set key | 1 to 32 characters of `a-z` and `_` |
+| Set value | 1 to 300 characters, no control characters |
+| Panel height | at most 50% of the viewport or 24rem |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| The strip | `src/components/production/content.tsx` |
+| The plan card | `src/components/production/plan-card.tsx` |
+| Pure rules and tests | `src/components/production/pure.ts`, `src/components/production/pure.test.ts` |
+| Settings as data and tests | `src/components/production/settings-pure.ts`, `src/components/production/settings.test.ts` |
+| Strings | `src/components/production/config.ts` |
+| IPC face | `src/components/production/actions.ts` |
+| Plugin and tests | `src/components/production/rust.rs`, `src/components/production/rust_test.rs` |
+| Where the strip is mounted | `src/components/gear/content.tsx` |
+| Generic settings parsing | `src/components/gear/pure.ts` |
+| Station settings and compose | `src/components/pack/actions.ts` |
+| kun's script | `kun/.claude/skills/produce/scripts/produce.mjs` |

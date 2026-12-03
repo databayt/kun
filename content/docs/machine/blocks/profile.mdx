@@ -1,0 +1,129 @@
+---
+title: Machine profile
+description: What this computer is allowed to do, read from kun's machines folder, and the secret store that never hands a value back
+---
+
+# Machine profile
+
+> A profile says which departments, repos and access level a teammate's machine has, and which secret names it may store. It is configuration, not a wall: the person administers their own laptop, and the boundary is that they only receive what the profile lists. Secrets go into the operating system's credential store and never return to the webview.
+
+See [Settings](/docs/machine/blocks/settings) for where the login is chosen.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/profile/` |
+| **Screen** | None of its own. The menu, the sidebar, the chat, Settings and the plugins filter all read it |
+| **Pure part** | `resolve_in` in `rust.rs` (no I/O beyond reading the files it is given), the validators, and the secret functions that take a `SecretStore` |
+| **Async face** | `actions.ts`: `getProfile()`, `setSecret()`, `hasSecret()` |
+| **Rust part** | `rust.rs` (plugin `profile`), tests in `rust_test.rs` |
+| **Commands** | `plugin:profile\|profile`, `plugin:profile\|set_secret`, `plugin:profile\|has_secret` |
+| **Reads** | `<kun>/machines/<login>.json`; `<kun>/departments/<d>/pack.json`; `<kun>/.claude/skills/<name>/SKILL.md`; `<kun>/public/r/kun/home.json` and `repos.json`; `~/.kun/machine/settings.json` (the login) |
+| **Writes** | The OS credential store, service `org.databayt.kun.machine` |
+| **Called by** | The home chat, `menu`, `shell/use-nav`, `settings`, `plugins/filters`, and in Rust the `chat`, `tasks`, `repos`, `catalog`, `mail`, `calendar`, `contacts`, `network`, `pack` and `readiness` features |
+
+## The first interaction
+
+The person never opens a profile page. They meet its result the first time they open the app.
+
+1. The app starts with no login saved in Settings. `current()` loads settings, finds an empty login and returns the full-access default over every department that ships a pack. The founder's own machine behaves like this.
+2. A teammate's machine has a login saved in `settings.json` (written when the machine registers with kun). `current()` reads `<kun>/machines/<login>.json` from the local kun checkout.
+3. The menu lists only the departments in that file, the chat uses the default department, and Settings shows the department list read-only when there is one.
+4. When a feature needs a key (the free model routes in Settings, Model), the page calls `set_secret`. The value goes in. Nothing ever comes out.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["current()<br/>load settings.json"] --> B{"login saved?"}
+    B -- "no" --> D["Full access default<br/>every pack, Access::FULL"]
+    B -- "yes" --> C{"valid login?"}
+    C -- "no" --> X["Error: BadLogin"]
+    C -- "yes" --> E{"machines/login.json?"}
+    E -- "missing" --> D
+    E -- "damaged or unsafe" --> Y["Error: Corrupt, never full access"]
+    E -- "ok" --> F["MachineProfile<br/>departments, repos, access, hidden"]
+    F --> G["Settings.effective<br/>resolve the saved department"]
+```
+
+### Resolving a profile
+
+`resolve_in(kun, login, fallback_driver)`:
+
+1. An empty login gives the default. A login that is not valid gives `BadLogin`.
+2. A missing file gives the default, with `explicit: false`. A file that exists but cannot be read or parsed gives `Corrupt`, never silent full access.
+3. The file's own `login` must equal the login asked for.
+4. Every department, repo and default-department name must be a safe name (`pack::valid_name`). Every secret name must be uppercase letters, digits and `_`. Every `hidden` id must be `<type>:<name>` with a lowercase type. Any bad value makes the whole file `Corrupt`.
+5. Each department is built from its pack: title in English and Arabic, quick actions, sub-departments, the skills its pack lists (a skill with no `SKILL.md`, and agents, are left out; skills named in `hidden` are left out), the home cards its pack names, and the repos with their feature blocks.
+6. The default department is the file's `department` when it is one of the listed ones, else the first listed, else empty.
+7. The driver comes from the file when given (then `driver_locked` is true), else the settings' driver.
+
+A profile that omits `access` gets the least: code `read`, workspace `write`, catalog `profile`, engine `false`. The no-profile default gets the most: code `write`, workspace `write`, catalog `all`, engine `true`.
+
+### Access
+
+| Field | Values | Meaning |
+| --- | --- | --- |
+| `code` | `read`, `write` | May a run change the repos |
+| `workspace` | `write`, `none` | May a run write in its workspace `work/` folder |
+| `catalog` | `all`, `profile` | Which catalog items the machine may list and install |
+| `engine` | true, false | Whether the Engine page and its Settings card show |
+
+The role used by [Readiness](/docs/machine/readiness) is derived from this: `code` write is `engineer`, anything else is `member`.
+
+### Departments and the saved choice
+
+`effective_department(profile, saved)` returns the saved department only while the profile still lists it, else the profile's default. Settings saves a department only if the profile authorizes it, and saving the profile's own default stores an empty string, so a later change of that default still reaches the machine.
+
+### Secrets
+
+| Rule | What the code does |
+| --- | --- |
+| Which names | Only names in the profile's `secrets`, plus three built-in: `NVIDIA_NIM_API_KEY`, `OPENROUTER_API_KEY`, `OMNIROUTE_API_KEY` (the free model routes) |
+| Where | One entry per `<login>/<NAME>` in the credential store. A built-in key is also written under the bare name, because kun's scripts read that |
+| The value | Trimmed. Empty, over 8192 bytes, or containing a control character is `BadValue` |
+| Reading back | `has_secret` returns true or false. `set_secret` returns nothing. No command returns a value |
+| A run's environment | `secret_env` returns `(NAME, value)` for the listed secrets that are stored, inside Rust only |
+| macOS | Through `/usr/bin/security -i`, the value sent on stdin so `ps` cannot see it. The stable `apple-tool:` partition keeps one "Always Allow" valid across rebuilds and updates (issues #24 and #25 in the code comment) |
+| Windows and Linux | The `keyring` crate |
+
+A delete that the store cannot do blanks the value, and readers treat a blank as absent.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:profile\|profile` | nothing | `MachineProfile` | The default when there is no login or file |
+| `plugin:profile\|set_secret` | `name`, `value` | nothing | `NotAllowed` for a name outside the profile and the three built-ins |
+| `plugin:profile\|has_secret` | `name` | boolean | Same name check |
+
+`MachineProfile` is `{ login, name, os, driver, departments, department, repos, access, hidden }`. A `Department` is `{ name, title, title_ar, quick_actions, subs, skills, cards, repos }`. The types are generated into `types.ts` by ts-rs; do not edit it.
+
+Errors are plain strings: `login must be lowercase letters, digits and -`, `profile <login> is damaged: ...`, `<name> is not a secret this machine may store`, `secret value is empty, too long or has control characters`, `credential store: ...`.
+
+| Reads | Writes |
+| --- | --- |
+| `<kun>/machines/<login>.json` (`login`, `name`, `os`, `driver`, `departments`, `department`, `repos`, `access`, `secrets`, `hidden`) | The credential store only |
+| The pack, skill, home and repos registry files named above | |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Login | 1 to 32 characters, lowercase letters, digits and `-` |
+| Secret name | 1 to 64 characters, uppercase letters, digits and `_` |
+| Secret value | At most 8192 bytes, no control characters, trimmed, not empty |
+| Built-in secret names | 3 |
+| Missing kun checkout | `current()` errors; Settings then skips the department check and applies only the name check |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Everything | `src/components/profile/rust.rs` |
+| Tests (profile, secrets, hidden ids, default department, Keychain parser) | `src/components/profile/rust_test.rs` |
+| Generated types | `src/components/profile/types.ts` |
+| IPC wrappers | `src/components/profile/actions.ts` |
+| Caller that sets a key | `src/components/brain/content.tsx` |
+| Profile files | `kun/machines/<login>.json` |

@@ -1,0 +1,91 @@
+---
+title: Blocks
+description: One focus page per building block of the Kun app — each folder under src/components, read from the code
+---
+
+# Blocks
+
+> The Kun app is built from feature folders. Each folder under `src/components/` in the [machine repo](https://github.com/databayt/machine) holds its UI and its Rust together, and `machine/build.rs` turns every `rust.rs` into a Tauri plugin. One page here per folder: what it is, the first time a person meets it, how it works, its contract, its limits and where the code is.
+
+Start with [The first interaction](/docs/machine/first), then [The main gate](/docs/machine/gate), the block every chat send goes through.
+
+## The run
+
+| Block | What it does |
+| --- | --- |
+| [gate](/docs/machine/gate) | Corrects, scores, routes and records every first chat message |
+| [chat](/docs/machine/blocks/chat) | The home chat: composer, messages, cards, Accept, the run in Rust |
+| [sessions](/docs/machine/blocks/sessions) | Past chats: reopen, rename, delete |
+| [turn](/docs/machine/blocks/turn) | "For you": what only this person can unblock |
+| [route](/docs/machine/blocks/route) | kun's router, asked before a run |
+| [driver](/docs/machine/blocks/driver) | Starts the agent CLI and reads its stream |
+| [brain](/docs/machine/blocks/brain) | Model routes, free routes and the fallback state |
+| [voice](/docs/machine/blocks/voice) | Speech to text and the spoken reply |
+
+## Shell and setup
+
+| Block | What it does |
+| --- | --- |
+| [shell](/docs/machine/blocks/shell) | The bare frame, the sidebar tree, language and direction |
+| [menu](/docs/machine/blocks/menu) | The mega menu and the Issues view: banner, plan card, long-run polling |
+| [settings](/docs/machine/blocks/settings) | `settings.json`: its fields, validation and save; the General page |
+| [profile](/docs/machine/blocks/profile) | What this machine is allowed to do |
+| [signin](/docs/machine/blocks/signin) | A read-only table of each agent and web seat: installed, signed in, compiled |
+| [readiness](/docs/machine/blocks/readiness) | The step catalogue, the doctor, Heal |
+| [update](/docs/machine/blocks/update) | Signed self-update from GitHub releases |
+| [help](/docs/machine/blocks/help) | The built-in bilingual guide |
+| [quiet](/docs/machine/blocks/quiet) | No console window for child processes on Windows |
+
+## Departments
+
+| Block | What it does |
+| --- | --- |
+| [pack](/docs/machine/blocks/pack) | Department packs, routes, formulas and the station |
+| [catalog](/docs/machine/blocks/catalog) | The library: install, uninstall, switch off skills, agents, rules and hooks |
+| [plugins](/docs/machine/blocks/plugins) | The curated connectors, plugins and MCP servers |
+| [apps](/docs/machine/blocks/apps) | The readiness steps shown as apps, one action per card |
+| [config](/docs/machine/blocks/config) | Guarded writes to the Claude config, MCP add and remove, secrets |
+| [engine](/docs/machine/blocks/engine) | The kun checkout: status, update, health |
+| [tools](/docs/machine/blocks/tools) | A probe of the production tools on this computer |
+| [gear](/docs/machine/blocks/gear) | The department's settings panel and plus menu in the chat |
+
+## Work
+
+| Block | What it does |
+| --- | --- |
+| [tasks](/docs/machine/blocks/tasks) | May this computer take a task; claim, TASK.md, uploads, receipts |
+| [long](/docs/machine/blocks/long) | Go long, and the long runs on the home issue card |
+| [production](/docs/machine/blocks/production) | The video line panel: 14 stages, locks, the plan card |
+| [server](/docs/machine/blocks/server) | Server mode: stay awake, take tasks while dark |
+| [terminal](/docs/machine/blocks/terminal) | Terminal tabs and the handoff into an agent |
+| [launchers](/docs/machine/blocks/launchers) | The one-letter agent aliases in the shell file |
+| [repos](/docs/machine/blocks/repos) | Clone, pull, keep and remove the repos on this computer |
+
+## Office
+
+| Block | What it does |
+| --- | --- |
+| [mail](/docs/machine/blocks/mail) | The company mailboxes over IMAP and SMTP |
+| [calendar](/docs/machine/blocks/calendar) | Day, week and month over CalDAV, invitations |
+| [contacts](/docs/machine/blocks/contacts) | CardDAV address books, autocomplete |
+| [notes](/docs/machine/blocks/notes) | Markdown notes synced with kun |
+| [meeting](/docs/machine/blocks/meeting) | A LiveKit room per event, with a guest link |
+| [office](/docs/machine/blocks/office) | The breadcrumb that joins the office screens |
+| [notifications](/docs/machine/blocks/notifications) | One feed: setup, health, update, messages, pool jobs |
+| [files](/docs/machine/blocks/files) | A read-only, sandboxed file browser |
+| [media](/docs/machine/blocks/media) | Native file pickers and the repo media library |
+
+## Network and desks
+
+| Block | What it does |
+| --- | --- |
+| [network](/docs/machine/blocks/network) | Registration, token, heartbeat, the 10-minute check-and-heal |
+| [machines](/docs/machine/blocks/machines) | Every machine of the team |
+| [pool](/docs/machine/blocks/pool) | The shared compute pool: share when idle, send a job |
+| [points](/docs/machine/blocks/points) | The ledger's points summary |
+| [wallet](/docs/machine/blocks/wallet) | Contribution, score, share and the verified ledger |
+| [sales](/docs/machine/blocks/sales) | The sales views in the gear, CRM reads, the WhatsApp opener |
+| [support](/docs/machine/blocks/support) | The support desk |
+| [web](/docs/machine/blocks/web) | Brainstorm: chat sites as in-app webviews |
+
+`ui`, `atom` and `local` are shared primitives with no Rust of their own, so they have no page.

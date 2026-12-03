@@ -1,0 +1,172 @@
+---
+title: Brain
+description: Which model runs the agent, the free routes behind it, the fallback when Claude is unavailable, and the providers that feed the free pool
+---
+
+# Brain
+
+> Claude on the person's own sign-in is the default model. Brain adds three optional free routes that point the same Claude Code program at a local proxy, a fallback that moves a run to a ready free route when Claude cannot run, and a Providers screen for the keys that feed the token pool. Keys stay in the credential store; the screen only ever learns "set" or "not set".
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/brain/` |
+| **Screen** | `/model/` (Settings, Model) with the Providers screen swapped in under it |
+| **Pure part** | in `rust.rs`: `route_env`, `merge_env`, `edit_env`, `ready_fallbacks`. In `pool.rs`: `health`, `usable`. In `providers.rs`: `build_view`. Tested in `rust_test.rs` and `supervise_test.rs` |
+| **Async face** | `actions.ts`, `config.ts` (all the page's words, Arabic and English) |
+| **Rust part** | `rust.rs` (plugin `brain`), `pool.rs` (the ledger), `providers.rs` (kun's scripts), `supervise.rs` (the proxy process) |
+| **Commands** | `plugin:brain\|brain_status`, `brain_apply`, `brain_fallback_state`, `brain_mint_key`, `providers_status`, `providers_save`, `providers_test`, `providers_open`, `providers_setup` |
+| **Reads** | `~/.kun/machine/settings.json` (route, model policy, fallback), `~/.claude/state/harvest.json`, `<kun>/.claude/machine/providers.json`, the credential store |
+| **Writes** | `~/.kun/machine/settings.json` (the route), `~/.fcc/.env` (mode 0600), `~/.claude/state/brain-<proxy>.log`, the credential store (a pasted key) |
+| **Called by** | `src/components/chat/rust.rs` (`ask`, `refine`), `src/components/chat/content.tsx` (`brainFallbackState`), `src/components/signin/content.tsx` (the `Ladder`), `src/components/network/host.rs` (pool health in the heartbeat) |
+
+## The first interaction
+
+The default needs nothing: a new person runs on Claude. The Model page is where the person changes that.
+
+| Step | Person | App |
+| --- | --- | --- |
+| 1 | Opens Settings, Model | `brain_status` runs. One card per route: Claude, NVIDIA free, OpenRouter free, OmniRoute. The route in use says "In use" |
+| 2 | Sees a free card with "Not installed" | Install runs the readiness fix for that route's program (`fcc.cli`, or `omniroute.cli`) |
+| 3 | Pastes a key and taps Save key | The key goes to the credential store under the route's name; the field empties |
+| 4 | On OmniRoute with no key, taps Create key | `brain_mint_key` runs kun's `omni.mjs mint-key`, starting the gateway first if it is stopped |
+| 5 | Taps Use this | `brain_apply` checks the program and the key, then saves the route. The button is off until both exist |
+| 6 | Sends in the chat | The route's proxy starts, or is adopted, on the first run |
+| 7 | Later: Claude hits its limit | The run moves to a ready free route on its own, with a note in the chat (see Fallback) |
+
+The page also holds two small choices saved the moment they are picked: the Model policy and the Fallback policy, and a read-only strip showing the fallback order and whether each step is ready.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["Chat ask"] --> B{"Route is free?"}
+    B -- "no" --> C["Claude on the person's sign-in"]
+    B -- "yes" --> D["brain prepare<br/>program installed, key saved"]
+    D --> E["Free Claude Code only: write route key and MODEL to ~/.fcc/.env"]
+    E --> F["Start or adopt the proxy<br/>wait up to 20 s"]
+    F --> G["route_env<br/>base URL, token, models"]
+    G --> H["Claude Code runs against the proxy"]
+    C --> I{"Claude unavailable?"}
+    I -- "yes, not private, policy auto" --> J["Fallback ladder<br/>free routes, then agents, then web seats"]
+    I -- "policy ask or off" --> K["Stop with one line"]
+```
+
+### The four routes
+
+| Route | Needs | Proxy | Model | Key name in the store |
+| --- | --- | --- | --- | --- |
+| Claude | `claude` installed | none | the run's own | none |
+| NVIDIA | `fcc-server` | Free Claude Code, port 8082 | `nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b` | `NVIDIA_NIM_API_KEY` |
+| OpenRouter | `fcc-server` | Free Claude Code, port 8082 | `open_router/openrouter/free` | `OPENROUTER_API_KEY` |
+| OmniRoute | `omniroute` | the token pool, port 20128 | class `code`; small and subagent models use class `fast` | `OMNIROUTE_API_KEY` |
+
+A free route is only for the Claude driver. The route fails the run with one line naming the missing step ("is not installed", "No key is saved", "proxy did not start"). It never falls back to Claude by itself. For the pool and its classes see [Pool](/docs/machine/pool).
+
+### The run's environment
+
+`route_env` sets `ANTHROPIC_BASE_URL` to the proxy. Free Claude Code takes the placeholder token `freecc`. OmniRoute takes its own key as `ANTHROPIC_AUTH_TOKEN`, plus `ANTHROPIC_MODEL=code`, `ANTHROPIC_DEFAULT_HAIKU_MODEL=fast` and `CLAUDE_CODE_SUBAGENT_MODEL=fast`. `merge_env` first removes every other `ANTHROPIC_*` variable from the profile's environment, the telemetry switch and the subagent model, so a profile's own API key never reaches a free provider.
+
+### Free Claude Code's file
+
+`apply_fcc_env` edits `~/.fcc/.env` in place: the route's key and `MODEL` are set; other keys, comments and blank lines are kept; duplicates of a set key are dropped. The file is written to a temp file with mode 0600 and renamed. If it changed and the app started that server, the server is stopped so it restarts with the new file. A server the app only adopted is left alone.
+
+### The proxy process
+
+`supervise.rs` decides whether a proxy is up: the port accepts a connection and `GET /v1/models` answers with a status below 500. If it is up it is adopted. If not, the app starts it, writes its output to `~/.claude/state/brain-<proxy>.log`, and waits for it to answer, failing early if the process exits. The app stops only a proxy it started, when it quits. Kun's own OmniRoute service is never the app's to stop.
+
+OmniRoute is started two ways. When kun's pool scripts are present, `omniroute.sh install` installs the service (it listens on loopback only, requires a key and keeps its secrets), and the app adopts it. Without the scripts, the app starts `omniroute serve --headless` itself from `~/.omniroute`.
+
+### Model policy
+
+Settings keep `model_policy`: `auto`, `opus` or `sonnet`. `auto` leaves the formula's or the route's pick (Opus 5.5 to plan and at the gates, Sonnet 5.5 for production stages, by the pack). A fixed policy forces that alias on every run. A model string naming Fable is refused by the driver for every driver. See [Driver](/docs/machine/blocks/driver).
+
+### Fallback
+
+Settings keep `fallback`: `auto`, `ask` or `off`. The chat acts on it when a run of the Claude driver, on the Claude route, fails as "Claude unavailable" (a usage limit, not signed in, no subscription), once, on the first attempt.
+
+| Policy | What the person gets |
+| --- | --- |
+| `auto` | The run is repeated on the first ready rung, after a "Note:" line naming the reason and the route |
+| `ask` | The run stops with one line naming the free route that is ready and where to switch it |
+| `off` | The normal error: "Claude isn't available (reason)" |
+
+The ladder, in order: ready free routes, then installed agents (Codex, Agy, Opencode, Hermes), then chat sites with an adapter (Gemini, ChatGPT, DeepSeek and GLM first). A rung that ends without an answer leads to the next. Only a free route sticks: that session stays on it, in memory, for the rest of the app run, and only when fallback is `auto`.
+
+A route is ready when its program is installed and its key saved. When the pool is usable (`harvest.json` says it is ready and the gateway answers a probe) OmniRoute goes first and is ready on its key alone, because kun's service answers. When the pool is not usable, OmniRoute goes last, after NVIDIA and OpenRouter.
+
+Private work (client data) never moves: it runs on Claude with the person's own sign-in, or it waits. `refine` is refused on a free route in a private department too.
+
+### Providers
+
+The Providers screen is kun's catalog (`providers.json`) merged with the ledger (`harvest.json`), one row each, in catalog order. A row's mode is one of four.
+
+| Mode | When | What the person can do |
+| --- | --- | --- |
+| `plan` | tier `plan`, or reached through Claude | Nothing. "Your own plan. It is never added to the pool." |
+| `paid` | tier `paid` | Nothing. Shows the approval line and "Approved, off until funded" |
+| `pool` | enabled, has a key slot and an OmniRoute id | Open sign-up, paste a key (and an account id where one is needed), Save and connect, Test |
+| `direct` | everything else | Read-only note |
+
+Save stores the key (and account id) in the credential store, runs `omni.mjs connect <id>`, then rebuilds the combos and refreshes the ledger. It accepts only a pool row. Set up pool runs the gateway install, `omni.mjs setup` and a ledger refresh in one tap. Test runs `omni.mjs test <connection>` and shows ok, latency and a message of at most 200 characters. The sign-up address comes from kun's catalog, never from the screen, and must be http or https.
+
+The screen shows the gateway as `ok`, `down` or `missing`, whether the pool is ready, and a stale warning when the ledger is older than 2 hours.
+
+Pool health, as the machine's heartbeat reports it: green when the gateway answers and a provider is ready; yellow when an enabled free provider is exhausted or failing, or the ledger is stale; red with no ledger, a gateway that is not ok, or no provider ready. The heartbeat's `ok` is false only when OmniRoute is installed and its gateway is down.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:brain\|brain_status` | none | `BrainView` | The saved route and, per route, `installed`, `key_set`, `proxy_up`, `model`. Probes loopback ports for 300 ms each |
+| `plugin:brain\|brain_apply` | `route` | `BrainView` | Free route: program installed and key saved first, else an error naming the step. Saves the route; the proxy starts on the next run |
+| `plugin:brain\|brain_fallback_state` | `session` | route or null | The free route a session fell back to, for the "(fallback)" mark and the ledger outcome |
+| `plugin:brain\|brain_mint_key` | none | `BrainView` | Runs `omni.mjs mint-key`; installs the gateway first when it is stopped |
+| `plugin:brain\|providers_status` | none | `ProvidersView` | Catalog merged with the ledger. `error` set when there is no catalog |
+| `plugin:brain\|providers_save` | `id`, `key`, `account` or null | `ProvidersView` | The key never comes back |
+| `plugin:brain\|providers_test` | `id` | `TestResult` | Needs a connected provider |
+| `plugin:brain\|providers_open` | `id` | nothing | Opens the sign-up page |
+| `plugin:brain\|providers_setup` | none | `ProvidersView` | Gateway, every enabled provider with a key, combos, ledger |
+
+Outside the app, reads return null and writes throw. The `prepare` function the chat calls is Rust, not a command.
+
+| File or endpoint | Use |
+| --- | --- |
+| `~/.kun/machine/settings.json` | `brain`, `model_policy`, `fallback` |
+| `~/.fcc/.env` | Free Claude Code's key and `MODEL` |
+| `~/.claude/state/harvest.json` | The pool ledger, rewritten by kun's `harvest.mjs` |
+| `<kun>/.claude/machine/providers.json` | The catalog |
+| `<kun>/.claude/scripts/harvest/` | `omni.mjs`, `combos.mjs`, `harvest.mjs`, `omniroute.sh` |
+| `http://127.0.0.1:8082`, `http://localhost:20128` | The two proxies |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Proxy start wait (`START_WAIT`) | 20 seconds |
+| Port and health probe | 300 to 400 ms |
+| Ledger stale after (`STALE_AFTER`) | 2 hours |
+| Provider connect and test, mint key | 1 minute each |
+| Quick scripts (combos, harvest) | 90 seconds |
+| Pool setup | 3 minutes |
+| Gateway install | 2 minutes |
+| Fallback order | OmniRoute, NVIDIA, OpenRouter, then Codex, Agy, Opencode, Hermes, then web seats |
+| Fallback attempts | one pass per send; never a loop |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Routes, env, status, fallback state, commands | `src/components/brain/rust.rs` |
+| Pool ledger, catalog, health | `src/components/brain/pool.rs` |
+| Providers view and kun script runner | `src/components/brain/providers.rs` |
+| Proxy start, adopt, stop | `src/components/brain/supervise.rs` |
+| Tests | `src/components/brain/rust_test.rs`, `src/components/brain/supervise_test.rs` |
+| IPC wrappers | `src/components/brain/actions.ts` |
+| Words | `src/components/brain/config.ts` |
+| Model page | `src/components/brain/content.tsx` |
+| Providers screen | `src/components/brain/providers.tsx` |
+| Fallback ladder strip | `src/components/signin/content.tsx` (`Ladder`) |
+| Fallback in a run | `src/components/chat/rust.rs` (`ask`, `ladder`, `climb`, `fallback_stop`, `policy_model`) |
+| Policy types | `src/components/settings/rust.rs` (`ModelPolicy`, `FallbackPolicy`) |

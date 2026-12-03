@@ -1,0 +1,182 @@
+---
+title: Network
+description: How this computer talks to kun — the 10-minute check, the safe self-heal, the heartbeat, the inbox and the machine token
+---
+
+# Network
+
+> The network block is this machine's only link to kun. Every 10 minutes it checks itself, fixes what is safe to fix, and tells kun in one heartbeat. It also holds the machine token, registers a new machine through GitHub, and reads the inbox and the team list. Machines never talk to each other: every call goes to kun or to GitHub.
+
+All paths on this page are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`. The readiness steps the heartbeat reports are in [Readiness](/docs/machine/readiness); the pool light is in [Pool](/docs/machine/pool).
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/network/` |
+| **Screen** | None of its own. The health report shows on `/health` (`src/components/update/content.tsx`); the inbox on the notifications page; the team on the Machines page |
+| **Pure part** | `health.rs` (facts, plan, report), `model.rs` (wire shapes), `register.rs` (the register call), `token.rs` |
+| **Async face** | `actions.ts`: one wrapper per command, each returns null outside the app |
+| **Rust part** | `rust.rs` (plugin `network`), `api.rs`, `health.rs`, `host.rs`, `model.rs`, `register.rs`, `resources.rs`, `token.rs` |
+| **Commands** | `plugin:network\|health`, `check_now`, `team`, `messages`, `send_message`, `set_token`, `has_token`, `register` |
+| **Events** | `network:health` (the report), `network:unread` (the count) |
+| **Reads** | `~/.claude/state/readiness.json` (through the readiness feature), the clones under the workspace `repos/` folder, the kun checkout, the OS credential store |
+| **Writes** | The OS credential store (the token), `task.json` in the machine folder (the held task), clones it pulls |
+| **Endpoints** | `/api/machine/heartbeat`, `/team`, `/messages`, `/receipt`, `/register` |
+| **Called by** | `machines/use-machines.ts`, `menu/data.ts`, `notifications/content.tsx`, `update/content.tsx`; Rust: `tasks`, `chat`, `long`, `notes`, `meeting` use its `api`, `model` and `host` |
+
+## The first interaction
+
+The person never opens this block. It starts with the app.
+
+| When | The person | The app |
+| --- | --- | --- |
+| Launch | Opens the app | Waits 5 seconds so the window comes up, then runs the first pass |
+| First pass, no token | Nothing | Reads `gh auth token`, posts it once to `/api/machine/register`, stores the machine token that kun returns |
+| First pass, no `gh` or not signed in | Nothing | The pass goes on without a token. The heartbeat is skipped, and the Machines page offers Register and Sign in |
+| Machines page | Presses register | Runs the same register step. A failure shows as a code |
+| Later | Nothing | A pass every 10 minutes; the sidebar count follows `network:unread` |
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Timer: 5 s after launch, then every 10 min<br/>or check_now"]):::you
+    A --> B["One pass at a time<br/>a second caller waits"]
+    B --> C["Hourly speed reading<br/>2 MB ranged download"]
+    C --> D{"Token stored?"}
+    D -- "no" --> E["Register through gh"]:::model
+    D -- "yes" --> F
+    E --> F["Check and heal"]
+    F --> G["Gather resources, readiness, clones"]
+    G --> H["POST heartbeat"]:::rec
+    H --> I{"Reached kun?"}
+    I -- "yes" --> J["Flush the receipt outbox"]:::rec
+    I -- "no" --> K["Keep the report, log a warning"]
+    J --> L["Emit network:unread and network:health"]
+    K --> L
+    classDef you fill:#f5d68a,stroke:#a8821c,color:#000
+    classDef model fill:#bcd9f5,stroke:#2f6ea8,color:#000
+    classDef rec fill:#c4e8c4,stroke:#3a8a3a,color:#000
+```
+
+### The check, and what is safe to heal
+
+`health::run_cycle` gathers the facts, plans the fixes, applies them and reports every fact as an item. A fix is safe when it cannot lose work.
+
+| Item key | Fact | Fix the machine applies | If it cannot fix |
+| --- | --- | --- | --- |
+| `driver` | An agent CLI is installed | None | Reported: install Claude Code, Codex or opencode |
+| `disk` | Free space | None | Reported below 5 GB |
+| `kun` | The kun checkout is behind | `git pull --ff-only` | Reported with the error. Not a git checkout is reported as ok |
+| `workspace` | The workspace is prepared | Prepare it again | Reported with the error |
+| `catalog` | Outdated catalog items | Reinstall each (hash-verified copy) | Lists the ones still outdated |
+| `pool` | The token pool's light | None | Carries a `level` (green, yellow, red). Only red is not ok |
+| `step:<id>` | A readiness step with an auto fix, under its attempt cap | kun's provision script | Reported with the error |
+| `repo:<name>` | A clone is behind | `git pull --ff-only`, only when clean | Behind with local changes: "pull it yourself" |
+| `sprint` | A sprint clone was swept | The sweep itself | Added only when the sweep did something. See [Sprint](/docs/machine/sprint) |
+
+Order of the fixes: kun first (the registry may move), then clones, the workspace, the catalog, then the readiness steps. When the kun pull works, the outdated list is read again against the new registry. A failed kun pull leaves the catalog list as it was.
+
+### The heartbeat
+
+One POST to `/api/machine/heartbeat` carries the app version, the OS, the health report, the clones (name, mode keep or sprint, branch, behind, ahead, dirty), the held task, the readiness beat, the resources and the pool opt-in. `resources`, `readiness` and `share` are left out when absent. The answer is `{ unread }`.
+
+The resources (`resources.rs`) are read with the OS tools, each with a timeout:
+
+| Reading | Mac | Windows |
+| --- | --- | --- |
+| CPU and RAM total | `sysctl` | PowerShell `Get-CimInstance` |
+| GPU | `system_profiler` | `nvidia-smi`, else `Win32_VideoController` |
+| RAM free | `vm_stat` | `Win32_OperatingSystem` |
+| Power | `pmset -g batt` | `PowerStatus` |
+| Idle seconds | `ioreg` HID idle | `GetLastInputInfo` |
+| Google Drive | the Drive folder, `du -sk` for its size | the volume named Google Drive |
+
+Other systems report none of these. The internet line is the last heartbeat round trip in ms, a download speed in Mbps read at most once an hour, and whether the last heartbeat reached kun.
+
+### Registering
+
+The machine proves its GitHub login to kun and gets its own token back.
+
+1. `gh auth token` runs (argv, no shell, 15 seconds). It must print one printable line of at most 500 characters.
+2. One POST to `/api/machine/register` with that token, and the login, department and name from settings, the host name and the OS. Empty parts are left out.
+3. kun answers `{ login, token }`. The token is stored; the GitHub token is dropped and never logged.
+4. If kun names a different login than settings holds, settings keep kun's.
+
+The page maps these error codes to words:
+
+| Code | Cause |
+| --- | --- |
+| `gh_not_signed_in` | `gh` is missing, signed out, too slow or prints nothing usable |
+| `bad_github_token` | A 401 or 403, or kun's GitHub check refused the token |
+| `login_taken` | A 409 with `login_taken`: the login belongs to another GitHub account |
+| `not_in_databayt` | A 403 with `not_in_databayt`: no databayt repository access yet |
+| `unreachable` | Any other failure: kun is down, or the network |
+| `bad_answer` | kun's answer was not understood |
+
+### The token
+
+One bearer secret per kun login, in the OS credential store beside the profile secrets. The account is `<login>/KUN_MACHINE_TOKEN`; `_` stands in for a machine with no login. It never reaches JS or a run's environment, and nothing reads it back to the page: `has_token` answers a boolean. `KUN_MACHINE_TOKEN` in the environment wins, for development. A token is one printable string, at most 512 characters, with no spaces or control characters.
+
+### Messages and receipts
+
+- `messages` reads the inbox, unread first, and emits `network:unread` with count 0. Reading marks them read on the server.
+- `send_message` sends a `note`, `job` or `nudge`. The recipient is a kun login (lowercase letters, digits and `-`, 1 to 32), the text 1 to 4000 characters, and an optional task id `databayt/<repo>#<number>`. Bad input is refused before any call.
+- `post_receipt` (`api.rs`) validates a run receipt against kun's schema, then posts it to `/api/machine/receipt`. Only the task's holder may post it: kun answers 409 otherwise. The `tasks` feature sends receipts and keeps an outbox that flushes after each reached heartbeat.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:network\|health` | none | `HealthReport` or null | The last report; null before the first pass |
+| `plugin:network\|check_now` | none | `HealthReport` | Runs a pass now; waits if one is running |
+| `plugin:network\|team` | `department` | `TeamResponse` | `GET /api/machine/team?department=<name>`; the name must be a valid pack name |
+| `plugin:network\|messages` | none | `MessagesResponse` | Marks read; emits `network:unread` 0 |
+| `plugin:network\|send_message` | `to`, `kind`, `text`, `taskId?` | nothing | No `actions.ts` wrapper and no caller in `src` today |
+| `plugin:network\|set_token` | `token` | nothing | Stores; nothing returns it |
+| `plugin:network\|has_token` | none | boolean | |
+| `plugin:network\|register` | none | the login | Rejects with a code from the table above |
+
+Every call carries `Authorization: Bearer <machine token>`, except register. The API base is `KUN_API`, else `http://localhost:3000` in a debug build, else `https://kun.databayt.org`. A call with no token fails with "no machine token".
+
+A `MachineStatus` row (the team) has the login, name, OS, departments, last seen, health ok, current task, resources, share, `online` (seen within the last 15 minutes), the readiness percent and the contributor `gate` (`pass`, `failing`, `at`).
+
+Types are generated by ts-rs into `src/components/network/types.ts`. Do not edit that file.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Pass interval | 10 minutes, a missed tick is delayed, not repeated |
+| First pass after launch | 5 seconds |
+| HTTP timeout | 20 seconds |
+| Register: `gh auth token` timeout | 15 seconds |
+| Speed reading | every 3,600 s, a 2 MB ranged read of `https://cdn.databayt.org/hogwarts/story.mp4`, 20 s timeout |
+| Drive size cache | 3,600 s |
+| OS tool timeouts | 3 s quick, 8 s slow, 5 s for `du` |
+| Disk warning | below 5 GB free |
+| Items in a report | at most 100 |
+| An item's detail | cut at 480 characters |
+| Error body kept | 500 characters |
+| Message text | 1 to 4,000 characters |
+| Receipt | summary 1 to 4,000, `next` at most 1,000, model 1 to 100, at most 100 commits and 100 artifacts, hashes are 64 hex characters, one per artifact, receipt id 8 to 64 letters, digits or hyphens |
+| Receipt drivers | `claude`, `codex`, `opencode`, `agy`, `hermes` |
+| Token | at most 512 characters, no spaces |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Plugin, commands, timer | `src/components/network/rust.rs` |
+| HTTP edge | `src/components/network/api.rs` |
+| Check and heal | `src/components/network/health.rs` |
+| What a check touches (trait and real host) | `src/components/network/host.rs` |
+| Resources and speed | `src/components/network/resources.rs` |
+| Register | `src/components/network/register.rs` |
+| Token | `src/components/network/token.rs` |
+| Wire shapes | `src/components/network/model.rs`, `types.ts` |
+| Tests | `rust_test.rs`, `resources_test.rs` |
+| Health screen | `src/app/[lang]/health/page.tsx`, `src/components/update/content.tsx` |
+| Team and register UI | `src/components/machines/use-machines.ts` |
+| Receipt outbox | `src/components/tasks/outbox.rs`, `upload.rs` |

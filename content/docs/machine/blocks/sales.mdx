@@ -1,0 +1,153 @@
+---
+title: Sales
+description: The Sales department's five views in the home gear — today's list, the wave, the funnel, the templates and the pipeline — and the three hands that act on a school
+---
+
+# Sales
+
+> The sales block is the screen of the Sales department. It shows what the sales loop wrote (today's list, the newest wave, the funnel numbers and the message templates), reads school names and the open pipeline live from the CRM, and gives the person a few hands: open WhatsApp with the wave's message, log a touch, mark a reply or a payment, and approve a wave. The app never sends a message: sending stays the person's act, and the app records "sent" only when the person says so.
+
+For the department and its lead, see [Chat](/docs/machine/chat) and [Dispatch](/docs/machine/dispatch). Hogwarts pricing and funnel rules are in the hogwarts repo. All paths are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/sales/` |
+| **Screen** | No route. Five tabs of the home page gear, when Sales is the selected department. A tab's source is `sales-<view>`, set in `kun/departments/sales/settings.json` |
+| **Pure part** | `pure.ts`: the view names and their addresses, sort order, percentages and intervals, bars, money, the ladder, grouping, notes. Tested by `pure.test.ts` with `node --test` |
+| **Async face** | `actions.ts`: `salesState`, `salesNames`, `salesPipeline`, `openWhatsapp`, `logTouch`, `salesDraft`, `approveWave` |
+| **Rust part** | `rust.rs` (plugin `sales`) |
+| **Commands** | `plugin:sales\|sales_state`, `sales_names`, `sales_pipeline`, `sales_open_whatsapp`, `sales_render`, `sales_log`, `sales_draft`, `sales_approve` |
+| **Reads** | `~/.claude/state/sales/today.json`; under the hogwarts checkout `scripts/crm/.data/waves/*.proposal.json`, `scripts/crm/.data/sales-metrics.json`, `scripts/funnel/templates/variants.json`, `scripts/crm/.data/drafts/<wave>/<company>-t<n>.md`; Twenty (the CRM) |
+| **Writes** | Nothing itself. Its scripts write the loop's files: `next-wave.ts --approve`, `log.ts` |
+| **Called by** | `src/components/gear/content.tsx` (draws `SalesPanel` for a `sales-` source) |
+
+The hogwarts checkout is `$HOGWARTS_DIR`, else `~/hogwarts`.
+
+## The first interaction
+
+1. The person picks the Sales department on the home page. The gear's tab row shows five tabs: Today, Wave, Funnel, Templates, Pipeline. The tab row is the navigation; the panel has no title.
+2. **Today** opens. The panel reads the loop's files once, then again every 60 seconds and after each action. While it loads it says so; if the read failed, it says that.
+3. School names are not in the files, only ids. The panel asks the CRM for the names of the ids on screen, in memory only. If the CRM cannot answer, one line above the list says why, and rows show "unnamed", never a record id. The lookup is tried again on the next reload.
+4. Each row is a school with what to do next and why. The person presses the WhatsApp icon: the app renders the school's wave message, reads its phone from the CRM at that click, and opens `https://wa.me/<digits>` with the text filled in. The number is never shown or kept.
+5. The icon becomes **Mark sent**. When the person has sent the message in WhatsApp, they press it, and the app logs "sent" against that wave and touch.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Gear tab sales-view"]):::you
+    A --> B["sales_state<br/>reads four local files"]
+    A --> C["sales_names / sales_pipeline<br/>Twenty, live"]:::model
+    B --> D["Today, Wave, Funnel, Templates"]
+    C --> D
+    D --> E["WhatsApp icon"]
+    E --> F["render.ts: the school's next text"]:::model
+    E --> G["Phone from Twenty at this click"]:::model
+    F --> H["Open wa.me with the text"]
+    G --> H
+    H --> I["Person sends it themselves"]
+    I --> J["Mark sent: log.ts --kind=sent"]:::rec
+    D --> K["Approve a wave: next-wave.ts --approve"]:::rec
+    D --> L["Log a touch, mark replied, mark paid: log.ts"]:::rec
+    classDef you fill:#f5d68a,stroke:#a8821c,color:#000
+    classDef model fill:#bcd9f5,stroke:#2f6ea8,color:#000
+    classDef rec fill:#c4e8c4,stroke:#3a8a3a,color:#000
+```
+
+### The five views
+
+| View | Shows | Source |
+| --- | --- | --- |
+| `today` | One compact row per school: name, stage word and what to do, why on hover, and the hands. A `draft` row also has a draft viewer with Copy | `today.json` |
+| `wave` | The newest wave: its number, lane, size, the message preview (three lines folded, blanks like `{school}` shown as tags), the schools and their segment, and **Approve** or "approved by" | the newest `*.proposal.json`, `variants.json` |
+| `funnel` | Cash first (collected, quoted, pipeline, in SAR), one line per stage with a bar, its count and the share that moved on (the interval on hover), the top bottleneck with its lever, and the velocity between stages in median days | `sales-metrics.json` |
+| `templates` | Each message variant's sends, replies and reply rate with its interval | `sales-metrics.json` |
+| `pipeline` | Open companies grouped by stage in ladder order, with the hands on each. Read from the CRM itself, so it needs the key | Twenty |
+
+The ladder order is PROSPECT, SHORTLISTED, CONTACTED, WARM, DISCOVERY, DEMO, TRIAL, PILOT, NEGOTIATION, PAID, DORMANT; a stage not listed sorts after, by name.
+
+### Today's order and kinds
+
+A row has one of five kinds: `reply`, `stall`, `payment`, `warm`, `draft`. A row of another kind, or without a valid company id, is dropped. Rows sort by priority (highest first), then by kind in the order reply, payment, stall, draft, warm, then by company id, so the list never jumps.
+
+### Reading the loop's files
+
+Every read is tolerant. A missing or broken file is an empty answer, never a panic; a file over 8 MiB is ignored. A wave row without a valid company id is dropped. The newest wave is the one with the latest `createdAt`, then the latest file name. A variant body may be a string or a list of lines. A conversion keeps its rate, low and high, and the number it stands on. A percentage under 10% shows one decimal.
+
+### The hands
+
+All hands run a hogwarts script through `pnpm --dir <hogwarts> exec tsx scripts/funnel/<script>.ts`, with no shell and one vector entry per argument. The PATH starts with `~/.cache/cf-build/pnpm10`, because hogwarts refuses pnpm 12. Every id, kind and length is checked before the script runs. The login the script records is this machine's profile login.
+
+| Hand | Script | Arguments | Notes |
+| --- | --- | --- | --- |
+| Approve a wave | `next-wave.ts` | `--approve <wave> --by <login>` | The button shows only while the wave is not approved. After it, the line shows who approved |
+| Log a touch, replied, paid, sent | `log.ts` | `--company=<id> --kind=<sent, replied, paid, note> --by=<login>`, optionally `--note=`, `--wave=`, `--touch=` | `--note=<text>` is one entry, so a leading dash is only text. Paid asks for a confirmation first. The note is cut to 500 characters in the view |
+| Render | `render.ts` | `--company=<id>` | Answers "not approved", or the text of the wave's next touch |
+
+The script's answer is its last JSON line. If the run failed and printed no JSON, the error is the last non-empty line of stderr, else of stdout, cut to 300 characters.
+
+### Opening WhatsApp
+
+1. Validate the company id (a 36-character UUID).
+2. Render the text. A render failure does not stop the chat: it opens bare and says why.
+3. Read the company from the CRM for its phone: `schoolPhone`, else `phones.primaryPhoneNumber` with its calling code. Digits only; 7 to 15 digits, or an error "this school has no phone in the CRM".
+4. Open `https://wa.me/<digits>`, with `?text=<percent-encoded>` when there is a text. A text over 4,000 characters is not put in the link; the chat opens bare and says to copy it from the draft.
+5. The answer says whether the text went in, its wave and touch, and any render error. "Mark sent" is offered only when the text went in.
+
+### The CRM
+
+Twenty is read live at `https://crm-api.databayt.org`, or `TWENTY_API_URL` when it starts with `https://`. The key `TWENTY_API_KEY` comes from the profile's secrets, then the environment, and stays in Rust. Nothing about a school (name, phone, key) is logged, stored, or returned beyond the one answer asked for. A company as the screen sees it has an id, a name and a stage, with no phone or email.
+
+Names are fetched with a server-side filter `id[in]:[...]`, at most 50 ids per filter. The pipeline uses `and(stage[neq]:COLD,stage[neq]:LOST)`. Both filter on the server, because reading all of about 4,000 companies took about a minute and timed out the names. Pages are 200 companies, at most 40 pages.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:sales\|sales_state` | none | `SalesState` (`today`, `wave`, `metrics`) | Never fails; empty on any problem |
+| `plugin:sales\|sales_names` | `ids` | `Company[]` | Rejects with the reason (no key, CRM unreachable, CRM status) |
+| `plugin:sales\|sales_pipeline` | none | `Company[]` | Open stages only |
+| `plugin:sales\|sales_open_whatsapp` | `companyId` | `Opened` | Opens the browser or the WhatsApp app |
+| `plugin:sales\|sales_render` | `companyId` | `Rendered` | No wrapper in `actions.ts` and no caller in `src` today; the open step uses the same render inside Rust |
+| `plugin:sales\|sales_log` | `companyId`, `kind`, `note`, `wave`, `touch` | `Logged` | `wave`, `event`, `stage` |
+| `plugin:sales\|sales_draft` | `companyId` | `Draft` or null | Read-only; the newest by modified time, then touch |
+| `plugin:sales\|sales_approve` | `wave` | `Approved` (stdout, last 2,000 characters) | |
+
+Types are generated by ts-rs into `src/components/sales/types.ts`. Do not edit that file.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| View refresh | 60 seconds |
+| Approve script | 2 minutes |
+| Render and log scripts | 90 seconds |
+| CRM request | 20 seconds |
+| CRM page | 200 companies, at most 40 pages |
+| Ids per name filter | 50 |
+| State file size | 8 MiB |
+| Note | 500 characters |
+| Link text | 4,000 characters |
+| Phone | 7 to 15 digits |
+| Touch number | 1 to 99 |
+| Wave id | 1 to 64 characters of letters, digits, `-`, `_`, `.`; never `..` or a leading dot |
+| Error line | 300 characters |
+| Log kinds | `sent`, `replied`, `paid`, `note` |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Plugin, parsers, scripts, CRM | `src/components/sales/rust.rs` |
+| Panel (one view) | `src/components/sales/panel.tsx` |
+| The five views | `src/components/sales/views.tsx` |
+| Row hands and draft viewer | `src/components/sales/row-actions.tsx` |
+| Loader hook | `src/components/sales/use-sales.ts` |
+| Pure helpers | `src/components/sales/pure.ts`, `pure.test.ts` |
+| Words | `src/components/sales/config.ts` |
+| Fixtures for tests | `src/components/sales/fixtures/` |
+| Where the tab is drawn | `src/components/gear/content.tsx` |
+| Tab list | `kun/departments/sales/settings.json` |
+| Shared bits (Muted, ErrorLine, Pill, useAction) | `src/components/support/parts.tsx` |

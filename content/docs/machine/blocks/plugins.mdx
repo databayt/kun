@@ -1,0 +1,119 @@
+---
+title: Plugins
+description: The Plugins screen: the curated list of connectors, plugins and local MCP servers the team uses, with add, remove and a paid-tool setup, filtered by department
+---
+
+# Plugins
+
+> The Plugins screen is one page for what the agents use: a curated list of connectors, Claude Code plugins and local MCP servers, followed by the programs on this computer (the [apps](/docs/machine/blocks/apps)). Each plugin is a card with a logo, a one-line blurb and one action. The list is data in a TypeScript file, not something the app discovers, and the add and remove actions go through the [config](/docs/machine/blocks/config) block's `claude mcp` calls.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/plugins/` |
+| **Screen** | `/plugins/` and `/plugins/?item=<id>` (page `src/app/[lang]/plugins/page.tsx`, view `content.tsx`) |
+| **Pure part** | `registry.ts`: the 43 entries, the departments, `servesDept`, `isInstalled`. No React, so node can test it |
+| **Copy** | `config.ts`: every string, Arabic and English |
+| **Async face** | None of its own. The page calls `mcpList`, `mcpAdd`, `mcpRemove` from `src/components/config/actions.ts` and reads readiness through `useReadiness` |
+| **Rust part** | None |
+| **Commands** | Through config: `plugin:config\|config_mcp_list`, `config_mcp_add`, `config_mcp_remove` |
+| **Reads** | `claude mcp list` (via config), kun's `.claude/mcp.json` catalog (via config), the readiness state, the machine profile's departments |
+| **Writes** | Through config only: `~/.claude.json` `mcpServers`, with a backup and a health check |
+| **Called by** | The sidebar (`src/components/shell/nav.ts` lists every plugin and app as a child of Plugins), `src/components/chat/` through the `?prompt=` link of Set up |
+
+## The first interaction
+
+1. The person opens Plugins from the sidebar. Inside the app the page starts one `claude mcp list` (slow: it health-checks every server) and the readiness check for the apps.
+2. A Department select sits top left. It starts on the person's department, or All when none is set. With a department chosen, a Top section shows the plugins marked `top` that serve it. With All there is no Top.
+3. Below, the Plugins grid, then the Apps grid. A plugin sits once.
+4. A card shows the logo, name and blurb. On hover (always on a touch screen) the action appears: a plus for a plugin that is not installed, three dots for one that is.
+5. The whole card opens the detail: the logo, the kind and departments, the blurb, how to connect, the keywords that route a prompt to it, its `claude mcp list` names and an Open link.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["CONNECTORS<br/>registry.ts, 43 entries"]:::file
+    B["claude mcp list<br/>installed server names"]
+    A --> C{"Any of the entry's mcp names<br/>in the list?"}
+    B --> C
+    C -- "yes" --> D["Installed<br/>three dots: Remove, Open or Manage"]
+    C -- "no" --> E{"Does kun's catalog have<br/>one of its mcp names?"}
+    E -- "yes" --> F["Plus adds it in place<br/>claude mcp add-json"]
+    E -- "no" --> G["Plus opens its page"]
+    A --> H{"staged?"}
+    H -- "yes" --> I["Paid, optional<br/>Set up opens the chat with a prompt"]
+    classDef file fill:#c4e8c4,stroke:#3a8a3a,color:#000
+```
+
+### The list
+
+Each entry has an id, a name, a kind, the departments it serves (`*` is everyone), an optional logo from `/logos/`, a blurb in both languages, the names it goes by in `claude mcp list`, the keywords that route a prompt to it, a URL, and the flags `verified`, `top`, `staged`, `setup` and `howTo`.
+
+| Kind | Meaning | Count |
+| --- | --- | --- |
+| `connector` | A claude.ai connector (Claude desktop, Settings, Connectors). It reaches Claude Code too | 18 |
+| `plugin` | A Claude Code plugin from a marketplace | 10 |
+| `local` | An MCP server kun registers on the machine from `.claude/mcp.json` | 15 |
+
+Connector and plugin both show the label "Plugin" in the app; local shows "Local MCP". Seven entries are `staged`.
+
+The eight departments for the select, used when the machine has no profile, are tech, business, sales, marketing, video, image, support and rnd. With a profile the select shows the profile's departments.
+
+### Installed, add and remove
+
+An entry is installed when any of its `mcp` names, compared in lowercase, is in the list `claude mcp list` returned. A staged entry, or one with no `mcp` names, is never installed.
+
+| Action | Condition | What happens |
+| --- | --- | --- |
+| Add | Inside the app, and one of its `mcp` names is in kun's catalog (`mcpList().available`, skipping entries marked `$skipRegistration`) | `mcpAdd` registers the first such name with `claude mcp add-json -s user`, then the list reloads |
+| Add, not possible here | Otherwise | The plus is a link that opens the entry's own page |
+| Remove | Inside the app, and a server it names is installed and is local | `mcpRemove` removes each such server with `claude mcp remove -s user` |
+| Manage or Open | An installed entry | A link to its page. The label is Open when Remove is possible, else Manage |
+
+A server named `claude.ai ...` or `plugin:...` is not local. Those are managed where they were added.
+
+### Paid, optional tools
+
+A staged entry is listed, never installed and never shown as installed. Its card shows "Paid, optional" and the price line. Its one action is Set up. Set up does not run anything: it links to the chat home with a prompt in the box (`/<lang>/?prompt=...`). The prompt asks the agent to open the pricing page, subscribe on the person's own account with the `behalf` skill, ask before any payment, run `node ~/kun/.claude/scripts/video-tools.mjs setup <id>` and finish with `video-tools.mjs status <id>`. Nothing happens until the person presses Send.
+
+### Department filter
+
+`servesDept` is true for an entry with no departments, with `*`, or with the chosen department in its list. The filter is page state: choosing one never changes the saved department.
+
+### Where an id can point
+
+`?item=<id>` names a plugin first. If no plugin has that id it looks among the apps. While the apps still load, the page waits instead of showing "Not found".
+
+## Contract
+
+This block has no Tauri command of its own.
+
+| Used | From | Notes |
+| --- | --- | --- |
+| `mcpList()` | config | Installed names and the catalog's available servers. Slow |
+| `mcpAdd(name)`, `mcpRemove(name)` | config | Guarded writes, see [Config](/docs/machine/blocks/config#guarded-writes) |
+| `useReadiness(isAr)` | `src/components/readiness/use-readiness.ts` | The apps' steps and their actions |
+| `getProfile()` | `src/components/profile/actions.ts` | The department list for the select |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Entries in `CONNECTORS` | 43 (18 connector, 10 plugin, 15 local) |
+| Staged (paid, optional) entries | 7 |
+| Cards per row | 1, then 2 from `md`, then 3 from `xl` |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| The screen | `src/components/plugins/content.tsx` |
+| Cards, the action and Set up | `src/components/plugins/card.tsx` |
+| Detail | `src/components/plugins/detail.tsx` |
+| Department select | `src/components/plugins/filters.tsx` |
+| The list | `src/components/plugins/registry.ts` |
+| Strings | `src/components/plugins/config.ts` |
+| Sidebar children | `src/components/shell/nav.ts` |
+| The mirror in kun docs | `kun/content/docs/connectors.mdx` |

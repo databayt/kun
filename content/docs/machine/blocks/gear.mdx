@@ -1,0 +1,130 @@
+---
+title: Gear
+description: The settings panel above the chat box and the plus menu, for every department, drawn from data that kun sends
+---
+
+# Gear
+
+> The gear is the panel that opens above the chat box. Kun sends it as data: a list of tabs, the choices in each tab, and the rows of the plus menu. The block reads that data, draws the tabs and the choice chips, and turns every change of the choices into a composed request that the next send carries. Video keeps its film strip as the whole panel. Other departments get the same tab row, with some tabs drawn by a known source: the support desk, a CRM record field, or a Sales view.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/gear/` |
+| **Screen** | None of its own. The panel sits above the composer on the home chat (`/`) |
+| **Pure part** | `pure.ts`: the types, `parseSettings`, `parseCompose`, `parsePlus`, `usablePlus`, `initialPicks`, `firstTab`, `shownTabs`, the sources list. Tested with `node --test` (`pure.test.ts`) |
+| **Async face** | None of its own. `useGear` in `content.tsx` calls `stationSettings` and `stationCompose` from the [pack](/docs/machine/blocks/pack) block |
+| **Rust part** | None |
+| **Commands** | Through pack: `plugin:pack\|station_settings`, `plugin:pack\|station_compose` |
+| **Reads** | `station.mjs settings` and `station.mjs compose` (kun), the browser's local storage for saved choices |
+| **Writes** | Local storage only: `kun.gear.<dept>._new`, and `kun.video.settings.<film or _new>` for Video |
+| **Called by** | `src/components/chat/content.tsx` (`useGear`), `src/components/chat/composer.tsx` (`usablePlus`), `src/components/production/settings-pure.ts` (re-exports the shared parsers) |
+
+## The first interaction
+
+1. The person opens the home chat. When the department or the repo is set, `useGear` asks the station for the department's settings document.
+2. If the document has tabs the panel can draw, the composer shows a gear. If the department is Video, it is the film strip. If kun sent nothing and the department is support, the gear still opens the support desk.
+3. The person taps the gear. The panel opens above the box with a row of tab names. The first tab is the one kun names, else the support desk, else the first one. Esc closes it.
+4. The person picks a chip in a group. The pick is saved and the station composes the request again.
+5. When the choices compose a formula, the next send or Tab fills that formula with the composed slots. The plus menu in the composer shows the rows kun listed.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["Department or repo set"] --> B["station settings<br/>tabs, groups, plus rows"]
+    B --> C["parseSettings and parsePlus"]
+    C --> D{"Ledger tab or<br/>Video?"}
+    D -- "yes" --> E["Film strip<br/>the whole panel"]
+    D -- "no" --> F["shownTabs<br/>choice tabs and known sources"]
+    F --> G["Generic panel<br/>tab row and chips"]
+    G -- "a pick" --> H["Save to local storage"]
+    H --> I["station compose<br/>with the picks"]
+    I --> J["Composed<br/>formula, route, set, sentence"]
+    J --> K["The chat's next send or Tab<br/>fills the formula with the slots"]
+```
+
+### The settings document
+
+`parseSettings` is lenient. A tab with an id but neither groups nor a source is dropped. A group needs a key and at least one valid option. An option needs a value. A label may be a string or `{en, ar}`, and a missing language is filled from the other. If an error is reported, or no tab is left, the result is none.
+
+| Part | Fields |
+| --- | --- |
+| Tab | `id`, `label`, `source` (null for a choice tab), `groups` |
+| Group | `key`, `label`, `q` (a question), `stage`, `default`, `current`, `options` |
+| Option | `value`, `label`, `say`, `hint`, `when` (`new`, `film` or both) |
+| Document | `tabs`, `sentence`, `open` (the tab to show first) |
+
+`when` decides whether an option is offered: `new` with no film selected, `film` with one, no `when` always. The generic panel has no film, so it offers `new` and always options.
+
+### Tab sources
+
+`GEAR_SOURCES` lists the sources the generic panel can draw. A tab with any other source is hidden for now (`hiddenSources`).
+
+| Source | Drawn as |
+| --- | --- |
+| none (a choice tab) | Groups of chips: a label, then one chip per option, one pressed |
+| `support-panel` | The support desk panel |
+| `crm` | One field for a CRM record id |
+| `sales-today`, `sales-wave`, `sales-funnel`, `sales-templates`, `sales-pipeline` | The matching Sales view |
+| `ledger` | Video's film strip, as the whole panel (not a tab) |
+
+The CRM field takes only `twenty:<type>:<id>` (a type of letters, an id of at least 8 hex characters and dashes). Anything else shows a notice and sends nothing: never a name, a phone number or a message. A valid id reaches the formula as the `crm` slot.
+
+### Choices and composing
+
+- Saved picks live under `kun.gear.<dept>._new`. Video keeps its older key, `kun.video.settings.<film or _new>`.
+- `initialPicks` takes the saved pick when it is still offered, else the group's current value, else its default. For an open film the `kind` group has no default.
+- Every change of the picks, and of a valid CRM id, calls `station compose` with the picks. The answer is read by `parseCompose`: the formula id, route, record, the picks, the slots `set`, the sentence in both languages, keywords, tools, the workflow and the slots still `missing`.
+- `onSettings` gets the slots without the reserved `new` (`withoutNew`), so every later fill carries them. `new` goes only to the one fill that starts a new film.
+- When the department changes, the last composed request and slots are cleared.
+
+### What the chat does with it
+
+The chat reads `gear.composedRef`. `startComposed` fills the formula with the composed slots and sends it as one compact line with the sentence. Tab (`draftComposed`) puts the same fill in the box for editing. Both log a `pick` in the station log. Accept saves the picks into the plan file.
+
+### The plus menu
+
+`parsePlus` reads the `plus` rows, in kun's order, even from an answer that is `{error: "no settings", plus: [...]}`. A row has a kind (`attach`, `action` or `source`), an id and a label. `usablePlus` drops a row the composer cannot handle:
+
+| Kind | Kept when |
+| --- | --- |
+| `attach` | The composer has a picker for the id: `image`, `video`, `audio`, `document`, `link`, and `whatsapp` inside the app |
+| `action` | The id is one of the department's formulas, and the slash menu is on |
+| `source` | The composer can open the gear, and the gear draws a tab for that source |
+
+If kun sent no `plus` key (an older kun), the list is none and the composer shows its five default rows.
+
+## Contract
+
+| Piece | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `useGear(options)` | `dept`, `repo`, `lang`, `busy`, `refresh`, `open`, `onOpenChange`, `onStage`, `onFilm`, `onSettings` | `available`, `panel`, `composed`, `composedRef`, `plus`, `openTab`, `openSource` | A hook, so it sits above the chat's early returns |
+| `parseSettings(raw)` | the script's JSON | `SettingsDoc` or null | |
+| `parseCompose(raw)` | the script's JSON | `Composed` or null | Null on an error answer |
+| `parsePlus(raw)` | the script's JSON | `PlusRow` list or null | |
+| `usablePlus(rows, have)` | rows and the composer's handlers | the rows with a handler | Keeps kun's order |
+
+The block reads `station.mjs settings` and `station.mjs compose` only through the pack block's commands. Their limits (5 s for settings, 10 s for compose) are in [Pack](/docs/machine/blocks/pack#the-station).
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Generic panel height | 50% of the viewport, at most 24 rem; a Sales view gets 70%, at most 36 rem; the support desk sizes itself |
+| CRM record id | `twenty:` + a type + an id of 8 or more hex characters and dashes |
+| Sources drawn | 7 (support desk, CRM, 5 Sales views) plus the Video ledger |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Hook and panel | `src/components/gear/content.tsx` |
+| Parsers and rules | `src/components/gear/pure.ts` |
+| Tests | `src/components/gear/pure.test.ts` |
+| Video's film strip | `src/components/production/content.tsx` |
+| Support desk | `src/components/support/panel.tsx` |
+| Sales views | `src/components/sales/panel.tsx`, `pure.ts` |
+| Chat wiring | `src/components/chat/content.tsx`, `composer.tsx` |
+| Station calls | `src/components/pack/actions.ts` |

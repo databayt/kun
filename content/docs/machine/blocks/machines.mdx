@@ -1,0 +1,152 @@
+---
+title: Machines
+description: The registry page — every machine in the team, what it can lend, and where a person sends a pool job or switches sharing on
+---
+
+# Machines
+
+> The machines block is the registry page. It lists every machine kun knows in the departments this computer may see, shows what each one can lend, and lets the person turn on sharing for this computer and send jobs to the pool. It has no Rust of its own: it reads the [network](/docs/machine/blocks/network) block and the [pool](/docs/machine/blocks/pool) block.
+
+The shared compute pool is described in the [pool block](/docs/machine/blocks/pool). The page called [Pool](/docs/machine/pool) is a different thing: the free-token pool. All paths are in the [machine repo](https://github.com/databayt/machine).
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/machines/` |
+| **Screen** | `/registry/` (the sidebar link is Machines, the page title is Registry). `/registry/?item=<login>` opens one machine. Read in the client, because the app is a static export |
+| **Pure part** | `format.ts`: sizes, names, the one-line summary, pool totals, the gate line, times, job parameters, failure reading. Tested by `format.test.ts` with `node --test` |
+| **Async face** | None of its own. `use-machines.ts` is the one hook; it calls the actions of `network`, `pool`, `readiness`, `profile` and `settings` |
+| **Rust part** | None |
+| **Commands** | Through other blocks: `plugin:network\|team`, `has_token`, `register`; `plugin:pool\|pool_jobs`, `pool_status`, `pool_submit`, `pool_cancel`, `pool_download`; the settings load and save |
+| **Reads** | The team from kun, this machine's settings, the donor state, my jobs |
+| **Writes** | The share opt-in in settings; pool jobs it submits or cancels |
+| **Called by** | `src/app/[lang]/registry/page.tsx` |
+
+## The first interaction
+
+| Step | The person | The app |
+| --- | --- | --- |
+| 1 | Clicks **Machines** in the sidebar | Opens `/registry/`. Outside the app it shows the "open in the Machine app" notice and nothing else |
+| 2 | Waits | Asks kun for the team of every department the filter offers, in parallel (`getTeam`), and reads this computer's profile, settings and pool state |
+| 3a | Sees the list | One row per machine: mark, `@login`, online dot, name, OS and departments, the one-line resources. This computer carries a "this machine" tag and a switch |
+| 3b | Sees "not registered" | No token yet. A **Register** button runs the GitHub registration. If `gh` is not signed in, a sign-in button appears first |
+| 4 | Opens a row | The detail: every reading as a row, and **Send a job here** |
+| 5 | Opens their own row | Adds the **Share when idle** panel |
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Open /registry/"]):::you
+    A --> B["Team, my settings, my jobs"]
+    B --> C{"Any department answered?"}
+    C -- "no" --> D["failureOf: no token, refused, or unreachable"]
+    D --> E["Unavailable card<br/>Register, or Sign in then Register"]
+    C -- "yes" --> F["Merge by login, online first, then by name"]
+    F --> G["Add this machine if kun has not heard it yet"]
+    G --> H["List, filter, search, pool totals"]
+    H --> I["Row: detail"]
+    I --> J["Send a job: pool submit"]:::rec
+    I --> K["Own row: share switch, kinds, idle minutes"]:::rec
+    classDef you fill:#f5d68a,stroke:#a8821c,color:#000
+    classDef rec fill:#c4e8c4,stroke:#3a8a3a,color:#000
+```
+
+### The list
+
+- The team is the union of every department answer, keyed by login. Online machines first, then by name.
+- If this computer is not in the team yet, the hook adds it as online with no readings, so the person always sees themselves.
+- The department filter keeps a machine that lists the department. This computer stays visible when it has no department yet.
+- The search matches login, name, OS and department titles, case folded.
+- Under the search box one line shows the pool totals: machines online, sharing now, their free memory and their GPUs. Offline machines count for nothing.
+- A row's one-line summary: CPU short name and cores, RAM total, the first GPU (its core count, else its name), free disk, power (on power, or battery and percent). No readings reads "No readings yet".
+
+### Failure, told apart
+
+When no department answered, `failureOf` reads the error:
+
+| Failure | When | Shown |
+| --- | --- | --- |
+| `no-token` | The token store is empty, or the error says "no machine token" | Not registered, with a hint and the Register button |
+| `auth` | The error says `kun answered 401` or `403` | Rejected, with Register |
+| `unreachable` | Anything else | A plain "could not reach" line |
+
+A register failure shows the code from [network](/docs/machine/blocks/network#registering) in words. `gh_not_signed_in` adds a **Sign in** button that runs the readiness fix `gh.auth`; after it opens, the person presses Register.
+
+### The detail
+
+Rows: CPU, memory (total and free), graphics, disk, Google Drive, internet (online, latency, Mbps), power, idle time, last seen, current task, readiness percent, sharing (off, or on with the kinds). A reading kun has not received reads `?`. A gate line shows green "ready to contribute", or how many steps are left.
+
+### Share when idle
+
+Shown on this computer's own detail only. It saves through settings.
+
+- A switch for the opt-in.
+- One checkbox per kind: transcribe, render, encode. A kind whose tool is not installed is greyed with "no tool", unless it is already ticked.
+- The idle wait in minutes, saved on blur when it is a whole number from 1 to 1440.
+- One line for the donor state: running, off, eligible, or the reason it is not eligible.
+
+The list row has the same switch for this computer, for the on or off only.
+
+### Send a job
+
+The dialog picks a kind, the files, the few parameters and an optional target machine. `buildParams` validates the parameters with the same Zod schemas kun uses (`poolParamsSchemas`); an invalid form returns null and the dialog says so. Then `poolSubmit` uploads and queues the job.
+
+| Kind | Parameters |
+| --- | --- |
+| `transcribe` | `format` srt or txt; optional `model` (base, small, medium, large-v3); optional `language`, two lowercase letters |
+| `render` | `engine` eevee or cycles; `frameStart`, `frameEnd` whole numbers 0 to 1,000,000 with end not before start; `format` png or mp4 |
+| `encode` | `preset` h264-web, hevc or proxy |
+
+The target list holds only machines that share and accept the chosen kind. A target chosen from a detail page stays listed even if it stopped sharing, because kun decides at claim time. No target means any machine.
+
+### My jobs
+
+Each job shows kind, status, who runs it (or "waiting"), a progress bar while running, the last log line when failed. **Download** appears when done; **Cancel** while `uploading`, `queued` or `running`. A job of mine that turns `done` after the page opened raises a banner until dismissed.
+
+### Refresh
+
+| Trigger | Effect |
+| --- | --- |
+| Every 30 seconds | Reload the team and my jobs |
+| Every 5 seconds | When a job of mine is `uploading`, `queued` or `running`, or the donor is running |
+| `network:unread` event | Reload my jobs (kun writes a message when a job of mine finishes) |
+
+## Contract
+
+This block exposes no command. It uses these:
+
+| Command | Via | Used for |
+| --- | --- | --- |
+| `plugin:network\|team` | `getTeam(department)` | The list |
+| `plugin:network\|has_token`, `register` | `hasMachineToken`, `registerMachine` | The unavailable card |
+| `plugin:pool\|pool_jobs`, `pool_status`, `pool_submit`, `pool_cancel`, `pool_download` | `poolJobs`, `poolStatus`, `poolSubmit`, `poolCancel`, `poolDownload` | Jobs and the donor line |
+| settings load and save | `loadSettings`, `saveSettings` | The share opt-in |
+| readiness fix `gh.auth` | `readinessFix` | The sign-in button |
+
+Files and endpoints are those of the blocks above: `/api/machine/team`, `/api/machine/pool`.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Refresh | 30,000 ms, or 5,000 ms while a job moves or the donor runs |
+| Idle wait | 1 to 1,440 minutes |
+| Language code | 2 lowercase letters |
+| Frames | 0 to 1,000,000 |
+| Online | seen within 15 minutes (set by kun, `online`) |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Route | `src/app/[lang]/registry/page.tsx` |
+| Page | `src/components/machines/content.tsx` |
+| Hook | `src/components/machines/use-machines.ts` |
+| Rows | `src/components/machines/card.tsx`, `detail.tsx` |
+| Failure card | `src/components/machines/unavailable.tsx` |
+| Jobs and send dialog | `src/components/machines/jobs.tsx`, `send.tsx` |
+| Share panel | `src/components/machines/share.tsx` |
+| Pure helpers and tests | `src/components/machines/format.ts`, `format.test.ts` |
+| Words | `src/components/machines/config.ts` |

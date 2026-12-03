@@ -1,0 +1,99 @@
+---
+title: Contacts
+description: The company address books, read over CardDAV, that feed the address autocomplete and the Contacts screen
+---
+
+# Contacts
+
+> Contacts reads the address books of the two company mailboxes and keeps them in memory. They power three things: the Contacts screen, the autocomplete on the To, Cc and guest fields, and the "Add to contacts" button in the mail reader. The mailbox's own login is read from the secure store by Rust; no password reaches the page.
+
+The page is `/contacts/?box=hi`. It sits behind the office door ([Office](/docs/machine/blocks/office)) and shares its login with [Mail](/docs/machine/blocks/mail).
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/contacts/` |
+| **Screen** | `/contacts/?box=hi` (`?box=` follows the same rule as Messages: the department's own mailbox by default) |
+| **Pure part** | `pure.ts`: the token under the caret, replace a token, filter and sort, error words. Tested by `pure.test.ts` |
+| **Async face** | `actions.ts` |
+| **Rust part** | `rust.rs` (plugin `contacts`), `service.rs`, `wire.rs`, `model.rs` |
+| **Commands** | `plugin:contacts\|list`, `search`, `add`, `remove` |
+| **Reads** | `https://dav.privateemail.com/dav.php/addressbooks/<address>/`; the credential store (`mail/<address>`) |
+| **Writes** | New vCards and removals on that server; an in-memory cache |
+| **Called by** | The Contacts screen, `suggest.tsx` (used by the mail composer and the calendar's guest field), the mail reader (`contactsAdd`, `contactsSearch`) |
+
+## The first interaction
+
+The first contact with this block is usually not the screen. The person types in the To field of the composer, or in the guests field of an event.
+
+1. After a pause of 150 ms with at least 1 letter, `SuggestInput` asks `search` for up to 8 suggestions.
+2. The first call reads the address books of every connected mailbox from the server. Later calls are answered from memory.
+3. The list shows each match with its name and the one address it suggests, leaving out addresses the line already holds. Up and Down choose, Enter or a click fills the address under the caret, Esc closes.
+4. A mailbox that is not connected is skipped silently. Autocomplete never shows an error.
+
+On the Contacts screen the person sees one quiet filter, the list sorted by name in the language's collation, and corner icons for refresh and add. In the mail reader, the sender gets an "Add to contacts" button unless a contact with that address already exists (the reader checks with `search`). Removing a contact asks first, and the card is removed for everyone who shares the book.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Person types an address"]):::you
+    A --> B["SuggestInput<br/>150 ms, 1 letter or more"]
+    B --> C["search<br/>every connected mailbox"]
+    C --> D{"Held in memory<br/>and under 10 minutes old?"}
+    D -- "yes" --> F["rank"]
+    D -- "no" --> E["CardDAV read of every address book"]:::net
+    E --> F
+    F --> G["8 rows, one per address"]
+    classDef you fill:#f5d68a,stroke:#a8821c,color:#000
+    classDef net fill:#bcd9f5,stroke:#2f6ea8,color:#000
+```
+
+### The cache
+
+Each mailbox's contacts are read whole and kept in memory for `CACHE_SECS` (600 seconds). One load runs at a time, so a burst of keystrokes does not read the books again and again. When the server cannot be reached, the older list is used. `list(address, force)` with `force` skips the cache; the Refresh icon uses it. `add` and `remove` forget the mailbox's list so the next read sees the change.
+
+### Ranking
+
+`fold()` lower-cases, drops Arabic marks and tatweel, and unifies alef, yaa and haa forms, so a search for "احمد" finds "أحمد". Each contact is graded against the typed text: 0 when a name or address starts with it, 1 when a word of it starts with it, 2 when it contains it. The best grade wins, one row per address, and each row is narrowed to the address being suggested.
+
+### Adding and removing
+
+- `add(address, name, email)` files `name <email>` in the mailbox's first address book that is writable. An address the mailbox already holds is returned as it is, with nothing written. A bad address is `invalid`; every book read-only is `forbidden`. The card is vCard 4.0, or 3.0 for a server that takes only that, with the PRODID `-//Databayt//Kun Machine//EN`.
+- `remove(contact)` deletes that contact's card.
+- Address books are found by asking the mailbox's home on the server, never by a remembered id.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `list` | `address`, `force` | `Contact[]` | Every address book of the mailbox |
+| `search` | `query`, `limit` | `Contact[]` | Never an error. Empty query gives an empty list |
+| `add` | `address`, `name`, `email` | `Contact` | `invalid`, `forbidden` |
+| `remove` | `contact` | nothing | `not_found` when the card is gone |
+
+A `Contact` holds `uid`, `name`, `emails`, `org`, `book` and `mailbox`. Error codes: `bad_password`, `unreachable`, `not_connected`, `bad_address`, `invalid`, `not_found`, `forbidden`, `failed`.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Network timeout | 20 s |
+| Server answer | 16 MiB |
+| Cache age | 600 s |
+| Suggestions shown | 8 (`SUGGEST_LIMIT`); Rust default 8, at most 50 |
+| Typing delay, shortest word | 150 ms, 1 letter |
+| Query, name, address | 300 characters |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Route | `src/app/[lang]/contacts/page.tsx` |
+| Screen | `src/components/contacts/content.tsx` |
+| Autocomplete input | `src/components/contacts/suggest.tsx` |
+| Pure rules and tests | `src/components/contacts/pure.ts`, `pure.test.ts` |
+| Plugin, service, wire | `src/components/contacts/rust.rs`, `service.rs`, `wire.rs` |
+| Types and constants | `src/components/contacts/model.rs`, `types.ts`, `config.ts` |
+| Rust tests | `src/components/contacts/rust_test.rs` |

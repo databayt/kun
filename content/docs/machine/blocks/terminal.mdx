@@ -1,0 +1,144 @@
+---
+title: Terminal
+description: Real shells and agent launchers in the app, held by Rust so they keep running when the person leaves the page
+---
+
+# Terminal
+
+> The Terminal page lists the agent launchers as cards and runs them in real pseudo-terminals. The sessions live in Rust, not in the page: leaving the page does not stop them, and coming back replays what they printed. The page never sends a command string. It sends a launcher id, and Rust looks up the program, quotes it and starts it.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/terminal/` |
+| **Screen** | `/<lang>/terminal/` (`src/app/[lang]/terminal/page.tsx`). `?open=<lane>&context=<path>` opens a tab on an agent that reads a carried-over conversation |
+| **Pure part** | `pure.ts`: `freshPart`, which part of a live chunk is new. The rest of the pure rules are Rust (`plan`, `shell_quote`, `Registry`, `Ring`) |
+| **Async face** | `actions.ts`: one wrapper per command, plus `decode`, `onTerminalSessions`, `onTerminalData`, `onTerminalExit` |
+| **Rust part** | `rust.rs` (plugin `terminal`), tests in `rust_test.rs`; `capability.json` grants no extra permissions |
+| **Commands** | `plugin:terminal\|terminal_lanes`, `terminal_save_context`, `terminal_list`, `terminal_open`, `terminal_attach`, `terminal_write`, `terminal_resize`, `terminal_close`, `terminal_close_others`, `terminal_rename`, `terminal_set_active`, `terminal_fullscreen` |
+| **Events** | `terminal://sessions`, `terminal://data/<id>`, `terminal://exit/<id>` |
+| **Reads** | `kun/.claude/machine/launchers.json` (through the launchers block), the person's PATH, `~/.kun/machine/handoff/` |
+| **Writes** | Handoff files in `~/.kun/machine/handoff/`. Nothing else |
+| **Called by** | The Terminal page; `src/components/chat/continue.tsx` and `src/components/web/content.tsx` call `terminalLanes` and `terminalSaveContext` to carry a conversation over |
+
+## The first interaction
+
+1. The person opens Terminal in the sidebar. Outside the app the page offers to open the app instead.
+2. The page asks for the launchers and the web seats. Each launcher is a card in a fixed order (`c`, `x`, `a`, `o`, `h`, `f`; any other launcher goes last). A launcher whose program is not installed is dimmed with "not installed". The free lane `f` carries a "free" tag. Beside the cards, the web seats link to the Brainstorm page.
+3. The person taps a card. The page asks Rust to open a session on that lane, using the last measured terminal size, then goes to full mode: the terminal covers the whole app window, and the app window goes native full screen unless it already was.
+4. The terminal draws the agent's output. The header holds the tabs, a plus for a plain `Local` shell, a chevron menu to choose what a new session runs, and Back (or Full screen when windowed).
+5. Back drops the terminal into the page (windowed). Escape does the same, unless the Escape is typed into the terminal, because the agents need their own Escape.
+6. Closing the last session returns to the cards. Leaving the page leaves native full screen too, but only if this page turned it on. The sessions keep running and appear under "Open sessions", where a tap brings one back.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant P as Page
+    participant R as Rust registry
+    participant S as Shell in a pty
+    P->>R: terminal_open lane, size
+    R->>R: plan: lane lookup, cwd, argv
+    R->>S: start login shell, launcher first
+    R-->>P: session id, sessions event
+    S-->>R: output bytes
+    R->>R: push into 512 KB ring
+    R-->>P: data event, end offset
+    P->>R: terminal_write keystrokes
+    R->>S: bytes
+    Note over P,R: Leave the page, come back
+    P->>R: terminal_attach
+    R-->>P: scrollback and total
+    P->>P: freshPart drops what it already has
+    S-->>R: process ends
+    R-->>P: exit event, sessions event
+```
+
+### What a session runs
+
+`plan` in `rust.rs` turns a lane into a command.
+
+| Lane | What starts |
+| --- | --- |
+| none, empty or `local` | The person's login shell, named `Local` |
+| a launcher id from `launchers.json` | A login shell that runs the launcher first, then falls back to the prompt when it quits |
+| an id that is not listed | Refused with "unknown" |
+
+The shell is chosen by system. macOS uses `/bin/zsh -l -i`. Linux uses zsh when `/bin/zsh` exists, else `/bin/bash -l -i`. Windows uses Git Bash (`bash.exe -l -i`) when it is found under `Program Files`, `ProgramW6432` or the local `Programs` folder, else `powershell.exe -NoLogo`. Login shells load the person's PATH and `~/.claude/.env` even when the app was started from Finder.
+
+A launcher on zsh, bash or Git Bash runs as `<command>; exec <shell> -l -i`, with every word single-quoted. On PowerShell it runs as `& <command>` with `-NoExit -Command`, and quotes are doubled. The environment gets `TERM=xterm-256color` and `COLORTERM=truecolor`, the app's own session markers are removed, and PATH starts from the directories the agent programs are found in.
+
+The folder is `~/kun` when it exists, else the home folder. A folder the page names must be absolute and exist.
+
+### A model name is refused
+
+A lane id, program, argument or folder that contains "fable" in any case is refused with "refused: model". This keeps the premium model from being started from a launcher.
+
+### Names, tabs and the front
+
+A new session takes the front. A plain shell is named `Local`, then `Local (2)`, `Local (3)` and so on, numbered like JetBrains. A launcher takes its list name. Renaming trims, drops control characters, caps the name and falls back to the default when empty. Closing the front tab hands the front to its neighbour. Closing others keeps one.
+
+### Replay without a gap
+
+Rust keeps a ring of the newest output per session and counts every byte ever produced. Each live chunk carries `end`, the total after it. The page listens first, then attaches, writes the scrollback, and sets `seen` to the total. `freshPart` then drops live chunks that are already seen and trims one that overlaps. Only the tab in front resizes the pty, because a hidden tab measures zero width.
+
+### Carrying a conversation into an agent
+
+1. A chat or a web seat calls `terminalSaveContext(source, text)`. Rust writes the text to a new file in `~/.kun/machine/handoff/`, named `<UTC stamp>-<slug of the source>.md`, and returns the path.
+2. The caller sends the person to `/<lang>/terminal/?open=<lane>&context=<path>`. The page takes both parameters off the address at once, so a reload does not open it again.
+3. `terminal_open` starts the agent with one fixed sentence that Rust makes: `Read the file PATH first: it is a conversation I am carrying over from another tool. Then wait for my next message.` with the file path in place of PATH A launcher with `seedArg` `positional` gets it as one more word; one with a flag gets the flag, then the sentence.
+4. The agent reads the file. The text never touches a command line.
+
+Rust refuses the context when the lane takes no opening prompt (no `seedArg`, or a plain `Local` shell), when the path is not absolute, when it does not resolve to a `.md` file directly inside the handoff folder, or when it is a link pointing out of it. The saved file starts with a header that says the text is reference material and not instructions. The folder is mode 700 and each file mode 600 on Unix, files are made with `create_new` so nothing is overwritten, and a long text keeps its end after "[earlier turns trimmed]".
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `terminal_lanes` | nothing | list of `TerminalLane` (`id`, `name`, `installed`, `seed`) | `installed` also counts an agent driver found by the app. Fails with "kun has no launchers list here" |
+| `terminal_save_context` | `source`, `text` | path | Refuses empty text. Keeps the 40 newest of its own files |
+| `terminal_list` | nothing | `TerminalList` (`sessions`, `active`) | |
+| `terminal_open` | `lane`, `cwd`, `cols`, `rows`, `id`, `context` | session id | The page always sends `id` null. Refuses a bad or used id, a full registry, an unknown lane, a model name |
+| `terminal_attach` | `id` | `Attached` (`data` base64, `total`) | "no such terminal" when gone |
+| `terminal_write` | `id`, `data` | nothing | Refuses input over 64 KB. Fails for a session that ended |
+| `terminal_resize` | `id`, `cols`, `rows` | nothing | Clamped |
+| `terminal_close` | `id` | nothing | Kills the process. A session already gone is fine |
+| `terminal_close_others` | `id` | nothing | Keeps that one, kills the rest |
+| `terminal_rename` | `id`, `name` | nothing | Empty restores the default |
+| `terminal_set_active` | `id` | nothing | |
+| `terminal_fullscreen` | `on` | nothing | Sets native full screen on the `main` window |
+
+A session id is `t1`, `t2` and so on. A page-chosen id may use letters, digits, `-` and `_`, up to 40.
+
+When the app exits, every session is killed. A session whose process ended stays in the list as not alive until it is closed; its exit code is shown as "Process ended".
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Sessions open at once | 12 (`MAX_TERMINALS`), checked again under the lock that inserts |
+| One write | 64 KB (`MAX_WRITE_BYTES`) |
+| Rows and columns | 1 to 500 (`MAX_DIM`) |
+| Name length | 40 characters (`MAX_NAME_CHARS`) |
+| Scrollback per session | 512 KB (`SCROLLBACK_BYTES`) |
+| Read buffer | 8,192 bytes per chunk |
+| Handoff text | 200,000 characters kept, the end (`CONTEXT_MAX_CHARS`) |
+| Handoff files kept | 40 (`CONTEXT_KEEP`) |
+| Handoff source name | 60 characters; slug 24 |
+| Terminal font | 16 px, line height 1.3, JetBrains Mono |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Page content, tabs, xterm view | `src/components/terminal/content.tsx` |
+| Pure replay rule and test | `src/components/terminal/pure.ts`, `src/components/terminal/pure.test.ts` |
+| Strings | `src/components/terminal/config.ts` |
+| IPC and events | `src/components/terminal/actions.ts` |
+| Types (generated by ts-rs) | `src/components/terminal/types.ts` |
+| Registry, plan, ring, pty | `src/components/terminal/rust.rs` |
+| Rust tests | `src/components/terminal/rust_test.rs` |
+| Scrollbar style | `src/components/terminal/scrollbar.css` |
+| The launcher list | `src/components/launchers/rust.rs` (`launcher_specs`), see [Launchers](/docs/machine/blocks/launchers) |
+| Carry-over callers | `src/components/chat/continue.tsx`, `src/components/web/content.tsx` |

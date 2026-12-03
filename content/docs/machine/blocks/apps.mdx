@@ -1,0 +1,102 @@
+---
+title: Apps
+description: The programs on this computer, shown as cards inside Plugins: which readiness steps count as apps, and the one action each card has
+---
+
+# Apps
+
+> An app is a readiness step that is a program on the computer: Homebrew, Git, Claude Code, Blender and so on. The Apps block does not check or install anything itself. It picks which readiness steps are shown as apps, gives each a name, a logo and a line, and puts one action on the card. The check and the fix are [readiness](/docs/machine/readiness) work.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/apps/` (no route of its own: the cards sit in [Plugins](/docs/machine/blocks/plugins)) |
+| **Screen** | `/plugins/?item=<readiness step id>` for an app's detail |
+| **Pure part** | `registry.ts`: the 28 app entries, which steps are apps, the sign-in pairing. No React, so node can test it |
+| **Copy** | `config.ts` |
+| **Async face** | None. `action.tsx` calls the readiness hook's `act`, `uninstall` and `busy` |
+| **Rust part** | None |
+| **Commands** | Through readiness: the fix, maintain and uninstall runs of `useReadiness` |
+| **Reads** | The readiness state (`steps`, `removed`) |
+| **Writes** | Nothing of its own |
+| **Called by** | `src/components/plugins/content.tsx`; `src/components/shell/nav.ts` for the sidebar children; the test `src/components/shell/nav.test.ts` |
+
+## The first interaction
+
+1. The person opens Plugins. The page loads the readiness state.
+2. Under the plugins a second grid, Apps, lists one card per app that applies to this computer.
+3. A card shows the logo, the name and the line. On hover, the action: a plus for an app that is not on the computer, three dots with Uninstall for one that is.
+4. An app that is installed but needs a sign-in (Codex, Hermes, opencode) shows a "Sign in" button beside the dots.
+5. The card opens a detail: logo, name, Installed or Not installed, the line, the readiness step's title and the first line of its last result.
+
+## How it works
+
+```mermaid
+flowchart TD
+    S["readiness steps<br/>every step has an id, a stage and a status"]
+    S --> A{"Stage is foundation,<br/>agents or tools?"}
+    A -- "no" --> X["Not an app"]
+    A -- "yes" --> B{"In HIDDEN_STEPS?"}
+    B -- "yes" --> X
+    B -- "no" --> C{"Status is skip?"}
+    C -- "yes, and not removed" --> X
+    C -- "no" --> D["An app card"]
+    D --> E{"pass, fixed, updated<br/>or update-available?"}
+    E -- "yes" --> F["Installed<br/>Uninstall in the dots<br/>Sign in if its login step fails"]
+    E -- "no" --> G["Not installed<br/>plus runs the step's fix"]
+```
+
+### Which steps are apps
+
+`isApp` is true when the step's stage is one of `APP_STAGES` (`foundation`, `agents`, `tools`) and its id is not in `HIDDEN_STEPS`. `appSteps` also drops a step whose status is `skip`, meaning it is not for this system or role, unless the person removed it. Steps from other stages stay in Setup.
+
+`HIDDEN_STEPS` holds two groups: config-only checks (the shell launchers, `opencode.allow`, `hermes.gateway`, `agy.eligible`, `claude.desktop-mcp`, `tool.whisper-model`) and states that are not products (the sign-ins, `omniroute.service`, the three pool steps, `support.tools`, and the four `win.` twins of `omniroute.service`, `pool.ready`, `pool.keys` and `support.tools`).
+
+### Name, logo, line
+
+`APPS` has 28 entries: 11 in foundation, 9 in agents, 8 in tools. A step with no entry still shows, with the catalog's own title and a lettered tile. The `win.omniroute.cli` step has its own entry with the same name as `omniroute.cli`.
+
+### Installed
+
+`isInstalledApp` is true when the step is not removed and its status is `pass`, `fixed`, `updated` or `update-available`. An update waiting counts as installed.
+
+### The action
+
+| App state | Action |
+| --- | --- |
+| A readiness run is busy | A spinner |
+| Not installed | A plus. It calls the hook's `act`, which runs the fix, and for a removed step first clears the opt-out |
+| Installed, `update-available` | `act` runs the maintain run for that step |
+| Installed, step has an uninstall | Three dots with Uninstall |
+| Installed, no uninstall | Nothing, unless a sign-in is pending |
+
+### Sign-in
+
+`LOGIN_OF` pairs an app with a login step: `codex.cli` with `codex.login`, `hermes.cli` with `hermes.login`, `opencode.cli` with `opencode.login`. `pendingLogin` returns that step when the app is on the computer and the login step is `fail`, `blocked` or `human`, and has a fix that is not an acknowledgement. The card then shows the fix's label as a button. The login step is hidden as a tile of its own.
+
+## Contract
+
+No Tauri command of its own. The block takes the `Readiness` object from `useReadiness` and calls `act(step)`, `uninstall(id)` and reads `busy`, `steps`, `removed`, `error`, `notice`. See [Readiness](/docs/machine/readiness) for the runs behind them.
+
+| File | Role |
+| --- | --- |
+| Readiness state | The only input. The block writes nothing |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| App entries | 28 (foundation 11, agents 9, tools 8) |
+| App stages | 3 |
+| Hidden steps | 24 ids |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Registry and rules | `src/components/apps/registry.ts` |
+| Card action | `src/components/apps/action.tsx` |
+| Detail | `src/components/apps/detail.tsx` |
+| Strings | `src/components/apps/config.ts` |
+| Rule test | `src/components/shell/nav.test.ts` |

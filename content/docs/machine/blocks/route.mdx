@@ -1,0 +1,93 @@
+---
+title: Route
+description: Asks kun's router where a piece of text would go, so the app can show it and hand the route line to agents without a hook
+---
+
+# Route
+
+> Route asks kun's own router what it makes of a text: the skill, the agent, the lane and the data class. The answer is a preview. If anything goes wrong, the answer is "no route", and a run is never held up.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/route/` |
+| **Screen** | none |
+| **Pure part** | in `rust.rs`: `clean_text`, `preview_args`, `parse_preview` (tested in `rust_test.rs`) |
+| **Async face** | `actions.ts`: `routePreview(text, department, repo)` |
+| **Rust part** | `rust.rs` (plugin `route`) |
+| **Commands** | `plugin:route\|route_preview` |
+| **Reads** | kun's `.claude/scripts/resolve.mjs`, run with `node` |
+| **Writes** | nothing |
+| **Called by** | `src/components/chat/content.tsx` (`probe`, the composer chip); `src/components/chat/rust.rs` (`ask`, `route::preview`) |
+
+## The first interaction
+
+The person never opens Route. It runs in two places.
+
+| Moment | What the person sees | What the app does |
+| --- | --- | --- |
+| Typing a message of 3 words or more | At most a quiet formula, skill or tool chip. No route chip is ever drawn | 250 ms after the last key, `probe` asks the station and `routePreview` together. A sure formula match wins; else the route's skill, agent and tools make the chip; else a skill the text names. The route's `words` ride on any chip and get underlined |
+| Sending to an agent that has no kun hook | Nothing | `ask` calls `route::preview` once and puts the `preface` line in front of the prompt |
+
+The second case follows `wants_route_line` in `chat/rust.rs`: every agent except Claude gets the line from the app; Claude gets it only when kun's hook is not installed (both `~/.claude/hooks/block-context.sh` and `~/.claude/kun-index.json` must exist for the hook to count); a web seat never gets it, because a seat receives the person's words only.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["Text, department, repo"] --> B["clean_text<br/>no NUL, trim, 2000 chars, no leading dashes"]
+    B --> C{"Empty, or bad name?"}
+    C -- "yes" --> N["None: no route"]
+    C -- "no" --> D["node resolve.mjs --json text --dept d --repo r"]
+    D --> E{"Answers within 3 s?"}
+    E -- "no" --> N
+    E -- "yes" --> F["parse_preview<br/>needs a string preface"]
+    F -- "missing" --> N
+    F -- "ok" --> G["RoutePreview"]
+```
+
+### Cleaning the text
+
+`clean_text` drops NUL bytes, keeps at most 2,000 characters, trims, then strips leading dashes so the text can never read as a flag. Empty after that means no call.
+
+### The call
+
+There is no shell. The arguments are `--json <text> --dept <dept>` and, when a repo is set, `--repo <repo>`, each one argument. The department and repo must pass the app's name rule (`pack::valid_name`). The script path must resolve under kun's `.claude/scripts` folder (`health::safe_argv_under`). `node` is looked up in the app's search folders, because an app opened from the Finder has a minimal PATH. Standard error is dropped. The child is killed if the 3 second timer ends first.
+
+### Reading the answer
+
+`parse_preview` accepts the whole output as one JSON object, or the last line that starts with `{` (log noise may come before it). An object without a string `preface` is "no route": an older kun prints another shape. Every other field is optional, so an older or newer kun still reads. `data` is `private` only when the router says so; anything else becomes `own`.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:route\|route_preview` | `text`, `department`, `repo` (or null) | `RoutePreview` or null | Never an error. A bad name, a missing node or kun, a timeout, an old kun or garbage all answer null. In the browser, `routePreview` returns null without calling |
+
+`RoutePreview` fields: `skill`, `agent`, `lane`, `repo`, `dept` (each a string or null), `mcp`, `blocks`, `words` (string lists), `data` (`private` or `own`), `preface` (the exact route line kun's hook injects, empty when nothing routes), `index` (kun's index was readable). Generated into `types.ts`.
+
+| File | Use |
+| --- | --- |
+| `<kun>/.claude/scripts/resolve.mjs` | The router; read-only |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Router timeout (`TIMEOUT`) | 3 seconds |
+| Text read (`MAX_TEXT_CHARS`) | 2,000 characters |
+| Words before the composer asks (`PROBE_MIN_WORDS`, in `chat/keywords.ts`) | 3, and 600 characters at most |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Router call, parser, command | `src/components/route/rust.rs` |
+| Tests | `src/components/route/rust_test.rs` |
+| IPC wrapper | `src/components/route/actions.ts` |
+| Generated type | `src/components/route/types.ts` |
+| Composer use | `src/components/chat/content.tsx` (`probe`) |
+| Run use | `src/components/chat/rust.rs` (`ask`, `wants_route_line`) |
+
+The gate asks the same router separately for the run's route line; see [The main gate](/docs/machine/gate).

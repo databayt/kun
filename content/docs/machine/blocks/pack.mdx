@@ -1,0 +1,205 @@
+---
+title: Pack
+description: How a department's pack.json becomes a working folder, a set of routes and the station's board, formulas and questions
+---
+
+# Pack
+
+> A pack is one department's folder in kun: `pack.json`, `prompt.md` and its formulas. This block reads it. It builds the folder an agent runs in, parses the routes a send can take, asks kun's `station.mjs` for the home board and for filled formulas, and runs the department's health light. It decides nothing about a send itself: [the gate](/docs/machine/gate) does that and uses what the pack exposes.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/pack/` (no screen of its own) |
+| **Pure part** | None in TS. The parsing is Rust: `rust.rs` (pack, routes, lanes, formulas), `workspace.rs`, `link.rs` |
+| **Async face** | `actions.ts`: `packInfo`, `board`, `fill`, `questions`, `matchText`, `formulas`, `stationLog`, `stationSettings`, `stationCompose`, `stationStage`, `stationPlan`, `departments`, `syncRepos`, `health`, `healthFix` |
+| **Hook** | `health.tsx`: `useDeptHealth(dept)` and the health dialog |
+| **Rust part** | Plugin `pack`: `rust.rs`, `station.rs`, `health.rs`, `workspace.rs`, `link.rs`; tests in `rust_test.rs` and `station_test.rs` |
+| **Commands** | `plugin:pack\|departments`, `info`, `prepare`, `sync_repos`, `health`, `health_fix`, `board`, `fill`, `questions`, `match_text`, `station_settings`, `station_compose`, `station_stage`, `station_plan`, `formulas`, `station_log` |
+| **Reads** | `kun/departments/<d>/pack.json`, `prompt.md`, `formulas/*.md`, `kun/departments/_shared/ask.md` and `company.md`, `kun/.claude/engine.json` (lanes), `kun/.claude/scripts/station.mjs` |
+| **Writes** | `~/.kun/machine/<d>/` or `~/Kun/<login>/` (the working folder), `~/.kun/machine/station-log.jsonl` |
+| **Called by** | `src/components/chat/content.tsx` and `context.tsx`, `src/components/chat/rust.rs` (`ask`), `src/components/tasks/rust.rs`, `src/components/route/rust.rs`, `src/components/gear/content.tsx`, `src/components/production/content.tsx`, `src/components/menu/home.tsx`, `src/components/config/content.tsx` |
+
+## The first interaction
+
+A person never opens the pack. They meet what it exposes, in this order.
+
+| Step | The person | The app | The block |
+| --- | --- | --- | --- |
+| 1 | Opens the app, or changes the department | The chat reads the department's pack and asks the station for the board | `packInfo` gives the title, routes, formula frame and fallback quick actions. `board` runs `station.mjs board` |
+| 2 | Looks at the home | Shows at most three options, or the pack's quick actions when the board is empty | The department's health light starts its first check (`useDeptHealth`) |
+| 3 | Types three words or more | After a short pause the chat asks the station which formula fits | `matchText` runs `station.mjs match` |
+| 4 | Taps an option or a formula chip | The station fills the formula | `fill` runs `station.mjs fill`; unfilled slots are asked as questions (`questions`) |
+| 5 | Sends | The chat builds the working folder and the run | `pack::workdir` or `pack::workspace`, then `route_flags_for` (see [the gate](/docs/machine/gate#the-run)) |
+
+A tap or a dismissal on an option is written to `~/.kun/machine/station-log.jsonl`. The next board reads it back.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["pack.json<br/>prompt.md, formulas"]:::file
+    A --> B["meta_in<br/>validate every field"]
+    E["engine.json lanes"]:::file --> B
+    B --> C["PackInfo<br/>titles, routes, keywords, formula, data class"]
+    B --> D["ensure_in or ensure_workspace_with<br/>the working folder"]
+    B --> F["route_flags_for<br/>model, effort, agent"]
+    A --> G["station.mjs<br/>board, fill, questions, match, plan"]:::script
+    G --> H["Board, Filled, Questions, Match"]
+    H --> I["Chat home and composer"]
+    L["station-log.jsonl"]:::file --> G
+    I -- "tap or dismiss" --> L
+    classDef file fill:#c4e8c4,stroke:#3a8a3a,color:#000
+    classDef script fill:#bcd9f5,stroke:#2f6ea8,color:#000
+```
+
+### Loading a pack
+
+`meta_in` reads `departments/<d>/pack.json`. A missing or broken file gives an empty pack, never an error. A bad department name (`valid_name`) is the only error. Every field is checked on its own and a bad one is dropped, not fatal.
+
+| Field | Rule |
+| --- | --- |
+| `title` | A string, or `{en, ar}`. `title_ar` overrides the Arabic. The department name is the fallback |
+| `items` | Skill names: `skill:edit`, `skills/edit`, `edit` or `{name}`. Only `agent:<name>` ids count as agents. Names must pass `valid_name` |
+| `lead`, `line`, `guard` | Agent names, kept only when `valid_name` |
+| `keywords` | `{en, ar}` lists, each entry at most 64 characters |
+| `constraints`, `gather` | Lines of at most 600 characters, blank ones dropped |
+| `repos`, `cards` | Names that pass `valid_name` |
+| `dirs` | Extra folders. `~/x` or absolute, no `..`, symlinks resolved, strictly inside the home folder. A missing one is made only when its parent already exists under home |
+| `timeoutSecs` | Clamped to 60 to 14,400 |
+| `data` | `private` or else `own` |
+| `quickActions` | One without a prompt is dropped. An `id` must be a valid formula id |
+| `subs` | A sub needs a valid name and a title |
+| `health` | `{check, fix}` as argv lists, validated when run |
+
+A formula's own header can change the data class. `formula_data` reads the JSON between the two `---` lines at the top of `formulas/<id>.md`, and its `data` key wins over the pack's (`data_class`).
+
+### Routes
+
+The pack's `routes` are parsed one entry at a time. `label_en` and `labelEn` both work. An entry is dropped (with a warning) when its id, mode, model, effort, agent or lane is invalid, or its suffix is over 400 characters. The mode is `plan` or `auto`.
+
+- A model is valid when it is `opus`, `sonnet`, `haiku` or `claude-<family>-<rest>`. Anything containing `fable` is refused.
+- A route's `lane` is looked up in `engine.json`. When the lane resolves, its model and effort win over the route's own. A lane without a model, or with a refused one, leaves the route's value.
+- Ids repeat once only, and at most 6 routes stay.
+- A pack with no `routes` but a `run` block gets two derived routes: `plan` (plan mode, from `run.plan`) and `do` (auto mode, from `run.work`). `plan` is the default.
+- The default route is `defaultRoute` when it exists, else the first.
+
+`route_flags_for(route, free)` turns a route into `--model`, `--effort`, `--agent`. On a free route the `--model` flag is left out, because a proxy cannot serve a Claude model name. `with_override` lays a one-run model and effort over the flags. A model must pass the same check, an effort must be one of `low`, `medium`, `high`, `xhigh`, `max`, and an invalid one is dropped, never an error. How the gate uses these is in [the gate](/docs/machine/gate#stage-4-the-route).
+
+### The working folder
+
+Two shapes, chosen by `prepare` and by the chat:
+
+| Case | Folder | What is in it |
+| --- | --- | --- |
+| No machine profile | `~/.kun/machine/<dept>/` | `CLAUDE.md` and `AGENTS.md` from `prompt.md`, then kun's rules, the question protocol and the company brief. The pack's skills and agents as links |
+| A signed-in profile | `~/Kun/<login>/` | `CLAUDE.md` and `AGENTS.md` (each department's `prompt.md`, the question protocol, the company brief), `KNOWLEDGE.md`, `.claude-settings.json`, `work/`, skill links |
+
+Both are rebuilt on every call and `write_if_changed` skips a file whose content has not changed, so the build is idempotent. `KUN_DIR` and `KUN_HOME` override the two roots.
+
+The question protocol is kun's `departments/_shared/ask.md`, or a built-in copy when kun has none. The company brief is `_shared/company.md`, added only when it exists.
+
+Skill links go from `kun/.claude/skills` (and `kun/.agents/skills` when it exists) into the folder. `link_skills` makes a link for each wanted skill that exists, removes its own stale links, and never touches a real folder the person made. On Windows it tries a symlink, then a junction, then a copy marked `.kun-copy` that the next run refreshes.
+
+**The profile workspace.** `KNOWLEDGE.md` lists up to 300 docs from `kun/content/docs` (two levels), up to 200 block READMEs of hogwarts and the README of mkan, each only when the profile lists that repo. The profile's access sets `.claude-settings.json`:
+
+| Access | Rule written |
+| --- | --- |
+| Code is read-only | Deny `Edit` and `Write` under the repos folder, deny `git push*`, `git commit*`, `rm *` |
+| Workspace is writable | Allow `Edit` and `Write` under `work/` |
+| Workspace is not writable | Deny `Edit` and `Write` under `work/` |
+
+When the repos root contains the workspace (the home folder, for one), the workspace keeps its own `<root>/repos`, so the read-only deny rule cannot cover the workspace itself.
+
+### The station
+
+`station.rs` runs `node <kun>/.claude/scripts/station.mjs <verb> ...` with no shell. Before it runs, `safe_argv_under` checks that the program is `node` and the script resolves under `kun/.claude/scripts`. The output may follow log noise, so `json_of` tries a later `{` too.
+
+| Verb | Command | Returns | Timeout | On failure |
+| --- | --- | --- | --- | --- |
+| `board` | `board` | At most 3 options, the sprint | 5 s | An empty board with the reason in `error` |
+| `match` | `match_text` | A formula id, confidence, a department, slot values | 5 s | No match |
+| `fill` | `fill` | The filled prompt, route, record, missing slots, uploads, model, effort, data class | 10 s | An error message |
+| `questions` | `questions` | The slots still open, with options and an intro | 10 s | An error message |
+| `plan` | `station_plan` | The plan of one formula, raw JSON | 10 s | An error (an older kun has no such verb) |
+| `settings` | `station_settings` | The settings tabs, raw JSON | 5 s | An error |
+| `compose` | `station_compose` | The request the choices compose, raw JSON | 10 s | An error |
+| `stage` | `station_stage` | One film stage, raw JSON | 5 s | An error |
+
+The TS side turns every error of `board`, `matchText`, `questions` and the four raw verbs into an empty value, so a home never blocks. `fill` is the one that rejects, and the chat shows the message.
+
+Rules inside the parsers:
+
+- `board` keeps the first 3 options that have a valid formula id. A bad option is skipped. A sprint without a number or a title is none, and a sprint task without an id or title is skipped.
+- `fill` keeps a model only when it is `opus`, `sonnet` or `haiku`, and an effort only when it is a known level, so Fable cannot ride in on a formula. A data class other than `private` or `own` is none.
+- `match` text is trimmed, stripped of leading `-` so it never reads as a flag, cut to 500 characters, and control characters are removed. Empty text sends nothing.
+- A slot key is up to 32 letters, digits or `_`. A slot value is up to 300 characters with no control characters. Each slot goes as one `--set key=value` argument. A bad slot makes the call fail.
+- The film id is up to 96 characters. The 14 stage keys are `request`, `research`, `brief`, `script`, `storyboard`, `assets`, `visual`, `audio`, `edit`, `render`, `qa`, `approval`, `cdn`, `publish`.
+
+The login is read from settings and sent as `--login` for `board` and `fill` only.
+
+### Station log
+
+`station_log` appends one JSON line: `ts`, `login`, `dept`, `repo`, `id`, `event` (`pick` or `dismiss`). The chat also writes one `run` line per run through `log_run`, with the clock points `t_tap`, `t_send`, `t_ask`, `t_setup`, `t_spawn`, `t_first_event`, `t_done` and `ok`. Writing is best effort: a log failure never fails a run. The script reads the file back to score the board.
+
+### Health
+
+A pack may declare `health.check` and `health.fix`. `evaluate` validates each argv: the first word is `node`, and the script lives under `~/.claude/skills` or `kun/.claude/skills`. It runs the check, which prints `{rows: [...]}`. The light is red when a critical row fails, orange for any other row that is not `ok`, green otherwise. The percent is the share of `ok` rows (100 for no rows). A pack with no check gives level `none`. A fix runs first, its own report is ignored, and the check runs again as the truth. A fix declared with no `fix` argv is only a re-check.
+
+`useDeptHealth` checks on mount, when the department changes, every 10 minutes, and when the window regains focus, at most every 2 minutes. A result from an earlier department is discarded.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `departments` | nothing | Sorted names of folders with a `prompt.md` | |
+| `info` | `department` | `PackInfo` | Empty pack when `pack.json` is missing |
+| `prepare` | `department` | The working folder path | Profile workspace when signed in, else the department folder. No TS wrapper calls it |
+| `sync_repos` | a `Channel` | One `SyncEvent` per step | Clones or fast-forwards the profile's repos, never pushes. No caller found in the app |
+| `health` | `department` | `Health` | |
+| `health_fix` | `department` | `Health` | Fix, then check |
+| `board` | `department`, `repo`, `healthLevel` | `Board` | Never fails. The health level is passed only when `green`, `orange` or `red` |
+| `fill` | `department`, `id`, `repo`, `set` | `Filled` | Rejects with a message |
+| `questions` | `department`, `id`, `repo`, `set` | `Questions` | Slots already in `set` are skipped. No caller found in the app |
+| `match_text` | `department`, `text`, `repo` | `Match` | |
+| `formulas` | `department` | `FormulaMeta` list for the slash menu | Read from `formulas/*.md` headers, sorted by id, unparseable files skipped |
+| `station_log` | `department`, `repo`, `id`, `event` | nothing | |
+| `station_settings` | `department`, `repo`, `project` | raw JSON | Used by [the gear](/docs/machine/blocks/gear) |
+| `station_compose` | `department`, `repo`, `project`, `set` | raw JSON | Used by the gear |
+| `station_stage` | `department`, `project`, `stage` | raw JSON | |
+| `station_plan` | `department`, `id`, `repo` | raw JSON | Used by `menu/home.tsx` |
+
+Reads and writes are in the table at the top. Kun endpoints are not used here.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Routes per pack | 6 |
+| Route suffix | 400 characters |
+| `constraints`, `gather` | 24 entries, 600 characters each |
+| `keywords` | 24 entries per language, 64 characters each |
+| Turn timeout a pack may ask for | 60 to 14,400 s |
+| Board options | 3 |
+| Typed text to the switch | 500 characters |
+| Slot key and value | 32 and 300 characters |
+| Board, match, settings, stage timeout | 5 s |
+| Fill, questions, plan, compose timeout | 10 s |
+| Health check and fix timeout | 2 min and 15 min |
+| Health re-check | every 10 min; on focus after 2 min |
+| `KNOWLEDGE.md` | 300 docs, 200 block READMEs |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Pack, routes, lanes, flags, formulas | `src/components/pack/rust.rs` |
+| Station verbs, board and log | `src/components/pack/station.rs` |
+| Profile workspace and `KNOWLEDGE.md` | `src/components/pack/workspace.rs` |
+| Skill links | `src/components/pack/link.rs` |
+| Health | `src/components/pack/health.rs`, `health.tsx` |
+| TS face and generated types | `src/components/pack/actions.ts`, `types.ts` |
+| Tests | `src/components/pack/rust_test.rs`, `station_test.rs` |
+| The script | `kun/.claude/scripts/station.mjs` |
+| Packs | `kun/departments/<d>/` |

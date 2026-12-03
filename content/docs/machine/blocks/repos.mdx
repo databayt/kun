@@ -1,0 +1,134 @@
+---
+title: Repos
+description: The databayt repos on this computer — clone, fast-forward pull, keep or sprint, remove without losing work, and where they live
+---
+
+# Repos
+
+> This block manages the databayt repositories cloned on the person's computer. Clone is shallow unless asked otherwise, pull only fast-forwards, and remove refuses when it would throw away work. The app never pushes, never commits and never stores a git credential.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/repos/` |
+| **Screen** | Setup, repos stage, step `all` (`src/components/readiness/step.tsx` renders `ReposContent`). The same actions also drive the Root view's repo finder, `/<lang>/root/?dir=repos` (`src/components/catalog/finder.tsx`), and the chat's clone button (`src/components/chat/context.tsx`) |
+| **Pure part** | `model.rs` (types, errors), `git.rs` (reads and the streaming runner), `state.rs`, `root.rs`; TS: `lossesText` in `config.ts` |
+| **Async face** | `actions.ts`: `listRepos`, `cloneRepo`, `pullRepo`, `setMode`, `removeRepo`, `setRemote`, `remoteUrl`, `openRemote`, `sweepSprint`, `getRoot`, `moveBlockers`, `setRoot`, `failureOf` |
+| **Rust part** | `rust.rs` (plugin `repos`), `ops.rs`, `git.rs`, `root.rs`, `state.rs`, `model.rs`, tests in `rust_test.rs` |
+| **Commands** | `plugin:repos\|list`, `clone`, `pull`, `set_mode`, `remove`, `set_remote`, `open_remote`, `sweep_sprint`, `get_root`, `move_blockers`, `set_root` |
+| **Reads** | The clones under the repos root (through `git`), the org list passed in from kun's API, the saved root, the installer's state file |
+| **Writes** | Clones under the root; `~/.kun/machine/repos-state-<hash>.json`; `~/.kun/machine/repos-root.json` |
+| **Called by** | The Setup step, the Root finder, the chat; in Rust `pack` (`sync_all`), `chat` (`repos_root`, `--add-dir`) and `network` (`local_paths`, `local_repos`) |
+
+## The first interaction
+
+1. The person reaches the repos step in Setup, or the repo finder in Root. Outside the app the page offers to open the app instead.
+2. The page shows where the repos live: the folder, where that choice came from ("chosen here", "from the installer" or "default"), and how many clones it holds.
+3. Below, one row per repo: every repo of the org (the list kun's API gives) merged with what is on disk, plus any clone that belongs to neither. Without an org list it falls back to the active profile's repos. A cloned row shows its branch, `↓behind`, `↑ahead`, "clean" or "uncommitted changes", and Keep or Sprint.
+4. A repo that is not cloned shows "Not on this computer", with Clone and Clone full history. Git's progress lines stream into the row while it works.
+5. A cloned row offers Pull, Open on GitHub, Keep or Sprint only, Set remote and Remove. Remove asks first: "Remove this clone?"
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Person taps Remove"]) --> B["remove_in"]
+    B --> C{"Folder is a plain<br/>directory, not a link?"}
+    C -- "no" --> X["Error: bad name"]
+    C -- "yes" --> D["git losses:<br/>dirty, untracked, unpushed, stash"]
+    D --> E{"Any loss?"}
+    E -- "yes" --> F["Refused with the list<br/>nothing is deleted"]
+    E -- "no" --> G["Delete the folder"]
+    G --> H["Drop its line from the state file"]
+```
+
+### The repos root
+
+The root is the folder every clone lives in. `resolve` picks, in order:
+
+| Order | Source | Where |
+| --- | --- | --- |
+| 1 | `setting` | `root` in `~/.kun/machine/repos-root.json`, chosen in the app |
+| 2 | `installer` | `reposDir` from the installer's state file (macOS `~/Library/Application Support/Databayt/installer-state.json`, Linux `$XDG_CONFIG_HOME` or `~/.config` `/databayt/`, Windows `%APPDATA%\Databayt\`). Not read when `KUN_HOME` is set |
+| 3 | `default` | `~/Kun/repos` (`<workspace root>/repos`) |
+
+Clones already in the root are adopted, never cloned again. When the root is the home folder, only clones whose origin is a databayt repo count; the person's own repos there are neither listed nor reported.
+
+A new root must be absolute, hold no `.` or `..`, not be the filesystem root and not be a file. The saved root is written last (atomic write through a `.tmp` file), so a failed move leaves the old root in force.
+
+### Moving the root
+
+`move_blockers` lists the clones that stop a move: a clone that would lose work, or a name that already exists at the destination (shown with no loss kinds). `set_root` with `moveClones` renames every clone to the new place and carries their state, or moves none. If a rename fails it puts back the ones already moved. Kun's own checkout stays where it is: the engine finds it by path. A rename across volumes fails and the clones stay.
+
+The page's two buttons are "Move the clones" (checks blockers first and refuses with the list) and "Leave them in place" (saves the new root and creates the folder).
+
+### Clone and pull
+
+- Clone runs `git clone [--progress] [--depth 50] -- https://github.com/databayt/<name>.git <root>/<name>`. Full history (`depth` 0) leaves out `--depth`. An existing folder is "already cloned". The page's clone adopts a clone that is already there: it is recorded as `keep` and left exactly as it is.
+- Pull runs `git pull --ff-only` and nothing else. A diverged branch or an offline machine is an error; nothing is merged.
+- Git runs with `GIT_TERMINAL_PROMPT=0` and no stdin, so it never waits for a password. Progress is read from stderr, split on carriage returns and newlines, and sent as events with the state `cloning`, `pulling`, `done` or `failed`. A failure keeps the last line, cut to 300 characters.
+- A repo name is valid when it is 1 to 64 characters of letters, digits, `-`, `_` and `.`, does not start with `.` or `-`, and has no `..`.
+
+### Keep and sprint
+
+Each clone is `keep` (default) or `sprint`. A sprint clone carries a sprint name; a blank name is dropped. The state lives in `~/.kun/machine/repos-state-<first 6 bytes of the root's SHA-256, hex>.json`, never in the root itself, because the root may be the home folder. An older `<root>/.kun-repos.json` is read when no new file exists.
+
+`sweep_in` removes sprint clones whose sprint is not the current one, when removal would lose nothing. The rest stay and are reported as kept. A sprint clone with no name is never swept.
+
+### Remove
+
+Remove checks `git status --porcelain` (tracked changes and untracked files), commits no branch has pushed (`rev-list --count --branches --not --remotes`, so a branch with no upstream counts) and the stash list. Any non-zero count refuses the removal and returns the list. A folder that is a symlink is not followed. A folder that is not a git repo is deleted without the check.
+
+### The remote
+
+Set remote accepts only `https://github.com/databayt/<name>` or the same with `.git`. No credentials in the URL, no other host. Open on GitHub uses the clone's origin when it is a databayt URL, else `https://github.com/databayt/<name>`.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:repos\|list` | `org` (name, description, private), `fetch` | `RepoRow[]` | `fetch` runs `git fetch --quiet` per clone first (slow, needs the network). Empty `org` falls back to the profile's repos. Sorted by name |
+| `plugin:repos\|clone` | `name`, `depth`, a channel | nothing | Streams `SyncEvent`. Default depth 50, `0` full |
+| `plugin:repos\|pull` | `name`, a channel | nothing | Fast-forward only. "is not cloned" when absent |
+| `plugin:repos\|set_mode` | `name`, `mode`, `sprint` | nothing | `keep` or `sprint` |
+| `plugin:repos\|remove` | `name` | nothing | Rejects with a `RepoFailure` whose `losses` list what would be lost |
+| `plugin:repos\|set_remote` | `name`, `url` | nothing | Databayt https only |
+| `plugin:repos\|open_remote` | `name` | URL | The page opens it in a new tab |
+| `plugin:repos\|sweep_sprint` | `currentSprint` | `SweepReport` (`removed`, `kept`) | |
+| `plugin:repos\|get_root` | nothing | `RootInfo` | `root`, `source`, `default_root`, `clones` |
+| `plugin:repos\|move_blockers` | `path` | `MoveBlock[]` | |
+| `plugin:repos\|set_root` | `path`, `moveClones` | `RootInfo` | |
+
+A rejected command carries a `RepoFailure` (`code`, `message`, `losses`). `failureOf` turns any other error into code `unknown`. A loss kind is `dirty`, `untracked`, `unpushed` or `stash`; `lossesText` words each with its count in both languages.
+
+The Rust side also exports for other blocks: `repos_root()` (chat adds each clone with `--add-dir`), `local_paths`, `local_repos` (network's host report), `sync_all` (the profile sync in `pack`: clone what is missing, fast-forward what is there, one at a time, a failing repo reported and the rest still run) and `local_dirs`.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Default clone depth | 50 commits (`DEFAULT_DEPTH`); 0 is full |
+| Pull | fast-forward only |
+| Repo name | 64 characters |
+| Failure line from git | 300 characters |
+| Remote | `https://github.com/databayt/<name>[.git]` only |
+| State file name | `repos-state-<12 hex digits>.json` |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Screen (rows, root picker) | `src/components/repos/content.tsx` |
+| Strings and loss wording | `src/components/repos/config.ts` |
+| IPC face | `src/components/repos/actions.ts` |
+| Types (generated by ts-rs) | `src/components/repos/types.ts` |
+| Plugin | `src/components/repos/rust.rs` |
+| Operations | `src/components/repos/ops.rs` |
+| Git reads and runner | `src/components/repos/git.rs` |
+| Root choice and move | `src/components/repos/root.rs` |
+| State file | `src/components/repos/state.rs` |
+| Models and errors | `src/components/repos/model.rs` |
+| Tests | `src/components/repos/rust_test.rs` |
+| Setup step host | `src/components/readiness/step.tsx` |
+| Root finder | `src/components/catalog/finder.tsx` |

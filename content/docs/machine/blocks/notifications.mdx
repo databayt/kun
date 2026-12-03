@@ -1,0 +1,76 @@
+---
+title: Notifications
+description: The bell's page: what needs the person first, then messages and finished jobs, newest first
+---
+
+# Notifications
+
+> The notifications page is one list built from what the app already knows. What needs the person leads: an unready computer, a failed health check, a pending update. Then come messages sent to this login and finished pool jobs, newest first. Opening the page marks the messages read.
+
+The page is `/notifications/`. The bell on the tools row opens it ([Menu](/docs/machine/blocks/menu)).
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/notifications/` |
+| **Screen** | `/notifications/` |
+| **Pure part** | `pure.ts`: `buildFeed`, the whole feed from plain inputs. Tested by `pure.test.ts` |
+| **Async face** | None of its own. `content.tsx` calls other features' wrappers |
+| **Rust part** | None. The data comes from the `network`, `readiness` and `pool` plugins |
+| **Commands** | `plugin:network\|messages`, `plugin:network\|health`, `plugin:readiness\|readiness_state`, `plugin:pool\|pool_jobs` |
+| **Reads** | The inbox from kun (`/api/machine/messages`), the last health report, the setup doctor's gate, this person's pool jobs, the update check |
+| **Writes** | Reading the inbox marks the messages read on the server |
+| **Called by** | The bell on the tools row (`src/components/menu/tools.tsx`) |
+
+## The first interaction
+
+1. The bell shows a count when messages wait and a tooltip with the doctor's short line ("2 extras missing"). Pressing it opens the page.
+2. Outside the app the page says it opens in Kun. In the app it shows "Loading…".
+3. The page asks the four sources together. Each failure is swallowed, so one broken source never blanks the page.
+4. The list appears. A row with a dot is unread: sky for information, amber for a warning, red for a problem. A row with a link opens its screen.
+5. With nothing to show, the page says "You're all caught up." If the inbox could not be read, a small line says messages appear once this computer is connected to kun.
+
+## How it works
+
+`buildFeed` returns the rows in this order.
+
+| Order | Row | When | Tone | Opens |
+| --- | --- | --- | --- | --- |
+| 1 | Setup | The doctor's level is `red` ("not ready to contribute") or `orange` ("a few extras are missing"), with the count of failing steps | red is bad, orange is warn | `/settings/` |
+| 2 | Health check, one per item | A health item is not ok and not healed | warn | `/health/` |
+| 3 | Update | A new version is ready ("Restart to update") | info | `/health/` |
+| 4 | Messages and jobs | Newest first by time | info; a failed job is bad | Jobs open `/registry/`; messages do not link |
+
+- A message title is its kind (Note, Job or Nudge) and the sender (`@login`); its body is the detail. It is unread until `readAt` is set.
+- Only pool jobs with status `done` or `failed` become rows, and they show as read.
+- A green computer with no messages and no finished jobs gives an empty feed.
+- Times show as "ago" text from `machines/format`.
+
+## Contract
+
+| Export | Takes | Returns |
+| --- | --- | --- |
+| `buildFeed` | `isAr`, `messages`, `gate`, `health`, `update`, `jobs` | `Note[]` with `id`, `kind`, `title`, `detail`, `href`, `at`, `unread`, `tone` |
+
+No command of its own. Note that the unread count on the bell comes from the heartbeat event `network:unread`, not from this page.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Detail lines per row | 3 |
+| Page width | `max-w-3xl` |
+| Sources | 4 (inbox, doctor, health, pool jobs) plus the update check |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Route | `src/app/[lang]/notifications/page.tsx` |
+| Screen | `src/components/notifications/content.tsx` |
+| Feed and tests | `src/components/notifications/pure.ts`, `pure.test.ts` |
+| Inbox and health | `src/components/network/actions.ts` (`getMessages`, `getHealth`) |
+| Doctor | `src/components/readiness/actions.ts` (`readinessState`) |
+| Pool jobs | `src/components/pool/actions.ts` (`poolJobs`) |
+| Update | `src/components/update/content.tsx` (`useUpdateCheck`) |

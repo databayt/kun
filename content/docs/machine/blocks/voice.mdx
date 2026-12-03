@@ -1,0 +1,170 @@
+---
+title: Voice
+description: Push-to-talk speech to text that stays on the computer, and spoken replies through the system voice
+---
+
+# Voice
+
+> The person taps the microphone, speaks, and the words land in the chat box. The speech model runs on the person's own computer; nothing leaves it. Replies can be read aloud with the voice the operating system already has. A second engine, VibeVoice on a GPU machine, is built but off.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/voice/` |
+| **Screen** | the microphone button inside the chat composer (`VoiceButton`); no page of its own |
+| **Pure part** | `speech.ts` (what a spoken reply says), `audio.rs` (PCM), `hotwords.rs` (the word list). Tested in `speech.test.ts` and `rust_test.rs` |
+| **Async face** | `actions.ts`: status, model download, `transcribe`, `speak`, `speakReply`, `stopSpeaking`, engine get and set, and `startRecording` |
+| **Rust part** | `rust.rs` (plugin `voice`), `audio.rs`, `model.rs`, `engine.rs`, `hotwords.rs`, `tts.rs` |
+| **Commands** | `plugin:voice\|voice_status`, `download_model`, `transcribe`, `speak`, `stop_speaking`, `voice_engine`, `set_voice_engine` |
+| **Reads** | `~/.kun/machine/models/`, `~/.kun/gate-vocab.json`, `~/.kun/machine/voice.json`, `KUN_VOICE_ENGINE` |
+| **Writes** | `~/.kun/machine/models/` (a downloaded model), `~/.kun/machine/voice.json` |
+| **Called by** | `src/components/chat/composer.tsx` (`VoiceButton`), `src/components/chat/content.tsx` (`speak`), `src/components/gate/actions.ts` (`speakReply`), `src/components/menu/use-read-aloud.ts` (`stopSpeaking`) |
+
+## The first interaction
+
+| Step | Person | App |
+| --- | --- | --- |
+| 1 | Sees a microphone in the composer. The label says "Download the speech model (142 MB)" | `voice_status` shows whisper is built in and the model is not on disk |
+| 2 | Taps it | `download_model` fetches the `base` model and shows its percent |
+| 3 | Taps again; allows the microphone if asked | The webview records mono audio through an audio worklet. The button changes to "Tap to stop" |
+| 4 | Speaks, taps to stop | The app sends the samples to Rust; the label reads "Transcribing…" |
+| 5 | Sees the words in the box | They are added to what is already typed, separated by a space. Nothing is sent. While the box still holds the dictated words, the next send counts as a voice send |
+| 6 | Sends | The gate runs; after the reply the app speaks a short summary (see Spoken replies) |
+
+If the microphone is refused the button shows "Cannot reach the microphone", with the system settings as the fix. Outside the app the button is off, with "Voice works inside the Kun app only". A build without the `voice` feature says "Voice is not built into this version".
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Tap to record"]) --> B["getUserMedia + AudioWorklet<br/>mono f32 at the context rate"]
+    B --> C["Tap to stop: PCM bytes, x-rate, x-lang"]
+    C --> D["audio prepare<br/>decode, length, silence, resample to 16 kHz, pad"]
+    D --> E["hotwords<br/>department phrases, vocabulary, defaults"]
+    E --> F{"Engine setting and clip length"}
+    F -- "whisper" --> G["whisper.cpp on this computer"]
+    F -- "vibevoice" --> H["GPU job in kun's pool"]
+    H -- "any failure" --> G
+    G --> I["Transcript: text, language, millis"]
+    H --> I
+```
+
+### Capture
+
+The webview records with `getUserMedia` (one channel, echo cancellation and noise suppression on) and a small audio worklet inlined as a Blob. The samples are sent raw, as little-endian f32, in the request body, with the headers `x-rate` (their rate in Hz), `x-lang` (`ar`, `en` or `auto`), and optionally `x-model` and `x-dept`. The chat passes its own language as `x-lang`.
+
+### Preparing the audio (`audio::prepare`)
+
+1. Decode. A body that is not whole f32 values is refused. A non-finite sample becomes 0; the rest are clamped to plus or minus 1.
+2. A clip under 0.3 seconds is "too short" (a tap, not speech). Over 120 seconds is refused.
+3. A clip whose RMS level is under 0.002 is silence.
+4. Resample to 16 kHz: a box average when going down, linear interpolation when going up. A source rate outside 8 to 96 kHz is refused.
+5. A clip under 1.1 seconds is zero-padded, because whisper.cpp refuses less than one second.
+
+### Whisper
+
+`transcribe` loads the model once and keeps the context while the model file stays the same. It decodes greedily, with no translation and no carried context, on up to 8 threads (the machine's parallelism, at most 8). The hotwords go in as the initial prompt. It first lets whisper detect the language. If the page gave a hint and whisper detected a language that is neither the hint, `ar` nor `en`, the clip is decoded again forced to the hint. A detection of `ar` or `en` is kept even when it differs from the hint. The rule exists because short Arabic is often detected as Persian or Urdu. The result is cleaned: bracketed non-speech tags such as `[BLANK_AUDIO]` or `(music)` are removed and whitespace collapsed.
+
+| Model | File | Size | Use |
+| --- | --- | --- | --- |
+| `base` (default) | `ggml-base.bin` | 147,951,465 bytes (141 MB) | Fast on a CPU-only laptop; good for short Arabic and English commands |
+| `small` | `ggml-small.bin` | 487,601,967 bytes (465 MB) | More accurate, several times slower; selectable by the `x-model` header only. No screen picks it |
+
+A model is ready when the file on disk has exactly the published size. The download comes from the whisper.cpp repository on Hugging Face into `~/.kun/machine/models` (or `KUN_MODELS_DIR`), streams to a `.bin.part` file, is checked against the size and the sha256, and only then renamed. A failed download deletes the partial file. A second download while one runs is refused ("already downloading").
+
+### Hotwords
+
+Names of the company's products and departments are what whisper gets wrong. `hotword_list` builds the list in this order, without duplicates (case-insensitive): up to 15 phrases of the department named in `x-dept`, then the `hotwords` of `~/.kun/gate-vocab.json`, then 27 built-in words (hogwarts, mkan, balqalam, kun, souq, shifa, codebase, shadcn, prisma, databayt, Next.js, Tauri, Tailwind, Cloudflare, Neon, Claude, WhatsApp, TikTok, the department names, and the Arabic form of balqalam). A word over 40 characters is dropped. The list stops at 60 words. `build_prompt` turns it into one sentence, "Names and terms: a, b, c.", cut at 800 characters. A missing or damaged vocabulary file is an empty one, so the defaults still apply.
+
+The vocabulary file is the one the gate learns; see [The main gate](/docs/machine/gate).
+
+### The engines
+
+`voice.engine` is `auto`, `whisper` or `vibevoice`. `KUN_VOICE_ENGINE` overrides the file. `auto` uses VibeVoice only when `remote` is true in `voice.json` and the clip is longer than 300 seconds. `whisper` never does. `vibevoice` always tries it first. Any VibeVoice failure is logged in one line and whisper runs instead, so a failure costs a delay, never the clip.
+
+VibeVoice is off today. The job kind `stt.vibevoice` is not on kun's pool allow-list (`transcribe`, `render`, `encode`), so the pool refuses it and the app falls back to whisper. To turn it on, kun's list and schema need the kind, a worker must run, and `voice.json` needs `{"engine":"auto","remote":true}`. The worker contract is in `src/components/voice/VIBEVOICE.md`. The job:
+
+1. Encode the 16 kHz clip as a 16-bit mono WAV; over 25 MiB is refused.
+2. `POST /api/machine/pool` with `kind: stt.vibevoice`, params `lang` and up to 60 hotwords, the one file, and `needs.gpu`.
+3. PUT the WAV to the upload link (through a temp file that is deleted after), then `POST /api/machine/pool/ready`.
+4. Poll `GET /api/machine/pool` every 5 seconds, up to 20 minutes, until the job is `done`, `failed` or `cancelled`.
+5. Read the output file. Either `segments` (their texts joined in order) or `text`. An empty result is "no speech".
+6. On any error after the job exists, `POST /api/machine/pool/cancel`.
+
+No screen sets the engine today: `setVoiceEngine` has no caller outside `actions.ts`, and `VoiceButton` sends neither `x-model` nor `x-dept`. The department phrases and the `small` model are therefore reachable only by a caller that passes them.
+
+### Spoken replies
+
+Two paths read a reply aloud, both through the operating system's voice.
+
+| Path | When | What is said |
+| --- | --- | --- |
+| Read aloud | The menu's read-aloud toggle is on (kept in the browser's storage) | The finished answer's prose, cleaned in Rust and cut at 2,000 characters |
+| Voice send | The message was spoken, the run did not fail, and read aloud is off | `speakReplyIfAvailable` in the gate: the prose cut to about 300 characters at a sentence end |
+
+Rust's `clean_for_speech` drops fenced code, URLs and the marks backtick, asterisk, hash, underscore, greater-than and pipe. `speech.ts` (`spokenText`, used by `speakReply`) also drops inline code, images, link targets and list markers, then keeps the first 2 sentences up to 300 characters.
+
+| Platform | Speaker |
+| --- | --- |
+| macOS | `/usr/bin/say`, text on stdin. The voice is picked from `say -v ?` for the language; Arabic uses an installed Arabic voice when there is one |
+| Windows | PowerShell with `System.Speech`, the first enabled voice of the language |
+| Linux | `espeak-ng`, else `spd-say` |
+
+With none of them the call fails with "no speech engine on this system". `stop_speaking` ends the reply in progress, and the read-aloud toggle calls it when switched off.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:voice\|voice_status` | none | `VoiceStatus` | `built`, `model_ready`, `model_mb`, `models` (id, mb, ready, default), `models_dir`, `tts`, `arabic_voice` |
+| `plugin:voice\|download_model` | `model` (`base` or `small`, default `base`), progress channel | nothing | Events: `downloading` (MB done, total, percent), `verifying`, `ready`. Errors with "not built" when the `voice` feature is off |
+| `plugin:voice\|transcribe` | raw f32 body; headers `x-rate`, `x-lang`, `x-model`, `x-dept` | `Transcript` | `text`, `language`, `millis`. Errors: too short, no speech, not built, no model, whisper error |
+| `plugin:voice\|speak` | `text`, `lang` (`ar` or `en`) | nothing | Returns when the speech ends or is stopped |
+| `plugin:voice\|stop_speaking` | none | nothing | |
+| `plugin:voice\|voice_engine` | none | `auto`, `whisper` or `vibevoice` | |
+| `plugin:voice\|set_voice_engine` | `engine` | nothing | Keeps the other keys of `voice.json` |
+
+Error texts are bilingual where a person reads them ("the recording is too short", "no speech was heard", "the speech model is not downloaded yet").
+
+| File or endpoint | Use |
+| --- | --- |
+| `~/.kun/machine/models/ggml-base.bin`, `ggml-small.bin` | The speech models |
+| `~/.kun/gate-vocab.json` | Hotwords and department phrases |
+| `~/.kun/machine/voice.json` | `{ "engine": ..., "remote": ... }` |
+| `/api/machine/pool`, `/pool/ready`, `/pool/cancel` | VibeVoice jobs |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Shortest clip (`MIN_SECS`) | 0.3 seconds |
+| Longest clip (`MAX_SECS`) | 120 seconds |
+| Silence level (`SILENCE_RMS`) | 0.002 |
+| Source sample rate | 8,000 to 96,000 Hz |
+| Whisper input rate (`WHISPER_HZ`) | 16,000 Hz |
+| Short-clip padding | to 1.1 seconds |
+| Hotwords (`MAX_WORDS`) | 60, each at most 40 characters |
+| Department phrases first | 15 |
+| Prompt (`PROMPT_MAX_CHARS`) | 800 characters |
+| Whisper threads | the machine's, at most 8 |
+| Download timeouts | 15 s to connect, 1 minute per chunk |
+| `auto` uses VibeVoice above (`LONG_CLIP_SECS`) | 300 seconds |
+| VibeVoice WAV | 25 MiB; polled every 5 s; 20 minutes in all |
+| Read-aloud text (`MAX_CHARS`) | 2,000 characters |
+| Voice-send summary | 300 characters, 2 sentences (`speech.ts`) |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Commands, errors, language hint, transcript cleaning | `src/components/voice/rust.rs` |
+| PCM decode, resample, silence, padding | `src/components/voice/audio.rs` |
+| Models, download, checks | `src/components/voice/model.rs` |
+| Whisper, VibeVoice, fallback, config | `src/components/voice/engine.rs` |
+| Hotwords and prompt | `src/components/voice/hotwords.rs` |
+| Spoken replies | `src/components/voice/tts.rs`, `src/components/voice/speech.ts` |
+| Worker contract | `src/components/voice/VIBEVOICE.md` |
+| IPC and recording | `src/components/voice/actions.ts` |
+| Microphone button | `src/components/voice/content.tsx` |
+| Tests | `src/components/voice/rust_test.rs`, `src/components/voice/speech.test.ts` |

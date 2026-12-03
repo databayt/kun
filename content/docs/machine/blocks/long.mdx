@@ -1,0 +1,162 @@
+---
+title: Long
+description: The Go long button on an issue's plan card, and the run line that replaces it once kun's long loop is working
+---
+
+# Long
+
+> This block puts [Long mode](/docs/machine/long) on a card. It reads kun's list of long runs, offers a "Go long" button for the issue the person is looking at, and, once a run exists, shows that run's state with Stop or Resume. It never decides where a run executes and never shows the agent: the page names a task id or a run number, and Rust does the rest through kun's own script.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/long/` (no screen of its own) |
+| **Pure part** | `pure.ts`: which run belongs to a task, what to offer, run state, the button's two taps, polling rule, error line |
+| **Copy** | `config.ts`: every string, Arabic and English |
+| **Async face** | `actions.ts`: `longStatus`, `longStart`, `longStop`, `longResume`, `longLog` |
+| **Rust part** | `rust.rs` (plugin `long`), tests in `rust_test.rs` |
+| **Commands** | `plugin:long\|long_status`, `long_start`, `long_stop`, `long_resume`, `long_log` |
+| **Reads** | kun's `.claude/scripts/dispatch/long.mjs` (`status --json`, `log <n> --json --tail 40`), the task from `tasks::task_by_id`, the department pack and formula data class |
+| **Writes** | Through kun's script only: a child issue on GitHub, a started loop, a pause or resume. Nothing of its own on disk |
+| **Called by** | `src/components/menu/home.tsx` (state, polling, the three handlers) and `src/components/menu/plan.tsx` (the `LongBar` on the issue plan card) |
+
+## The first interaction
+
+The person meets it on the home screen, on the card for an issue.
+
+1. The person opens the home view of the app. The view shows a spotlight issue and, when it has a plan, a plan card.
+2. When the view shows, `home.tsx` reads kun's list once with `longStatus`. Outside the app the call returns `null` and nothing is offered.
+3. If kun answered and there is no run for this issue, the card shows a quiet "Go long" button. If kun is older, `gh` is missing, or the answer could not be read, the card shows nothing.
+4. The first tap only asks: "This files a child issue and works through it on this computer by itself. Start?" with Start and Cancel.
+5. Start calls `longStart(taskId)`. The card says "Starting…" while the app waits.
+6. Once the run shows up in the list, the card swaps the button for one line: `repo#n`, "Long run", the state word and `done/total`, with Stop or Resume beside it.
+7. The run's own checklist is the one that ticks on the card.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant P as Person
+    participant C as Plan card
+    participant R as Rust plugin long
+    participant K as kun long.mjs
+    participant G as GitHub
+    C->>R: long_status
+    R->>K: node long.mjs status --json
+    K-->>R: one line, an array of runs
+    R-->>C: available, runs
+    P->>C: tap Go long, then Start
+    C->>R: long_start with the task id
+    R->>R: goal from the task title, private flag from the pack
+    R->>K: node long.mjs --parent --in --repo goal
+    K->>G: files the child issue, starts the loop
+    K-->>R: the issue address on stdout
+    R-->>C: url and number
+    loop every 20 s while visible
+        C->>R: long_status
+    end
+```
+
+### What the card offers
+
+`longOffer` in `pure.ts` answers one of three things.
+
+| Answer | When |
+| --- | --- |
+| `none` | No list yet, `available` is false, or the card has no task id. Unknown is nothing |
+| `go` | kun answered and no run has this task as its parent |
+| `run` | A run's `parent` equals the task id |
+
+A run belongs to a task by its `parent`, which is `databayt/<repo>#<n>`. Rust keeps a `parent` only when it is a well formed task id.
+
+### The start
+
+`start_with` in `rust.rs` refuses before it runs anything when:
+
+- the task id is not valid (`BadTask`);
+- the task has no title left to use as a goal (`NoGoal`);
+- the status cannot be read, so a double start never happens on a guess;
+- a run for this parent already exists (`Exists`).
+
+The goal is the task's own title: control characters become spaces, leading dashes are dropped so kun never reads the goal as an option, whitespace is collapsed, and it is cut to 200 characters.
+
+The command is `node long.mjs --parent <id> --in databayt/<repo> --repo <repo> [--private] <goal>`. Every option comes before the goal, and the goal is one argument, so no goal can be taken for a verb such as `stop` or `status`.
+
+The run is private when the task says so, or when its data class is private. The data class is the formula's own when the task has a formula, otherwise the department's. A class that cannot be read counts as private. A private run adds `--private` and nothing else; kun then keeps it on Claude.
+
+The new issue is the first line of the script's output that is a GitHub issue address.
+
+### Older kun
+
+Every call first reads `long.mjs` and checks that its usage text names `--parent databayt/` and `status --json`. A script without both is older: it would file an issue for the word `status`. It is refused with "this copy of kun is older: update it to go long", and `long_status` reports `available: false` with no line.
+
+### Run state
+
+`runState` reads a `LongRun`:
+
+| State | Rule |
+| --- | --- |
+| `paused` | `paused` is true, even if the loop is still winding down |
+| `running` | `running` is true |
+| `finished` | `total` is above 0 and `done` reached `total` |
+| `stopped` | anything else |
+
+`runAction` gives Stop while running, Resume while paused or stopped part-way, and nothing once finished.
+
+### The button's phases
+
+`nextPhase` is a small machine so a stray event cannot start anything.
+
+| Phase | tap | cancel | start | ok | fail |
+| --- | --- | --- | --- | --- | --- |
+| `idle` | `confirm` | stays | stays | stays | stays |
+| `confirm` | stays | `idle` | `starting` | stays | stays |
+| `starting` | stays | stays | stays | `idle` | `failed` |
+| `failed` | `confirm` | `idle` | stays | stays | stays |
+
+A failure shows one line: `errorLine` drops an "Error:" prefix, takes the first non-empty line and cuts it to 200 characters. With no line it falls back to "Could not go long."
+
+### Polling
+
+`shouldPoll` is true only when the view is visible and either a run exists for the card's issue or one was just started. The interval is 20 seconds, and a tick is skipped when the document is hidden. A started run stays "pending" until it appears in the list; if it never does, the button comes back after 90 seconds.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:long\|long_status` | nothing | `LongList` | Never an error. No kun, no `gh`, an older kun or a failure is `available: false`, with a line when there is one |
+| `plugin:long\|long_start` | `taskId` | `LongStarted` (`url`, `number`) | Rejects with one readable line. Needs kun and `gh`. The task id the page named must be the task that comes back |
+| `plugin:long\|long_stop` | `n` | nothing | Only for a run that `status` lists, else "no long run with that number". The loop pauses after its current step |
+| `plugin:long\|long_resume` | `n` | nothing | Same check. Starts a paused run again |
+| `plugin:long\|long_log` | `n` | array | The last journal entries; an empty array on any failure |
+
+`LongRun` carries `n`, `repo`, `title`, `url`, `running`, `paused`, `last`, `parent`, `private`, `steps` and the counts `done` and `total`. The agent and labels are left out on purpose. The counts fall back to the steps when the script gives none. Rows that are not runs are dropped; a row needs a number above 0 and a repo.
+
+Reads: kun's `status --json` (one JSON line, an array), `log <n> --json --tail 40`. Writes: none of its own. The journal that kun keeps is `~/.kun/dispatch/long-<n>.jsonl`; see [Long mode](/docs/machine/long).
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Status call timeout | 30 seconds (`STATUS_TIMEOUT`) |
+| Start call timeout | 1 minute (`START_TIMEOUT`) |
+| Stop, resume, log timeout | 30 seconds (`VERB_TIMEOUT`) |
+| Goal length | 200 characters (`GOAL_MAX`) |
+| Journal lines asked for | 40 (`LOG_TAIL`) |
+| Poll interval | 20,000 ms (`POLL_MS`) |
+| Pending start gives up after | 90 seconds (`home.tsx`) |
+| Error line | 200 characters |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Strings | `src/components/long/config.ts` |
+| Pure rules and tests | `src/components/long/pure.ts`, `src/components/long/pure.test.ts` |
+| IPC face | `src/components/long/actions.ts` |
+| Types (generated by ts-rs) | `src/components/long/types.ts` |
+| Plugin and tests | `src/components/long/rust.rs`, `src/components/long/rust_test.rs` |
+| The card | `src/components/menu/plan.tsx` (`LongBar`, `LongControl`) |
+| The wiring and polling | `src/components/menu/home.tsx` |
+| kun's script | `kun/.claude/scripts/dispatch/long.mjs` |

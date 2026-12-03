@@ -1,0 +1,140 @@
+---
+title: Driver
+description: Runs a prompt through the agent CLI the person is already signed into, and turns its output into one set of events
+---
+
+# Driver
+
+> The driver is how the app talks to an agent. It starts the unmodified `claude`, `codex`, `opencode`, `agy` or `hermes` program on the person's own computer, reads its output, and turns every one of them into the same five events. The app never proxies a model and never touches a login.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/driver/` |
+| **Screen** | none |
+| **Pure part** | in `rust.rs`: `args_for`, `parse_line`, `hermes_events`, `classify_unavailable`, `classify_failure`, `validate_extras`. Tested against the captured streams in `fixtures/` |
+| **Async face** | `actions.ts`: `drivers()` |
+| **Rust part** | `rust.rs` (plugin `driver`), tests in `rust_test.rs` |
+| **Commands** | `plugin:driver\|drivers` |
+| **Reads** | the CLIs' own stdout; the machine's search folders |
+| **Writes** | nothing of its own. The CLIs write their own transcripts |
+| **Called by** | `src/components/chat/rust.rs` (`ask`, `refine`, the fallback ladder), `src/components/readiness/rust.rs` (the heal run), `src/components/chat/composer-target.tsx` (`drivers()`); `search_dirs`, `run_path` and `find_binary` are also used by brain, route, tasks, sales, support, terminal and production |
+
+## The first interaction
+
+The person meets the driver in the home chat's target menu and, without knowing it, on every send.
+
+| Step | Person | App |
+| --- | --- | --- |
+| 1 | Opens the target menu beside the gear for the first time | `drivers()` runs once. Each agent is listed only if its program was found |
+| 2 | Picks Claude Code, Codex, Antigravity, opencode or Hermes, or leaves Kun | The pick is kept in the browser's storage; `ask` reads it |
+| 3 | Sends | `chat::ask` builds a `Job` and calls `driver::run` |
+| 4 | Sees text and tool names arrive | Each stdout line is parsed into events and sent down the channel |
+| 5 | Sees the answer finish | A `done` event ends the run; its `session` is what Sessions remembers |
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["Job<br/>driver, prompt, cwd, session, extras, env"] --> B{"Web seat?"}
+    B -- "yes" --> W["run_web<br/>web feature asks the page"]
+    B -- "no" --> C["find the program<br/>search_dirs"]
+    C --> D["args_for<br/>validate, build argv"]
+    D --> E["spawn<br/>stdin closed, stderr dropped, kill on drop"]
+    E --> F["read stdout line by line"]
+    F --> G["parse_line<br/>per driver"]
+    G --> H["events: started, text, tool, done, error"]
+    H --> I{"Timeout?"}
+    I -- "yes" --> T["Timeout error"]
+```
+
+### The five events
+
+| Event | Fields | Meaning |
+| --- | --- | --- |
+| `started` | `session` | The agent opened a session |
+| `text` | `text` | A piece of the answer |
+| `tool` | `name` | A tool step began |
+| `done` | `session`, `ok`, `result` | The run ended |
+| `error` | `message` | The agent reported a failure |
+
+If the stream ends without a `done` or `error`, `run` emits a `done` itself: `ok` is the process's exit status, `session` and `result` empty. A line that is not JSON is ignored, so bad output never panics.
+
+### The drivers
+
+| Driver | Program | Command line | Stream read |
+| --- | --- | --- | --- |
+| `claude` | `claude` | `-p --output-format stream-json --verbose --permission-mode <auto or plan>`, the extra flags, `--resume <id>` when resuming, `--`, the prompt | `system` init gives `started`; `assistant` parts give `text` and `tool`; `result` gives `done` |
+| `free` | `kun-free.sh` (alias `f`) | the same as `claude` | the same: it is Claude Code on a free model |
+| `codex` | `codex` | `exec --json --sandbox workspace-write`, then `resume <id>` when resuming, `--`, the prompt | `thread.started`, `agent_message`, tool items, `turn.completed`, `error` |
+| `opencode` | `opencode` | `run --format json`, then `--session <id>` when resuming, `--`, the prompt | `text`, `tool_use`, `error` |
+| `agy` | `agy` | `-p <prompt> --output-format stream-json --mode auto`, then `--conversation <id>` | one `result` line: an error becomes `error`, else `text` then `done` |
+| `hermes` | `hermes` | `--resume <id>` when resuming, `--oneshot=<prompt>` | plain text: all stdout becomes one `text` and one `done` |
+| `web` | none | none | no process: the page of a chat site is asked; see [Web](/docs/machine/web) |
+
+`--` ends option parsing so a prompt that starts with a dash is never read as a flag. Only the Claude-like drivers (`claude`, `free`) take the plan or auto permission mode and the extra flags. The Claude result counts as ok only when `is_error` is the value `false`.
+
+### Where the programs are found
+
+`search_dirs` lists, in order: `~/.local/bin`, `~/.opencode/bin`, `~/.npm-global/bin`, `~/.bun/bin`, `~/.cargo/bin`; on Windows the installers' own folders and Git for Windows' folders; then `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` (and Linuxbrew on Linux); then `PATH`. An app opened from the Finder or the Start menu has a bare PATH, so this list is what finds the CLIs. The run gets the same folders as its `PATH` (`run_path`: existing folders only, each once), so its own tools such as node or ffmpeg are found too.
+
+### The checks before a spawn
+
+`args_for` refuses a job with:
+
+- an empty prompt, or one over 64 KiB;
+- a session id that is not letters, digits, `-` and `_`;
+- a `web` driver (it has no argv);
+- any model string, extra argument or environment name or value containing `fable`, for every driver. The rule is that this model bills usage credits with no consent prompt and never runs unattended.
+
+Extra flags must be pairs from a short list, claude-like drivers only: `--add-dir`, `--settings`, `--model`, `--effort`, `--agent`. A value must be non-empty and must not start with `-`. At most 32 arguments, each at most 4,096 characters with no control characters. The environment may not set `PATH`, `HOME`, `USERPROFILE`, `SHELL`, `NODE_OPTIONS`, `CLAUDE_CONFIG_DIR`, or any name starting `LD_` or `DYLD_`. A name is uppercase letters, digits and `_`, up to 64 characters; a value is at most 8,192 bytes with no NUL. The working folder must exist.
+
+### The environment of a run
+
+The app drops the session markers of any running Claude Code session it was started from (13 names, such as `CLAUDECODE` and `CLAUDE_CODE_SESSION_ID`). Without that, an agent would take itself for a child session and inherit the parent's messaging socket and token. When the job points Claude at a proxy (`ANTHROPIC_BASE_URL` is set), the app also drops every other inherited `ANTHROPIC_*` variable and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, so a stray API key is never sent to the proxy. See [Brain](/docs/machine/blocks/brain).
+
+### Claude unavailable
+
+`classify_unavailable` reads a failed Claude run's text and says whether the person's own Claude could not run at all. Only a message of 400 characters or fewer counts; a longer one is a real answer.
+
+| Result | Wordings matched (lowercased) |
+| --- | --- |
+| `UsageLimit` (with the reset time after `resets `, when given) | `you've hit your`, `you've reached your`, `usage limit reached`, `out of usage credits`, `out of extra usage`, `spend limit reached` |
+| `NoSubscription` | `credit balance is too low`, `credit balance too low`, `organization has been disabled`, `requires a claude.ai subscription` |
+| `NotSignedIn` | `please run /login`, `not logged in`, `invalid api key`, `oauth token revoked`, `login expired`, `run claude auth login` |
+
+`classify_failure` applies it to the last `done` (with `ok` false) or `error` of a run. Only these cases let the chat fall back to a free route; every other failure stays an ordinary error.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:driver\|drivers` | none | `DriverStatus[]` | One row per program driver: `kind`, `installed`, `path`. `web` is never listed. The wrapper returns an empty list outside the app |
+
+`Job` fields: `job_id`, `driver`, `prompt`, `cwd`, `session`, `timeout_secs`, `extra_args`, `env`, `permission_mode`, `seat`. `env` never goes to or from the webview. A driver spec read from a task is a program name or `web:<seat>`; a seat id is a short lowercase word. Types are generated into `types.ts`.
+
+Errors a run can return: not installed, job invalid, could not start, timed out after N seconds.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Default run timeout (`DEFAULT_TIMEOUT_SECS`) | 30 minutes (1,800 s), unless the job sets `timeout_secs` |
+| Prompt size (`MAX_PROMPT_BYTES`) | 64 KiB |
+| Extra arguments (`MAX_EXTRA_ARGS`) | 32, in flag and value pairs |
+| One extra argument | 4,096 characters |
+| Environment value | 8,192 bytes |
+| Unavailable message length (`UNAVAILABLE_MAX_CHARS`) | 400 characters |
+| Program drivers detected | 6: claude, codex, opencode, agy, hermes, free |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Drivers, argv, parsers, runner, classifier | `src/components/driver/rust.rs` |
+| Tests | `src/components/driver/rust_test.rs` |
+| Captured streams | `src/components/driver/fixtures/` (claude, codex, agy, hermes, opencode, and the unavailable cases) |
+| IPC wrapper | `src/components/driver/actions.ts` |
+| Generated types | `src/components/driver/types.ts` |
+| Target menu | `src/components/chat/composer-target.tsx`, `src/components/chat/target-pure.ts` |

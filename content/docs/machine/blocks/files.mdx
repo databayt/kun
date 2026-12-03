@@ -1,0 +1,95 @@
+---
+title: Files
+description: A read-only column browser over the app's own folders, with a safe preview of text, Markdown and images
+---
+
+# Files
+
+> Files is a read-only window onto three folders on the computer: `~/.claude`, the repos folder and the notes folder. The Root screen draws it as Finder-style columns with a preview pane on the right. Every path is checked against a sandbox in Rust, so the page cannot read or reveal anything outside those folders.
+
+The screen is `/root/`. The catalog and repos features add their own actions on top of it: see [Catalog](/docs/machine/blocks/catalog) and [Repos](/docs/machine/blocks/repos).
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/files/` |
+| **Screen** | `/root/` (and `/root/?dir=.claude`, `?dir=repos` to open a root), drawn by `src/components/catalog/finder.tsx` |
+| **Pure part** | `config.ts` has `formatSize` and the copy; there is no `pure.ts` |
+| **Async face** | `actions.ts`: `roots`, `list`, `read`, `reveal`, `join` |
+| **Rust part** | `rust.rs` (plugin `files`) |
+| **Commands** | `plugin:files\|roots`, `list`, `read`, `reveal` |
+| **Reads** | Directory entries and file bytes under the three roots |
+| **Writes** | Nothing. `reveal` only asks the OS file manager to show a path |
+| **Called by** | `src/components/catalog/finder.tsx` (the Browser, `reveal`, copy); `src/components/menu/banner.tsx` uses `files/markdown.tsx` |
+
+## The first interaction
+
+1. The person opens Root. Outside the app the page shows a single "Get machine" button.
+2. In the app, the first column lists the roots that exist on this computer, as folders.
+3. Choosing a root opens a column with its entries, folders first, then by name. Choosing a folder opens another column, so the path grows to the right and the newest column scrolls into view.
+4. Choosing a file opens the preview: its name, its size, and its content.
+5. A repo the organization lists but this computer has not cloned shows as "Not on this computer" and opens no folder.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Person picks a column row"]):::you
+    A --> B["list or read<br/>path from the page"]
+    B --> C{"Absolute, no .. segment?"}
+    C -- "no" --> X["refused: outside the allowed folders"]
+    C -- "yes" --> D["canonicalize<br/>follows symlinks"]
+    D --> E{"Under a root?"}
+    E -- "no" --> X
+    E -- "yes" --> F["Entries or content"]
+    classDef you fill:#f5d68a,stroke:#a8821c,color:#000
+```
+
+### The sandbox
+
+`resolve` rejects a path that is not absolute or has a `..` segment (split on both `/` and `\`, because a Windows verbatim path does not parse them), canonicalizes it, and then requires it to start with one of the roots, themselves canonicalized. A sibling folder with the same prefix is outside. In a listing, an entry that is a symlink leaving the roots, or one that dangles, is returned with `blocked: true` and shown as a plain file; it cannot be opened or read.
+
+The roots are `.claude` (in the home folder), `repos` (the repos folder) and `notes` (the notes folder, created on first use, see [Notes](/docs/machine/blocks/notes)). A root that does not exist is left out.
+
+### The preview
+
+| File | What the preview shows |
+| --- | --- |
+| Text, valid UTF-8 with no NUL, up to 1 MB | The text. A `.md`, `.mdx` or `.markdown` file is rendered by `markdown.tsx` |
+| Image (`png`, `jpg`, `jpeg`, `gif`, `webp`, `svg`) up to 5 MB | The image, sent as base64 and drawn from a data URI |
+| Anything else, or over the size | "No preview for this file." with its size |
+
+The Markdown renderer builds React elements only. No raw HTML is ever inserted, and links are drawn as text, so a click cannot navigate the app's webview. Images and binary files, and any error, also get an "Open in Finder" button, which calls `reveal`: `open -R` on macOS, `explorer /select,` on Windows, `xdg-open` on the parent folder elsewhere.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `roots` | nothing | `Root[]` | `name` and `path`, for each root that exists |
+| `list` | `path` | `FileEntry[]` | `name`, `kind` (`dir` or `file`), `size`, `modified` (seconds, 0 when unknown), `blocked`. Folders first, then case-insensitive by name |
+| `read` | `path` | `FileData` | `kind` (`text`, `image`, `binary`), `content`, `mime`, `size` |
+| `reveal` | `path` | nothing | Spawns the OS file manager |
+
+Errors are sentences: `refused: <path> is outside ~/.claude and the repos folder`, `not found: <path>`, `not a folder: <path>`, `not a file: <path>`, or the OS error. The refusal sentence names two folders although the notes folder is a root too.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Text shown whole | 1 MiB |
+| Image sent | 5 MiB |
+| Entries in one folder | 5,000 |
+| Roots | `.claude`, `repos`, `notes` |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Column browser | `src/components/files/browser.tsx` |
+| Preview and Markdown | `src/components/files/preview.tsx`, `markdown.tsx` |
+| Copy and size text | `src/components/files/config.ts` |
+| IPC wrappers | `src/components/files/actions.ts` |
+| Plugin and sandbox | `src/components/files/rust.rs`, `rust_test.rs` |
+| Generated types | `src/components/files/types.ts` |
+| The Root screen | `src/components/catalog/finder.tsx` |

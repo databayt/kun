@@ -1,0 +1,125 @@
+---
+title: Shell
+description: The frame around every page, the sidebar, the navigation tree and back path, the language and direction, and the "open in the app" state
+---
+
+# Shell
+
+> The shell is what every screen sits in. It holds the one navigation tree (read by the sidebar, the menu footer and the Settings cards), the pure function that turns an address into "where am I", the bare page frame, the language swap, and the screen a plain browser sees when a page needs the app.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/shell/` |
+| **Screen** | None of its own. Wraps every route under `src/app/[lang]/` |
+| **Pure part** | `nav.ts` (tree, trail, back, counts), `lang.ts` (language key, swap), `grid.ts` (the geometry constants) |
+| **Async face** | None. `use-nav.ts` reads other blocks' wrappers |
+| **Rust part** | None |
+| **Commands** | None of its own. `use-nav` reads `plugin:profile\|profile`, `plugin:readiness\|readiness_state`, the web seat list |
+| **Reads** | The address (`usePathname`, `useSearchParams`); the profile; the readiness state; `localStorage` key `kun.machine.lang` |
+| **Writes** | `localStorage` key `kun.machine.lang` (through `storeLang`) |
+| **Called by** | `src/app/[lang]/layout.tsx` (frame and language), every page (`PageShell`), the menu (`AppSidebar`) |
+
+## The first interaction
+
+1. The app opens `/en/` or `/ar/`. The layout mounts `LangDir`, which sets `lang` and `dir` on the `html` element once the page is up (the root layout is static, so it cannot know the locale in advance).
+2. On home the frame draws the chat alone, with the menu button as its only navigation.
+3. The person opens any other page, for example Plugins. `ShellFrame` now draws the sidebar at the start side (large screens only) and the page beside it.
+4. The sidebar is a breadcrumb: the active parent, then only the card that was opened under it, then the step or item. Every line above the deepest is a link back up.
+5. A page that needs the app, opened in a plain browser, shows a title, one sentence and one black button that goes to `/root/`. That is `OpenInMachine`.
+6. The **Back** link at the top of each page goes one level up the same breadcrumb, and from a parent page back to the chat.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["Address<br/>pathname and query"] --> B["trailOf<br/>parent, child, leaf"]
+    B --> C["AppSidebar<br/>marks the open path"]
+    B --> D["backHref<br/>one level up"]
+    D --> E["BackButton in PageShell"]
+    F["useNav<br/>profile, readiness, seats"] --> G["buildTree<br/>7 parents"]
+    G --> C
+    G --> H["Menu footer<br/>below lg"]
+    G --> I["Settings cards<br/>outside the app"]
+```
+
+### The frame
+
+`ShellFrame` reads the path. Home (`/<lang>` or empty) renders the page alone in `h-full min-w-0`. Any other path renders a grid, `SHELL_GRID`, with `AppSidebar` in a `Suspense` and the page beside it. The sidebar only shows at `lg` and up; below that the menu footer carries the parents. `grid.ts` holds the one geometry, shared with the mega menu so the sidebar never jumps: a 12rem sidebar column, a wide gap (`lg:gap-x-28`), content starting at 46px, and `SHELL_TOP` = `lg:pt-32` as the offset from the top.
+
+### The page
+
+`PageShell` is a bare work area: no visible title, no toolbar. `title` is only the accessible name. It is one full-height column with a single scroller, clears the floating menu button below `lg`, and puts the Back link first (or `crumbs`, or Back plus an `aside`). `Section` is the quiet label over a body that pages use.
+
+### The tree
+
+`buildTree` returns the parents in the order a person works:
+
+| Parent | Children |
+| --- | --- |
+| Issues | none |
+| Sessions | none |
+| Terminal | The Brainstorm seats. Exists only inside the app |
+| Plugins | Every connector, then every app |
+| Root | `.claude` and `repos` |
+| Registry | none in the tree; the open machine is added by the sidebar |
+| Settings | General, Model, Agents, Configuration, Health and updates, Engine (the last only if the profile allows the engine; the app-only ones only in the app), then the readiness stages Plugins does not own, each with `done/total` |
+
+`SETTINGS_CHILDREN` lists the six settings pages once; the sidebar, the footer and the Settings cards all read it. Help and Wallet (route `/mathematics`) are pages in the sidebar's second column, not tree nodes. Support, Calendar, Messages, Notes and Contacts have a place in `trailOf` but are not in the tree.
+
+### The trail
+
+`trailOf(pathname, params)` answers `{ parent, child, leaf }` from the address alone, so node can test it. Query strings carry the lower levels (static export has no dynamic routes): `?view=`, `?dir=`, `?item=`, `?stage=` and `?step=`, `?box=`, `?folder=`, `?f=`. Setup is inside Settings: a stage is a child prefixed `stage:`, a step is its leaf. Anything outside the known paths, such as the chat, is all null.
+
+### Back
+
+`backHref` goes one level up: a leaf to its child, a child to its parent, a parent to the chat. Exceptions are in the code: an open Setup step goes back to its stage page, an item under Root goes to its folder and a folder to `.claude`, and Support, Calendar and Messages go back to their view or mailbox.
+
+### Language and direction
+
+`lang.ts`: `LANG_KEY` is `kun.machine.lang`. `storedLang()` returns the saved locale or null (null means stay in the default, English). `swapLocale(pathname, search, to)` changes only the locale segment and keeps the query, for example `/ar/catalog?x=1` becomes `/en/catalog?x=1`. The chat home reads `storedLang()` at start. `LangDir` writes `document.documentElement.lang` and `.dir` from `localeConfig`.
+
+### Open in the app
+
+`useInMachine()` is null on the first render, then whether `isTauri()` is true. Pages return null while it is null so they do not flash the wrong state. `OpenInMachine` is the outside state: the words come from `chat/config` (`openTitle`, `openText`, `openButton`) and the button links to `/<lang>/root/`.
+
+### The nav hook
+
+`useNav(lang)` builds the tree. In the app it loads the profile (for the engine flag), the readiness state and the seat list. It reloads the readiness state on the window event `kun:readiness` and on the Tauri event `readiness:gate`, so the sidebar's counts follow a run without a reload. It returns `{ inApp, engine, view, readyPct, tree, trail }`, where `readyPct` is the rounded readiness percent or null before the first run.
+
+## Contract
+
+| Item | Value |
+| --- | --- |
+| Commands | None of its own |
+| Browser storage | `localStorage` `kun.machine.lang` |
+| Window events | `kun:readiness` (listened) |
+| Tauri events | `readiness:gate` (listened) |
+| Tests | `node --test src/components/shell/nav.test.ts` covers the trail, back, tree gating, stage counts and the places outside the tree |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Parents in the tree | 7 |
+| Sidebar | Shows at `lg` and up; width `lg:w-36` inside a 12rem column |
+| Page width | `max-w-4xl` by default; a page may pass its own |
+| Stage count | `done` counts `pass`, `fixed`, `updated`; a `skip` step counts in neither number |
+| Locales | `en`, `ar`; `ar` is `rtl` |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Frame | `src/components/shell/frame.tsx` |
+| Sidebar | `src/components/shell/sidebar.tsx` |
+| Tree, trail, back, counts | `src/components/shell/nav.ts`, test `nav.test.ts` |
+| Nav hook | `src/components/shell/use-nav.ts` |
+| Page and section | `src/components/shell/page.tsx` |
+| Back link | `src/components/shell/back.tsx` |
+| Cards | `src/components/shell/cards.tsx` |
+| Open in the app, `useInMachine` | `src/components/shell/content.tsx` |
+| Language | `src/components/shell/lang.ts`, `lang-dir.tsx` |
+| Geometry | `src/components/shell/grid.ts` |
+| Layout that mounts it | `src/app/[lang]/layout.tsx` |

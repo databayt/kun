@@ -1,0 +1,100 @@
+---
+title: Points
+description: The points figures and the team table — what each person has closed in this sprint, this month and all time, read from kun's ledger
+---
+
+# Points
+
+> Points are the count of closed tasks, each worth the rate its issue carried before the work began. This block reads them from kun's ledger script and shows them as three figures and a team table. It owns no screen: the [wallet block](/docs/machine/blocks/wallet) shows it as the section "What you are owed". A point is a share of the month's money, never a fixed price.
+
+For why issues are the ledger, see [Work on main](/docs/machine/github-workflow). All paths are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/points/` |
+| **Screen** | None of its own. Shown inside the Wallet, route `/mathematics/?view=points` (the route keeps its old name) |
+| **Pure part** | `pure.ts`: `parseSummary`, `mine`, `teamRows`, `pointsText`. Tested by `pure.test.ts` with `node --test` |
+| **View** | `content.tsx`: `PointsTable` (figures and table). Strings in `config.ts`, Arabic and English |
+| **Async face** | `actions.ts`: `pointsSummary()`, null outside the app and on any failure |
+| **Rust part** | `rust.rs` (plugin `points`) |
+| **Commands** | `plugin:points\|points_summary` |
+| **Reads** | `kun/.claude/scripts/ledger.mjs summary --json`, which asks GitHub through `gh` for the issues people closed |
+| **Writes** | Nothing |
+| **Called by** | `src/components/wallet/content.tsx` |
+
+## The first interaction
+
+1. The person opens **Wallet** in the sidebar and picks **What you are owed** (or the link carries `?view=points`, which opens that section directly).
+2. The wallet has already asked for the summary on open. While it loads, the table draws nothing.
+3. The person sees three large numbers for themselves (this sprint, this month, all time) and a table of everyone with points, with their own row in full contrast.
+4. If the read fails, one muted line says the points could not be read. If no one has points, it says so.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Wallet opens"]):::you
+    A --> B["pointsSummary<br/>plugin:points points_summary"]
+    B --> C["Find kun checkout and home"]
+    C --> D["Check the argv is node + a script under kun .claude/scripts"]
+    D --> E["node ledger.mjs summary --json<br/>45 s limit, PATH from the GUI-safe dirs"]:::model
+    E --> F{"Output is a JSON object?"}
+    F -- "no" --> G["One readable line"]
+    F -- "yes" --> H["parseSummary, tolerant"]
+    H --> I["Figures for me + team table"]:::rec
+    classDef you fill:#f5d68a,stroke:#a8821c,color:#000
+    classDef model fill:#bcd9f5,stroke:#2f6ea8,color:#000
+    classDef rec fill:#c4e8c4,stroke:#3a8a3a,color:#000
+```
+
+### The read
+
+The command runs with no shell. The argument vector is `node`, the script path under `<kun>/.claude/scripts/`, `summary`, `--json`. `health::safe_argv_under` refuses any script outside that folder. `node` is found on the GUI-safe search directories, because a Finder-launched app has a bare PATH. Any failure is one line: node not found, script printed nothing, answer not an object, answer unreadable, timeout, or the last non-empty line of the script's stderr.
+
+The rule the ledger applies, as the page states it: a task counts when its issue carries a rate and a named person closes it as completed. That logic lives in `ledger.mjs`, not here.
+
+### The summary shape
+
+`parseSummary` reads it tolerantly. It returns null only when none of `sprint`, `month`, `all` is an object.
+
+| Part | Rule |
+| --- | --- |
+| `sprint` | Null when there is no sprint. The sprint column and figure are then left out |
+| `month`, `all` | A missing window is empty |
+| A window | `people`, a map from login to `name` and `score`, and a `total` |
+| A person | A missing name falls back to the login. A bad number is 0 |
+
+`mine` finds the signed-in login in each window, ignoring case, and gives 0 when absent. `teamRows` lists everyone in any window, sorted by all-time points, then month, then name.
+
+`pointsText` writes "1 point" or "6.5 points", and in Arabic the count forms: نقطة واحدة, نقطتان, 3 نقاط, 11 نقطة.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:points\|points_summary` | none | the summary object | Rejects with one line on any failure; `pointsSummary()` turns that into null |
+
+Reads `kun/.claude/scripts/ledger.mjs`. It has no endpoint of kun's and writes no file.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Script run | 45 seconds |
+| Script folder | only `<kun>/.claude/scripts` |
+| Missing name | falls back to the login |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Plugin and command | `src/components/points/rust.rs` |
+| Pure helpers | `src/components/points/pure.ts`, `pure.test.ts` |
+| Table | `src/components/points/content.tsx` |
+| TS face | `src/components/points/actions.ts` |
+| Words | `src/components/points/config.ts` |
+| Rust tests | `src/components/points/rust_test.rs` |
+| Ledger script | `kun/.claude/scripts/ledger.mjs` |
+| Shown in | `src/components/wallet/content.tsx` |

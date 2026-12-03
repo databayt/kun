@@ -1,0 +1,170 @@
+---
+title: Catalog
+description: The Root screen: kun's skills, agents, rules, hooks and department packs, what is really under ~/.claude, and the switches to install, remove, turn off and turn on
+---
+
+# Catalog
+
+> The catalog is the Root screen of the app and the Rust plugin behind it. It lists what kun ships (skills, agents, rules, hooks, department packs), shows what is really on this computer under `~/.claude`, and lets the person install, update, remove, switch off and switch on. It never writes content that came from the screen: an install copies from the local kun checkout and checks every file against the registry's hash. It never deletes anything the person made.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/catalog/` |
+| **Screen** | `/root/` with `?dir=` and `?item=` (page `src/app/[lang]/root/page.tsx`, router `route.tsx`) |
+| **Pure part** | `config.ts` (every string, Arabic and English), `href.ts` (ids to folders and links) |
+| **Async face** | `actions.ts`: `list`, `install`, `uninstall`, `tree`, `disable`, `enable`, `canInstall` |
+| **Rust part** | Plugin `catalog`: `rust.rs`, tests in `rust_test.rs` |
+| **Commands** | `plugin:catalog\|list`, `install`, `uninstall`, `tree`, `disable`, `enable` |
+| **Reads** | `kun/public/r/kun/index.json` (the registry), the kun checkout (file sources), `~/.claude`, `~/.kun/machine/installed.json`, `~/.kun/machine/disabled.json`, the machine profile |
+| **Writes** | Files under `~/.claude` (atomic), `installed.json`, `disabled.json`, `~/.kun/machine/disabled/` |
+| **Called by** | `route.tsx` and its views; `src/components/menu/data.ts` (`list`); `src/components/network/host.rs` and `src/components/tasks/readiness.rs` (item status, in Rust) |
+
+In a plain browser the same page works read-only: `list` fetches the static `/r/kun/index.json`, every item reads as available, and nothing can be installed.
+
+## The first interaction
+
+The person reaches Root from the sidebar.
+
+1. The sidebar has a Root entry with two children, `.claude` and `repos`. Root opens as tiles: the agents' dot folders first (`.claude`, `.codex`, `.gemini`, `.opencode`, `.hermes`), then one tile per repository of the chat's repo menu. A repo not cloned here is dimmed.
+2. `.claude` opens the five folders of `~/.claude`: `skills`, `agents`, `rules`, `hooks`, `departments`. Each tile carries a count of what is on this computer. Inside the app, three loose files (`CLAUDE.md`, `settings.json`, `.env`) link to [Config](/docs/machine/blocks/config).
+3. A folder shows one tile per unit. The icon carries the state. A skill, agent or rule tile has a switch.
+4. A tile opens its Get Info screen: name, kind and owner, state, the controls, the description, the files, what it needs, its keywords and version.
+5. The first call of any of these is `tree`: Rust scans `~/.claude`, merges the registry and the profile, and the page renders it.
+
+The two icon buttons on the top line switch Root between tiles and the Finder's columns. The choice is kept in the browser (`kun.root.view`). `?dir=repos` always opens the Finder, because clone and pull live there (the repos feature).
+
+## How it works
+
+```mermaid
+flowchart TD
+    R["registry<br/>public/r/kun/index.json"]:::file
+    D["~/.claude on disk"]:::file
+    L["installed.json<br/>what this app installed"]:::file
+    X["disabled.json and disabled/<br/>what was switched off"]:::file
+    P["machine profile<br/>allowed ids"]
+    R --> T["tree"]
+    D --> T
+    L --> T
+    X --> T
+    P --> T
+    T --> E["Entry list<br/>state, owner, can_install, can_uninstall, can_toggle"]
+    E --> U["Root screens"]
+    U -- "Install or Update" --> I["install_one<br/>copy, check hash, write atomically"]
+    U -- "Uninstall" --> V["uninstall<br/>only recorded files"]
+    U -- "Switch" --> S["disable or enable<br/>move to the store and back"]
+    I --> L
+    V --> L
+    S --> X
+    classDef file fill:#c4e8c4,stroke:#3a8a3a,color:#000
+```
+
+### Ids, kinds and states
+
+An id is `<kind>:<name>`: `skill`, `agent`, `rule`, `hook` or `pack`. A name is lowercase letters, digits, `-` and `:`, up to 80 characters.
+
+| Kind | Folder | The unit on disk |
+| --- | --- | --- |
+| skill | `skills` | a folder `skills/<name>` with a `SKILL.md` |
+| agent | `agents` | `agents/<name>.md` |
+| rule | `rules` | `rules/<name>.md` |
+| hook | `hooks` | `hooks/<name>.sh` |
+| pack | `departments` | a folder `departments/<name>` |
+
+| State | Meaning |
+| --- | --- |
+| `installed` | In the registry, on disk, every file as the registry has it (same sha256) |
+| `outdated` | In the registry, on disk, a file is missing or differs |
+| `available` | In the registry, not on disk |
+| `disabled` | Moved aside by the person; held in the store |
+| `personal` | On disk, not in the registry: made by the person |
+
+The owner is `kun` when the registry lists it, else `you`.
+
+What each action may do follows from the entry (`make_entry`):
+
+| Flag | True when |
+| --- | --- |
+| `can_install` | kun's, and `available` or `outdated` |
+| `can_uninstall` | kun's, and `installed`, `outdated` or `disabled`. A hook that this app did not install cannot be uninstalled |
+| `can_toggle` | a skill, agent or rule that is present, with a valid name. Hooks are wired from `settings.json`, packs are many files: neither can be switched |
+
+### Install
+
+`install` takes a name, plans the item and its dependencies (depth first, dependencies first, a cycle is not followed twice) and installs each one:
+
+1. For every file in the registry entry, read the source from the kun checkout, never from the webview.
+2. Compare its sha256 with the registry's. A mismatch is `Stale`: run `pnpm kun:registry` in kun.
+3. Check the destination: the relative path has no `..`, no root, no prefix, and the real destination, after symlinks, stays inside `~/.claude`.
+4. Write each file with a temp file and a rename in the same folder, keeping the source's permissions (the executable bit stays).
+5. Files the older version had and the new one does not are removed, unless another installed item owns them.
+6. Record the item, its version, its files and dependencies in `installed.json`.
+
+A fresh install also empties the disabled store for that id and ends any "removed on purpose" note (`settle_store_after_install`).
+
+### Uninstall
+
+Only recorded files go. Through the lock: remove the item's files, except any another installed item also owns, then empty parent folders up to `~/.claude`. An item that kun's own `setup.sh` shipped has no lock entry: its files come from the registry instead, but never a hook, since removing the file would break every event. Both ways note the id as removed on purpose. An item another installed item needs is refused (`InUse`). A unit the person made is refused (`Personal`): the app never deletes it. Uninstalling a disabled item deletes the held copy.
+
+### Switch off and on
+
+`disable` moves a skill, agent or rule out of `~/.claude` into `~/.kun/machine/disabled/`, under the same relative path, and records it in `disabled.json`. `enable` moves it back and refuses to overwrite what now sits there (`Conflict`). A symlinked unit is refused. Kun's `setup.sh` reads `disabled.json`, so it does not reinstall what a person switched off or removed on purpose. A personal unit can be switched but never deleted.
+
+### The profile limits what is shown
+
+`allowed_ids` is `None` (everything) when the profile's catalog access is `all`. Otherwise it is the profile's department packs, everything they depend on, minus the profile's hidden ids. `list`, `tree`, `install`, `uninstall`, `disable` and `enable` all check it: kun's units outside the list are hidden or refused (`OutsideProfile`). The person's own units are always listed.
+
+### The scan
+
+`scan_disk` walks each of the five folders under `~/.claude`. A dot name is skipped. A symlink that points outside `~/.claude` is skipped. A skill needs a `SKILL.md`. For a skill or pack folder the files are listed with dot-files and symlinks skipped, at most 1,000.
+
+### MCP
+
+`?dir=mcp` opens the MCP view: every server `claude mcp list` knows, with a switch. It calls the [config](/docs/machine/blocks/config) commands (`mcpList`, `mcpAdd`, `mcpRemove`). The sidebar no longer links to it (the code says MCP is in Plugins now), but the route still answers.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `list` | nothing | `CatalogItem` list | The registry with each item's status and installed version, limited to the profile |
+| `install` | `name` | The ids written, dependencies first | Refuses an item outside the profile |
+| `uninstall` | `name` | nothing | Only what this app recorded, or what the registry lists for an engine-shipped item |
+| `tree` | nothing | `Entry` list | The real `~/.claude` merged with the registry, sorted by folder then name |
+| `disable` | `id` | nothing | Skill, agent or rule only |
+| `enable` | `id` | nothing | |
+
+Errors are plain strings, for example `registry not found at <path> -- run pnpm kun:registry in the kun checkout`. Every call runs on a blocking thread behind one lock, because installs and uninstalls rewrite the lockfile.
+
+| File | Role |
+| --- | --- |
+| `kun/public/r/kun/index.json` | The registry: items with files, sha256, dependencies, keywords, version |
+| `~/.kun/machine/installed.json` | What this app installed, per id |
+| `~/.kun/machine/disabled.json` | `disabled` units with their files and time, and `removed` ids |
+| `~/.kun/machine/disabled/` | The held units, mirroring their path under `~/.claude` |
+
+`KUN_DIR`, `CLAUDE_DIR` and `KUN_HOME` move the three folders (defaults `~/kun`, `~/.claude`, `~/.kun`).
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Item name | 80 characters, `a-z`, `0-9`, `-`, `:` |
+| Files listed per personal folder | 1,000 |
+| Unit kinds | 5: skill, agent, rule, hook, pack |
+| Destination | inside `~/.claude` after resolving symlinks |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Route and view choice | `src/components/catalog/route.tsx`, `view.tsx` |
+| Root home, `.claude`, a folder, Get Info | `home.tsx`, `claude.tsx`, `folder.tsx`, `item.tsx` |
+| Finder (columns) | `finder.tsx` |
+| MCP view | `mcp.tsx` |
+| Tiles and icons | `tile.tsx`, `icons.tsx` |
+| Tree state | `use-tree.ts` |
+| Strings and links | `config.ts`, `href.ts` |
+| TS face and types | `actions.ts`, `types.ts` |
+| Rust | `src/components/catalog/rust.rs`, `rust_test.rs`, `fixtures/index.json` |
+| Folder list for the sidebar | `src/components/shell/nav.ts` (`CLAUDE_DIRS`, `AGENT_DIRS`) |

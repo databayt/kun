@@ -1,0 +1,79 @@
+---
+title: Help
+description: The built-in guide, an index of short pages in English and Arabic that reads from typed data and needs no network
+---
+
+# Help
+
+> Help is the guide inside the app. It opens on an index of pages, one blue link each. A page opens full width with a link back to the index. The text is typed data in one file, in both languages, so it never fetches anything and never breaks offline.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/help/` |
+| **Screen** | `/help/` (page `src/app/[lang]/help/page.tsx`) |
+| **Pure part** | `config.ts`: the types `Text`, `Block`, `Page`, the `copy` words and the `PAGES` list. `pure.test.ts` checks it |
+| **Async face** | None. No `actions.ts` |
+| **Rust part** | None |
+| **Commands** | None |
+| **Reads / Writes** | Nothing. No file, no endpoint |
+| **Called by** | The `/help/` route; the sidebar's second column and the menu footer link to it. `layout.tsx` is also used by the Wallet page |
+
+## The first interaction
+
+1. The person clicks **Help** in the sidebar (large screens, under the parents) or in the menu footer (small screens).
+2. The page shows its title and a numbered list of 13 blue links, the index. Nothing is selected.
+3. They click a link, for example "Take an issue and fix it". The index is replaced by the page: a title, one lead sentence, then headed blocks of lines or bullet lists.
+4. The blue "Index" link with an arrow at the top returns to the list. The arrow flips in Arabic.
+
+The page works in a plain browser too: it needs no app and does not call `OpenInMachine`.
+
+## How it works
+
+`HelpContent` keeps one piece of state, the open page id (null is the index). The page is `PAGES.find(id)`, falling back to the first page. `SplitLayout` draws either the index (a `nav` with an ordered list) or the open page (a back button, then the children). Every string is a `{ en, ar }` pair, and `tr(lang === "ar")` picks one.
+
+A page is data:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Short slug, unique |
+| `title` | Pair, shown in the index and as the heading |
+| `lead` | One sentence under the title |
+| `blocks` | A list. Each block has an optional `head`, optional `lines` (paragraphs) and optional `items` (bullets) |
+
+To add a page, add an object to `PAGES` and add its id to the expected list in `pure.test.ts`.
+
+### The pages today
+
+`start`, `issue`, `chat`, `plugins`, `root`, `machines`, `health`, `wallet`, `messages`, `calendar`, `notes`, `contacts`, `meetings`, in that order. The test pins this exact list.
+
+### The shared layout
+
+`layout.tsx` exports `SplitLayout`: an index with an optional `intro`, and a page with a back link. It was a side list once; the first page is now the index and a page opens full width (a note in the file dates the change to 2026-12-02). Help and the Wallet both use it, and the Wallet imports it from here (`src/components/wallet/content.tsx`).
+
+## Contract
+
+| Item | Value |
+| --- | --- |
+| Commands | None |
+| Files and endpoints | None |
+| Test | `node --test src/components/help/pure.test.ts`: ids are unique; every title, lead, head, line and item has both languages; the Arabic text contains Arabic letters (`U+0600` to `U+06FF`); every page has at least one block; the id list is exactly the 13 above |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Pages | 13 |
+| Page width | `max-w-5xl` for the shell, `max-w-2xl` for the index and a page |
+| Languages | `en` and `ar`; a missing language fails the test, so none ships |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Page view | `src/components/help/content.tsx` |
+| Typed guide | `src/components/help/config.ts` |
+| Index and page layout | `src/components/help/layout.tsx` |
+| Test | `src/components/help/pure.test.ts` |
+| Route | `src/app/[lang]/help/page.tsx` |

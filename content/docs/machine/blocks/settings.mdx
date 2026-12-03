@@ -1,0 +1,140 @@
+---
+title: Settings
+description: The saved choices on this computer (name, department, login, model, fallback, server mode, sharing) and the page that edits the general ones
+---
+
+# Settings
+
+> Settings is one JSON file with validated fields and a small page in front of it. The page edits the name, the language, where the home chat sends, the department and server mode. The other fields (model, fallback, sharing, brain) are edited on their own pages and travel through the same file untouched.
+
+See [Machine profile](/docs/machine/blocks/profile) for the login and what a department is allowed, [Server](/docs/machine/server) for server mode, and [Pool](/docs/machine/pool) for sharing.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/settings/` |
+| **Screen** | `/settings/` and `/settings/?view=general` (page `src/app/[lang]/settings/page.tsx`) |
+| **Pure part** | `validation.ts` (zod schema, mirrors the Rust rules) and the `validated`, `normalized`, `effective`, `authorized_for` methods in `rust.rs` |
+| **Async face** | `actions.ts`: `loadSettings()`, `saveSettings()`, `detectDrivers()` |
+| **Rust part** | `rust.rs` (plugin `settings`), tests in `rust_test.rs` |
+| **Commands** | `plugin:settings\|load_settings`, `plugin:settings\|save`, `plugin:settings\|detect` |
+| **Reads** | `~/.kun/machine/settings.json`; the profile (`<kun>/machines/<login>.json`) |
+| **Writes** | `~/.kun/machine/settings.json`, atomically |
+| **Called by** | The Settings route and every feature that needs the department, driver or model policy |
+
+`KUN_HOME` overrides the base folder, so the file is `$KUN_HOME/machine/settings.json`.
+
+## The first interaction
+
+1. The person opens Settings from the sidebar. In the app the page shows **Setup**: the readiness card, the doctor, then the cards for the Settings pages (see [Readiness](/docs/machine/blocks/readiness)). Outside the app it shows the cards only.
+2. They open **General** (`?view=general`). The page has a language toggle ("Language / اللغة"), a name field with a **Save** button, a "Send to" picker, the department section, and the Server section.
+3. With no file yet, `load_settings` returns the defaults. The form shows an empty name.
+4. They type a name and press **Save**. The page checks it with the zod schema, loads the stored file again so it does not overwrite a department chosen elsewhere on the page, saves with only the name changed, and shows "Saved.".
+5. They press the other language. The URL's locale segment is swapped (`/ar/...` to `/en/...`), the query stays, and the choice is remembered in the browser as `kun.machine.lang`. The app opens in that language next time.
+6. With one authorized department the section shows its name read-only with a line saying the machine sets it. With several, a list lets them pick; the choice saves at once and the menu, chat and sidebar follow.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["Settings page<br/>loadSettings"] --> B["load_settings"]
+    B --> C["settings.json or defaults"]
+    C --> D["effective<br/>department resolved against the profile"]
+    D --> E["Form shows it"]
+    E --> F(["Person edits and saves"]):::you
+    F --> G["zod settingsSchema<br/>in the page"]
+    G --> H["save<br/>validated, then authorized_for, then normalized"]
+    H --> I["save_in<br/>write settings.json.tmp, rename"]:::rec
+    classDef you fill:#f5d68a,stroke:#a8821c,color:#000
+    classDef rec fill:#c4e8c4,stroke:#3a8a3a,color:#000
+```
+
+### The fields
+
+| Field | Type | Default | Edited on |
+| --- | --- | --- | --- |
+| `person` | text, at most 80 characters, no control characters | empty | General |
+| `department` | a safe name; empty means the profile's default | empty | General |
+| `repo_by_department` | map of department to repo; an empty repo means all | empty | The chat composer |
+| `driver` | `claude`, `codex`, `opencode` | `claude` | Agents and the profile |
+| `login` | machine profile to load; empty is full access | empty | No form. Written when the machine registers with kun (`network/register.rs`) |
+| `autoRun` | pick up `run:auto` tasks; nothing spawns yet | false | Agents and tools (moved off General) |
+| `brain` | `claude`, `nvidia`, `openrouter`, `omniroute` | `claude` | Model |
+| `model_policy` | `auto`, `opus`, `sonnet`; never Fable | `auto` | Model |
+| `fallback` | `auto`, `ask`, `off` | `auto` | Model |
+| `share` | `{ enabled, kinds, idleMinutes }` | off, none, 10 | Machines |
+| `server` | `{ enabled, minutes, message, takeTasks }` | off, 10, false, false | General, Server section (it saves through the server feature's own commands) |
+
+The Rust file is the contract. A key that is missing in an older file takes its default (`#[serde(default)]`). A saved driver that is not one of the known values makes the file `Corrupt` (the test `partial_file_fills_defaults_and_bad_driver_is_corrupt`).
+
+### Validation
+
+`Settings::validated()` trims the name and login and checks every field:
+
+| Check | Error |
+| --- | --- |
+| Name over 80 characters or with a control character | `BadPerson` |
+| Department not a safe name | `BadDepartment` |
+| A department or repo key not a safe name (an empty repo is fine) | `BadRepo` |
+| Login not lowercase letters, digits and `-` | `BadLogin` |
+| A share kind not in `transcribe`, `render`, `encode`, or idle minutes outside 1 to 1440 | `BadShare` |
+| A server time not in 5, 10, 15, 30 | Not an error: it becomes 10 |
+
+Share kinds are sorted and de-duplicated. Reading a file with a stray server time also gives 10 instead of failing the file.
+
+### Saving
+
+The `save` command validates, then looks for the profile of the login being saved (`pack::kun_dir`, then `profile::resolve_in`). If a profile is readable it refuses a department that profile does not list (`Unauthorized`) and normalizes: choosing the profile's own default stores an empty string. If kun is not cloned yet, only the validation applies. `save_in` writes `settings.json.tmp` and renames it over `settings.json`, so a crash never leaves half a file.
+
+### Reading
+
+`load_settings` returns `load_effective()`: the stored settings with the department resolved against the profile, so a department that is no longer authorized reads as the default. `load()` returns the file as stored, with the department possibly empty. A damaged file is `Corrupt` with its parse message and is never overwritten.
+
+### The route
+
+`SettingsRoute` decides what `/settings/` shows: `?view=general` shows the general form; before it is known whether the page is in the app it shows nothing; in the app it shows the readiness overview; outside the app it shows a card grid built from `settingsChildren(inApp, engine)`. The engine card needs `access.engine`.
+
+### Server mode
+
+`ServerSettings.minutes` and `message` are read by kun's own per-OS script from this same file, so those two key names must not change. A test, `the_saved_file_holds_exactly_the_keys_the_macos_script_reads`, pins them. `enabled` is what the person last chose (on after a successful apply, off after a rollback); `takeTasks` is a separate opt-in that `enabled` never sets.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:settings\|load_settings` | nothing | `Settings` | Department resolved against the profile |
+| `plugin:settings\|save` | `settings` | `Settings` | Stored, trimmed copy. Errors as above |
+| `plugin:settings\|detect` | nothing | list of `DriverStatus` | Which agent CLIs are installed here |
+
+Outside the app `loadSettings` and `detectDrivers` return null and an empty list; `saveSettings` throws.
+
+| Reads | Writes |
+| --- | --- |
+| `~/.kun/machine/settings.json` | `~/.kun/machine/settings.json` and a short-lived `settings.json.tmp` |
+| The profile file of the saved login | |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Name | 80 characters |
+| Login | 1 to 32 characters (zod `{0,32}`; Rust `valid_login`) |
+| Server minutes | 5, 10, 15, 30; anything else reads as 10 |
+| Share idle minutes | 1 to 1440 |
+| Share kinds | `transcribe`, `render`, `encode` (at most 3) |
+| Language key | `localStorage` `kun.machine.lang` |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Settings struct, validation, commands | `src/components/settings/rust.rs` |
+| Tests | `src/components/settings/rust_test.rs` |
+| Generated types | `src/components/settings/types.ts` |
+| Route (general, overview or cards) | `src/components/settings/route.tsx` |
+| General page | `src/components/settings/content.tsx` |
+| Name form | `src/components/settings/form.tsx` |
+| Language toggle | `src/components/settings/language.tsx`, `src/components/shell/lang.ts` |
+| Department section | `src/components/settings/department.tsx` |
+| Zod mirror | `src/components/settings/validation.ts` |

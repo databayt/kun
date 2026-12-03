@@ -1,0 +1,243 @@
+---
+title: Chat block
+description: The home screen of the app. One box, one transcript, one run at a time, with plans, questions, stage chats and the Rust commands that start and stop an agent
+---
+
+# Chat block
+
+> The chat block is the app's home screen. The person writes or speaks, the app starts an agent in the right folder with the right route, and the answer streams back as text, tool steps, and, when the agent asks for them, questions, plans and specs drawn as cards. This page is the code-level view; for the three doors into the org see [Chat](/docs/machine/chat), and for what a send sets off before it reaches the agent see [The main gate](/docs/machine/gate) and [The first interaction](/docs/machine/first).
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/chat/` |
+| **Screen** | `/` (the home route). Query: `s` or `session` (resume a chat), `prompt` (a starter), `task` (a started task) |
+| **Pure part** | `ask-pure.ts`, `block-pure.ts`, `wizard-pure.ts`, `stage-pure.ts`, `accept.ts`, `keywords.ts`, `target-pure.ts`, `model-pure.ts`, `clamp-pure.ts`, `activity-pure.ts`, `repos.ts`, `options.ts`, `attach.ts`. Tested with `node --test` (`*.test.ts`) |
+| **Async face** | `actions.ts`: `ask`, `refine`, `stop`, `repoMenu` |
+| **Rust part** | `rust.rs` (plugin `chat`), `repo_menu.rs`, tests in `rust_test.rs` |
+| **Commands** | `plugin:chat\|ask`, `refine`, `stop`, `repo_menu` |
+| **Reads** | the profile and settings, the department pack from kun, `TASK.md` of a started task, `~/.claude/hooks/block-context.sh` and `~/.claude/kun-index.json` (hook check) |
+| **Writes** | the session record (through the Sessions block), `station-log.jsonl` (one `run` line), a plan file at Accept (through Production) |
+| **Called by** | `src/app/[lang]/page.tsx` (through `route.tsx`), the menu (new chat, delete chat), Sessions (`/?s=`) |
+
+## The first interaction
+
+For the full walk from launch to the first answer, see [The first interaction](/docs/machine/first). What follows is the chat's own side.
+
+| Step | Person | App |
+| --- | --- | --- |
+| 1 | Sees the empty home | The box, a department select and a repo select under it, the target menu and the gear. Up to three options under the box: "For you" first (see [Your turn](/docs/machine/blocks/turn)), then prompts this department sends again and again, then the board |
+| 2 | Types | Ghost text after 150 ms, a skill or formula chip after 250 ms (3 words or more). `/` opens the slash menu. Nothing calls a model |
+| 3 | Presses Enter | Enter sends, Shift+Enter breaks a line. The send arrow shows once there is text; a stop square shows while a run goes |
+| 4 | Watches the answer | A status line with a rotating word and a timer, finished tool steps folded into one grey row, the text streaming |
+| 5 | Sees questions, a plan or a spec at the end | A card replaces the box (questions), or sits under the answer (plan, spec) |
+| 6 | Presses Accept on a plan | The work runs on the working route, in the same session |
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Person sends"]) --> B["sendRouted<br/>gate mode: full, record or none"]
+    B --> C["send<br/>adds the user and assistant turns"]
+    C --> D["prepare: the gate<br/>fails to the person's own text"]
+    D --> E["actions ask<br/>plugin chat ask, Channel of events"]
+    E --> F["Rust ask<br/>driver, department, repo, data class"]
+    F --> G["driver run<br/>events stream back"]
+    G --> H["onEvent<br/>started, text, tool, done, error"]
+    H --> I{"Finished turn ends with a block?"}
+    I -- "kun-questions" --> J["Question card"]
+    I -- "kun-plan" --> K["Plan card and Accept"]
+    I -- "kun-spec" --> L["Spec card and Lock"]
+    I -- "none" --> M["Prose"]
+```
+
+### Sending
+
+`sendRouted` picks the gate mode (the table is in [The main gate](/docs/machine/gate)): the first message of a new chat is `full`; a reply in a running chat and a filled formula are `record`; a task run, a stage chat and a work order have no gate. `send` then:
+
+1. Refuses an empty text or a send while a run is busy.
+2. Mints a job id (a UUID) and appends two turns: the person's, and an empty assistant turn marked streaming with its route.
+3. Runs the gate (`prepare`). Any failure there is swallowed: the person's own text goes as typed.
+4. If the person pressed stop while the gate worked, the send ends as `stopped` and never starts the agent.
+5. Calls `ask`, which opens a Tauri `Channel` and invokes `plugin:chat|ask`.
+6. On the way out, closes the gate's ledger line (`ok`, `fail`, or `fallback` when the session fell back to a free route; see [Brain](/docs/machine/blocks/brain)).
+
+A voice send is answered aloud in a short summary; see [Voice](/docs/machine/blocks/voice).
+
+### The turns
+
+`onEvent` folds the driver's events into the last turn. `started` and `done` set the session id. `text` appends. `tool` marks the step running; the next event settles it into the finished list. `done` with `ok` false and a result other than `stopped` shows "The run ended with an error". `error` shows its own message. A stopped run ends quietly.
+
+A finished turn's text is searched for a trailing fenced block: `kun-questions`, then `kun-plan`, then `kun-spec`. Only the last thing in the text counts. A block whose JSON does not parse leaves the text exactly as it came. While the turn streams, the text is cut at the opener of a block still being written.
+
+### Questions (the wizard)
+
+A `kun-questions` block holds 1 to 4 questions. Each has a header chip (12 characters at most, cut by code point so Arabic and emoji are not split), a question, a `multiSelect` flag and 2 to 4 options (a label and a description; a standard choice also carries a `value`, and a question may carry a `key`). A question with a bad option count is dropped, and a fifth is ignored. The card is drawn only while it is the latest turn.
+
+The card mirrors the Claude app's: `1 of 2` with chevrons and a round close, the question, options between hairlines, a free-text row ("Type something.") and a "Chat about this" row. Digits pick, Enter is Next or Submit, Esc closes, the arrows switch questions (mirrored in Arabic). A single single-select question submits at once; otherwise a review screen comes last. The reducer is `wizard-pure.ts`.
+
+The answer goes back into the same session as one fixed message: `User has answered your questions: "q"="a", …. You can now continue with the user's answers in mind.` A declined card sends: `The user declined to answer the questions; continue with sensible defaults and say which you chose.` In the transcript the answers show as a compact "Questions" card, not a bubble.
+
+### Plan, then Accept
+
+A turn that ran on a route whose mode is `plan` is a plan turn. When it ends cleanly, is the last turn, has text, has no open questions, and the department has a working route, it shows one button: Accept. A typed reply in the meantime stays on the plan route (it answers or changes the plan).
+
+Accept switches to the working route (the first route of the pack that is not plan mode) and sends one fixed English message in the same session, so the plan above is already in the run's context. The message depends on the `record` of the formula that opened the plan:
+
+| Record | The message tells the agent to |
+| --- | --- |
+| `film` with a plan file | create the production if needed, lock the line from the file (`produce lock <ID> --all --plan <file>`), create the film issue, create a work order per piece given to another person, reply with links, stop at the next gate |
+| `film` without a file | the same, without the lock from the file |
+| `issue` | create the work order as an issue and reply with its link, then stop |
+| anything else | execute the plan now, starting with its first step, and stop at the next gate |
+
+A `kun-plan` block carries the film fields, cost lines and the decisions of the 14 production stages. The plan card shows it; at Accept the block and the panel's picks are saved to `<machine dir>/video/plans/<ms>.json` through `production_save_plan`, and the message names that file. An older Rust without that command gets the message without a file.
+
+After an Accept that asks for an issue, the chat searches GitHub once the turn is over (`FiledCheck`) and says plainly whether the issue exists: a link, or "not filed yet" with Check again and Ask again. If `gh` is missing or signed out it says nothing rather than a false alarm.
+
+A filled work order (a request for another person) is sent with a preface that says it is not work for the agent: create it as an issue for the person it names, reply with the link, stop.
+
+### Stage chats
+
+A film's stage can be opened in the chat. It is a turn written locally with no model: the stage number and name, who locked it, summary lines and, when the stage has standard choices, the question wizard over them. A pick locks the stage by script (`produce lock`) and redraws it. Typed text, or the Discuss button, starts the discussion: the video agent on the read-only route, formula `video.spec.stage`, in the stage's own session (kept in the browser's storage under `kun.video.stage-session.<film>.<stage>`). The discussion ends with a `kun-spec` block; the spec card shows the decisions, the tool and the notes, and Lock records them in the film's ledger by script. A stage discussion never offers Accept. An older kun without the stage script falls back to the stage's own formula.
+
+### Slash commands
+
+Typing `/` at the start of the text or after whitespace opens the menu above the box. The fragment after it holds no whitespace and no `/`. The rows come in three groups, kept in order within a match tier:
+
+| Group | Rows |
+| --- | --- |
+| 0 | The department's formulas |
+| 1 | The skills of the department's own pack |
+| 2 | Every other skill |
+
+A name that starts with the fragment ranks first; a name, title, hint or keyword that contains it ranks next. The text is folded the same way everywhere (case, Arabic diacritics, alef forms, `ة`, `ى`, the leading `ال`). The menu never takes focus; the textarea keeps it and drives the arrows. Picking a formula fills the box with no slots and sends nothing. Picking a skill inserts its name. A text that starts with `/` is never probed or ghosted.
+
+### The repo menu
+
+Under the box, two selects: department and repository. The repository menu is one fixed list, the same in every department and on every machine, hogwarts first and the default: hogwarts, mkan, codebase, kun, machine, marketing, crm, catalog. The choice is remembered per department in `settings.repo_by_department`; a saved repo that is no longer on the menu falls back to the first. Picking one that is not cloned here clones it from `github.com/databayt` first. Rust refuses any run whose repo is not on the menu, is not a valid name, or is not cloned under the repos root.
+
+A run limited to a repo adds only that repo as `--add-dir`, and a new session opens with the line `Working in <repo> for the <department> department.`
+
+### The target
+
+The target menu beside the gear picks who answers: Kun (the default), a code agent (Claude Code, Codex, Antigravity, opencode, Hermes, listed only when installed) or a chat site seat. The pick is kept in the browser's storage. Switching it mid-chat starts a fresh session on the new target, because a session belongs to the program that made it. See [Driver](/docs/machine/blocks/driver).
+
+### Attachments
+
+The `+` menu attaches library media (a picker over the repo's CDN library), local files, folders, a pasted web address, or a WhatsApp chat. Attached items become a trailing block in the message: `مراجع / References:` and a list of `title — reference`. Nothing is uploaded by the chat.
+
+### Continue in a terminal
+
+"Continue in…" carries the chat into an installed code agent: the conversation is saved to a file by Rust (the text never goes on a command line) and a new terminal tab opens with the agent reading it first. A private chat is offered Claude Code only. The chat itself is untouched.
+
+### Resuming
+
+Sessions links to `/?s=<id>`. `route.tsx` keys the chat by the session and the starter, so another session starts that chat fresh. The chat looks the session up, shows its title, and reads its department back: later turns ask Rust for that department again, and its routes are the ones Accept and the follow-ups use. The transcript is not replayed: the agent's own session resumes with `--resume`, and the screen starts at the title.
+
+### Retry, copy, new chat
+
+A failed turn can be run again: the last real user turn is re-sent in place of the failed answer, through the gate again when it was the first message. Under an answer: copy (with the markdown marks stripped), and thumbs up and down. The thumbs only toggle on the screen; they are not stored. New chat clears the transcript and the session and is blocked while a run goes. A user message over 3 lines folds to 3 with Show more; the first message of a session starts folded.
+
+## What Rust does in `ask`
+
+```mermaid
+flowchart TD
+    A["ask"] --> B["Settings, profile, driver<br/>pick_driver, department_for"]
+    B --> C["Validate repo, job id, web seat"]
+    C --> D["Data class<br/>started task, formula, pack"]
+    D --> E{"Private and not Claude on own sign-in?"}
+    E -- "yes" --> R["Refuse with one line"]
+    E -- "no" --> F["Route line from kun's router<br/>only when the agent has no hook"]
+    F --> G["prepare_run<br/>folder, flags, env, route suffix"]
+    G --> H["run_job<br/>events held while Claude may be unavailable"]
+    H --> I{"Claude unavailable?"}
+    I -- "yes" --> J["Fallback by policy<br/>see Brain"]
+    I -- "no" --> K["deliver events, touch the session"]
+```
+
+| Step | Rule |
+| --- | --- |
+| Driver | The profile's driver when it is locked; else the one requested; else the saved default |
+| Department | The gate's pick when the profile authorises it; anything else is ignored and the saved one stands |
+| Job id | 1 to 64 characters of letters, digits, `-`, `_`; a second run with the same id is refused |
+| Folder | A profile workspace (every repo of the profile as `--add-dir`, or only the chosen repo, plus the generated settings file), else the department's pack folder |
+| Route | An id from the department's `pack.json` routes sets permission mode, model, effort and agent, and its suffix is appended to every turn (`\n\n` and the suffix). An unknown id rejects the call. The older `mode` (`plan` or anything else) picks the route called `plan` or `do` |
+| Task | A task id must be valid and `TASK.md` must exist in the folder (written when the task was started here). The first prompt points at it; the task's repos join as `--add-dir`. At most 16 `--add-dir` and `--settings` pairs |
+| Model policy | A fixed policy from Settings overrides the formula's model; see [Brain](/docs/machine/blocks/brain) |
+| Free route | The route's proxy is started or adopted and Claude Code is pointed at it; a route that is not ready stops the run with one line |
+| Data class | Private work runs only on the Claude driver, on the Claude route, with no web seat. Otherwise the run ends with one line. The class comes from kun's files and the started task, never from a flag the webview sends |
+| Route line | `<kun-route>` text from [Route](/docs/machine/blocks/route), put in front of the prompt, for agents with no kun hook |
+| Web seat | The prompt is the person's words only; no department preface or workspace context leaves the machine |
+| Unavailable | Claude's sign-in or limit line is held back, not shown as an answer, while the fallback decides; see [Brain](/docs/machine/blocks/brain) |
+| Session | Every `started` and `done` that carries an id records the session (id, title, department, repo, agent) |
+| Title | The caller's title when it has one, else the prompt, one line, 60 characters then an ellipsis |
+| Timing | One `run` line in `station-log.jsonl`: tap, send, ask, setup, spawn, first event, done |
+
+Run-time failures arrive as an `error` event. Only bad arguments reject the call.
+
+### `refine`
+
+The sparkle (and the gate, for a loose text) calls `refine`. A match the station is sure about (confidence of 0.6 or more) fills the formula with no model. Otherwise Rust runs one fresh plan-mode Claude turn: `--model sonnet` (not on a free route) and `--effort medium`, in the department's folder, with no session kept and only the route's `ANTHROPIC_*` variables as environment. The prompt tells the agent to gather read-only context (the department's `CLAUDE.md` and the pack's `gather` list), put every fact the worker needs into the prompt, not start the work, and fill the department's formula headings (or Task, Context, References, Constraints, Deliverable). When the pack has routes, the last line is `route: <id>`. In a private department a free route may not read the text, so refine is refused and the person's text stays as it is. An empty answer is an error.
+
+### `stop`
+
+`stop` removes the job from the running table and signals its task. The run is dropped and the child process is killed on drop, so a stopped job leaves nothing behind. It returns false when the job was not running. The screen also remembers a stop pressed while the gate was still working, so that send never starts.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:chat\|ask` | `prompt`, `session`, `driver`, `seat`, `jobId`, `taskId`, `repo`, `mode`, `route`, `model`, `effort`, `timing`, `title`, `department`, an event `channel` | nothing; events on the channel | `model` is `opus`, `sonnet` or `haiku`; Fable is never offered. Errors: bad job id, duplicate job, bad repo, bad route, bad task, bad seat, task not started, plus settings, pack, profile, driver and brain errors |
+| `plugin:chat\|refine` | `prompt`, `repo`, `department` | the brief, as text | 240 seconds at most. Refused for private work on a free route |
+| `plugin:chat\|stop` | `jobId` | boolean | |
+| `plugin:chat\|repo_menu` | `department` | `RepoEntry[]` | The same list for every department; each row is a name and an optional word |
+
+Outside the app `ask` and `refine` throw "not in the machine app", `stop` returns false and `repoMenu` returns an empty list.
+
+| File or endpoint | Use |
+| --- | --- |
+| `~/.kun/machine/sessions.json` | Written through [Sessions](/docs/machine/blocks/sessions) |
+| `~/.kun/machine/settings.json` | Driver, department, brain, policies, repo per department |
+| `<machine dir>/video/plans/<ms>.json` | An accepted plan |
+| `station-log.jsonl` | The run timing line |
+| `browser storage` | `kun.chat.target`, the stage sessions, read-aloud |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Ghost text delay | 150 ms after the last key; only at the end of a line of 2 characters or more, a text of 400 characters or fewer, no `/` start |
+| Chip delay | 250 ms; 3 words or more, 600 characters at most (`PROBE_MIN_WORDS`) |
+| Skill score to show or underline (`SKILL_MIN_SCORE`) | 2 |
+| Home options (`MAX_OPTIONS`) | 3 |
+| Station match to fill without a model (`MATCH_MIN`) | 0.6 |
+| Questions per block | 4; options per question 2 to 4; header 12 characters |
+| Refine timeout (`REFINE_SECS`) | 240 seconds |
+| Job id | 64 characters |
+| Session title from the prompt | 60 characters |
+| Extra folder pairs per run (`MAX_EXTRA_PAIRS`) | 16 |
+| User message fold (`CLAMP_LINES`, `LINE_CHARS`) | 3 lines, about 64 characters per line |
+| Repo menu | 8 repos |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Run, refine, stop, fallback ladder | `src/components/chat/rust.rs` |
+| Repo menu | `src/components/chat/repo_menu.rs` |
+| Rust tests | `src/components/chat/rust_test.rs` |
+| IPC wrappers | `src/components/chat/actions.ts` |
+| Route and query | `src/components/chat/route.tsx` |
+| The screen and all handlers | `src/components/chat/content.tsx` |
+| Composer, ghost text, chips, plus menu | `src/components/chat/composer.tsx`, `src/components/chat/slash.tsx`, `src/components/chat/keywords.ts` |
+| Messages, tool steps, status line | `src/components/chat/turn.tsx`, `src/components/chat/activity.tsx`, `src/components/chat/activity-pure.ts`, `src/components/chat/clamp-pure.ts` |
+| Questions | `src/components/chat/ask-pure.ts`, `src/components/chat/wizard.tsx`, `src/components/chat/wizard-pure.ts` |
+| Blocks and plan | `src/components/chat/block-pure.ts`, `src/components/chat/accept.ts`, `src/components/chat/filed-check.tsx` |
+| Stages | `src/components/chat/stage-pure.ts`, `src/components/chat/stage-turn.tsx` |
+| Working context (department, repo) | `src/components/chat/context.tsx`, `src/components/chat/department-select.tsx`, `src/components/chat/repos.ts` |
+| Target and continue | `src/components/chat/composer-target.tsx`, `src/components/chat/target-pure.ts`, `src/components/chat/continue.tsx` |
+| Attachments | `src/components/chat/attach.ts`, `src/components/chat/media-picker.tsx` |
+| Home options | `src/components/chat/options.ts`, `src/components/chat/suggestions.tsx` |
+| Words | `src/components/chat/config.ts` |

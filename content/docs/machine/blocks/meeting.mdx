@@ -1,0 +1,96 @@
+---
+title: Meeting
+description: A video room opened from a calendar event, with a one-time ticket from kun and a guest link for people outside the team
+---
+
+# Meeting
+
+> A Kun meeting is a LiveKit video room tied to a calendar event. The room is named from the event's id, so everyone who opens the same event lands in the same room. Kun holds the LiveKit keys; the app only receives a short-lived token for one room. When the call ends, everyone lands on the same note for that event.
+
+The page is `/meeting/?uid=<event uid>&t=<title>`. It has no place in the sidebar: it is reached from an event ([Calendar](/docs/machine/blocks/calendar)), and the breadcrumb names the call with Calendar above it ([Office](/docs/machine/blocks/office)).
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/meeting/` |
+| **Screen** | `/meeting/?uid=<event uid>&t=<title>` |
+| **Pure part** | `pure.ts`: the meeting place text, guest-link helpers, the new event id, the grid size, the join error words. Tested by `pure.test.ts` |
+| **Async face** | `actions.ts`: `meetJoin`, `meetLink`, and `withGuestLink` |
+| **Rust part** | `rust.rs` (plugin `meeting`) |
+| **Commands** | `plugin:meeting\|join`, `link` |
+| **Reads** | `POST /api/machine/meet` and `POST /api/machine/meet/link` on kun, with the machine token |
+| **Writes** | Nothing on disk. The media goes from the webview straight to LiveKit through `livekit-client` |
+| **Called by** | The calendar event sheet (the Join button and the Kun meeting switch), the calendar's save |
+
+## The first interaction
+
+1. A person makes an event and turns on the "Kun meeting" switch. The event's place becomes `Kun meeting · اجتماع كن`.
+2. On save, the calendar chooses the event id itself (a UUID plus `@databayt.org`), asks kun for the guest link (`link`), and writes the link into the place and, once, into the notes. The server then mails the invitations with the link already in them. If kun cannot be reached or has no meetings, the event is saved without a link and the team still joins in the app.
+3. When the event opens, a "Join the meeting" button appears unless the event is cancelled. A copy-link button appears when the place holds an `https://` link.
+4. Join opens `/meeting/`. The page asks `join` for a ticket, loads `livekit-client` in the browser only, connects, and turns the microphone on and then the camera. A computer with no camera, or a refused permission, still joins with the microphone.
+5. The screen is tiles and icon buttons: microphone, camera, share screen, copy guest link (when there is one) and leave.
+6. On leave, or when the room drops the person, the app syncs notes, looks for the event's note and makes one only if none exists, then opens it. If that fails, it opens the notes list.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant P as Person
+    participant UI as Meeting page
+    participant R as Rust plugin
+    participant K as kun
+    participant L as LiveKit
+    P->>UI: Join the meeting
+    UI->>R: join(uid)
+    R->>K: POST /api/machine/meet
+    K-->>R: url, token, room, expiresAt, guestUrl
+    R-->>UI: the ticket
+    UI->>L: connect(url, token)
+    UI->>L: microphone on, camera on
+    P->>UI: Leave
+    UI->>UI: notesSync, find or create the note of the event
+```
+
+### The ticket
+
+`join` sends the event uid to kun. Kun derives the room name `machine-` plus the first 24 hex characters of the SHA-256 of the uid, signs a token for the signed-in login, and answers with the LiveKit URL, the token, the room, the expiry and, when it can, the public guest URL. The token lasts 2 hours (`TTL_SECONDS` in `kun/src/app/api/machine/meet/route.ts`). A 503 from kun (no LiveKit configured) becomes "meetings are not set up on kun yet", shown in the page's language. Any other failure is shown as sent.
+
+`link` does the same job before the event exists, so the invitation can carry the link. `lang` is `en` or `ar`; anything else is `en`.
+
+### Rules of the page
+
+- A uid must be 1 to 255 characters with no control characters; a bad one never reaches kun.
+- The page says meetings are unsupported when the webview has no `RTCPeerConnection` or no media devices.
+- The grid has one column for one tile, two up to four, three up to nine, then four. A screen share is its own tile; a tile with no video shows the person's first letter.
+- Remote audio plays from a hidden element in each tile.
+- The guest link is the first `https://` word found in an event's place or notes. A link too long to fit the place (300 characters) is dropped from the place rather than cut, because half a link opens nothing.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `join` | `uid` | `MeetTicket` | `url`, `token`, `room`, `expiresAt`, `guestUrl` when kun gives one |
+| `link` | `uid`, `lang` | `MeetLink` | `room` and `guestUrl`; used before the event is saved |
+
+Errors reach the page as strings: "meetings are not set up on kun yet", "the event id must be 1 to 255 characters", or the transport error.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Event id | 1 to 255 characters |
+| Ticket lifetime | 2 hours |
+| Place of an event | 300 characters |
+| Room options | adaptive stream and dynacast on |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Route | `src/app/[lang]/meeting/page.tsx` |
+| Room screen | `src/components/meeting/content.tsx` |
+| Copy-link button | `src/components/meeting/copylink.tsx` |
+| Pure rules and tests | `src/components/meeting/pure.ts`, `pure.test.ts` |
+| Plugin | `src/components/meeting/rust.rs`, `rust_test.rs` |
+| Ticket and link, server | `kun/src/app/api/machine/meet/`, `kun/src/lib/machine/livekit.ts` |

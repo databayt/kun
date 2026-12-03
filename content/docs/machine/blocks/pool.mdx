@@ -1,0 +1,177 @@
+---
+title: Pool block
+description: The shared compute pool — a computer lends its idle time for transcribe, render and encode jobs, and any computer can send one
+---
+
+# Pool block
+
+> This block is the shared compute pool. A machine that opted in lends its idle time to run heavy jobs (transcribe, render, encode) and any machine can send one. Jobs are fixed templates, never a Claude run. Every call goes to kun, which holds the queue and the files; machines never talk to each other.
+
+This is not the page called [Pool](/docs/machine/pool). That page describes the token pool (free model sources behind one local gateway). This block is the compute pool. The page where the person turns sharing on and sends jobs is [Machines](/docs/machine/blocks/machines). All paths are in the [machine repo](https://github.com/databayt/machine).
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/pool/` |
+| **Screen** | None. The [machines block](/docs/machine/blocks/machines) shows jobs, the donor line and the share panel |
+| **Pure part** | `params.rs`: job validation and every command line. `donor.rs` holds the eligibility rules (`gate`, `job_fits`) |
+| **Async face** | `actions.ts`: `poolJobs`, `poolSubmit`, `poolCancel`, `poolDownload`, `poolStatus` |
+| **Rust part** | `rust.rs` (plugin `pool`), `donor.rs`, `params.rs`, `model.rs` |
+| **Commands** | `plugin:pool\|pool_jobs`, `pool_submit`, `pool_cancel`, `pool_download`, `pool_status` |
+| **Reads** | `/api/machine/pool`, the share opt-in in settings, the readiness gate, power and idle readings, installed tools and whisper models |
+| **Writes** | `~/Kun/pool/<jobId>/` while a job runs (deleted after), `~/Downloads/kun-pool/<jobId>/` on download, kun's job rows |
+| **Called by** | `machines/use-machines.ts`, `machines/send.tsx`, `machines/jobs.tsx`, `notifications/content.tsx` |
+
+## The first interaction
+
+There are two sides, and the person meets each in the Machines page.
+
+**Requester.** The person opens **Machines**, presses **Send a job**, picks a kind and files, and presses Send. The dialog shows upload progress as `n/total · percent`. The job then shows in **My jobs**. When it is done, kun writes a message to the person, the page banner appears, and **Download** saves the files and reveals them.
+
+**Donor.** The person opens their own machine and switches **Share when idle** on. Nothing else is visible. A loop that started 20 seconds after launch looks at the queue every 30 seconds. When the machine has been idle long enough, it claims a fitting job, runs it at low priority, and stops if the person comes back.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Requester: Send a job"]):::you
+    A --> B["Validate kind and params<br/>pick files, at most 10"]
+    B --> C["POST /api/machine/pool<br/>job in state uploading, presigned links"]
+    C --> D["PUT each file<br/>progress events"]
+    D --> E["POST /pool/ready<br/>state queued"]:::rec
+    D -. "any failure" .-> X["POST /pool/cancel"]
+    E --> F["Donor loop, every 30 s"]
+    F --> G{"Gate: opted in, kinds, doctor not red,<br/>on mains, idle long enough"}
+    G -- "no" --> H["state waiting, reason shown"]
+    G -- "yes" --> I["GET /pool: first queued job that fits"]
+    I --> J["POST /pool/claim"]:::rec
+    J --> K["Download inputs, run template<br/>nice 10, progress every 15 s"]:::model
+    K --> L{"Person back?<br/>idle under 60 s"}
+    L -- "yes" --> M["Kill the tool, release the job"]
+    L -- "no" --> N["POST /pool/done, PUT outputs"]:::rec
+    N --> O["Requester: Download"]
+    classDef you fill:#f5d68a,stroke:#a8821c,color:#000
+    classDef model fill:#bcd9f5,stroke:#2f6ea8,color:#000
+    classDef rec fill:#c4e8c4,stroke:#3a8a3a,color:#000
+```
+
+### The job kinds
+
+A donor never runs what a requester sends. kun hands over a kind and a few parameters; `params::validate` checks them again with the same rules as kun's schemas, and every command is an argument vector with no shell.
+
+| Kind | Needs installed | Parameters | What runs |
+| --- | --- | --- | --- |
+| `transcribe` | `whisper-cli` and `ffmpeg`, and a `ggml-*.bin` model | `format` srt or txt; optional `model` (base, small, medium, large-v3); optional `language`, two lowercase letters | ffmpeg to 16 kHz mono wav, then `whisper-cli` with `-pp` and `-l <language or auto>` |
+| `render` | `blender`; `ffmpeg` for mp4 | `engine` eevee or cycles; `frameStart`, `frameEnd` up to 1,000,000, end not before start; `format` png or mp4 | `blender -b --disable-autoexec` renders PNG frames; mp4 joins them with ffmpeg; up to 50 PNGs go loose, more go in `frames.tar.gz` |
+| `encode` | `ffmpeg` | `preset` h264-web, hevc or proxy | One fixed ffmpeg line per preset (below) |
+
+Encode presets: `h264-web` is libx264 crf 23 medium with faststart and aac 128k. `hevc` is `hevc_videotoolbox` on macOS and libx265 crf 28 elsewhere, tagged `hvc1`. `proxy` scales to 720 high, libx264 crf 28 ultrafast, aac 96k.
+
+Render details: EEVEE is `BLENDER_EEVEE` for Blender 5 and for versions before 4.2, and `BLENDER_EEVEE_NEXT` for 4.2 to 4.5. The frame rate of the scene is read with a fixed Python expression; when it cannot be read, 24 is used. Auto-run scripts are off because a `.blend` from a teammate is a program.
+
+### Eligibility: the machine gate
+
+`donor::gate` returns the first rule that fails, and the page shows the reason.
+
+| Code | State | Meaning |
+| --- | --- | --- |
+| `off` | `off` | Sharing is not switched on |
+| `no-kinds` | `waiting` | No kind is ticked |
+| `doctor` | `waiting` | The readiness gate is red (a core step is missing) |
+| `unknown` | `waiting` | Power or idle could not be read. An unknown reading never counts as eligible |
+| `battery` | `waiting` | Not on mains |
+| `active` | `waiting` | Idle for less than `idleMinutes` |
+| none | `eligible` | May claim |
+| none | `running` | A job is running |
+
+The state `waiting` with reason `no-token` is set when the queue call has no machine token. After a claim that kun refuses with `doctor`, the state also becomes `waiting`/`doctor`.
+
+### Eligibility: the job gate
+
+`donor::job_fits` is checked for each queued job in the order kun lists them. A job fits when:
+
+- its status is `queued`;
+- its kind is ticked here and its tools are installed;
+- its parameters validate;
+- for transcribe, the named model file exists (`ggml-<model>.bin`), or any model when none is named;
+- for an mp4 render, ffmpeg is installed;
+- free disk is at least the job's `diskBytes` need (default three times the inputs);
+- free memory is at least its `ramBytes` need;
+- a job that needs a GPU is refused only when the machine is known to have none (this is never known today, so it is never refused).
+
+Whisper models are searched three folders deep in `~/.cache/whisper`, `~/models`, `~/.local/share/whisper`, `~/.kun/machine/models`, and on macOS and Linux also `/opt/homebrew/share/whisper-cpp` and `/usr/local/share/whisper-cpp`. A file must start with `ggml-`, end in `.bin`, not contain `test`, and be over 10,000,000 bytes.
+
+### The run
+
+1. `claim` posts to `/api/machine/pool/claim`. A 409 gives kun's reason (`taken`, `kind`, `target`, `share`, `needs`, `own`, `not-found`, `doctor`). On a refusal other than `doctor` the loop tries the next job.
+2. The job folder is `~/Kun/pool/<jobId>/` with `in`, `work` and `out`. Input names are made safe and distinct. Links must be https, or localhost.
+3. Every tool runs under `nice -n 10` on unix, and with the below-normal priority class and no window on Windows.
+4. A watcher ticks every 5 seconds. When the person has been idle for less than 60 seconds, the run is aborted and the job is released to the queue. Every third tick (15 seconds) it posts progress and the last 3,800 characters of the log; if kun answers `cancelled`, the run stops.
+5. On success it posts `done` with the output list, PUTs each output to its link, then posts `/pool/finish`. kun marks the job done and messages the requester. A 409 on `done` means the job is no longer ours, so it stops. A failed output upload releases the job.
+6. On a failed tool it posts `done` with `ok: false` and the first 900 characters of the error.
+7. The job folder is always deleted. At startup, 20 seconds in, the whole `~/Kun/pool` folder is cleared, because a crash can leave folders behind.
+
+### Requester side
+
+`pool_submit` validates, checks the target is a kun login, picks the files (under the home folder, `/Volumes`, `/mnt` or `/media`, outside hidden folders), creates the job with a `needs` estimate, uploads each file, and marks it ready. Any failure cancels the job, so nobody waits for it.
+
+| Kind | RAM need | Disk need |
+| --- | --- | --- |
+| `render` | 4 GiB | input size times 3 |
+| `transcribe` | 2 GiB | input size times 3 |
+| `encode` | 1 GiB | input size times 3 |
+
+`pool_download` finds the job among `mine` with status `done`, saves every output to `~/Downloads/kun-pool/<jobId>/` (names made safe), and reveals the first file in Finder, Explorer or the file manager.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:pool\|pool_jobs` | none | `PoolList` (`mine`, `queue`) | `GET /api/machine/pool`. The queue is empty unless sharing is on |
+| `plugin:pool\|pool_submit` | `kind`, `params`, `target`, `paths`, `onEvent` channel | `PoolJob` | Emits `UploadEvent` (`id`, `name`, `index`, `count`, `sent`, `total`) |
+| `plugin:pool\|pool_cancel` | `id` | nothing | Requester: cancels `uploading`, `queued` or `running` |
+| `plugin:pool\|pool_download` | `id` | the folder path | Only a `done` job of mine |
+| `plugin:pool\|pool_status` | none | `DonorStatus` | `state`, `reason`, `kindsAvailable`, `onAc`, `idleSecs`, `job`, `lastError` |
+
+A job's status is one of `uploading`, `queued`, `running`, `done`, `failed`, `cancelled`.
+
+Endpoints, all with the machine token: `/api/machine/pool` (GET list, POST create), `/pool/ready`, `/pool/claim`, `/pool/progress`, `/pool/done`, `/pool/finish`, `/pool/cancel`. The contract comment in `src/lib/contract.ts` lists them. The donor also uses `/pool/cancel` to release a job back to the queue.
+
+Types are generated into `src/components/pool/types.ts`.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Donor loop start | 20 seconds after launch |
+| Queue look | every 30 seconds |
+| Watcher tick | 5 seconds; progress every 3rd tick (15 s) |
+| Person is back | idle under 60 seconds |
+| Files per job | 10 here (the shared upload helper allows 20) |
+| One file | 2 GiB (`UPLOAD_MAX_BYTES`) |
+| Claims per job | 2 (`POOL_MAX_CLAIMS`) |
+| Stale `uploading` job | cancelled after 24 hours |
+| Running job with no progress | back to the queue after 15 minutes (kun, lazily) |
+| Download links | 600 seconds |
+| Loose PNG frames | 50, then an archive |
+| Log kept | 3,800 characters; failure message 900 |
+| Frames | 0 to 1,000,000 |
+| Whisper model file | over 10,000,000 bytes |
+| Job id | 1 to 40 letters, digits, `_`, `-` |
+| Local file name | 120 characters |
+| Upload timeout | 6 hours per file |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Plugin, commands, donor loop | `src/components/pool/rust.rs` |
+| Rules, claim, run, deliver | `src/components/pool/donor.rs` |
+| Templates and validation | `src/components/pool/params.rs` |
+| Wire shapes | `src/components/pool/model.rs`, `types.ts` |
+| TS face | `src/components/pool/actions.ts` |
+| Tests | `src/components/pool/rust_test.rs` |
+| Page that uses it | `src/components/machines/` |
+| File picking and PUT | `src/components/tasks/upload.rs` |
+| Contract | `src/lib/contract.ts` |

@@ -1,0 +1,191 @@
+---
+title: Tasks
+description: The task gate, the work-order submit and the receipt outbox — how a GitHub issue becomes work this computer may start and hand in
+---
+
+# Tasks
+
+> A task is a GitHub issue that kun's API lists and claims. This block decides whether this computer may start one, claims it, writes `TASK.md` for the run, lists the open issues for the home banner, and, when the work is done, uploads the person's files and posts the receipt. A receipt that cannot be posted waits on disk and is retried, so the files are never lost.
+
+For the sprint and the board around it, see [Sprint](/docs/machine/sprint) and [Control room](/docs/machine/control-room). This page is the code view.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/tasks/` |
+| **Screen** | None of its own. The gate verdicts feed the home banner (`src/components/menu/banner.tsx`); the Submit button is in the chat (`src/components/tasks/submit-work.tsx`, drawn by `src/components/chat/content.tsx`) |
+| **Pure part** | `readiness.rs` (the gate, the seed text), `model.rs`, `commits.rs`; TS: `submit.ts`, `issues.ts`, `doctor.ts` |
+| **Async face** | `actions.ts` |
+| **Rust part** | `rust.rs` (plugin `tasks`), `readiness.rs`, `model.rs`, `ghissues.rs`, `upload.rs`, `outbox.rs`, `commits.rs`, tests in `rust_test.rs`, `upload_test.rs`, `outbox_test.rs` |
+| **Commands** | `plugin:tasks\|tasks`, `start`, `release`, `done`, `post_receipt`, `receipts_pending`, `receipts_retry`, `receipts_discard`, `submit_work`, `issues`, `find_issue_by_text`, `take`, `reply`, `assignees`, `assign` |
+| **Reads** | kun `GET /api/machine/tasks?department=<d>` and `GET /api/machine/task?id=<id>`; `gh search issues`; the clones' `git log`; `~/.claude/state/aware.md` (or `KUN_AWARE`) |
+| **Writes** | kun `POST /api/machine/claim`, `release`, `done`, `upload`, `receipt`; `TASK.md` and `TASK.private` in the working folder; `~/.kun/machine/outbox/<receiptId>.json`; GitHub issue assignees and comments through `gh` |
+| **Called by** | `src/components/menu/` (`data.ts` for `tasks` and `start`, `banner.tsx` for take, assign and reply), `src/components/chat/` (seed, private marker, Submit, filed check), `src/components/network/rust.rs` (the heartbeat flushes the outbox), `src/components/long/rust.rs` (`task_by_id`) |
+
+## The first interaction
+
+1. The person opens the home view. It asks for the department's tasks (`tasks`). Each task comes back with a gate verdict.
+2. The banner shows the spotlight task. A ready task offers a start. A missing one says what is missing. A blocked one says why. The banner's take, assign and reply buttons call `take`, `assignees`, `assign` and `reply`.
+3. Starting calls `start`. The app re-checks the gate, claims the task on kun's server, writes `TASK.md` into the working folder, remembers the held task, and opens the chat with `?task=<id>`.
+4. While the task is held, the chat shows one button, Submit. The person writes one line about the work in the box and presses Submit.
+5. A file picker opens. The files go to the CDN with a progress line, then the receipt is posted and the task goes to review. If the receipt cannot be posted, a note says it is pending and offers Retry.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Banner shows a task"]) --> B["tasks: queue and board from kun<br/>plus a gate verdict for each"]
+    B --> C{"Verdict"}
+    C -- "blocked or missing" --> X["Shows the reasons"]
+    C -- "ready" --> D["start: gate again,<br/>claim on kun, write TASK.md"]
+    D --> E["Chat runs with the task held"]
+    E --> F["Submit: one line, pick files"]
+    F --> G["Ask kun for upload links"]
+    G --> H["PUT each file, hash on the way"]
+    H --> I["Receipt saved to the outbox"]
+    I --> J{"kun takes it?"}
+    J -- "yes" --> K["Outbox file removed,<br/>task in review"]
+    J -- "network or server error" --> L["Kept, retried on the heartbeat"]
+    J -- "kun refuses" --> M["Person told at once,<br/>not kept"]
+```
+
+### The gate
+
+`readiness(task, facts, in_progress, wip_limit)` in `readiness.rs` is pure: facts in, verdict out. The facts are this computer's login, its repos (and whether each is behind), the state of the catalog items, what the profile allows, and the doctor's level.
+
+A task is `blocked` when any of these holds, `missing` when none does but something is not here, and `ready` otherwise. Reasons are listed blocked first, then missing.
+
+| Reason | State | Meaning |
+| --- | --- | --- |
+| `doctor:<step>` | blocked | The doctor is red; every task lists the failing core steps |
+| `after:<id>` | blocked | An `after` issue is still open |
+| `held:<login>` | blocked | Someone else holds it |
+| `wip` | blocked | This login is at the work-in-progress limit (unless the task is already its own) |
+| `profile:<name>` | blocked | The profile does not allow that repo or item |
+| `repo:<name>` | missing | A required repo is not cloned |
+| `behind:<name>` | missing | A required clone is behind its remote |
+| `item:<id>` | missing | A required catalog item is not installed |
+
+An orange doctor does not block: the verdict carries `doctorExtras`, the count of missing extras, and the card shows a quiet line. An unknown doctor carries `doctorChecking` and also does not block. A repo name matches with or without `databayt/`.
+
+### Start
+
+`start_with_aware` does this in order:
+
+1. Refuse an invalid id (it must be `databayt/<repo>#<n>`).
+2. Find the task by looking through the departments this computer searches: the selected department, then the profile's.
+3. Refuse unless the verdict is `ready` (the error reads `not ready:` followed by the reasons).
+4. Claim on kun, unless this login already holds it. kun answers atomically; a refusal arrives as `{ error, detail }` and the person reads kun's own words.
+5. Gather context, best effort: the task's comments and the lines of the machine state file that mention the task's repos (at most 40).
+6. Write `TASK.md`, then write or remove `TASK.private` so a marker from an earlier task never applies to this one.
+7. Remember the held task for the heartbeat.
+
+The working folder is the profile's workspace when the profile is explicit, else the department's pack folder.
+
+`TASK.md` starts with `<!-- kun-task: <id> repos=<a>,<b> -->`, then the title, id and link, department, sprint and priority, the issue body, the kun block (repos, items, after, driver), the recent comments (receipts marked) and the state excerpt. The chat reads the first line to know which repos to open. `TASK.private` holds the id of a task whose issue carries `data:private`.
+
+`release` and `done` post to kun and then forget the held task and delete its seed. `done` needs a summary of 1 to 4000 characters. Only the CEO closes an issue.
+
+### Submit
+
+`submit_work` in `rust.rs` and `submit_with` in `upload.rs`:
+
+1. Check the chosen paths. Each must be absolute, an existing regular file, under the home folder or `/Volumes`, `/mnt`, `/media`, outside any hidden folder (`~/.ssh`, `~/.kun`), with a valid name (1 to 200 characters, no slashes or control characters) and a name no other chosen file has. At most 20 files.
+2. Collect what the receipt carries, best effort: the formula and stage of the issue, the driver (the profile's when it fixes one), the time since `TASK.md` was written (capped at 7 days), and the commits.
+3. Refuse an empty summary: "write one line about the work first".
+4. Ask kun for one presigned upload link per file (`POST /api/machine/upload`). A refusal shows kun's reason. The answer must give each file a link; a link must be https (a loopback address is allowed for tests) and the public link must be https.
+5. Stream each file to its link with `PUT`, in 256 KB chunks, hashing with SHA-256 as it goes. The link carries no machine token and redirects are not followed. Progress is sent about once per percent.
+6. After every file is up, post the receipt through the outbox with the public links and the hashes, model `human`.
+
+The chat is told four events: `prepared` (count), `progress` (index, name, sent, total), `uploaded` (name, url) and `posting`. `progressLine` in `submit.ts` turns each into one line, such as "Uploading name (2/3) · 40%".
+
+`splitSummary` reads the composer: everything is the summary, except one line that starts with `next:` (any case, `:` or the full-width colon), which becomes the one line for the next person.
+
+### Commits on the receipt
+
+`commits::collect` runs `git log --all --no-merges` in the clones of the task's repos and its own repo, since the task started (the duration plus 120 seconds), and keeps a commit when its message names the task: `<repo>#<n>` anywhere, or a bare `#<n>` only in the task's own repo. A digit right after the number does not match (`#12` is not `#123`). Each line is the short sha and the subject. Duplicates by full sha are dropped.
+
+### The outbox
+
+A receipt is written to `~/.kun/machine/outbox/<receiptId>.json` before it is posted, and removed only when kun has it. The id is stable (`r-` and 24 hex characters), so a retry after a timeout carries the same id and kun posts the comment once.
+
+| Outcome | What happens |
+| --- | --- |
+| kun takes it | File removed |
+| Network error, timeout, 5xx | Kept. `attempts` goes up and the next try is `30 s x 2^attempts` later, at most 1 hour |
+| kun refuses (not the holder, closed, private text) in `submit_work` | The person is told at once and the file is removed |
+| kun refuses during a background retry | Kept with the reason, and not retried until the person asks |
+
+The heartbeat calls `flush_outbox` on every tick, so receipts are also delivered when the app starts. The page polls `receipts_pending` every 30 seconds. Retry tries every pending receipt now, refused ones too. Discard (offered on a refused one) forgets it. Only a receipt id of letters, digits and `-` can be discarded.
+
+A receipt is checked before anything is saved: a valid task id, a known driver, a model of 1 to 100 characters, a summary of 1 to 4000, `next` at most 1000, at most 100 commits and 100 artifacts, and a formula and stage of 1 to 100 characters when present.
+
+### GitHub issues through `gh`
+
+`issues` runs `gh search issues --owner databayt --state open --limit 50` with a fixed argument list and ranks the result for the department. Only the department's repos count when it names any. Issues whose labels name the department come first, then the most recently updated. At most 30 are kept. A missing or signed-out `gh` is an empty list with a reason ("gh is not installed", "gh is not signed in"), never an error.
+
+`take` assigns the issue to the signed-in account (`--add-assignee @me`), `assign` to a given login, `assignees` lists who can be assigned, and `reply` comments with the body on stdin. Every repo name and issue number is checked first and all calls are argument lists, never a shell. `find_issue_by_text` answers whether an accepted plan's issue was filed: up to 5 issues that mention the text (1 to 200 characters), optionally created on or after a `YYYY-MM-DD`.
+
+`mergeIssues` in `issues.ts` puts gh's issues first, then the kun tasks gh did not list, one entry per `repo#number`, and keeps kun's task id where both know it. Today nothing in the app calls `getIssues`, `mergeIssues` or `fromTask`: the banner builds its issue from kun's tasks (`bannerTask`).
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `tasks` | `department` | `TasksView` | `sprint`, `mine`, `board`, `inProgress`, `wipLimit`, and `readiness` per task id |
+| `start` | `id` | `Task` | Gate, claim, seed. The page then opens the chat with `?task=<id>` |
+| `release` | `id` | nothing | Gives the task back |
+| `done` | `id`, `summary` | nothing | To review. Summary 1 to 4000 characters |
+| `post_receipt` | a `Receipt` | nothing | Saves to the outbox, then posts |
+| `receipts_pending` | nothing | `PendingView[]` | `receiptId`, `task`, `attempts`, `error`, `refused` |
+| `receipts_retry` | nothing | `PendingView[]` | What is still pending |
+| `receipts_discard` | `receiptId` | `PendingView[]` | |
+| `submit_work` | `id`, `paths`, `summary`, `next`, a channel | public links | Rejects with kun's own reason |
+| `issues` | `department`, `repos` | `IssuesView` | Never an error |
+| `find_issue_by_text` | `text`, `since` | `Found[]` | `url`, `title` |
+| `take` | `repo`, `number` | `Person[]` | Who is on it now |
+| `assignees` | `repo` | `Person[]` | Sorted by login |
+| `assign` | `repo`, `number`, `login` | `Person[]` | |
+| `reply` | `repo`, `number`, `body` | nothing | Not empty, at most 60,000 bytes |
+
+A `Task` carries `id`, `repo`, `number`, `title`, `url`, `department`, `status` (`todo`, `in-progress`, `review`, `done`), `holder`, `priority`, `sprint`, `order`, `auto`, the parsed `kun` block (repos, items, after, driver, formula, stage, task, due, crm), `afterOpen`, `body`, `assignee`, `film`, `formula`, `points` (a whole `rate:<n>`) and `private` (the `data:private` label). The `driver` is an agent name or a web seat as `web:<id>`; anything unknown reads as none.
+
+In Rust, `task_by_id` reads one task the way the queue does; the long runs use it to take the task's own title as the goal. `task_is_private(dir, id)` tells the chat whether the started task is private.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Files per submission | 20 (`MAX_FILES`) |
+| One upload | 6 hours (`PUT_TIMEOUT`); connect 20 s |
+| Read chunk | 256 KB |
+| kun API calls | 20 s each |
+| `gh` call | 20 s (`TIMEOUT`) |
+| Issues fetched, kept | 50, 30 (`MAX_ISSUES`) |
+| Reply body | 60,000 bytes |
+| Commits on a receipt | 50 (`MAX_COMMITS`), each line 200 characters |
+| Outbox backoff | 30 s doubling, at most 3,600 s |
+| Receipt duration | at most 7 days |
+| State excerpt in `TASK.md` | 40 lines |
+| Pending-receipt poll | 30 s |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Plugin, start, release, done, submit | `src/components/tasks/rust.rs` |
+| The gate and the seed text | `src/components/tasks/readiness.rs` |
+| Task, kun block, queue shapes | `src/components/tasks/model.rs` |
+| Upload and receipt build | `src/components/tasks/upload.rs` |
+| Receipt outbox | `src/components/tasks/outbox.rs` |
+| Commit finder | `src/components/tasks/commits.rs` |
+| GitHub issues through `gh` | `src/components/tasks/ghissues.rs` |
+| Submit button | `src/components/tasks/submit-work.tsx` |
+| Summary split and progress line | `src/components/tasks/submit.ts` |
+| Issue merge | `src/components/tasks/issues.ts` |
+| IPC face | `src/components/tasks/actions.ts` |
+| Strings | `src/components/tasks/config.ts` |
+| Types (generated by ts-rs) | `src/components/tasks/types.ts` |
+| Tests | `src/components/tasks/rust_test.rs`, `upload_test.rs`, `outbox_test.rs`, `submit.test.ts`, `issues.test.ts`, `doctor.test.ts` |
+| The heartbeat that flushes | `src/components/network/rust.rs` |

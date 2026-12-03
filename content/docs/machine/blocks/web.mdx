@@ -1,0 +1,150 @@
+---
+title: Web seats block
+description: The Brainstorm seats inside the app — real chat sites in native webviews on the person's own free accounts, and the one ask the rest of the app can send them
+---
+
+# Web seats block
+
+> A seat is a chat site (ChatGPT, DeepSeek, GLM, Gemini, and any other row in kun's adapter index) opened inside the app as a native webview, on the person's own free account. The person signs in once. The rest of the app can also ask a seat a question in the background, which comes back as the usual driver events. The site gets no access to the app: results flow out by evaluating a script in the page, never by a channel the page can write to.
+
+This is the code view of the in-app seats. The headless version, which drives the vault Chrome from kun's scripts, is on [Web seats](/docs/machine/web). Both load the same adapter files from kun. See also [Agents](/docs/machine/agents) for where a seat sits in the fallback ladder. All paths are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/web/` |
+| **Screen** | `/brainstorm/?item=<seatId>` is the live site. `/brainstorm/` with no item redirects to the Terminal page, where the seats are listed beside the code agents |
+| **Pure part** | `handoff.ts` (the next-step prompts, the transcript text, the agent targets, the Terminal address; tested by `handoff.test.ts`), `slot.ts` (measures a box and hands it to Rust); in Rust the scripts, the index parser, `Settle` and `gap_wait` |
+| **Async face** | `actions.ts` |
+| **Rust part** | `rust.rs` (plugin `web`) |
+| **Commands** | `plugin:web\|web_seats`, `web_open`, `web_hide`, `web_close`, `web_status`, `web_transcript`, `web_ask`, `web_page`, `web_open_external` |
+| **Reads** | `kun/scripts/web/adapters/index.json` and `<id>.js`; the live page, by evaluating a script in it |
+| **Writes** | The seat's own login data (below); the conversation file the Terminal reads, through `terminalSaveContext` |
+| **Called by** | `src/app/[lang]/brainstorm/page.tsx`; `src/components/driver/rust.rs` through `run_seat` for a `web:<id>` driver |
+
+## The first interaction
+
+1. The person opens a seat from the Terminal page. The app goes to `/brainstorm/?item=<id>` and the site fills the window (full screen). **Back** or Esc returns to the windowed page; **Full screen** comes back.
+2. If kun has no adapter index on this computer, the Terminal page shows that kun needs updating, and the site can still open for brainstorming.
+3. The first open creates the seat's webview and loads the real site. The person signs in once, inside the app. The login stays.
+4. Two seconds and a half after opening, then every five seconds, the page asks the adapter for status. A line above the site says "Sign in here once; it stays signed in", or "Limit reached" with the site's message.
+5. **Send on** opens in place (a native view would cover a dropdown). It offers three next steps and each installed code agent by name.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Person opens a seat"]):::you
+    A --> B["useNativeSlot measures the content box<br/>every 400 ms and on resize"]
+    B --> C["web_open: create the child webview<br/>or move and resize it"]
+    C --> D["Real site, https only<br/>login in a persistent store"]
+    D --> E["Adapter injected at every document<br/>window.__kunWeb"]
+    E --> F["web_status polled every 5 s"]
+    D --> G["Send on"]
+    G --> H["web_transcript<br/>idea, task, or chat prompt"]:::rec
+    G --> I["Carry into a code agent<br/>conversation saved to a file"]:::rec
+    J(["Another block asks: web:id"]):::model
+    J --> K["web_ask: hidden seat, 45 s gap,<br/>send, poll 1 s, answer holds 3 s"]:::model
+    K --> L["Events: tool, text, done, or error"]
+    classDef you fill:#f5d68a,stroke:#a8821c,color:#000
+    classDef model fill:#bcd9f5,stroke:#2f6ea8,color:#000
+    classDef rec fill:#c4e8c4,stroke:#3a8a3a,color:#000
+```
+
+### Seats and adapters
+
+kun's `scripts/web/adapters/index.json` lists the seats (`id`, `name`, `url`). A row is kept only when its id is a lowercase word of letters and digits (at most 24 characters), its URL starts with `https://`, and its name is not blank. Each seat's adapter is `<id>.js`, at most 256 KiB. It is a plain page script that sets `window.__kunWeb` (`ready`, `needsLogin`, `limitHit`, `busy`, `send`, `lastAnswer`, `transcript`; the contract is on [Web seats](/docs/machine/web)).
+
+The adapter is injected as an initialization script for every document, wrapped in `try` so a broken adapter never breaks the site. A script evaluated later is guarded: when the page lost the adapter, the guard injects it again. A seat with no adapter still opens; `web_ask`, `web_status` and `web_transcript` say it has none.
+
+### The webview and the login
+
+- A seat is a child webview of the `main` window, laid over the box the page measures. A seat created for a background ask is parked at x and y of -5,000, 1,100 by 760, and hidden, so it never flashes.
+- Only https pages load in a seat, plus `about:blank`. A sign-in pop-up (`window.open`) loads inside the same seat.
+- On macOS every seat gets its own persistent data store, a 16-byte id taken from the SHA-256 of `org.databayt.machine/web/<seat>`. It needs macOS 14; on 13 and older every seat shares the app's default store, and logins still survive. The user agent is a Safari string, because the sign-in pages of the four sites reject WKWebView's own.
+- On Windows and Linux the data directory is `<machine dir>/web/<seat>` (`~/.kun/machine/web/<seat>`).
+- `web_hide` hides every seat, keeping logins and conversations. `web_close` destroys the seat's webview; its login stays on disk.
+- The view also hides while the mega menu is open (the `kun:menu` event) and when the page is left.
+
+### No IPC for the sites
+
+The generated capability is local only, so a site calling `invoke` is refused. Rust reads results with `eval_with_callback`: the script runs synchronously and returns `JSON.stringify` of its answer. A script evaluated before the page finishes loading loses its callback, so every evaluation has its own timeout and the loops retry.
+
+### One ask
+
+`web_ask` (and `run_seat`, for a `web:<id>` driver) runs this:
+
+1. The prompt must be non-blank and at most 64 KiB.
+2. Take the seat. One ask at a time per seat; a second gets "busy". At least 45 seconds must pass between the starts of two asks of one seat; an ask that comes sooner waits.
+3. Emit a `tool` event named `<Seat> (web)`. Create the seat if it does not exist, parked and hidden unless the page is already showing it. The ask never raises the window.
+4. Wait up to 60 seconds for the adapter to be in the page and `ready()`. Three polls in a row that say it needs a login end the ask with `login:`. A limit message ends it with `limit:`.
+5. Read the current answer as the baseline, then `send` the prompt. The page must report the prompt left the box (job state `sent`) before an answer can count.
+6. Poll every second. The answer is final when the seat is idle, there is a new answer (or the seat was seen working), and the text held still for 3 seconds. Then emit `text` and `done`.
+7. Give up after 3 minutes. Any failure becomes an `error` event whose message starts with `limit:` or `login:` for those two cases, which callers use to fall back.
+
+### Send on
+
+The page reads the conversation (`web_transcript`) and turns it into text: `You: …` and `<Seat>: …` turns, oldest first, empty turns dropped. Past 20,000 characters the oldest whole turns go first and a line says earlier turns were trimmed.
+
+| Step | Result |
+| --- | --- |
+| New idea | Opens the chat with a fixed English prompt to capture the brainstorm as a GitHub issue with the idea skill. The person presses Send there |
+| To a task | The person picks one of their open tasks; the prompt attaches the transcript to its spec as a "Brainstorm" comment |
+| Into a chat | Opens the chat with the context and waits for the next message |
+| An agent by name | Rust saves the conversation (up to 200,000 characters) to a file; the Terminal opens that agent in a new tab, which reads the file first. The text never goes on a command line or in a URL |
+
+The agents offered are those installed that take an opening prompt. For a private chat only Claude Code (`c`) is offered, because private work never goes to a free model. The app has no GitHub plumbing here: each step is a prompt for the agent that already files issues.
+
+### In-app pages
+
+`web_page` shows an in-app page over a box, for the ids `help` and `mathematics`, only over https on exactly `kun.databayt.org` (default port, no credentials). A link to anywhere else opens in the system browser. No adapter and no polling. No screen calls it today: `src/components/web/page.tsx` defines `PageView`, but nothing imports it, and the Wallet is now a built-in page.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:web\|web_seats` | none | `SeatList` | Seats with `open` and `adapter` flags; `missing: true` when kun has no index |
+| `plugin:web\|web_open` | `id`, `rect` | nothing | Creates, shows over `rect`, hides the others; call again to move or resize |
+| `plugin:web\|web_hide` | none | nothing | Hides every seat |
+| `plugin:web\|web_close` | `id` | nothing | Destroys the webview, keeps the login |
+| `plugin:web\|web_status` | `id` | `SeatStatus` | `adapter`, `ready`, `needsLogin`, `limit`, `busy`, `url` |
+| `plugin:web\|web_transcript` | `id` | `Turn[]` | `role` and `text`, oldest first |
+| `plugin:web\|web_ask` | `id`, `prompt`, `channel` | nothing; events on the channel | `tool`, then `text` and `done`, or `error` |
+| `plugin:web\|web_page` | `id`, `url`, `rect` | nothing | Not called by any screen today |
+| `plugin:web\|web_open_external` | `url` | nothing | Opens an http or https address in the system browser |
+
+Types are generated by ts-rs into `src/components/web/types.ts`. Do not edit that file.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Minimum gap between two asks of a seat | 45 seconds |
+| Answer must hold still | 3 seconds |
+| Ask timeout | 3 minutes |
+| Load timeout (adapter ready) | 60 seconds |
+| Poll | 1 second |
+| One evaluation that never calls back | 8 seconds |
+| Status poll on the page | first at 2.5 s, then every 5 s |
+| Slot measure | every 400 ms, and on resize |
+| Prompt | 64 KiB |
+| Adapter file | 256 KiB |
+| Seat id | 1 to 24 lowercase letters and digits |
+| Transcript in a prompt | 20,000 characters |
+| Transcript carried into an agent | 200,000 characters |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Plugin, scripts, the ask, the backend | `src/components/web/rust.rs`, `rust_test.rs` |
+| Brainstorm screen and Send on | `src/components/web/content.tsx` |
+| Native slot | `src/components/web/slot.ts` |
+| Next-step prompts | `src/components/web/handoff.ts`, `handoff.test.ts` |
+| In-app page view | `src/components/web/page.tsx` |
+| TS face | `src/components/web/actions.ts` |
+| Words | `src/components/web/config.ts` |
+| Route | `src/app/[lang]/brainstorm/page.tsx` |
+| The driver that calls `run_seat` | `src/components/driver/rust.rs` |
+| Adapters | `kun/scripts/web/adapters/` |

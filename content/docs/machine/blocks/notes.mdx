@@ -1,0 +1,120 @@
+---
+title: Notes
+description: Shared Markdown notes that live as files on the computer and sync with kun every minute
+---
+
+# Notes
+
+> Notes are plain Markdown files in a folder on the computer, shared with the team through kun. The folder is the truth: any editor may change a file, and the app picks it up. Two edits to one note never overwrite each other; the local text is kept in a conflict copy. A note can be tied to a mail message or a calendar event, and a finished meeting leaves its note behind.
+
+The page is `/notes/`. It is one of the sections behind the office door ([Office](/docs/machine/blocks/office)).
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/notes/` |
+| **Screen** | `/notes/` (the tiles) and `/notes/?f=<path>` (one editor) |
+| **Pure part** | `pure.ts`: split front matter, sort, label, date, address. Tested by `pure.test.ts` |
+| **Async face** | `actions.ts`; `use-notes.ts` is the list hook and the `notes:changed` listener |
+| **Rust part** | `rust.rs` (plugin `notes`), `store.rs` (the folder), `sync.rs` (the sync), `model.rs` |
+| **Commands** | `plugin:notes\|dir`, `list`, `read`, `write`, `create`, `remove`, `linked`, `sync` |
+| **Event** | `notes:changed` with a `SyncReport` |
+| **Reads** | `Documents/Kun/notes` (home when there is no Documents), `GET /api/machine/notes` |
+| **Writes** | The same folder, `.sync.json` inside it, `POST /api/machine/notes` |
+| **Called by** | The notes screen; the mail reader and the calendar event sheet (a linked note); the meeting room on leave; the `files` feature lists the folder as a root |
+
+## The first interaction
+
+1. The person opens Notes from the office breadcrumb. The screen is quiet tiles of titled documents, newest first, or "No notes yet."
+2. The plus icon makes a note named "New note" and opens it in a plain editor with the cursor in it.
+3. Typing saves 800 ms after the last key. There is no save button.
+4. Behind the screen, 8 seconds after launch, a loop starts that syncs the folder with kun, then again every minute and 3 seconds after any write or delete. The refresh icon syncs now.
+
+Two other doors lead to a note without the Notes screen: "Note on this message" in the mail reader and "New note" on a calendar event. Each makes a note tied to that message or event and shows it as a small tile. Leaving a meeting opens its note ([Meeting](/docs/machine/blocks/meeting)).
+
+## How it works
+
+### A note is a file
+
+`create` writes `YYYY-MM-DD <slug>.md` with front matter and a heading:
+
+```markdown
+---
+title: "Weekly plan"
+mail: "<Message-ID>"
+event: "<calendar UID>"
+---
+# Weekly plan
+```
+
+`mail` and `event` appear only when the note is tied to one. A name that exists gets ` 2`, ` 3` and so on. The slug keeps letters (Arabic too) and digits, turns anything else into one dash, and is at most 80 characters; an empty title becomes `note`. The title shown is the front matter title, else the first `# ` heading, else the file name. The editor saves the front matter back exactly as it found it (`splitNote` and `joinNote`). Writes go through a temp file and a rename.
+
+A path is valid when it is relative, `/`-separated, ends in `.md`, has no `..` and no leading dot, each segment starts and ends with a letter, digit, `_` or `-`, and it is at most 200 characters. Rust checks it on every command and kun checks it again. Dot files, dot folders and symlinks are never listed.
+
+### The sync
+
+```mermaid
+flowchart TD
+    A["Every minute, or 3 s after a write"] --> B["Pull<br/>GET notes since the cursor"]
+    B --> C{"Server changed<br/>and file unchanged here?"}
+    C -- "yes" --> D["Write the server text"]
+    C -- "no, both changed" --> E["Local text moves to a conflict copy,<br/>the server text takes the path"]
+    C -- "only here" --> F["Left for the push"]
+    D --> G["Push<br/>POST each changed file and each deletion"]
+    E --> G
+    F --> G
+    G --> H{"Anything changed here?"}
+    H -- "yes" --> I["Emit notes:changed"]
+```
+
+The sync is three-way. For each path it compares the file now, the hash it had at the last sync (kept in `.sync.json`), and the server's hash. The pull pages through kun with a cursor, up to 200 pages, and moves the cursor only after the whole batch is applied. A push sends the previous hash as `baseHash`; kun answers 409 when someone else got there first. A 4xx that retrying cannot fix (bad path, too big) leaves the file alone.
+
+Deleting is a tombstone: `remove` deletes the file here, and the next push sends a deletion. A note someone else deleted is removed here only if it was not edited since the last sync; an edited one is kept and comes back on the next push.
+
+A conflict copy is named `<stem> conflict <login> <YYYY-MM-DD> <HHmm>.md` beside the note. The tile shows a split icon with "A copy kept because two people edited the same note." One sync runs at a time. With no machine token yet, the loop logs it and does nothing.
+
+The page hears `notes:changed` when a sync pulled, deleted or conflicted, and reloads its list and the open note.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `dir` | nothing | path | The notes folder, created on first use |
+| `list` | nothing | `NoteFile[]` | Newest first. `path`, `title`, `updatedAt`, `mail`, `event`, `conflict` |
+| `read` | `path` | text | Raw text with front matter. UTF-8 only, at most 256 KiB |
+| `write` | `path`, `body` | `NoteFile` | Atomic; kicks a sync |
+| `create` | `title`, `mail`, `event` | `NoteFile` | Title at most 200 characters, no control characters |
+| `remove` | `path` | nothing | Deletes the file and empty parent folders; kicks a sync |
+| `linked` | `mail`, `event` | `NoteFile[]` | Notes whose front matter names that Message-ID or UID |
+| `sync` | nothing | `SyncReport` | `pulled`, `pushed`, `deleted`, `conflicts`, `at` |
+
+Errors reach the page as plain strings; the page shows them as sent. Kun endpoints: `GET /api/machine/notes` (the list, with `?since=`), `GET /api/machine/notes?path=` (one note), `POST /api/machine/notes` (a write or a deletion).
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| A note | 256 KiB (kun answers 413 above it) |
+| Path | 200 characters |
+| Title | 200 characters; slug 80 |
+| Autosave | 800 ms after the last key |
+| Sync interval | 1 minute |
+| Debounce after a write | 3 s |
+| First sync after launch | 8 s |
+| Pull pages per sync | 200 |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Route | `src/app/[lang]/notes/page.tsx` |
+| Screen and editor | `src/components/notes/content.tsx` |
+| Tile | `src/components/notes/tile.tsx` |
+| List hook | `src/components/notes/use-notes.ts` |
+| Pure rules and tests | `src/components/notes/pure.ts`, `pure.test.ts` |
+| Plugin and loop | `src/components/notes/rust.rs` |
+| Folder rules | `src/components/notes/store.rs` |
+| Sync | `src/components/notes/sync.rs` |
+| Rust tests | `src/components/notes/rust_test.rs` |
+| Server | `kun/src/app/api/machine/notes/` |

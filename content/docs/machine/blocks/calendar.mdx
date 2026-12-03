@@ -1,0 +1,125 @@
+---
+title: Calendar
+description: The company mailboxes' calendars in day, week and month views, with invitations sent by the server
+---
+
+# Calendar
+
+> The calendar shows the events of the two company mailboxes and lets a person add, change, delete and answer them. It talks CalDAV to the mail provider with the same login the mail feature stores. The server does the scheduling: an event with guests is mailed by it, and an answer is a status change put back. The app sends no invitation itself.
+
+The page is `/calendar/`. It is one of the four sections behind the office door: see [Office](/docs/machine/blocks/office), and [Mail](/docs/machine/blocks/mail) for the login. A video call hangs off an event: see [Meeting](/docs/machine/blocks/meeting).
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/calendar/` |
+| **Screen** | `/calendar/?view=week&d=2026-12-20&box=hi` (all three optional) |
+| **Pure part** | `pure.ts`: day arithmetic, time zones, the overlap layout, the form and the draft, the agenda. Tested by `pure.test.ts` |
+| **Async face** | `actions.ts`: one wrapper per command |
+| **Rust part** | `rust.rs` (plugin `calendar`), `service.rs`, `ics.rs`, `wire.rs`, `model.rs` |
+| **Commands** | `plugin:calendar\|calendars`, `events`, `event`, `create`, `update`, `remove`, `rsvp`, `invite` |
+| **Reads** | `https://dav.privateemail.com/dav.php/calendars/<address>/`; the mailbox password from the credential store (`mail/<address>`) |
+| **Writes** | Events on that server; nothing on disk |
+| **Called by** | The office breadcrumb (Calendar), the mail reader (the invitation card), the meeting feature (a link made at save) |
+
+## The first interaction
+
+1. The person opens Calendar from the office breadcrumb. The address names a view, a day and a mailbox; with none, the view is week, the day is today in the computer's zone, and the mailbox is the department's own (sales and business open `sales@`, the rest `hi@`).
+2. The page asks `calendars` and `events` together for the window the view needs.
+3. If the mailbox is not connected, or its password was refused, the page says so and links to Messages. The calendar has no password form of its own.
+4. A click on an empty slot opens a small editor for a 30 minute event; a click on an event opens its details.
+5. Keys: left and right arrows step the view (mirrored in Arabic), `T` goes to today, `N` starts an event. They do nothing while a dialog is open or a field has focus.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant P as Person
+    participant UI as Calendar page
+    participant R as Rust plugin
+    participant S as DAV server
+    P->>UI: Save an event with guests
+    UI->>UI: Meeting switch on? Ask kun for the guest link first
+    UI->>R: create(address, calendar, draft)
+    R->>S: PUT the event (the login from the store)
+    S-->>P: The server mails the invitations
+    S-->>R: ETag
+    R-->>UI: The event
+    UI->>UI: Reload the window
+```
+
+### Scheduling is the server's
+
+The wire is `mailcraft-dav` requests carried by one `reqwest` client with a 20 second timeout. No redirect is followed, so a server cannot send the password somewhere else. A server answer over 8 MiB is refused. An HTTP 401 becomes `bad_password`, 403 `forbidden`, 404 or 410 `not_found`, 412 `changed`.
+
+### The window
+
+`events(address, from, to)` takes two UTC instants and returns the events and the occurrences of series that overlap the window, from every calendar of the mailbox. A window longer than 400 days is `invalid`. Times cross the wire as text: a timed event is `2026-12-20T09:00:00Z`; an all-day event is a plain date whose end is exclusive. Each event keeps the IANA zone it was written in; the page draws it in the computer's zone.
+
+### Writing
+
+- A new event goes to the first calendar of the mailbox that is not read-only. None means `forbidden`.
+- An update carries the `etag` the page last saw. If someone else changed the event, the server answers 412 and the person sees "Someone changed this event meanwhile." There is no merge.
+- A series is edited as a whole, against the series itself. A series that has changed occurrences is `complex`: it is shown, but not edited here (`unsupported`).
+- A person may edit an event with no guests, or one whose organizer is this mailbox. Others see the details only.
+- Delete also carries the `etag`; an event that is already gone counts as deleted.
+- Every event the app writes carries the PRODID `-//Databayt//Kun Machine//EN`.
+
+### Answering an invitation
+
+`rsvp(address, uid, answer, ics)` finds the event by its uid in the mailbox's calendars, sets this mailbox's own participation status to accepted, tentative or declined, and puts it back; the server sends the reply. If no calendar holds the event yet, the invitation's own text (`ics`) is filed first. If this mailbox is not on the guest list the result is `invalid`. `invite` reads an `.ics` text with no network; the mail reader uses it to draw the card with Accept, Maybe and Decline.
+
+### The meeting switch
+
+An event whose place is `Kun meeting · اجتماع كن` is a Kun meeting. For a new one, the page chooses the event id itself (`<uuid>@databayt.org`), asks kun for the guest link through `withGuestLink`, and puts the link in the place and, once, in the notes, so the invitations already carry it. If kun cannot be reached, the event is saved without the link. See [Meeting](/docs/machine/blocks/meeting).
+
+### The agenda
+
+`agenda.tsx` holds `useAgenda` and `AgendaBlock`, a small "what is left today" list over both connected mailboxes, with `AGENDA_POLL_MS` of 300,000. Nothing imports them today.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `calendars` | `address` | `CalInfo[]` | Collections that hold events: `href`, `name`, `color`, `readOnly` |
+| `events` | `address`, `from`, `to` | `CalEvent[]` | RFC 3339 UTC instants, window at most 400 days |
+| `event` | `address`, `href` | `CalEvent` | For a series, the series itself |
+| `create` | `address`, `calendar`, `draft` | `CalEvent` | `draft.uid` is allowed for a new event only |
+| `update` | `address`, `href`, `etag`, `draft` | `CalEvent` | `changed`, `unsupported`, `forbidden` |
+| `remove` | `address`, `href`, `etag` | nothing | |
+| `rsvp` | `address`, `uid`, `answer`, `ics` | `CalEvent` | `answer` is `accepted`, `tentative` or `declined` |
+| `invite` | `address`, `ics` | `Invite` | No network. `invalid` when the text holds no event |
+
+A `draft.uid` is accepted only if it is 1 to 255 characters of ASCII letters, digits and `- _ . @`, with a part before the first `@` that is safe as a file name (at most 100 characters, not starting with a dot).
+
+Error codes: `bad_password`, `unreachable`, `not_connected`, `bad_address`, `invalid`, `not_found`, `changed`, `forbidden`, `unsupported`, `store`, `failed`.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Network timeout | 20 s |
+| Window of one `events` call | 400 days |
+| Server answer | 8 MiB |
+| Title, place | 300 characters each |
+| Notes | 8,000 characters |
+| Guests on an event | 50 |
+| Slot click makes an event | 30 min snap, 60 min default |
+| Short events are drawn at least | 20 min tall |
+| Day column | 0 to 24 h, 48 px an hour |
+| Week starts | Monday in English, Saturday in Arabic |
+| Agenda poll (unused) | 300,000 ms |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Route | `src/app/[lang]/calendar/page.tsx` |
+| Screen | `src/components/calendar/content.tsx`, `grid.tsx`, `sheet.tsx` |
+| Invitation card | `src/components/calendar/invite.tsx` |
+| Agenda (unused) | `src/components/calendar/agenda.tsx` |
+| Pure rules and tests | `src/components/calendar/pure.ts`, `pure.test.ts` |
+| Plugin and service | `src/components/calendar/rust.rs`, `service.rs`, `wire.rs`, `ics.rs` |
+| Types and constants | `src/components/calendar/model.rs`, `types.ts`, `config.ts` |
+| Rust tests | `src/components/calendar/rust_test.rs` |

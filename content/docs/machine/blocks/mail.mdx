@@ -1,0 +1,152 @@
+---
+title: Mail
+description: The two company mailboxes inside the app, read and sent over IMAP and SMTP with a password that never leaves Rust
+---
+
+# Mail
+
+> Mail puts the company mailboxes, `hi@databayt.org` and `sales@databayt.org`, inside the app. A person connects a mailbox once with its password. After that the app lists, reads, searches, sends and files mail, and shows a dot when new mail arrives. The password is kept in the computer's secure store and never goes back to the page.
+
+The page is `/messages/`. The calendar and the contacts reuse the same login: see [Calendar](/docs/machine/blocks/calendar) and [Contacts](/docs/machine/blocks/contacts). All paths are in the [machine repo](https://github.com/databayt/machine).
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/mail/` |
+| **Screen** | `/messages/?box=hi&folder=Archive` (the mailbox and the folder live in the address; `INBOX` is the default) |
+| **Pure part** | `pure.ts`: default mailbox, error words, reply draft, threading, folder helpers, the reader document. Tested by `pure.test.ts` |
+| **Async face** | `actions.ts`: one wrapper per command; `unread.ts` and `use-folders.ts` are hooks over it |
+| **Rust part** | `rust.rs` (plugin `mail`), `service.rs`, `imap.rs`, `smtp.rs`, `parse.rs`, `clean.rs`, `search.rs`, `files.rs`, `watch.rs`, `model.rs` |
+| **Commands** | `plugin:mail\|accounts`, `connect`, `disconnect`, `folders`, `list`, `read`, `set_seen`, `move_to`, `delete`, `download`, `attach_pick`, `send`, `unread` |
+| **Event** | `mail:new` with `{ address }` |
+| **Reads** | The mail server over IMAP (`mail.privateemail.com:993`); the OS credential store, account `mail/<address>` |
+| **Writes** | The mail server (flags, moves, deletes, a copy in Sent); SMTP (`mail.privateemail.com:465`); saved attachments in the Downloads folder |
+| **Called by** | The Messages icon on the tools row (`src/components/menu/tools.tsx`), the office breadcrumb, the calendar and contacts features (same login), the notes tile on a message |
+
+## The first interaction
+
+The person reaches mail from the envelope icon on the tools row, which is the one door to the whole office.
+
+1. The icon opens `/messages/`. Outside the app the page says messages open in the Kun app.
+2. The app picks a mailbox: sales and business departments open `sales@`, every other department opens `hi@`. `?box=` overrides it.
+3. `accounts` reports whether this computer holds a password for that mailbox. If it does not, the page shows a small connect form with a password field.
+4. On Connect, `connect` logs in to the mail server with that password. If the server accepts it, the password goes into the secure store under `mail/<address>`. If not, the person sees a plain line such as "The password was not accepted."
+5. The page loads the folders (`INBOX` first) and the first 50 conversations, newest first.
+6. A row opens the message in the same place. Back returns to the list. The pen icon opens the composer.
+
+From then on a background watcher keeps the sidebar dot current, with no action from the person.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Person opens Messages"]):::you
+    A --> B["accounts<br/>is a password held?"]
+    B -- "no" --> C["Connect form<br/>connect = IMAP LOGIN, then secure store"]
+    B -- "yes" --> D["folders and list<br/>50 per page, newest first"]
+    C --> D
+    D --> E["read<br/>marks seen, cleans the HTML"]
+    E --> F["Reader<br/>sandboxed iframe, images blocked"]
+    D --> G["Composer<br/>send = SMTP, then a copy to Sent"]
+    H["watch.rs<br/>IMAP IDLE per mailbox"]:::bg --> I["mail:new event"]:::bg
+    I --> J["Sidebar dot asks unread<br/>open list reloads"]
+    classDef you fill:#f5d68a,stroke:#a8821c,color:#000
+    classDef bg fill:#bcd9f5,stroke:#2f6ea8,color:#000
+```
+
+### Two mailboxes, fixed
+
+The mailboxes are a constant list in `model.rs` (`MAILBOXES`) and a mirror in `config.ts`; the comment asks to keep them in step. An address outside the list is `bad_address`. Each call opens its own IMAP connection, does one job and closes it, with a 20 second timeout.
+
+### The list and the search box
+
+A row is a conversation. `threads()` in `pure.ts` groups the messages of the loaded page: two messages are one thread when one's `Message-ID` is the other's `In-Reply-To` or in its `References`. A reply that lost those headers (its subject starts with `Re:` or `Fwd:`, in English or Arabic) joins the messages with the same normalized subject. Threads never span pages. The search box runs on Enter. `search.rs` turns it into one IMAP SEARCH:
+
+| Term | Meaning |
+| --- | --- |
+| `from:` `to:` `subject:` | The header contains the value. `from: sara` with a space also works |
+| `has:attachment` | Messages with a file |
+| `after:YYYY-MM-DD` `before:YYYY-MM-DD` | A real day between 1970 and 2100; anything else is read as plain words |
+| Other words and `"phrases"` | Anywhere in the message |
+
+Every term must match. A box that asks for nothing is the plain folder.
+
+### Reading
+
+`read` fetches the whole message and sets `\Seen`. `clean.rs` removes scripts, style blocks, forms, frames, objects, event handlers and every URL that is not http, https, mailto, tel or an image data URI. A remote image becomes a grey placeholder unless the person pressed "Show images". Images inside the message (`cid:`) become data URIs from its own parts. The page then adds two more walls: the iframe uses `READER_SANDBOX` (`allow-popups allow-popups-to-escape-sandbox`, never scripts and never same-origin) and a CSP of `default-src 'none'` with images limited to `data:`, or to `data: https: http:` after "Show images".
+
+Attachments are never read by the page: `download` writes the file to Downloads in Rust and returns the path. A name that exists gets ` (2)`, ` (3)` and so on; it never overwrites.
+
+A message that carries a calendar invitation shows an invitation card (`src/components/calendar/invite.tsx`). The sender can be added to contacts, and a note can be tied to the message by its `Message-ID` ([Notes](/docs/machine/blocks/notes)).
+
+### Sending
+
+`send` builds the message in `service.rs`:
+
+- At least one recipient; the subject and body cannot both be empty unless a file is attached.
+- A reply passes `inReplyTo` (a uid) and its folder. Rust fetches that message and sets `In-Reply-To` and `References`, and the subject gets one `Re:`.
+- Files come only from `attach_pick`. Rust remembers the paths the picker handed out and refuses any other path.
+- After SMTP accepts the mail, a copy is appended to Sent with `\Seen`. If that copy fails, `send` still succeeds and returns `filed: false`; the page says "Sent, but a copy could not be saved to Sent."
+
+The To and Cc fields use the contacts autocomplete.
+
+### New mail
+
+`watch.rs` runs one IMAP IDLE connection per connected mailbox. A supervisor looks at the credential store every minute, so Connect starts a watcher and Disconnect ends it. IDLE is re-issued every 9 minutes. When a server has no IDLE, or the connection keeps dropping, the watcher polls STATUS every 2 minutes for 5 rounds, emits `mail:new` when the unseen count rises, then tries IDLE again. The sidebar dot and the open list both listen for `mail:new`. `useMailUnread` also polls every 10 minutes as a safety net. The count is `STATUS INBOX (UNSEEN)` summed over the connected mailboxes; an unreachable mailbox counts 0.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `accounts` | nothing | `MailAccount[]` | Address, role, `connected` |
+| `connect` | `address`, `password` | nothing | IMAP LOGIN, then the store. A password is one line, 1 to 256 characters, no control characters |
+| `disconnect` | `address` | nothing | Deletes the stored password |
+| `folders` | `address` | `MailFolder[]` | `INBOX` first; each has `name`, `label`, `role` |
+| `list` | `address`, `folder`, `page`, `query` | `MailPage` | `items`, `total`, `page`, `hasMore` |
+| `read` | `address`, `folder`, `uid`, `allowRemote` | `MailMessage` | Marks seen. Body text plus cleaned HTML |
+| `set_seen` | `address`, `folder`, `uid`, `seen` | nothing | |
+| `move_to` | `address`, `folder`, `uid`, `to` | nothing | `to` is a role: `trash`, `archive`, `junk`, `inbox`. `other` is refused. Uses UID MOVE when the server has it, else copy then delete |
+| `delete` | `address`, `folder`, `uid` | nothing | For good. The page offers it inside Trash only |
+| `download` | `address`, `folder`, `uid`, `part` | path | Saves into Downloads |
+| `attach_pick` | nothing | `Picked[]` | Native file picker; folders, missing files and files over 20 MB are left out |
+| `send` | `address`, `to`, `cc`, `subject`, `body`, `inReplyTo`, `inReplyFolder`, `attachments` | `SendOutcome` | `filed` says whether Sent got a copy |
+| `unread` | nothing | number | Cheap STATUS on each connected mailbox |
+
+Errors are stable codes the page turns into words: `bad_password`, `unreachable`, `not_connected`, `bad_address`, `too_large`, `empty`, `rejected`, `store`, `failed`. A password and a message never appear in an error or a log line.
+
+Reads: the mail server, the credential store. Writes: the mail server, the credential store, Downloads. No file under `~/.kun` is used.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Messages per page | 50 |
+| Network call timeout | 20 s |
+| Snippet | 140 characters, from the first 6,144 bytes of each message |
+| Body to send | 200,000 bytes |
+| Subject | 300 characters |
+| Recipients (To and Cc together) | 20 |
+| Attachments on one message | 10 files, 20,000,000 bytes each, 25,000,000 bytes together |
+| Cleaned HTML | 1,500,000 bytes |
+| Inline image / all inline images | 2,000,000 / 8,000,000 bytes |
+| Invitation text kept | 256,000 bytes |
+| Search box | 500 characters read, 200 per term, 20 terms |
+| Folder name | 200 characters, one line |
+| IDLE re-issue / supervisor / poll fallback | 9 min / 60 s / 120 s for 5 rounds |
+| Dot safety poll | 600,000 ms |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Route | `src/app/[lang]/messages/page.tsx` |
+| Screen | `src/components/mail/content.tsx`, `list.tsx`, `reader.tsx`, `composer.tsx` |
+| Pure rules and tests | `src/components/mail/pure.ts`, `pure.test.ts` |
+| Copy and constants | `src/components/mail/config.ts` |
+| Plugin, service, wires | `src/components/mail/rust.rs`, `service.rs`, `imap.rs`, `smtp.rs` |
+| Parsing and cleaning | `src/components/mail/parse.rs`, `clean.rs` |
+| Search, files, watcher | `src/components/mail/search.rs`, `files.rs`, `watch.rs` |
+| Rust tests | `src/components/mail/rust_test.rs` |
+| Generated types | `src/components/mail/types.ts` (from `model.rs` by ts-rs) |
+| Door and dot | `src/components/menu/tools.tsx` |

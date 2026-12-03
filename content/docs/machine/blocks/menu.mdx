@@ -1,0 +1,167 @@
+---
+title: Menu
+description: The full-screen menu and the Issues view it opens on, with the banner, the plan of the issue on show, and the workflows and keywords that fit it
+---
+
+# Menu
+
+> The menu is the screen behind the two-line button at the top of the app. It opens on the Issues view: one banner sentence that says what to do next, the plan of that issue, and the few workflows and keywords that would trigger it. The same view is also the page `/issues/`. A footer strip serves small screens and an icon row serves large ones.
+
+See [Sprint](/docs/machine/sprint) for the tasks it ranks and [Long](/docs/machine/long) for the long runs its plan card controls.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/menu/` |
+| **Screen** | The full-screen dialog from the menu button; `/issues/` (page `src/app/[lang]/issues/page.tsx`, `issues-page.tsx`) |
+| **Pure part** | `spotlight.ts`, `queue.ts`, `plan-pure.ts`, `issue-rank.ts`, `relevant.ts`, `keywords-rank.ts`, `data.ts` (loaders). Each has a `node --test` file except `data.ts` |
+| **Async face** | `data.ts`: dynamic-import loaders that fall back to null or empty on any failure |
+| **Rust part** | None |
+| **Commands** | None of its own. Reads through `tasks`, `network`, `repos`, `catalog`, `long`, `pack` (`stationPlan`), `sessions`, `profile` |
+| **Reads** | Tasks of the department, health report, the profile, the catalog, kun's plan for a formula, the long-run list, the unread count, recent chats |
+| **Writes** | Nothing of its own. A started task goes to `tasks`; a started or stopped run goes to `long`; Take, Assign and Reply go to GitHub through `tasks` |
+| **Called by** | `src/app/[lang]/layout.tsx` mounts `MachineMenu`; `issues/page.tsx` mounts `IssuesPage` |
+
+## The first interaction
+
+1. The person clicks the two-line button at the top of the window. It morphs into an X and the dialog fades and lifts in over 200 ms (`MS`), with no motion when the system asks for reduced motion.
+2. Focus goes to the dialog itself, so no item is lit. The sidebar is the first column, already marked on Issues.
+3. In the work area the app loads, each time it opens: the health report, and the tasks of the selected department.
+4. The banner states one sentence. With a task waiting it is the task: "Continue #12 - title; 3 points, it is yours this sprint", or "Start #14 ...", or "Clone `repo` to start ...". With none, it states what to know, or the department's lanes.
+5. Under it, if a plan exists for that task, a card lists the steps, tools, skills, agents, words and settings. Under that, "For this issue" shows two or three workflows and keywords.
+6. A click on a link closes the menu. Escape or the X closes it and goes home. Tab stays inside the dialog and its button.
+
+Away from home, the button is already an X and goes straight home on a click or on Escape (unless a field, a dialog or another handler has the key).
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["MenuHome opens<br/>or page /issues/"] --> B["loadTasks for the department<br/>loadHealth, unread, profile"]
+    B --> C["upcoming<br/>queue order, at most 6"]
+    C --> D["rankSpotlight<br/>one sentence"]
+    D --> E["bannerTask<br/>the task it states"]
+    E --> F["stationPlan<br/>the kun plan for its formula"]
+    F --> G["issuePlan<br/>steps, tools, config"]
+    E --> H["longStatus<br/>run for this task"]
+    H --> G2["withRunSteps<br/>the run checklist ticks"]
+    G --> G2
+    G2 --> I["IssuePlanCard"]
+    E --> J["pickRelevant<br/>workflows and keywords"]
+    J --> K["For this issue"]
+```
+
+### The queue
+
+`upcoming(view, login)` orders every issue once: the ones I hold, then the orders assigned to me (even outside my departments), then the free board in queue order, others' last. It keeps at most `MAX_CARDS` = 6. `groups()` also exists in `queue.ts` (a Due group sorted by due date and a Queued group) but nothing in the app calls it yet.
+
+### The banner sentence
+
+`pickTask` chooses the one task, in this order:
+
+| Order | Task | Sentence |
+| --- | --- | --- |
+| 1 | The first I hold | Continue |
+| 2 | The first made for me and not held by someone else | Start, "it was made for you" |
+| 3 | The first free task that is ready, by priority (P0 first) | Start, "it's next and ready to go" |
+| 4 | A free task blocked only by a repo missing on this computer | Clone the repo (links to Setup, repos) |
+
+A task is "ready" when kun's readiness for it says `ready`, or there is none and it has no open dependencies. With a task the banner is that one sentence and nothing rotates.
+
+With no task, `rankSpotlight` builds a to-know list: the live sprint (its goal), unread CEO notes (with Arabic count forms), and every failing health item that is not healed. If there is still nothing to do it uses the department's first two lanes (quick actions) as the to-do. With no kun view at all it adds "Connect this machine". To-do never crowds out to-know: with something to know, to-do keeps at most `MAX_TODO_WITH_KNOW` = 3. The list is capped at `MAX_SPOTLIGHT` = 4.
+
+A sentence template opens with `**bold phrase**` and a `{mark}` that is data (a number, a repo, a count). `clean` strips `*` and braces from titles so a title cannot reopen the bold or the mark. `fit` cuts the title at a word to fit `SENTENCE_MAX` = 120 characters.
+
+The banner's pills depend on the item: **Start** runs the task (`runStart`), a link pill says **Continue** or **Open**, and **Acknowledge** dismisses the item. The component can also show real GitHub issues with Take, Assign and Reply; `home.tsx` passes none today, so the spotlight card is what shows (the file's comment records the decision of 2026-12-02 that the banner stays the spotlight card).
+
+The headline plays an animation: the old sentence dissolves (`SMOKE_SPREAD_MS` 300, `SMOKE_FADE_MS` 340), then the new one flips random letters into place at `REVEAL_MS_PER_CHAR` 26 ms, each letter changing every `FLIP_MS` 55 ms. Arabic lines use Arabic letters as noise, so the bidi order does not move.
+
+### The plan
+
+`issuePlan(task, plan, isAr)` joins the issue and kun's plan. Its steps come from the first source that has any:
+
+| Order | Source |
+| --- | --- |
+| 1 | The issue's own "Steps" checklist (task-list lines under a heading named Steps, any level) |
+| 2 | The plan's `steps` when its `stepsFrom` is `steps` |
+| 3 | The plan's stages, when there are at least two |
+| 4 | The plan's deliverable lines |
+
+The settings rows are: data class when private, repos, due date, points, record and gate. The plan is `empty` when it has none of steps, tools, skills, agents, keywords, workflow, plugins or settings. `parsePlan` tolerates any shape and returns null on an error object. When a long run exists for the issue, `withRunSteps` replaces the steps with the run's checklist, which is the one that ticks. A run with no steps yet changes nothing.
+
+The card shows at most `MAX_STEPS` = 8 steps and counts the rest. A skill or keyword in it only fills the chat box; nothing here sends or runs anything.
+
+### Long runs
+
+`home.tsx` reads kun's long-run list once when the view shows, then every `POLL_MS` = 20 000 ms, only while the view is visible, the tab is visible, and a run exists for this issue or one was just started. A started run is "pending" until it appears in the list; after 90 seconds (`90_000`) the button returns. An older kun that answers "not available" shows no control.
+
+### For this issue
+
+`pickRelevant` scores the department's workflows and the catalog's keywords and blocks against the issue's words. `issueWeights` gives a title word and a label word weight 3 and a body word weight 1 (only the first 1500 characters of the body), keeping the larger weight for a word. Two words match when equal, or when one starts the other and the shorter has at least 4 letters. Stop words in English and Arabic and words under 2 letters are dropped.
+
+| Rule | Value |
+| --- | --- |
+| Shown | At most `max` = 3 workflows and 3 keywords |
+| Cut | A trailing item under half the best score is dropped, but never below two |
+| Alias words | A keyword's synonyms (for example `lang` has arabic, rtl, translation) count at 0.5 |
+| Label match | A keyword that is also an issue label gets +1 |
+| Own repo | A block of the issue's repo gets +2 |
+| Nothing matches | The first 2 workflows and the first 3 keywords, in the old order |
+
+Department keywords come first and win ties, then the rest of the catalog's. `rankKeywords` scores a keyword once for every catalog item of the department's pack (the pack, its skills and agents) and keeps the top `MAX_TAGS` = 40, for the tag cloud.
+
+### Workflows
+
+`workflowsFor` turns the department into cards. When the department has home cards (the kun.databayt.org cards its pack names) those are the workflows, each with a prompt to ask how to use that piece for the department's work. Otherwise it uses quick actions, then skills, de-duplicated by title and with hidden skills left out.
+
+### The footer and the icon row
+
+Below `lg` the footer shows: New chat, Chats (a popover of the 5 most recent, newest first, loaded when it opens), the seven parents, Help, a language button and a health dot. On large screens the sidebar replaces it and `Tools` shows four icon buttons: New chat, Repos (Root at repos), Notifications (a bell with a count of unread, else the health dot), and Messages (a blue dot when mail is unread). The health dot uses the doctor's level when it is known; before that it uses the health report.
+
+### Unread and department
+
+`useUnread` listens once to the Tauri event `network:unread` and shares the latest count with every subscriber. `useDepartment` reads `settings.department`; `choose(name)` saves it through Settings and fires the window event `kun:dept` so the others in the tab re-read.
+
+## Contract
+
+| Item | Value |
+| --- | --- |
+| Commands | None of its own |
+| Tauri events listened | `network:unread` |
+| Window events | `kun:menu` (sent when the dialog opens or closes, so native webviews under it hide), `kun:dept`, `kun:new-chat`, `kun:chat-deleted` |
+| Reads | Tasks, health, profile, catalog, plan, long runs, sessions through their blocks |
+| Writes | None directly |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Open and close animation | 200 ms |
+| Cards in the queue | 6 |
+| Spotlight items | 4; to-do 3 when something to know exists |
+| Sentence | 120 characters |
+| Plan steps drawn | 8 |
+| Long-run poll | 20 s while visible; a pending start gives up after 90 s |
+| For this issue | 3 workflows, 3 keywords |
+| Tag cloud | 40 keywords |
+| Recent chats in the footer | 5 |
+| Health cache | One call serves the sidebar and the menu within 5 s (`loadHealth`) |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Dialog, focus, keys | `src/components/menu/content.tsx` |
+| The Issues view | `src/components/menu/home.tsx`, `issues-page.tsx` |
+| Banner and animation | `src/components/menu/banner.tsx` |
+| Ranking and queue | `spotlight.ts`, `queue.ts` |
+| Plan | `plan-pure.ts`, `plan.tsx` |
+| Relevance | `issue-rank.ts`, `relevant.ts`, `keywords-rank.ts`, `for-issue.tsx` |
+| Workflows | `workflows.tsx`, `workflow-card.tsx` |
+| Footer and icons | `footer.tsx`, `tools.tsx`, `ui.tsx` |
+| Words and events | `config.ts` |
+| Loaders | `data.ts` |
+| Hooks | `use-department.ts`, `unread.ts`, `use-read-aloud.ts` |
+| Department list (used by Settings) | `departments.tsx` |
+| Tests | `queue.test.ts`, `spotlight.test.ts`, `plan-pure.test.ts`, `issue-rank.test.ts`, `relevant.test.ts`, `keywords-rank.test.ts` |

@@ -1,0 +1,110 @@
+---
+title: Your turn
+description: The few things only this person can unblock now, merged across departments and shown as the first options on the empty home screen
+---
+
+# Your turn
+
+> Your turn collects what is waiting on the person: a computer that is not ready, a support case at the human gate, an unapproved sales wave, an issue they hold. It ranks them, keeps three, and offers them as "For you" rows under the empty chat box. Tapping a row fills the box with a ready prompt. Nothing is sent.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/turn/` |
+| **Screen** | the empty home screen (`/`), as the first of at most three options |
+| **Pure part** | `pure.ts`: `buildTurn`, `greetingFor`, `MAX_ITEMS`. Tested with `node --test` in `pure.test.ts` |
+| **Async face** | `use-turn.ts`: the `useTurn` hook (it loads, it does not call Rust itself) |
+| **Rust part** | none |
+| **Commands** | none of its own. It reads through `getProfile`, `readinessState`, `supportState`, `salesState` and `loadTasks` |
+| **Reads** | the profile, the readiness gate, support cases, the sales state, the department's task board |
+| **Writes** | nothing |
+| **Called by** | `src/components/chat/content.tsx` (`useTurn`, `pickTurn`) |
+
+## The first interaction
+
+| Step | Person | App |
+| --- | --- | --- |
+| 1 | Opens the app on the home screen with an empty chat | `useTurn` reads the profile first. As soon as it is read, the greeting exists |
+| 2 | Waits a moment | Each source adds its items when it answers; a slow one never holds the others |
+| 3 | Sees the options under the box | "For you" rows come first, then the prompts this department sends again and again, then the board. Only three are shown in all |
+| 4 | Taps a row | The app switches to the item's department, writes the item's prompt into the box with the caret at the end, and opens the settings gear. A row with no department (the name row) goes to Settings instead |
+| 5 | Sends | The send is an ordinary one; see [The main gate](/docs/machine/gate) |
+| 6 | Comes back to the window later | The window focus event reloads everything |
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Home screen shows, chat empty"]) --> B["getProfile<br/>name, login, departments"]
+    B --> C["greeting appears"]
+    B --> D["readinessState"]
+    B --> E["supportState<br/>only if support"]
+    B --> F["salesState<br/>only if sales"]
+    B --> G["loadTasks<br/>the profile's department"]
+    D --> H["buildTurn"]
+    E --> H
+    F --> H
+    G --> H
+    H --> I["sort by rank, due date, id"]
+    I --> J["first 3 become For you rows"]
+```
+
+### The items
+
+Each source yields at most these items. `i.depts` is the profile's authorised departments; a source of a department the person does not have yields nothing.
+
+| Kind | When | Rank | Prompt filled |
+| --- | --- | --- | --- |
+| `setup` | The readiness gate is red | 0 | Help finish the machine setup: check what is failing and walk through fixing it |
+| `setup` | The gate is orange | 5 | the same |
+| `name` | The profile's name is empty | 6 | none; the row opens Settings |
+| `support` | A case waits on a human, or any open case is at risk or overdue | 1 overdue, 2 at risk, 4 otherwise | Prepare the reply to the case: read the case, the diagnosis and the draft |
+| `sales` | A wave exists and `approved` is null | 3 | Review the wave: show the variants and schools, say whether to approve |
+| `sales` | Today's touches list has rows | 4 | Walk through today's touches, most important first |
+| `issue` | A task the person holds (rank 4) or is assigned (rank 3), in one of their departments | 3 or 4 | Continue the issue: read it and tell me the next step |
+
+An issue is taken from the person's own list and the board, each once. A support case that the agent still holds, with time to spare, does not appear. An overdue case appears even while the agent holds it.
+
+### Order and count
+
+Items sort by rank (0 is most urgent), then by due date (a missing or unreadable date last), then by id, so the order never jumps. `MAX_ITEMS` keeps three. The rest are counted as `more`.
+
+### The greeting
+
+Good morning before noon, Good afternoon until 18:00, Good evening after; Arabic has two forms, morning (before noon) and evening. Then the first word of the name (the login when the name is empty), then ` — N for you` when anything waits. `use-turn.ts` builds it as soon as the profile is read.
+
+### Failure
+
+Every source fails to null and the hook never throws. A newer load replaces an older one in flight (a sequence counter drops the stale answer). Outside the app the hook returns null.
+
+## Contract
+
+There is no Tauri command. The hook returns `Turn | null`:
+
+| Field | Meaning |
+| --- | --- |
+| `greeting` | The line above |
+| `items` | Up to `MAX_ITEMS` `TurnItem` rows: `id`, `kind`, `dept`, `title`, `why`, `rank`, `due`, `prompt` |
+| `more` | How many items did not fit |
+
+`TurnInput` is what `buildTurn` takes: `isAr`, `now`, `login`, `name`, `depts`, and the four optional sources `gate`, `cases`, `sales`, `view`. A null source contributes nothing.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Items shown (`MAX_ITEMS`) | 3 |
+| Home options in all (`MAX_OPTIONS` in `chat/options.ts`) | 3, "For you" first |
+| Support case "at risk" (`RISK_MINUTES` in `support/pure.ts`) | 120 minutes to the deadline, or overdue |
+| Reload | on mount and on every window focus |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Ranking and prompts | `src/components/turn/pure.ts` |
+| Loader hook | `src/components/turn/use-turn.ts` |
+| Tests | `src/components/turn/pure.test.ts` |
+| Rows and tap handling | `src/components/chat/content.tsx` (`turnOptions`, `pickTurn`) |
+| Support helpers | `src/components/support/pure.ts` |

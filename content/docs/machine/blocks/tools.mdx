@@ -1,0 +1,96 @@
+---
+title: Tools
+description: A read-only probe of the production tools installed on this computer, and the finder other blocks use to locate them
+---
+
+# Tools
+
+> Tools answers one question: which production programs does this computer have? It looks for eight of them, asks each one for its version, and reports installed or not. It never launches anything but `<tool> --version`. Other blocks use its `find` to locate Whisper, FFmpeg and Blender.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/tools/` |
+| **Screen** | None of its own. `ToolsPanel` is a small list drawn where a page chooses to place it |
+| **Pure part** | In `rust.rs`, unit-tested: `key_present`, `first_line`, `locate` |
+| **Async face** | `actions.ts`: `tools()`. In a plain browser it returns an empty list |
+| **Rust part** | Plugin `tools`: `rust.rs`, tests in `rust_test.rs` |
+| **Commands** | `plugin:tools\|tools` |
+| **Reads** | The search folders for each binary, the app bundles under `/Applications`, the environment (presence of two key names only) |
+| **Writes** | Nothing |
+| **Called by** | Rust: `src/components/pool/rust.rs` (`tools::find` for Whisper, FFmpeg and Blender). TS: `ToolsPanel` in `content.tsx` has no importer in the app today |
+
+## The first interaction
+
+The block has no screen the person opens. It is first used in the background.
+
+1. The pool block builds its tool paths and asks `tools::find` for `whisper-cli`, `ffmpeg` and `blender`. A tool that is not found returns nothing, and the pool skips what needs it.
+2. If a page draws `ToolsPanel`, it calls `tools()` once on mount. The panel shows "Production tools" with one row per tool: the label, then its version, or "installed", or "not installed". Jev adds "needs key" until an API key name is set. With an empty list the panel draws nothing.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["SPECS<br/>8 tools"] --> B["For each tool<br/>search the folders for its binary names"]
+    B --> C{"Found?"}
+    C -- "no" --> D["App bundle path<br/>in /Applications"]
+    D --> E{"Exists?"}
+    C -- "yes" --> F["installed, with a path"]
+    E -- "yes" --> F
+    E -- "no" --> G["not installed"]
+    F --> H{"Has a version argument?"}
+    H -- "yes" --> I["run it, 2 s limit<br/>keep the first non-empty line"]
+    H -- "no" --> J["no version"]
+```
+
+### The eight tools
+
+| Id | Label | Binary names | App bundle | Version argument |
+| --- | --- | --- | --- | --- |
+| `blender` | Blender | `blender` | `/Applications/Blender.app/Contents/MacOS/Blender` | `--version` |
+| `ffmpeg` | FFmpeg | `ffmpeg` | none | `-version` |
+| `whisper-cli` | Whisper | `whisper-cli` | none | `--version` |
+| `obs` | OBS Studio | `obs` | `/Applications/OBS.app/Contents/MacOS/OBS` | none |
+| `jev` | Jev | `jev` | none | `--version` |
+| `comfyui` | ComfyUI | `comfyui`, `comfy` | `/Applications/ComfyUI.app/Contents/MacOS/ComfyUI` | none |
+| `artcraft` | ArtCraft | `artcraft` | `/Applications/ArtCraft.app/Contents/MacOS/ArtCraft` | none |
+| `filmcraft` | FilmCraft | `filmcraft` | `/Applications/FilmCraft.app/Contents/MacOS/FilmCraft` | none |
+
+### Where it looks
+
+`~/.local/bin`, then the driver's unix tool folders, then on Windows the driver's search folders (Git's unix tools and the usual installers), then the `PATH`. The binary is found with `find_binary`, which also tries `.exe` and `.cmd` on Windows. If no binary is found, the app bundle path counts when the file exists.
+
+### Version
+
+A tool with a version argument is run with no shell, no stdin, stderr discarded, and killed if it takes longer than 2 seconds. The version is the first non-empty line of its output, trimmed and cut to 120 characters. A tool with no version argument is only installed or not.
+
+### The key flag
+
+Only `jev` can need a key. `needs_key` is true until `JEV_API_KEY` or `TYPESAFE_API_KEY` is set to a non-empty value. The value is never read into the output: only whether it is set.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `tools` | nothing | `ToolStatus` list, one per tool in the table's order: `id`, `label`, `installed`, `path`, `version`, `needs_key` | Read-only. Probed one tool at a time |
+
+In Rust, `tools::find(id)` returns the path of one of the eight by id, or none.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Tools probed | 8 |
+| Version call | 2 s |
+| Version text | 120 characters |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Probe, finder, specs | `src/components/tools/rust.rs` |
+| TS face and types | `src/components/tools/actions.ts`, `types.ts` |
+| The panel | `src/components/tools/content.tsx` |
+| Tests | `src/components/tools/rust_test.rs` |
+| The apps view of the same programs | [Apps](/docs/machine/blocks/apps) (`tool.blender`, `tool.whisper-cli`, and the rest), checked by readiness |

@@ -1,0 +1,106 @@
+---
+title: Media
+description: The file pickers and the repository media library a person attaches to a message
+---
+
+# Media
+
+> Media does two small jobs for the chat. It opens the native picker so a person can attach their own files, and it lists the images and videos of a repository so they can attach a reference from the library. The library comes from the repo's own manifest and from the approved videos on the CDN. The picker is in use today; the library has its command and its dialog, but no screen opens the dialog yet.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/media/` |
+| **Screen** | None. The library dialog is `src/components/chat/media-picker.tsx`, which nothing imports yet |
+| **Pure part** | `kinds.ts`: the file extensions per kind of pick |
+| **Async face** | `actions.ts`: `mediaLibrary`, `pickLocalFiles`, `pickLocalFolder` |
+| **Rust part** | `rust.rs` (plugin `media`) |
+| **Commands** | `plugin:media\|media_library` |
+| **Capability** | `capability.json`: `dialog:allow-open` for the picker |
+| **Reads** | The first `media-manifest.json` under `<repo>/src`; `https://cdn.databayt.org/video/index.json` |
+| **Writes** | Nothing; an in-memory cache per repo |
+| **Called by** | The chat composer (`pickLocalFiles`), the task work form (`src/components/tasks/submit-work.tsx`), the machines send form (`src/components/machines/send.tsx`) |
+
+## The first interaction
+
+1. In the chat composer the person opens the `+` attach menu and picks a kind: image, video, audio or document. (Link and WhatsApp sit in the same menu but are not this block's.)
+2. The native picker opens with that kind's extensions. The person can choose several files. Cancelling returns an empty list. A video pick also calls the composer's `onAttachVideo` with the first path.
+3. The task work form and the machines send form open the same picker with the `any` kind.
+4. The library is the second job. `media-picker.tsx` is a finished dialog: a grid of thumbnails straight from the CDN, a search box (the title in both languages, or the id), tabs for all, image and video, a language filter, multi-select and Attach. The composer takes a `repo` prop whose comment says the library feeds the attach menu, but no file imports `MediaPicker`, so the dialog cannot be opened today.
+
+Outside the app, both pickers return nothing and the library is empty.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Library dialog opens<br/>not wired yet"]):::you
+    A --> B["media_library repo"]
+    B --> C{"Name valid?"}
+    C -- "no" --> X["bad repo"]
+    C -- "yes" --> D{"Cached under 10 minutes?"}
+    D -- "yes" --> R["Items"]
+    D -- "no" --> E["Local manifest<br/>first media-manifest.json under src"]
+    E --> F["CDN index<br/>approved videos of this product, 5 s timeout"]:::net
+    F --> G["Merge, drop items with a URL already held"]
+    G --> R
+    classDef you fill:#f5d68a,stroke:#a8821c,color:#000
+    classDef net fill:#bcd9f5,stroke:#2f6ea8,color:#000
+```
+
+### The local manifest
+
+`media_library(repo)` walks `<repos root>/<repo>/src`, at most 6 levels deep, in file-name order, skipping `node_modules` and `.next`, and takes the first `media-manifest.json`. Each entry becomes a `MediaItem`:
+
+- A **video** needs a `sources` list; the URL is the first source whose type contains `avc1` (h264), else the first source. The thumbnail is its `poster`. Its title is the `title` pair in Arabic and English.
+- An **image** takes its `webp` renditions, else its `avif`. The thumbnail is the narrowest rendition, the URL the widest. Its title is the `alt` pair.
+- Any other kind is skipped. The language is `ar` or `en` when the id ends in `-ar` or `-en`, or the URL holds `/ar/` or `/en/`; otherwise empty, which means the item serves both.
+
+### The CDN
+
+The produce index lists videos with an `approved` flag and a `product`. The items kept are the approved videos whose product equals the repo name, ignoring case, that have an `.mp4` URL. The thumbnail is the first URL ending `.webp`, `.jpg` or `.png`. The id becomes `cdn:<id>`. The CDN is best effort: offline, a non-200 answer or bad JSON just means fewer items.
+
+### The cache
+
+Results are kept in memory per repo for 10 minutes. A repo name must be 1 to 64 characters of letters, digits, `-`, `_` and `.`, and must not start with a dot.
+
+### The kinds
+
+| Kind | Extensions |
+| --- | --- |
+| `image` | png, jpg, jpeg, webp, gif, avif, heic, svg |
+| `video` | mp4, mov, webm, m4v, mkv |
+| `audio` | mp3, wav, m4a, aac, ogg, flac |
+| `document` | pdf, md, txt, docx, doc, pptx, xlsx, csv, json |
+| `any` | No filter |
+
+## Contract
+
+| Call | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:media\|media_library` | `repo` | `MediaItem[]` | `id`, `kind`, `title_ar`, `title_en`, `thumb`, `url`, `width`, `height`, `duration`, `lang`. Errors: "repository name is invalid", "could not find the repositories folder" |
+| `pickLocalFiles(title, kind)` | a title, a kind | absolute paths | The dialog plugin's open call with `multiple: true`, in the webview |
+| `pickLocalFolder(title)` | a title | path or null | Same dialog, folders only. No caller yet |
+
+The picked paths are plain strings; what reads them is the feature that asked.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Library cache | 10 minutes per repo |
+| CDN timeout | 5 s |
+| Manifest search depth | 6 levels |
+| Repo name | 1 to 64 characters |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| IPC and pickers | `src/components/media/actions.ts` |
+| Extensions | `src/components/media/kinds.ts` |
+| Plugin | `src/components/media/rust.rs`, `rust_test.rs` |
+| Capability | `src/components/media/capability.json` |
+| Generated types | `src/components/media/types.ts` |
+| The picker dialog | `src/components/chat/media-picker.tsx` |

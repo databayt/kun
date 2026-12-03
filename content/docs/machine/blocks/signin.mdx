@@ -1,0 +1,141 @@
+---
+title: Sign-ins
+description: A read-only table of which agents are installed, signed in and compiled, and the strip that shows what a run falls back to
+---
+
+# Sign-ins
+
+> Sign-ins is a view. It shows, for each code agent and each web seat, whether it is installed, signed in and compiled. It never installs or signs in anything itself: a row that is not ready links to Setup at the exact step. A second piece, the ladder, shows the order a run moves through when Claude is not available.
+
+See [Readiness](/docs/machine/readiness) for the steps this table reads, and [Chat](/docs/machine/chat) for the fallback the ladder describes.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/signin/` |
+| **Screen** | The table: Settings, **Agents** (`/agents/`), under the launchers. The ladder: Settings, **Model** (`/model/`) |
+| **Pure part** | `pure.ts`: the step map, `cellFor`, `agentRows`, `setupHref`, `checkedAt`, `seatCell`, `seatInstalled`, `ladderReady`. Tested with `node --test` |
+| **Words** | `config.ts`: every string, English and Arabic |
+| **Async face** | None of its own. It reads the readiness hook, `web/actions` and `brain/actions` |
+| **Rust part** | None |
+| **Commands** | None of its own. Reads through `plugin:readiness\|readiness_state`, the web seat list and status, and the providers status |
+| **Reads** | The readiness state; the web seat list; per seat, a status only when "Check" is pressed |
+| **Writes** | Nothing |
+| **Called by** | `src/components/launchers/content.tsx` (the table), `src/components/brain/content.tsx` (the `Ladder`) |
+
+## The first interaction
+
+1. The person opens Settings, then **Agents**. Under the launchers there is a table titled "Sign-ins".
+2. Columns: Agent, Installed, Signed in, Config compiled, Last checked. One row per agent: Claude Code, Codex, opencode, Hermes, Antigravity and the Free lane.
+3. A cell is a green dot and "Yes", a red dot and "No", "Not checked" when the step exists but has not answered, or a dash when kun has no step for that fact.
+4. A row with a red cell ends with a **Set up** link. It goes to `/setup/?stage=<stage>&step=<step>`, the first failing step of that row.
+5. Under the agents, a "Web seats" group lists each seat kun ships. Each has a **Check** button. Pressing it asks that one seat's adapter and fills the row. No page opens by itself.
+
+Outside the app the table renders nothing (`!inApp || !view` returns null).
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["useReadiness<br/>steps and removed list"] --> B["agentRows<br/>AGENT_STEPS map"]
+    B --> C["cellFor<br/>first step this computer has"]
+    C --> D{"Status of the step"}
+    D -- "pass fixed updated update-available" --> E["ready"]
+    D -- "fail blocked human" --> F["notReady, link to Setup"]
+    D -- "pending unknown fixing" --> G["unknown, Not checked"]
+    D -- "no step, skip, removed" --> H["none, a dash"]
+    I["webSeats list"] --> J["Seat rows"]
+    J --> K(["Person presses Check"])
+    K --> L["webStatus per seat<br/>seatCell"]
+```
+
+### The map
+
+`AGENT_STEPS` says which readiness step answers which fact, by the catalog's own ids. The `win.` twin comes second, because only one of the pair exists on a given computer.
+
+| Agent | Installed | Signed in | Compiled |
+| --- | --- | --- | --- |
+| Claude Code | `claude.cli`, `win.claude.cli` | `anthropic.login`, `win.anthropic.login` | `compile.claude`, `win.compile.claude` |
+| Codex | `codex.cli`, `win.codex.cli` | `codex.login` | `compile.codex`, `win.compile.codex` |
+| opencode | `opencode.cli`, `win.opencode.cli` | `opencode.login` | `compile.opencode`, `win.compile.opencode` |
+| Hermes | `hermes.cli`, `win.hermes.cli` | `hermes.login` | `compile.hermes`, `win.compile.hermes` |
+| Antigravity | `agy.cli` | `agy.eligible` | `compile.agy`, `win.compile.agy` |
+| Free lane | `fcc.cli` | `pool.keys` | none (a dash) |
+
+The first test checks every id in this table against kun's own catalog when kun is on the computer, so a renamed step fails the test.
+
+### Reading a cell
+
+`cellFor(steps, removed, ids)` walks the ids in order and takes the first step that this computer has and has not set aside:
+
+| Step state | Cell |
+| --- | --- |
+| `pass`, `fixed`, `updated`, `update-available` | ready |
+| `fail`, `blocked`, `human` | not ready (keeps `stepId` and `stage`) |
+| `pending`, `unknown`, `fixing` | unknown |
+| `skip`, `removed`, `removing`, listed in `removed`, or no such step | skipped; if every id is skipped, none (a dash) |
+
+`agentRows` also finds, per row, the first not-ready fact that has a step and a stage. That is the **Set up** target.
+
+### Last checked
+
+`checkedAt` reads the readiness state's own timestamp: ISO text, or a number. A number under `1e11` is seconds and is multiplied by 1000; a larger one is milliseconds. A blank or unparsable value is none. All rows show the one state timestamp; with no state yet the cell says "Not checked yet". Seat rows show the time of their own last Check.
+
+### Seats
+
+A seat counts as installed when kun ships its adapter. Its "signed in" cell is filled only by Check, from `seatCell`:
+
+| Answer | Cell |
+| --- | --- |
+| The call fails with a message matching "not open" | closed: "Not open" |
+| Any other failure, or no adapter | unknown: "Not checked" |
+| `needsLogin` | not ready: "Needs sign-in" |
+| `ready` | ready; "Limit reached" when the site says the free quota is used up |
+| Not ready and no login needed | unknown |
+
+A seat has no config to compile, so that cell is always a dash. If the seat list says kun has no web seats (`missing`), a line says to update kun.
+
+### The ladder
+
+The `Ladder` component, on the Model page, is one read-only strip of four steps. Each is a dot, a name and "ready" or "not ready". `ladderReady` computes them from what the Model page already loads (the brain status) plus the providers status and the seat list:
+
+| Step | Ready when |
+| --- | --- |
+| Claude (your sign-in) | The `claude` route is installed |
+| The pool | The providers status says `pool_ready`; with no providers answer, the `omniroute` route is installed and keyed |
+| Nous | The `nous` provider row exists, is enabled and its status is `connected` |
+| A web seat | At least one seat has an adapter |
+
+Unknown counts as not ready. A line under the strip says private work stops at Claude. This matches the fallback ladder described in [The main gate](/docs/machine/gate).
+
+## Contract
+
+| Command or call | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `readinessState()` (through `useReadiness`) | nothing | the readiness view | Steps, removed list, the state timestamp |
+| `webSeats()` | nothing | seat list | `{ seats, missing }` |
+| `webStatus(id)` | seat id | seat status | Called only on **Check** |
+| `providersStatus()` | nothing | providers view | Ladder only |
+
+Nothing is written. No file is touched.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Agents | 6 rows: claude, codex, opencode, hermes, antigravity, free |
+| Facts | 3: installed, signed in, compiled |
+| Ladder steps | 4: claude, pool, nous, seat |
+| Seat checks | One at a time per row, on demand; never automatic |
+| Table width | Scrolls sideways under `min-w-[34rem]` |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Table and ladder UI | `src/components/signin/content.tsx` |
+| Pure rules | `src/components/signin/pure.ts` |
+| Words | `src/components/signin/config.ts` |
+| Tests | `src/components/signin/pure.test.ts` |
+| Steps it reads | `src/components/readiness/use-readiness.ts`; catalog `kun/.claude/machine/readiness.json` |

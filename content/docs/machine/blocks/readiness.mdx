@@ -1,0 +1,194 @@
+---
+title: Readiness (code view)
+description: How the app loads kun's step catalogue, runs the check and fix script, computes the doctor's verdict, heals by itself, and gates the launch
+---
+
+# Readiness, the code view
+
+> This page is how the app does readiness. What a step is, the stages, the gate levels and the opt-outs are on the concept page, [Readiness](/docs/machine/readiness). Here: the feature folder, its commands, the doctor that runs by itself, the heal cap, and the launch gate. The app implements no probe and no fix. kun's `provision.mjs` does; the app spawns it, streams its lines and shows them.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/readiness/` |
+| **Screen** | Setup lives inside Settings: `/settings/` in the app (`overview.tsx`), `/setup/?stage=<id>` (`stage.tsx`), `/setup/?stage=<id>&step=<id>` (`step.tsx`). Routing: `route.tsx` |
+| **Pure part** | `level.ts` (words and dot colours of the gate), `guide-pure.ts` (the step guide's small Markdown), `config.ts` (words). Rust: `catalog.rs`, `model.rs`, `heal.rs`, `uninstall.rs`, `agents.rs` |
+| **Async face** | `actions.ts` (IPC wrappers; every write throws outside the app) and `use-readiness.ts` (the one hook behind the three screens) |
+| **Rust part** | `rust.rs` (plugin `readiness`) with `run.rs`, `fix.rs`, `catalog.rs`, `heal.rs`, `uninstall.rs`, `agents.rs`, `model.rs`; tests `rust_test.rs` |
+| **Commands** | `plugin:readiness\|readiness_state`, `readiness_run`, `readiness_cancel`, `readiness_fix`, `readiness_ack`, `readiness_uninstall`, `readiness_uninstall_terminal`, `heal_with_agent`, `readiness_agents_tools`, `readiness_doctor`, `readiness_doctor_fix` |
+| **Reads** | `<kun>/.claude/machine/readiness.json` (the catalogue); `~/.claude/state/readiness.json` (the state); `~/.kun/machine/doctor-run.json`, `heal-attempts.json`, `acks.json` |
+| **Writes** | Those last three files; the runner itself writes the state file |
+| **Called by** | Settings overview, the sidebar and menu tools row (the gate dot), `LaunchGate` on the chat home, the Agents and Sign-ins pages, and in Rust the `network` health pass and heartbeat |
+
+## The first interaction
+
+1. First launch. About 4 seconds after the app starts, `auto_doctor` runs in the background. There is no state file yet, so it needs a doctor. It runs the check on the gate steps only and then emits `readiness:gate`.
+2. The chat home mounts `LaunchGate`. It reads the last state and listens to `readiness:gate`. If the level is `red` and the person is still on home, it replaces the page with `/settings/`. Otherwise nothing moves.
+3. The person opens Settings. The page shows the percent, **Install everything**, **Check**, **Update** and **Heal with agent**, then the doctor card.
+4. They open a stage, then a step. A step has one button that does what its fix kind says: Install, Sign in, Open, Ask, or "I have done this".
+5. The sidebar's Settings link carries a dot while the doctor is orange or red. It follows without a reload.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["App starts<br/>readiness plugin setup"] --> B["auto_doctor<br/>after 4 s"]
+    B --> C{"needs_doctor?<br/>no state, catalogue version changed,<br/>or app version changed"}
+    C -- "no" --> Z["Nothing"]
+    C -- "yes" --> D["provision --check --only gate ids<br/>events: readiness:event"]
+    D --> E["gate_view from the state file"]
+    E --> F["emit readiness:gate"]
+    F --> G["LaunchGate<br/>red on home goes to Settings"]
+    F --> H["Sidebar and tools row<br/>reload the state"]
+    I["Heartbeat"] --> J["beat<br/>gate, percent, failing"]
+    K["Network health pass"] --> L["failing_auto_steps<br/>under the cap"]
+    L --> M["heal_step<br/>provision --complete --only id"]
+```
+
+### The script
+
+`run::provision` spawns `node <kun>/.claude/skills/provision/scripts/provision.mjs` with arguments as a vector, no shell: the mode flag (`--check`, `--complete`, `--maintain`, `--uninstall`), `--only` with the comma-joined ids, `--departments`, `--role` (`engineer` when the profile's code access is `write`, else `member`) and `--json`. Every id is checked first by `valid_id`: at most 64 characters and nothing a shell or flag could use. Each stdout line is parsed as a `RunEvent` (`start`, `step`, `progress`, `pass`, `done`, plus the two the app adds, `log` and `error`); a line that is not an event becomes a `log` capped at 2000 characters. stderr is kept to 1 MiB and its first 300 characters go into a failure message.
+
+It runs from the kun folder. `node` is looked for in `~/.volta/bin`, `~/.local/bin`, the newest `~/.nvm` versions, the Unix tool folders, `Program Files\nodejs` on Windows, then `PATH`, because a Finder-launched app has a minimal `PATH`. On Windows the script's `PATH` gets Git for Windows' folders first, so a plain `bash` is Git Bash and never WSL, then `%APPDATA%\npm` and `~/.local/bin`.
+
+A run ends in one of three ways. It finishes (a `done` event gives `percent`, `passed`, `applicable`, `failing`, `human`); it times out after `RUN_LIMIT`; or it is cancelled. A timeout or cancel kills the whole process tree (`taskkill /T /F` on Windows, then `kill`). A non-zero exit with no `done` event is `Failed` with the exit code and the stderr tail.
+
+### One run at a time
+
+`run::acquire()` takes an atomic flag. A second run, fix, doctor, heal or uninstall while one is going gets `another readiness run is going; wait or cancel it`. `readiness_cancel` notifies the running one and returns false when none is going. The background doctor skips quietly when the lock is held.
+
+### The catalogue view
+
+`catalog::ordered` keeps the steps that apply (OS, department, role; an empty list or `*` means all), sorted by stage in the catalogue's stage order and never before what a step comes `after`. A cycle or an unknown `after` cannot stall the list: the first step left goes next. `readiness_state` merges the state file into that list and returns steps, stages, removed ids, percent, whether a catalogue and a state exist, and the gate.
+
+### The doctor and the gate
+
+The gate is the steps flagged `gate` (a tier `core` or `extra`) that apply here, and when a step lists `gateFor`, only if one of those departments is the person's (`*` matches all). `gate_view` reads the state alone; no probe runs:
+
+| A gate step | Counts as |
+| --- | --- |
+| `pass`, `fixed`, `updated`, `update-available` | passing |
+| `skip` | passing, unless the person removed it |
+| anything else, or missing from the state | failing |
+
+| Failing | Level |
+| --- | --- |
+| At least one core step | `red`, `pass` false |
+| Only extras | `orange`, `pass` true |
+| None | `green` |
+| No state, or no catalogue | `unknown`, `pass` true, nothing blocked |
+
+A tier a newer kun invents counts as core, the safe side. A boolean `true` is core; `false` or absent is no gate. `readiness_doctor` re-checks only the gate ids (`--check --only <ids>`) and returns the verdict. `readiness_doctor_fix` takes the failing gate ids from the current state, runs `--complete` on them, and returns the verdict; a step only a person can do stays failing. With nothing failing it runs nothing.
+
+The words and dot colours are in `level.ts`: "Ready to contribute", "Can contribute - N extras missing", "Contribution blocked - N core steps missing", "Checking...", and a short form for the bell tooltip. Only orange and red ask for attention (`needsAttention`).
+
+### The automatic doctor
+
+`auto_doctor` waits 4 seconds so the window comes up, then calls `needs_doctor`. It runs when there is no state, when the state's `catalogVersion` differs from the catalogue's `version`, or when the app version differs from the one in `~/.kun/machine/doctor-run.json` (`{"appVersion": ...}`). It runs `--check` on the gate ids only, emits each runner event as `readiness:event`, writes the marker, then emits the verdict as `readiness:gate`. A first launch ever and every app update trigger it.
+
+### The fix, by kind
+
+`readiness_fix` calls `fix::plan` and does what the step's `fix.kind` says:
+
+| Kind | Action |
+| --- | --- |
+| `auto` | `provision --complete --only <id>`; the outcome is `ok` unless the step is still failing afterwards or the run was cancelled |
+| `terminal` | Opens a terminal running `cd <kun> && <cmd>` (PowerShell form on Windows). A command with a `<PLACEHOLDER>` is not run: the terminal shows the note and the command so the person fills it in |
+| `link` | Opens an `http(s)` URL (at most 2048 characters, no spaces or control characters) with the system opener |
+| `request` | Sends a note to the owner login (the `OWNER` constant) through the network feature, text `[readiness <id>] <message>` |
+| `ack` | Refused by `readiness_fix`. The person confirms through `readiness_ack` |
+
+The terminal is Terminal.app through `osascript` on macOS, a new PowerShell console on Windows, and on Linux the first of `x-terminal-emulator`, `gnome-terminal`, `konsole`, `xfce4-terminal`, `xterm`. When none can open, the outcome carries the line and the page says to run it in the app's Terminal tab. A command with control characters is refused.
+
+### Read-and-confirm steps
+
+`readiness_ack` records the step in `~/.kun/machine/acks.json` (step id to ISO time), idempotent, tolerant of a damaged file, and only for a catalogue step whose fix kind is `ack`. The step's probe in kun reads that file. Neither Heal, the health pass nor `heal_with_agent` ever touches an ack step.
+
+### Heal with agent
+
+`heal_with_agent(ids)` filters out ack steps, then starts the Claude driver in the kun folder with the prompt `Use the provision skill to heal: <ids>`, permission mode auto, timeout 1800 seconds, streaming driver events to the page. It shares the one-run lock. The button is disabled when no step is failing.
+
+### The heal cap and the health pass
+
+The network health pass asks `failing_auto_steps()` for steps it may fix by itself: failing in the state, applicable, `fix.kind` auto, not `human`, and under the cap. The cap is `MAX_ATTEMPTS` = 3 attempts per step in a `WINDOW_SECS` window of 24 hours, recorded in `~/.kun/machine/heal-attempts.json` (attempt times per step id, old ones dropped on write). `heal_step(id)` records an attempt, runs `--complete --only <id>`, and errors with "still failing after the fix" when the step stays failing, so a step that cannot be fixed never loops.
+
+### Uninstall
+
+`readiness_uninstall` runs `--uninstall --only <ids>` (duplicates removed) and sorts the events into `removed`, `blocked`, `failed` and `handoff`. Only the removal phase counts: events up to the first `pass` event, because the final check pass reports a removed step again as `skip`. A terminal or keystone uninstall is never run by the app: it comes back as a handoff, and `readiness_uninstall_terminal` opens it, with the command read from the catalogue on disk and never from the webview.
+
+### The launch gate
+
+`LaunchGate` (`launch.tsx`) is mounted by `src/app/[lang]/page.tsx`. It runs once per session (`sessionStorage` key `machine.readiness.launch`). It reads `readinessState()` (only when `catalogFound`) and also listens to `readiness:gate`, and calls `router.replace('/<lang>/settings/')` when the level is `red`. Two guards: only from the home path, so a person who already went elsewhere is not pulled away; and only once. The listener is dropped after 60 seconds, so later verdicts show on the Setup dot and never move the page. The same component also holds `useUpdateCheck()` and shows the update pill (see [Update](/docs/machine/blocks/update)).
+
+### The heartbeat
+
+`beat()` builds the readiness field of the heartbeat from the state file: the gate (`level`, `pass`, `failing`, `at`; omitted while unknown), a whole-number `percent` clamped to 0 to 100, `failing`, and `catalogVersion`. It is `None` before any run left a state file. kun refuses a task or pool claim when the last verdict is red or a non-green one is old; that rule is on the concept page.
+
+### Agents and tools
+
+`readiness_agents_tools` merges the drivers `detect()` finds and the tools `probe()` finds with the catalogue steps of the agents and tools stages, matching a probe id to a step id by its start (`claude` to `claude.cli`, `whisper-cli` to `tool.whisper-cli`), the plainest id winning. The Sign-ins table reads the same steps; see [Sign-ins](/docs/machine/blocks/signin).
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `readiness_state` | nothing | `ReadinessView` | Reads files on a blocking thread |
+| `readiness_run` | `mode` (`check`, `complete`, `maintain`), `only` (optional), a channel | `RunSummary` | `uninstall` mode is refused here |
+| `readiness_cancel` | nothing | boolean | True when a run was going |
+| `readiness_fix` | `id`, a channel | `FixOutcome` | `{ kind, ok, message, command }` |
+| `readiness_ack` | `id` | nothing | Writes `acks.json` |
+| `readiness_uninstall` | `ids`, a channel | `UninstallOutcome` | `{ removed, blocked, failed, handoff, cancelled }` |
+| `readiness_uninstall_terminal` | `id` | the command, or null | Null when a window opened |
+| `heal_with_agent` | `ids`, a channel of driver events | nothing | Shares the lock |
+| `readiness_agents_tools` | nothing | list of `AgentToolRow` | |
+| `readiness_doctor` | a channel | `GateView` | Gate steps only |
+| `readiness_doctor_fix` | a channel | `GateView` | Fixes failing gate steps |
+
+| Events | From | Payload |
+| --- | --- | --- |
+| `readiness:event` | the automatic doctor | each runner event |
+| `readiness:gate` | the automatic doctor, at the end | `GateView` |
+| `kun:readiness` (window) | the hook, after any action | none |
+
+Step statuses: `pending`, `pass`, `fail`, `skip`, `blocked`, `fixing`, `fixed`, `human`, `update-available`, `updated`, `removing`, `removed`, and `unknown` for one a newer runner invents.
+
+Errors are plain strings: no catalogue, damaged catalogue, bad id, unknown step, no fix, not an ack step, no uninstall, busy, node not installed, script missing, could not start, the run exited with a code.
+
+| Files read | Files written |
+| --- | --- |
+| `<kun>/.claude/machine/readiness.json`, `~/.claude/state/readiness.json` | `~/.kun/machine/doctor-run.json`, `heal-attempts.json`, `acks.json` |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| One run | 30 minutes (`RUN_LIMIT`), one at a time |
+| Heal with agent | 1800 s timeout |
+| Auto-heal per step | 3 attempts per 24 hours |
+| Automatic doctor | 4 s after start; once per app version or catalogue change |
+| Launch gate listener | 60 s; once per session; home only |
+| Step id | 1 to 64 characters |
+| Log line | 2000 characters |
+| stderr kept | 1 MiB |
+| Link | `http(s)`, at most 2048 characters |
+| Live log in the page | The last 200 lines |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Plugin, commands, auto doctor | `src/components/readiness/rust.rs` |
+| Catalogue, scope, gate, beat | `src/components/readiness/catalog.rs` |
+| Spawn, stream, cancel, lock | `src/components/readiness/run.rs` |
+| Fix kinds, terminal, link, ack | `src/components/readiness/fix.rs` |
+| Heal cap | `src/components/readiness/heal.rs` |
+| Uninstall sorting | `src/components/readiness/uninstall.rs` |
+| Agents and tools merge | `src/components/readiness/agents.rs` |
+| Types | `src/components/readiness/model.rs`, generated `types.ts` |
+| Hook | `src/components/readiness/use-readiness.ts` |
+| Screens | `overview.tsx`, `stage.tsx`, `step.tsx`, `guide.tsx`, `parts.tsx`, `route.tsx` |
+| Launch gate | `src/components/readiness/launch.tsx` |
+| Gate words | `src/components/readiness/level.ts`, test `level.test.ts` |
+| Tests | `rust_test.rs`, `guide-pure.test.ts`, `level.test.ts` |
+| kun side | `kun/.claude/machine/readiness.json`, `kun/.claude/skills/provision/scripts/provision.mjs` |

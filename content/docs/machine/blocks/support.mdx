@@ -1,0 +1,175 @@
+---
+title: Support
+description: The Support department's desk — the cases the support loop is working, the ones waiting on a person, the knowledge it added, the lanes, the jobs and the trial scorecard
+---
+
+# Support
+
+> The support block is the desk of the school support loop. It reads what kun's loop writes (cases, bench, today's knowledge, the last run of each job) and gives a person a few hands: read a draft, ask the loop for the exact send command, close a case, mark its quality, save the answer as knowledge, pin a stage to a lane and run a job. The app never sends a WhatsApp message. `send` only asks the loop to print the command for the person and to mark the case.
+
+For the department, see [Chat](/docs/machine/chat) and [Dispatch](/docs/machine/dispatch). The pipeline itself (ingest, triage, diagnose, draft) lives in kun's `scripts/support/`. All paths are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/support/` |
+| **Screen** | `/support/` is the home (three flat rows). `?view=` opens one view: `open`, `waiting`, `knowledge`, `lanes`, `jobs`, `trial`. `&item=<caseId>` opens one case. The same six views also show as a tabbed panel (`SupportPanel`) in the chat box gear, for the tab whose source is `support-panel` |
+| **Pure part** | `pure.ts`: stages, lanes, jobs, views, SLA clock, spans in two languages, case filters, the gate thresholds, the outcome parser. Tested by `pure.test.ts` with `node --test` |
+| **Async face** | `actions.ts` |
+| **Rust part** | `rust.rs` (plugin `support`) |
+| **Commands** | `plugin:support\|support_state`, `support_status`, `support_pin`, `support_send`, `support_kb_retire`, `support_run`, `support_draft`, `support_edit`, `support_open_issue`, `support_pull`, `support_close`, `support_mark`, `support_kb_draft`, `support_guides`, `support_scorecard`, `support_scorecard_compute`, `support_wa_chats` |
+| **Reads** | `~/.claude/state/support/cases.json`, `bench.json`, `kb-today.json`; `~/.claude/state/runs/support:<job>.json`; `scorecard.json`; drafts under `~/.cache/support`; `~/hogwarts/src/components/chatbot/support-index.json`; WhatsApp Desktop's `ChatStorage.sqlite` (macOS) |
+| **Writes** | `~/.cache/support/kb-input/<caseId>.json`; through the loop: `cases.json`, the issue, the scorecard |
+| **Called by** | `src/app/[lang]/support/page.tsx`, `src/components/gear/content.tsx`, `src/components/chat/composer.tsx` (`waChats`), and `sales/` uses its small shared parts (`parts.tsx`) |
+
+## The first interaction
+
+1. The person opens **Support** in the sidebar. Outside the app, the page only says to open it there.
+2. The home is three flat rows: **Waiting** (cases that need a person), **Open** (all cases not done, with the count at risk of missing the deadline) and **Knowledge** (entries the loop added today). Hovering a row shows a close mark that clears it for this visit. **Lanes** and **Run now** are children of Support in the sidebar, per the code comment. **Trial** opens at `?view=trial`.
+3. The state loads once, then every 30 seconds and after each action. If it cannot be read, one line says so.
+4. **Waiting** lists each case at the human gate, with its draft text right there. The person reads it, then presses **Send**. The app asks the loop for the exact send command. The command is printed in a box for the person to run. The case is marked `sendRequested`, and the button reads as requested. Nothing is sent from here. **Edit** opens the draft in the default editor.
+5. If a computer has no WhatsApp, **Refresh** pulls the support issues from GitHub into the cases file.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Loop writes ~/.claude/state/support/*"]):::model
+    A --> B["support_state<br/>every 30 s and after each action"]
+    B --> C["Cases, bench, knowledge, runs"]
+    C --> D["Waiting: draft + Send + Edit"]
+    D --> E["support_send<br/>loop.mjs send: prints the command"]:::rec
+    E --> F["Person runs it, in their own terminal"]:::you
+    C --> G["Case: diagnose with agent<br/>opens the chat with a fixed prompt"]
+    C --> H["Close / mark / save knowledge"]:::rec
+    C --> I["Lanes: pin a stage"]:::rec
+    C --> J["Run now: job-run.sh"]:::rec
+    C --> K["Trial: scorecard + gate"]
+    classDef you fill:#f5d68a,stroke:#a8821c,color:#000
+    classDef model fill:#bcd9f5,stroke:#2f6ea8,color:#000
+    classDef rec fill:#c4e8c4,stroke:#3a8a3a,color:#000
+```
+
+### The state
+
+Every file is read tolerantly. A missing or broken file is an empty answer, never a panic: the loop may not have run yet.
+
+| Part | File | Rules |
+| --- | --- | --- |
+| Cases | `state/support/cases.json` | A case without an `id` is dropped. `closedBy` counts only if it is `ali`, `ali+agent` or `abdout`. `quality` counts only if it is `up` or `down` |
+| Bench | `state/support/bench.json` | Stages ordered by the fixed list, unknown ones after. Lanes ordered by the fixed lane list |
+| Knowledge | `state/support/kb-today.json` | An entry without an `id` is dropped |
+| Runs | `state/runs/support:<job>.json` | One per job; a missing file is status `none` |
+
+The stages of a case, in order: `ingest`, `triage`, `diagnose`, `draft`, `fix`, `review`, `send`, `kb`, `done`. The lanes: `script`, `server`, `hermes`, `free`, `haiku`, `claude`, `human`. The jobs: `ingest`, `sla`, `promote`, `digest`, `ledger`, `bench`.
+
+### Cases and the deadline
+
+- **Open**: stage is not `done`. **Waiting on me**: open, and `waitingOn` is `human`.
+- Sorted by the tightest `slaDueAt` first; a case with no deadline last; ties by id, so the order never jumps.
+- A case is **at risk** when it is overdue or due within 120 minutes. The clock reads "due in 2 h" or "overdue by 3 h", or "no deadline", in English and Arabic (with the dual and plural forms).
+- A case is **closed** when `closedBy` is set or the stage is `done`.
+
+### Closing, marking and knowledge (the trial)
+
+| Hand | What it runs | Rules |
+| --- | --- | --- |
+| Close a case | `loop.mjs close <caseId> <ali, ali+agent, abdout> [--note <text>]` | A button asks once before it records, because a close posts to the issue. A note is at most 500 characters and has no control characters other than newline |
+| Mark quality | `loop.mjs mark <caseId> <up or down>` | Offered for closed cases nobody has marked, newest first |
+| Save knowledge | writes `~/.cache/support/kb-input/<caseId>.json`, then `loop.mjs kbdraft <caseId> --file <path>` | The loop scrubs it into a draft; nothing reaches the database from here |
+| Retire knowledge | `kb.mjs retire <id> --apply` | Asks first; offered until the entry is retired |
+| Diagnose with agent | opens the chat with a fixed English line | `school-support <school> case <id>: read the case, diagnose read-only, draft the reply. Never send, never write prod.` An invalid school falls back to `alabidae` |
+
+The commands that answer with one JSON line (close, mark, kb draft) return that line even on a non-zero exit, because `{ ok: false }` is an answer. `parseOutcome` reads `ok`, `posted` (the close reached the issue), and the loop's `error` or `reason` plus any `hits` as the detail. A close shows "recorded" with "posted to the issue" or "local only", or the loop's refusal.
+
+The knowledge form checks: the symptom is 1 to 200 characters; each answer (Arabic and English) is 1 to 500; 1 to 8 keywords of at most 60 characters (the form derives up to six from the symptom's words when none are typed); the guide slug is a plain id. Guides to pick from come from the hogwarts `support-index.json`, up to 8 MiB; with no hogwarts on the computer there are none.
+
+### Lanes and jobs
+
+**Lanes** shows, for each stage, the lane that holds it, the live pass rate, a bar per lane (score and `n`), and a **Pin** select: choose a lane, or none to let the bench decide again (`loop.mjs pin <stage> <lane or clear>`). The closed stage `done` cannot be pinned. It also shows what `loop.mjs status` prints.
+
+**Run now** lists each job with its last run (tone, status, age, summary). A job that needs a person, or whose status says fail, error, crash or stale, shows as failed. The button runs the job through `~/.claude/bin/job-run.sh support:<job> -- node <kun>/scripts/support/loop.mjs <job>`, so the run ledger records it. The call fails if `job-run.sh` is not installed.
+
+### The trial
+
+The Trial view shows the weeks the loop scored and the gate the trial must pass. **Compute** has the loop write `scorecard.json` (`loop.mjs scorecard`), then reads it. The four thresholds, as the view applies them:
+
+| Check | Pass when |
+| --- | --- |
+| `closedShare` | at least 70% |
+| `qualityShare` | at least 90% |
+| `privacyIncidents` | exactly 0 |
+| `medianFirstReplyMin` | under 15 minutes |
+
+An unknown value is neither pass nor fail. Weeks list newest first, with cases, closed by the person (`ali`), closed with the agent (`ali+agent`), escalated, open, first reply (median and p90), close time and quality marks.
+
+### WhatsApp chats for the composer
+
+`support_wa_chats` reads this Mac's WhatsApp chats, most recent first, read-only, for the composer's **+ → WhatsApp** picker. It is empty off macOS or when WhatsApp Desktop is not installed. The read is `sqlite3` in read-only mode on `Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite`, for chats of session type 0 or 1, at most 300. When macOS refuses the read the command errors and the app needs Full Disk Access.
+
+### Safety
+
+Every script runs with no shell, every argument one vector entry, and every name is checked against a fixed list or a strict pattern first. A case or entry id is 1 to 80 characters of ASCII letters, digits, `.`, `_`, `-`, not starting with `-` or `.`, and without `..`. Scripts must be under `<kun>/scripts/support`. A draft can be read or opened only from under `~/.cache/support`, with symlinks and `..` resolved first, as a regular file of at most 64 KiB. Only links that start with `https://github.com/databayt/` (at most 200 characters, no spaces) open from the app.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `support_state` | none | `SupportState` | `cases`, `bench`, `kb`, `runs`; never fails |
+| `support_status` | none | text | `loop.mjs status` |
+| `support_pin` | `stage`, `lane` | text | `lane` may be `clear` |
+| `support_send` | `caseId` | the command text | Sends nothing |
+| `support_kb_retire` | `id` | text | `kb.mjs retire --apply` |
+| `support_run` | `job` | text | Through `job-run.sh` |
+| `support_draft` | `path` | text | Only under `~/.cache/support` |
+| `support_edit` | `path` | nothing | Opens the default editor |
+| `support_open_issue` | `url` | nothing | Only databayt GitHub links |
+| `support_pull` | none | text | `loop.mjs pull`; needs `gh`, never WhatsApp |
+| `support_close` | `caseId`, `by`, `note?` | one JSON line | `ok`, `posted` |
+| `support_mark` | `caseId`, `mark` | one JSON line | |
+| `support_kb_draft` | `caseId`, `symptom`, `keywords`, `answerAr`, `answerEn`, `guideSlug` | one JSON line | |
+| `support_guides` | none | `GuideSlug[]` | Empty without hogwarts |
+| `support_scorecard` | none | `Scorecard` | Empty before the first compute |
+| `support_scorecard_compute` | none | `Scorecard` | |
+| `support_wa_chats` | none | `WaChat[]` | `id`, `name`, `group` |
+
+Types are generated by ts-rs into `src/components/support/types.ts`. Do not edit that file.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| View refresh | 30,000 ms |
+| `status` run | 20 seconds |
+| A trial action (close, mark, kb draft) | 1 minute |
+| `pull`, `scorecard`, a job | 10 minutes |
+| At risk | within 120 minutes of the deadline |
+| Draft file | 64 KiB |
+| Guide index | 8 MiB |
+| Closing note | 500 characters |
+| Symptom | 200 characters |
+| Answer (each language) | 500 characters |
+| Keywords | 1 to 8, each at most 60 |
+| Id | 1 to 80 characters |
+| WhatsApp chats | 300 |
+| Trial gate | closed 70%, quality 90%, privacy 0, first reply under 15 minutes |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Plugin and commands | `src/components/support/rust.rs`, `rust_test.rs` |
+| Home and views | `src/components/support/content.tsx` |
+| Tabbed panel | `src/components/support/panel.tsx` |
+| Cases, draft gate, waiting | `src/components/support/cases.tsx` |
+| Case hands | `src/components/support/case-actions.tsx` |
+| Knowledge | `src/components/support/kb.tsx` |
+| Lanes and jobs | `src/components/support/lanes.tsx` |
+| Trial | `src/components/support/trial.tsx` |
+| Shared bits | `src/components/support/parts.tsx` |
+| Loader hook | `src/components/support/use-support.ts` |
+| Pure helpers and tests | `src/components/support/pure.ts`, `pure.test.ts` |
+| Words | `src/components/support/config.ts` |
+| Route | `src/app/[lang]/support/page.tsx` |
+| The loop | `kun/scripts/support/loop.mjs`, `kun/scripts/support/kb.mjs` |

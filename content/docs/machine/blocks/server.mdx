@@ -1,0 +1,136 @@
+---
+title: Server
+description: The Server mode section in Settings — one switch, a dark-screen time, a lock-screen note, and a second switch for taking tasks
+---
+
+# Server
+
+> This block is the app's side of [Server mode](/docs/machine/server). It shows one status line and a few controls, and it runs kun's per-system script behind the system's own password prompt. The app never touches power settings itself. Any answer it cannot read counts as the safe side: not applied, task runner off.
+
+## The block at a glance
+
+| | |
+| --- | --- |
+| **Folder** | `src/components/server/` |
+| **Screen** | A section at the bottom of Settings (`src/components/settings/content.tsx` renders `ServerSection`) |
+| **Pure part** | `pure.ts`: the four times, the switch's state, the status line, the runner switch's view |
+| **Copy** | `config.ts`: every string, Arabic and English |
+| **Async face** | `actions.ts`: `serverStatus`, `serverChoose`, `serverApply`, `serverRollback`, `runnerStatus`, `runnerSet` |
+| **Rust part** | `rust.rs` (plugin `server`), tests in `rust_test.rs` |
+| **Commands** | `plugin:server\|server_status`, `server_choose`, `server_apply`, `server_rollback`, `runner_status`, `runner_set` |
+| **Reads** | kun's script for this system, `kun/.claude/scripts/dispatch/install.mjs status --json`, `~/.kun/machine/settings.json` |
+| **Writes** | The `server` part of `~/.kun/machine/settings.json`; the system's power settings, only through kun's script |
+| **Called by** | `src/components/settings/content.tsx` |
+
+## The first interaction
+
+1. The person opens Settings. The section is drawn only inside the app; in a browser the page offers to open the app instead.
+2. The section reads three things at once: the computer's state, the task runner's state and the saved choice. Until the state answers, the status line is empty.
+3. With no answer or no script for this system, the section shows the "not available" line and no controls. Otherwise it shows the status line, the switch, the four times (5, 10, 15, 30) and the task-runner switch. A lock-screen note switch shows only when the system can set one.
+4. Turning the switch on holds every control, shows "Waiting for the system's password prompt…", and runs kun's script. The system asks for the password; the app never sees it.
+5. When the script finishes, the status line is rebuilt from a fresh read of the computer.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A(["Person flips the switch"]) --> B["server_apply<br/>minutes and note"]
+    B --> C{"Another change<br/>running?"}
+    C -- "yes" --> X["Error: still running"]
+    C -- "no" --> D["Check the time is 5, 10, 15 or 30"]
+    D --> E["Save enabled, minutes, note<br/>in settings.json"]
+    E --> F["Run kun's script<br/>apply --minutes N"]
+    F --> G{"Exit 0?"}
+    G -- "yes" --> H["Read status --json<br/>and return it"]
+    G -- "no or cancelled" --> I["Put the saved choice back<br/>to what it was"]
+    I --> J["Error: the script's last line"]
+```
+
+### The script per system
+
+`script_for` picks one program and one script from kun's checkout.
+
+| System | Program | Script |
+| --- | --- | --- |
+| macOS | Bash | `.claude/scripts/keepawake-admin.sh` |
+| Linux | Bash | `.claude/scripts/server-mode-linux.sh` |
+| Windows | PowerShell, with `-NoProfile -ExecutionPolicy Bypass -File` | `.claude\scripts\server-mode.ps1` |
+| Anything else | none | not supported |
+
+The terminal command on the concept page, `server-mode.sh`, is the same on every system; the app calls the per-system scripts directly. A system with no script is "not supported", with no error line. A checkout that is missing the file says "this kun has no server-mode script for this computer; update the kun checkout".
+
+### Safe by construction
+
+- No shell anywhere: every call is a program and an argument list.
+- The only text the page can influence is a whole number that is one of 5, 10, 15, 30 and one fixed flag, `--message`. Any other time is refused before anything runs.
+- kun's folder is refused when its path holds a single quote, double quote, dollar sign, backtick or control character (a backslash too, except on Windows). The macOS script re-runs itself as root with its own path inside a string.
+- One change at a time: `server_apply`, `server_rollback` and `runner_set` share one flag, and a second call gets "another server-mode change is still running".
+
+### Save, run, undo
+
+The script reads the choice from `settings.json`, so the app saves `enabled`, `minutes` and `message` before it runs. If the script fails or the person cancels the password prompt, the three values go back to what they were, so the page and the machine agree.
+
+Rollback runs the script's `rollback` verb first. Only after it succeeds is `enabled` set to false.
+
+While the switch is off, picking a time or the note only saves it (`server_choose`). While it is on, the same pick runs `apply` again.
+
+### Reading the status
+
+`parse_status` takes the last line of the script's output that is a JSON object. A line it cannot read is "not supported" with "the status answer could not be read". Not supported never claims applied. The saved wish (`wants.minutes`) must be one of the four times or it reads as 10. A script that does not say whether it can set a note is taken to be able to.
+
+`serverState` in `pure.ts`:
+
+| State | Rule |
+| --- | --- |
+| `unknown` | no answer at all |
+| `unsupported` | `supported` is false |
+| `off` | supported, not applied |
+| `on` | applied and something keeps the computer awake |
+| `on-idle` | applied, but nothing keeps it awake yet |
+
+The status line lists, in order: the dark time (one number when mains and battery agree, both when they differ, one source when only one is known), whether it stays awake, whether the computer's own settings are saved for undo, and the lock-screen note when it is on.
+
+### The task runner switch
+
+"Take tasks while the screen is dark" is a separate switch, never set by the first one. It runs kun's `.claude/scripts/dispatch/install.mjs`: `install --load` to turn on, `uninstall` to turn off, `status --json` to read. A script that does not name both `uninstall` and `status` is an older kun and is never run; the switch is shown off and disabled with one line. After a successful change `takeTasks` is saved in `settings.json`. See [Dispatch](/docs/machine/dispatch).
+
+`runnerView` shows the switch on only when the runner is installed and loaded on a supported system.
+
+## Contract
+
+| Command | Takes | Returns | Notes |
+| --- | --- | --- | --- |
+| `plugin:server\|server_status` | nothing | `ServerStatus` | Never an error. No kun, no script or a failure is `supported: false` with a line when there is one |
+| `plugin:server\|server_choose` | `minutes`, `message` | `ServerSettings` | Saves only; for use while off. Refuses a time that is not one of the four |
+| `plugin:server\|server_apply` | `minutes`, `message` | `ServerStatus` | Shows the system password prompt. Rejects with one readable line |
+| `plugin:server\|server_rollback` | nothing | `ServerStatus` | Puts back what this computer had |
+| `plugin:server\|runner_status` | nothing | `RunnerStatus` | Never an error; unknown reads as off and unavailable |
+| `plugin:server\|runner_set` | `on` | `RunnerStatus` | No password. Rejects when kun is older |
+
+`ServerStatus`: `os`, `supported`, `applied`, `displayMinutes` (`mains`, `battery`), `lockMessage`, `presence`, `savedBefore`, `power`, `percent`, `wants` (`minutes`, `message`), `canMessage`, `error`. `RunnerStatus`: `available`, `supported`, `installed`, `loaded`, `label`, `interval`, `error`.
+
+Files: `~/.kun/machine/settings.json` (`server.enabled`, `server.minutes` default 10, `server.message` default false, `server.takeTasks` default false). Writes to it are serialised by a lock.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Times allowed | 5, 10, 15, 30 minutes (`SERVER_MINUTES`); default 10 |
+| Status call timeout | 15 seconds (`STATUS_TIMEOUT`) |
+| Apply and rollback timeout | 10 minutes (`CHANGE_TIMEOUT`), so a person can type a password |
+| Runner switch timeout | 1 minute (`RUNNER_TIMEOUT`) |
+| Failure line | 200 characters, the script's last non-empty line (stderr first) |
+| Changes at once | 1 |
+
+## Where the code is
+
+| Part | Path |
+| --- | --- |
+| Section | `src/components/server/content.tsx` |
+| Pure rules and tests | `src/components/server/pure.ts`, `src/components/server/pure.test.ts` |
+| Strings | `src/components/server/config.ts` |
+| IPC face | `src/components/server/actions.ts` |
+| Types (generated by ts-rs) | `src/components/server/types.ts` |
+| Plugin and tests | `src/components/server/rust.rs`, `src/components/server/rust_test.rs` |
+| Saved choice | `src/components/settings/rust.rs` (`ServerSettings`, `SERVER_MINUTES`) |
+| kun's scripts | `kun/.claude/scripts/keepawake-admin.sh`, `server-mode-linux.sh`, `server-mode.ps1`, `server-mode.sh` |
