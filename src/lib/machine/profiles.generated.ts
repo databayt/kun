@@ -24,7 +24,11 @@ export const MACHINE_PROFILES = [
       "catalog"
     ],
     "catalog": "all",
-    "engine": true
+    "engine": true,
+    "leadOf": [
+      "tech",
+      "vision"
+    ]
   },
   {
     "login": "aseel",
@@ -43,7 +47,11 @@ export const MACHINE_PROFILES = [
       "codebase"
     ],
     "catalog": "profile",
-    "engine": false
+    "engine": false,
+    "leadOf": [
+      "sales",
+      "support"
+    ]
   },
   {
     "login": "moed",
@@ -63,7 +71,13 @@ export const MACHINE_PROFILES = [
       "mkan"
     ],
     "catalog": "profile",
-    "engine": false
+    "engine": false,
+    "leadOf": [
+      "marketing",
+      "video",
+      "copywriting",
+      "voiceover"
+    ]
   }
 ] as const;
 export const DEPARTMENT_PACKS = [
@@ -130,3 +144,39 @@ export const DEPARTMENT_PACKS = [
     ]
   }
 ] as const;
+export const LEADS: Record<string, readonly string[]> = {
+  "abdout": [
+    "tech",
+    "vision"
+  ],
+  "abobaker": [
+    "business"
+  ],
+  "moutaz": [
+    "business"
+  ],
+  "aseel": [
+    "sales",
+    "support"
+  ],
+  "moed": [
+    "marketing",
+    "video",
+    "copywriting",
+    "voiceover"
+  ],
+  "samia": [
+    "rnd",
+    "copywriting",
+    "translation",
+    "voiceover"
+  ],
+  "sedon": [
+    "image"
+  ],
+  "huwaida": [
+    "business",
+    "relations",
+    "coordination"
+  ]
+};

@@ -692,3 +692,26 @@ model MachineKv {
   updatedAt DateTime @updatedAt
   updatedBy String?
 }
+
+/// A fact a teammate's Machine app proposes for the company brain (.claude/memory/facts/). A lead accepts or rejects it; the Mac applies accepted ones to git (scripts/machine/brain-sync.mjs).
+model BrainProposal {
+  id         String    @id @default(cuid())
+  author     String
+  department String?
+  slug       String
+  title      String
+  /// user | feedback | project | reference
+  type       String
+  body       String
+  /// pending | accepted | rejected | applied
+  status     String    @default("pending")
+  decidedBy  String?
+  decidedAt  DateTime?
+  reason     String?
+  appliedSha String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([status])
+  @@index([author])
+}

@@ -2,7 +2,7 @@
 // `pnpm exec tsx scripts/machine-profiles.mts` after editing machines/*.json or departments/*/pack.json.
 import { DEPARTMENTS } from "./contract";
 import type { Department } from "./contract";
-import { DEPARTMENT_PACKS, MACHINE_PROFILES } from "./profiles.generated";
+import { DEPARTMENT_PACKS, LEADS, MACHINE_PROFILES } from "./profiles.generated";
 
 export interface Profile {
   login: string;
@@ -17,6 +17,8 @@ export interface Profile {
   catalog: string;
   /** Engine rights (machines/<login>.json access.engine): may push the Mac's state, e.g. the sales files. */
   engine?: boolean;
+  /** Departments this login leads (departments/team.json lead_of): may accept or reject their brain proposals. */
+  leadOf?: string[];
 }
 
 const isDept = (d: string): d is Department => (DEPARTMENTS as readonly string[]).includes(d);
@@ -37,6 +39,7 @@ export function allProfiles(): Profile[] {
     repos: [...p.repos],
     catalog: p.catalog,
     engine: p.engine,
+    leadOf: [...p.leadOf],
   }));
 }
 
@@ -102,6 +105,7 @@ export function profileFromRow(row: MachineRowProfile): Profile {
     departments,
     repos: [...repos],
     catalog: "profile",
+    leadOf: [...(LEADS[row.login] ?? [])],
   };
 }
 

@@ -849,3 +849,47 @@ export interface PromptsResponse {
   prompts: PromptDoc[];
   next: string | null;
 }
+
+/** A fact proposed for the company brain (.claude/memory/facts/). Routes: /api/machine/brain/{proposals,decide,applied}. */
+export type BrainProposalType = "user" | "feedback" | "project" | "reference";
+export type BrainProposalStatus = "pending" | "accepted" | "rejected" | "applied";
+export interface BrainProposal {
+  id: string;
+  author: string;
+  department: string | null;
+  slug: string;
+  title: string;
+  type: BrainProposalType;
+  body: string;
+  status: BrainProposalStatus;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  reason: string | null;
+  appliedSha: string | null;
+  createdAt: string;
+  /** Whether the caller may accept or reject it (engine rights, or lead of its department). */
+  canDecide: boolean;
+}
+/** POST /api/machine/brain/proposals → 201 { proposal }; 422 { error: "secret" } when the text holds a secret. */
+export interface ProposeBrainRequest {
+  title: string;
+  slug: string;
+  type: BrainProposalType;
+  body: string;
+  department?: string;
+}
+/** GET /api/machine/brain/proposals[?status=accepted] → the caller's own plus those they can decide (engine + status=accepted: the ones waiting for the Mac). */
+export interface BrainProposalsResponse {
+  proposals: BrainProposal[];
+}
+/** POST /api/machine/brain/decide → { proposal }; 403 not a lead, 409 not pending. */
+export interface DecideBrainRequest {
+  id: string;
+  decision: "accept" | "reject";
+  reason?: string;
+}
+/** POST /api/machine/brain/applied (engine rights) → { proposal } with status "applied". */
+export interface AppliedBrainRequest {
+  id: string;
+  sha: string;
+}
