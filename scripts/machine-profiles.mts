@@ -19,6 +19,7 @@ const machines = readdirSync(join(root, "machines"))
     departments: m.departments ?? [],
     repos: m.repos ?? [],
     catalog: m.access?.catalog ?? "profile",
+    engine: m.access?.engine === true,
   }));
 const departments = readdirSync(join(root, "departments"))
   .filter((d) => existsSync(join(root, "departments", d, "pack.json")))

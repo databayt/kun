@@ -484,6 +484,12 @@ export interface MachineStatus {
   readinessPercent: number | null;
   /** The last reported doctor verdict; null for machines on an app without the doctor. */
   gate: Gate | null;
+  /** Adoption: UTC days in the last 7 with a heartbeat (0–7). Omitted when the activity store is unavailable. */
+  activeDays7?: number;
+  /** UTC days in the last 30 with a heartbeat (0–30). Omitted when the activity store is unavailable. */
+  activeDays30?: number;
+  /** Prompts the login's gate uploaded in the last 7 days. Omitted when the count is unavailable. */
+  prompts7?: number;
 }
 
 /** A machine counts as online when its last heartbeat is newer than this (heartbeats run every 10 min). */

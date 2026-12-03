@@ -2,9 +2,18 @@ import { db } from "@/lib/db";
 import { authenticate, isResponse, json, readBody } from "@/lib/machine/auth";
 import { heartbeatSchema } from "@/lib/machine/contract";
 import type { HeartbeatResponse } from "@/lib/machine/contract";
+import { dayKey } from "@/lib/machine/activity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** Mark the login active for today (UTC). Best-effort: an error never breaks a heartbeat. */
+async function markActive(login: string): Promise<void> {
+  const day = dayKey(new Date());
+  await db.machineDay
+    .upsert({ where: { login_day: { login, day } }, create: { login, day }, update: {} })
+    .catch(() => {});
+}
 
 export async function POST(request: Request): Promise<Response> {
   const auth = await authenticate(request);
@@ -27,6 +36,7 @@ export async function POST(request: Request): Promise<Response> {
       name: auth.profile.name,
     },
   });
+  await markActive(auth.login);
   const unread = await db.machineMessage.count({ where: { toLogin: auth.login, readAt: null } });
   const res: HeartbeatResponse = { ok: true, serverTime: new Date().toISOString(), unread };
   return json(res);

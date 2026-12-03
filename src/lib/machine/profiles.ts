@@ -15,6 +15,8 @@ export interface Profile {
   departments: Department[];
   repos: string[];
   catalog: string;
+  /** Engine rights (machines/<login>.json access.engine): may push the Mac's state, e.g. the sales files. */
+  engine?: boolean;
 }
 
 const isDept = (d: string): d is Department => (DEPARTMENTS as readonly string[]).includes(d);
@@ -34,6 +36,7 @@ export function allProfiles(): Profile[] {
     departments: [...p.departments].filter(isDept),
     repos: [...p.repos],
     catalog: p.catalog,
+    engine: p.engine,
   }));
 }
 

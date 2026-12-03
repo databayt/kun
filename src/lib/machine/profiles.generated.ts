@@ -23,7 +23,8 @@ export const MACHINE_PROFILES = [
       "codebase",
       "catalog"
     ],
-    "catalog": "all"
+    "catalog": "all",
+    "engine": true
   },
   {
     "login": "aseel",
@@ -41,7 +42,8 @@ export const MACHINE_PROFILES = [
       "hogwarts",
       "codebase"
     ],
-    "catalog": "profile"
+    "catalog": "profile",
+    "engine": false
   },
   {
     "login": "moed",
@@ -60,7 +62,8 @@ export const MACHINE_PROFILES = [
       "hogwarts",
       "mkan"
     ],
-    "catalog": "profile"
+    "catalog": "profile",
+    "engine": false
   }
 ] as const;
 export const DEPARTMENT_PACKS = [

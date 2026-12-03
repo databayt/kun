@@ -641,6 +641,16 @@ model MachineNote {
   @@index([updatedAt])
 }
 
+/// One row per login per UTC day the desktop app sent a heartbeat: adoption as a number (kun#243).
+model MachineDay {
+  login String
+  /// UTC calendar day, "2026-12-03"
+  day   String
+
+  @@id([login, day])
+  @@index([day])
+}
+
 /// The team prompt hub: every machine posts its prompt ledger lines here, every machine reads the pool.
 /// Secrets never land here — the server redacts raw/enhanced and rejects an item that still matches (src/lib/machine/redact.ts).
 model MachinePrompt {
@@ -673,4 +683,12 @@ model MachinePrompt {
   @@index([author, createdAt])
   @@index([department, createdAt])
   @@index([receivedAt])
+}
+
+/// Small shared documents the Mac pushes and teammates read (the sales state, the approvals waiting for the Mac). One row per key.
+model MachineKv {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  updatedBy String?
 }
