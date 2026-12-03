@@ -1,52 +1,57 @@
 ---
 title: Onboard
-description: Fresh computer to a fully working kun environment — three manual steps, then Heal does the rest
+description: A fresh computer, with no Claude or other accounts, to a working kun environment in three touches
 ---
 
 # Onboard
 
-> Install Machine (or paste the one-liner), do three steps that need you, press **Heal**. The scan runs first and only the missing parts are installed.
+> Paste one line, type your computer password once, approve GitHub in the browser. Nothing else asks you
+> anything: the Kun app opens and finishes the setup by itself. No Claude account or subscription is needed to start.
 
-## 1. Install
+## 1. Paste the one-liner
 
 | OS | Command |
 | --- | --- |
 | macOS, Linux | `curl -fsSL https://kun.databayt.org/install \| bash` |
 | Windows | `powershell -ExecutionPolicy Bypass -Command "iwr https://kun.databayt.org/install.ps1 \| iex"` |
 
-The app and the one-liner are one journey from either end. On macOS and Linux the one-liner installs the engine and the Kun app, then opens it (set `KUN_NO_APP=1` to skip the app). Starting from the app instead, a fresh computer offers **Set up this computer**, which runs the same one-liner. The app and the one-liner are one journey from either end. On macOS and Linux the one-liner installs the engine and the Kun app, then opens it (set `KUN_NO_APP=1` to skip the app). Starting from the app instead, a fresh computer offers **Set up this computer**, which runs the same one-liner. Or install the Machine `.dmg` / `.msi` from the [latest release](https://github.com/databayt/machine/releases/latest). The installer is unsigned: on Windows press **More info**, then **Run anyway** once.
+This is the one door. It installs the tools, the engine and the Kun app, then opens the app (set
+`KUN_NO_APP=1` to skip the app). Starting from the app's [download](https://kun.databayt.org/download)
+instead works too: on a fresh computer it offers **Set up this computer**, which runs the same line. But the
+downloaded app is unsigned, so the system warns first — the one-liner avoids that.
 
-Re-run any time; it resumes from its state file. Read-only forms, to see before you install:
+Re-run any time; it resumes from its state file. Read-only forms, to see before you install (macOS):
 
 ```bash
 bash ~/kun/.claude/scripts/onboarding-mac.sh --detect-only   # the scan table
-bash ~/kun/.claude/scripts/onboarding-mac.sh --dry-run       # what a run would install
+bash ~/kun/.claude/scripts/onboarding-mac.sh --bootstrap --dry-run   # what the one-liner installs
 bash ~/kun/.claude/scripts/onboarding-mac.sh --doctor        # scan + health audit + fix hints
 ```
 
-### Windows
+## 2. The three touches
 
-With a `.msi` you were handed, clone kun first (Git opens a browser sign-in), then run from the clone:
+| # | Touch | Why it can't be automated |
+| --- | --- | --- |
+| 1 | Paste the line | You start it |
+| 2 | Your computer password once (Windows: one admin prompt) | Installing system tools needs it |
+| 3 | GitHub: the page opens with the code already copied — paste it and approve. No account? Sign up free on that page | GitHub is your identity on the team |
 
-```powershell
-cd $env:USERPROFILE\kun; powershell -ExecutionPolicy Bypass -File .\.claude\scripts\setup.ps1 -Machine <login> -MsiPath $env:USERPROFILE\Downloads\Kun.msi
-```
+Everything else is automatic: the databayt invite is accepted for you (no invite yet? the install still
+finishes; ask Abdout for one), your git name comes from GitHub, your departments and repos come from your
+profile in `machines/<login>.json`, and the installer prints how many prompts it showed — it should say 3.
 
-`-Machine <login>` writes `%USERPROFILE%\.kun\machine\settings.json` from `machines\<login>.json`. It does not run the full engine install; Heal does that.
+Not asked during install, done later from **Setup** when you want: sign in to Claude (your own account;
+nobody signs in for you), Claude Desktop, the other agents, API keys, the token pool.
 
-## 2. The three steps that need you
+## 3. The app finishes it
 
-| Step | What you do |
-| --- | --- |
-| Claude sign-in | Run `claude` once and sign in with **your own** account. Nobody signs in for you |
-| GitHub sign-in | `gh auth login`, then accept the databayt organization invite |
-| Pick agents | Choose which of `c x a o h f` to install (default: all). See [Agents](/docs/machine/agents) |
+When Kun opens the first time it runs **Complete** by itself — plain install commands, no AI model needed —
+over every step that needs no person. If steps still fail and you have signed in to Claude, the agent then
+repairs them once (**Heal**). You can press either button again in **Setup** at any time.
 
-## 3. Heal finishes it
+The [readiness](/docs/machine/readiness) steps it covers on macOS (Windows and Linux: the one-liner installs these itself):
 
-Open **Setup** and press **Heal**. An agent runs the [readiness](/docs/machine/readiness) steps that need no person:
-
-| Stage | Heal installs |
+| Stage | Installed |
 | --- | --- |
 | Foundation | brew, git, Node, pnpm, jq, uv, ffmpeg, tmux, Chrome |
 | Repos | the repos folder, the `kun` clone, product `.env` files |
