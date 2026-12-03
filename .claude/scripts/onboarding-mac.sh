@@ -12,6 +12,9 @@
 #   --detect-only                                     print the scan table and exit
 #   --dry-run                                         print what would install and exit
 #   --doctor                                          scan + full health audit + fix hints, change nothing
+#   --bootstrap                                       zero-touch core only (kun#247): Xcode CLT, Homebrew, git,
+#                                                     gh + GitHub login, node, pnpm, Claude Code CLI. The Kun
+#                                                     app's readiness list heals the rest.
 #   --quiet --repos-dir <p> --essentials-only --hogwarts-dev --name --email
 #
 # Examples:
@@ -37,7 +40,7 @@ set -e
 # Parse args — positional <role> [gist_id] plus optional flags
 ROLE="" GIST_ID="" QUIET=0 GIT_NAME_ARG="" GIT_EMAIL_ARG=""
 ALL_REPOS=1 REPOS_DIR="$HOME" HOGWARTS_DEV=0
-AGENTS_SEL="all" DETECT_ONLY=0 DRY_RUN=0 DOCTOR=0
+AGENTS_SEL="all" DETECT_ONLY=0 DRY_RUN=0 DOCTOR=0 BOOTSTRAP=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --quiet)            QUIET=1; shift ;;
@@ -51,6 +54,7 @@ while [[ $# -gt 0 ]]; do
         --detect-only)      DETECT_ONLY=1; shift ;;
         --dry-run)          DRY_RUN=1; shift ;;
         --doctor)           DOCTOR=1; shift ;;
+        --bootstrap)        BOOTSTRAP=1; shift ;;
         --*)                echo "Unknown flag: $1" >&2; exit 1 ;;
         *)
             if [[ -z "$ROLE" ]]; then ROLE="$1"
@@ -121,11 +125,13 @@ npm_global_smart() {
         fail "$cmd install failed"
     fi
 }
+STEP_TOTAL=8
+[[ "$BOOTSTRAP" == "1" ]] && STEP_TOTAL=3
 step() {
     echo ""
-    echo -e "${BD}[$1/8]${NC} ${B}$2${NC}"
+    echo -e "${BD}[$1/$STEP_TOTAL]${NC} ${B}$2${NC}"
     # Machine-parseable progress line for wrapper UIs (stderr so it doesn't pollute stdout)
-    echo "PROGRESS:$1/8:$2" >&2
+    echo "PROGRESS:$1/$STEP_TOTAL:$2" >&2
 }
 
 # ── Validate ────────────────────────────────────────────────────
@@ -152,6 +158,30 @@ fi
 
 ERRORS=0
 
+# Shared zero-touch helpers (prompt counter, headless CLT) — same lib the installer uses.
+# shellcheck disable=SC1090
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/zero-touch.sh"
+zt_init
+
+# Claude Code CLI — native installer (auto-updates in background, per
+# code.claude.com/docs/en/setup). curl install.sh is idempotent: re-runs detect
+# existing install and just refresh. Shared by the full run (phase 5) and --bootstrap.
+install_claude_cli() {
+    if ! command -v claude &>/dev/null; then
+        info "Installing Claude Code CLI..."
+        curl -fsSL https://claude.ai/install.sh | bash
+        export PATH="$HOME/.local/bin:$PATH"
+        if ! grep -q ".local/bin" "$HOME/.zshrc" 2>/dev/null; then
+            echo '' >> "$HOME/.zshrc"
+            echo '# Claude Code' >> "$HOME/.zshrc"
+            echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zshrc"
+        fi
+        pass "Claude Code CLI installed ($(claude --version 2>/dev/null | head -1))"
+    else
+        pass "Claude Code CLI ($(claude --version 2>/dev/null | head -1)) — auto-updates in background"
+    fi
+}
+
 # Agent fleet library — detection, alias block, opencode bypass config
 # shellcheck disable=SC1090
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/agents.sh"
@@ -163,7 +193,19 @@ echo -e "Role: ${G}$ROLE${NC} · Agents: ${G}$AGENTS_SEL${NC}"
 # =============================================================================
 # PHASE 0: Scan — detect first, install only the delta
 # =============================================================================
-agents_detect_all
+if [[ "$BOOTSTRAP" == "1" && "$DETECT_ONLY" != "1" && "$DOCTOR" != "1" ]]; then
+    # Bootstrap skips the scan: its only job is the zero-touch core.
+    if [[ "$DRY_RUN" == "1" ]]; then
+        echo -e "${BD}Dry run — --bootstrap would run only:${NC}"
+        echo "  [1/3] System Foundation — Xcode CLT (headless), Homebrew, git, gh, node, jq, pnpm"
+        echo "  [2/3] GitHub — SSH key, gh auth login -p ssh -w (code auto-copied), git identity from gh"
+        echo "  [3/3] Claude Code CLI"
+        echo -e "${D}Skipped: applications, repo clones, other agents, kun engine, hogwarts, health check (the Kun app readiness list covers them).${NC}"
+        exit 0
+    fi
+else
+    agents_detect_all
+fi
 
 if [[ "$DETECT_ONLY" == "1" ]]; then
     exit 0
@@ -223,20 +265,11 @@ fi
 # =============================================================================
 step "1" "System Foundation — Xcode CLT, Homebrew, Git, Node.js, pnpm"
 
-# Xcode Command Line Tools
+# Xcode Command Line Tools — headless (no system dialog, no `read`); the dialog
+# is only the fallback inside zt_clt_ensure.
 if ! xcode-select -p &>/dev/null; then
     info "Installing Xcode Command Line Tools..."
-    if [[ "$QUIET" == "1" ]]; then
-        # Headless install — auto-accept license
-        touch /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress 2>/dev/null || true
-        PROD=$(softwareupdate -l 2>/dev/null | grep -E 'Command Line Tools' | awk -F'*' '{print $2}' | sed -e 's/^ *//' | head -1)
-        [[ -n "$PROD" ]] && softwareupdate -i "$PROD" --verbose 2>/dev/null || true
-        rm -f /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
-    else
-        xcode-select --install 2>/dev/null || true
-        echo -e "  ${Y}Xcode installer opened. Accept the license and wait for install.${NC}"
-        read -p "  Press Enter when done..."
-    fi
+    zt_clt_ensure || fail "Xcode Command Line Tools did not install"
 else
     pass "Xcode CLT"
 fi
@@ -263,23 +296,26 @@ brew_smart gh
 # Node.js — pin to LTS major (Node 24 Krypton as of 2026). brew_smart handles
 # install + upgrade; the link step is idempotent so safe to run every time.
 brew_smart node@24
+brew_smart jq               # setup.sh + kun-ready read JSON through jq
+if [[ "$BOOTSTRAP" != "1" ]]; then
 brew_smart tesseract        # OCR for the `textbook` skill (scanned / unmapped-font PDFs)
 brew_smart tesseract-lang   # Arabic, French … language data for tesseract
-brew_smart jq               # setup.sh registers the MCP catalog through jq
 brew_smart uv               # MarkItDown MCP (`uv tool install markitdown-mcp`) + Python lanes
 brew_smart ffmpeg           # media library, /edit, /record, /shoot
 brew_smart tmux             # devices.sh keeps the Remote Control server alive in tmux
 brew_smart colima           # Docker runtime for the Cloudflare Containers deploy lane
 brew_smart docker           # docker CLI (talks to colima)
+fi
 brew link --overwrite --force node@24 &>/dev/null || true
 
 # pnpm + Vercel CLI — @latest is idempotent (noop if already latest)
 npm_global_smart pnpm
-npm_global_smart vercel
+[[ "$BOOTSTRAP" == "1" ]] || npm_global_smart vercel
 
 # =============================================================================
 # PHASE 2: Applications
 # =============================================================================
+if [[ "$BOOTSTRAP" != "1" ]]; then
 step "2" "Applications"
 
 # IDEs + browser on every machine — full workstation regardless of role.
@@ -287,11 +323,16 @@ step "2" "Applications"
 brew_smart webstorm --cask
 brew_smart visual-studio-code --cask
 brew_smart google-chrome --cask
+fi
 
 # =============================================================================
 # PHASE 3: GitHub
 # =============================================================================
-step "3" "GitHub — SSH key, authentication, git config"
+if [[ "$BOOTSTRAP" == "1" ]]; then
+    step "2" "GitHub — SSH key, authentication, git config"
+else
+    step "3" "GitHub — SSH key, authentication, git config"
+fi
 
 # Remember if git identity is already set; we'll backfill from gh api user later
 # (after auth) if it isn't. Placing this after auth lets the universal wizard skip
@@ -321,7 +362,8 @@ fi
 
 # GitHub auth
 if ! gh auth status &>/dev/null 2>&1; then
-    info "Connect your device to GitHub — opening the device page in your browser. If you don't have a GitHub account yet, sign up from that page (free)."
+    info "No GitHub account? Create one free on the page that opens — then approve the code."
+    zt_prompt "github-device"
     open_url "https://github.com/login/device"
 
     # Auto-copy the one-time XXXX-XXXX device code to the clipboard as soon
@@ -372,16 +414,17 @@ if [[ -z "$EXISTING_GIT_NAME" ]]; then
     else
         GH_LOGIN=$(gh api user --jq '.login' 2>/dev/null || echo "")
         GH_NAME=$(gh api user --jq '.name // .login' 2>/dev/null || echo "")
+        GH_ID=$(gh api user --jq '.id' 2>/dev/null || echo "")
+        GH_EMAIL=$(gh api user --jq '.email // empty' 2>/dev/null || echo "")
         if [[ -n "$GH_LOGIN" ]]; then
-            GIT_NAME="$GH_NAME"
-            GIT_EMAIL="${GH_LOGIN}@users.noreply.github.com"
+            GIT_NAME="${GH_NAME:-$GH_LOGIN}"
+            if [[ -n "$GH_EMAIL" ]]; then GIT_EMAIL="$GH_EMAIL"
+            elif [[ -n "$GH_ID" ]]; then GIT_EMAIL="${GH_ID}+${GH_LOGIN}@users.noreply.github.com"
+            else GIT_EMAIL="${GH_LOGIN}@users.noreply.github.com"; fi
             info "Git identity auto-derived from GitHub ($GH_LOGIN)"
-        elif [[ "$QUIET" == "1" ]]; then
-            GIT_NAME="$(whoami)"; GIT_EMAIL="$(whoami)@$(hostname -s).local"
-            info "Quiet mode — using placeholder git identity (override later via 'git config --global')"
         else
-            read -p "  Full name (for git commits): " GIT_NAME
-            read -p "  Email (for git commits): " GIT_EMAIL
+            GIT_NAME="$(whoami)"; GIT_EMAIL="$(whoami)@$(hostname -s).local"
+            info "GitHub unreachable — placeholder git identity (override later via 'git config --global')"
         fi
     fi
     git config --global user.name "$GIT_NAME"
@@ -392,6 +435,7 @@ else
     pass "Git config: $EXISTING_GIT_NAME <$GIT_EMAIL>"
 fi
 
+if [[ "$BOOTSTRAP" != "1" ]]; then
 # Pre-clone gate: must be an active member of github.com/databayt to clone private repos.
 # Default gh scopes already include read:org, so this just needs the API call to succeed.
 state=$(gh api user/memberships/orgs/databayt --jq .state 2>/dev/null || echo "")
@@ -416,6 +460,21 @@ else
     fail "SSH not authenticated to GitHub (clone+push will fail)"
     info "Re-run: gh auth login -p ssh -w   to upload your SSH key"
     exit 1
+fi
+fi
+
+# --bootstrap ends here: the Claude Code CLI, then done. Org invite, Claude sign-in
+# and the Kun app profile are the installer's identity step / the app's readiness list.
+if [[ "$BOOTSTRAP" == "1" ]]; then
+    step "3" "Claude Code CLI"
+    install_claude_cli
+    echo ""
+    if [[ $ERRORS -eq 0 ]]; then
+        echo -e "${G}${BD}Bootstrap complete.${NC}"
+    else
+        echo -e "${Y}${BD}Bootstrap complete with $ERRORS issue(s)${NC}"
+    fi
+    exit 0
 fi
 
 # =============================================================================
@@ -490,19 +549,7 @@ step "5" "Agents — the c/a/o/h fleet (selected: $AGENTS_SEL)"
 # code.claude.com/docs/en/setup). curl install.sh is idempotent: re-runs detect
 # existing install and just refresh.
 if agents_selected_contains "$AGENTS_SEL" code; then
-    if ! command -v claude &>/dev/null; then
-        info "Installing Claude Code CLI..."
-        curl -fsSL https://claude.ai/install.sh | bash
-        export PATH="$HOME/.local/bin:$PATH"
-        if ! grep -q ".local/bin" "$HOME/.zshrc" 2>/dev/null; then
-            echo '' >> "$HOME/.zshrc"
-            echo '# Claude Code' >> "$HOME/.zshrc"
-            echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zshrc"
-        fi
-        pass "Claude Code CLI installed ($(claude --version 2>/dev/null | head -1))"
-    else
-        pass "Claude Code CLI ($(claude --version 2>/dev/null | head -1)) — auto-updates in background"
-    fi
+    install_claude_cli
 
     # Claude Design — the design plugin (critique/handoff/accessibility beside the
     # quality keywords) + the Labs canvas MCP bridge. Idempotent; subscription-

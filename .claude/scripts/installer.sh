@@ -2,8 +2,10 @@
 # =============================================================================
 # Quiet Wizard — macOS Installer
 # =============================================================================
-# Three-act guided installer: pre-flight form, silent batch, manual finishing.
-# Wraps onboarding-mac.sh in osascript dialogs with deep-link action buttons.
+# Three touches, then the Kun app opens and its agent heals the rest (kun#247):
+#   1. paste the one-liner  2. the Mac password, once  3. approve the GitHub device
+#   code in the browser (that page also offers sign-up). No dialogs, no questions.
+# Claude sign-in is an optional item in the Kun app, not part of this installer.
 #
 # Bootstrap:
 #   curl -fsSL https://kun.databayt.org/install | bash
@@ -35,278 +37,138 @@ json.dump(d, open(p, 'w'), indent=2)
 "
 }
 
-# ── osascript helpers ───────────────────────────────────────────
-ask_text() {
-    # ask_text <prompt> <default> → echoes user input or empty if cancelled
-    local prompt="$1" default="${2:-}"
-    osascript <<EOF 2>/dev/null
-try
-    set r to display dialog "$prompt" default answer "$default" with title "Databayt Setup"
-    return text returned of r
-on error
-    return ""
-end try
-EOF
-}
-ask_choice() {
-    # ask_choice <prompt> <opt1> <opt2> [opt3] → echoes chosen button or empty
-    local prompt="$1" opt1="$2" opt2="$3" opt3="${4:-}"
-    local buttons="{\"$opt1\", \"$opt2\""
-    [[ -n "$opt3" ]] && buttons="$buttons, \"$opt3\""
-    buttons="$buttons}"
-    osascript <<EOF 2>/dev/null
-try
-    set r to display dialog "$prompt" buttons $buttons default button "$opt1" with title "Databayt Setup"
-    return button returned of r
-on error
-    return ""
-end try
-EOF
-}
 notify() {
     osascript -e "display notification \"$1\" with title \"Databayt Setup\" subtitle \"$2\"" 2>/dev/null || true
 }
+
+# ── Shared helpers (lib/zero-touch.sh) ──────────────────────────
+# Before the clone exists, the lib comes from a local checkout if there is one,
+# otherwise straight from raw GitHub (the repo is public).
+ZT_LIB=""
+for _c in "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)/lib/zero-touch.sh" "$HOME/kun/.claude/scripts/lib/zero-touch.sh"; do
+    [[ -f "$_c" ]] && { ZT_LIB="$_c"; break; }
+done
+if [[ -z "$ZT_LIB" ]]; then
+    ZT_LIB="$(mktemp "${TMPDIR:-/tmp}/zero-touch.XXXXXX")"
+    if ! curl -fsSL "https://raw.githubusercontent.com/databayt/kun/main/.claude/scripts/lib/zero-touch.sh" -o "$ZT_LIB"; then
+        echo "Setup failed: could not download the installer helpers. Check your network and re-run." >&2
+        exit 1
+    fi
+fi
+# shellcheck disable=SC1090
+. "$ZT_LIB"
+zt_init
+trap 'zt_sudo_stop; zt_prompt_cleanup' EXIT
+
+zt_prompt "paste"   # touch 1: the one-liner itself
+
+# ── Touch 2: the Mac password, once ─────────────────────────────
+zt_sudo_start || echo "  · No admin rights — continuing; some installs may fail." >&2
+
 # ── Bootstrap: ensure git, then clone kun ───────────────────────
-# git is needed to clone the repo that installs git, so the wrapper
-# must provide it first. On macOS, git ships with the Xcode Command
-# Line Tools; detect them prompt-free via `xcode-select -p` (same as
-# the backend, onboarding-mac.sh). Without this, the clone below fails
-# with a misleading "check network" alert on a fresh Mac.
-if ! xcode-select -p >/dev/null 2>&1; then
-    notify "Installing developer tools" "Xcode Command Line Tools (includes git)"
-    xcode-select --install >/dev/null 2>&1 || true
-    ask_choice "macOS is installing the Command Line Tools (this provides git).\n\nClick Install in the system dialog and wait for it to finish, then click Done here." "Done" "Skip" >/dev/null
+# git is needed to clone the repo that installs git, so the Command Line Tools
+# (which ship git) go first — installed headless, no system dialog.
+if ! zt_clt_ensure; then
+    echo "Setup needs git (Xcode Command Line Tools), which did not install." >&2
+    echo "Re-run: curl -fsSL https://kun.databayt.org/install | bash" >&2
+    exit 1
 fi
 if ! command -v git >/dev/null 2>&1 || ! git --version >/dev/null 2>&1; then
-    osascript -e 'display alert "Setup needs git" message "git (Xcode Command Line Tools) is required but is not ready yet.\n\nFinish the Command Line Tools install, then re-run:\n\ncurl -fsSL https://kun.databayt.org/install | bash"' 2>/dev/null
+    echo "Setup needs git, which is not ready yet. Re-run: curl -fsSL https://kun.databayt.org/install | bash" >&2
     exit 1
 fi
 
-# ── Clone kun if not present ────────────────────────────────────
+# ── Clone kun if not present (public repo, plain https) ─────────
 if [[ ! -d "$HOME/kun" ]]; then
     notify "Cloning kun repo..." "Setting up"
     if ! clone_err=$(git clone https://github.com/databayt/kun.git "$HOME/kun" 2>&1); then
         echo "$clone_err" >&2
-        osascript -e 'display alert "Setup failed" message "Could not clone databayt/kun. See the Terminal window for the exact git error.\n\nIf github.com is blocked on your network (proxy/VPN/firewall), that is the likely cause — the raw CDN can stay reachable while github.com is blocked."' 2>/dev/null
+        echo "Setup failed: could not clone databayt/kun. If github.com is blocked on your network (proxy/VPN/firewall), that is the likely cause." >&2
         exit 1
     fi
 fi
 
 BACKEND="$HOME/kun/.claude/scripts/onboarding-mac.sh"
 if [[ ! -f "$BACKEND" ]]; then
-    osascript -e 'display alert "Setup failed" message "Backend script missing: ~/kun/.claude/scripts/onboarding-mac.sh"' 2>/dev/null
+    echo "Setup failed: backend script missing: ~/kun/.claude/scripts/onboarding-mac.sh" >&2
     exit 1
 fi
 
 # =============================================================================
-# ACT 1 — Pre-flight (scan first, dialog only what detection can't answer)
+# ACT 1 — Defaults (no questions)
 # =============================================================================
-# Role is universal — every machine gets the full config, so we never ask. It is
-# a label, but the label rides through to onboarding-mac.sh and shows up in the
-# run header, so a teammate onboarded for one job can be handed a one-liner that
-# says so: `curl -fsSL https://kun.databayt.org/install | bash -s -- content`.
-# web/install.sh already forwards "$@" here; before this, that forwarding went
-# nowhere. An unknown value is corrected rather than fatal — a typo in a pasted
-# one-liner should not cost someone their whole install.
+# Role is a label only: `curl ... | bash -s -- content`. A typo is corrected, not fatal.
 ROLE="${1:-engineer}"
 case "$ROLE" in
     engineer|business|content|ops) ;;
     *) ROLE="engineer" ;;
 esac
-
-# Scan — the agent fleet library answers most pre-flight questions without dialogs.
-# shellcheck disable=SC1090
-. "$HOME/kun/.claude/scripts/lib/agents.sh" 2>/dev/null || true
-if command -v agents_detect_all >/dev/null 2>&1; then
-    agents_detect_all || true
-fi
-
-# Resume from state file (only fields the wizard still surfaces)
-REPOS_DIR=$(state_get reposDir)
-HAS_GITHUB=$(state_get hasGithub)
-HAS_ANTHROPIC=$(state_get hasAnthropic)
-HOGWARTS_DEV=$(state_get hogwartsDev)   # set via --hogwarts-dev flag only; no dialog
-
-# Auto-skip: detection answers the account questions when it can.
-if [[ -z "$HAS_GITHUB" ]] && gh auth status >/dev/null 2>&1; then
-    state_set hasGithub "1"; HAS_GITHUB="1"
-fi
-if [[ -z "$(state_get hasDatabaytInvite)" ]] && \
-   [[ "$(gh api user/memberships/orgs/databayt --jq .state 2>/dev/null)" == "active" ]]; then
-    state_set hasDatabaytInvite "1"
-fi
-if [[ -z "$HAS_ANTHROPIC" ]] && command -v claude >/dev/null 2>&1 && [[ -f "$HOME/.claude.json" ]]; then
-    state_set hasAnthropic "1"; HAS_ANTHROPIC="1"
-fi
-if [[ -z "$REPOS_DIR" && -d "$HOME/kun" && -d "$HOME/hogwarts" ]]; then
-    # Repo layout already established at home root — don't re-ask.
-    state_set reposDir "$HOME"; REPOS_DIR="$HOME"
-fi
-
-# Accounts: confirm or guide creation
-if [[ -z "$HAS_GITHUB" ]]; then
-    ANS=$(ask_choice "Do you have a GitHub account?\n\n(You'll use it to clone repos and authenticate.)" "Yes, I have one" "No, create one" "Skip")
-    case "$ANS" in
-        "No, create one")
-            open "https://github.com/join"
-            ask_choice "GitHub sign-up opened in browser.\n\nCreate the account, then come back and click Done." "Done" "Skip" >/dev/null
-            ;;
-    esac
-    state_set hasGithub "1"
-fi
-
-# databayt org invite — required to clone private repos. Pre-flight check so the
-# installer fails fast in Phase 3 (auth gate) rather than silent 404 in Phase 4 (clone).
-HAS_DATABAYT_INVITE=$(state_get hasDatabaytInvite)
-if [[ -z "$HAS_DATABAYT_INVITE" ]]; then
-    ANS=$(ask_choice "Have you accepted the databayt org invite?\n\nThe installer can't clone private repos without it.\nNo invite yet? Ping the team — they send to your GitHub email." "Yes" "Open invite page" "Skip — I'll handle later")
-    case "$ANS" in
-        "Open invite page")
-            open "https://github.com/orgs/databayt/invitations"
-            ask_choice "Accept the invite, then click Done." "Done" "Skip" >/dev/null
-            ;;
-    esac
-    state_set hasDatabaytInvite "1"
-fi
-
-if [[ -z "$HAS_ANTHROPIC" ]]; then
-    ANS=$(ask_choice "Anthropic — company account (HR shares credentials + sends OTP).\n\nPing HR now if you don't have them yet — install proceeds in parallel while you wait. You'll finish sign-in after the install when HR's OTP arrives." "I have creds" "Open Claude login" "Skip — finish later")
-    case "$ANS" in
-        "Open Claude login")
-            open "https://claude.ai/login"
-            ask_choice "Claude login opened. Sign in with the company creds + OTP when HR sends them — no rush, install continues in background." "Done / will finish later" "Skip" >/dev/null
-            ;;
-    esac
-    state_set hasAnthropic "1"
-fi
-
-# Repos directory: ask where to save databayt org repos
-if [[ -z "$REPOS_DIR" ]]; then
-    CHOICE=$(ask_choice "Where do you want databayt org repos saved?\n\nDefault: home root (~/kun, ~/hogwarts, ...)" "Home root (~/)" "~/databayt/" "Custom...")
-    case "$CHOICE" in
-        "Home root (~/)")   REPOS_DIR="$HOME" ;;
-        "~/databayt/")      REPOS_DIR="$HOME/databayt"; mkdir -p "$REPOS_DIR" ;;
-        "Custom...")
-            CUSTOM=$(ask_text "Enter absolute path:" "$HOME/projects/databayt")
-            [[ -z "$CUSTOM" ]] && CUSTOM="$HOME"
-            REPOS_DIR="$CUSTOM"; mkdir -p "$REPOS_DIR"
-            ;;
-        *) REPOS_DIR="$HOME" ;;
-    esac
-    state_set reposDir "$REPOS_DIR"
-fi
-
-# Agents: which lanes to install (multi-select; default = all).
-ask_agents() {
-    osascript 2>/dev/null <<'EOF'
-try
-    set opts to {"All agents", "Claude Code", "Claude Desktop", "Antigravity CLI", "opencode", "Hermes (gateway)"}
-    set r to choose from list opts with title "Databayt Setup" with prompt "Which agents should this machine get?
-
-- Claude Code: primary (c)
-- Claude Desktop: Chat/Cowork/Code tabs
-- Antigravity: secondary CLI (a)
-- opencode: tertiary CLI (o)
-- Hermes: optional chat-app gateway (h)" default items {"All agents"} with multiple selections allowed
-    if r is false then return "All agents"
-    set AppleScript's text item delimiters to ","
-    return r as text
-on error
-    return "All agents"
-end try
-EOF
-}
-AGENTS_SEL=$(state_get agents)
-if [[ -z "$AGENTS_SEL" ]]; then
-    PICKED=$(ask_agents)
-    if [[ -z "$PICKED" || "$PICKED" == *"All agents"* ]]; then
-        AGENTS_SEL="all"
-    else
-        AGENTS_SEL=""
-        [[ "$PICKED" == *"Claude Code"* ]]      && AGENTS_SEL="$AGENTS_SEL,code"
-        [[ "$PICKED" == *"Claude Desktop"* ]]   && AGENTS_SEL="$AGENTS_SEL,desktop"
-        [[ "$PICKED" == *"Antigravity CLI"* ]]  && AGENTS_SEL="$AGENTS_SEL,agy"
-        [[ "$PICKED" == *"opencode"* ]]         && AGENTS_SEL="$AGENTS_SEL,opencode"
-        [[ "$PICKED" == *"Hermes"* ]]           && AGENTS_SEL="$AGENTS_SEL,hermes"
-        AGENTS_SEL="${AGENTS_SEL#,}"
-        [[ -z "$AGENTS_SEL" ]] && AGENTS_SEL="all"
-    fi
-    state_set agents "$AGENTS_SEL"
-fi
-# Legacy token from pre-Hermes wizard state (resume path)
-AGENTS_SEL="${AGENTS_SEL//openclaw/hermes}"
+# Repos live in the home root and every agent is installed — decided here, not asked.
+REPOS_DIR="$HOME"; state_set reposDir "$REPOS_DIR"
+AGENTS_SEL="all";  state_set agents "$AGENTS_SEL"
 
 # =============================================================================
-# ACT 2 — Silent batch (in terminal; notifications on phase transitions)
+# ACT 2 — Silent batch + identity (terminal; notifications on phase transitions)
 # =============================================================================
-notify "Starting install..." "~15-20 minutes"
-
-# Backend gets: role (positional, universal), --quiet, plus opt-in flags.
-# No --name/--email passed — backend auto-derives git identity from gh api user
-# after Phase 3 auth. No GIST_ID passed — secrets pulled manually later.
-BACKEND_ARGS=("$ROLE" "--quiet" "--agents=${AGENTS_SEL:-all}")
-[[ -n "$REPOS_DIR" && "$REPOS_DIR" != "$HOME" ]] && BACKEND_ARGS+=("--repos-dir" "$REPOS_DIR")
-[[ "$HOGWARTS_DEV" == "1" ]] && BACKEND_ARGS+=("--hogwarts-dev")
+notify "Starting install..." "~10 minutes"
 
 echo ""
 echo "════════════════════════════════════════════════════"
-echo " Databayt Setup — Silent Install in Progress"
+echo " Databayt Setup — Install in Progress"
 echo "════════════════════════════════════════════════════"
 echo " You can minimize this terminal and do other work."
 echo "════════════════════════════════════════════════════"
 echo ""
 
-# Stream backend output to terminal, watch stderr for PROGRESS markers → notifications
-set +e
-bash "$BACKEND" "${BACKEND_ARGS[@]}" 2> >(while IFS= read -r line; do
-    echo "$line" >&2
-    if [[ "$line" == PROGRESS:* ]]; then
-        IFS=':' read -r _ phase label <<< "$line"
-        notify "Phase $phase" "$label"
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+# Resume: a finished batch is not repeated while its tools are still there
+# (set KUN_FORCE=1 to redo it).
+BACKEND_RC=0
+if [[ "$(state_get silentBatch)" == "done" && "${KUN_FORCE:-}" != "1" ]] && \
+   command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1 && command -v claude >/dev/null 2>&1; then
+    echo "Core tools already installed — resuming at the identity step."
+else
+    # Backend: bootstrap only (CLT, Homebrew, git, gh + GitHub login, node, pnpm,
+    # Claude Code CLI). Everything else is the Kun app's readiness list.
+    set +e
+    bash "$BACKEND" "$ROLE" --bootstrap --quiet 2> >(while IFS= read -r line; do
+        echo "$line" >&2
+        if [[ "$line" == PROGRESS:* ]]; then
+            IFS=':' read -r _ phase label <<< "$line"
+            notify "Phase $phase" "$label"
+        fi
+    done)
+    BACKEND_RC=$?
+    set -e
+    if [[ "$BACKEND_RC" -ne 0 ]]; then
+        echo "" >&2
+        echo "Install hit an issue (exit $BACKEND_RC). Re-run the same command — it resumes where it stopped." >&2
+        exit "$BACKEND_RC"
     fi
-done)
-BACKEND_RC=$?
-set -e
-
-if [[ "$BACKEND_RC" -ne 0 ]]; then
-    RETRY=$(ask_choice "Install hit an issue (exit $BACKEND_RC).\n\nWhat now?" "Retry" "Skip" "Quit")
-    case "$RETRY" in
-        Retry) exec bash "$0" ;;
-        Quit)  exit "$BACKEND_RC" ;;
-        # Skip: continue to Act 3
-    esac
+    state_set silentBatch "done"
 fi
-state_set silentBatch "done"
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+# ── Identity, back to back ──────────────────────────────────────
+echo ""
+echo "Identity"
+# databayt org invite: accept it ourselves. Never blocks: no invite is fine,
+# the kun clone is public and private repos come later through the app.
+if command -v gh >/dev/null 2>&1; then
+    zt_org_accept databayt || true
+    GH_LOGIN=$(gh api user --jq .login 2>/dev/null || true)
+    # Profile → the Kun app's settings (machines/<login>.json), so it opens as the right person.
+    if [[ -n "$GH_LOGIN" ]]; then
+        state_set githubLogin "$GH_LOGIN"
+        zt_profile_write "$GH_LOGIN" "$HOME/kun" || true
+    fi
+fi
 
 # =============================================================================
-# ACT 3 — Manual finishing (deep-link dialogs only when human is needed)
+# ACT 3 — Finish (no dialogs: optional items live in the Kun app)
 # =============================================================================
-notify "Almost done" "Final clicks coming up"
-
-# 3a. Claude Desktop sign-in (only if Desktop installed — works without Pro/Max too;
-#     just won't unlock the Chat/Cowork/Code tabs on free tier)
-if [[ -d "/Applications/Claude.app" ]] && [[ "$(state_get desktopSignedIn)" != "1" ]]; then
-    ANS=$(ask_choice "Sign in to Claude Desktop:\n\nUse the company creds + OTP from HR (same account as Claude Code CLI). No rush — skip if HR hasn't sent the OTP yet, finish later from the app." "Open Claude" "Done" "Skip")
-    case "$ANS" in
-        "Open Claude") open -a Claude; ANS=$(ask_choice "Signed in?" "Done" "Skip");;
-    esac
-    [[ "$ANS" == "Done" ]] && state_set desktopSignedIn "1"
-fi
-
-# 3b. Computer-use toggle (only if Desktop installed)
-if [[ -d "/Applications/Claude.app" ]] && [[ "$(state_get computerUse)" != "1" ]]; then
-    ANS=$(ask_choice "(Optional) Enable Claude Desktop's computer-use:\n\n1. Click [Open Settings] below\n2. In Claude Desktop → Settings → General, toggle 'Allow Claude to use your computer'\n3. Click [Done]" "Open Settings" "Done" "Skip")
-    case "$ANS" in
-        "Open Settings")
-            open -a Claude
-            open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
-            ANS=$(ask_choice "Toggle enabled?" "Done" "Skip")
-            ;;
-    esac
-    [[ "$ANS" == "Done" ]] && state_set computerUse "1"
-fi
-
-# 3c. VS Code Claude extension — auto-install if `code` on PATH
+# VS Code Claude extension — auto-install if `code` is on PATH
 if command -v code >/dev/null 2>&1 && [[ "$(state_get vsCodeExt)" != "1" ]]; then
     if code --list-extensions 2>/dev/null | grep -q "anthropic.claude-code"; then
         state_set vsCodeExt "1"
@@ -315,23 +177,7 @@ if command -v code >/dev/null 2>&1 && [[ "$(state_get vsCodeExt)" != "1" ]]; the
     fi
 fi
 
-# 3d. WebStorm Claude plugin (only if WebStorm is installed)
-if [[ -d "/Applications/WebStorm.app" ]] && [[ "$(state_get webstormPlugin)" != "1" ]]; then
-    ANS=$(ask_choice "(Optional) Install Claude Code plugin in WebStorm:\n\n1. Click [Open WebStorm]\n2. Settings → Plugins → Marketplace → search 'Claude Code' → Install\n3. Click [Done]" "Open WebStorm" "Done" "Skip")
-    case "$ANS" in
-        "Open WebStorm") open -a WebStorm; ANS=$(ask_choice "Plugin installed?" "Done" "Skip");;
-    esac
-    [[ "$ANS" == "Done" ]] && state_set webstormPlugin "1"
-fi
-
-# 3e. Hermes gateway onboarding (only if selected + installed; interactive by design)
-if command -v hermes >/dev/null 2>&1 && [[ "$(state_get hermesOnboarded)" != "1" ]] && \
-   { [[ "$AGENTS_SEL" == "all" ]] || [[ ",$AGENTS_SEL," == *",hermes,"* ]]; }; then
-    ANS=$(ask_choice "(Optional) Hermes is installed — it's an assistant GATEWAY (Slack/WhatsApp/Telegram), not a coding CLI.\n\nIts guided setup is interactive: run\n\n    hermes gateway setup\n    hermes gateway start\n\nin a terminal when you want to wire channels (Slack is our channel — see kun.databayt.org/docs/hermes). Skip if unsure." "Done — I ran it" "Skip")
-    [[ "$ANS" == "Done — I ran it" ]] && state_set hermesOnboarded "1"
-fi
-
-# 3f. Kun desktop app — the same app the Windows setup installs. Idempotent: skipped when
+# Kun desktop app — the same app the Windows setup installs. Idempotent: skipped when
 #     present (the app self-updates), opt out with KUN_NO_APP=1, and a failure here only warns.
 KUN_DOWNLOAD_PAGE="https://kun.databayt.org/download"
 install_kun_app() {
@@ -375,40 +221,26 @@ if [[ "${KUN_NO_APP:-}" != "1" ]]; then
     fi
 fi
 
-# 3g. Final health check
-notify "Verifying..." "Running health check"
-HEALTH_STATUS="(health.sh not found)"
-if [[ -f "$HOME/.claude/scripts/health.sh" ]]; then
-    HEALTH_STATUS=$(bash "$HOME/.claude/scripts/health.sh" 2>&1 | head -1 || true)
-fi
+# Summary (terminal only)
+echo ""
+echo "════════════════════════════════════════════════════"
+echo " Setup complete"
+echo "════════════════════════════════════════════════════"
+for _t in git node pnpm gh claude; do
+    if command -v "$_t" >/dev/null 2>&1; then echo "  ✓ $_t"; else echo "  · $_t missing — the Kun app will fix it"; fi
+done
+if zt_claude_logged_in; then echo "  ✓ Claude signed in"; else echo "  · Claude sign-in: optional, in the Kun app (Setup)"; fi
+echo "  The Kun app finishes the rest (repos, agents, tools)."
+echo ""
+zt_prompt_report
+echo ""
 
-# Final dialog
-FINAL_MSG="Setup complete!\n\n"
-FINAL_MSG+="Config health: $HEALTH_STATUS\n\n"
-FINAL_MSG+="Tools: git, node, pnpm, gh, vercel\n"
-FINAL_MSG+="Agents: 'c' = Claude Code · 'a' = Antigravity · 'o' = opencode · 'h' = Hermes\n"
-FINAL_MSG+="Repos: ~/kun, ~/hogwarts, ~/codebase, +org repos\n"
-FINAL_MSG+="Config: ~/.claude/ (agents, skills, MCP, hooks)\n\n"
-FINAL_MSG+="Next:\n"
-FINAL_MSG+="  1. Open a new terminal and type 'c' for Claude Code (or 'a' for Antigravity)\n"
-FINAL_MSG+="  2. If HR's OTP arrived, finish Anthropic sign-in (mobile app + Desktop)\n"
-FINAL_MSG+="  3. Load secrets when you have the Gist ID:\n"
-FINAL_MSG+="     bash ~/kun/.claude/scripts/secrets.sh <GIST_ID>\n\n"
-FINAL_MSG+="Mobile: install Claude on iPhone/Android with the same Anthropic account."
+state_set lastStep "done"
+state_set timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
-ask_choice "$FINAL_MSG" "Done" "View Docs" >/dev/null
-
-if [[ "$(ask_choice "Open onboarding docs?" "Open" "Skip")" == "Open" ]]; then
-    open "https://kun.databayt.org/en/docs/machine/onboard"
-fi
-
-# Open the app last, so it is the first thing the person sees.
+# Open the app last — its opening is the finish.
 if [[ "${KUN_NO_APP:-}" != "1" ]]; then
     for _app in "${KUN_APP_PATH:-}" "/Applications/Kun.app" "$HOME/Applications/Kun.app"; do
         if [[ -n "$_app" && -d "$_app" ]]; then open "$_app" >/dev/null 2>&1 || true; break; fi
     done
 fi
-
-state_set lastStep "done"
-state_set timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-notify "All done" "Open a new terminal to start"
