@@ -73,7 +73,16 @@ function Install-KunAppFirst {
     }
     return $true
 }
-if ($env:KUN_NO_APP -ne "1" -and [Environment]::UserInteractive) {
+# App-first only once the released app has the Install screen (machine#39, >= 0.4.0); older releases would
+# open on a computer they can't set up. Switches on by itself the day that release is published.
+function Test-KunAppInstalls {
+    $min = if ($env:KUN_APP_FIRST_MIN) { $env:KUN_APP_FIRST_MIN } else { "0.4.0" }
+    try {
+        $latest = Invoke-RestMethod -UseBasicParsing -TimeoutSec 10 "https://github.com/databayt/machine/releases/latest/download/latest.json"
+        return ([version]$latest.version -ge [version]$min)
+    } catch { return $false }
+}
+if ($env:KUN_NO_APP -ne "1" -and [Environment]::UserInteractive -and (Test-KunAppInstalls)) {
     if (Install-KunAppFirst) {
         Set-State lastStep "app-opened"
         exit 0

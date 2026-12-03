@@ -113,7 +113,7 @@ open_kun_app() {
 # No sudo, no git, no clone: the Kun app runs bootstrap/privileged-mac.sh (the one system
 # password dialog) and bootstrap/from-app-mac.sh itself. Terminal flow below is the fallback:
 # KUN_NO_APP=1, no GUI session (SSH / not Aqua), or the download / open fails.
-if [[ "${KUN_NO_APP:-}" != "1" ]] && zt_has_gui; then
+if [[ "${KUN_NO_APP:-}" != "1" ]] && zt_has_gui && zt_app_installs; then
     echo "Opening the Kun app..."
     # No state_set here: /usr/bin/python3 on a fresh Mac pops the developer-tools dialog.
     if install_kun_app && open_kun_app; then

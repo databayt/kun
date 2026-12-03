@@ -248,3 +248,15 @@ zt_step_ok()   { printf 'STEP_OK:%s\n' "$1"; }
 zt_step_fail() { printf 'STEP_FAIL:%s:%s\n' "$1" "$2"; }
 # zt_touch <label> — a prompt the person saw: counted like zt_prompt, and announced.
 zt_touch()     { zt_prompt "$1"; printf 'TOUCH:%s\n' "$1"; }
+
+# zt_app_installs — true when the released Kun app can run the install itself (it has the Install screen,
+# machine#39). Older releases would open on a computer they can't set up, so the one-liner stays in the
+# terminal for them. Switches on by itself the day a release >= KUN_APP_FIRST_MIN is published.
+KUN_APP_FIRST_MIN="${KUN_APP_FIRST_MIN:-0.4.0}"
+zt_app_installs() {
+    local v
+    v=$(curl -fsSL --max-time 10 https://github.com/databayt/machine/releases/latest/download/latest.json 2>/dev/null \
+        | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([0-9][0-9.]*\)".*/\1/p' | head -1)
+    [[ -n "$v" ]] || return 1
+    [[ "$(printf '%s\n%s\n' "$KUN_APP_FIRST_MIN" "$v" | sort -t. -k1,1n -k2,2n -k3,3n | head -1)" == "$KUN_APP_FIRST_MIN" ]]
+}

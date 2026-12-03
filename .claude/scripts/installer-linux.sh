@@ -110,7 +110,7 @@ open_kun_app() {
 # No sudo, no git, no clone: the Kun app runs bootstrap/privileged-linux.sh (one pkexec
 # dialog) and bootstrap/from-app-linux.sh itself. The terminal flow below is the fallback:
 # KUN_NO_APP=1, no $DISPLAY/$WAYLAND_DISPLAY, or the download / open fails.
-if [[ "${KUN_NO_APP:-}" != "1" ]] && zt_has_gui; then
+if [[ "${KUN_NO_APP:-}" != "1" ]] && zt_has_gui && zt_app_installs; then
     if [[ "$DRY_RUN" == "1" ]]; then
         echo "Dry run — app-first would: download the Kun AppImage to ~/Applications, add the launcher, open it"
         zt_prompt_report
