@@ -134,7 +134,7 @@
     }
   },
   "formula": {
-    "ar": "",
+    "ar": "## المهمة\nسطر واحد: المخرَج المطلوب، ولأي مدرسة أو حالة، والهدف.\n\n## السياق\nالمدرسة (اسمها في الإعدادات)، ومعرّف الحالة (لا اسمًا ولا رقمًا)، والتاريخ.\n\n## المراجع\nكل رابط يحتاجه المنفّذ، مع بيان ما هو. أمر العمل يحمل الروابط فقط، ولا يحمل مسارًا محليًا.\n\n## القيود\nما يجب أن يبقى صحيحًا: قواعد القسم (تُضاف تلقائيًا) وأي قيد خاص بهذه المهمة.\n\n## المُخرَج\nما يعود وأين يُسجَّل. أي شيء موجّه إلى شخص يبقى مسودة محجوزة عند بوابة الإرسال حتى يقول المالك نعم.",
     "en": "## Task\nOne line: the deliverable, for which school or case, and the goal.\n\n## Context\nThe school (its config name), the case id (never a name or a number), the date.\n\n## References\nEvery link the worker needs, each with what it is. A work order carries links only, never a local path.\n\n## Constraints\nWhat must hold: the department's rules (appended automatically) and anything specific to this task.\n\n## Deliverable\nWhat comes back and where it is logged. Anything addressed to a person is a draft held at the send gate until the owner says yes."
   },
   "routes": [

@@ -116,7 +116,7 @@
     ]
   },
   "formula": {
-    "ar": "",
+    "ar": "## المهمة\nسطر واحد: المخرَج المطلوب، ولمن، وأي نسخة، والهدف.\n\n## السياق\nالمستودع والعلامة، والمشروع ومرحلته، والجمهور، والنسخة (السوق واللغة واللهجة)، والسعر والعملة، والوجهة.\n\n## المراجع\nكل رابط أو مسار يحتاجه المنفّذ، مع بيان ما هو. أمر العمل يحمل الروابط فقط، ولا يحمل مسارًا محليًا.\n\n## القيود\nما يجب أن يبقى صحيحًا: قواعد القسم (تُضاف تلقائيًا) وأي قيد خاص بهذه القطعة.\n\n## المُخرَج\nما يعود وأين يذهب والبوابة التي يتوقف عندها. دورة التخطيط تُرجع الموجز والأسئلة والرحلة والخطوة الأولى.",
     "en": "## Task\nOne line: the deliverable, for whom, which version, the goal.\n\n## Context\nThe repo and brand, the project and its stage, the audience, the version (market, language, dialect), the price and currency, the destination.\n\n## References\nEvery link or path the worker needs, each with what it is. A work order carries links only, never a local path.\n\n## Constraints\nWhat must hold: the department's rules (appended automatically) and anything specific to this piece.\n\n## Deliverable\nWhat comes back, where it goes and the gate it stops at. A plan turn returns the brief, the questions, the journey and the first step."
   },
   "run": {
