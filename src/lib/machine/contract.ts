@@ -429,9 +429,20 @@ export interface OrgRepo {
   departments: Department[];
 }
 
+/** An outside GitHub repo the engine references, with a one-line bilingual why. */
+export interface Reference {
+  /** "owner/name" */
+  repo: string;
+  /** https://github.com/owner/name */
+  url: string;
+  note: { en: string; ar: string };
+}
+
 /** GET /api/machine/repos — the org repos this login's profile may see. */
 export interface ReposResponse {
   repos: OrgRepo[];
+  /** Outside repos we reference; the same for every login. */
+  references: Reference[];
 }
 
 // ---- messages ------------------------------------------------------------------------------------
