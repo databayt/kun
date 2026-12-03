@@ -331,7 +331,51 @@ if command -v hermes >/dev/null 2>&1 && [[ "$(state_get hermesOnboarded)" != "1"
     [[ "$ANS" == "Done — I ran it" ]] && state_set hermesOnboarded "1"
 fi
 
-# 3f. Final health check
+# 3f. Kun desktop app — the same app the Windows setup installs. Idempotent: skipped when
+#     present (the app self-updates), opt out with KUN_NO_APP=1, and a failure here only warns.
+KUN_DOWNLOAD_PAGE="https://kun.databayt.org/download"
+install_kun_app() {
+    local dest_dir="${KUN_APP_DIR:-/Applications}" tmp mnt dmg src
+    if [[ "${KUN_NO_APP:-}" == "1" ]]; then return 0; fi
+    if [[ -d "$dest_dir/Kun.app" || ( -z "${KUN_APP_DIR:-}" && -d "$HOME/Applications/Kun.app" ) ]]; then
+        echo "Kun app already installed — skipping download (it updates itself)."
+        return 0
+    fi
+    if [[ -z "${KUN_APP_DIR:-}" && ! -w "$dest_dir" ]]; then
+        dest_dir="$HOME/Applications"
+    fi
+    mkdir -p "$dest_dir" || return 1
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/kun-app.XXXXXX") || return 1
+    dmg="$tmp/Kun.dmg"; mnt="$tmp/mnt"; mkdir -p "$mnt"
+    echo "Downloading the Kun app..."
+    if ! curl -fL --retry 2 -o "$dmg" "$KUN_DOWNLOAD_PAGE/mac"; then rm -rf "$tmp"; return 1; fi
+    if ! hdiutil attach -nobrowse -quiet -readonly -mountpoint "$mnt" "$dmg"; then rm -rf "$tmp"; return 1; fi
+    src="$mnt/Kun.app"
+    if [[ ! -d "$src" ]]; then hdiutil detach -quiet "$mnt" || true; rm -rf "$tmp"; return 1; fi
+    # An older copy is replaced only after quitting it politely.
+    if [[ -d "$dest_dir/Kun.app" ]]; then
+        osascript -e 'tell application "Kun" to quit' >/dev/null 2>&1 || true
+        sleep 2
+        rm -rf "$dest_dir/Kun.app"
+    fi
+    if ! ditto "$src" "$dest_dir/Kun.app"; then hdiutil detach -quiet "$mnt" || true; rm -rf "$tmp"; return 1; fi
+    hdiutil detach -quiet "$mnt" || true
+    # Unsigned build: drop the quarantine flag so Gatekeeper does not block the first launch.
+    xattr -dr com.apple.quarantine "$dest_dir/Kun.app" 2>/dev/null || true
+    rm -rf "$tmp"
+    KUN_APP_PATH="$dest_dir/Kun.app"
+    echo "Kun app installed: $KUN_APP_PATH"
+}
+if [[ "${KUN_NO_APP:-}" != "1" ]]; then
+    notify "Installing" "the Kun app"
+    if install_kun_app; then
+        state_set kunApp "1"
+    else
+        echo "Could not install the Kun app automatically. Download it from $KUN_DOWNLOAD_PAGE" >&2
+    fi
+fi
+
+# 3g. Final health check
 notify "Verifying..." "Running health check"
 HEALTH_STATUS="(health.sh not found)"
 if [[ -f "$HOME/.claude/scripts/health.sh" ]]; then
@@ -356,6 +400,13 @@ ask_choice "$FINAL_MSG" "Done" "View Docs" >/dev/null
 
 if [[ "$(ask_choice "Open onboarding docs?" "Open" "Skip")" == "Open" ]]; then
     open "https://kun.databayt.org/en/docs/machine/onboard"
+fi
+
+# Open the app last, so it is the first thing the person sees.
+if [[ "${KUN_NO_APP:-}" != "1" ]]; then
+    for _app in "${KUN_APP_PATH:-}" "/Applications/Kun.app" "$HOME/Applications/Kun.app"; do
+        if [[ -n "$_app" && -d "$_app" ]]; then open "$_app" >/dev/null 2>&1 || true; break; fi
+    done
 fi
 
 state_set lastStep "done"

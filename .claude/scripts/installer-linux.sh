@@ -266,7 +266,43 @@ if command -v webstorm >/dev/null 2>&1 || [[ -d "/snap/webstorm" ]]; then
     fi
 fi
 
-# 3c. Final verify
+# 3c. Kun desktop app (AppImage). Idempotent, opt out with KUN_NO_APP=1, a failure only warns.
+KUN_DOWNLOAD_PAGE="https://kun.databayt.org/download"
+KUN_APPIMAGE="$HOME/Applications/Kun.AppImage"
+install_kun_app() {
+    [[ "${KUN_NO_APP:-}" == "1" ]] && return 0
+    if [[ -x "$KUN_APPIMAGE" ]]; then
+        echo "Kun app already installed — skipping download (it updates itself)."
+    else
+        mkdir -p "$HOME/Applications" || return 1
+        echo "Downloading the Kun app..."
+        curl -fL --retry 2 -o "$KUN_APPIMAGE.part" "$KUN_DOWNLOAD_PAGE/linux-appimage" || { rm -f "$KUN_APPIMAGE.part"; return 1; }
+        mv "$KUN_APPIMAGE.part" "$KUN_APPIMAGE" && chmod +x "$KUN_APPIMAGE" || return 1
+    fi
+    local apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+    if [[ ! -f "$apps/kun.desktop" ]]; then
+        mkdir -p "$apps" || return 1
+        cat > "$apps/kun.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Kun
+Comment=Kun desktop app
+Exec="$KUN_APPIMAGE" --appimage-extract-and-run %U
+Terminal=false
+Categories=Development;Utility;
+DESKTOP
+    fi
+}
+if [[ "${KUN_NO_APP:-}" != "1" ]]; then
+    notify "Installing" "the Kun app"
+    if install_kun_app; then
+        state_set kunApp "1"
+    else
+        echo "Could not install the Kun app automatically. Download it from $KUN_DOWNLOAD_PAGE" >&2
+    fi
+fi
+
+# 3d. Final verify
 notify "Verifying" "Health check"
 HEALTH_STATUS="(health.sh not found)"
 if [[ -f "$HOME/.claude/scripts/health.sh" ]]; then
@@ -293,6 +329,12 @@ ask_choice "$FINAL_MSG" "Done" "View Docs" >/dev/null
 
 if [[ "$(ask_yesno "Open onboarding docs in browser?")" == "Yes" ]]; then
     open_url "https://kun.databayt.org/en/docs/machine/onboard"
+fi
+
+# Launch the app last, detached, only when a display is present.
+if [[ "${KUN_NO_APP:-}" != "1" && -x "$KUN_APPIMAGE" && ( -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" ) ]]; then
+    nohup "$KUN_APPIMAGE" --appimage-extract-and-run >/dev/null 2>&1 &
+    disown 2>/dev/null || true
 fi
 
 state_set lastStep "done"
