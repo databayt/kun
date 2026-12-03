@@ -15,6 +15,10 @@
 #   --bootstrap                                       zero-touch core only (kun#247): Xcode CLT, Homebrew, git,
 #                                                     gh + GitHub login, node, pnpm, Claude Code CLI. The Kun
 #                                                     app's readiness list heals the rest.
+#   --from-app                                        (with --bootstrap) run by the Kun app (kun#254): no sudo, no
+#                                                     stdin, no browser, Homebrew with NONINTERACTIVE (the root
+#                                                     step already ran), and the contract lines of
+#                                                     bootstrap/CONTRACT.md §4 instead of coloured text.
 #   --quiet --repos-dir <p> --essentials-only --hogwarts-dev --name --email
 #
 # Examples:
@@ -40,7 +44,7 @@ set -e
 # Parse args — positional <role> [gist_id] plus optional flags
 ROLE="" GIST_ID="" QUIET=0 GIT_NAME_ARG="" GIT_EMAIL_ARG=""
 ALL_REPOS=1 REPOS_DIR="$HOME" HOGWARTS_DEV=0
-AGENTS_SEL="all" DETECT_ONLY=0 DRY_RUN=0 DOCTOR=0 BOOTSTRAP=0
+AGENTS_SEL="all" DETECT_ONLY=0 DRY_RUN=0 DOCTOR=0 BOOTSTRAP=0 FROM_APP=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --quiet)            QUIET=1; shift ;;
@@ -55,6 +59,7 @@ while [[ $# -gt 0 ]]; do
         --dry-run)          DRY_RUN=1; shift ;;
         --doctor)           DOCTOR=1; shift ;;
         --bootstrap)        BOOTSTRAP=1; shift ;;
+        --from-app)         FROM_APP=1; BOOTSTRAP=1; shift ;;
         --*)                echo "Unknown flag: $1" >&2; exit 1 ;;
         *)
             if [[ -z "$ROLE" ]]; then ROLE="$1"
@@ -75,6 +80,16 @@ fi
 # Colors
 R='\033[0;31m' G='\033[0;32m' Y='\033[1;33m' B='\033[0;34m'
 D='\033[2m' BD='\033[1m' NC='\033[0m'
+if [[ "$FROM_APP" == "1" ]]; then
+    R='' G='' Y='' B='' D='' BD='' NC=''
+    exec </dev/null                    # the app run never reads stdin
+    export NONINTERACTIVE=1 HOMEBREW_NO_SUDO=1 HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ENV_HINTS=1
+    export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+fi
+
+# Contract events (bootstrap/CONTRACT.md §4) — no-ops outside --from-app.
+ev_ok()   { [[ "$FROM_APP" == "1" ]] && echo "STEP_OK:$1"; return 0; }
+ev_fail() { [[ "$FROM_APP" == "1" ]] && echo "STEP_FAIL:$1:$2"; return 0; }
 
 pass() { echo -e "  ${G}✓${NC} $1"; }
 fail() { echo -e "  ${R}✗${NC} $1"; ERRORS=$((ERRORS + 1)); }
@@ -99,9 +114,11 @@ brew_smart() {
         else
             pass "$pkg up to date"
         fi
+        ev_ok "${pkg%%@*}"
     else
         info "Installing $pkg..."
-        brew install $cask "$pkg" &>/dev/null && pass "$pkg installed" || fail "$pkg install failed"
+        if brew install $cask "$pkg" &>/dev/null; then pass "$pkg installed"; ev_ok "${pkg%%@*}"
+        else fail "$pkg install failed"; ev_fail "${pkg%%@*}" "brew install $pkg failed"; fi
     fi
 }
 
@@ -121,8 +138,9 @@ npm_global_smart() {
         else
             pass "$cmd up to date ($after)"
         fi
+        ev_ok "$cmd"
     else
-        fail "$cmd install failed"
+        fail "$cmd install failed"; ev_fail "$cmd" "npm install -g $pkg failed"
     fi
 }
 STEP_TOTAL=8
@@ -131,7 +149,7 @@ step() {
     echo ""
     echo -e "${BD}[$1/$STEP_TOTAL]${NC} ${B}$2${NC}"
     # Machine-parseable progress line for wrapper UIs (stderr so it doesn't pollute stdout)
-    echo "PROGRESS:$1/$STEP_TOTAL:$2" >&2
+    if [[ "$FROM_APP" == "1" ]]; then echo "PROGRESS:$1:$2"; else echo "PROGRESS:$1/$STEP_TOTAL:$2" >&2; fi
 }
 
 # ── Validate ────────────────────────────────────────────────────
@@ -176,9 +194,13 @@ install_claude_cli() {
             echo '# Claude Code' >> "$HOME/.zshrc"
             echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zshrc"
         fi
-        pass "Claude Code CLI installed ($(claude --version 2>/dev/null | head -1))"
+        if command -v claude &>/dev/null; then
+            pass "Claude Code CLI installed ($(claude --version 2>/dev/null | head -1))"; ev_ok "claude.cli"
+        else
+            fail "Claude Code CLI install failed"; ev_fail "claude.cli" "the Claude Code installer left no claude on PATH"
+        fi
     else
-        pass "Claude Code CLI ($(claude --version 2>/dev/null | head -1)) — auto-updates in background"
+        pass "Claude Code CLI ($(claude --version 2>/dev/null | head -1)) — auto-updates in background"; ev_ok "claude.cli"
     fi
 }
 
@@ -195,6 +217,21 @@ echo -e "Role: ${G}$ROLE${NC} · Agents: ${G}$AGENTS_SEL${NC}"
 # =============================================================================
 if [[ "$BOOTSTRAP" == "1" && "$DETECT_ONLY" != "1" && "$DOCTOR" != "1" ]]; then
     # Bootstrap skips the scan: its only job is the zero-touch core.
+    if [[ "$DRY_RUN" == "1" && "$FROM_APP" == "1" ]]; then
+        echo "# dry run — the contract lines --bootstrap --from-app would emit (nothing is executed)"
+        echo "PROGRESS:1:System Foundation — Xcode CLT, Homebrew, Git, Node.js, pnpm"
+        for _id in clt brew git gh node jq pnpm; do echo "STEP_OK:$_id   # or STEP_FAIL:$_id:<message>"; done
+        echo "PROGRESS:2:GitHub — SSH key, authentication, git config"
+        echo "STEP_OK:ssh.key"
+        echo "TOUCH:github-device   # only when gh is not signed in yet"
+        echo "GH_CODE:XXXX-XXXX     # the moment gh prints its one-time code; no browser is opened"
+        echo "GH_DONE:<login>"
+        echo "STEP_OK:gh.auth"
+        echo "STEP_OK:git.identity"
+        echo "PROGRESS:3:Claude Code CLI"
+        echo "STEP_OK:claude.cli"
+        exit 0
+    fi
     if [[ "$DRY_RUN" == "1" ]]; then
         echo -e "${BD}Dry run — --bootstrap would run only:${NC}"
         echo "  [1/3] System Foundation — Xcode CLT (headless), Homebrew, git, gh, node, jq, pnpm"
@@ -267,24 +304,32 @@ step "1" "System Foundation — Xcode CLT, Homebrew, Git, Node.js, pnpm"
 
 # Xcode Command Line Tools — headless (no system dialog, no `read`); the dialog
 # is only the fallback inside zt_clt_ensure.
-if ! xcode-select -p &>/dev/null; then
+if xcode-select -p &>/dev/null; then
+    pass "Xcode CLT"; ev_ok "clt"
+elif [[ "$FROM_APP" == "1" ]]; then
+    # The root step (privileged-mac.sh) installs them; no sudo and no dialog from here.
+    fail "Xcode Command Line Tools missing — the administrator step did not run"
+    ev_fail "clt" "Command Line Tools missing (the administrator step did not finish)"
+else
     info "Installing Xcode Command Line Tools..."
     zt_clt_ensure || fail "Xcode Command Line Tools did not install"
-else
-    pass "Xcode CLT"
 fi
 
 # Homebrew
 if ! command -v brew &>/dev/null; then
     info "Installing Homebrew..."
-    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    # --from-app: HOMEBREW_NO_SUDO=1 (set above) + the prefix the root step already created
+    # and chowned means Homebrew's install.sh needs no sudo at all (it runs its mkdir/chown
+    # directly when they are no-ops, and skips /etc/paths.d, which the root step wrote).
+    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" </dev/null || [[ "$FROM_APP" == "1" ]]
     if [[ -f "/opt/homebrew/bin/brew" ]]; then
         eval "$(/opt/homebrew/bin/brew shellenv)"
-        echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> "$HOME/.zprofile"
+        grep -qs 'brew shellenv' "$HOME/.zprofile" || echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> "$HOME/.zprofile"
     fi
-    pass "Homebrew installed"
+    if command -v brew &>/dev/null; then pass "Homebrew installed"; ev_ok "brew"
+    else fail "Homebrew install failed"; ev_fail "brew" "Homebrew did not install (see the log above)"; fi
 else
-    pass "Homebrew"
+    pass "Homebrew"; ev_ok "brew"
 fi
 
 # Git (ships with Xcode CLT but brew can keep it fresher)
@@ -359,9 +404,40 @@ SSHCFG
 else
     pass "SSH key exists"
 fi
+ev_ok "ssh.key"
 
 # GitHub auth
-if ! gh auth status &>/dev/null 2>&1; then
+if [[ "$FROM_APP" == "1" ]] && ! gh auth status &>/dev/null 2>&1; then
+    # The app shows the code and opens its own github-device page. No browser from here:
+    # with stdin closed and stdout a file, gh prints the code and never opens one
+    # (BROWSER/GH_BROWSER=true makes sure of it).
+    zt_touch "github-device"
+    ghout=$(mktemp)
+    BROWSER=true GH_BROWSER=true gh auth login -h github.com -p https -w -s read:org,user </dev/null >"$ghout" 2>&1 &
+    gh_pid=$!
+    gh_code=""
+    while kill -0 "$gh_pid" 2>/dev/null; do
+        if [[ -z "$gh_code" ]]; then
+            gh_code=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' "$ghout" 2>/dev/null | head -1 || true)
+            [[ -n "$gh_code" ]] && echo "GH_CODE:$gh_code"
+        fi
+        sleep 0.3
+    done
+    wait "$gh_pid" 2>/dev/null || true
+    if [[ -z "$gh_code" ]]; then
+        gh_code=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' "$ghout" 2>/dev/null | head -1 || true)
+        [[ -n "$gh_code" ]] && echo "GH_CODE:$gh_code"
+    fi
+    rm -f "$ghout"
+    if gh auth status &>/dev/null 2>&1; then
+        gh auth setup-git >/dev/null 2>&1 || true
+        GH_LOGIN_NOW=$(gh api user --jq '.login' 2>/dev/null || echo "")
+        pass "GitHub authenticated ($GH_LOGIN_NOW)"
+        echo "GH_DONE:$GH_LOGIN_NOW"; ev_ok "gh.auth"
+    else
+        fail "GitHub sign-in did not complete"; ev_fail "gh.auth" "GitHub sign-in did not complete"
+    fi
+elif ! gh auth status &>/dev/null 2>&1; then
     info "No GitHub account? Create one free on the page that opens — then approve the code."
     zt_prompt "github-device"
     open_url "https://github.com/login/device"
@@ -398,11 +474,14 @@ if ! gh auth status &>/dev/null 2>&1; then
 else
     GH_USER=$(gh api user --jq '.login' 2>/dev/null || echo "unknown")
     pass "GitHub authenticated ($GH_USER)"
+    [[ "$FROM_APP" == "1" ]] && { echo "GH_DONE:$GH_USER"; ev_ok "gh.auth"; }
 fi
 
-# Push SSH key to GitHub
+# Push SSH key to GitHub (--from-app: the readiness list's github.ssh step does it with the right scope)
 KEY_FP=$(ssh-keygen -lf "$HOME/.ssh/id_ed25519.pub" 2>/dev/null | awk '{print $2}')
-if ! gh ssh-key list 2>/dev/null | grep -q "$KEY_FP"; then
+if [[ "$FROM_APP" == "1" ]]; then
+    :
+elif ! gh ssh-key list 2>/dev/null | grep -q "$KEY_FP"; then
     HOSTNAME=$(scutil --get ComputerName 2>/dev/null || hostname)
     gh ssh-key add "$HOME/.ssh/id_ed25519.pub" --title "databayt-$HOSTNAME" 2>/dev/null && \
         pass "SSH key added to GitHub" || info "SSH key may already exist on GitHub"
@@ -442,6 +521,7 @@ else
     GIT_EMAIL=$(git config --global user.email 2>/dev/null || echo "")
     pass "Git config: $EXISTING_GIT_NAME <$GIT_EMAIL>"
 fi
+ev_ok "git.identity"
 
 if [[ "$BOOTSTRAP" != "1" ]]; then
 # Pre-clone gate: must be an active member of github.com/databayt to clone private repos.
@@ -482,6 +562,8 @@ if [[ "$BOOTSTRAP" == "1" ]]; then
     else
         echo -e "${Y}${BD}Bootstrap complete with $ERRORS issue(s)${NC}"
     fi
+    # --from-app: the exit code carries the result; from-app-mac.sh prints DONE / FAILED.
+    [[ "$FROM_APP" == "1" && $ERRORS -gt 0 ]] && exit 1
     exit 0
 fi
 

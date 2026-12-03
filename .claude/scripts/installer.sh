@@ -2,7 +2,10 @@
 # =============================================================================
 # Quiet Wizard — macOS Installer
 # =============================================================================
-# Three touches, then the Kun app opens and its agent heals the rest (kun#247):
+# App-first (kun#254): by default this downloads the Kun app, opens it and exits — the app
+# runs the install itself (bootstrap/CONTRACT.md). Below that, the terminal flow (kun#247)
+# is the fallback (KUN_NO_APP=1, no GUI, or the app fails): three touches, then the app
+# opens and its agent heals the rest:
 #   1. paste the one-liner  2. the Mac password, once  3. approve the GitHub device
 #   code in the browser (that page also offers sign-up). No dialogs, no questions.
 # Claude sign-in is an optional item in the Kun app, not part of this installer.
@@ -61,6 +64,68 @@ zt_init
 trap 'zt_sudo_stop; zt_prompt_cleanup' EXIT
 
 zt_prompt "paste"   # touch 1: the one-liner itself
+
+# Kun desktop app — the same app the Windows setup installs. Idempotent: skipped when
+#     present (the app self-updates), opt out with KUN_NO_APP=1, and a failure here only warns.
+KUN_DOWNLOAD_PAGE="https://kun.databayt.org/download"
+install_kun_app() {
+    local dest_dir="${KUN_APP_DIR:-/Applications}" tmp mnt dmg src
+    if [[ "${KUN_NO_APP:-}" == "1" ]]; then return 0; fi
+    if [[ -d "$dest_dir/Kun.app" || ( -z "${KUN_APP_DIR:-}" && -d "$HOME/Applications/Kun.app" ) ]]; then
+        echo "Kun app already installed — skipping download (it updates itself)."
+        return 0
+    fi
+    if [[ -z "${KUN_APP_DIR:-}" && ! -w "$dest_dir" ]]; then
+        dest_dir="$HOME/Applications"
+    fi
+    mkdir -p "$dest_dir" || return 1
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/kun-app.XXXXXX") || return 1
+    dmg="$tmp/Kun.dmg"; mnt="$tmp/mnt"; mkdir -p "$mnt"
+    echo "Downloading the Kun app..."
+    if ! curl -fL --retry 2 -o "$dmg" "$KUN_DOWNLOAD_PAGE/mac"; then rm -rf "$tmp"; return 1; fi
+    if ! hdiutil attach -nobrowse -quiet -readonly -mountpoint "$mnt" "$dmg"; then rm -rf "$tmp"; return 1; fi
+    src="$mnt/Kun.app"
+    if [[ ! -d "$src" ]]; then hdiutil detach -quiet "$mnt" || true; rm -rf "$tmp"; return 1; fi
+    # An older copy is replaced only after quitting it politely.
+    if [[ -d "$dest_dir/Kun.app" ]]; then
+        osascript -e 'tell application "Kun" to quit' >/dev/null 2>&1 || true
+        sleep 2
+        rm -rf "$dest_dir/Kun.app"
+    fi
+    if ! ditto "$src" "$dest_dir/Kun.app"; then hdiutil detach -quiet "$mnt" || true; rm -rf "$tmp"; return 1; fi
+    hdiutil detach -quiet "$mnt" || true
+    # Unsigned build: drop the quarantine flag so Gatekeeper does not block the first launch.
+    xattr -dr com.apple.quarantine "$dest_dir/Kun.app" 2>/dev/null || true
+    rm -rf "$tmp"
+    KUN_APP_PATH="$dest_dir/Kun.app"
+    echo "Kun app installed: $KUN_APP_PATH"
+}
+# open_kun_app — open the installed app; 0 when `open` accepted it.
+open_kun_app() {
+    local _app
+    for _app in "${KUN_APP_PATH:-}" "/Applications/Kun.app" "$HOME/Applications/Kun.app"; do
+        if [[ -n "$_app" && -d "$_app" ]]; then open "$_app" >/dev/null 2>&1 && return 0; return 1; fi
+    done
+    return 1
+}
+
+# ── App-first (kun#254): the default. Download the app, open it, get out of the way ──
+# No sudo, no git, no clone: the Kun app runs bootstrap/privileged-mac.sh (the one system
+# password dialog) and bootstrap/from-app-mac.sh itself. Terminal flow below is the fallback:
+# KUN_NO_APP=1, no GUI session (SSH / not Aqua), or the download / open fails.
+if [[ "${KUN_NO_APP:-}" != "1" ]] && zt_has_gui; then
+    echo "Opening the Kun app..."
+    # No state_set here: /usr/bin/python3 on a fresh Mac pops the developer-tools dialog.
+    if install_kun_app && open_kun_app; then
+        echo "Kun is open — it takes it from here"
+        echo ""
+        zt_prompt_report
+        exit 0
+    fi
+    KUN_APP_FAILED=1
+    echo "Could not open the Kun app — continuing in this terminal." >&2
+fi
+
 
 # ── Touch 2: the Mac password, once ─────────────────────────────
 zt_sudo_start || echo "  · No admin rights — continuing; some installs may fail." >&2
@@ -178,42 +243,7 @@ if command -v code >/dev/null 2>&1 && [[ "$(state_get vsCodeExt)" != "1" ]]; the
     fi
 fi
 
-# Kun desktop app — the same app the Windows setup installs. Idempotent: skipped when
-#     present (the app self-updates), opt out with KUN_NO_APP=1, and a failure here only warns.
-KUN_DOWNLOAD_PAGE="https://kun.databayt.org/download"
-install_kun_app() {
-    local dest_dir="${KUN_APP_DIR:-/Applications}" tmp mnt dmg src
-    if [[ "${KUN_NO_APP:-}" == "1" ]]; then return 0; fi
-    if [[ -d "$dest_dir/Kun.app" || ( -z "${KUN_APP_DIR:-}" && -d "$HOME/Applications/Kun.app" ) ]]; then
-        echo "Kun app already installed — skipping download (it updates itself)."
-        return 0
-    fi
-    if [[ -z "${KUN_APP_DIR:-}" && ! -w "$dest_dir" ]]; then
-        dest_dir="$HOME/Applications"
-    fi
-    mkdir -p "$dest_dir" || return 1
-    tmp=$(mktemp -d "${TMPDIR:-/tmp}/kun-app.XXXXXX") || return 1
-    dmg="$tmp/Kun.dmg"; mnt="$tmp/mnt"; mkdir -p "$mnt"
-    echo "Downloading the Kun app..."
-    if ! curl -fL --retry 2 -o "$dmg" "$KUN_DOWNLOAD_PAGE/mac"; then rm -rf "$tmp"; return 1; fi
-    if ! hdiutil attach -nobrowse -quiet -readonly -mountpoint "$mnt" "$dmg"; then rm -rf "$tmp"; return 1; fi
-    src="$mnt/Kun.app"
-    if [[ ! -d "$src" ]]; then hdiutil detach -quiet "$mnt" || true; rm -rf "$tmp"; return 1; fi
-    # An older copy is replaced only after quitting it politely.
-    if [[ -d "$dest_dir/Kun.app" ]]; then
-        osascript -e 'tell application "Kun" to quit' >/dev/null 2>&1 || true
-        sleep 2
-        rm -rf "$dest_dir/Kun.app"
-    fi
-    if ! ditto "$src" "$dest_dir/Kun.app"; then hdiutil detach -quiet "$mnt" || true; rm -rf "$tmp"; return 1; fi
-    hdiutil detach -quiet "$mnt" || true
-    # Unsigned build: drop the quarantine flag so Gatekeeper does not block the first launch.
-    xattr -dr com.apple.quarantine "$dest_dir/Kun.app" 2>/dev/null || true
-    rm -rf "$tmp"
-    KUN_APP_PATH="$dest_dir/Kun.app"
-    echo "Kun app installed: $KUN_APP_PATH"
-}
-if [[ "${KUN_NO_APP:-}" != "1" ]]; then
+if [[ "${KUN_NO_APP:-}" != "1" && "${KUN_APP_FAILED:-}" != "1" ]]; then
     notify "Installing" "the Kun app"
     if install_kun_app; then
         state_set kunApp "1"

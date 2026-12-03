@@ -2,7 +2,10 @@
 # =============================================================================
 # Quiet Wizard — Linux Installer
 # =============================================================================
-# Three touches, then the Kun app opens and its agent heals the rest (kun#247):
+# App-first (kun#254): by default this downloads the Kun app, opens it and exits — the app
+# runs the install itself (bootstrap/CONTRACT.md). Below that, the terminal flow (kun#247)
+# is the fallback (KUN_NO_APP=1, no GUI, or the app fails): three touches, then the app
+# opens and its agent heals the rest:
 #   1. paste the one-liner  2. the computer password, once  3. approve the GitHub
 #   device code in the browser (that page also offers sign-up). No dialogs, no questions.
 # Claude sign-in is an optional item in the Kun app, not part of this installer.
@@ -65,6 +68,65 @@ zt_init
 trap 'zt_sudo_stop; zt_prompt_cleanup' EXIT
 
 zt_prompt "paste"   # touch 1: the one-liner itself
+
+# Kun desktop app (AppImage). Idempotent, opt out with KUN_NO_APP=1, a failure only warns.
+KUN_DOWNLOAD_PAGE="https://kun.databayt.org/download"
+KUN_APPIMAGE="$HOME/Applications/Kun.AppImage"
+install_kun_app() {
+    [[ "${KUN_NO_APP:-}" == "1" ]] && return 0
+    if [[ -x "$KUN_APPIMAGE" ]]; then
+        echo "Kun app already installed — skipping download (it updates itself)."
+    else
+        mkdir -p "$HOME/Applications" || return 1
+        echo "Downloading the Kun app..."
+        curl -fL --retry 2 -o "$KUN_APPIMAGE.part" "$KUN_DOWNLOAD_PAGE/linux-appimage" || { rm -f "$KUN_APPIMAGE.part"; return 1; }
+        mv "$KUN_APPIMAGE.part" "$KUN_APPIMAGE" && chmod +x "$KUN_APPIMAGE" || return 1
+    fi
+    local apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+    if [[ ! -f "$apps/kun.desktop" ]]; then
+        mkdir -p "$apps" || return 1
+        cat > "$apps/kun.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Kun
+Comment=Kun desktop app
+Exec="$KUN_APPIMAGE" --appimage-extract-and-run %U
+Terminal=false
+Categories=Development;Utility;
+DESKTOP
+    fi
+}
+# open_kun_app — start the AppImage detached; 0 when it is still running after a moment.
+open_kun_app() {
+    [[ -x "$KUN_APPIMAGE" ]] || return 1
+    nohup "$KUN_APPIMAGE" --appimage-extract-and-run >/dev/null 2>&1 </dev/null &
+    local pid=$!
+    disown 2>/dev/null || true
+    sleep 2
+    kill -0 "$pid" 2>/dev/null
+}
+
+# ── App-first (kun#254): the default. Download the AppImage, open it, get out of the way ──
+# No sudo, no git, no clone: the Kun app runs bootstrap/privileged-linux.sh (one pkexec
+# dialog) and bootstrap/from-app-linux.sh itself. The terminal flow below is the fallback:
+# KUN_NO_APP=1, no $DISPLAY/$WAYLAND_DISPLAY, or the download / open fails.
+if [[ "${KUN_NO_APP:-}" != "1" ]] && zt_has_gui; then
+    if [[ "$DRY_RUN" == "1" ]]; then
+        echo "Dry run — app-first would: download the Kun AppImage to ~/Applications, add the launcher, open it"
+        zt_prompt_report
+        exit 0
+    fi
+    echo "Opening the Kun app..."
+    if install_kun_app && open_kun_app; then
+        echo "Kun is open — it takes it from here"
+        echo ""
+        zt_prompt_report
+        exit 0
+    fi
+    KUN_APP_FAILED=1
+    echo "Could not open the Kun app — continuing in this terminal." >&2
+fi
+
 
 # ── Touch 2: the computer password, once ────────────────────────
 zt_sudo_start || echo "  · No admin rights — continuing; some installs may fail." >&2
@@ -176,34 +238,7 @@ if command -v code >/dev/null 2>&1 && [[ "$(state_get vsCodeExt)" != "1" ]]; the
     fi
 fi
 
-# Kun desktop app (AppImage). Idempotent, opt out with KUN_NO_APP=1, a failure only warns.
-KUN_DOWNLOAD_PAGE="https://kun.databayt.org/download"
-KUN_APPIMAGE="$HOME/Applications/Kun.AppImage"
-install_kun_app() {
-    [[ "${KUN_NO_APP:-}" == "1" ]] && return 0
-    if [[ -x "$KUN_APPIMAGE" ]]; then
-        echo "Kun app already installed — skipping download (it updates itself)."
-    else
-        mkdir -p "$HOME/Applications" || return 1
-        echo "Downloading the Kun app..."
-        curl -fL --retry 2 -o "$KUN_APPIMAGE.part" "$KUN_DOWNLOAD_PAGE/linux-appimage" || { rm -f "$KUN_APPIMAGE.part"; return 1; }
-        mv "$KUN_APPIMAGE.part" "$KUN_APPIMAGE" && chmod +x "$KUN_APPIMAGE" || return 1
-    fi
-    local apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-    if [[ ! -f "$apps/kun.desktop" ]]; then
-        mkdir -p "$apps" || return 1
-        cat > "$apps/kun.desktop" <<DESKTOP
-[Desktop Entry]
-Type=Application
-Name=Kun
-Comment=Kun desktop app
-Exec="$KUN_APPIMAGE" --appimage-extract-and-run %U
-Terminal=false
-Categories=Development;Utility;
-DESKTOP
-    fi
-}
-if [[ "${KUN_NO_APP:-}" != "1" ]]; then
+if [[ "${KUN_NO_APP:-}" != "1" && "${KUN_APP_FAILED:-}" != "1" ]]; then
     notify "Installing" "the Kun app"
     if install_kun_app; then
         state_set kunApp "1"

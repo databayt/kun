@@ -224,3 +224,27 @@ PY
     echo "  · python3 not found — skipped writing the Kun app profile." >&2
     return 1
 }
+
+# ── App-first additions (kun#254) ───────────────────────────────
+# The one-liner opens the Kun app; the app runs the bootstrap scripts and reads the
+# contract lines below (bootstrap/CONTRACT.md §4). Additive: nothing above changes.
+
+# zt_has_gui — 0 when a person can see an app open: a macOS Aqua session that is not
+# an SSH login, or a Linux desktop (X11/Wayland). Windows has its own installer.
+zt_has_gui() {
+    case "$(uname -s)" in
+        Darwin)
+            [[ -z "${SSH_CONNECTION:-}${SSH_TTY:-}" ]] || return 1
+            [[ "$(launchctl managername 2>/dev/null)" == "Aqua" ]] ;;
+        Linux)
+            [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] ;;
+        *) return 1 ;;
+    esac
+}
+
+# Contract emitters — one line each, stdout.
+zt_progress()  { printf 'PROGRESS:%s:%s\n' "$1" "$2"; }
+zt_step_ok()   { printf 'STEP_OK:%s\n' "$1"; }
+zt_step_fail() { printf 'STEP_FAIL:%s:%s\n' "$1" "$2"; }
+# zt_touch <label> — a prompt the person saw: counted like zt_prompt, and announced.
+zt_touch()     { zt_prompt "$1"; printf 'TOUCH:%s\n' "$1"; }

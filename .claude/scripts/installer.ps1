@@ -4,6 +4,8 @@
 # Bootstrap:  iwr https://kun.databayt.org/install.ps1 | iex
 # Direct:     iwr https://raw.githubusercontent.com/databayt/kun/main/.claude/scripts/installer.ps1 | iex
 #
+# App-first by default (kun#254): installs and opens the Kun app, which runs the rest; the
+# steps below are the fallback (KUN_NO_APP=1 or a failure).
 # Human touches: (1) paste this, (2) one UAC prompt for the Kun app, (3) approve the
 # GitHub device code in the browser. Claude sign-in is optional, inside the Kun app.
 # Wraps onboarding-windows.ps1. Resume state: $env:APPDATA\Databayt\installer-state.json
@@ -25,6 +27,58 @@ function Set-State($key, $value) {
 }
 function Refresh-Path {
     $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
+}
+
+# ---------------------------------------------------------------------------
+# App-first (kun#254): the default. Install the Kun app (the .msi is the one UAC), open it
+# and stop - the app runs bootstrap\from-app-windows.ps1 itself (bootstrap/CONTRACT.md).
+# The full terminal flow below is the fallback: KUN_NO_APP=1, a non-interactive session,
+# or the download / install failing.
+# ---------------------------------------------------------------------------
+function Get-KunInstalled {
+    @("HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*", "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*", "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*") |
+        ForEach-Object { Get-ItemProperty $_ -EA SilentlyContinue } | Where-Object { $_.DisplayName -eq "Kun" } | Select-Object -First 1
+}
+function Find-KunExe {
+    $inst = Get-KunInstalled
+    $cands = @()
+    if ($inst -and $inst.InstallLocation) { $cands += (Join-Path $inst.InstallLocation "Kun.exe") }
+    if ($inst -and $inst.DisplayIcon) { $cands += ($inst.DisplayIcon -replace ',\d+$', '').Trim('"') }
+    $cands += "$env:ProgramFiles\Kun\Kun.exe", "$env:LOCALAPPDATA\Kun\Kun.exe", "$env:LOCALAPPDATA\Programs\Kun\Kun.exe"
+    $cands | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+}
+function Install-KunAppFirst {
+    if (-not (Get-KunInstalled)) {
+        $msi = Join-Path $env:TEMP "kun-machine.msi"
+        $ok = $false
+        try {
+            Write-Host "Downloading the Kun app..." -ForegroundColor DarkGray
+            Invoke-WebRequest -Uri "https://kun.databayt.org/download/windows" -OutFile $msi -UseBasicParsing
+            $ok = (Test-Path $msi) -and ((Get-Item $msi).Length -gt 1MB)
+        } catch { }
+        if (-not $ok) { return $false }
+        $msiArgs = "/i `"$msi`" /qn /norestart"
+        try {
+            Write-Host "  ! Approve the one Windows (UAC) prompt to install the Kun app." -ForegroundColor Yellow
+            $p = Start-Process msiexec.exe -ArgumentList $msiArgs -Verb RunAs -Wait -PassThru
+            if ($p.ExitCode -notin @(0, 3010)) { return $false }
+        } catch { return $false }
+    }
+    $exe = Find-KunExe
+    if ($exe) {
+        Start-Process $exe | Out-Null
+        Write-Host "Kun is open - it takes it from here" -ForegroundColor Green
+    } else {
+        Write-Host "Kun is installed - open it from the Start menu, it takes it from there" -ForegroundColor Green
+    }
+    return $true
+}
+if ($env:KUN_NO_APP -ne "1" -and [Environment]::UserInteractive) {
+    if (Install-KunAppFirst) {
+        Set-State lastStep "app-opened"
+        exit 0
+    }
+    Write-Host "Could not install the Kun app - continuing in this terminal." -ForegroundColor Yellow
 }
 
 Write-Host ""

@@ -20,6 +20,10 @@
 # One-liner:
 #   git clone https://github.com/databayt/kun.git ~/kun && bash ~/kun/.claude/scripts/onboarding-linux.sh engineer
 #
+# --bootstrap --from-app (kun#254): the Kun app's run. No sudo (privileged-linux.sh already
+# installed git/curl/build tools/gh as root), no stdin, no browser; per-user nvm + node, pnpm,
+# GitHub device login, Claude Code CLI; prints the contract lines of bootstrap/CONTRACT.md §4.
+#
 # NOTE: Claude Desktop is NOT available for Linux. Linux users get:
 #   Claude Code CLI, claude.ai/code in browser,
 #   plus VS Code/WebStorm Claude plugins.
@@ -30,7 +34,7 @@ set -e
 # ── Args ────────────────────────────────────────────────────────
 ROLE="" GIST_ID="" QUIET=0 GIT_NAME_ARG="" GIT_EMAIL_ARG=""
 ALL_REPOS=1 REPOS_DIR="$HOME" HOGWARTS_DEV=0
-AGENTS_SEL="all" DETECT_ONLY=0 DRY_RUN=0 DOCTOR=0
+AGENTS_SEL="all" DETECT_ONLY=0 DRY_RUN=0 DOCTOR=0 BOOTSTRAP=0 FROM_APP=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         # shellcheck disable=SC2034  # kept for wrapper compat; the backend never prompts now
@@ -45,6 +49,8 @@ while [[ $# -gt 0 ]]; do
         --detect-only)      DETECT_ONLY=1; shift ;;
         --dry-run)          DRY_RUN=1; shift ;;
         --doctor)           DOCTOR=1; shift ;;
+        --bootstrap)        BOOTSTRAP=1; shift ;;
+        --from-app)         FROM_APP=1; BOOTSTRAP=1; shift ;;
         --*)                echo "Unknown flag: $1" >&2; exit 1 ;;
         *)
             if [[ -z "$ROLE" ]]; then ROLE="$1"
@@ -223,6 +229,108 @@ pkg_name() {
         *) echo "$generic" ;;
     esac
 }
+
+# =============================================================================
+# --bootstrap --from-app: the app-first run (kun#254) — contract lines, no sudo, then exit
+# =============================================================================
+if [[ "$FROM_APP" == "1" ]]; then
+    exec </dev/null
+    export PATH="$HOME/.local/bin:$PATH"
+    fa_ok()   { echo "STEP_OK:$1"; }
+    fa_fail() { echo "STEP_FAIL:$1:$2"; ERRORS=$((ERRORS + 1)); }
+    if [[ "$DRY_RUN" == "1" ]]; then
+        echo "# dry run — the contract lines --bootstrap --from-app would emit (nothing is executed)"
+        echo "PROGRESS:1:System Foundation — git, curl, gh, Node.js, pnpm"
+        for _id in git curl gh node pnpm; do echo "STEP_OK:$_id   # or STEP_FAIL:$_id:<message>"; done
+        echo "PROGRESS:2:GitHub — SSH key, authentication, git config"
+        echo "STEP_OK:ssh.key"
+        echo "TOUCH:github-device   # only when gh is not signed in yet"
+        echo "GH_CODE:XXXX-XXXX     # the moment gh prints its one-time code; no browser is opened"
+        echo "GH_DONE:<login>"
+        echo "STEP_OK:gh.auth"
+        echo "STEP_OK:git.identity"
+        echo "PROGRESS:3:Claude Code CLI"
+        echo "STEP_OK:claude.cli"
+        exit 0
+    fi
+
+    echo "PROGRESS:1:System Foundation — git, curl, gh, Node.js, pnpm"
+    # git curl gh are the root step's job (privileged-linux.sh); verify, never sudo.
+    for t in git curl gh; do
+        if command -v "$t" >/dev/null 2>&1; then fa_ok "$t"; else fa_fail "$t" "$t missing — the administrator step did not finish"; fi
+    done
+    # Node via nvm (per-user), then pnpm.
+    if [[ ! -d "$HOME/.nvm" ]]; then
+        curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.4/install.sh | bash >/dev/null 2>&1 </dev/null || true
+    fi
+    export NVM_DIR="$HOME/.nvm"
+    # shellcheck disable=SC1091
+    [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+    if command -v nvm >/dev/null 2>&1; then
+        nvm install --lts >/dev/null 2>&1 || true
+        nvm use --lts >/dev/null 2>&1 || true
+    fi
+    if command -v node >/dev/null 2>&1; then fa_ok "node"; else fa_fail "node" "Node.js did not install via nvm"; fi
+    if command -v npm >/dev/null 2>&1 && npm install -g pnpm@latest --silent >/dev/null 2>&1 && command -v pnpm >/dev/null 2>&1; then
+        fa_ok "pnpm"
+    else
+        fa_fail "pnpm" "pnpm did not install"
+    fi
+
+    echo "PROGRESS:2:GitHub — SSH key, authentication, git config"
+    if [[ ! -f "$HOME/.ssh/id_ed25519" ]]; then
+        mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"
+        ssh-keygen -t ed25519 -C "databayt-onboarding-$(hostname -s)" -f "$HOME/.ssh/id_ed25519" -N "" >/dev/null 2>&1 || true
+    fi
+    if [[ -f "$HOME/.ssh/id_ed25519" ]]; then fa_ok "ssh.key"; else fa_fail "ssh.key" "ssh-keygen failed"; fi
+
+    if command -v gh >/dev/null 2>&1 && ! gh auth status >/dev/null 2>&1; then
+        zt_touch "github-device"
+        ghout=$(mktemp)
+        # Stdin closed and stdout a file: gh prints the code and never opens a browser.
+        BROWSER=true GH_BROWSER=true gh auth login -h github.com -p https -w -s read:org,user </dev/null >"$ghout" 2>&1 &
+        gh_pid=$!
+        gh_code=""
+        while kill -0 "$gh_pid" 2>/dev/null; do
+            if [[ -z "$gh_code" ]]; then
+                gh_code=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' "$ghout" 2>/dev/null | head -1 || true)
+                [[ -n "$gh_code" ]] && echo "GH_CODE:$gh_code"
+            fi
+            sleep 0.3
+        done
+        wait "$gh_pid" 2>/dev/null || true
+        if [[ -z "$gh_code" ]]; then
+            gh_code=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' "$ghout" 2>/dev/null | head -1 || true)
+            [[ -n "$gh_code" ]] && echo "GH_CODE:$gh_code"
+        fi
+        rm -f "$ghout"
+    fi
+    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+        gh auth setup-git >/dev/null 2>&1 || true
+        GH_LOGIN_NOW=$(gh api user --jq '.login' 2>/dev/null || echo "")
+        echo "GH_DONE:$GH_LOGIN_NOW"; fa_ok "gh.auth"
+        if [[ -z "$(git config --global user.name 2>/dev/null)" ]]; then
+            GH_NAME=$(gh api user --jq '.name // .login' 2>/dev/null || echo "$GH_LOGIN_NOW")
+            GH_ID=$(gh api user --jq '.id' 2>/dev/null || echo "")
+            git config --global user.name "${GH_NAME:-$GH_LOGIN_NOW}"
+            git config --global user.email "${GH_ID:+$GH_ID+}${GH_LOGIN_NOW}@users.noreply.github.com"
+        fi
+        fa_ok "git.identity"
+    else
+        fa_fail "gh.auth" "GitHub sign-in did not complete"
+    fi
+
+    echo "PROGRESS:3:Claude Code CLI"
+    if ! command -v claude >/dev/null 2>&1; then
+        curl -fsSL https://claude.ai/install.sh | bash >/dev/null 2>&1 || true
+        grep -qs '.local/bin' "$HOME/.bashrc" 2>/dev/null || printf '\n# Claude Code\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$HOME/.bashrc"
+    fi
+    if command -v claude >/dev/null 2>&1; then fa_ok "claude.cli"; else fa_fail "claude.cli" "the Claude Code installer left no claude on PATH"; fi
+
+    # from-app-linux.sh prints DONE / FAILED; the exit code carries the result.
+    [[ "$ERRORS" -eq 0 ]] && exit 0
+    exit 1
+fi
 
 echo ""
 echo -e "${BD}Computer Onboarding — Linux ($DISTRO_ID / $PKG)${NC}"
