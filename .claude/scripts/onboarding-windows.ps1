@@ -1,21 +1,13 @@
 # =============================================================================
-# Computer Onboarding — Windows
+# Computer Onboarding - Windows
 # =============================================================================
-# Fresh Windows to fully working dev environment in one command.
+# Fresh Windows to an agent-ready machine. Human touches (printed at the end):
+#   1. paste the one-liner   2. one UAC prompt (the Kun app .msi)   3. GitHub device code
+# Claude sign-in is NOT asked here - it is an optional item in the Kun app's Setup.
 #
-# Usage (run PowerShell as Administrator):
-#   .\onboarding-windows.ps1 -Role engineer [-GistId abc123]
-#
-# Roles:
-#   engineer — WebStorm, all repos, Claude Code CLI, hogwarts local dev
-#   content  — Claude Desktop, translation, content tools
-#   ops      — Monitoring, costs, incident tools
-#   business — Proposals, pricing, client workflows
-#
-# One-liner (PowerShell as Admin):
-#   git clone https://github.com/databayt/kun.git $HOME\kun; & $HOME\kun\.claude\scripts\onboarding-windows.ps1 -Role engineer
-#
-# Duration: ~15-20 minutes (mostly downloads)
+# One-liner:  iwr https://kun.databayt.org/install.ps1 | iex
+# Direct:     .\onboarding-windows.ps1 [-Quiet]
+# Everything is idempotent; re-run any time.
 # =============================================================================
 
 param(
@@ -37,289 +29,231 @@ function Agent-Selected([string]$name) {
     return (",$Agents," -like "*,$name,*")
 }
 
-$ErrorActionPreference = "Stop"
+# Native tools write progress to stderr; every step checks its own result.
+$ErrorActionPreference = "Continue"
 
-# Role is a label only - every machine gets the full config. Default to "engineer"
-# when omitted, keep ValidateSet above for backward compat with explicit callers.
 if (-not $Role) { $Role = "engineer" }
 
 $ERRORS = 0
+$TOUCHES = 1      # the paste
 $HOME_DIR = $env:USERPROFILE
 $CLAUDE_DIR = "$HOME_DIR\.claude"
 $KUN_DIR = "$HOME_DIR\kun"
+$TOTAL = 9
 
 function Pass($msg) { Write-Host "  + $msg" -ForegroundColor Green }
 function Fail($msg) { Write-Host "  x $msg" -ForegroundColor Red; $script:ERRORS++ }
 function Info($msg) { Write-Host "  . $msg" -ForegroundColor DarkGray }
-
-# Open a URL in the user's default browser; silent on failure.
+function Refresh-Path {
+    $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User") + ";$HOME_DIR\.local\bin"
+}
 function Open-Url($url) {
     try { Start-Process $url -ErrorAction Stop | Out-Null } catch { }
 }
-# Doctor mode — full health audit + fix hints; diagnoses everything, changes nothing.
-if ($Doctor) {
-    Write-Host "Doctor — engine health" -ForegroundColor Cyan
-    $healthPs = "$CLAUDE_DIR\scripts\health.ps1"
-    if (Test-Path $healthPs) {
-        & $healthPs
-    } else {
-        Info "~/.claude not provisioned yet — run this script without -Doctor to install"
-    }
+function Step($num, $msg) {
     Write-Host ""
-    Write-Host "Fix hints" -ForegroundColor Cyan
-    Info "missing agent lane  -> re-run with -Agents <lane>"
+    Write-Host "[$num/$TOTAL] $msg" -ForegroundColor Cyan
+}
+
+if ($Doctor) {
+    Write-Host "Doctor - engine health" -ForegroundColor Cyan
+    $healthPs = "$CLAUDE_DIR\scripts\health.ps1"
+    if (Test-Path $healthPs) { & $healthPs } else { Info "~/.claude not provisioned yet - run this script without -Doctor to install" }
+    Write-Host ""
     Info "engine config drift -> cd ~\kun; git pull; .\.claude\scripts\setup.ps1 -Quiet"
-    Info "stale heartbeat     -> .\.claude\scripts\maintain.ps1 -Install"
     Info "CLI self-check      -> claude doctor"
     exit 0
 }
 
-# Copy text to the Windows clipboard.
-function Copy-Clipboard($text) {
-    try { Set-Clipboard -Value $text -ErrorAction Stop; return $true } catch { return $false }
-}
-
-function Step($num, $msg) {
-    Write-Host ""
-    Write-Host "[$num/8] $msg" -ForegroundColor Cyan
-    # Machine-parseable progress line for wrapper UIs (stderr)
-    [Console]::Error.WriteLine("PROGRESS:${num}/8:${msg}")
-}
-function Pause-For($msg) {
-    if ($Quiet) { Info "$msg (quiet mode — skipped)"; return }
-    Write-Host "  ! $msg" -ForegroundColor Yellow
-    Read-Host "  Press Enter when done"
-}
-# Common winget flags; --silent + --disable-interactivity for unattended mode in -Quiet
-$WingetFlags = @("-e", "--accept-source-agreements", "--accept-package-agreements")
-if ($Quiet) { $WingetFlags += @("--silent", "--disable-interactivity") }
-
-# Smart winget install - skip if up-to-date, upgrade if outdated, install if missing.
-# Most teammates already have Chrome/WebStorm/VS Code; this avoids reinstall churn
-# while still keeping everything current.
-function Winget-Smart($pkgId) {
-    # winget list exits 0 if installed, non-zero otherwise
+# winget: always silent + agreements. Prefer user scope (no UAC); fall back to the
+# default scope for packages without a user-scope installer.
+$WingetFlags = @("-e", "--silent", "--disable-interactivity", "--accept-source-agreements", "--accept-package-agreements")
+function Winget-Smart($pkgId, [switch]$Optional) {
     winget list --id $pkgId -e --accept-source-agreements 2>$null | Out-Null
-    if ($LASTEXITCODE -eq 0) {
-        winget upgrade --id $pkgId @WingetFlags 2>$null | Out-Null
-        if ($LASTEXITCODE -eq 0) { Pass "$pkgId upgraded (or already latest)" } else { Pass "$pkgId present" }
-    } else {
-        winget install --id $pkgId @WingetFlags 2>$null | Out-Null
-        if ($LASTEXITCODE -eq 0) {
-            $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
-            Pass "$pkgId installed"
-        } else {
-            Fail "$pkgId install failed"
-        }
-    }
+    if ($LASTEXITCODE -eq 0) { Pass "$pkgId present"; return }
+    winget install --id $pkgId --scope user @WingetFlags 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) { winget install --id $pkgId @WingetFlags 2>$null | Out-Null }
+    if ($LASTEXITCODE -eq 0) { Refresh-Path; Pass "$pkgId installed" }
+    elseif ($Optional) { Info "$pkgId skipped (optional)" }
+    else { Fail "$pkgId install failed" }
 }
 
-# Smart npm -g install - always pulls @latest (idempotent: noop if already latest).
+# npm -g @latest (idempotent)
 function Npm-Global-Smart($pkg, $cmd = $null) {
     if (-not $cmd) { $cmd = $pkg }
-    $before = $null
-    if (Get-Command $cmd -EA SilentlyContinue) {
-        $before = (& $cmd --version 2>$null | Select-Object -First 1)
-    }
     npm install -g "$pkg@latest" --silent 2>$null | Out-Null
-    if (Get-Command $cmd -EA SilentlyContinue) {
-        $after = (& $cmd --version 2>$null | Select-Object -First 1)
-        if (-not $before)             { Pass "$cmd installed ($after)" }
-        elseif ($before -ne $after)   { Pass "$cmd upgraded ($before -> $after)" }
-        else                          { Pass "$cmd up to date ($after)" }
-    } else {
-        Fail "$cmd install failed"
+    if (Get-Command $cmd -EA SilentlyContinue) { Pass "$cmd ($((& $cmd --version 2>$null | Select-Object -First 1)))" }
+    else { Fail "$cmd install failed" }
+}
+
+# Kun app .msi - WiX default is per-machine, so this is the ONE elevated call (one UAC).
+function Get-KunInstalled {
+    @("HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*", "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*", "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*") |
+        ForEach-Object { Get-ItemProperty $_ -EA SilentlyContinue } | Where-Object { $_.DisplayName -eq "Kun" } | Select-Object -First 1
+}
+function Install-KunApp {
+    if (Get-KunInstalled) { Pass "Kun app already installed"; return }
+    $msi = Join-Path $env:TEMP "kun-machine.msi"
+    $ok = $false
+    try {
+        Info "Downloading the Kun app..."
+        Invoke-WebRequest -Uri "https://kun.databayt.org/download/windows" -OutFile $msi -UseBasicParsing
+        $ok = (Test-Path $msi) -and ((Get-Item $msi).Length -gt 1MB)
+    } catch { }
+    if (-not $ok) {
+        try {
+            $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/databayt/machine/releases/latest" -Headers @{ "User-Agent" = "kun-setup" } -UseBasicParsing
+            $asset = $rel.assets | Where-Object { $_.name -like "*.msi" } | Select-Object -First 1
+            if ($asset) { Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $msi -UseBasicParsing; $ok = Test-Path $msi }
+        } catch { }
     }
+    if (-not $ok) { Fail "Kun app download failed (https://kun.databayt.org/download)"; return }
+    $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    $args2 = "/i `"$msi`" /qn /norestart"
+    try {
+        if ($isAdmin) { $p = Start-Process msiexec.exe -ArgumentList $args2 -Wait -PassThru }
+        else {
+            Write-Host "  ! Approve the one Windows (UAC) prompt to install the Kun app." -ForegroundColor Yellow
+            $script:TOUCHES++
+            $p = Start-Process msiexec.exe -ArgumentList $args2 -Verb RunAs -Wait -PassThru
+        }
+        if ($p.ExitCode -in @(0, 3010)) { Pass "Kun app installed" } else { Fail "Kun app msiexec exit $($p.ExitCode)" }
+    } catch { Fail "Kun app install cancelled or blocked (UAC declined)" }
 }
 
 Write-Host ""
-Write-Host "Computer Onboarding — Windows" -ForegroundColor Cyan
-Write-Host "Role: $Role" -ForegroundColor Green
+Write-Host "Computer Onboarding - Windows" -ForegroundColor Cyan
 Write-Host ""
 
 # =============================================================================
-# PHASE 1: System Foundation
+# PHASE 1: Foundation + Kun app (the one UAC comes first, while you are here)
 # =============================================================================
-Step "1" "System Foundation — winget, Git, Node.js, pnpm"
+Step "1" "Foundation - Git, GitHub CLI, Node, Kun app"
 
-# winget (ships with Windows 11, Windows 10 may need App Installer from Store)
-$hasWinget = Get-Command winget -EA SilentlyContinue
-if (-not $hasWinget) {
-    Write-Host "  winget not found. Install 'App Installer' from Microsoft Store." -ForegroundColor Yellow
-    Pause-For "Install 'App Installer' from Microsoft Store, then press Enter"
+if (-not (Get-Command winget -EA SilentlyContinue)) {
+    Fail "winget not found - install 'App Installer' from the Microsoft Store, then re-run the one-liner"
+    exit 1
 }
 
-# Git + GitHub CLI + Node.js LTS via Winget-Smart (install/upgrade/skip)
+Install-KunApp
+
 Winget-Smart "Git.Git"
 Winget-Smart "GitHub.cli"
 Winget-Smart "OpenJS.NodeJS.LTS"
-Winget-Smart "jqlang.jq"            # setup registers the MCP catalog through jq
-Winget-Smart "astral-sh.uv"         # MarkItDown MCP (uv tool install markitdown-mcp)
-Winget-Smart "Gyan.FFmpeg"          # media lanes (/edit, /record, /shoot)
+Winget-Smart "jqlang.jq"
+Winget-Smart "astral-sh.uv"
+Winget-Smart "Gyan.FFmpeg" -Optional
+Refresh-Path
 
-# pnpm + Vercel CLI — @latest is idempotent (noop if already latest)
 Npm-Global-Smart "pnpm"
 Npm-Global-Smart "vercel"
 
 # =============================================================================
-# PHASE 2: Applications
+# PHASE 2: Claude Code CLI (install only - sign-in is optional, in the Kun app)
 # =============================================================================
-Step "2" "Applications"
+Step "2" "Claude Code CLI"
 
-# IDEs + browser on every machine via Winget-Smart
-Winget-Smart "JetBrains.WebStorm"
-Winget-Smart "Microsoft.VisualStudioCode"
-Winget-Smart "Google.Chrome"
-
-# =============================================================================
-# PHASE 3: GitHub
-# =============================================================================
-Step "3" "GitHub — SSH key, authentication, git config"
-
-# Remember if git identity is already set; we'll backfill from gh api user later
-# (after auth) if it isn't. Placing this after auth lets the universal wizard skip
-# asking for name/email up front.
-$ExistingGitName = git config --global user.name 2>$null
-
-# SSH key — comment is metadata only; gh auth ties it to the right user later
-$sshKey = "$HOME_DIR\.ssh\id_ed25519"
-if (-not (Test-Path $sshKey)) {
-    Info "Generating SSH key..."
-    New-Item -ItemType Directory -Force -Path "$HOME_DIR\.ssh" | Out-Null
-    ssh-keygen -t ed25519 -C "databayt-onboarding-$env:COMPUTERNAME" -f $sshKey -N '""'
-    # Start ssh-agent service
-    $sshAgent = Get-Service ssh-agent -EA SilentlyContinue
-    if ($sshAgent) {
-        if ($sshAgent.Status -ne "Running") {
-            Set-Service ssh-agent -StartupType Automatic
-            Start-Service ssh-agent
-        }
-        ssh-add $sshKey 2>$null
-    }
-    Pass "SSH key generated"
-} else {
-    Pass "SSH key exists"
+if (-not (Get-Command claude -EA SilentlyContinue)) {
+    Info "Installing Claude Code CLI..."
+    try { irm https://claude.ai/install.ps1 | iex } catch { }
+    Refresh-Path
 }
+if (Get-Command claude -EA SilentlyContinue) { Pass "Claude Code CLI ($((claude --version 2>$null | Select-Object -First 1)))" }
+else { Fail "Claude Code CLI install failed" }
 
-# GitHub auth
-$ghAuth = gh auth status 2>&1
+# =============================================================================
+# PHASE 3: GitHub identity (touch: approve the device code)
+# =============================================================================
+Step "3" "GitHub - sign in, git identity, org"
+
+$null = gh auth status 2>&1
 if ($LASTEXITCODE -ne 0) {
-    Info "Connect your device to GitHub — opening the device page in your browser. If you don't have a GitHub account yet, sign up from that page (free)."
-    Open-Url "https://github.com/login/device"
-
-    # Capture gh's output via Tee-Object so a background watcher can pluck the
-    # XXXX-XXXX one-time code and copy it to the clipboard — saves the user
-    # from copying it by hand into the device page.
-    $ghOut = [System.IO.Path]::GetTempFileName()
-    $watcher = Start-Job -ScriptBlock {
-        param($path)
-        while ($true) {
-            Start-Sleep -Milliseconds 300
-            if (Test-Path $path) {
-                $content = Get-Content $path -Raw -ErrorAction SilentlyContinue
-                if ($content -and ($content -match '([A-Z0-9]{4}-[A-Z0-9]{4})')) {
-                    try { Set-Clipboard -Value $matches[1] -ErrorAction Stop } catch { }
-                    break
-                }
+    $TOUCHES++
+    Write-Host ""
+    Write-Host "  No GitHub account? Create one free on the page that opens - then approve the code." -ForegroundColor Yellow
+    Write-Host ""
+    # Run gh with redirected output (no TTY -> no "Press Enter" prompt); read the one-time
+    # code from its output the moment it prints, copy it to the clipboard, show it.
+    $ghOut = [System.IO.Path]::GetTempFileName(); $ghErr = [System.IO.Path]::GetTempFileName()
+    $gh = Start-Process gh -ArgumentList @("auth", "login", "-p", "https", "-w", "-s", "read:org,user") -RedirectStandardOutput $ghOut -RedirectStandardError $ghErr -PassThru -WindowStyle Hidden
+    $shown = $false
+    $deadline = (Get-Date).AddMinutes(15)
+    while (-not $gh.HasExited -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Milliseconds 500
+        if (-not $shown) {
+            $txt = (Get-Content $ghOut, $ghErr -Raw -EA SilentlyContinue) -join "`n"
+            if ($txt -match '([A-Z0-9]{4}-[A-Z0-9]{4})') {
+                $code = $matches[1]
+                try { Set-Clipboard -Value $code -ErrorAction Stop; $clip = " (copied to clipboard - just paste it)" } catch { $clip = "" }
+                Write-Host "  GitHub code: $code$clip" -ForegroundColor Green
+                Write-Host "  Page: https://github.com/login/device" -ForegroundColor Green
+                $shown = $true
             }
         }
-    } -ArgumentList $ghOut
-
-    gh auth login -p ssh -w 2>&1 | Tee-Object -FilePath $ghOut
-    Stop-Job $watcher -ErrorAction SilentlyContinue
-    Remove-Job $watcher -ErrorAction SilentlyContinue
-    Remove-Item $ghOut -ErrorAction SilentlyContinue
-
-    Pass "GitHub authenticated"
+    }
+    if (-not $gh.HasExited) { try { $gh.Kill() } catch { } }
+    Remove-Item $ghOut, $ghErr -EA SilentlyContinue
+    $null = gh auth status 2>&1
+}
+if ($LASTEXITCODE -eq 0) {
+    gh auth setup-git 2>$null | Out-Null
+    $ghLogin = gh api user --jq '.login' 2>$null
+    Pass "GitHub authenticated ($ghLogin)"
 } else {
-    $ghUser = gh api user --jq '.login' 2>$null
-    Pass "GitHub authenticated ($ghUser)"
+    $ghLogin = $null
+    Fail "GitHub sign-in did not complete - re-run the one-liner to try again"
 }
 
-# Push SSH key to GitHub
-$keyContent = Get-Content "$sshKey.pub" -EA SilentlyContinue
-if ($keyContent) {
-    $hostname = $env:COMPUTERNAME
-    gh ssh-key add "$sshKey.pub" --title "databayt-$hostname" 2>$null
-    if ($?) { Pass "SSH key on GitHub" } else { Info "SSH key may already be on GitHub" }
-}
-
-# Git identity - set only if not already configured. Priority:
-#   1. -GitName/-GitEmail installer args (legacy compat)
-#   2. existing ~/.gitconfig (idempotent re-runs)
-#   3. gh api user (auto-derive from the GitHub account just authed)
-#   4. $env:USERNAME fallback (quiet mode + gh unreachable)
-if (-not $ExistingGitName) {
-    if ($GitName) {
-        $gitName = $GitName; $gitEmail = $GitEmail
-        Info "Git identity from installer args"
-    } else {
-        $ghLogin = gh api user --jq '.login' 2>$null
-        $ghName = gh api user --jq '.name // .login' 2>$null
-        if ($ghLogin) {
-            $gitName = $ghName
-            $gitEmail = "$ghLogin@users.noreply.github.com"
-            Info "Git identity auto-derived from GitHub ($ghLogin)"
-        } elseif ($Quiet) {
-            $gitName = $env:USERNAME
-            $gitEmail = "$env:USERNAME@$env:COMPUTERNAME.local"
-            Info "Quiet mode - placeholder git identity (override via 'git config --global')"
-        } else {
-            $gitName = Read-Host "  Full name (for git commits)"
-            $gitEmail = Read-Host "  Email (for git commits)"
+# Git identity from the account (never prompts). Keeps an identity that is already set.
+$existingName = git config --global user.name 2>$null
+if (-not $existingName) {
+    $gitName = $GitName; $gitEmail = $GitEmail
+    if (-not $gitName -and $ghLogin) {
+        $u = $null
+        try { $u = gh api user 2>$null | ConvertFrom-Json } catch { }
+        if ($u) {
+            $gitName = if ($u.name) { $u.name } else { $u.login }
+            $gitEmail = if ($u.email) { $u.email } else { "$($u.id)+$($u.login)@users.noreply.github.com" }
         }
     }
+    if (-not $gitName) { $gitName = $env:USERNAME; $gitEmail = "$env:USERNAME@users.noreply.github.com" }
     git config --global user.name $gitName
     git config --global user.email $gitEmail
-    Pass "Git config: $gitName <$gitEmail>"
+    Pass "Git identity: $gitName <$gitEmail>"
 } else {
-    $gitEmail = git config --global user.email 2>$null
-    Pass "Git config: $ExistingGitName <$gitEmail>"
+    Pass "Git identity: $existingName <$(git config --global user.email 2>$null)>"
 }
 
-# Pre-clone gate: must be an active member of github.com/databayt to clone private repos.
-$state = (gh api user/memberships/orgs/databayt --jq .state 2>$null)
-if (-not $state) {
-    Fail "Cannot check databayt org membership (token may lack read:org scope)"
-    Info "Run: gh auth refresh -h github.com -s read:org -w   then re-run this script"
-    exit 1
-} elseif ($state -ne "active") {
-    Fail "Not an active member of github.com/databayt"
-    Info "Open the invite, accept it, then re-run this script (idempotent)"
-    Start-Process "https://github.com/orgs/databayt/invitations"
-    exit 1
-}
-Pass "databayt org membership active"
-
-# SSH push capability: ssh -T against github.com always exits non-zero, so grep the banner.
-$sshOut = (ssh -T -o StrictHostKeyChecking=accept-new -o BatchMode=yes git@github.com 2>&1 | Out-String)
-if ($sshOut -match "successfully authenticated") {
-    Pass "SSH push to GitHub works"
-} else {
-    Fail "SSH not authenticated to GitHub (clone+push will fail)"
-    Info "Re-run: gh auth login -p ssh -w   to upload your SSH key"
-    exit 1
+# databayt org: auto-accept a pending invite; never block. The kun repo is public.
+$IsMember = $false
+if ($ghLogin) {
+    $state = gh api user/memberships/orgs/databayt --jq .state 2>$null
+    if ($state -eq "pending") {
+        gh api -X PATCH /user/memberships/orgs/databayt -f state=active 2>$null | Out-Null
+        $state = gh api user/memberships/orgs/databayt --jq .state 2>$null
+        if ($state -ne "active") {
+            $TOUCHES++
+            Info "Invite is pending - opening the invitations page; click Join, then re-run later if needed"
+            Open-Url "https://github.com/orgs/databayt/invitations"
+        }
+    }
+    if ($state -eq "active") { $IsMember = $true; Pass "databayt org membership active" }
+    elseif ($state -ne "pending") { Info "Not in the databayt org yet - ask Abdout for a databayt invite (setup continues with public repos)" }
 }
 
 # =============================================================================
-# PHASE 4: Clone Repositories
+# PHASE 4: Clone repositories (https via the gh credential helper)
 # =============================================================================
 Step "4" "Clone Repositories"
 
 if (-not (Test-Path $ReposDir)) { New-Item -ItemType Directory -Force -Path $ReposDir | Out-Null }
 
-# $cloneJobScript — runs in a background job. Clones silently and returns a status
-# object {Repo,Status} (ok|https|exists|fail). Never calls Pass/Fail/$ERRORS; the parent
-# reports after Wait-Job. Start-Job/Wait-Job is Windows PowerShell 5.1-safe (unlike
-# ForEach-Object -Parallel, which needs PS7+). The child inherits PATH, so git resolves.
 $cloneJobScript = {
     param($repo, $reposDir)
     $dir = Join-Path $reposDir $repo
     if (Test-Path $dir) { return [pscustomobject]@{ Repo = $repo; Status = 'exists' } }
-    git clone "git@github.com:databayt/$repo.git" $dir 2>$null
-    if ($?) { return [pscustomobject]@{ Repo = $repo; Status = 'ok' } }
     git clone "https://github.com/databayt/$repo.git" $dir 2>$null
-    if ($?) { return [pscustomobject]@{ Repo = $repo; Status = 'https' } }
+    if ($LASTEXITCODE -eq 0) { return [pscustomobject]@{ Repo = $repo; Status = 'ok' } }
     return [pscustomobject]@{ Repo = $repo; Status = 'fail' }
 }
 function Symlink-Home($repo) {
@@ -327,12 +261,9 @@ function Symlink-Home($repo) {
     $target = "$ReposDir\$repo"
     $link = "$HOME_DIR\$repo"
     if ((Test-Path $target) -and -not (Test-Path $link)) {
-        try { New-Item -ItemType SymbolicLink -Path $link -Target $target -EA Stop | Out-Null; Info "$link -> $target" } catch {}
+        try { New-Item -ItemType SymbolicLink -Path $link -Target $target -EA Stop | Out-Null } catch {}
     }
 }
-
-# Clone-Parallel — launch up to $cap clone jobs at once, drain, then report + symlink
-# sequentially in canonical order so output stays clean and $ERRORS counts in the parent.
 function Clone-Parallel([string[]]$repos) {
     $cap = 4
     $started = @()
@@ -351,67 +282,47 @@ function Clone-Parallel([string[]]$repos) {
     foreach ($repo in $repos) {
         switch ($result[$repo]) {
             'ok'     { Pass "$repo" }
-            'https'  { Pass "$repo (HTTPS)" }
             'exists' { Pass "$repo (exists)" }
-            default  { Fail "$repo clone failed" }
+            default  { if ($repo -eq "kun") { Fail "$repo clone failed" } else { Info "$repo not cloned (needs databayt access)" } }
         }
         Symlink-Home $repo
     }
 }
 
-# Every machine clones the full org — any machine can be any task.
-if (-not $EssentialsOnly) {
-    Clone-Parallel @("kun", "hogwarts", "codebase", "catalog", "space", "shadcn", "radix", "souq", "mkan", "shifa", "ios-app", "android-app", "crm", "distributed-computer", "marketing")
-} else {
+if (Test-Path "$KUN_DIR\.git") { git -C $KUN_DIR pull --ff-only --quiet 2>$null }
+if ($EssentialsOnly -or -not $IsMember) {
     Clone-Parallel @("kun", "hogwarts", "codebase")
-}
-
-# =============================================================================
-# PHASE 5: Claude Ecosystem
-# =============================================================================
-Step "5" "Claude + Antigravity — CLIs + Desktop"
-
-# Claude Code CLI — native installer (auto-updates in background, per
-# code.claude.com/docs/en/setup). irm install.ps1 is idempotent.
-$hasClaude = Get-Command claude -EA SilentlyContinue
-if (-not $hasClaude) {
-    Info "Installing Claude Code CLI..."
-    irm https://claude.ai/install.ps1 | iex
-    $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
-    if (Get-Command claude -EA SilentlyContinue) {
-        Pass "Claude Code CLI installed ($((claude --version 2>$null | Select-Object -First 1)))"
-    } else {
-        Fail "Claude Code CLI install failed"
-    }
 } else {
-    Pass "Claude Code CLI ($((claude --version 2>$null | Select-Object -First 1))) — auto-updates in background"
+    Clone-Parallel @("kun", "hogwarts", "codebase", "catalog", "space", "shadcn", "radix", "souq", "mkan", "shifa", "ios-app", "android-app", "crm", "distributed-computer", "marketing")
 }
 
-# Claude Design — plugin + canvas MCP bridge. Idempotent; subscription-covered.
+# =============================================================================
+# PHASE 5: Agents, launchers, Claude Desktop
+# =============================================================================
+Step "5" "Agents - Antigravity, opencode, Hermes, launchers"
+
 if (Get-Command claude -EA SilentlyContinue) {
     claude plugin marketplace add anthropics/knowledge-work-plugins 2>$null | Out-Null
     claude plugin install design@knowledge-work-plugins 2>$null | Out-Null
     claude mcp add --scope user --transport http claude-design https://api.anthropic.com/v1/design/mcp 2>$null | Out-Null
-    Pass "Claude Design — plugin + canvas MCP wired (auth later: /design-login)"
+    Pass "Claude Design - plugin + canvas MCP wired"
 }
 
-# Antigravity CLI — secondary agent (`agy`): fallback when Claude Code is
-# unavailable + easy/cheap tasks (Gemini Flash). Idempotent installer.
 if (-not (Get-Command agy -EA SilentlyContinue)) {
     Info "Installing Antigravity CLI (secondary agent)..."
-    irm https://antigravity.google/cli/install.ps1 | iex
-    $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
-    if (Get-Command agy -EA SilentlyContinue) {
-        Pass "Antigravity CLI installed ($((agy --version 2>$null | Select-Object -First 1)))"
-    } else {
-        Info "Antigravity CLI install incomplete — re-run later"
-    }
-} else {
-    Pass "Antigravity CLI ($((agy --version 2>$null | Select-Object -First 1)))"
+    try { irm https://antigravity.google/cli/install.ps1 | iex } catch { }
+    Refresh-Path
 }
+if (Get-Command agy -EA SilentlyContinue) { Pass "Antigravity CLI ($((agy --version 2>$null | Select-Object -First 1)))" }
+else { Info "Antigravity CLI install incomplete - the Kun app can retry" }
 
-# Claude Desktop via Winget-Smart (install/upgrade/skip)
-Winget-Smart "Anthropic.Claude"
+Winget-Smart "Anthropic.Claude" -Optional
+
+# VS Code Claude extension - silent, only when VS Code is present
+if (Get-Command code -EA SilentlyContinue) {
+    $exts = code --list-extensions 2>$null
+    if ($exts -notmatch "anthropic.claude-code") { code --install-extension anthropic.claude-code 2>$null | Out-Null }
+}
 
 # ── Launchers: one managed block in $PROFILE, from .claude/machine/launchers.json ──
 # Markers match the shell-rc block (# BEGIN/END databayt agents). Idempotent; strips the
@@ -473,18 +384,6 @@ function Write-LauncherBlock {
     return ($lines | ForEach-Object { ($_ -split ' ')[1] }) -join ', '
 }
 
-# Launcher functions in PowerShell $PROFILE:
-#   c -> Claude Code (primary)   ·   a -> Antigravity (secondary)
-if (-not (Test-Path $PROFILE)) { New-Item -ItemType File -Force -Path $PROFILE | Out-Null }
-$profileText = Get-Content $PROFILE -Raw -EA SilentlyContinue
-# Drop the deprecated `cc` helper if an earlier run added it.
-if ($profileText -match 'function cc ') {
-    (Get-Content $PROFILE) | Where-Object { $_ -notmatch 'function cc ' } | Set-Content $PROFILE
-    $profileText = Get-Content $PROFILE -Raw -EA SilentlyContinue
-}
-# The c / a / o / h functions are written once, below, as one managed block from
-# .claude/machine/launchers.json (Write-LauncherBlock).
-
 # opencode — tertiary agent. Bypass is CONFIG-LEVEL (no flag exists): write
 # "permission": "allow" into ~/.config/opencode/opencode.json (merged).
 if (Agent-Selected "opencode") {
@@ -543,38 +442,28 @@ if ((Test-Path $kunMcp) -and ((Test-Path "$HOME_DIR\AppData\Local\Programs\claud
 # =============================================================================
 # PHASE 6: Kun Engine
 # =============================================================================
-Step "6" "Kun Engine — agents, skills, MCP, rules"
+Step "6" "Kun Engine - agents, skills, MCP, rules"
 
 $setupScript = "$KUN_DIR\.claude\scripts\setup.ps1"
 if (Test-Path $setupScript) {
-    & $setupScript -Role $Role
+    & $setupScript -Role $Role -Quiet
     Pass "Kun Engine ($Role)"
 } else {
     Fail "Kun repo missing setup.ps1"
 }
 
-# Secrets
 if ($GistId) {
     $secretsScript = "$KUN_DIR\.claude\scripts\secrets.ps1"
-    if (Test-Path $secretsScript) {
-        & $secretsScript -GistId $GistId
-        Pass "Secrets loaded"
-    }
-} else {
-    Info "Secrets skipped — run later: .\.claude\scripts\secrets.ps1 -GistId <ID>"
+    if (Test-Path $secretsScript) { & $secretsScript -GistId $GistId; Pass "Secrets loaded" }
 }
 
-# Vercel env pull - per-product .env from team databayt (warns + continues if
-# Vercel isn't logged in; teammate can run `vercel login` later and re-run).
 $VERCEL_PULL = Join-Path $KUN_DIR ".claude\scripts\vercel-pull.ps1"
-if (Test-Path $VERCEL_PULL) {
-    & $VERCEL_PULL -ReposDir $ReposDir
-}
+if (Test-Path $VERCEL_PULL) { & $VERCEL_PULL -ReposDir $ReposDir }
 
 # =============================================================================
-# PHASE 7: Hogwarts Local Dev
+# PHASE 7: Hogwarts Local Dev (opt-in)
 # =============================================================================
-Step "7" "Hogwarts — dependencies, database, seed"
+Step "7" "Hogwarts - dependencies, database, seed"
 
 $HOGWARTS_DIR = "$ReposDir\hogwarts"
 
@@ -630,77 +519,87 @@ if ($HogwartsDev -and (Test-Path $HOGWARTS_DIR)) {
 }
 
 # =============================================================================
-# PHASE 8: Health Check
+# PHASE 8: Profile + open the Kun app
 # =============================================================================
-Step "8" "Health Check"
+Step "8" "Kun app profile"
+
+function ReadJson($p) { Get-Content -LiteralPath $p -Raw -Encoding UTF8 | ConvertFrom-Json }
+function Write-MachineSettings($login) {
+    # Same logic as setup.ps1 -Machine: machines\<login>.json, else departments\team.json.
+    $login = $login.Trim().ToLower()
+    $name = $null; $dept = $null; $drv = $null
+    $profileFile = "$KUN_DIR\machines\$login.json"
+    if (Test-Path $profileFile) {
+        $prof = ReadJson $profileFile
+        $name = if ($prof.name) { $prof.name } else { $prof.person }
+        $dept = if ($prof.department) { $prof.department } elseif ($prof.departments) { @($prof.departments)[0] } else { $null }
+        $drv = $prof.driver
+    }
+    if ((-not $name -or -not $dept) -and (Test-Path "$KUN_DIR\departments\team.json")) {
+        $team = ReadJson "$KUN_DIR\departments\team.json"
+        $who = @($team.people) | Where-Object { $_.login -eq $login } | Select-Object -First 1
+        if ($who) {
+            if (-not $name) { $name = $who.name }
+            if (-not $dept) { $dept = @($who.departments)[0] }
+        }
+    }
+    if (-not $name -or -not $dept) { return $false }
+    if (-not $drv -and (Test-Path "$KUN_DIR\departments\$dept\pack.json")) { $drv = (ReadJson "$KUN_DIR\departments\$dept\pack.json").defaultDriver }
+    if ($drv -notin @("claude", "codex", "opencode")) { $drv = "claude" }
+    $machineDir = "$HOME_DIR\.kun\machine"
+    New-Item -ItemType Directory -Force -Path $machineDir | Out-Null
+    $settings = [ordered]@{}
+    if (Test-Path "$machineDir\settings.json") {
+        try { (ReadJson "$machineDir\settings.json").PSObject.Properties | ForEach-Object { $settings[$_.Name] = $_.Value } } catch { }
+    }
+    $settings["login"] = $login; $settings["person"] = $name; $settings["department"] = $dept; $settings["driver"] = $drv
+    # UTF-8 WITHOUT a BOM: serde_json rejects one.
+    [IO.File]::WriteAllText("$machineDir\settings.json", ($settings | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
+    Pass "settings: $name / $dept / $drv"
+    return $true
+}
+
+if ($ghLogin) {
+    if (-not (Write-MachineSettings $ghLogin)) { Info "No kun profile for '$ghLogin' yet - the app asks who you are on first run" }
+} else {
+    Info "Skipped profile (no GitHub login)"
+}
+
+# =============================================================================
+# PHASE 9: Health check, summary, open Kun
+# =============================================================================
+Step "9" "Health Check"
 
 $ERRORS = 0
-
-# Tools
-if (Get-Command git -EA SilentlyContinue)    { Pass "git" }    else { Fail "git" }
-if (Get-Command node -EA SilentlyContinue)   { Pass "node" }   else { Fail "node" }
-if (Get-Command pnpm -EA SilentlyContinue)   { Pass "pnpm" }   else { Fail "pnpm" }
-if (Get-Command gh -EA SilentlyContinue)     { Pass "gh" }     else { Fail "gh" }
-if (Get-Command claude -EA SilentlyContinue) { Pass "claude" } else { Fail "claude" }
+foreach ($t in @("git", "node", "pnpm", "gh", "claude")) {
+    if (Get-Command $t -EA SilentlyContinue) { Pass $t } else { Fail $t }
+}
 if (Get-Command agy -EA SilentlyContinue) { Pass "agy (secondary)" } else { Info "agy (secondary)" }
-
-# Auth
-if (Test-Path "$HOME_DIR\.ssh\id_ed25519")   { Pass "SSH key" }    else { Fail "SSH key" }
-$ghCheck = gh auth status 2>&1
+$null = gh auth status 2>&1
 if ($LASTEXITCODE -eq 0) { Pass "GitHub auth" } else { Fail "GitHub auth" }
+if (Test-Path "$KUN_DIR")                  { Pass "kun repo" }     else { Fail "kun repo" }
+if (Test-Path "$CLAUDE_DIR\CLAUDE.md")     { Pass "Kun CLAUDE.md" } else { Fail "CLAUDE.md" }
+if (Test-Path "$CLAUDE_DIR\settings.json") { Pass "settings.json" } else { Fail "settings.json" }
+if (Test-Path "$CLAUDE_DIR\mcp.json")      { Pass "mcp.json" }     else { Fail "mcp.json" }
+if (Get-KunInstalled)                      { Pass "Kun app" }      else { Fail "Kun app" }
 
-# Repos (universal)
-if (Test-Path "$KUN_DIR")                    { Pass "kun repo" }     else { Fail "kun" }
-if (Test-Path "$HOGWARTS_DIR")               { Pass "hogwarts repo" } else { Fail "hogwarts" }
-if (Test-Path "$ReposDir\codebase")          { Pass "codebase repo" } else { Fail "codebase" }
-if ($HogwartsDev) {
-    if (Test-Path "$HOGWARTS_DIR\.env")       { Pass "hogwarts .env" } else { Info "hogwarts .env (need gist)" }
-    if (Test-Path "$HOGWARTS_DIR\node_modules") { Pass "hogwarts deps" } else { Info "hogwarts deps" }
-}
-
-# Kun Engine
-if (Test-Path "$CLAUDE_DIR\CLAUDE.md")       { Pass "Kun CLAUDE.md" }  else { Fail "CLAUDE.md" }
-if (Test-Path "$CLAUDE_DIR\settings.json")   { Pass "settings.json" }  else { Fail "settings.json" }
-if (Test-Path "$CLAUDE_DIR\mcp.json")        { Pass "mcp.json" }      else { Fail "mcp.json" }
-
-# =============================================================================
-# Done
-# =============================================================================
 Write-Host ""
 Write-Host ("=" * 45) -ForegroundColor Cyan
-if ($ERRORS -eq 0) {
-    Write-Host "Windows onboarding complete! Role: $Role" -ForegroundColor Green
-} else {
-    Write-Host "Onboarding complete with $ERRORS issue(s)" -ForegroundColor Yellow
-}
+if ($ERRORS -eq 0) { Write-Host "Windows setup complete" -ForegroundColor Green }
+else { Write-Host "Setup complete with $ERRORS issue(s) - the Kun app's agent heals what it can" -ForegroundColor Yellow }
 Write-Host ("=" * 45) -ForegroundColor Cyan
+Write-Host "  Human touches this run: $TOUCHES (paste, UAC if shown, GitHub)"
+Write-Host "  Launchers: 'c' = Claude Code - 'a' = Antigravity (open a new PowerShell)"
+Write-Host "  Claude sign-in is optional: Kun app -> Setup."
+if ($ghLogin -and -not $IsMember) { Write-Host "  Ask Abdout for a databayt invite to unlock the private repos." }
 Write-Host ""
-Write-Host "Next steps:" -ForegroundColor Cyan
-Write-Host "  1. Restart PowerShell (or: . `$PROFILE)"
-Write-Host "  2. Run 'claude' -> log in with Anthropic account"
-Write-Host "     Launchers: 'c' = Claude Code (primary) - 'a' = Antigravity (secondary)"
-Write-Host "  3. Open Claude Desktop -> sign in"
-if (-not $GistId) {
-    Write-Host "  4. Load secrets when you have the gist ID:"
-    Write-Host "     & ~\kun\.claude\scripts\secrets.ps1 -GistId <ID>"
-}
-Write-Host ""
-Write-Host "IDE plugins (manual install from Marketplace):" -ForegroundColor Cyan
-Write-Host "  - WebStorm: Settings -> Plugins -> search 'Claude Code' -> Install"
-Write-Host "  - VS Code:  Extensions -> search 'Claude Code' -> Install"
-if ($HogwartsDev) {
-    Write-Host ""
-    Write-Host "Run hogwarts:" -ForegroundColor Cyan
-    Write-Host "  cd ~\hogwarts; pnpm dev"
-    Write-Host "  http://localhost:3000"
-    Write-Host "  Admin: admin@kingfahad.edu / 1234"
-}
+Write-Host "Re-run: iwr https://kun.databayt.org/install.ps1 | iex" -ForegroundColor DarkGray
 
-Write-Host ""
-Write-Host "Mobile (Claude on iPhone/Android):" -ForegroundColor Cyan
-Write-Host "  iOS:     https://apps.apple.com/app/claude-by-anthropic/id6473753684"
-Write-Host "  Android: https://play.google.com/store/apps/details?id=com.anthropic.claude"
-Write-Host "  Sign in with the same Anthropic account -> same projects everywhere"
-
-Write-Host ""
-Write-Host "Re-run: & ~\kun\.claude\scripts\onboarding-windows.ps1 -Role $Role" -ForegroundColor DarkGray
+# Open Kun last.
+$kunExe = @("$env:ProgramFiles\Kun\machine.exe", "$env:LOCALAPPDATA\Kun\machine.exe", "$env:LOCALAPPDATA\Programs\Kun\machine.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $kunExe) {
+    $lnk = Get-ChildItem "$env:ProgramData\Microsoft\Windows\Start Menu\Programs", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter "Kun.lnk" -Recurse -EA SilentlyContinue | Select-Object -First 1
+    if ($lnk) { $kunExe = $lnk.FullName }
+}
+if ($kunExe) { Start-Process $kunExe } else { Info "Open Kun from the Start menu" }
+exit 0
