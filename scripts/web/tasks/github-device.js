@@ -1,7 +1,8 @@
 // kun task adapter: github-device — plain browser script, evaluated in the app's own webview on github.com.
 // No imports, no network. Contract (.claude/scripts/bootstrap/CONTRACT.md §5): window.__kunTask = { id, state(), step(input) }.
 // step({code}) types the device code and presses Continue; step() presses Authorize. Never touches a password or a CAPTCHA.
-// Verified live 2026-12-04: the signed-out redirect (/login form). UNVERIFIED (signed-in only, written from GitHub's known
+// Verified live 2026-12-04: the signed-out redirect (/login form), the signed-in account chooser, the
+// 8-box code entry (user-code-0..8; box 4 is a hidden readonly "-", skipped). UNVERIFIED (signed-in only, written from GitHub's known
 // markup with text fallbacks): code entry, authorize, success, 2FA, sudo, device-verification, error pages.
 (() => {
   const id = 'github-device';
@@ -30,12 +31,18 @@
     /verify you are human|solve this puzzle|complete the (security )?(challenge|puzzle)|are you a robot/i.test(text());
   const passwordField = () => first(['input[type="password"]']);
   const codeBoxes = () => {
-    const boxes = $$('input[id^="user-code-"], input[name^="user-code-"]').filter(visible);
+    const boxes = $$('input[id^="user-code-"]:not([readonly]), input[name^="user-code-"]:not([readonly])').filter(visible);
     boxes.sort((a, b) => (parseInt((a.id || a.name).replace(/\D+/g, ''), 10) || 0) - (parseInt((b.id || b.name).replace(/\D+/g, ''), 10) || 0));
     return boxes;
   };
   const codeSingle = () => first(['#user-code', 'input[name="user_code"]', 'input[name="user-code"]', 'form[action*="/login/device"] input[type="text"]:not([name^="required_field"])']);
   const authorizeBtn = () => first(['button[name="authorize"][value="1"]', 'button[name="authorize"]', 'input[name="authorize"]', 'form[action*="/login/device/authorize"] button[type="submit"]']) || byText(/^authorize\b/i);
+  // Signed in already: GitHub asks which account first (/login/device/select_account, "Signed in as <login>").
+  // Verified live 2026-12-04.
+  const selectAccountBtn = () => {
+    const f = $('form[action*="/login/device/select_account"]');
+    return f && /signed in as/i.test(text()) ? first(['button[type="submit"]', 'input[type="submit"]'], f) : null;
+  };
   const continueBtn = () => {
     const form = (codeBoxes()[0] || codeSingle() || {}).form;
     return (form && (byText(/continue|submit|verify/i, form) || first(['button[type="submit"]', 'input[type="submit"]'], form))) || byText(/^continue$/i);
@@ -57,6 +64,7 @@
     if (/device verification|verification code.{0,60}(email|sent)|we sent.{0,40}(code|email)|verify your (email|device)|check your email/i.test(t) && !codeBoxes().length) return out('your-turn', 'Enter the code GitHub emailed you');
     if (/confirm access|sudo mode|confirm your password|re-?enter your password/i.test(t) && passwordField()) return out('your-turn', 'Confirm your GitHub password');
     if (passwordField() || first(['#login_field', 'input[name="login"]'])) return out('your-turn', 'Sign in to GitHub (or create a free account)');
+    if (selectAccountBtn()) return out('needs-input', 'Continue as the signed-in account');
     if (authorizeBtn()) return out('needs-input', 'Authorize');
     if (codeBoxes().length || codeSingle()) return out('needs-input', 'Enter the device code');
     if (document.readyState !== 'complete') return out('loading');
@@ -66,6 +74,11 @@
   function step(input) {
     const s = state();
     if (s.state !== 'needs-input') return s;
+    if (selectAccountBtn()) {
+      const b = selectAccountBtn();
+      if (enabled(b) && !recently('account')) { mark('account'); b.click(); }
+      return state();
+    }
     if (authorizeBtn()) {
       const b = authorizeBtn();
       if (enabled(b) && !recently('authorize')) { mark('authorize'); b.click(); }
