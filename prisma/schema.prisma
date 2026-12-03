@@ -715,3 +715,28 @@ model BrainProposal {
   @@index([status])
   @@index([author])
 }
+
+/// One searchable piece of the company's knowledge (docs, memory, support answers, block READMEs), pushed by scripts/knowledge-sync.mjs and served by the MCP server at /api/mcp. Text is Arabic-normalised before upload (src/lib/knowledge/normalize.ts). `search` is a generated tsvector column (see the migration); heading is "" for the part of a page before its first `##`.
+model KnowledgeChunk {
+  id        String                   @id @default(cuid())
+  /// e.g. kun/docs, kun/memory, hogwarts/support, hogwarts/blocks
+  source    String
+  path      String
+  url       String?
+  title     String
+  heading   String                   @default("")
+  body      String
+  /// ar | en
+  lang      String
+  /// public | support | team
+  scope     String
+  hash      String
+  /// order of the chunk inside its path
+  ord       Int                      @default(0)
+  updatedAt DateTime                 @updatedAt
+  search    Unsupported("tsvector")?
+
+  @@unique([path, heading])
+  @@index([source])
+  @@index([search], type: Gin)
+}
