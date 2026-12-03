@@ -33,6 +33,7 @@ ALL_REPOS=1 REPOS_DIR="$HOME" HOGWARTS_DEV=0
 AGENTS_SEL="all" DETECT_ONLY=0 DRY_RUN=0 DOCTOR=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        # shellcheck disable=SC2034  # kept for wrapper compat; the backend never prompts now
         --quiet)            QUIET=1; shift ;;
         --name)             GIT_NAME_ARG="$2"; shift 2 ;;
         --email)            GIT_EMAIL_ARG="$2"; shift 2 ;;
@@ -87,6 +88,11 @@ copy_clipboard() {
     if command -v clip.exe >/dev/null 2>&1 && printf '%s' "$text" | clip.exe >/dev/null 2>&1; then return 0; fi
     return 1
 }
+
+# Shared zero-touch helpers (prompt counter, org invite auto-accept) — same lib the installer uses.
+# shellcheck disable=SC1091
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/zero-touch.sh"
+zt_init
 
 # Smart apt install — skip if up-to-date, upgrade if outdated, install if missing.
 # Most teammates already have git/curl/ca-certificates; this avoids reinstall churn.
@@ -420,7 +426,8 @@ fi
 # the script (not a terminal), so the device flow can't read input and "fails
 # to auth via web". Drive it from /dev/tty, with a token-paste fallback.
 if ! gh auth status >/dev/null 2>&1; then
-    if [ -e /dev/tty ]; then
+    if true; then
+        zt_prompt "github-device"
         info "Connect your device to GitHub — opening the device page in your browser. If you don't have a GitHub account yet, sign up from that page (free)."
         # Pre-open the device-flow URL so the user doesn't have to copy it
         # from gh's output. The one-time code from gh is auto-copied to the
@@ -437,19 +444,23 @@ if ! gh auth status >/dev/null 2>&1; then
                 code=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' "$ghout" 2>/dev/null | head -1)
                 if [ -n "$code" ]; then
                     if copy_clipboard "$code"; then
-                        printf '\n  %b✓%b One-time code %s copied to clipboard — paste it on the page.\n\n' "${G}" "${NC}" "$code" >/dev/tty
+                        printf '\n  %b✓%b One-time code %s copied to clipboard — paste it on the page.\n\n' "${G}" "${NC}" "$code"
+                    else
+                        printf '\n  ===========================================\n    GitHub code:   %s\n  ===========================================\n\n' "$code"
                     fi
                     exit 0
                 fi
             done
         ) &
         watcher_pid=$!
-        gh auth login -p ssh -w </dev/tty 2>&1 | tee "$ghout" >/dev/tty || true
+        gh auth login -h github.com -p https -w -s read:org,user,admin:public_key </dev/null 2>&1 | tee "$ghout" || true
         kill "$watcher_pid" 2>/dev/null
         wait "$watcher_pid" 2>/dev/null
         rm -f "$ghout"
+        gh auth setup-git >/dev/null 2>&1 || true
 
         if ! gh auth status >/dev/null 2>&1; then
+            zt_prompt "github-token"
             {
                 echo ""
                 echo "Web/device auth didn't complete (common on headless/remote boxes)."
@@ -457,8 +468,8 @@ if ! gh auth status >/dev/null 2>&1; then
                 echo "  1. https://github.com/settings/tokens (classic) -> Generate new token"
                 echo "  2. Scopes: repo, read:org, admin:public_key"
                 echo "  3. Paste below:"
-            } >/dev/tty
-            gh auth login -p ssh --with-token </dev/tty || true
+            }
+            [ -e /dev/tty ] && { gh auth login -h github.com -p https --with-token </dev/tty || true; }
         fi
     else
         info "No terminal for interactive GitHub login."
@@ -497,16 +508,15 @@ if [[ -z "$EXISTING_GIT_NAME" ]]; then
     else
         GH_LOGIN=$(gh api user --jq '.login' 2>/dev/null || echo "")
         GH_NAME=$(gh api user --jq '.name // .login' 2>/dev/null || echo "")
+        GH_ID=$(gh api user --jq '.id' 2>/dev/null || echo "")
         if [[ -n "$GH_LOGIN" ]]; then
-            GIT_NAME="$GH_NAME"
-            GIT_EMAIL="${GH_LOGIN}@users.noreply.github.com"
+            GIT_NAME="${GH_NAME:-$GH_LOGIN}"
+            GIT_EMAIL="${GH_ID:+$GH_ID+}${GH_LOGIN}@users.noreply.github.com"
             info "Git identity auto-derived from GitHub ($GH_LOGIN)"
-        elif [[ "$QUIET" == "1" ]]; then
-            GIT_NAME="$(whoami)"; GIT_EMAIL="$(whoami)@$(hostname -s).local"
-            info "Quiet mode — placeholder git identity (override via 'git config --global')"
         else
-            read -p "  Full name (for git commits): " GIT_NAME
-            read -p "  Email (for git commits): " GIT_EMAIL
+            # Never ask: a placeholder the person can override later.
+            GIT_NAME="$(whoami)"; GIT_EMAIL="$(whoami)@$(hostname -s).local"
+            info "Placeholder git identity (override via 'git config --global')"
         fi
     fi
     git config --global user.name "$GIT_NAME"
@@ -517,28 +527,22 @@ else
     pass "Git config: $EXISTING_GIT_NAME <$GIT_EMAIL>"
 fi
 
-# Pre-clone gate: must be an active member of github.com/databayt to clone private repos.
-state=$(gh api user/memberships/orgs/databayt --jq .state 2>/dev/null || echo "")
-if [[ -z "$state" ]]; then
-    fail "Cannot check databayt org membership (token may lack read:org scope)"
-    info "Run: gh auth refresh -h github.com -s read:org -w   then re-run this script"
-    exit 1
-elif [[ "$state" != "active" ]]; then
-    fail "Not an active member of github.com/databayt"
-    info "Open the invite, accept it, then re-run this script (idempotent)"
-    open_url "https://github.com/orgs/databayt/invitations"
-    exit 1
+# Pre-clone gate: private repos need an active databayt membership. Accept the invite
+# ourselves; never block — without it only the public kun repo is cloned.
+ORG_MEMBER=0
+if zt_org_accept databayt; then
+    ORG_MEMBER=1
+    pass "databayt org membership active"
+else
+    info "Not a databayt member yet — cloning the public kun repo only (re-run after the invite is accepted)"
 fi
-pass "databayt org membership active"
 
 # SSH push capability: ssh -T against github.com always exits non-zero, so grep the banner.
 ssh_out=$(ssh -T -o StrictHostKeyChecking=accept-new -o BatchMode=yes git@github.com 2>&1 || true)
 if [[ "$ssh_out" == *"successfully authenticated"* ]]; then
     pass "SSH push to GitHub works"
 else
-    fail "SSH not authenticated to GitHub (clone+push will fail)"
-    info "Re-run: gh auth login -p ssh -w   to upload your SSH key"
-    exit 1
+    info "SSH not authenticated to GitHub — clones fall back to HTTPS; push over https works via gh"
 fi
 
 # =============================================================================
@@ -596,7 +600,9 @@ clone_parallel() {
 }
 
 # Every machine clones the full org — any machine can be any task.
-if [[ "$ALL_REPOS" == "1" ]]; then
+if [[ "$ORG_MEMBER" != "1" ]]; then
+    clone_parallel kun
+elif [[ "$ALL_REPOS" == "1" ]]; then
     clone_parallel kun hogwarts codebase catalog space shadcn radix souq mkan shifa ios-app android-app crm distributed-computer marketing
 else
     clone_parallel kun hogwarts codebase
@@ -815,7 +821,7 @@ echo -e "${BD}══════════════════════
 echo ""
 echo -e "${BD}Next steps:${NC}"
 echo "  1. Restart shell (or: source ~/.bashrc)"
-echo "  2. Run 'claude' → log in with Anthropic account"
+echo "  2. Optional: run 'claude' to sign in (also an item in the Kun app)"
 echo "     Launchers: 'c' = Claude Code (primary) · 'a' = Antigravity (secondary)"
 if [[ -z "$GIST_ID" ]]; then
     echo "  3. Load secrets later: bash ~/kun/.claude/scripts/secrets.sh <GIST_ID>"
