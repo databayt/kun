@@ -198,7 +198,7 @@ if [[ "$BOOTSTRAP" == "1" && "$DETECT_ONLY" != "1" && "$DOCTOR" != "1" ]]; then
     if [[ "$DRY_RUN" == "1" ]]; then
         echo -e "${BD}Dry run — --bootstrap would run only:${NC}"
         echo "  [1/3] System Foundation — Xcode CLT (headless), Homebrew, git, gh, node, jq, pnpm"
-        echo "  [2/3] GitHub — SSH key, gh auth login -p ssh -w (code auto-copied), git identity from gh"
+        echo "  [2/3] GitHub — gh auth login -p https -w (code auto-copied), git identity from gh"
         echo "  [3/3] Claude Code CLI"
         echo -e "${D}Skipped: applications, repo clones, other agents, kun engine, hogwarts, health check (the Kun app readiness list covers them).${NC}"
         exit 0
@@ -382,7 +382,15 @@ if ! gh auth status &>/dev/null 2>&1; then
         done
     ) &
     watcher_pid=$!
-    gh auth login -p ssh -w 2>&1 | tee "$ghout"
+    if [[ "$BOOTSTRAP" == "1" ]]; then
+        # Bootstrap: https + no stdin, so gh asks nothing (no "Press Enter", no SSH-key upload
+        # question) and can never read the piped installer as input. The SSH key is the
+        # app's github.ssh readiness step. `user` lets the installer accept the org invite.
+        gh auth login -h github.com -p https -w -s read:org,user </dev/null 2>&1 | tee "$ghout"
+        gh auth setup-git >/dev/null 2>&1 || true
+    else
+        gh auth login -p ssh -w 2>&1 | tee "$ghout"
+    fi
     kill "$watcher_pid" 2>/dev/null
     wait "$watcher_pid" 2>/dev/null
     rm -f "$ghout"

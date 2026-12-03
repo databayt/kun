@@ -132,7 +132,8 @@ else
     # Backend: bootstrap only (CLT, Homebrew, git, gh + GitHub login, node, pnpm,
     # Claude Code CLI). Everything else is the Kun app's readiness list.
     set +e
-    bash "$BACKEND" "$ROLE" --bootstrap --quiet 2> >(while IFS= read -r line; do
+    # </dev/null: under `curl | bash` stdin is the rest of this script; no child may read it.
+    bash "$BACKEND" "$ROLE" --bootstrap --quiet </dev/null 2> >(while IFS= read -r line; do
         echo "$line" >&2
         if [[ "$line" == PROGRESS:* ]]; then
             IFS=':' read -r _ phase label <<< "$line"
