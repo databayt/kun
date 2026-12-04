@@ -29,9 +29,17 @@ export default defineReportConfig({
     }
   },
 
-  // Optional, for the Android app: resolve the reporter from `Authorization: Bearer ...`.
-  // async resolveMobileReporter(request) {
-  //   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
-  //   return token ? await verifyAppToken(token) : null
-  // },
+  // The Kun desktop app (databayt/machine#51): the bearer is the machine token, the same one every
+  // /api/machine/* route takes. Imported lazily so the web dialog's path never loads the db client.
+  async resolveMobileReporter(request) {
+    const { authenticate, isResponse } = await import("@/lib/machine/auth")
+    const auth = await authenticate(request)
+    if (isResponse(auth)) return null
+    return {
+      id: `machine:${auth.login}`,
+      name: auth.profile.name || auth.login,
+      // Every machine belongs to a databayt teammate: the service files it in the team lane.
+      role: "DEVELOPER",
+    }
+  },
 })

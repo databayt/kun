@@ -75,3 +75,11 @@ prints `STEP_OK:<id>` from the probe re-run.
 - `GET /api/machine/requests` → the caller's requests with status `pending|approved|done|declined|failed`.
 - Abdout (lead/admin) approves or declines in Kun; on approve, the engine Mac's errand runner
   (`GET /api/machine/requests?runnable=1`, then `POST /api/machine/requests/<id>/done|failed`) does it.
+
+## 8. Report an issue (kun API, machine-token auth; databayt/machine#51)
+- `POST /api/machine/report` multipart `file` → `{key}` (screenshot JPEG ≤ 2 MB, voice note ≤ the audio cap).
+- `POST /api/machine/report` JSON — the same submission the web dialog sends (`description`, `category`,
+  `pageUrl`, `route`, `screenshotKey?`, `voiceKey?`, …) → `{ref, status:"received"|"filed", issue?:{number,url}}`.
+  kun forwards it to the report service as app `kun`; the reporter is `machine:<login>`, team lane.
+- `GET /api/machine/report` → `{reports:[{ref,title,status,kind,updatedAt,issueUrl?}]}`, the caller's own.
+- Errors: `401 unauthorized` (no or bad token), `422 invalid`, `413 too-large`, `502 unavailable`.
