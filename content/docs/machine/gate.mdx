@@ -124,7 +124,7 @@ Every pack has `plan`, `do` and `quick` routes, and video also has `workflow`. T
 - The default route is used, unless the words ask to act now: "do it", "go ahead", "now", "asap", "نفذ", "الان". Then `do`.
 - `plan` runs Claude in plan mode: it reads and proposes, and changes nothing until the person presses **Accept**.
 - The route gives the lead agent (`route.agent`, else the pack's `lead`) and the lane.
-- The repo is one of the pack's repos named in the text, else the repo selected in the chat.
+- The run always executes in the repo selected in the chat. A pack repo named in the text is kept as `repoNamed`. When it differs from the selected one, the prompt says so (`Mentioned:`) and asks the agent to confirm first. With no repo selected, the named one is shown as the repo.
 
 The pure gate decides only the route. The model, effort and agent flags, and the data class, are decided later in Rust (see [The run](#the-run)).
 
@@ -139,18 +139,18 @@ The text is **loose** when it has fewer than 3 words or no department was detect
 
 A text that already starts with a `## Task` heading is never wrapped twice.
 
-**The structured task** (databayt/machine#46). `prepare()` also builds a `TaskSpec` (`gate/task.ts`). It holds:
+**The structured task** (databayt/machine#46). For a new chat's first message, `prepare()` also builds a `TaskSpec` (`gate/task.ts`). It holds:
 
 - the task category, from `kun/departments/_shared/categories.json`;
 - the missing information that category requires;
-- the assumptions the gate made: a hand-picked department, no repo, a refined text;
+- the assumptions the gate made: no repo, a repo mismatch, a refined text. A hand-picked department is recorded too, but it stays out of the prompt;
 - where each fact came from.
 
-The assumptions and the missing items go into the Context section. When no department formula matched, the category's deliverable and `Done when:` lines go into Deliverable. The run always executes in the selected repo. A different repo named in the words becomes a `Mentioned:` line that says to confirm first. Before, the prompt said that repo was the working one. See [Architecture map](/docs/machine/architecture).
+The assumptions and the missing items go into the Context section. A loose text that refine rewrote goes out as refine's brief, without these lines. Replies and filled formulas record no category and no assumptions. When no department formula matched, the category's deliverable and `Done when:` lines go into Deliverable. The run always executes in the selected repo. A different repo named in the words becomes a `Mentioned:` line that says to confirm first. Before, the prompt said that repo was the working one. See [Architecture map](/docs/machine/architecture).
 
 ### Stage 6: record
 
-`record` appends one line to `~/.kun/machine/prompts.jsonl`. Rust stamps the time and a hash of author, time and raw text. The line keeps the raw text, the corrected text and the enhanced prompt, the department, score, margin, route, agent, lane, skills and repo, with outcome `pending`. If the ledger cannot be written, the send goes on.
+`record` appends one line to `~/.kun/machine/prompts.jsonl`. Rust stamps the time and a hash of author, time and raw text. The line keeps the raw text, the corrected text and the enhanced prompt, the department, score, margin, route, agent, lane, skills and repo, with outcome `pending`. Since #46 it may also keep `category`, `assumptions`, `repoNamed` and `refined`, on the Mac only: they are not uploaded until the hub has them. If the ledger cannot be written, the send goes on.
 
 In `full` mode, when the gate picked a department other than the selected one, the chat pins the session to it. Later turns stay there.
 

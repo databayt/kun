@@ -24,7 +24,7 @@ All paths are in the [machine repo](https://github.com/databayt/machine) unless 
 | Prompt intelligence | Correct, then classify the task category, then find missing information and assumptions, then the structured task | `gate/pure.ts`, `gate/task.ts` |
 | Formula library | Department formulas (`formulas/<id>.md`, matched by trigger phrases) and the cross-department task categories | `kun/departments/<dept>/formulas/`, `kun/departments/_shared/categories.json` |
 | Refinement | Deterministic `enhance()` always runs. The model (`refine`, sonnet, plan mode) runs only when the text is loose | `gate/pure.ts` `enhance`; `chat/rust.rs` `refine` |
-| Refine before sending (inspect and edit) | The composer's refine fills the box with the brief, and the person edits it, then sends | `chat/content.tsx` `refineText` |
+| Refine before sending (inspect and edit) | The composer's refine action (`onRefine`) fills the box with the brief, and the person edits it, then sends | `chat/content.tsx` `refineText` |
 | Gate (routing) | Scores the departments, then the formula, then the route, lane and agent. Deterministic, the same input gives the same gate | `gate/pure.ts` `runGate` |
 | Context compiler | The repo and department preface, the `<kun-route>` line from kun's router, the route's suffix and flags, the department brain and pack rules | `chat/rust.rs` `prepare_run`, `with_preface`; `route/rust.rs`; `pack/rust.rs` `route_flags_for` |
 | Execution | A driver job (claude, codex, opencode, agy, hermes, free, web) in the profile's workspace or the repo clone | `driver/rust.rs`; `chat/rust.rs` `ask` |
@@ -34,14 +34,14 @@ All paths are in the [machine repo](https://github.com/databayt/machine) unless 
 
 ## The structured task (#46)
 
-Every send now produces a `TaskSpec`, version 1. It is returned by `prepare()` as `task`, and its main fields go on the ledger line. It keeps four things apart:
+A new chat's first message now produces a `TaskSpec`, version 1. Replies and filled formulas get one without a category or assumptions. It is returned by `prepare()` as `task`, and its main fields go on the ledger line. It keeps four things apart:
 
 - **Original**: what the person said (`original`, and `corrected` after the dictionary).
 - **Interaction**: where each fact came from. Each `sources[]` item has a kind (typed, voice, department, repo, repo-mention, formula, refine) and an authority (`explicit`, `selected`, `inferred`). An explicit instruction or a selected repo outranks an inference.
 - **Task**: the department and how it was chosen (`words` or `selected`), the category, the formula and where it came from, assumptions, missing information, and whether the person asked to act now.
 - **Execution**: not in the task. Rust decides the model, permissions, data class and workspace at run time from the profile and the route.
 
-**Categories** are the kind of work: implementation, review, debugging, research, planning, analysis, content, documentation, automation, testing, communication, or the general fallback. They cut across departments. A department's own formula always wins. A category adds its deliverable and `Done when:` lines only when the department had no formula for the request. Its `requires` lists the information whose absence changes the result, such as a debugging request with no symptom. Missing information is written into the prompt's Context as `Missing: … ask before guessing if it changes the result`. It does not block the send: the agent asks, or states the assumption.
+**Categories** describe the shape of the result only. Who may send, publish, commit or execute is decided by the route and the pack. The categories are implementation, review, debugging, research, planning, analysis, content, documentation, automation, testing, communication, or the general fallback. They cut across departments. A department's own formula always wins. A category adds its deliverable and `Done when:` lines only when the department had no formula for the request. Its `requires` lists the information whose absence changes the result, such as a debugging request with no symptom. Missing information is written into the prompt's Context as `Missing: … ask before guessing if it changes the result`. It does not block the send: the agent asks, or states the assumption.
 
 **The repo guard.** The run always executes in the selected repo. If the words name another repo of the pack, the prompt says `Repo: <selected>` and adds `Mentioned: <named>, not the working repo; confirm before changing it`. Before #46 it said `Repo: <named>` while running in the selected repo's folder.
 
