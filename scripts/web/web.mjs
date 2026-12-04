@@ -11,7 +11,7 @@
  * out: never a coding agent.
  *
  * Usage:
- *   node scripts/web/web.mjs ask <provider|auto> "<prompt>" [--file <path>] [--chat new|last] [--json]
+ *   node scripts/web/web.mjs ask <provider|auto|role:research|...> "<prompt>" [--file <path>] [--chat new|last] [--json]
  *   node scripts/web/web.mjs status
  *   node scripts/web/web.mjs transcript <provider> [--chat <url>]
  *
@@ -22,7 +22,8 @@
  * The page is a hidden quietPage (never a visible tab, never focus); sign in once with
  *   bash ~/.claude/bin/chrome-debug.sh 9222 <site url>
  *
- * Knobs (engine.json → web): order, gap_s (45, plus 0–15 s jitter), caps (asks per seat per local day).
+ * Knobs (engine.json → web): order, gap_s (45, plus 0–15 s jitter), caps (asks per seat per local day), roles
+ * (job → seats, e.g. role:research). Guard, caps, state and ledger live in ask-lib.mjs (shared with the seat MCP + `kun ask`).
  * Env: KUN_VAULT_CDP, WEB_STATE_DIR (default ~/.claude/state/web), RUNS_LEDGER, KUN_JOB, WEB_NO_GAP=1 (tests).
  */
 
@@ -32,51 +33,24 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { chromium } from 'playwright-core';
 import { quietPage } from '../lib/vault-page.mjs';
+import { Park, Refused, webConfig, stateDir, today, readState, writeState, capLeft, ledger, guardPrompt, candidates, writeAccount } from './ask-lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const KUN = path.resolve(HERE, '../..');
 const CDP = process.env.KUN_VAULT_CDP || 'http://127.0.0.1:9222';
-const STATE = process.env.WEB_STATE_DIR || path.join(os.homedir(), '.claude/state/web');
-const LEDGER = process.env.RUNS_LEDGER || path.join(os.homedir(), '.claude/logs/runs.jsonl');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const SEATS = JSON.parse(fs.readFileSync(path.join(HERE, 'adapters/index.json'), 'utf8'));
 const seat = (id) => SEATS.find((s) => s.id === id);
 
-let engineWeb = {};
-try { engineWeb = JSON.parse(fs.readFileSync(path.join(KUN, '.claude/engine.json'), 'utf8')).web || {}; } catch {}
-const ORDER = engineWeb.order || SEATS.map((s) => s.id);
-const GAP_S = Number(engineWeb.gap_s ?? 45);
-const CAPS = engineWeb.caps || {};
+const { gap_s: GAP_S, caps: CAPS } = webConfig();
 
 const SETTLE_MS = 3000; // the answer must hold still this long
 const ANSWER_TIMEOUT_MS = 180000;
 
-class Park extends Error { // exit 75: the seat says no (or needs a person); callers fall back
-  constructor(status, msg) { super(msg); this.status = status; } // status: limit | login
-}
-
 const signIn = (s) => `${s.name} needs sign-in once: bash ~/.claude/bin/chrome-debug.sh 9222 ${s.url}`;
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-
-// ---- state: ~/.claude/state/web/<id>.json {day, count, last_ok, last_ask, chat_url, limit_note} -------------
-function readState(id) {
-  let s = {};
-  try { s = JSON.parse(fs.readFileSync(path.join(STATE, `${id}.json`), 'utf8')); } catch {}
-  if (s.day !== today()) s = { ...s, day: today(), count: 0 };
-  return s;
-}
-function writeState(id, patch) {
-  fs.mkdirSync(STATE, { recursive: true });
-  const s = { ...readState(id), ...patch };
-  fs.writeFileSync(path.join(STATE, `${id}.json`), JSON.stringify(s, null, 1));
-  return s;
-}
-const capLeft = (id) => (CAPS[id] ?? Infinity) - readState(id).count;
-
 // ---- one ask at a time per seat: a pid lock file, waited for ---------------------------------------------
 async function takeLock(id) {
-  fs.mkdirSync(STATE, { recursive: true });
-  const f = path.join(STATE, `${id}.lock`);
+  fs.mkdirSync(stateDir(), { recursive: true });
+  const f = path.join(stateDir(), `${id}.lock`);
   for (let t = 0; t < 600; t++) { // up to 10 minutes
     try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); return () => fs.rmSync(f, { force: true }); } catch {}
     try { process.kill(Number(fs.readFileSync(f, 'utf8')), 0); } catch { fs.rmSync(f, { force: true }); continue; } // stale
@@ -91,15 +65,6 @@ const gapLeftMs = (id) => {
   if (!s.last_ask) return 0;
   return Math.max(0, s.last_ask + (s.gap_ms ?? GAP_S * 1000) - Date.now());
 };
-
-// ---- ledger -----------------------------------------------------------------------------------------------
-function ledger(row) {
-  try {
-    fs.mkdirSync(path.dirname(LEDGER), { recursive: true });
-    const ts = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
-    fs.appendFileSync(LEDGER, JSON.stringify({ ts, kind: 'web', job: process.env.KUN_JOB || 'web:ask', ...row }) + '\n');
-  } catch {}
-}
 
 // ---- browser ----------------------------------------------------------------------------------------------
 let browser = null;
@@ -226,14 +191,15 @@ async function cmdAsk(a) {
   let prompt = text && fromFile ? `${text}\n\n---\n\n${fromFile}` : text || fromFile;
   if (prompt === '-' ) prompt = fs.readFileSync(0, 'utf8');
   prompt = prompt.trim();
-  if (!target || !prompt) throw new Error('usage: web ask <provider|auto> "<prompt>" [--file <path>] [--chat new|last] [--json]');
+  if (!target || !prompt) throw new Error('usage: web ask <provider|auto|role:x> "<prompt>" [--file <path>] [--chat new|last] [--json]');
   const chat = a.chat === 'last' ? 'last' : 'new';
+  guardPrompt(prompt); // seats get public / own data only (throws Refused -> exit 1)
+  const multi = target === 'auto' || target.startsWith('role:'); // walk several seats, skipping the ones that say no
   let ids;
-  if (target === 'auto') {
-    ids = ORDER.filter((id) => seat(id) && capLeft(id) > 0);
+  if (multi) {
+    ids = candidates(target === 'auto' ? { seat: 'auto' } : { role: target.slice(5) }); // capped seats already skipped; throws Park when none is left
     // a seat still inside its gap goes after the ready ones
     ids = [...ids.filter((id) => gapLeftMs(id) === 0), ...ids.filter((id) => gapLeftMs(id) > 0)];
-    if (!ids.length) throw new Park('limit', 'every web seat is capped today');
   } else {
     if (!seat(target)) throw new Error(`unknown provider "${target}" (${SEATS.map((s) => s.id).join(', ')}, auto)`);
     ids = [target];
@@ -244,10 +210,10 @@ async function cmdAsk(a) {
     try {
       const r = await askOne(s, prompt, { chat });
       process.stdout.write(a.json ? JSON.stringify(r) + '\n' : r.answer + '\n');
-      if (target === 'auto') process.stderr.write(`web: answered by ${id}${skipped.length ? ` (skipped: ${skipped.join('; ')})` : ''}\n`);
+      if (multi) process.stderr.write(`web: answered by ${id}${skipped.length ? ` (skipped: ${skipped.join('; ')})` : ''}\n`);
       return 0;
     } catch (e) {
-      if (e instanceof Park && target === 'auto') { skipped.push(`${id}: ${e.message}`); await closePage(); continue; }
+      if (e instanceof Park && multi) { skipped.push(`${id}: ${e.message}`); await closePage(); continue; }
       throw e;
     }
   }
@@ -263,6 +229,10 @@ async function cmdStatus() {
     try {
       const r = await load(s, s.url, { needReady: false });
       row.logged_in = r.challenge ? null : !r.login;
+      if (!r.challenge && (r.ready || r.login)) { // the account check: read-only, from the page that just loaded
+        const acc = r.ready && !r.login ? await page.evaluate(() => { const k = window.__kunWeb; return k && k.account ? k.account() : null; }).catch(() => null) : { signedIn: false, plan: null };
+        if (acc) { const w = writeAccount(s.id, acc); row.plan = w.plan; }
+      }
       row.limit = r.limit || null;
       if (r.challenge) row.note = 'challenge (CAPTCHA)';
       else if (!r.ready && !r.login) row.note = 'composer not found';
@@ -273,7 +243,7 @@ async function cmdStatus() {
   const mark = (v) => (v === null ? '?' : v ? 'yes' : 'no');
   console.log('seat      logged in  limit hit  today      last ok');
   for (const r of rows) {
-    console.log(`${r.seat.padEnd(9)} ${mark(r.logged_in).padEnd(10)} ${(r.limit ? 'yes' : 'no').padEnd(10)} ${`${r.count}/${r.cap ?? '-'}`.padEnd(10)} ${r.last_ok || '-'}${r.limit ? `  [${r.limit}]` : ''}${r.note ? `  (${r.note})` : ''}`);
+    console.log(`${r.seat.padEnd(9)} ${mark(r.logged_in).padEnd(10)} ${(r.limit ? 'yes' : 'no').padEnd(10)} ${`${r.count}/${r.cap ?? '-'}`.padEnd(10)} ${r.last_ok || '-'}${r.plan ? `  plan: ${r.plan}` : ''}${r.limit ? `  [${r.limit}]` : ''}${r.note ? `  (${r.note})` : ''}`);
     if (r.logged_in === false) console.log(`          sign in once: bash ~/.claude/bin/chrome-debug.sh 9222 ${seat(r.seat).url}`);
   }
   return 0;
@@ -310,7 +280,7 @@ try {
   if (cmd === 'ask') code = await cmdAsk(a);
   else if (cmd === 'status') code = await cmdStatus();
   else if (cmd === 'transcript') code = await cmdTranscript(a);
-  else throw new Error('usage: web ask <provider|auto> "<prompt>" | web status | web transcript <provider> [--chat <url>]');
+  else throw new Error('usage: web ask <provider|auto|role:x> "<prompt>" | web status | web transcript <provider> [--chat <url>]');
 } catch (e) {
   console.error(`web: ${e.message}`);
   code = e instanceof Park ? 75 : 1;

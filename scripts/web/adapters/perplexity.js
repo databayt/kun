@@ -1,5 +1,5 @@
 // kun web seat adapter: perplexity — plain browser script, evaluated in the site's page. No imports, no Node APIs.
-// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript }. Idempotent.
+// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript, account }. Idempotent.
 (() => {
   const id = "perplexity";
   // ---- shared helpers (identical in every adapter; each file stays self-contained) ----
@@ -213,6 +213,19 @@
     /(you['’]ve (hit|reached) (your|the|our)[^\n]*limit[^\n]*|(daily|free|pro) (search|quer(y|ies)|limit)[^\n]*(reached|used|limit)[^\n]*|rate limit[^\n]*|too many requests[^\n]*|upgrade to (perplexity )?pro[^\n]*limit[^\n]*)/i;
   window.__kunWeb = {
     id,
+    // read-only, synchronous, best-effort: never throws, never navigates. works signed out, so signedIn = a profile/avatar present and no Sign In button; plan from a Pro/Max badge, an Upgrade button means free. UNVERIFIED selectors/wording (2026-12-05) — fix against a signed-in DOM.
+    account: () => {
+      try {
+        const signInBtn = $('a,button').some((b) => /^sign ?in$|^log ?in$/i.test((b.innerText || '').trim()) && visible(b));
+        const signedIn = !window.__kunWeb.needsLogin() && !signInBtn;
+        if (!signedIn) return { signedIn: false, plan: null };
+        const t = $('nav, aside, header, [data-testid*="profile" i]').map((e) => e.innerText || '').join('\n');
+        const m = t.match(/\b(Enterprise Pro|Max|Pro)\b/);
+        if (m) return { signedIn, plan: m[1].toLowerCase() };
+        if ($('a,button').some((b) => /^(upgrade|try pro|get pro)/i.test((b.innerText || '').trim()) && visible(b))) return { signedIn, plan: 'free' };
+        return { signedIn, plan: null };
+      } catch { return { signedIn: false, plan: null }; }
+    },
     ready: () => visible(composer()),
     // perplexity works signed out: a Sign In button is normal, so only a hard login wall counts
     needsLogin: () =>

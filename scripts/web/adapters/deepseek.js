@@ -1,5 +1,5 @@
 // kun web seat adapter: deepseek — plain browser script, evaluated in the site's page. No imports, no Node APIs.
-// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript }. Idempotent.
+// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript, account }. Idempotent.
 (() => {
   const id = 'deepseek';
   // ---- shared helpers (identical in every adapter; each file stays self-contained) ----
@@ -88,6 +88,13 @@
   const LIMIT = /(server is busy[^\n]*|too many (requests|messages)[^\n]*|(daily|usage) (limit|quota)[^\n]*|reached (the|your) [^\n]*limit[^\n]*|rate limit[^\n]*|messages? (are )?sending too (fast|frequently)[^\n]*)/i;
   window.__kunWeb = {
     id,
+    // read-only, synchronous, best-effort: never throws, never navigates. DeepSeek chat has no tiers: signed in means free. UNVERIFIED selectors/wording (2026-12-05) — fix against a signed-in DOM.
+    account: () => {
+      try {
+        const signedIn = !window.__kunWeb.needsLogin() && visible(composer());
+        return { signedIn, plan: signedIn ? 'free' : null };
+      } catch { return { signedIn: false, plan: null }; }
+    },
     ready: () => visible(composer()),
     needsLogin: () => /\/sign_in|\/login/.test(location.pathname) || (!composer() && $$('a,button,div[role="button"]').some((b) => /^log in$/i.test((b.innerText || '').trim()))),
     limitHit: () => limitLine(LIMIT),

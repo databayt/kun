@@ -1,6 +1,9 @@
 #!/bin/bash
-# kun — the engine's command line. One verb so far:
+# kun — the engine's command line:
 #
+#   kun ask <seat|role:x> "<prompt>"      ask a web chat seat (ChatGPT, Perplexity, ...); prints the wrapped answer, exit 75 = the seat said no
+#   kun ask --result <id>                 fetch an answer that was still pending
+#   kun seats-mcp                         the kun-seats stdio MCP server (seat_ask, seat_result, seat_status)
 #   kun compile --all                     turn the kun source into every agent's native config
 #   kun compile --only codex,opencode     just those (claude fcc codex opencode agy hermes)
 #   kun compile --check [--all]           drift report, writes nothing, exit 1 on drift
@@ -15,7 +18,9 @@ if [ -z "$ROOT" ]; then
     if [ -f "$HERE/../scripts/compile/index.mjs" ]; then ROOT="$(cd "$HERE/../.." && pwd)"; else ROOT="$HOME/kun"; fi
 fi
 case "${1:-}" in
+    ask) shift; exec node "$ROOT/scripts/web/ask-lib.mjs" ask "$@" ;;
+    seats-mcp) shift; exec node "$ROOT/scripts/web/mcp.mjs" "$@" ;;
     compile) shift; exec node "$ROOT/.claude/scripts/compile/index.mjs" "$@" ;;
-    ""|-h|--help|help) sed -n 2,11p "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "kun: unknown command '$1' (try: kun compile --all)" >&2; exit 64 ;;
+    ""|-h|--help|help) sed -n 2,14p "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "kun: unknown command '$1' (try: kun compile --all | kun ask | kun seats-mcp)" >&2; exit 64 ;;
 esac

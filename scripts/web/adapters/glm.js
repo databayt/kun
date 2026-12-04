@@ -1,5 +1,5 @@
 // kun web seat adapter: glm — plain browser script, evaluated in the site's page. No imports, no Node APIs.
-// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript }. Idempotent.
+// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript, account }. Idempotent.
 (() => {
   const id = 'glm';
   // ---- shared helpers (identical in every adapter; each file stays self-contained) ----
@@ -81,6 +81,13 @@
   const LIMIT = /(you['’]ve (hit|reached)[^\n]*limit[^\n]*|(daily|usage) (limit|quota)[^\n]*|too many (requests|messages)[^\n]*|rate limit[^\n]*|(concurrency|request) limit[^\n]*|quota (exceeded|exhausted)[^\n]*|insufficient (balance|quota)[^\n]*)/i;
   window.__kunWeb = {
     id,
+    // read-only, synchronous, best-effort: never throws, never navigates. GLM chat (z.ai) has no tiers on the web: signed in means free. UNVERIFIED selectors/wording (2026-12-05) — fix against a signed-in DOM.
+    account: () => {
+      try {
+        const signedIn = !window.__kunWeb.needsLogin() && visible(composer());
+        return { signedIn, plan: signedIn ? 'free' : null };
+      } catch { return { signedIn: false, plan: null }; }
+    },
     ready: () => visible(composer()),
     // guests see a "Log in" button in the header; a signed-in account shows an avatar and no such button
     needsLogin: () => /\/auth/.test(location.pathname) || $$('a,button').some((b) => /^(log in|sign in)$/i.test((b.innerText || '').trim()) && visible(b)) && !$('img[alt*="User" i], img[alt*="Profile" i]'),

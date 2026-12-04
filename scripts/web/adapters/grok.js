@@ -1,5 +1,5 @@
 // kun web seat adapter: grok — plain browser script, evaluated in the site's page. No imports, no Node APIs.
-// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript }. Idempotent.
+// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript, account }. Idempotent.
 (() => {
   const id = 'grok';
   // ---- shared helpers (identical in every adapter; each file stays self-contained) ----
@@ -81,6 +81,18 @@
   const LIMIT = /(you['’]ve (hit|reached) (your|the|our)[^\n]*limit[^\n]*|(usage|query|message) limit[^\n]*(reached|exceeded)[^\n]*|too many requests[^\n]*|rate limit[^\n]*|upgrade to (super)?grok[^\n]*limit[^\n]*)/i;
   window.__kunWeb = {
     id,
+    // read-only, synchronous, best-effort: never throws, never navigates. plan from the SuperGrok / Premium badge; an Upgrade button on a signed-in page means free. UNVERIFIED selectors/wording (2026-12-05) — fix against a signed-in DOM.
+    account: () => {
+      try {
+        const signedIn = !window.__kunWeb.needsLogin();
+        if (!signedIn) return { signedIn: false, plan: null };
+        const t = $('nav, aside, [role="dialog"], header').map((e) => e.innerText || '').join('\n');
+        const m = t.match(/\b(SuperGrok( Heavy)?|X Premium\+?|Premium\+?)\b/);
+        if (m) return { signedIn, plan: m[1].toLowerCase().replace(/\s+/g, '-') };
+        if ($('a,button').some((b) => /^upgrade/i.test((b.innerText || '').trim()) && visible(b))) return { signedIn, plan: 'free' };
+        return { signedIn, plan: null };
+      } catch { return { signedIn: false, plan: null }; }
+    },
     ready: () => visible(composer()),
     // grok.com shows the composer signed out too, so login is read from the Sign in / Sign up links and /sign-in
     needsLogin: () => /\/sign-in|\/sign-up|accounts\.x\.ai/.test(location.href) || $$('a[href*="/sign-in"], a[href*="/sign-up"]').some(visible) || $$('a,button').some((b) => /^(sign in|sign up|log in)$/i.test((b.innerText || '').trim()) && visible(b)),

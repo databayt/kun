@@ -226,6 +226,11 @@
       "$skipRegistration": true,
       "$skipRegistration_why": "Paid per use, each person's own choice; needs MINIMAX_API_KEY. Its key MINIMAX_API_KEY goes in the Keychain (the credentials skill); it is not in the video-tools list yet because its signup page and install are unverified. Nobody gets it by default."
     },
+    "kun-seats": {
+      "command": "/Users/abdout/.claude/bin/kun",
+      "args": ["seats-mcp"],
+      "description": "Web chat seats (ChatGPT, Perplexity, DeepSeek, Gemini, GLM, Grok, Claude.ai) for text tasks: seat_ask, seat_result, seat_status. Public/own data only. Through Kun Machine's door when open, else the vault Chrome :9222."
+    },
     "kun": {
       "type": "http",
       "url": "https://kun.databayt.org/api/mcp",

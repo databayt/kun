@@ -1,5 +1,5 @@
 // kun web seat adapter: claude — plain browser script, evaluated in the site's page. No imports, no Node APIs.
-// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript }. Idempotent.
+// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript, account }. Idempotent.
 (() => {
   const id = 'claude';
   // ---- shared helpers (identical in every adapter; each file stays self-contained) ----
@@ -81,6 +81,18 @@
   const LIMIT = /(you['’]ve (hit|reached) (your|the|our)[^\n]*limit[^\n]*|(usage|message) limit (reached|exceeded)[^\n]*|you['’]re out of (free )?messages[^\n]*|limit will reset[^\n]*|resets? (at|in) [^\n]*|free messages? (limit|remaining)[^\n]*(reached|0)[^\n]*)/i;
   window.__kunWeb = {
     id,
+    // read-only, synchronous, best-effort: never throws, never navigates. plan from the account menu / sidebar badge; an Upgrade link on a signed-in page means free. UNVERIFIED selectors/wording (2026-12-05) — fix against a signed-in DOM.
+    account: () => {
+      try {
+        const signedIn = !window.__kunWeb.needsLogin();
+        if (!signedIn) return { signedIn: false, plan: null };
+        const badge = $('[data-testid="user-menu-button"], [data-testid*="user-menu" i], nav, aside').map((e) => e.innerText || '').join('\n');
+        const m = badge.match(/\b(Max|Pro|Team|Enterprise|Free)\b( plan)?/);
+        if (m) return { signedIn, plan: m[1].toLowerCase() };
+        if ($('a,button').some((b) => /^upgrade/i.test((b.innerText || '').trim()) && visible(b))) return { signedIn, plan: 'free' };
+        return { signedIn, plan: null };
+      } catch { return { signedIn: false, plan: null }; }
+    },
     ready: () => visible(composer()),
     // signed out: redirected to /login, or a login form / "Continue with Google" and no composer
     needsLogin: () => {

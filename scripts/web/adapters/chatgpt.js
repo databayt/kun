@@ -1,5 +1,5 @@
 // kun web seat adapter: chatgpt — plain browser script, evaluated in the site's page. No imports, no Node APIs.
-// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript }. Idempotent.
+// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript, account }. Idempotent.
 (() => {
   const id = 'chatgpt';
   // ---- shared helpers (identical in every adapter; each file stays self-contained) ----
@@ -84,6 +84,18 @@
   const LIMIT = /(you['’]ve (hit|reached) (the|your|our)[^\n]*limit[^\n]*|you['’]re (sending|chatting) (messages )?too (fast|quickly)[^\n]*|too many (requests|messages)[^\n]*|(free )?(plan )?usage (cap|limit)[^\n]*(reached|hit)[^\n]*|limit (reached|hit)[^\n]*come back[^\n]*)/i;
   window.__kunWeb = {
     id,
+    // read-only, synchronous, best-effort: never throws, never navigates. plan from the profile/sidebar badge; an Upgrade button on a signed-in page means free. UNVERIFIED selectors/wording (2026-12-05) — fix against a signed-in DOM.
+    account: () => {
+      try {
+        const signedIn = !window.__kunWeb.needsLogin();
+        if (!signedIn) return { signedIn: false, plan: null };
+        const badge = $('[data-testid="profile-button"], [data-testid="accounts-profile-button"], nav, aside').map((e) => e.innerText || '').join('\n');
+        const m = badge.match(/\b(Pro|Plus|Team|Business|Enterprise|Edu|Go)\b/);
+        if (m) return { signedIn, plan: m[1].toLowerCase() };
+        if (/\bUpgrade( plan| to)?\b/i.test(badge) || $('a,button').some((b) => /^upgrade/i.test((b.innerText || '').trim()) && visible(b))) return { signedIn, plan: 'free' };
+        return { signedIn, plan: null };
+      } catch { return { signedIn: false, plan: null }; }
+    },
     ready: () => visible(composer()),
     needsLogin: () => {
       if ($('[data-testid="profile-button"], [data-testid="accounts-profile-button"]')) return false;

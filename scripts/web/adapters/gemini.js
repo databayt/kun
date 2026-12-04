@@ -1,5 +1,5 @@
 // kun web seat adapter: gemini — plain browser script, evaluated in the site's page. No imports, no Node APIs.
-// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript }. Idempotent.
+// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript, account }. Idempotent.
 (() => {
   const id = 'gemini';
   // ---- shared helpers (identical in every adapter; each file stays self-contained) ----
@@ -81,6 +81,18 @@
   const LIMIT = /(limit reached[^\n]*|you['’]ve (hit|reached)[^\n]*limit[^\n]*|(daily|usage) limit[^\n]*|can['’]t (respond|help) with that right now[^\n]*|try again (later|tomorrow)[^\n]*limit[^\n]*)/i;
   window.__kunWeb = {
     id,
+    // read-only, synchronous, best-effort: never throws, never navigates. plan from the "Google AI Pro/Ultra" badge or the Upgrade button; signed in with neither means free. UNVERIFIED selectors/wording (2026-12-05) — fix against a signed-in DOM.
+    account: () => {
+      try {
+        const signedIn = !window.__kunWeb.needsLogin();
+        if (!signedIn) return { signedIn: false, plan: null };
+        const t = body();
+        const m = t.match(/\bGoogle AI (Pro|Ultra|Plus)\b|\bGemini Advanced\b/i);
+        if (m) return { signedIn, plan: (m[1] || 'advanced').toLowerCase() };
+        if ($('a,button').some((b) => /upgrade|try google ai pro/i.test((b.innerText || '').trim()) && visible(b))) return { signedIn, plan: 'free' };
+        return { signedIn, plan: 'free' };
+      } catch { return { signedIn: false, plan: null }; }
+    },
     ready: () => visible(composer()),
     // signed out: a "Sign in" link/button and no Google Account control
     needsLogin: () => /accounts\.google\.com/.test(location.href) || (!$('a[aria-label^="Google Account" i], button[aria-label^="Google Account" i]') && $$('a,button').some((b) => /^sign in$/i.test((b.innerText || '').trim()) && visible(b))),
