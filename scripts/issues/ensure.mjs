@@ -146,6 +146,19 @@ function setIssueType(repo, n, typeName) {
   }
 }
 
+// --parent also links the issue as a native GitHub sub-issue of the parent (order epic, kun#249:
+// steps are always sub-issues). Best effort: a failed link leaves the kun block's parent= field.
+function linkParent(parent, repo, n) {
+  const m = /^(?:databayt\/)?([A-Za-z0-9_.-]+)#(\d+)$/.exec(parent || "")
+  if (!m) return
+  try {
+    const id = gh(["api", `repos/${ORG}/${repo}/issues/${n}`, "--jq", ".id"]).trim()
+    gh(["api", "-X", "POST", `repos/${ORG}/${m[1]}/issues/${m[2]}/sub_issues`, "-F", `sub_issue_id=${id}`])
+  } catch (e) {
+    console.error("ensure: sub-issue link to " + parent + " failed: " + e.message)
+  }
+}
+
 function parseArgs(argv) {
   const o = { labels: [] }
   for (let i = 0; i < argv.length; i++) {
@@ -231,6 +244,7 @@ async function main() {
   const n = Number(/\/issues\/(\d+)/.exec(url)?.[1])
   if (!n) throw new Error("gh issue create returned no issue number: " + url)
   setIssueType(p.repo, n, p.issueType)
+  if (o.parent) linkParent(o.parent, p.repo, n)
   if (o.json) console.log(JSON.stringify({ repo: p.repo, number: n, url, state: "open", created: true }))
   else console.log(url)
 }
