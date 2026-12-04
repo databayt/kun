@@ -23,6 +23,11 @@
 //   gabriel queue add [--for <repo>] [--lane <lane>] "<ask>"
 //   gabriel queue approve <n> [lane]     the owner's yes (the same as commenting "yes")
 //   gabriel queue tick [--dry]           one pass: refuse, ask, wait or run — owner Mac only
+//   gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f]
+//                                        an ask → a parent issue + one sub-issue per step (≤8,
+//                                        validated, mandate hits labelled needs-owner)
+//   gabriel plan next <parent>           run the next unblocked step (max 2 running at once)
+//   gabriel plan status <parent>         each step: state, dept, lane, blocked-by, evidence
 //   gabriel node init [--runner c|d] [--window 22:00-06:00] [--repos a,b] [--runs 3]
 //   gabriel node status                  this machine as a node: window, budget, last night
 //   gabriel node tick [--dry] [--now]    in its window, take one `night-ok` issue and run it
@@ -61,6 +66,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { subdepartments } from "../../scripts/issues/depts.mjs";
 
 const HOME = os.homedir();
 const KUN = process.env.KUN_DIR || path.join(HOME, "kun");
@@ -234,10 +240,10 @@ function printRun(r) {
 function backend(pol, dry) {
   const fx = process.env.GABRIEL_FIXTURE ? readJSON(process.env.GABRIEL_FIXTURE) : null;
   const log = [];
-  const act = (kind, n, payload = "") => {
-    log.push({ kind, n, payload });
+  const act = (kind, n, payload = "", repo = null) => {
+    log.push({ kind, n, payload, repo });
     if (fx || dry) return true;
-    const R = ["--repo", pol.repo];
+    const R = ["--repo", repo ? (repo.includes("/") ? repo : `${pol.repo.split("/")[0]}/${repo}`) : pol.repo];
     if (kind === "comment") return sh("gh", ["issue", "comment", String(n), ...R, "--body", payload]).ok;
     if (kind === "label") {
       sh("gh", ["label", "create", payload, ...R, "--force", "--color", "5319e7"]);
@@ -245,6 +251,7 @@ function backend(pol, dry) {
     }
     if (kind === "unlabel") return sh("gh", ["issue", "edit", String(n), ...R, "--remove-label", payload]).ok;
     if (kind === "close") return sh("gh", ["issue", "close", String(n), ...R, "--reason", payload || "completed"]).ok;
+    if (kind === "edit-body") return sh("gh", ["issue", "edit", String(n), ...R, "--body-file", "-"], { input: payload }).ok;
     if (kind === "notify") {
       const lib = path.join(HOME, ".claude/scripts/lib/notify.sh");
       return sh("bash", ["-c", `. "${lib}" 2>/dev/null && kun_notify me "Gabriel — queue" "$1"`, "_", payload]).ok;
@@ -259,6 +266,8 @@ function backend(pol, dry) {
       night: () => fx.night || [],
       comments: (n) => (fx.comments || {})[String(n)] || [],
       permission: (login) => (fx.permissions || {})[login] || "none",
+      children: (ref) => (fx.children || {})[ref] || [],
+      parentState: (ref) => (fx.parents || {})[ref] || "open",
     };
   }
   return {
@@ -279,6 +288,17 @@ function backend(pol, dry) {
       return r.ok ? r.out.split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
     },
     permission: (login) => sh("gh", ["api", `repos/${pol.repo}/collaborators/${login}/permission`, "-q", ".permission"]).out || "none",
+    // the native sub-issues of a parent ("repo#n"), across repos
+    children: (ref) => {
+      const { repo, n } = parseRef(ref, pol.repo);
+      const r = sh("gh", ["api", `repos/${pol.repo.split("/")[0]}/${repo}/issues/${n}/sub_issues`, "--paginate", "-q", ".[] | {number, title, body, state, labels: [.labels[].name], repo: (.repository_url | split(\"/\") | last)}"]);
+      if (!r.ok) throw new Error(`could not read the sub-issues of ${ref}: ${r.err.slice(0, 200)}`);
+      return r.out.split("\n").filter(Boolean).map((l) => JSON.parse(l));
+    },
+    parentState: (ref) => {
+      const { repo, n } = parseRef(ref, pol.repo);
+      return (sh("gh", ["issue", "view", String(n), "--repo", `${pol.repo.split("/")[0]}/${repo}`, "--json", "state", "-q", ".state"]).out || "OPEN").toLowerCase();
+    },
   };
 }
 
@@ -583,6 +603,322 @@ function nodeTick(flags) {
   console.log(s.last);
 }
 
+// ── plan ───────────────────────────────────────────────────────────────────
+// An ask becomes a parent issue and one native sub-issue per step (order epic kun#249, slice
+// kun#252; design on kun#256). The model only proposes steps; everything that decides what
+// is allowed is deterministic and exported for the tests.
+export const PLAN_LANES = ["lookup", "research", "build", "mechanical", "free"];
+export const MAX_STEPS = 8;
+export const MAX_RUNNING = 2;
+
+// "databayt/kun#256" | "kun#256" | "256" -> { repo: "kun", n: 256 }
+export function parseRef(s, defaultRepo = "databayt/kun") {
+  const m = /^(?:[A-Za-z0-9_.-]+\/)?(?:([A-Za-z0-9_.-]+)#)?(\d+)$/.exec(String(s || "").trim());
+  if (!m) return null;
+  return { repo: m[1] || defaultRepo.split("/").pop(), n: Number(m[2]) };
+}
+
+// Formula ids by department: departments/<d>/formulas/*.md open with a JSON frontmatter.
+export function loadFormulas(root = KUN) {
+  const out = new Map();
+  const dir = path.join(root, "departments");
+  let ds = [];
+  try {
+    ds = fs.readdirSync(dir);
+  } catch {}
+  for (const d of ds) {
+    let files = [];
+    try {
+      files = fs.readdirSync(path.join(dir, d, "formulas"));
+    } catch {
+      continue;
+    }
+    for (const f of files.filter((x) => x.endsWith(".md"))) {
+      const m = /^---\s*\n([\s\S]*?)\n---/.exec(fs.readFileSync(path.join(dir, d, "formulas", f), "utf8"));
+      let id = null;
+      try {
+        id = m && JSON.parse(m[1]).id;
+      } catch {}
+      if (id) out.set(id, { dept: d, file: `departments/${d}/formulas/${f}` });
+    }
+  }
+  return out;
+}
+
+// The model's reply -> a steps array, or null. Accepts a bare array, {steps}, or either inside
+// prose or a code fence.
+export function parseSteps(text) {
+  const t = String(text || "");
+  const tries = [t, ...[/```(?:json)?\s*([\s\S]*?)```/.exec(t)?.[1]], t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1), t.slice(t.indexOf("["), t.lastIndexOf("]") + 1)];
+  for (const c of tries) {
+    if (!c) continue;
+    try {
+      const v = JSON.parse(c);
+      const steps = Array.isArray(v) ? v : v?.steps;
+      if (Array.isArray(steps)) return steps;
+    } catch {}
+  }
+  return null;
+}
+
+// Kahn's algorithm, stable by index. Returns the order of indexes, or null on a cycle.
+// deps[i] is the array of indexes step i waits for.
+export function topoOrder(deps) {
+  const n = deps.length;
+  const left = deps.map((d) => new Set(d));
+  const order = [];
+  const done = new Set();
+  while (order.length < n) {
+    const i = left.findIndex((d, k) => !done.has(k) && [...d].every((x) => done.has(x)));
+    if (i < 0) return null;
+    done.add(i);
+    order.push(i);
+  }
+  return order;
+}
+
+// Pure and deterministic — no model, no network. ctx: { depts, subs, formulas (Map|Set|array
+// of ids), patterns (policy().ask_patterns), repo (default) }. depends_on is 1-based step numbers.
+export function validateSteps(raw, ctx) {
+  const errors = [];
+  if (!Array.isArray(raw) || !raw.length) return { errors: ["no steps"], steps: [], order: [] };
+  if (raw.length > MAX_STEPS) errors.push(`${raw.length} steps — at most ${MAX_STEPS}; fold or cut`);
+  const ids = ctx.formulas instanceof Map ? new Set(ctx.formulas.keys()) : new Set(ctx.formulas || []);
+  const steps = raw.slice(0, 50).map((s, i) => {
+    const at = `step ${i + 1}`;
+    const title = String(s?.title ?? "").trim();
+    const acceptance = String(s?.acceptance ?? "").trim();
+    if (!title) errors.push(`${at}: no title`);
+    if (!acceptance) errors.push(`${at}: no acceptance (one piece of evidence)`);
+    const name = s?.sub || s?.dept;
+    const where = name && (ctx.depts.includes(name) ? { dept: name, sub: null } : ctx.subs[name] ? { dept: ctx.subs[name].parent, sub: name } : null);
+    if (!where) errors.push(`${at}: unknown department "${name ?? ""}" (not in the packs)`);
+    const formula = s?.formula ? String(s.formula) : null;
+    if (formula && !ids.has(formula)) errors.push(`${at}: unknown formula "${formula}"`);
+    const lane = s?.lane ? String(s.lane) : "build";
+    if (lane === "judge") errors.push(`${at}: lane judge needs the owner's word`);
+    else if (!PLAN_LANES.includes(lane)) errors.push(`${at}: lane "${lane}" is not one of ${PLAN_LANES.join("|")}`);
+    const repo = String(s?.repo || ctx.repo || "kun").replace(/^databayt\//, "");
+    if (!/^[A-Za-z0-9_.-]+$/.test(repo)) errors.push(`${at}: bad repo "${repo}"`);
+    const dep = (Array.isArray(s?.depends_on) ? s.depends_on : []).map(Number);
+    for (const d of dep) {
+      if (!Number.isInteger(d) || d < 1 || d > raw.length) errors.push(`${at}: depends on step ${d}, which does not exist`);
+      else if (d === i + 1) errors.push(`${at}: depends on itself`);
+    }
+    const hit = (ctx.patterns || []).find((p) => p.re.test(`${title}\n${acceptance}`));
+    return { n: i + 1, title, acceptance, dept: where?.dept ?? null, sub: where?.sub ?? null, formula, lane, repo, deps: dep.filter((d) => Number.isInteger(d) && d >= 1 && d <= raw.length && d !== i + 1), needsOwner: hit ? hit.rule : null };
+  });
+  const order = topoOrder(steps.map((s) => s.deps.map((d) => d - 1)));
+  if (!order) errors.push("the dependencies form a cycle");
+  return { errors, steps, order: order || [] };
+}
+
+// A child's kun block: <!-- kun: parent=kun#256; step=2; depends=kun#301,mkan#7; lane=build; formula=x; repo=kun -->
+export function childMeta(c) {
+  const block = /<!--\s*kun:([^>]*?)-->/i.exec(c.body || "")?.[1] || "";
+  const f = (k) => new RegExp(`(?:^|[;\\s])${k}=([^;\\s]+)`).exec(block)?.[1] || null;
+  const labels = c.labels || [];
+  const lab = (p) => labels.find((l) => l.startsWith(p))?.slice(p.length) || null;
+  return {
+    ref: c.ref || `${c.repo}#${c.number}`,
+    title: c.title,
+    state: String(c.state || "open").toLowerCase(),
+    labels,
+    repo: c.repo || f("repo"),
+    step: Number(c.step ?? f("step") ?? 1e6),
+    depends: c.depends || (f("depends") || "").split(",").filter(Boolean),
+    lane: c.lane || f("lane") || lab("lane:") || "build",
+    formula: c.formula || f("formula"),
+    dept: c.dept || lab("dept:"),
+    sub: c.sub || lab("sub:"),
+  };
+}
+export const childState = (c, byRef) => {
+  if (c.state === "closed") return "closed";
+  if (c.labels.includes("needs-owner")) return "needs-owner";
+  if (c.labels.includes("in-progress")) return "running";
+  if (c.labels.includes("status:review")) return "review";
+  const blockers = c.depends.filter((d) => byRef.get(d)?.state !== "closed");
+  return blockers.length ? "blocked" : "ready";
+};
+
+// Pure: the next child to run, or why none. children are childMeta() rows.
+export function pickNext(children, max = MAX_RUNNING) {
+  const byRef = new Map(children.map((c) => [c.ref, c]));
+  const rows = [...children].sort((a, b) => a.step - b.step || a.ref.localeCompare(b.ref)).map((c) => ({ c, st: childState(c, byRef) }));
+  const running = rows.filter((r) => r.st === "running").length;
+  if (running >= max) return { pick: null, reason: `${running} children already running (limit ${max} on this Mac)` };
+  const hit = rows.find((r) => r.st === "ready");
+  if (hit) return { pick: hit.c };
+  if (rows.length && rows.every((r) => r.st === "closed")) return { pick: null, reason: "every step is closed", done: true };
+  const waiting = rows.filter((r) => r.st === "needs-owner");
+  return { pick: null, reason: waiting.length ? `nothing ready; ${waiting.map((r) => r.c.ref).join(", ")} wait for the owner's yes` : "nothing ready — the rest is running, in review or blocked" };
+}
+
+function decomposePrompt(ask, repo, depts, subs, formulas) {
+  const fs_ = [...formulas].map(([id, v]) => `${id} (${v.dept})`).join(", ");
+  return [
+    "You split one ask into a short ordered plan for a team of agents. Reply with JSON only: no prose, no code fence.",
+    `Ask: ${ask}`,
+    `Default repo: ${repo}`,
+    `Shape: {"steps":[{"title":"<imperative, short>","dept":"<${depts.join("|")}>","sub":"<optional sub-department>","formula":"<optional formula id>","repo":"<repo name>","lane":"<${PLAN_LANES.join("|")}>","depends_on":[<1-based step numbers>],"acceptance":"<the one piece of evidence that proves it done>"}]}`,
+    `Rules: at most ${MAX_STEPS} steps. Each step is one lane, 30 minutes or less, with one piece of evidence. Steps that can run in parallel carry no depends_on. Never plan a publish, a production deploy, spending, a message to a person, or deleting data as a step unless the ask names it; the owner decides those.`,
+    `Sub-departments: ${Object.keys(subs).join(", ") || "none"}.`,
+    `Formulas: ${fs_ || "none"}.`,
+  ].join("\n");
+}
+
+function decompose(ask, repo, depts, subs, formulas) {
+  const e = engine();
+  const row = (e.lanes || {}).judge;
+  if (!row?.model) return { error: "no judge lane in engine.json → lanes" };
+  if (/fable|mythos/i.test(row.model)) return { error: `the judge lane runs on ${row.model} — attended only, never through Gabriel` };
+  if (!fs.existsSync(WRAPPER)) return { error: `${tilde(WRAPPER)} is not installed — run kun's setup.sh` };
+  const r = sh(WRAPPER, ["-p", decomposePrompt(ask, repo, depts, subs, formulas), "--output-format", "json", "--max-turns", "3"], {
+    env: { ...process.env, KUN_JOB: "gabriel:plan", KUN_LANE: "judge", KUN_MANDATE: "1" },
+    timeout: 300000,
+  });
+  let out = null;
+  try {
+    out = JSON.parse(r.out);
+  } catch {}
+  if (!r.ok || out?.is_error) return { error: `the decompose call failed (${r.err.slice(-200) || out?.result || "exit " + r.code})` };
+  const steps = parseSteps(out?.result ?? r.out);
+  return steps ? { steps } : { error: "the model did not return steps as JSON" };
+}
+
+const planCtx = (repo) => ({
+  depts: (readJSON(path.join(KUN, ".claude/issues.json"), {}).dept || {}).values || [],
+  subs: subdepartments(),
+  formulas: loadFormulas(),
+  patterns: policy().ask_patterns,
+  repo,
+});
+
+const ensureBin = () => path.join(KUN, "scripts/issues/ensure.mjs");
+function ensure(args, body) {
+  const r = sh("node", [ensureBin(), ...args, "--body-file", "-", "--json"], { input: body });
+  if (!r.ok) throw new Error(`ensure.mjs: ${(r.err || r.out).slice(0, 300)}`);
+  return JSON.parse(r.out.split("\n").pop());
+}
+
+function renderPlan(ask, v, repo) {
+  const L = [`plan: ${ask}`, `repo ${repo} · ${v.steps.length} steps`];
+  for (const i of v.order) {
+    const s = v.steps[i];
+    L.push(`  ${s.n}  ${(s.sub ? `${s.dept}/${s.sub}` : s.dept || "?").padEnd(16)} ${s.lane.padEnd(10)} ${s.title}${s.deps.length ? `  (after ${s.deps.join(", ")})` : ""}${s.needsOwner ? `  [needs-owner: ${s.needsOwner}]` : ""}${s.formula ? `  {${s.formula}}` : ""}`);
+    L.push(`       ✓ ${s.acceptance}`);
+  }
+  return L.join("\n");
+}
+
+function planNew(flags, ask) {
+  if (!ask) die('plan needs the ask: gabriel plan "add a teacher invite flow to hogwarts" [--repo r] [--for login] [--dry] [--steps-file f]');
+  let repo = flags.repo;
+  if (!repo && !flags["steps-file"]) {
+    const g = sh("node", [path.join(SCRIPTS, "resolve.mjs"), "--project", process.cwd(), ask]);
+    try {
+      repo = JSON.parse(g.out).repos?.[0]?.id;
+    } catch {}
+  }
+  repo = (repo || "kun").replace(/^databayt\//, "");
+  const ctx = planCtx(repo);
+  let raw;
+  if (flags["steps-file"]) {
+    raw = parseSteps(fs.readFileSync(flags["steps-file"], "utf8"));
+    if (!raw) die(`${flags["steps-file"]} holds no steps array`);
+  } else {
+    const d = decompose(ask, repo, ctx.depts, ctx.subs, ctx.formulas);
+    if (d.error) die(d.error);
+    raw = d.steps;
+  }
+  const v = validateSteps(raw, ctx);
+  if (v.errors.length) die(`the plan is not valid:\n  - ${v.errors.join("\n  - ")}`);
+  console.log(renderPlan(ask, v, repo));
+  if (flags.dry) return console.log("\n(dry: nothing opened)");
+
+  const pol = policy();
+  const key = `plan-${createHash("sha256").update(`${repo}\n${ask}`).digest("hex").slice(0, 10)}`;
+  const counts = {};
+  for (const s of v.steps) counts[s.dept] = (counts[s.dept] || 0) + 1;
+  const pdept = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+  const who = flags.for ? ["--for", flags.for] : [];
+  const table = (refs) => ["| # | step | dept | lane | after |", "| - | ---- | ---- | ---- | ----- |", ...v.steps.map((s) => `| ${s.n} | ${refs[s.n] ? refs[s.n] + " " : ""}${s.title}${s.needsOwner ? " (needs-owner)" : ""} | ${s.sub || s.dept} | ${s.lane} | ${s.deps.join(", ") || "-"} |`)].join("\n");
+  const head = `${ask}\n\nA plan of ${v.steps.length} steps, opened by \`gabriel plan\`. Each step is a sub-issue; \`gabriel plan next ${repo}#<this>\` runs the next unblocked one.`;
+  const parent = ensure(["--repo", repo, "--title", ask.split("\n")[0].slice(0, 80), "--type", "feature", "--dept", pdept, "--key", key, ...who], `${head}\n\n## Steps\n${table({})}\n\n## Acceptance\n- [ ] every step is closed`);
+  const pref = `${repo}#${parent.number}`;
+  const refs = {};
+  const made = {};
+  for (const i of v.order) {
+    const s = v.steps[i];
+    const dep = s.deps.map((d) => made[d]);
+    const block = `<!-- kun: parent=${pref}; step=${s.n}; ${dep.length ? `depends=${dep.join(",")}; ` : ""}lane=${s.lane}; ${s.formula ? `formula=${s.formula}; ` : ""}repo=${s.repo} -->`;
+    const body = `${s.title}\n\nStep ${s.n} of ${v.steps.length} in ${pref}: ${ask}\n\n## Acceptance\n- [ ] ${s.acceptance}\n\n${block}`;
+    const child = ensure(["--repo", s.repo, "--title", s.title, "--type", "feature", "--dept", s.sub || s.dept, "--key", `${key}-s${s.n}`, "--parent", `databayt/${pref}`, "--label", "order-step", ...(s.needsOwner ? ["--label", "needs-owner"] : []), ...who], body);
+    made[s.n] = `${s.repo}#${child.number}`;
+    refs[s.n] = made[s.n];
+    console.log(`  step ${s.n} → ${made[s.n]}${s.needsOwner ? " (needs-owner)" : ""}`);
+  }
+  const be = backend(pol, false);
+  if (!be.act("edit-body", parent.number, `${head}\n\n## Steps\n${table(refs)}\n\n## Acceptance\n- [ ] every step is closed\n\n<!-- kun: task=${key} -->`, repo)) console.error(`gabriel: could not write the step table into ${pref}`);
+  console.log(`\nparent ${pref} · ${parent.url}`);
+}
+
+function planNext(flags, parentArg) {
+  const pol = policy();
+  const p = parseRef(parentArg, pol.repo);
+  if (!p) die("plan next needs the parent: gabriel plan next kun#256");
+  const pref = `${p.repo}#${p.n}`;
+  const dry = !!flags.dry || !!process.env.GABRIEL_FIXTURE;
+  const be = backend(pol, dry);
+  const kids = be.children(pref).map(childMeta);
+  const { pick, reason } = pickNext(kids, MAX_RUNNING);
+  if (!pick) return console.log(`plan ${pref}: ${reason}`);
+  const R = pick.repo || p.repo;
+  console.log(`plan ${pref}: next is ${pick.ref} (lane ${pick.lane}) — ${pick.title}`);
+  if (dry) return console.log("(dry: nothing run)");
+  if (!repoDir(R)) return console.log(`${R} is not cloned on this machine`);
+  const f = pick.formula && loadFormulas().get(pick.formula);
+  const task = `${pick.title}\n\nThis is ${pick.ref} (step ${pick.step} of ${pref}).${f ? ` Follow the formula ${pick.formula}: ${f.file}.` : ""} The acceptance is in the issue body: read it with \`gh issue view ${pick.ref.split("#")[1]} --repo databayt/${R}\`. When the work is green and pushed, say what evidence proves it.`;
+  const n = Number(pick.ref.split("#")[1]);
+  be.act("label", n, "in-progress", R);
+  let r;
+  try {
+    r = runTask({ repo: R, lane: pick.lane, job: `plan:${pick.ref}` }, task);
+  } finally {
+    be.act("unlabel", n, "in-progress", R);
+  }
+  const tail = `\n\n— lane ${pick.lane} · ${(r.models || []).join(", ") || "model unknown"} · ${r.turns ?? "?"} turns · $${r.cost?.toFixed?.(3) ?? "?"}\n— evidence: ${r.noteWritten ? "progress note on the owner's Mac" : "no progress note was written — treat this as unverified"}; ledger job \`plan:${pick.ref}\``;
+  be.act("comment", n, `Gabriel${r.ok ? "" : " (the run did not finish)"}:\n\n${String(r.error || r.result).slice(0, 3000)}${tail}`, R);
+  if (r.ok) be.act("label", n, "status:review", R);
+  console.log(r.ok ? `ran ${pick.ref}; it waits for the accept loop (status:review)` : `${pick.ref} did not finish`);
+  process.exitCode = r.ok ? 0 : 1;
+}
+
+function planStatus(flags, parentArg) {
+  const pol = policy();
+  const p = parseRef(parentArg, pol.repo);
+  if (!p) die("plan status needs the parent: gabriel plan status kun#256");
+  const pref = `${p.repo}#${p.n}`;
+  const dry = !!flags.dry || !!process.env.GABRIEL_FIXTURE;
+  const be = backend(pol, dry);
+  const kids = be.children(pref).map(childMeta).sort((a, b) => a.step - b.step || a.ref.localeCompare(b.ref));
+  if (!kids.length) return console.log(`plan ${pref}: no sub-issues`);
+  const byRef = new Map(kids.map((c) => [c.ref, c]));
+  console.log(`plan ${pref}: ${kids.filter((c) => c.state === "closed").length} of ${kids.length} closed`);
+  for (const c of kids) {
+    const st = childState(c, byRef);
+    const blockers = c.depends.filter((d) => byRef.get(d)?.state !== "closed");
+    const ev = c.state === "closed" ? "accepted" : st === "review" ? "awaiting accept" : "-";
+    console.log(`  ${c.ref.padEnd(14)} ${st.padEnd(12)} ${(c.sub ? `${c.dept}/${c.sub}` : c.dept || "-").padEnd(16)} ${c.lane.padEnd(10)} blocked-by ${blockers.join(",") || "-"}  evidence ${ev}  ${c.title.slice(0, 50)}`);
+  }
+  if (kids.every((c) => c.state === "closed") && be.parentState(pref) === "open") {
+    be.act("comment", p.n, "Gabriel: every step is closed — closing the plan.", p.repo);
+    be.act("close", p.n, "completed", p.repo);
+    console.log(`${dry ? "would close" : "closed"} ${pref}: every step is closed`);
+  }
+}
+
 // ── main ───────────────────────────────────────────────────────────────────
 const HELP = `gabriel — carries a command to whoever runs it, and brings the answer back
 
@@ -591,6 +927,7 @@ const HELP = `gabriel — carries a command to whoever runs it, and brings the a
   gabriel status                      machine, power, jobs, queue, last runs
   gabriel dark | sleep                screen off now (keeps working) | sleep this Mac by hand
   gabriel queue list | add [--for repo] [--lane l] "<ask>" | approve <n> [lane] | tick [--dry]
+  gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f] | next <parent> | status <parent>
   gabriel node init [--runner c|d] [--window 22:00-06:00] [--repos a,b] | status | tick [--dry] [--now]
 
 Nothing is published, deployed, spent or sent to a person unattended (engine.json → mandate).`;
@@ -618,6 +955,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
         const r = sh("gh", ["issue", "comment", rest[0], "--repo", pol.repo, "--body", `yes${rest[1] ? ` ${rest[1]}` : ""}`]);
         console.log(r.ok ? `approved #${rest[0]} — it runs on the next tick (gabriel queue tick)` : `could not comment: ${r.err.slice(0, 200)}`);
       } else die(`unknown queue command "${sub}"`);
+    } else if (cmd === "plan") {
+      const { flags, rest } = parse(argv, ["repo", "for", "steps-file"]);
+      if (rest[0] === "next") planNext(flags, rest[1]);
+      else if (rest[0] === "status") planStatus(flags, rest[1]);
+      else planNew(flags, rest.join(" "));
     } else if (cmd === "node") {
       const [sub, ...na] = argv;
       const { flags } = parse(na, ["runner", "window", "repos", "runs"]);

@@ -93,6 +93,22 @@ GitHub is the tracker. An issue labelled `night-ok` is a piece any node may take
 
 Nothing is scheduled for you: each owner arms the tick on their own machine, and `night-ok` is put on an issue by a person.
 
+## Plan
+
+`gabriel plan "<ask>"` turns an ask into a parent issue and one sub-issue per step (order epic kun#249). One `claude -p` call on the `judge` lane (never Fable) proposes up to 8 steps, each `{title, dept, sub?, formula?, repo, lane, depends_on, acceptance}`; everything after that is deterministic:
+
+- `dept`/`sub` must exist in the department packs, `formula` must be a real id, `lane` is one of `lookup|research|build|mechanical|free` (`judge` needs the owner's word), and the dependencies must not form a cycle. Any failure refuses the whole plan with the reasons.
+- A step that matches `engine.json → mandate.ask_patterns` is opened with the label `needs-owner`; `plan next` never picks it, and nothing behind it.
+- Each child carries the label `order-step` and a kun block with `parent`, `step`, `depends`, `lane`, `formula` and `repo`, and is linked as a native sub-issue (`ensure.mjs --parent`). Re-running the same ask reuses the same issues.
+
+```
+gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f]   --dry prints the plan and opens nothing; --steps-file skips the model
+gabriel plan next <parent>      run the first open, unblocked child on its lane (at most 2 labelled in-progress at once)
+gabriel plan status <parent>    each child: state, dept, lane, blocked-by, evidence; closes the parent when every child is closed
+```
+
+A finished step is commented with its evidence and labelled `status:review`; the accept loop closes it.
+
 ## Where it lives
 
 | Piece | File |
