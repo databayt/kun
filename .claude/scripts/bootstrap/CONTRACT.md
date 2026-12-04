@@ -11,7 +11,7 @@ download fails. The app knows to show **Install** because `~/kun/.claude/machine
 ## 2. Files the app fetches (no kun clone yet)
 Base `https://raw.githubusercontent.com/databayt/kun/main/.claude/scripts/` into
 `<machine dir>/bootstrap/` (`~/.kun/machine/bootstrap/`, keep relative paths):
-`bootstrap/privileged-mac.sh`, `bootstrap/from-app-mac.sh`, `onboarding-mac.sh`, `lib/zero-touch.sh`,
+`bootstrap/brain-mac.sh`, `bootstrap/privileged-mac.sh`, `bootstrap/from-app-mac.sh`, `onboarding-mac.sh`, `lib/zero-touch.sh`,
 `lib/agents.sh` (Linux: `-linux` twins; Windows: `bootstrap/from-app-windows.ps1`).
 
 ## 3. Runs, in order
@@ -23,7 +23,10 @@ Base `https://raw.githubusercontent.com/databayt/kun/main/.claude/scripts/` into
    `claude.ai/install.sh`, Codex release binary, Antigravity installer), and its sign-in started without a
    browser: the script prints `AUTH:<task>:<url>:<code>` and the app opens that task page; the script polls
    the CLI's own status (`codex login status`, `claude auth status --json`, …) and prints
-   `BRAIN_READY:<driver>` when signed in, or `STEP_FAIL:brain.<driver>:<why>` after 15 min.
+   `BRAIN_READY:<driver>` when signed in, or `STEP_FAIL:brain.<driver>:<why>` after 15 min. The run ends `DONE`
+   (exit 0) whenever opencode is ready, even if the pick failed — the pick's failure is that STEP_FAIL line.
+   Intel Macs: Homebrew no longer installs there; `privileged-mac.sh` prints `FAILED:Intel Macs need …` before
+   the password dialog unless `/usr/local/bin/brew` already exists.
 1. **Privileged (once, the system password dialog):**
    macOS `osascript -e 'do shell script "/bin/bash <dir>/bootstrap/privileged-mac.sh <user>" with administrator privileges'`;
    Linux `pkexec /bin/bash <dir>/bootstrap/privileged-linux.sh <user>`; Windows: none (the MSI's UAC was it).
