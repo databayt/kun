@@ -454,7 +454,7 @@ export interface MachineMessage {
   from: string;
   to: string;
   kind: MessageKind;
-  body: { text: string; taskId?: string };
+  body: { text: string; taskId?: string; requestId?: string };
   createdAt: string;
   readAt: string | null;
 }

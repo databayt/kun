@@ -32,7 +32,7 @@ export async function POST(request: Request): Promise<Response> {
       .filter((p) => p.engine === true)
       .map((p) =>
         db.machineMessage
-          .create({ data: { toLogin: p.login, fromLogin: auth.login, kind: "request", body: { text } } })
+          .create({ data: { toLogin: p.login, fromLogin: auth.login, kind: "request", body: { text, requestId: row.id } } })
           .catch(() => undefined),
       ),
   );
