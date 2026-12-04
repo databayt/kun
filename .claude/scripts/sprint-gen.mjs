@@ -463,7 +463,11 @@ export async function runPlan(ctx, { sprint: which, rebalance = false, dryRun = 
   const st = gatherState(ctx, doc, sprint)
   const existing = open.map((x) => ({ repo: x.repo, dept: x.dept }))
   const count = rebalance ? null : Math.max(4, Math.min(policy.max_tasks, Math.round(st.capacity / policy.avg_points)))
-  const slots = planSlots(existing, policy, { count })
+  // A rebalance adds at most rebalance_max_add: the slots farthest under the mix come first, and when the
+  // cap bites the mix is not checked (the sprint moves toward it; it need not arrive in one run).
+  const addCap = rebalance ? (policy.rebalance_max_add ?? policy.max_tasks) : policy.max_tasks
+  const slots = planSlots(existing, policy, { count, cap: addCap })
+  const capped = rebalance && planSlots(existing, policy, { count }).length > slots.length
   if (!slots.length) return { action: "none", sprint: sprint.number, note: "Sprint " + sprint.number + " already sits inside the policy mix; nothing to add" }
   const taken = allIds(doc)
   const build = (raws) => {
@@ -475,7 +479,7 @@ export async function runPlan(ctx, { sprint: which, rebalance = false, dryRun = 
       return toTask(r ?? {}, id)
     })
   }
-  const quota = { existing, rebalance }
+  const quota = { existing, rebalance, noMix: capped }
   const out = await askAndCheck(ctx, {
     job: "sprint:plan",
     prompt: () => planPrompt({ sprint, st, slots, rebalance, existingCount: open.length }),

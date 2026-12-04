@@ -1,12 +1,30 @@
 {
-  "$comment": "The rules sprint-gen.mjs (databayt/kun#267) checks every generated sprint against. repo_mix and dept_mix are the target share of a sprint's tasks; a repo or department not named counts as `other`. tolerance is how far a share may sit from its target (0.10 = ten points). Points per person per sprint come from departments/team.json (people[].points) and fall back to points_per_person. max_tasks caps a planned sprint; on --rebalance nothing is ever removed, so it caps the tasks the run adds. avg_points sizes a fresh plan (capacity / avg_points tasks). focus_repos are the repos the prompt leans on.",
-  "repo_mix": { "hogwarts": 0.55, "mkan": 0.35, "other": 0.1 },
-  "dept_mix": { "sales": 0.35, "support": 0.2, "marketing": 0.2, "video": 0.15, "other": 0.1 },
+  "$comment": "The rules sprint-gen.mjs (databayt/kun#267) checks every generated sprint against. repo_mix and dept_mix are the target share of a sprint's tasks; a repo or department not named counts as `other`. tolerance is how far a share may sit from its target (0.10 = ten points). Points per person per sprint come from departments/team.json (people[].points) and fall back to points_per_person. max_tasks caps a planned sprint; on --rebalance nothing is ever removed, so it caps the tasks the run adds. avg_points sizes a fresh plan (capacity / avg_points tasks). focus_repos are the repos the prompt leans on. rebalance_max_add caps what one --rebalance adds (the most under-served repo/department pairs first); a sprint already over capacity moves toward the mix over several runs.",
+  "repo_mix": {
+    "hogwarts": 0.55,
+    "mkan": 0.35,
+    "other": 0.1
+  },
+  "dept_mix": {
+    "sales": 0.35,
+    "support": 0.2,
+    "marketing": 0.2,
+    "video": 0.15,
+    "other": 0.1
+  },
   "tolerance": 0.1,
   "points_per_person": 8,
   "avg_points": 2.5,
   "max_tasks": 60,
-  "focus_repos": ["hogwarts", "mkan"],
-  "toolkit": { "min": 3, "max": 7, "max_inline": 1 },
-  "next_sprint_within_days": 2
+  "focus_repos": [
+    "hogwarts",
+    "mkan"
+  ],
+  "toolkit": {
+    "min": 3,
+    "max": 7,
+    "max_inline": 1
+  },
+  "next_sprint_within_days": 2,
+  "rebalance_max_add": 15
 }
