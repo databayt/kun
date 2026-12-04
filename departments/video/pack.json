@@ -49,10 +49,33 @@
       "keywords": {
         "en": ["voiceover", "voice over"],
         "ar": ["التعليق الصوتي", "تعليق صوتي"]
-      }
+      },
+      "formulas": ["video.order.voice", "video.stage.audio"]
+    },
+    {
+      "name": "edit",
+      "title": "Editing",
+      "title_ar": "المونتاج",
+      "keywords": {
+        "en": ["edit", "editing", "rough cut", "timeline", "filmcraft", "montage", "captions", "subtitles"],
+        "ar": ["المونتاج", "مونتاج", "قص الفيديو"]
+      },
+      "formulas": ["video.order.filmcraft", "video.stage.edit", "video.stage.render", "video.reel.footage", "video.order.motion"],
+      "items": ["skill:edit"]
+    },
+    {
+      "name": "capture",
+      "title": "Capture",
+      "title_ar": "التصوير",
+      "keywords": {
+        "en": ["capture", "screen recording", "record the flow", "footage"],
+        "ar": ["التصوير", "تسجيل الشاشة", "تصوير المنتج"]
+      },
+      "formulas": ["video.order.capture", "video.stage.assets"],
+      "items": ["skill:record", "skill:shoot"]
     }
   ],
-  "constraints": [
+ "constraints": [
     "Claims only from real captures; generated scenes are illustrative.",
     "No real student or parent data; brand name as the viewer sees it.",
     "Stop at every human gate (script · look/animatic · version · publish); never approve.",

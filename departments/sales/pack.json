@@ -137,6 +137,33 @@
       "تحصيل"
     ]
   },
+  "subs": [
+    {
+      "name": "leads",
+      "title": "Leads",
+      "title_ar": "العملاء المحتملون",
+      "keywords": {
+        "en": ["leads", "lead generation", "scrape", "enrich", "contact gap", "cold outreach"],
+        "ar": ["العملاء المحتملون", "عملاء محتملين", "جمع العملاء"]
+      },
+      "formulas": ["sales.leads.find", "sales.lead.qualify", "sales.reply.log", "sales.followup.today", "sales.funnel.why"],
+      "items": ["skill:scrape", "skill:funnel", "agent:lead"],
+      "repos": ["kun", "hogwarts", "mkan"],
+      "lane": "crm"
+    },
+    {
+      "name": "deals",
+      "title": "Deals",
+      "title_ar": "الصفقات",
+      "keywords": {
+        "en": ["deals", "pricing", "negotiation", "closing", "close the deal"],
+        "ar": ["الصفقات", "التسعير", "التفاوض", "إغلاق الصفقة"]
+      },
+      "formulas": ["sales.quote.school", "sales.request.quote", "sales.proposal.write", "sales.payment.collect", "sales.sprint.close", "sales.wave.approve", "sales.order.call"],
+      "items": ["skill:pricing", "skill:proposal", "agent:sales"],
+      "repos": ["hogwarts"]
+    }
+  ],
   "constraints": [
     "Prices only from the approved pricing source (content/media/markets.json; terms in hogwarts pricing/rates.ts); never invent a price, a discount or a clause.",
     "Nothing reaches a school outside an approved wave: one recorded yes per wave covers its recipients and exact message bodies; replies, touches 3+ and anything off-template wait for a person.",

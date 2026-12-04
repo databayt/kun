@@ -45,7 +45,9 @@
       "keywords": {
         "en": ["copywriting", "copywriter"],
         "ar": ["كتابة المحتوى", "كتابة إعلانية"]
-      }
+      },
+      "formulas": ["marketing.draft.write", "marketing.feature.post", "marketing.case.study", "marketing.draft.approve", "marketing.post.publish"],
+      "items": ["skill:draft", "skill:approve", "skill:publish"]
     },
     {
       "name": "translation",
@@ -54,7 +56,9 @@
       "keywords": {
         "en": ["translation"],
         "ar": ["الترجمة", "ترجمة"]
-      }
+      },
+      "formulas": ["marketing.share.kit"],
+      "items": ["skill:draft"]
     },
     {
       "name": "relations",
@@ -63,10 +67,12 @@
       "keywords": {
         "en": ["relations", "public relations"],
         "ar": ["العلاقات العامة"]
-      }
+      },
+      "formulas": ["marketing.page.connect", "marketing.post.measure", "marketing.week.plan", "marketing.social.run", "marketing.carousel.make"],
+      "items": ["skill:calendar", "skill:measure", "skill:social", "skill:carousel"]
     }
   ],
-  "constraints": [
+ "constraints": [
     "Start from the calendar (topic, brand, day), then the draft: Arabic first, English mirrored.",
     "Nothing is published before a recorded human yes in the approve queue; delivery goes through the publish skill only.",
     "No real names, faces or data of students or parents.",

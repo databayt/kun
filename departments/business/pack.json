@@ -46,7 +46,9 @@
       "keywords": {
         "en": ["vision", "visionary"],
         "ar": ["الرؤية"]
-      }
+      },
+      "formulas": ["business.company.brief", "business.lane.plan"],
+      "items": ["skill:captain", "skill:canon", "skill:decide"]
     },
     {
       "name": "coordination",
@@ -55,10 +57,12 @@
       "keywords": {
         "en": ["coordination"],
         "ar": ["التنسيق"]
-      }
+      },
+      "formulas": ["business.order.pickup"],
+      "items": ["skill:weekly"]
     }
   ],
-  "description": "Set the week, decide with the canon, price and propose — the CEO-desk department.",
+ "description": "Set the week, decide with the canon, price and propose — the CEO-desk department.",
   "description_ar": "تحديد أولويات الأسبوع، القرار بالكتب المرجعية، التسعير والعروض — قسم مكتب الإدارة.",
   "items": [
     "skill:captain",

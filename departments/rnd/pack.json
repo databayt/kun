@@ -105,6 +105,32 @@
       "habit"
     ]
   },
+  "subs": [
+    {
+      "name": "research",
+      "title": "Research",
+      "title_ar": "البحث",
+      "keywords": {
+        "en": ["research", "market research", "teardown", "competitors"],
+        "ar": ["البحث", "بحث", "تحليل السوق"]
+      },
+      "formulas": ["rnd.lane.plan"],
+      "items": ["skill:learn", "skill:textbook", "skill:convert", "agent:rnd"],
+      "lane": "research"
+    },
+    {
+      "name": "benchmark",
+      "title": "Benchmark",
+      "title_ar": "القياس",
+      "keywords": {
+        "en": ["benchmark", "bench", "release sweep", "sync self"],
+        "ar": ["القياس", "مقارنة الأداء"]
+      },
+      "formulas": ["rnd.engine.sweep"],
+      "items": ["skill:bench", "skill:sync"],
+      "lane": "research"
+    }
+  ],
   "constraints": [
     "Every claim carries its source or its evidence; no unsourced numbers.",
     "Textbook twins: never touch a book's pages-md outside the textbook workflow.",

@@ -40,6 +40,31 @@
       "شكوى"
     ]
   },
+  "subs": [
+    {
+      "name": "desk",
+      "title": "Support desk",
+      "title_ar": "مكتب الدعم",
+      "keywords": {
+        "en": ["desk", "help desk", "support desk", "ticket", "school groups"],
+        "ar": ["مكتب الدعم", "تذكرة", "مجموعات المدارس"]
+      },
+      "formulas": ["support.case.diagnose", "support.case.reply", "support.group.read", "support.kb.record", "support.ledger.log", "support.loop.run", "support.report.decide"],
+      "items": ["skill:school-support", "skill:report", "agent:support"],
+      "repos": ["hogwarts"]
+    },
+    {
+      "name": "incidents",
+      "title": "Incidents",
+      "title_ar": "الحوادث",
+      "keywords": {
+        "en": ["incidents", "incident", "outage", "downtime", "postmortem"],
+        "ar": ["الحوادث", "حادث", "انقطاع الخدمة"]
+      },
+      "formulas": ["support.incident.open", "support.deploy.sweep", "support.domain.check"],
+      "items": ["skill:incident", "skill:monitor", "skill:domains"]
+    }
+  ],
   "constraints": [
     "The paying customer comes first; a school that is down is P0.",
     "Never work a report a decision-maker has not accepted.",

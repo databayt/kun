@@ -99,6 +99,30 @@
       "habit"
     ]
   },
+  "subs": [
+    {
+      "name": "graphics",
+      "title": "Graphic design",
+      "title_ar": "التصميم الجرافيكي",
+      "keywords": {
+        "en": ["graphics", "graphic design", "brand kit", "moodboard", "infographic", "poster"],
+        "ar": ["التصميم الجرافيكي", "هوية بصرية", "إنفوجرافيك"]
+      },
+      "formulas": ["image.lane.plan"],
+      "items": ["skill:higgs", "skill:carousel"]
+    },
+    {
+      "name": "screenshots",
+      "title": "Screenshots",
+      "title_ar": "لقطات الشاشة",
+      "keywords": {
+        "en": ["screenshots", "screenshot", "shoot the page", "page capture"],
+        "ar": ["لقطات الشاشة", "لقطة شاشة", "تصوير الصفحة"]
+      },
+      "formulas": ["image.pack.review"],
+      "items": ["skill:shoot", "agent:media-qa"]
+    }
+  ],
   "constraints": [
     "Nothing is published before media-qa passes and a human approval is recorded.",
     "No real faces, names or data of students or parents in any frame.",

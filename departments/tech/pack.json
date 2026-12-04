@@ -127,6 +127,45 @@
       "habit"
     ]
   },
+  "subs": [
+    {
+      "name": "web",
+      "title": "Web",
+      "title_ar": "الويب",
+      "keywords": {
+        "en": ["web", "website", "web app", "frontend", "nextjs"],
+        "ar": ["الويب", "تطبيق ويب", "الواجهة الأمامية"]
+      },
+      "items": ["skill:wire", "skill:check"],
+      "repos": ["hogwarts", "codebase", "mkan"],
+      "lane": "build"
+    },
+    {
+      "name": "mobile",
+      "title": "Mobile",
+      "title_ar": "الجوال",
+      "keywords": {
+        "en": ["mobile", "mobile app", "ios", "android", "swift", "app store"],
+        "ar": ["الجوال", "تطبيق الجوال", "أندرويد", "آيفون", "متجر التطبيقات"]
+      },
+      "items": ["skill:pwa"],
+      "repos": ["hogwarts", "mkan"],
+      "lane": "build"
+    },
+    {
+      "name": "infra",
+      "title": "Infrastructure",
+      "title_ar": "البنية التحتية",
+      "keywords": {
+        "en": ["infra", "infrastructure", "cloudflare", "wrangler", "dns", "hosting"],
+        "ar": ["البنية التحتية", "كلاودفلير", "الاستضافة"]
+      },
+      "formulas": ["tech.repo.check"],
+      "items": ["skill:ship", "skill:watch", "skill:cloudflare", "skill:deploy", "agent:guardian"],
+      "repos": ["kun"],
+      "lane": "build"
+    }
+  ],
   "constraints": [
     "Work directly on main: no branches, no worktrees, no PRs; commit with explicit paths and push after a green check.",
     "Never force-push main, never reset a database, never touch prod data outside the agreed window.",
