@@ -4,8 +4,41 @@
   "title": "Support",
   "title_ar": "الدعم",
   "keywords": {
-    "en": ["support", "customer success"],
-    "ar": ["الدعم", "دعم العملاء"]
+    "en": [
+      "support",
+      "customer success",
+      "log in",
+      "login problem",
+      "sign in",
+      "password",
+      "blank screen",
+      "outage",
+      "incident",
+      "bounce",
+      "bounces",
+      "won't load",
+      "not loading",
+      "ticket",
+      "complaint",
+      "knowledge base",
+      "support group"
+    ],
+    "ar": [
+      "الدعم",
+      "دعم العملاء",
+      "الدخول",
+      "تسجيل الدخول",
+      "كلمة المرور",
+      "كلمة السر",
+      "لا يستطيع",
+      "لا يعمل",
+      "لا تعمل",
+      "لا يفتح",
+      "شاشة بيضاء",
+      "انقطاع",
+      "بلاغ",
+      "شكوى"
+    ]
   },
   "constraints": [
     "The paying customer comes first; a school that is down is P0.",

@@ -4,8 +4,39 @@
   "title": "Business",
   "title_ar": "الأعمال",
   "keywords": {
-    "en": ["business", "ceo"],
-    "ar": ["الأعمال", "أعمال"]
+    "en": [
+      "business",
+      "ceo",
+      "hire",
+      "hiring",
+      "runway",
+      "strategy",
+      "revenue",
+      "burn rate",
+      "budget",
+      "investor",
+      "fundraising",
+      "payroll",
+      "cash flow",
+      "break-even",
+      "board meeting",
+      "okr"
+    ],
+    "ar": [
+      "الأعمال",
+      "أعمال",
+      "توظيف",
+      "نوظف",
+      "استراتيجية",
+      "الاستراتيجية",
+      "التدفق النقدي",
+      "الميزانية",
+      "الإيرادات",
+      "المستثمرين",
+      "تمويل",
+      "الرواتب",
+      "نقطة التعادل"
+    ]
   },
   "subs": [
     {

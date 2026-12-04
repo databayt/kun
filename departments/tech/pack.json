@@ -22,7 +22,19 @@
       "component",
       "login",
       "typescript",
-      "error"
+      "error",
+      "typecheck",
+      "migration",
+      "prisma",
+      "endpoint",
+      "server action",
+      "refactor",
+      "lint",
+      "commit",
+      "pull request",
+      "stack trace",
+      "500 error",
+      "typescript error"
     ],
     "ar": [
       "التقنية",
@@ -31,7 +43,14 @@
       "برمجة",
       "خطأ",
       "قاعدة البيانات",
-      "نشر"
+      "نشر",
+      "الكود",
+      "الخطأ البرمجي",
+      "ترحيل قاعدة البيانات",
+      "واجهة برمجية",
+      "السيرفر",
+      "الخادم",
+      "خطأ 500"
     ]
   },
   "description": "Build, check, ship and watch the products — the engineering department.",

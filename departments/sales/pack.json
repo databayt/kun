@@ -104,7 +104,20 @@
       "crm",
       "wave",
       "approve wave",
-      "funnel numbers"
+      "funnel numbers",
+      "contract",
+      "invoice",
+      "deal",
+      "deals",
+      "prospect",
+      "outreach",
+      "commission",
+      "renewal",
+      "instalment",
+      "instalments",
+      "discount",
+      "unpaid",
+      "lead"
     ],
     "ar": [
       "مبيعات",
@@ -113,7 +126,15 @@
       "عملاء",
       "متابعة",
       "موجة",
-      "أرقام القمع"
+      "أرقام القمع",
+      "عقد",
+      "فاتورة",
+      "صفقة",
+      "عميل",
+      "خصم",
+      "تجديد الاشتراك",
+      "أقساط",
+      "تحصيل"
     ]
   },
   "constraints": [

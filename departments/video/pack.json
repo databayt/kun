@@ -10,8 +10,36 @@
   "lang": "en",
   "guard": "media-qa",
   "keywords": {
-    "en": ["video"],
-    "ar": ["فيديو", "الفيديو"]
+    "en": [
+      "video",
+      "reel",
+      "reels",
+      "film",
+      "footage",
+      "captions",
+      "subtitles",
+      "rough cut",
+      "storyboard",
+      "clip",
+      "montage",
+      "screen recording",
+      "demo video",
+      "walkthrough",
+      "voiceover"
+    ],
+    "ar": [
+      "فيديو",
+      "الفيديو",
+      "ريلز",
+      "ريل",
+      "فيلم",
+      "مونتاج",
+      "لقطات الفيديو",
+      "ترجمة الفيديو",
+      "تعليق صوتي",
+      "التعليق الصوتي",
+      "سكربت الفيديو"
+    ]
   },
   "subs": [
     {

@@ -7,10 +7,35 @@
     "en": [
       "rnd",
       "r&d",
-      "research and development"
+      "research and development",
+      "claude code",
+      "upstream",
+      "anthropic",
+      "benchmark",
+      "research",
+      "textbook",
+      "textbooks",
+      "markdown",
+      "competitor",
+      "competitors",
+      "release notes",
+      "changelog",
+      "what's new",
+      "market research",
+      "churn"
     ],
     "ar": [
-      "البحث والتطوير"
+      "البحث والتطوير",
+      "كلود كود",
+      "أنثروبيك",
+      "بحث",
+      "منافسين",
+      "المنافسين",
+      "منافس",
+      "الكتب المدرسية",
+      "كتاب مدرسي",
+      "تحليل السوق",
+      "مقارنة السوق"
     ]
   },
   "description": "Mine patterns, benchmark the engine, sync upstream and convert textbooks.",

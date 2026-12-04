@@ -7,11 +7,37 @@
     "en": [
       "image",
       "images",
-      "stills"
+      "stills",
+      "poster",
+      "banner",
+      "thumbnail",
+      "logo",
+      "cover image",
+      "hero image",
+      "og image",
+      "mockup",
+      "illustration",
+      "picture",
+      "pictures",
+      "photo",
+      "photos",
+      "screenshot",
+      "screenshots",
+      "nano banana",
+      "infographic"
     ],
     "ar": [
       "الصور",
-      "صور"
+      "صور",
+      "صورة",
+      "ملصق",
+      "شعار",
+      "بانر",
+      "غلاف",
+      "لقطة شاشة",
+      "لقطات الشاشة",
+      "إنفوجرافيك",
+      "رسم توضيحي"
     ]
   },
   "description": "Shoot screenshots, generate stills and build carousels — with a QA agent before anything goes out.",
