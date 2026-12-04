@@ -28,6 +28,17 @@ function token() {
   }
 }
 
+/** The shared secrets gist id, from the env or the engine Mac's Keychain (service databayt). Never printed. */
+function secretsGist() {
+  const env = (process.env.KUN_SECRETS_GIST || "").trim();
+  if (env) return env;
+  try {
+    return execFileSync("/usr/bin/security", ["find-generic-password", "-s", "databayt", "-a", "KUN_SECRETS_GIST", "-w"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    return "";
+  }
+}
+
 async function call(tok, method, path, body) {
   const res = await fetch(`${api}${path}`, {
     method,
@@ -40,7 +51,7 @@ async function call(tok, method, path, body) {
 }
 
 /** One request -> {action: "done"|"failed"|"leave", note}. Pure but for the gh call, which `run` injects. */
-export function plan(req, gh) {
+export function plan(req, gh, gistId = "") {
   const p = req.payload || {};
   switch (req.type) {
     case "github.invite": {
@@ -56,8 +67,11 @@ export function plan(req, gh) {
     case "mailbox":
       return { action: "leave", note: `run behalf: ${req.type} for ${req.login} (needs Abdout's signed-in browser), then close request ${req.id}` };
     case "gist.share": {
-      const id = typeof p.gist === "string" ? p.gist : typeof p.gistId === "string" ? p.gistId : "";
-      if (!/^[0-9a-f]{8,40}$/i.test(id)) return { action: "failed", note: "gist.share needs payload.gist (the gist id)" };
+      // The teammate never has the id: it comes from Abdout's side — the note he typed when approving, else
+      // the engine Mac's own store (KUN_SECRETS_GIST). It goes back only to the requesting login.
+      const gist = (s) => (typeof s === "string" && /^[0-9a-f]{8,40}$/i.test(s.trim()) ? s.trim() : "");
+      const id = gist(req.note) || gist(gistId);
+      if (!id) return { action: "failed", note: "no gist id on the engine Mac: printf %s <id> | bash ~/kun/.claude/scripts/credentials.sh set KUN_SECRETS_GIST" };
       return { action: "done", note: `gist ${id}` };
     }
     default:
@@ -75,7 +89,7 @@ async function main() {
   console.log(`onboard-errand: ${requests.length} approved request(s)${DRY ? " (dry run)" : ""}`);
   let failures = 0;
   for (const req of requests) {
-    let r = plan(req);
+    let r = plan(req, undefined, secretsGist());
     const tag = `${req.id} ${req.type} ${req.login}`;
     if (r.action === "gh") {
       if (DRY) {
