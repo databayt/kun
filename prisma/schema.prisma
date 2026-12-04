@@ -676,6 +676,18 @@ model MachinePrompt {
   ms         Int?
   /// how many secrets were redacted before storing
   redactions Int      @default(0)
+  /// the department formula id the gate picked
+  formula    String?
+  /// the sub-department the gate routed to
+  sub        String?
+  /// the task category id the gate assigned
+  category   String?
+  /// what the gate assumed where the prompt was silent (each redacted before storing)
+  assumptions String[] @default([])
+  /// the repo the prompt named, if any
+  repoNamed  String?
+  /// whether the gate refined the prompt before sending
+  refined    Boolean  @default(false)
   /// the client's clock
   createdAt  DateTime
   receivedAt DateTime @default(now())
@@ -683,6 +695,7 @@ model MachinePrompt {
   @@index([author, createdAt])
   @@index([department, createdAt])
   @@index([receivedAt])
+  @@index([category, createdAt])
 }
 
 /// Small shared documents the Mac pushes and teammates read (the sales state, the approvals waiting for the Mac). One row per key.

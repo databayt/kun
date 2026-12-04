@@ -820,6 +820,13 @@ export const promptItemSchema = z.object({
   margin: z.number().finite().nullish(),
   ms: z.number().int().min(0).max(2_147_483_647).nullish(),
   redactions: z.number().int().min(0).max(100000).optional(),
+  // The gate's task record; older Machine builds send none of these.
+  formula: z.string().max(200).nullish(),
+  sub: z.string().max(64).nullish(),
+  category: z.string().max(64).nullish(),
+  assumptions: z.array(z.string().max(300)).max(8).nullish(),
+  repoNamed: z.string().max(200).nullish(),
+  refined: z.boolean().nullish(),
 });
 export type PromptItem = z.infer<typeof promptItemSchema>;
 
@@ -846,6 +853,12 @@ export interface PromptDoc {
   margin: number | null;
   ms: number | null;
   redactions: number;
+  formula: string | null;
+  sub: string | null;
+  category: string | null;
+  assumptions: string[];
+  repoNamed: string | null;
+  refined: boolean;
   createdAt: string;
   receivedAt: string;
 }

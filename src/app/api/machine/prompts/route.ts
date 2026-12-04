@@ -29,6 +29,12 @@ interface Row {
   margin: number | null;
   ms: number | null;
   redactions: number;
+  formula: string | null;
+  sub: string | null;
+  category: string | null;
+  assumptions: string[];
+  repoNamed: string | null;
+  refined: boolean;
   createdAt: Date;
   receivedAt: Date;
 }
@@ -74,7 +80,7 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 /** The fields a re-post may change: the outcome lands later (pending → ok/fail/fallback). raw/author/createdAt never change. */
-const mutable = (p: PromptItem, enhanced: string, redactions: number) => ({
+const mutable = (p: PromptItem, enhanced: string, redactions: number, assumptions: string[]) => ({
   enhanced,
   route: p.route ?? null,
   agent: p.agent ?? null,
@@ -86,6 +92,12 @@ const mutable = (p: PromptItem, enhanced: string, redactions: number) => ({
   margin: p.margin ?? null,
   ms: p.ms ?? null,
   redactions,
+  formula: p.formula ?? null,
+  sub: p.sub ?? null,
+  category: p.category ?? null,
+  assumptions,
+  repoNamed: p.repoNamed ?? null,
+  refined: p.refined ?? false,
 });
 
 export async function POST(request: Request): Promise<Response> {
@@ -105,12 +117,18 @@ export async function POST(request: Request): Promise<Response> {
     }
     const raw = redact(p.raw);
     const enhanced = redact(p.enhanced ?? "");
-    if (findSecrets(raw.text).length > 0 || findSecrets(enhanced.text).length > 0) {
+    // Assumptions are free text too: same redact + secret check as raw/enhanced.
+    const assumptions = (p.assumptions ?? []).map((a) => redact(a));
+    if (
+      findSecrets(raw.text).length > 0 ||
+      findSecrets(enhanced.text).length > 0 ||
+      assumptions.some((a) => findSecrets(a.text).length > 0)
+    ) {
       rejected.push({ hash: p.hash, reason: "secret" });
       continue;
     }
-    const redactions = (p.redactions ?? 0) + raw.count + enhanced.count;
-    const update = mutable(p, enhanced.text, redactions);
+    const redactions = (p.redactions ?? 0) + raw.count + enhanced.count + assumptions.reduce((n, a) => n + a.count, 0);
+    const update = mutable(p, enhanced.text, redactions, assumptions.map((a) => a.text));
     const create = {
       hash: p.hash,
       author: auth.login,
