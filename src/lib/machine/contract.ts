@@ -904,3 +904,54 @@ export interface AppliedBrainRequest {
   id: string;
   sha: string;
 }
+
+// ---- requests to Abdout (CONTRACT.md section 7) ----------------------------------------------------
+
+export const REQUEST_TYPES = ["github.invite", "slack.invite", "crm.user", "neon.member", "mailbox", "gist.share"] as const;
+export type RequestType = (typeof REQUEST_TYPES)[number];
+export const REQUEST_STATUSES = ["pending", "approved", "done", "declined", "failed"] as const;
+export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+
+/** POST /api/machine/requests. crm.user needs payload.workspace; it is the "workspace" of the open-request key. */
+export const requestCreateSchema = z
+  .object({
+    type: z.enum(REQUEST_TYPES),
+    payload: z.record(z.string(), z.unknown()).default({}),
+  })
+  .refine((v) => JSON.stringify(v.payload).length <= 4000, { message: "payload too large" })
+  .refine((v) => v.type !== "crm.user" || /^[a-z0-9-]{1,40}$/.test(String((v.payload as { workspace?: unknown }).workspace ?? "")), {
+    message: "crm.user needs payload.workspace",
+  });
+export type RequestCreate = z.infer<typeof requestCreateSchema>;
+
+/** POST /api/machine/requests/:id/decide (lead or engine). */
+export const requestDecideSchema = z.object({
+  decision: z.enum(["approve", "decline"]),
+  note: z.string().trim().max(500).optional(),
+});
+
+/** POST /api/machine/requests/:id/done|failed (engine). */
+export const requestFinishSchema = z.object({ note: z.string().trim().max(500).optional() });
+
+export interface MachineRequestView {
+  id: string;
+  login: string;
+  type: RequestType;
+  workspace: string | null;
+  payload: Record<string, unknown>;
+  status: RequestStatus;
+  note: string | null;
+  decidedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  doneAt: string | null;
+}
+
+/** POST answers { request }; GET answers { requests }. */
+export interface RequestCreateResponse {
+  request: MachineRequestView;
+  created: boolean;
+}
+export interface RequestListResponse {
+  requests: MachineRequestView[];
+}

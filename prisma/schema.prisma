@@ -740,3 +740,24 @@ model KnowledgeChunk {
   @@index([source])
   @@index([search], type: Gin)
 }
+
+/// A teammate's request to Abdout from the Machine app (github.invite, crm.user, ...). A lead approves once; the engine Mac's onboard-errand runner does it. See CONTRACT.md section 7 and lib/machine/requests.ts.
+model MachineRequest {
+  id        String    @id @default(cuid())
+  login     String
+  /// github.invite | slack.invite | crm.user | neon.member | mailbox | gist.share
+  type      String
+  /// crm.user: the Twenty workspace; "" for the rest is stored as null
+  workspace String?
+  payload   Json
+  /// pending | approved | done | declined | failed
+  status    String    @default("pending")
+  note      String?
+  decidedBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  doneAt    DateTime?
+
+  @@index([login, type, workspace, status])
+  @@index([status])
+}
