@@ -1,0 +1,524 @@
+{
+  "$comment": "Curated toolkit for the Video department; the sprint generator draws 3-7 items per issue (databayt/kun#267). Every url was checked for HTTP 200. Never Remotion or saas-promo-video.",
+  "dept": "video",
+  "items": [
+    {
+      "id": "video.repo.hyperframes",
+      "kind": "repo",
+      "title": "HyperFrames",
+      "url": "https://github.com/heygen-com/hyperframes",
+      "why": "HTML-to-video engine used for title cards, captions and motion graphics inside a film.",
+      "tags": [
+        "motion",
+        "render"
+      ]
+    },
+    {
+      "id": "video.repo.ffmpeg",
+      "kind": "repo",
+      "title": "FFmpeg",
+      "url": "https://github.com/FFmpeg/FFmpeg",
+      "why": "The swiss-army tool for every encode, trim, scale and audio fix.",
+      "tags": [
+        "encode",
+        "render"
+      ]
+    },
+    {
+      "id": "video.repo.auto-editor",
+      "kind": "repo",
+      "title": "auto-editor",
+      "url": "https://github.com/WyattBlue/auto-editor",
+      "why": "Cuts silence and dead air from talking footage as a first rough pass.",
+      "tags": [
+        "rough-cut"
+      ]
+    },
+    {
+      "id": "video.repo.whisper-cpp",
+      "kind": "repo",
+      "title": "whisper.cpp",
+      "url": "https://github.com/ggml-org/whisper.cpp",
+      "why": "Fast local transcription, including Arabic, for captions without sending footage anywhere.",
+      "tags": [
+        "captions",
+        "transcribe"
+      ]
+    },
+    {
+      "id": "video.repo.faster-whisper",
+      "kind": "repo",
+      "title": "faster-whisper",
+      "url": "https://github.com/SYSTRAN/faster-whisper",
+      "why": "Quicker Whisper on CPU or GPU for long recordings.",
+      "tags": [
+        "captions",
+        "transcribe"
+      ]
+    },
+    {
+      "id": "video.repo.whisperx",
+      "kind": "repo",
+      "title": "WhisperX",
+      "url": "https://github.com/m-bain/whisperX",
+      "why": "Word-level timestamps for karaoke-style caption timing.",
+      "tags": [
+        "captions",
+        "timing"
+      ]
+    },
+    {
+      "id": "video.repo.blender",
+      "kind": "repo",
+      "title": "Blender",
+      "url": "https://github.com/blender/blender",
+      "why": "3D scenes and flythroughs rendered headless for product and farm films.",
+      "tags": [
+        "3d",
+        "render"
+      ]
+    },
+    {
+      "id": "video.repo.losslesscut",
+      "kind": "repo",
+      "title": "LosslessCut",
+      "url": "https://github.com/mifi/lossless-cut",
+      "why": "Cut a long screen recording without re-encoding in seconds.",
+      "tags": [
+        "trim"
+      ]
+    },
+    {
+      "id": "video.repo.rembg",
+      "kind": "repo",
+      "title": "rembg",
+      "url": "https://github.com/danielgatis/rembg",
+      "why": "Background removal for cutouts of products and people on a clean background.",
+      "tags": [
+        "cutout"
+      ]
+    },
+    {
+      "id": "video.repo.moviepy",
+      "kind": "repo",
+      "title": "MoviePy",
+      "url": "https://github.com/Zulko/moviepy",
+      "why": "Scriptable edits when a repeat pattern should not be done by hand.",
+      "tags": [
+        "script"
+      ]
+    },
+    {
+      "id": "video.repo.yt-dlp",
+      "kind": "repo",
+      "title": "yt-dlp",
+      "url": "https://github.com/yt-dlp/yt-dlp",
+      "why": "Pull reference footage and audio for analysis, never for republishing.",
+      "tags": [
+        "reference"
+      ]
+    },
+    {
+      "id": "video.repo.motion-canvas",
+      "kind": "repo",
+      "title": "Motion Canvas",
+      "url": "https://github.com/motion-canvas/motion-canvas",
+      "why": "Code-driven animation reference for diagram-style explainers.",
+      "tags": [
+        "motion"
+      ]
+    },
+    {
+      "id": "video.talk.ffmpeg-docs",
+      "kind": "talk",
+      "title": "FFmpeg documentation",
+      "url": "https://ffmpeg.org/documentation.html",
+      "why": "Authoritative flags for the filters and codecs a delivery spec asks for.",
+      "tags": [
+        "encode"
+      ]
+    },
+    {
+      "id": "video.talk.ffmpeg-h264",
+      "kind": "talk",
+      "title": "FFmpeg H.264 encoding guide",
+      "url": "https://trac.ffmpeg.org/wiki/Encode/H.264",
+      "why": "The CRF and preset reasoning behind a file that plays everywhere on WhatsApp.",
+      "tags": [
+        "encode",
+        "delivery"
+      ]
+    },
+    {
+      "id": "video.talk.blender-manual",
+      "kind": "talk",
+      "title": "Blender Manual",
+      "url": "https://docs.blender.org/manual/en/latest/",
+      "why": "Look here before scripting a camera, light or render setting.",
+      "tags": [
+        "3d"
+      ]
+    },
+    {
+      "id": "video.talk.polyhaven",
+      "kind": "talk",
+      "title": "Poly Haven",
+      "url": "https://polyhaven.com/",
+      "why": "Free CC0 HDRIs, textures and models so a 3D scene has no licence risk.",
+      "tags": [
+        "assets",
+        "3d"
+      ]
+    },
+    {
+      "id": "video.talk.w3c-rtl",
+      "kind": "talk",
+      "title": "W3C: writing direction",
+      "url": "https://www.w3.org/International/questions/qa-html-dir",
+      "why": "Fix mirrored punctuation in Arabic title cards and captions.",
+      "tags": [
+        "rtl",
+        "captions"
+      ]
+    },
+    {
+      "id": "video.talk.tiktok-creative",
+      "kind": "talk",
+      "title": "TikTok Creative Center",
+      "url": "https://ads.tiktok.com/business/creativecenter/inspiration/popular/hashtag/pc/en",
+      "why": "Check trending formats and sounds before cutting a home reel.",
+      "repos": [
+        "mkan"
+      ],
+      "tags": [
+        "tiktok"
+      ]
+    },
+    {
+      "id": "video.talk.pg-do-things",
+      "kind": "talk",
+      "title": "Paul Graham: Do Things that Don't Scale",
+      "url": "https://www.paulgraham.com/ds.html",
+      "why": "Argues for a real, honest recording of a real flow over polished invention.",
+      "tags": [
+        "approach"
+      ]
+    },
+    {
+      "id": "video.doc.produce",
+      "kind": "doc",
+      "title": "Produce",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/produce.mdx",
+      "why": "The 14 stages from request to publish-ready package.",
+      "tags": [
+        "factory"
+      ]
+    },
+    {
+      "id": "video.doc.record",
+      "kind": "doc",
+      "title": "Record",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/record.mdx",
+      "why": "How product flows are captured as video and synced.",
+      "tags": [
+        "capture"
+      ]
+    },
+    {
+      "id": "video.doc.shoot",
+      "kind": "doc",
+      "title": "Shoot",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/shoot.mdx",
+      "why": "How still screenshots are framed to match the house look.",
+      "tags": [
+        "stills"
+      ]
+    },
+    {
+      "id": "video.doc.edit",
+      "kind": "doc",
+      "title": "Edit",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/edit.mdx",
+      "why": "Local editing: cuts, captions and motion graphics.",
+      "tags": [
+        "edit"
+      ]
+    },
+    {
+      "id": "video.doc.voice",
+      "kind": "doc",
+      "title": "Voice",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/voice.mdx",
+      "why": "The voice rules and tooling for narration.",
+      "tags": [
+        "audio"
+      ]
+    },
+    {
+      "id": "video.doc.media",
+      "kind": "doc",
+      "title": "Media",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/media.mdx",
+      "why": "Media library layout and naming, so the master lands in the right place.",
+      "tags": [
+        "library"
+      ]
+    },
+    {
+      "id": "video.doc.mkan-tiktok",
+      "kind": "doc",
+      "title": "Mkan TikTok",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/mkan/tiktok.mdx",
+      "why": "What a posted home video must be to count.",
+      "repos": [
+        "mkan"
+      ],
+      "tags": [
+        "tiktok"
+      ]
+    },
+    {
+      "id": "video.keyword.produce",
+      "kind": "keyword",
+      "title": "produce",
+      "title_ar": "إنتاج فيديو",
+      "keyword": "produce",
+      "why": "Run the whole video factory for one brand film from request to package.",
+      "tags": [
+        "factory"
+      ]
+    },
+    {
+      "id": "video.keyword.record",
+      "kind": "keyword",
+      "title": "record",
+      "title_ar": "سجل فيديو",
+      "keyword": "record",
+      "why": "Screen-record a real product flow as the only proof of a claim.",
+      "tags": [
+        "capture"
+      ]
+    },
+    {
+      "id": "video.keyword.shoot",
+      "kind": "keyword",
+      "title": "shoot",
+      "title_ar": "لقطة شاشة",
+      "keyword": "shoot",
+      "why": "Take framed stills of real pages.",
+      "tags": [
+        "stills"
+      ]
+    },
+    {
+      "id": "video.keyword.edit",
+      "kind": "keyword",
+      "title": "edit",
+      "title_ar": "مونتاج",
+      "keyword": "edit",
+      "why": "Cut footage, add Arabic captions and motion graphics.",
+      "tags": [
+        "edit"
+      ]
+    },
+    {
+      "id": "video.keyword.higgs",
+      "kind": "keyword",
+      "title": "higgs",
+      "keyword": "higgs",
+      "why": "Generate illustrative AI scenes, flagged as illustrative.",
+      "tags": [
+        "ai"
+      ]
+    },
+    {
+      "id": "video.keyword.hyperframes",
+      "kind": "keyword",
+      "title": "hyperframes",
+      "keyword": "hyperframes",
+      "why": "Compose title cards, captions and overlays from HTML.",
+      "tags": [
+        "motion"
+      ]
+    },
+    {
+      "id": "video.keyword.blender",
+      "kind": "keyword",
+      "title": "blender",
+      "title_ar": "بلندر",
+      "keyword": "blender",
+      "why": "Build and render a 3D scene headless.",
+      "tags": [
+        "3d"
+      ]
+    },
+    {
+      "id": "video.keyword.video-use",
+      "kind": "keyword",
+      "title": "video-use",
+      "keyword": "video-use",
+      "why": "Edit by conversation: transcribe, cut, grade and burn subtitles.",
+      "tags": [
+        "edit"
+      ]
+    },
+    {
+      "id": "video.formula.film-plan",
+      "kind": "formula",
+      "title": "Plan a film",
+      "formula": "video.film.plan",
+      "why": "Sets the stages, gates and assets before any render.",
+      "tags": [
+        "plan"
+      ]
+    },
+    {
+      "id": "video.formula.stage-script",
+      "kind": "formula",
+      "title": "Script stage",
+      "formula": "video.stage.script",
+      "why": "The script contract that passes the script gate.",
+      "tags": [
+        "script"
+      ]
+    },
+    {
+      "id": "video.formula.stage-edit",
+      "kind": "formula",
+      "title": "Edit stage",
+      "formula": "video.stage.edit",
+      "why": "What the edit must contain to pass QA.",
+      "tags": [
+        "edit"
+      ]
+    },
+    {
+      "id": "video.formula.stage-qa",
+      "kind": "formula",
+      "title": "QA stage",
+      "formula": "video.stage.qa",
+      "why": "Arabic shaping, safe areas and brand checks before approval.",
+      "tags": [
+        "qa"
+      ]
+    },
+    {
+      "id": "video.formula.reel-footage",
+      "kind": "formula",
+      "title": "Reel from footage",
+      "formula": "video.reel.footage",
+      "why": "Cuts a short reel from real footage with captions.",
+      "tags": [
+        "reel"
+      ]
+    },
+    {
+      "id": "video.formula.script-only",
+      "kind": "formula",
+      "title": "Script only",
+      "formula": "video.script.only",
+      "why": "Produces only the script when no film is needed yet.",
+      "tags": [
+        "script"
+      ]
+    },
+    {
+      "id": "video.prompt.arabic-vo",
+      "kind": "prompt",
+      "title": "Arabic voiceover script",
+      "title_ar": "تعليق صوتي",
+      "prompt": "Write the voiceover for a {seconds}-second film about {topic} for {brand}. Language: {Saudi|Sudanese|Modern Standard} Arabic, read aloud at 140 words per minute, so {word count} words. Short sentences, numbers spelled as spoken, no English words except {product names}. Mark pauses with \"/\" and give the on-screen caption for each line (max 7 words).",
+      "why": "Keeps narration timed and speakable so the edit does not stretch or cut it.",
+      "tags": [
+        "voice",
+        "arabic"
+      ]
+    },
+    {
+      "id": "video.prompt.storyboard",
+      "kind": "prompt",
+      "title": "Storyboard from a script",
+      "prompt": "Script: {script}. Break into shots. For each: number, duration in seconds, what is on screen, source ({real recording|still|HyperFrames|Blender|AI, flagged illustrative}), camera or motion, caption text, and the audio under it. Flag every claim that needs real footage as proof. Total length {seconds}s, format {9:16|16:9}.",
+      "why": "Forces each shot to name its source so claims are never backed by AI scenes.",
+      "tags": [
+        "storyboard"
+      ]
+    },
+    {
+      "id": "video.prompt.caption-style",
+      "kind": "prompt",
+      "title": "Caption pass for Arabic",
+      "prompt": "Transcript with timestamps: {transcript}. Fix only obvious recognition errors in {dialect}; keep spoken words, do not formalise. Split into lines of max 32 characters, break at natural phrases, never at a name or a number. Output SRT, RTL-safe, and list any word you were unsure about.",
+      "why": "Fast, honest captions from a Whisper transcript with the uncertain words surfaced.",
+      "tags": [
+        "captions",
+        "arabic"
+      ]
+    },
+    {
+      "id": "video.prompt.flythrough-brief",
+      "kind": "prompt",
+      "title": "Blender flythrough brief",
+      "prompt": "Subject: {place or product}. Duration {seconds}s at {fps} fps, {resolution}. Camera path: {start, key points, end}. Lighting: {time of day, HDRI}. Materials to hit: {list}. Render {EEVEE|Cycles}, output {mp4|png sequence}. List the objects to build first and a 5-frame test render check.",
+      "why": "A fill-in brief the blender skill can run headless without back-and-forth.",
+      "tags": [
+        "blender",
+        "3d"
+      ]
+    },
+    {
+      "id": "video.metric.turnaround",
+      "kind": "metric",
+      "title": "Request-to-master turnaround",
+      "why": "Days from request to approved master shows where the stages queue.",
+      "tags": [
+        "throughput"
+      ]
+    },
+    {
+      "id": "video.metric.first-pass-qa",
+      "kind": "metric",
+      "title": "First-pass QA rate",
+      "why": "Share of films passing QA without rework, driven by script and caption quality.",
+      "tags": [
+        "qa"
+      ]
+    },
+    {
+      "id": "video.metric.watch-through",
+      "kind": "metric",
+      "title": "Watch-through at 3s and 75%",
+      "why": "Hook strength and pacing as measured on the published video.",
+      "tags": [
+        "performance"
+      ]
+    },
+    {
+      "id": "video.workflow.film-line",
+      "kind": "workflow",
+      "title": "Request to publish",
+      "why": "Brief, script gate, assets, edit, QA, approval, CDN, publish; each gate waits for a person and shows in the stalled view.",
+      "tags": [
+        "line"
+      ]
+    },
+    {
+      "id": "video.person.video-lead",
+      "kind": "person",
+      "title": "The video lead",
+      "why": "Owns script and look gates and decides what is a real recording versus illustrative.",
+      "tags": [
+        "gate"
+      ]
+    },
+    {
+      "id": "video.person.approver",
+      "kind": "person",
+      "title": "The brand approver",
+      "why": "The person who gives the final yes before publish; the pipeline never approves itself.",
+      "tags": [
+        "approval"
+      ]
+    }
+  ]
+}

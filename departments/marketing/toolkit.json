@@ -1,0 +1,523 @@
+{
+  "$comment": "Curated toolkit for the Marketing department; the sprint generator draws 3-7 items per issue (databayt/kun#267). Every url was checked for HTTP 200.",
+  "dept": "marketing",
+  "items": [
+    {
+      "id": "marketing.repo.postiz",
+      "kind": "repo",
+      "title": "Postiz",
+      "url": "https://github.com/gitroomhq/postiz-app",
+      "why": "Open-source scheduler for multi-channel posts, a reference for our publish queue.",
+      "tags": [
+        "scheduling",
+        "social"
+      ]
+    },
+    {
+      "id": "marketing.repo.umami",
+      "kind": "repo",
+      "title": "Umami",
+      "url": "https://github.com/umami-software/umami",
+      "why": "Privacy-friendly analytics to read UTM traffic from posts without a heavy tool.",
+      "tags": [
+        "analytics",
+        "utm"
+      ]
+    },
+    {
+      "id": "marketing.repo.posthog",
+      "kind": "repo",
+      "title": "PostHog",
+      "url": "https://github.com/PostHog/posthog",
+      "why": "Funnels from post click to signup to trial, when reach is not enough.",
+      "tags": [
+        "analytics",
+        "funnel"
+      ]
+    },
+    {
+      "id": "marketing.repo.dub",
+      "kind": "repo",
+      "title": "Dub",
+      "url": "https://github.com/dubinc/dub",
+      "why": "Short branded links per post so every channel has its own click count.",
+      "tags": [
+        "links",
+        "attribution"
+      ]
+    },
+    {
+      "id": "marketing.repo.listmonk",
+      "kind": "repo",
+      "title": "listmonk",
+      "url": "https://github.com/knadh/listmonk",
+      "why": "Newsletter engine for owner-facing updates and case studies.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "email"
+      ]
+    },
+    {
+      "id": "marketing.repo.mautic",
+      "kind": "repo",
+      "title": "Mautic",
+      "url": "https://github.com/mautic/mautic",
+      "why": "Marketing automation for nurture sequences once the lead list is big enough.",
+      "tags": [
+        "nurture",
+        "email"
+      ]
+    },
+    {
+      "id": "marketing.repo.satori",
+      "kind": "repo",
+      "title": "Satori",
+      "url": "https://github.com/vercel/satori",
+      "why": "Renders HTML and CSS to SVG, the engine behind og images and card templates.",
+      "tags": [
+        "og-image",
+        "design"
+      ]
+    },
+    {
+      "id": "marketing.repo.google-fonts",
+      "kind": "repo",
+      "title": "Google Fonts",
+      "url": "https://github.com/google/fonts",
+      "why": "Source of Arabic faces (Cairo, Tajawal and others) with licences we can ship.",
+      "tags": [
+        "arabic",
+        "typography"
+      ]
+    },
+    {
+      "id": "marketing.repo.typebot",
+      "kind": "repo",
+      "title": "Typebot",
+      "url": "https://github.com/baptisteArno/typebot.io",
+      "why": "Lead-capture chat flow behind a post call to action.",
+      "tags": [
+        "chatbot",
+        "leads"
+      ]
+    },
+    {
+      "id": "marketing.repo.formbricks",
+      "kind": "repo",
+      "title": "Formbricks",
+      "url": "https://github.com/formbricks/formbricks",
+      "why": "Quick surveys for testimonials and \"how did you hear about us\".",
+      "tags": [
+        "survey"
+      ]
+    },
+    {
+      "id": "marketing.repo.n8n",
+      "kind": "repo",
+      "title": "n8n",
+      "url": "https://github.com/n8n-io/n8n",
+      "why": "Glue for a post approved here to a message sent there.",
+      "tags": [
+        "automation"
+      ]
+    },
+    {
+      "id": "marketing.talk.dunford",
+      "kind": "talk",
+      "title": "April Dunford: Positioning for Growth",
+      "url": "https://businessofsoftware.org/talks/positioning-for-growth-april-dunford/",
+      "why": "Positioning is the brief behind every post: who it is for and what it replaces.",
+      "tags": [
+        "positioning"
+      ]
+    },
+    {
+      "id": "marketing.talk.pg-growth",
+      "kind": "talk",
+      "title": "Paul Graham: Startup = Growth",
+      "url": "https://www.paulgraham.com/growth.html",
+      "why": "Sets the weekly growth target so marketing effort is judged on a number.",
+      "tags": [
+        "growth"
+      ]
+    },
+    {
+      "id": "marketing.talk.yc-startup-ideas",
+      "kind": "talk",
+      "title": "YC: How to get startup ideas",
+      "url": "https://www.ycombinator.com/library/8g-how-to-get-startup-ideas",
+      "why": "Useful for turning teacher and landlord complaints into post topics.",
+      "tags": [
+        "content"
+      ]
+    },
+    {
+      "id": "marketing.talk.yc-talk-users",
+      "kind": "talk",
+      "title": "YC: How to talk to users",
+      "url": "https://www.ycombinator.com/library/Iq-how-to-talk-to-users",
+      "why": "Quote real users in case studies instead of inventing benefits.",
+      "tags": [
+        "research"
+      ]
+    },
+    {
+      "id": "marketing.talk.w3c-rtl",
+      "kind": "talk",
+      "title": "W3C: Setting dir and writing direction",
+      "url": "https://www.w3.org/International/questions/qa-html-dir",
+      "why": "Avoids mirrored punctuation and broken mixed Arabic-English lines in captions and cards.",
+      "tags": [
+        "rtl",
+        "arabic"
+      ]
+    },
+    {
+      "id": "marketing.talk.rtl-styling",
+      "kind": "talk",
+      "title": "Right-to-left Styling 101",
+      "url": "https://rtlstyling.com/",
+      "why": "Check-list for RTL layouts when a carousel slide looks off in Arabic.",
+      "tags": [
+        "rtl",
+        "design"
+      ]
+    },
+    {
+      "id": "marketing.talk.tiktok-creative",
+      "kind": "talk",
+      "title": "TikTok Creative Center",
+      "url": "https://ads.tiktok.com/business/creativecenter/inspiration/popular/hashtag/pc/en",
+      "why": "See which hashtags and hooks trend before writing a rental listing video.",
+      "repos": [
+        "mkan"
+      ],
+      "tags": [
+        "tiktok",
+        "trends"
+      ]
+    },
+    {
+      "id": "marketing.talk.whatsapp-business",
+      "kind": "talk",
+      "title": "WhatsApp Business Platform",
+      "url": "https://developers.facebook.com/docs/whatsapp",
+      "why": "Rules for broadcast and templates so campaign messages do not get the number banned.",
+      "tags": [
+        "whatsapp",
+        "broadcast"
+      ]
+    },
+    {
+      "id": "marketing.doc.social",
+      "kind": "doc",
+      "title": "Social index",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/social/index.mdx",
+      "why": "Entry to the brand-by-brand social operating guide.",
+      "tags": [
+        "social"
+      ]
+    },
+    {
+      "id": "marketing.doc.social-strategy",
+      "kind": "doc",
+      "title": "Social strategy",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/social/strategy.mdx",
+      "why": "Why each brand posts what it posts, to avoid off-brand drafts.",
+      "tags": [
+        "strategy"
+      ]
+    },
+    {
+      "id": "marketing.doc.social-hogwarts",
+      "kind": "doc",
+      "title": "Social: Hogwarts",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/social/hogwarts.mdx",
+      "why": "Voice, audience and proof points for school-facing posts.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "brand"
+      ]
+    },
+    {
+      "id": "marketing.doc.social-mkan",
+      "kind": "doc",
+      "title": "Social: Mkan",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/social/mkan.mdx",
+      "why": "Voice and formats for rental-listing posts in Sudan.",
+      "repos": [
+        "mkan"
+      ],
+      "tags": [
+        "brand"
+      ]
+    },
+    {
+      "id": "marketing.doc.mkan-tiktok",
+      "kind": "doc",
+      "title": "Mkan TikTok",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/mkan/tiktok.mdx",
+      "why": "How home videos are posted and what the marketplace rule is.",
+      "repos": [
+        "mkan"
+      ],
+      "tags": [
+        "tiktok"
+      ]
+    },
+    {
+      "id": "marketing.doc.brand",
+      "kind": "doc",
+      "title": "Brand",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/brand.mdx",
+      "why": "Colours, tone and naming that every draft must respect.",
+      "tags": [
+        "brand"
+      ]
+    },
+    {
+      "id": "marketing.keyword.social",
+      "kind": "keyword",
+      "title": "social",
+      "title_ar": "منشور",
+      "keyword": "social",
+      "why": "Take one brand post the whole way: slot, copy, media, approval, delivery, numbers.",
+      "tags": [
+        "orchestrator"
+      ]
+    },
+    {
+      "id": "marketing.keyword.draft",
+      "kind": "keyword",
+      "title": "draft",
+      "title_ar": "صياغة",
+      "keyword": "draft",
+      "why": "Write the Arabic-first copy with an English mirror for one topic.",
+      "tags": [
+        "copy"
+      ]
+    },
+    {
+      "id": "marketing.keyword.carousel",
+      "kind": "keyword",
+      "title": "carousel",
+      "title_ar": "كاروسيل",
+      "keyword": "carousel",
+      "why": "Build a multi-slide bilingual carousel at exact platform sizes.",
+      "tags": [
+        "carousel"
+      ]
+    },
+    {
+      "id": "marketing.keyword.calendar",
+      "kind": "keyword",
+      "title": "calendar",
+      "title_ar": "التقويم",
+      "keyword": "calendar",
+      "why": "Decide which brand publishes what on which day.",
+      "tags": [
+        "planning"
+      ]
+    },
+    {
+      "id": "marketing.keyword.airbnb-copy",
+      "kind": "keyword",
+      "title": "airbnb-copy",
+      "keyword": "airbnb-copy",
+      "why": "Warm, honest Airbnb-voice listing titles and descriptions for Mkan homes.",
+      "repos": [
+        "mkan"
+      ],
+      "tags": [
+        "listing",
+        "copy"
+      ]
+    },
+    {
+      "id": "marketing.keyword.measure",
+      "kind": "keyword",
+      "title": "measure",
+      "title_ar": "أرقام",
+      "keyword": "measure",
+      "why": "Read reach, engagement and UTM numbers back per post and brand.",
+      "tags": [
+        "metrics"
+      ]
+    },
+    {
+      "id": "marketing.formula.week-plan",
+      "kind": "formula",
+      "title": "Plan the week",
+      "formula": "marketing.week.plan",
+      "why": "Fills the calendar with topics per brand for the coming week.",
+      "tags": [
+        "calendar"
+      ]
+    },
+    {
+      "id": "marketing.formula.draft-write",
+      "kind": "formula",
+      "title": "Write a draft",
+      "formula": "marketing.draft.write",
+      "why": "The standard path from topic to Arabic-first draft.",
+      "tags": [
+        "copy"
+      ]
+    },
+    {
+      "id": "marketing.formula.carousel-make",
+      "kind": "formula",
+      "title": "Make a carousel",
+      "formula": "marketing.carousel.make",
+      "why": "From a draft to rendered slides.",
+      "tags": [
+        "carousel"
+      ]
+    },
+    {
+      "id": "marketing.formula.post-measure",
+      "kind": "formula",
+      "title": "Measure a post",
+      "formula": "marketing.post.measure",
+      "why": "Pulls numbers after publish and judges kill criteria.",
+      "tags": [
+        "metrics"
+      ]
+    },
+    {
+      "id": "marketing.formula.case-study",
+      "kind": "formula",
+      "title": "Case study",
+      "formula": "marketing.case.study",
+      "why": "Turns a paying school or happy landlord into a proof post.",
+      "tags": [
+        "proof"
+      ]
+    },
+    {
+      "id": "marketing.prompt.reel-script-ar",
+      "kind": "prompt",
+      "title": "30-second Arabic reel script",
+      "title_ar": "سكربت ريل",
+      "prompt": "Write a 30-second reel script in {Sudanese|Saudi|simple Modern Standard} Arabic for {brand} about {topic}. Audience: {teachers|principals|tenants|landlords}. Structure with seconds: 0-3 hook (a pain or a surprise, no logo), 3-10 the problem shown, 10-22 the product doing one thing in {screen or place}, 22-28 proof ({number or quote}), 28-30 one call to action ({whatsapp link|DM word}). Give on-screen text (max 6 words each) and the voice lines separately.",
+      "why": "A tight skeleton that keeps reels short, concrete and ready for the edit stage.",
+      "tags": [
+        "reel",
+        "arabic"
+      ]
+    },
+    {
+      "id": "marketing.prompt.tiktok-hook-listing",
+      "kind": "prompt",
+      "title": "TikTok hook for a rental listing",
+      "title_ar": "هوك تيك توك",
+      "prompt": "Home: {type} in {neighbourhood, city}, rent {price} {currency}/month, standout: {feature}. Write 5 first-3-second hooks in Sudanese Arabic: one price-led, one question, one before-you-scroll warning, one tour-start line, one honest-flaw line. Then pick the best and write 15 more seconds of voiceover that shows only true amenities.",
+      "why": "Hooks decide whether a home video gets watched; five options let the editor choose.",
+      "repos": [
+        "mkan"
+      ],
+      "tags": [
+        "tiktok",
+        "listing"
+      ]
+    },
+    {
+      "id": "marketing.prompt.carousel-deck",
+      "kind": "prompt",
+      "title": "Carousel deck from a feature",
+      "prompt": "Feature: {feature name} in {product}. Reader: {role}. Write a 7-slide carousel deck in Arabic with an English mirror: slide 1 hook title (max 8 words), slides 2-3 the problem in the reader's words, slides 4-6 one step each of how it works with the screen to show, slide 7 call to action with {link}. Give caption (max 120 words) and 5 hashtags.",
+      "why": "Fills the deck stage so /carousel starts from structured text.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "carousel",
+        "copy"
+      ]
+    },
+    {
+      "id": "marketing.prompt.case-study-post",
+      "kind": "prompt",
+      "title": "Case study post from a result",
+      "prompt": "School or landlord: {name, with permission: yes/no}. Before: {situation}. What changed: {action with product}. Result: {number and timeframe}. Write a 120-word proof post in Arabic: open with the number, keep it factual, one quote slot {quote}, close with an invitation to {next step}. Mark every claim that needs their approval.",
+      "why": "Proof posts are the strongest content we have; the approval marker prevents inventing results.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "proof",
+        "case-study"
+      ]
+    },
+    {
+      "id": "marketing.metric.reach-per-post",
+      "kind": "metric",
+      "title": "Reach per post",
+      "why": "Reach by brand and channel shows where a draft is worth the editing time.",
+      "tags": [
+        "reach"
+      ]
+    },
+    {
+      "id": "marketing.metric.ctr-utm",
+      "kind": "metric",
+      "title": "UTM click-through",
+      "why": "Clicks per post attributed through UTM, the bridge from content to leads.",
+      "tags": [
+        "utm"
+      ]
+    },
+    {
+      "id": "marketing.metric.cost-per-lead",
+      "kind": "metric",
+      "title": "Cost per qualified lead from content",
+      "why": "Hours spent per lead that reaches qualify, compared with scraping.",
+      "tags": [
+        "leads"
+      ]
+    },
+    {
+      "id": "marketing.metric.video-completion",
+      "kind": "metric",
+      "title": "Video completion rate",
+      "why": "Share watching to 75% tells you if the hook and pacing hold.",
+      "repos": [
+        "mkan"
+      ],
+      "tags": [
+        "video"
+      ]
+    },
+    {
+      "id": "marketing.workflow.post-pipeline",
+      "kind": "workflow",
+      "title": "Calendar to measure",
+      "why": "Slot, draft, media, approve, publish, measure; skip no gate and log the numbers back to the calendar.",
+      "tags": [
+        "pipeline"
+      ]
+    },
+    {
+      "id": "marketing.person.marketing-lead",
+      "kind": "person",
+      "title": "The marketing lead",
+      "why": "Owns the calendar and the brand voice; approves what leaves the building.",
+      "tags": [
+        "owner"
+      ]
+    },
+    {
+      "id": "marketing.person.approver",
+      "kind": "person",
+      "title": "The remote approver",
+      "why": "A school-side person who signs off a proof post through the signed link.",
+      "tags": [
+        "approval"
+      ]
+    }
+  ]
+}

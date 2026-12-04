@@ -1,0 +1,491 @@
+{
+  "$comment": "Curated toolkit for the Sales department; the sprint generator draws 3-7 items per issue (databayt/kun#267). Every url was checked for HTTP 200.",
+  "dept": "sales",
+  "items": [
+    {
+      "id": "sales.repo.twenty",
+      "kind": "repo",
+      "title": "Twenty CRM",
+      "url": "https://github.com/twentyhq/twenty",
+      "why": "Our CRM of record: log every school and landlord reply so the next follow-up knows the history.",
+      "tags": [
+        "crm",
+        "pipeline"
+      ]
+    },
+    {
+      "id": "sales.repo.calcom",
+      "kind": "repo",
+      "title": "Cal.com",
+      "url": "https://github.com/calcom/cal.com",
+      "why": "Let a principal pick a demo slot from the WhatsApp link instead of a six-message scheduling dance.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "demo",
+        "booking"
+      ]
+    },
+    {
+      "id": "sales.repo.docuseal",
+      "kind": "repo",
+      "title": "DocuSeal",
+      "url": "https://github.com/docusealco/docuseal",
+      "why": "Open-source e-signature to get the school contract signed from a phone, no printing.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "contract",
+        "signature"
+      ]
+    },
+    {
+      "id": "sales.repo.opensign",
+      "kind": "repo",
+      "title": "OpenSign",
+      "url": "https://github.com/OpenSignLabs/OpenSign",
+      "why": "Alternative self-hostable e-signature with bulk send for several schools at once.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "contract",
+        "signature"
+      ]
+    },
+    {
+      "id": "sales.repo.papermark",
+      "kind": "repo",
+      "title": "Papermark",
+      "url": "https://github.com/mfts/papermark",
+      "why": "Share the proposal deck as a tracked link and see which principal actually opened it.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "proposal",
+        "tracking"
+      ]
+    },
+    {
+      "id": "sales.repo.baileys",
+      "kind": "repo",
+      "title": "Baileys",
+      "url": "https://github.com/WhiskeySockets/Baileys",
+      "why": "WhatsApp Web library for sending and logging outreach, where Sudanese and Saudi buyers actually answer.",
+      "tags": [
+        "whatsapp",
+        "outreach"
+      ]
+    },
+    {
+      "id": "sales.repo.evolution-api",
+      "kind": "repo",
+      "title": "Evolution API",
+      "url": "https://github.com/EvolutionAPI/evolution-api",
+      "why": "Self-hosted WhatsApp gateway with webhooks to pipe every reply into the CRM.",
+      "tags": [
+        "whatsapp",
+        "crm"
+      ]
+    },
+    {
+      "id": "sales.repo.n8n",
+      "kind": "repo",
+      "title": "n8n",
+      "url": "https://github.com/n8n-io/n8n",
+      "why": "Wire reply, CRM stage and follow-up reminder together without writing a service.",
+      "tags": [
+        "automation"
+      ]
+    },
+    {
+      "id": "sales.repo.dub",
+      "kind": "repo",
+      "title": "Dub",
+      "url": "https://github.com/dubinc/dub",
+      "why": "Short links with click attribution so each wave tells you which message earned the visit.",
+      "tags": [
+        "attribution",
+        "links"
+      ]
+    },
+    {
+      "id": "sales.repo.listmonk",
+      "kind": "repo",
+      "title": "listmonk",
+      "url": "https://github.com/knadh/listmonk",
+      "why": "Self-hosted newsletter engine for a monthly school-owner digest to warm leads.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "email",
+        "nurture"
+      ]
+    },
+    {
+      "id": "sales.talk.yc-talk-users",
+      "kind": "talk",
+      "title": "YC: How to talk to users",
+      "url": "https://www.ycombinator.com/library/Iq-how-to-talk-to-users",
+      "why": "Fifteen minutes that fix a discovery call before you book the next principal.",
+      "tags": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "sales.talk.yc-pricing-101",
+      "kind": "talk",
+      "title": "YC: Startup pricing 101",
+      "url": "https://www.ycombinator.com/library/6h-startup-pricing-101",
+      "why": "Frames the price conversation so the 6,000 SAR minimum is argued from value, not apology.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "pricing"
+      ]
+    },
+    {
+      "id": "sales.talk.pg-dont-scale",
+      "kind": "talk",
+      "title": "Paul Graham: Do Things that Don't Scale",
+      "url": "https://www.paulgraham.com/ds.html",
+      "why": "Permission to message each school by hand and visit in person, which is how the first ten close.",
+      "tags": [
+        "early-sales"
+      ]
+    },
+    {
+      "id": "sales.talk.pg-relres",
+      "kind": "talk",
+      "title": "Paul Graham: Relentlessly Resourceful",
+      "url": "https://www.paulgraham.com/relres.html",
+      "why": "The standard for chasing a stalled principal through every channel before calling the lead dead.",
+      "tags": [
+        "persistence"
+      ]
+    },
+    {
+      "id": "sales.talk.mom-test",
+      "kind": "talk",
+      "title": "The Mom Test",
+      "url": "https://mtlynch.io/book-reports/the-mom-test/",
+      "why": "Summary of how to ask about a school's past behaviour instead of collecting polite compliments.",
+      "tags": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "sales.talk.dunford-positioning",
+      "kind": "talk",
+      "title": "April Dunford: Positioning for Growth",
+      "url": "https://businessofsoftware.org/talks/positioning-for-growth-april-dunford/",
+      "why": "Pick the competitive alternative (Excel and WhatsApp groups) and say why we beat it in one sentence.",
+      "tags": [
+        "positioning"
+      ]
+    },
+    {
+      "id": "sales.talk.campbell-pricing",
+      "kind": "talk",
+      "title": "Patrick Campbell: Pricing, Retention and Growth Strategies",
+      "url": "https://businessofsoftware.org/talks/pricing-retention-and-growth-strategies",
+      "why": "Evidence for holding the price and trading instalments or trial length instead of discounting.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "pricing",
+        "discount"
+      ]
+    },
+    {
+      "id": "sales.doc.crm",
+      "kind": "doc",
+      "title": "CRM",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/crm.mdx",
+      "why": "How leads, stages and the Twenty setup work, read before logging a call.",
+      "tags": [
+        "crm"
+      ]
+    },
+    {
+      "id": "sales.doc.funnel",
+      "kind": "doc",
+      "title": "Funnel",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/funnel.mdx",
+      "why": "Gate states and the stall clock explaining why a lead is where it is.",
+      "tags": [
+        "funnel"
+      ]
+    },
+    {
+      "id": "sales.doc.sales-journey",
+      "kind": "doc",
+      "title": "Sales journey",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/sales-journey.mdx",
+      "why": "The end-to-end path from first contact to paid school, so no step is invented.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "journey"
+      ]
+    },
+    {
+      "id": "sales.doc.scrape",
+      "kind": "doc",
+      "title": "Scrape",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/scrape.mdx",
+      "why": "What to run when the pipeline is thin and new leads must be found.",
+      "tags": [
+        "leads"
+      ]
+    },
+    {
+      "id": "sales.keyword.funnel",
+      "kind": "keyword",
+      "title": "funnel",
+      "title_ar": "قمع",
+      "keyword": "funnel",
+      "why": "Check the gate, segment and stall clock of a lead that already replied before writing the next message.",
+      "tags": [
+        "funnel"
+      ]
+    },
+    {
+      "id": "sales.keyword.scrape",
+      "kind": "keyword",
+      "title": "scrape",
+      "title_ar": "اسحب",
+      "keyword": "scrape",
+      "why": "Find, enrich and tier new schools or landlords in the CRM when the pipeline runs low.",
+      "tags": [
+        "leads"
+      ]
+    },
+    {
+      "id": "sales.keyword.pricing",
+      "kind": "keyword",
+      "title": "pricing",
+      "title_ar": "عرض سعر",
+      "keyword": "pricing",
+      "why": "Quote a school from the approved price, minimum and instalments without inventing tiers.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "quote"
+      ]
+    },
+    {
+      "id": "sales.keyword.proposal",
+      "kind": "keyword",
+      "title": "proposal",
+      "title_ar": "عرض",
+      "keyword": "proposal",
+      "why": "Draft the school proposal from the approved price, ready for the contract papers.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "proposal"
+      ]
+    },
+    {
+      "id": "sales.keyword.canon",
+      "kind": "keyword",
+      "title": "canon",
+      "keyword": "canon",
+      "why": "Pull the right CEO book and one operating move for a pricing or positioning argument.",
+      "tags": [
+        "strategy"
+      ]
+    },
+    {
+      "id": "sales.formula.followup-today",
+      "kind": "formula",
+      "title": "Follow-ups due today",
+      "formula": "sales.followup.today",
+      "why": "Drains today's follow-up list so no replied lead goes cold.",
+      "tags": [
+        "followup"
+      ]
+    },
+    {
+      "id": "sales.formula.lead-qualify",
+      "kind": "formula",
+      "title": "Qualify a lead",
+      "formula": "sales.lead.qualify",
+      "why": "A fixed checklist to decide whether a school or landlord deserves a call.",
+      "tags": [
+        "qualify"
+      ]
+    },
+    {
+      "id": "sales.formula.quote-school",
+      "kind": "formula",
+      "title": "Quote a school",
+      "formula": "sales.quote.school",
+      "why": "The one path from student count to total, minimum and instalments.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "quote"
+      ]
+    },
+    {
+      "id": "sales.formula.proposal-write",
+      "kind": "formula",
+      "title": "Write a proposal",
+      "formula": "sales.proposal.write",
+      "why": "Turns a quote and the school's challenge into the written offer.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "proposal"
+      ]
+    },
+    {
+      "id": "sales.formula.payment-collect",
+      "kind": "formula",
+      "title": "Collect a payment",
+      "formula": "sales.payment.collect",
+      "why": "Chases an instalment on its due month-end without burning the relationship.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "payment"
+      ]
+    },
+    {
+      "id": "sales.prompt.objection-principal",
+      "kind": "prompt",
+      "title": "Objection handling for a school principal",
+      "title_ar": "اعتراض مدير مدرسة",
+      "prompt": "You are a hogwarts sales rep talking to the principal of {school} ({city}, {market: Saudi|Sudan}). Objection: \"{objection}\". Reply in {register: formal Saudi Arabic|Sudanese Arabic}, under 60 words: acknowledge it, answer with one concrete fact about {their current tool or paper process}, then ask one question that moves toward a {next step: demo|trial month|signed form}. Never mention a discount; offer instalments or the 1-month trial instead.",
+      "why": "Answers the three objections that stall deals (price, trust, switching effort) without conceding price.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "objection",
+        "arabic"
+      ]
+    },
+    {
+      "id": "sales.prompt.whatsapp-followup",
+      "kind": "prompt",
+      "title": "WhatsApp follow-up in Sudanese or Saudi register",
+      "title_ar": "متابعة واتساب",
+      "prompt": "Write a WhatsApp follow-up to {contact name and role} at {school or property}. Last contact: {date and what was said}. Days silent: {n}. Dialect: {Sudanese|Saudi}. Max 3 short lines, one clear ask ({ask}), no emoji spam, no pressure words. Open with something specific from the last conversation.",
+      "why": "The default message for the stall clock; specific and short beats a generic \"any news?\".",
+      "tags": [
+        "followup",
+        "whatsapp"
+      ]
+    },
+    {
+      "id": "sales.prompt.trial-to-paid",
+      "kind": "prompt",
+      "title": "Trial-to-paid close message",
+      "prompt": "The school {school} has used the trial for {days} days with {students} students loaded and {key feature used}. Write a close message to {decision maker}: recap the results in two lines, state the yearly total {amount} {currency} as four instalments of {instalment}, and ask for the signed form by {date}. Arabic, {dialect}.",
+      "why": "Converts a trial that is going well into the first instalment using their own usage as proof.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "close",
+        "trial"
+      ]
+    },
+    {
+      "id": "sales.prompt.landlord-pitch",
+      "kind": "prompt",
+      "title": "Landlord listing pitch for Mkan",
+      "prompt": "Write a WhatsApp pitch to a landlord in {city, Sudan} with {n} homes. Explain in three lines that Mkan lists the home free, a Mkan person attends every viewing, and we take {commission} only when it rents. Tone: respectful, Sudanese Arabic, one question at the end about {which home first}.",
+      "why": "First message to a broker or owner that leads with who attends viewings, the trust gap in Sudan rentals.",
+      "repos": [
+        "mkan"
+      ],
+      "tags": [
+        "landlord",
+        "whatsapp"
+      ]
+    },
+    {
+      "id": "sales.metric.reply-rate",
+      "kind": "metric",
+      "title": "Reply rate",
+      "why": "Replies divided by messages sent per wave tells you if the opener works before you change anything else.",
+      "tags": [
+        "outreach"
+      ]
+    },
+    {
+      "id": "sales.metric.stall-days",
+      "kind": "metric",
+      "title": "Days stalled per lead",
+      "why": "Median days since last reply is the number the follow-up drain should shrink each week.",
+      "tags": [
+        "funnel"
+      ]
+    },
+    {
+      "id": "sales.metric.cost-per-qualified",
+      "kind": "metric",
+      "title": "Cost per qualified lead",
+      "why": "Hours spent divided by leads passing qualify shows whether scraping or referrals pay better.",
+      "tags": [
+        "leads"
+      ]
+    },
+    {
+      "id": "sales.metric.trial-to-paid-rate",
+      "kind": "metric",
+      "title": "Trial to paid rate",
+      "why": "Share of trials that pay the first instalment is the single metric the drive depends on.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "conversion"
+      ]
+    },
+    {
+      "id": "sales.workflow.wave-send",
+      "kind": "workflow",
+      "title": "Wave of ten, then log every reply",
+      "why": "Send one wave of ten shortlisted contacts, wait for the window, log every reply in the CRM, then run follow-ups and close the sprint.",
+      "tags": [
+        "wave",
+        "sprint"
+      ]
+    },
+    {
+      "id": "sales.person.sales-lead",
+      "kind": "person",
+      "title": "The sales lead",
+      "why": "Owns the wave approval and decides which discount-free concessions are allowed.",
+      "tags": [
+        "approval"
+      ]
+    },
+    {
+      "id": "sales.person.school-owner",
+      "kind": "person",
+      "title": "A school owner or principal who already pays",
+      "why": "A reference call from a paying school beats any deck for a hesitant principal.",
+      "tags": [
+        "reference"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,426 @@
+{
+  "$comment": "Cross-cutting toolkit items shared across departments; the sprint generator draws from it with the department catalogs (databayt/kun#267). Every url was checked for HTTP 200.",
+  "dept": "_shared",
+  "items": [
+    {
+      "id": "_shared.keyword.canon",
+      "kind": "keyword",
+      "title": "canon",
+      "keyword": "canon",
+      "why": "Pick the CEO book and one operating move for any hiring, pricing or strategy call.",
+      "tags": [
+        "strategy"
+      ]
+    },
+    {
+      "id": "_shared.keyword.captain",
+      "kind": "keyword",
+      "title": "captain",
+      "title_ar": "القبطان",
+      "keyword": "captain",
+      "why": "Company-level view of what to work on next.",
+      "tags": [
+        "priority"
+      ]
+    },
+    {
+      "id": "_shared.keyword.decide",
+      "kind": "keyword",
+      "title": "decide",
+      "keyword": "decide",
+      "why": "Record a decision with Type 1 or 2, expected outcome and a review date.",
+      "tags": [
+        "decision"
+      ]
+    },
+    {
+      "id": "_shared.keyword.premortem",
+      "kind": "keyword",
+      "title": "premortem",
+      "keyword": "premortem",
+      "why": "Imagine the plan failed and write the story before committing.",
+      "tags": [
+        "risk"
+      ]
+    },
+    {
+      "id": "_shared.keyword.issue",
+      "kind": "keyword",
+      "title": "issue",
+      "keyword": "issue",
+      "why": "Open a labelled, ledger-ready GitHub issue for any unit of work.",
+      "tags": [
+        "ledger"
+      ]
+    },
+    {
+      "id": "_shared.keyword.weekly",
+      "kind": "keyword",
+      "title": "weekly",
+      "keyword": "weekly",
+      "why": "Run the weekly plan, check and review cadence.",
+      "tags": [
+        "cadence"
+      ]
+    },
+    {
+      "id": "_shared.keyword.idea",
+      "kind": "keyword",
+      "title": "idea",
+      "keyword": "idea",
+      "why": "Capture a feature idea as a deduplicated issue with a user story.",
+      "tags": [
+        "capture"
+      ]
+    },
+    {
+      "id": "_shared.keyword.convert",
+      "kind": "keyword",
+      "title": "convert",
+      "keyword": "convert",
+      "why": "Turn a PDF, page or video transcript into clean Markdown.",
+      "tags": [
+        "docs"
+      ]
+    },
+    {
+      "id": "_shared.doc.captain",
+      "kind": "doc",
+      "title": "Captain",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/captain.mdx",
+      "why": "What the captain reads and how it picks the next action.",
+      "tags": [
+        "priority"
+      ]
+    },
+    {
+      "id": "_shared.doc.issue",
+      "kind": "doc",
+      "title": "Issue standard",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/issue.mdx",
+      "why": "Title format, body sections and labels every sprint issue follows.",
+      "tags": [
+        "ledger"
+      ]
+    },
+    {
+      "id": "_shared.doc.sprint",
+      "kind": "doc",
+      "title": "Sprint",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/sprint.mdx",
+      "why": "How a sprint is generated and closed.",
+      "tags": [
+        "sprint"
+      ]
+    },
+    {
+      "id": "_shared.doc.philosophy",
+      "kind": "doc",
+      "title": "Philosophy",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/philosophy.mdx",
+      "why": "Why the engine is configured rather than built.",
+      "tags": [
+        "principles"
+      ]
+    },
+    {
+      "id": "_shared.doc.interconnection",
+      "kind": "doc",
+      "title": "Interconnection",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/interconnection.mdx",
+      "why": "The dispatch map: place, lane, skill and agent.",
+      "tags": [
+        "dispatch"
+      ]
+    },
+    {
+      "id": "_shared.doc.team",
+      "kind": "doc",
+      "title": "Team",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/team.mdx",
+      "why": "Roles and who owns which department.",
+      "tags": [
+        "team"
+      ]
+    },
+    {
+      "id": "_shared.doc.workflows",
+      "kind": "doc",
+      "title": "Workflows",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/workflows.mdx",
+      "why": "Technical and business operations in one place.",
+      "tags": [
+        "ops"
+      ]
+    },
+    {
+      "id": "_shared.doc.products",
+      "kind": "doc",
+      "title": "Products",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/products.mdx",
+      "why": "What hogwarts and mkan are, who buys, and at what price.",
+      "tags": [
+        "products"
+      ]
+    },
+    {
+      "id": "_shared.talk.pg-do-things",
+      "kind": "talk",
+      "title": "Paul Graham: Do Things that Don't Scale",
+      "url": "https://www.paulgraham.com/ds.html",
+      "why": "Default permission for doing the manual thing for the first customers.",
+      "tags": [
+        "startup"
+      ]
+    },
+    {
+      "id": "_shared.talk.pg-startup-ideas",
+      "kind": "talk",
+      "title": "Paul Graham: How to Get Startup Ideas",
+      "url": "https://www.paulgraham.com/startupideas.html",
+      "why": "Source of \"build what you and people near you actually need\".",
+      "tags": [
+        "ideas"
+      ]
+    },
+    {
+      "id": "_shared.talk.pg-growth",
+      "kind": "talk",
+      "title": "Paul Graham: Startup = Growth",
+      "url": "https://www.paulgraham.com/growth.html",
+      "why": "Why one weekly growth number should drive prioritisation.",
+      "tags": [
+        "growth"
+      ]
+    },
+    {
+      "id": "_shared.talk.pg-relres",
+      "kind": "talk",
+      "title": "Paul Graham: Relentlessly Resourceful",
+      "url": "https://www.paulgraham.com/relres.html",
+      "why": "The founder trait that unblocks stuck work.",
+      "tags": [
+        "persistence"
+      ]
+    },
+    {
+      "id": "_shared.talk.yc-talk-users",
+      "kind": "talk",
+      "title": "YC: How to talk to users",
+      "url": "https://www.ycombinator.com/library/Iq-how-to-talk-to-users",
+      "why": "Applies to sales, support, marketing and video alike.",
+      "tags": [
+        "research"
+      ]
+    },
+    {
+      "id": "_shared.talk.yc-pricing-101",
+      "kind": "talk",
+      "title": "YC: Startup pricing 101",
+      "url": "https://www.ycombinator.com/library/6h-startup-pricing-101",
+      "why": "Reference for any price argument before escalating to a decision.",
+      "tags": [
+        "pricing"
+      ]
+    },
+    {
+      "id": "_shared.talk.dunford",
+      "kind": "talk",
+      "title": "April Dunford: Positioning for Growth",
+      "url": "https://businessofsoftware.org/talks/positioning-for-growth-april-dunford/",
+      "why": "Positioning sentence every department should be able to repeat.",
+      "tags": [
+        "positioning"
+      ]
+    },
+    {
+      "id": "_shared.talk.campbell-pricing",
+      "kind": "talk",
+      "title": "Patrick Campbell: Pricing, Retention and Growth Strategies",
+      "url": "https://businessofsoftware.org/talks/pricing-retention-and-growth-strategies",
+      "why": "Evidence-based pricing and retention practice.",
+      "tags": [
+        "pricing"
+      ]
+    },
+    {
+      "id": "_shared.talk.mom-test",
+      "kind": "talk",
+      "title": "The Mom Test (summary)",
+      "url": "https://mtlynch.io/book-reports/the-mom-test/",
+      "why": "Ask about past behaviour, not hypotheticals, in every interview.",
+      "tags": [
+        "discovery"
+      ]
+    },
+    {
+      "id": "_shared.talk.shape-up",
+      "kind": "talk",
+      "title": "Basecamp: Shape Up",
+      "url": "https://basecamp.com/shapeup",
+      "why": "A model for fixed-time, variable-scope sprints.",
+      "tags": [
+        "sprint"
+      ]
+    },
+    {
+      "id": "_shared.talk.sre-postmortem",
+      "kind": "talk",
+      "title": "Google SRE: Postmortem Culture",
+      "url": "https://sre.google/sre-book/postmortem-culture/",
+      "why": "A blameless format for learning from any failure.",
+      "tags": [
+        "postmortem"
+      ]
+    },
+    {
+      "id": "_shared.talk.hbr-premortem",
+      "kind": "talk",
+      "title": "HBR: Performing a Project Premortem",
+      "url": "https://hbr.org/2007/09/performing-a-project-premortem",
+      "why": "Original premortem technique behind the premortem skill.",
+      "tags": [
+        "risk"
+      ]
+    },
+    {
+      "id": "_shared.talk.diataxis",
+      "kind": "talk",
+      "title": "Diataxis",
+      "url": "https://diataxis.fr/",
+      "why": "Four kinds of documentation, so each document knows what it is.",
+      "tags": [
+        "docs"
+      ]
+    },
+    {
+      "id": "_shared.repo.twenty",
+      "kind": "repo",
+      "title": "Twenty CRM",
+      "url": "https://github.com/twentyhq/twenty",
+      "why": "The shared record of every contact across departments.",
+      "tags": [
+        "crm"
+      ]
+    },
+    {
+      "id": "_shared.repo.n8n",
+      "kind": "repo",
+      "title": "n8n",
+      "url": "https://github.com/n8n-io/n8n",
+      "why": "Cross-department automation when a handoff is repetitive.",
+      "tags": [
+        "automation"
+      ]
+    },
+    {
+      "id": "_shared.repo.cal",
+      "kind": "repo",
+      "title": "Cal.com",
+      "url": "https://github.com/calcom/cal.com",
+      "why": "One scheduling surface for demos, support calls and approvals.",
+      "tags": [
+        "booking"
+      ]
+    },
+    {
+      "id": "_shared.repo.uptime-kuma",
+      "kind": "repo",
+      "title": "Uptime Kuma",
+      "url": "https://github.com/louislam/uptime-kuma",
+      "why": "Status pages and alerts used by support and tech alike.",
+      "tags": [
+        "uptime"
+      ]
+    },
+    {
+      "id": "_shared.prompt.weekly-update",
+      "kind": "prompt",
+      "title": "Weekly department update",
+      "title_ar": "تحديث أسبوعي",
+      "prompt": "Department: {dept}. Week: {dates}. Done (with issue numbers): {done}. Numbers: {metrics with change vs last week}. Blocked: {blockers and who unblocks}. Next week top 3: {next}. Write it in Arabic for the CEO in under 150 words, numbers first, no adjectives.",
+      "why": "Every department reports in the same shape so the captain can compare.",
+      "tags": [
+        "report"
+      ]
+    },
+    {
+      "id": "_shared.prompt.issue-acceptance",
+      "kind": "prompt",
+      "title": "Acceptance checklist for an issue",
+      "prompt": "Issue title: {title}. Outcome in one sentence: {outcome}. Write 2 to 5 acceptance checkboxes that are each verifiable by someone else with a URL, a number or a screenshot, plus the evidence that closes the issue. Reject vague items like \"works well\".",
+      "why": "Keeps issues closeable by evidence, matching the ledger standard.",
+      "tags": [
+        "issue",
+        "acceptance"
+      ]
+    },
+    {
+      "id": "_shared.prompt.premortem-run",
+      "kind": "prompt",
+      "title": "Quick premortem",
+      "prompt": "Plan: {plan}. Date it will be judged: {date}. Assume it failed. Write the five most likely reasons in order, what early signal would show each, and one cheap change now that kills the most likely one.",
+      "why": "Fast version of the premortem skill for decisions too small for a full session.",
+      "tags": [
+        "risk"
+      ]
+    },
+    {
+      "id": "_shared.metric.issue-cycle",
+      "kind": "metric",
+      "title": "Issue cycle time",
+      "why": "Days from created to accepted shows the real speed of a department.",
+      "tags": [
+        "ledger"
+      ]
+    },
+    {
+      "id": "_shared.metric.evidence-rate",
+      "kind": "metric",
+      "title": "Accepted-with-evidence rate",
+      "why": "Share of issues closed with evidence and not reopened.",
+      "tags": [
+        "ledger"
+      ]
+    },
+    {
+      "id": "_shared.metric.paying-schools",
+      "kind": "metric",
+      "title": "Active paying schools",
+      "why": "The north-star count every department decision is weighed against.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "north-star"
+      ]
+    },
+    {
+      "id": "_shared.workflow.issue-to-accept",
+      "kind": "workflow",
+      "title": "Issue to accepted",
+      "why": "Ensure issue, edit, commit with Refs, push, deploy, verify, move to review with ticked acceptance.",
+      "tags": [
+        "ledger"
+      ]
+    },
+    {
+      "id": "_shared.person.ceo",
+      "kind": "person",
+      "title": "The CEO",
+      "why": "Final yes on price and positioning changes; a decision to him is recorded with decide.",
+      "tags": [
+        "decision"
+      ]
+    },
+    {
+      "id": "_shared.person.captain-role",
+      "kind": "person",
+      "title": "The captain",
+      "why": "Reads company state and suggests the highest-leverage next action.",
+      "tags": [
+        "priority"
+      ]
+    }
+  ]
+}

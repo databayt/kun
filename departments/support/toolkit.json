@@ -1,0 +1,471 @@
+{
+  "$comment": "Curated toolkit for the Support department; the sprint generator draws 3-7 items per issue (databayt/kun#267). Every url was checked for HTTP 200.",
+  "dept": "support",
+  "items": [
+    {
+      "id": "support.repo.chatwoot",
+      "kind": "repo",
+      "title": "Chatwoot",
+      "url": "https://github.com/chatwoot/chatwoot",
+      "why": "Open-source shared inbox with a WhatsApp channel, the model for one queue across all schools.",
+      "tags": [
+        "inbox",
+        "whatsapp"
+      ]
+    },
+    {
+      "id": "support.repo.zammad",
+      "kind": "repo",
+      "title": "Zammad",
+      "url": "https://github.com/zammad/zammad",
+      "why": "Ticketing with SLAs if the WhatsApp volume outgrows a chat ledger.",
+      "tags": [
+        "tickets",
+        "sla"
+      ]
+    },
+    {
+      "id": "support.repo.frappe-helpdesk",
+      "kind": "repo",
+      "title": "Frappe Helpdesk",
+      "url": "https://github.com/frappe/helpdesk",
+      "why": "Lightweight helpdesk with a built-in knowledge base to study for case-to-article flow.",
+      "tags": [
+        "kb",
+        "tickets"
+      ]
+    },
+    {
+      "id": "support.repo.uptime-kuma",
+      "kind": "repo",
+      "title": "Uptime Kuma",
+      "url": "https://github.com/louislam/uptime-kuma",
+      "why": "Self-hosted monitor so we know a school site is down before the principal messages us.",
+      "tags": [
+        "uptime",
+        "monitoring"
+      ]
+    },
+    {
+      "id": "support.repo.sentry",
+      "kind": "repo",
+      "title": "Sentry",
+      "url": "https://github.com/getsentry/sentry",
+      "why": "Error traces that turn \"the page does not open\" into a stack trace and a fix.",
+      "tags": [
+        "errors",
+        "diagnose"
+      ]
+    },
+    {
+      "id": "support.repo.typebot",
+      "kind": "repo",
+      "title": "Typebot",
+      "url": "https://github.com/baptisteArno/typebot.io",
+      "why": "Chatbot builder for first-line answers (login, reset, attendance) before a human steps in.",
+      "tags": [
+        "chatbot"
+      ]
+    },
+    {
+      "id": "support.repo.docusaurus",
+      "kind": "repo",
+      "title": "Docusaurus",
+      "url": "https://github.com/facebook/docusaurus",
+      "why": "Reference for a searchable help site where solved cases become articles.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "kb",
+        "docs"
+      ]
+    },
+    {
+      "id": "support.repo.fumadocs",
+      "kind": "repo",
+      "title": "Fumadocs",
+      "url": "https://github.com/fuma-nama/fumadocs",
+      "why": "The docs framework our own site uses, so help articles can ship as MDX next to the product.",
+      "tags": [
+        "kb",
+        "docs"
+      ]
+    },
+    {
+      "id": "support.repo.outline",
+      "kind": "repo",
+      "title": "Outline",
+      "url": "https://github.com/outline/outline",
+      "why": "Team wiki for internal runbooks the support lead keeps current.",
+      "tags": [
+        "runbook",
+        "kb"
+      ]
+    },
+    {
+      "id": "support.repo.formbricks",
+      "kind": "repo",
+      "title": "Formbricks",
+      "url": "https://github.com/formbricks/formbricks",
+      "why": "In-product survey to ask \"did this fix it?\" and measure satisfaction after a case.",
+      "tags": [
+        "csat",
+        "survey"
+      ]
+    },
+    {
+      "id": "support.repo.baileys",
+      "kind": "repo",
+      "title": "Baileys",
+      "url": "https://github.com/WhiskeySockets/Baileys",
+      "why": "Reads school WhatsApp groups programmatically so cases are caught, not missed.",
+      "tags": [
+        "whatsapp"
+      ]
+    },
+    {
+      "id": "support.talk.yc-talk-users",
+      "kind": "talk",
+      "title": "YC: How to talk to users",
+      "url": "https://www.ycombinator.com/library/Iq-how-to-talk-to-users",
+      "why": "Listen first: the habit that separates the real bug from the user's guess about it.",
+      "tags": [
+        "listening"
+      ]
+    },
+    {
+      "id": "support.talk.sre-postmortem",
+      "kind": "talk",
+      "title": "Google SRE: Postmortem Culture",
+      "url": "https://sre.google/sre-book/postmortem-culture/",
+      "why": "A blameless format for writing up an incident so it never repeats.",
+      "tags": [
+        "incident",
+        "postmortem"
+      ]
+    },
+    {
+      "id": "support.talk.atlassian-incident",
+      "kind": "talk",
+      "title": "Atlassian Incident Management Handbook",
+      "url": "https://www.atlassian.com/incident-management/handbook",
+      "why": "Severity levels and roles to run a real outage instead of improvising.",
+      "tags": [
+        "incident"
+      ]
+    },
+    {
+      "id": "support.talk.helpscout-helpu",
+      "kind": "talk",
+      "title": "Help Scout: The Customer Service Blog",
+      "url": "https://www.helpscout.com/helpu/",
+      "why": "Practical writing for support replies: tone, apology, and closing a conversation.",
+      "tags": [
+        "replies",
+        "tone"
+      ]
+    },
+    {
+      "id": "support.talk.diataxis",
+      "kind": "talk",
+      "title": "Diataxis: a framework for documentation",
+      "url": "https://diataxis.fr/",
+      "why": "Decides if a solved case becomes a how-to, a reference or an explanation.",
+      "tags": [
+        "kb",
+        "docs"
+      ]
+    },
+    {
+      "id": "support.talk.wtd-guide",
+      "kind": "talk",
+      "title": "Write the Docs: Documentation Guide",
+      "url": "https://www.writethedocs.org/guide/",
+      "why": "Short rules for clear help articles a teacher can follow on a phone.",
+      "tags": [
+        "kb",
+        "writing"
+      ]
+    },
+    {
+      "id": "support.talk.nng-heuristics",
+      "kind": "talk",
+      "title": "NN/g: 10 Usability Heuristics",
+      "url": "https://www.nngroup.com/articles/ten-usability-heuristics/",
+      "why": "Names why users got stuck so the case gets filed as a design fix, not a user error.",
+      "tags": [
+        "ux",
+        "diagnose"
+      ]
+    },
+    {
+      "id": "support.doc.support",
+      "kind": "doc",
+      "title": "Support",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/support.mdx",
+      "why": "How the support desk is organised and what it owns.",
+      "tags": [
+        "desk"
+      ]
+    },
+    {
+      "id": "support.doc.support-loop",
+      "kind": "doc",
+      "title": "Support loop",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/support-loop.mdx",
+      "why": "The loop from WhatsApp message to diagnosis to KB entry to ledger line.",
+      "tags": [
+        "loop"
+      ]
+    },
+    {
+      "id": "support.doc.support-ar",
+      "kind": "doc",
+      "title": "الدعم",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/support.ar.mdx",
+      "why": "Arabic version for teammates who run the desk in Arabic.",
+      "tags": [
+        "arabic"
+      ]
+    },
+    {
+      "id": "support.doc.pwa",
+      "kind": "doc",
+      "title": "PWA",
+      "url": "https://github.com/databayt/kun/blob/main/content/docs/pwa.mdx",
+      "why": "Explains install, offline and push, the cause of many \"the app does not update\" cases.",
+      "tags": [
+        "pwa"
+      ]
+    },
+    {
+      "id": "support.keyword.school-support",
+      "kind": "keyword",
+      "title": "school-support",
+      "title_ar": "دعم المدرسة",
+      "keyword": "school-support",
+      "why": "Run the support pipeline: read the group, diagnose on prod, draft the reply, record the answer.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "support"
+      ]
+    },
+    {
+      "id": "support.keyword.alabidae-support",
+      "kind": "keyword",
+      "title": "alabidae-support",
+      "keyword": "alabidae-support",
+      "why": "Handle Al-Ibda's WhatsApp group, voice notes and prod diagnosis.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "alabidae"
+      ]
+    },
+    {
+      "id": "support.keyword.report",
+      "kind": "keyword",
+      "title": "report",
+      "title_ar": "بلاغات",
+      "keyword": "report",
+      "why": "Triage the open user reports and fix the ones a human accepted.",
+      "tags": [
+        "bugs"
+      ]
+    },
+    {
+      "id": "support.keyword.incident",
+      "kind": "keyword",
+      "title": "incident",
+      "keyword": "incident",
+      "why": "Classify severity, diagnose, fix or roll back and write the postmortem when prod is broken.",
+      "tags": [
+        "incident"
+      ]
+    },
+    {
+      "id": "support.keyword.watch",
+      "kind": "keyword",
+      "title": "watch",
+      "keyword": "watch",
+      "why": "Verify after a fix that the live page and console are clean before telling the school.",
+      "tags": [
+        "verify"
+      ]
+    },
+    {
+      "id": "support.formula.case-diagnose",
+      "kind": "formula",
+      "title": "Diagnose a case",
+      "formula": "support.case.diagnose",
+      "why": "The ordered checks to find a cause on prod before replying.",
+      "tags": [
+        "diagnose"
+      ]
+    },
+    {
+      "id": "support.formula.case-reply",
+      "kind": "formula",
+      "title": "Reply to a case",
+      "formula": "support.case.reply",
+      "why": "Shapes the reply so it names the fix and the next step.",
+      "tags": [
+        "reply"
+      ]
+    },
+    {
+      "id": "support.formula.kb-record",
+      "kind": "formula",
+      "title": "Record in the KB",
+      "formula": "support.kb.record",
+      "why": "Turns a solved case into an article the chatbot and the next teammate can use.",
+      "tags": [
+        "kb"
+      ]
+    },
+    {
+      "id": "support.formula.ledger-log",
+      "kind": "formula",
+      "title": "Log in the ledger",
+      "formula": "support.ledger.log",
+      "why": "One line per case so the scorecard has evidence.",
+      "tags": [
+        "ledger"
+      ]
+    },
+    {
+      "id": "support.formula.incident-open",
+      "kind": "formula",
+      "title": "Open an incident",
+      "formula": "support.incident.open",
+      "why": "Starts a severity-classified incident issue with the right fields.",
+      "tags": [
+        "incident"
+      ]
+    },
+    {
+      "id": "support.prompt.kb-from-case",
+      "kind": "prompt",
+      "title": "KB article from a solved case",
+      "title_ar": "مقال من حالة",
+      "prompt": "Case: {what the user reported, in their words}. Cause: {root cause}. Fix: {what we did}. School: {school}, role: {teacher|parent|admin}. Write a help article in {Arabic|English}: a title that matches how users phrase the problem, 3 to 6 numbered steps with the exact buttons, one line on what to do if it still fails, and a short \"why this happens\". No internal jargon, no names.",
+      "why": "Every solved case should leave a reusable answer; this makes that a two-minute job.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "kb",
+        "arabic"
+      ]
+    },
+    {
+      "id": "support.prompt.reply-parent-group",
+      "kind": "prompt",
+      "title": "Reply in a school WhatsApp group",
+      "title_ar": "رد في المجموعة",
+      "prompt": "Write a reply for the {school} support group answering {person and role}'s problem: {problem}. Status: {fixed|needs a step from them|investigating}. Steps for them (if any): {steps}. Dialect: {Sudanese|Saudi|Gulf neutral}. Two to four short lines, calm, name the exact screen, end with what we will do next and when.",
+      "why": "The most common support output, one that avoids over-explaining in a group of parents.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "reply",
+        "whatsapp"
+      ]
+    },
+    {
+      "id": "support.prompt.triage-ticket",
+      "kind": "prompt",
+      "title": "Triage an incoming message",
+      "prompt": "Message: \"{raw message or transcript of voice note}\". Classify: severity P0-P3, type (login|data|payment|bug|how-to|feature request), the likely module, what to check on prod first, and whether it is a duplicate of {recent cases}. Output as a 5-line table and one suggested first reply.",
+      "why": "Turns a messy voice note into a diagnosed, prioritised case in one pass.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "triage"
+      ]
+    },
+    {
+      "id": "support.prompt.postmortem",
+      "kind": "prompt",
+      "title": "Blameless postmortem",
+      "prompt": "Incident: {title}, from {start} to {end}, impact: {who and how many}. Timeline: {events}. Write a blameless postmortem: summary, impact, root cause, what went well, what went badly, and 3 action items each with an owner role and a due date.",
+      "why": "Gets a written postmortem on the issue the same day, which is when it is still accurate.",
+      "tags": [
+        "incident",
+        "postmortem"
+      ]
+    },
+    {
+      "id": "support.metric.first-response",
+      "kind": "metric",
+      "title": "Time to first response",
+      "why": "Minutes from a message in the group to our first reply is what schools judge us on.",
+      "tags": [
+        "sla"
+      ]
+    },
+    {
+      "id": "support.metric.time-to-resolution",
+      "kind": "metric",
+      "title": "Time to resolution",
+      "why": "Hours from report to confirmed fix shows whether diagnosis or deploy is the bottleneck.",
+      "tags": [
+        "sla"
+      ]
+    },
+    {
+      "id": "support.metric.repeat-rate",
+      "kind": "metric",
+      "title": "Repeat case rate",
+      "why": "Share of cases already answered in the KB measures if articles get written and found.",
+      "tags": [
+        "kb"
+      ]
+    },
+    {
+      "id": "support.metric.csat",
+      "kind": "metric",
+      "title": "CSAT after fix",
+      "why": "One-tap satisfaction after each resolved case, the early churn signal for a school.",
+      "repos": [
+        "hogwarts"
+      ],
+      "tags": [
+        "csat"
+      ]
+    },
+    {
+      "id": "support.workflow.case-to-kb",
+      "kind": "workflow",
+      "title": "Case to KB to ledger",
+      "why": "Read the group, diagnose, reply, record the article, log the ledger line; a case is closed only when all four exist.",
+      "tags": [
+        "loop"
+      ]
+    },
+    {
+      "id": "support.person.support-lead",
+      "kind": "person",
+      "title": "The support lead",
+      "why": "Owns the response clock and decides when a case becomes an incident.",
+      "tags": [
+        "owner"
+      ]
+    },
+    {
+      "id": "support.person.school-admin",
+      "kind": "person",
+      "title": "The school's admin contact",
+      "why": "The one person who relays problems from teachers; a good relationship cuts group noise.",
+      "tags": [
+        "school"
+      ]
+    }
+  ]
+}
