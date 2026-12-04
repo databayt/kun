@@ -24,6 +24,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
+import { buildBody } from "./body.mjs"
 import { resolveDept, subdepartments } from "./depts.mjs"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..")
@@ -93,7 +94,12 @@ export function plan(opts, tax, team, subs = subdepartments()) {
   if (opts.parent) fields.push(`parent=${opts.parent.replace(/^databayt\//, "")}`)
   const block = `<!-- kun: ${fields.join("; ")} -->`
   let body = String(opts.body ?? "").trim()
-  if (!/^##\s*Acceptance/im.test(body) && !/- \[ \]/.test(body)) {
+  if (!/^##\s/m.test(body) && !/- \[ \]/.test(body)) {
+    // no sections at all: the one issue-body standard (body.mjs). The free text becomes the Outcome.
+    const kb = /<!--\s*kun:[\s\S]*?-->/i.exec(body)
+    const free = (kb ? body.replace(kb[0], "") : body).trim()
+    body = buildBody({ dept, outcome: free || title, acceptance: [title], kunBlockLine: kb ? kb[0] : "" })
+  } else if (!/^##\s*Acceptance/im.test(body) && !/- \[ \]/.test(body)) {
     body += (body ? "\n\n" : "") + "## Acceptance\n- [ ] " + title
   }
   // keep an existing kun block (sprint/produce write their own) and add task= to it
@@ -206,6 +212,9 @@ function selfTest() {
   ok(plan({ repo: "kun", title: "x", for: "abdout", type: "feat" }, tax, team).errors.length === 1, "bad type")
   const s = plan({ repo: "kun", title: "y", for: "abdout", body: "<!-- kun: repos=kun; weight=5 -->", parent: "databayt/hogwarts#40" }, tax, team)
   ok(/<!-- kun: task=kun-y; repos=kun; weight=5 -->/.test(s.body), "existing block keeps fields " + s.body)
+  ok(/^\*\*Technology · [^\n]*\*\*\n\n## Outcome\ny\n\n## Acceptance\n- \[ \] y\n\n<!-- kun: task=kun-y/.test(s.body), "sectionless body uses the standard " + s.body)
+  const keep = plan({ repo: "kun", title: "k", for: "abdout", body: "## Scope\nhand written" }, tax, team)
+  ok(/## Scope\nhand written\n\n## Acceptance\n- \[ \] k/.test(keep.body) && !/## Outcome/.test(keep.body), "a body with sections is kept " + keep.body)
   const subs = { copywriting: { parent: "marketing" } }
   const c = plan({ repo: "kun", title: "z", for: "abdout", dept: "copywriting" }, tax, team, subs)
   ok(c.labels.includes("dept:marketing") && c.labels.includes("sub:copywriting"), "a sub stamps its parent " + c.labels)

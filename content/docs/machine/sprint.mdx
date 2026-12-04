@@ -121,6 +121,25 @@ When the guard refuses, nothing is created. The message says what it found and n
 
 Nothing reaches GitHub until you pass `--create`.
 
+## Auto-generation
+
+Sprints and issues write themselves. `node .claude/scripts/sprint-gen.mjs` does the judging with one headless Claude call on the subscription, and Node does the rules.
+
+| Trigger | What happens |
+| --- | --- |
+| Sprint boundary: `plan --sprint next`, daily at 06:00 | A no-op unless the next sprint starts within 2 days and has no tasks. Then it writes the tasks to `departments/sprint.json` and mirrors them |
+| A task closed as completed and accepted: `follow`, every 15 minutes | At most one next task in the same line, id `<task>-next`, `after=<task>`. It goes to the current sprint, or the next one when fewer than 2 days remain |
+| `plan --sprint N --rebalance` | Counts the sprint's open tasks and adds only what the policy mix is missing. Nothing is removed |
+| `restyle --sprint N` | Rewrites an issue body into the standard only when the live body is still the old generated one |
+
+Add `--dry-run` to any of them to see the result with nothing written.
+
+**The issue standard** (`scripts/issues/body.mjs`). The title is `<Department>: <outcome>`. The body opens with the department and the sprint, then `Outcome`, `Why now`, `Scope`, `Acceptance` (2 to 5 checks), `Evidence` and `Toolkit`. A hidden `kun-toolkit` line carries the toolkit as full objects, and the `kun` block stays the last line.
+
+**The toolkit.** Each department has a catalog in `departments/<dept>/toolkit.json`: repos, keywords, formulas, workflows, talks, prompts, docs, metrics and people. A task lists 3 to 7 catalog ids, plus at most one inline pick (`x.<slug>`) whose link must answer 200. `sprint.mjs lint` checks that every id resolves.
+
+**The policy** (`departments/sprint-policy.json`). Repos: hogwarts 55%, mkan 35%, other 10%. Departments: sales 35%, support 20%, marketing 20%, video 15%, other 10%. Every share may sit 10 points from its target. Points per person come from `departments/team.json` (default 8), and a sprint holds at most 60 tasks. If a draft breaks the policy, lint, the public guard or a link check, the generator asks once more with the errors, then writes nothing.
+
 ## Points
 
 A task's points become its `rate:<n>` label. When a named closer closes the issue as completed, the points count for the person who did the work. The rule is on [Mathematics](/docs/mathematics).

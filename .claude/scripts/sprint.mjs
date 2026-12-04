@@ -25,6 +25,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { spawnSync } from "node:child_process"
 import { refusePublic, CRM_ID } from "./lib/public-guard.mjs"
+import { buildBody, titleFor, loadCatalog, resolveToolkit, parseToolkit, KINDS, URL_KINDS } from "../../scripts/issues/body.mjs"
 
 const SELF = fileURLToPath(import.meta.url)
 const ROOT = path.resolve(path.dirname(SELF), "../..")
@@ -93,7 +94,7 @@ export function kunBlock(t, parentRef = null) {
   const j = (a) => (Array.isArray(a) ? a.join(",") : "")
   return "<!-- kun: task=" + t.id + "; repos=" + j(t.needs) + "; items=" + j(t.items) + "; after=" + j(t.after) + "; formula=" + (t.formula || "") + "; weight=" + t.points + "; due=" + (t.due || "") + "; crm=" + (t.crm || "") + (parentRef ? "; parent=" + parentRef : "") + " -->"
 }
-function parseBlock(body) {
+export function parseBlock(body) {
   const m = /<!--\s*kun:([\s\S]*?)-->/i.exec(body ?? "")
   if (!m) return null
   const out = {}
@@ -117,7 +118,46 @@ export function makeCtx(root = ROOT) {
     githubOf: Object.fromEntries((team.people ?? []).filter((p) => p.github).map((p) => [p.login, p.github])),
     privateRepo: typeof priv === "string" ? priv.replace(/^[^/]*\//, "") : null,
     formulaExists: (id) => fs.existsSync(path.join(root, "departments", String(id).split(".")[0], "formulas", id + ".md")),
+    // departments/*/toolkit.json by id (empty while the catalogs are missing)
+    catalog: loadCatalog(root),
   }
+}
+
+// A task is "rich" when it carries the issue-standard fields (outcome + acceptance); its body and title then
+// come from scripts/issues/body.mjs. Any other task keeps the old one-sentence body.
+export const isRich = (t) => typeof t?.outcome === "string" && t.outcome.trim() !== "" && Array.isArray(t.acceptance) && t.acceptance.length > 0
+const TOOLKIT_MAX = 7
+// toolkit entries: a catalog id, or one inline "x.<slug>" object {kind, title, why, url?}
+function lintToolkit(t, ctx, tt, e) {
+  if (t.toolkit == null) return
+  if (!Array.isArray(t.toolkit)) return e(tt + ": toolkit must be an array")
+  if (t.toolkit.length > TOOLKIT_MAX) e(tt + ": toolkit has " + t.toolkit.length + " items, at most " + TOOLKIT_MAX)
+  const seen = new Set()
+  for (const x of t.toolkit) {
+    let item = null
+    if (typeof x === "string") {
+      if (seen.has(x)) e(tt + ": toolkit repeats " + x)
+      seen.add(x)
+      if (ctx.catalog && !ctx.catalog.has(x)) e(tt + ": toolkit id " + x + " is not in any departments/*/toolkit.json")
+      item = ctx.catalog?.get(x) ?? null
+    } else if (x && typeof x === "object") {
+      item = x
+      if (typeof x.id !== "string" || !/^x\.[a-z0-9][a-z0-9-]*$/.test(x.id)) e(tt + ": an inline toolkit item needs an id of the form x.<slug>")
+      if (!KINDS.includes(x.kind)) e(tt + ": toolkit item " + x.id + " needs a kind (" + KINDS.join("|") + ")")
+      if (typeof x.title !== "string" || !x.title.trim()) e(tt + ": toolkit item " + x.id + " needs a title")
+      if (typeof x.why !== "string" || !x.why.trim()) e(tt + ": toolkit item " + x.id + " needs a why")
+      if (URL_KINDS.includes(x.kind) && !/^https:\/\/\S+$/.test(x.url ?? "")) e(tt + ": toolkit item " + x.id + " (" + x.kind + ") needs an https url")
+      if (x.url != null && !/^https:\/\/\S+$/.test(x.url)) e(tt + ": toolkit item " + x.id + " url must be https")
+    } else e(tt + ": a toolkit entry must be a catalog id or an inline object")
+    if (item?.kind === "formula" && !(typeof item.formula === "string" && ctx.formulaExists(item.formula))) e(tt + ": toolkit formula " + item.formula + " has no file under departments/<dept>/formulas")
+  }
+}
+function lintRich(t, tt, e) {
+  if (t.outcome == null && t.acceptance == null && t.why == null && t.scope == null && t.evidence == null) return
+  if (typeof t.outcome !== "string" || !t.outcome.trim()) e(tt + ": outcome must be a non-empty string")
+  if (!Array.isArray(t.acceptance) || t.acceptance.length < 2 || t.acceptance.length > 5 || !t.acceptance.every((a) => typeof a === "string" && a.trim())) e(tt + ": acceptance must be 2 to 5 non-empty strings")
+  for (const k of ["why", "scope", "evidence"]) if (t[k] != null && typeof t[k] !== "string") e(tt + ": " + k + " must be a string")
+  if (t.line != null && typeof t.line !== "string") e(tt + ": line must be a string")
 }
 
 export function lintSprints(doc, ctx) {
@@ -172,6 +212,8 @@ export function lintSprints(doc, ctx) {
       for (const k of ["items", "after"]) if (!Array.isArray(t[k])) e(tt + ": " + k + " must be an array")
       if (typeof t.private !== "boolean") e(tt + ": private must be true or false")
       if (t.issue != null && !/^[a-z0-9][a-z0-9-]*#\d+$/.test(t.issue)) e(tt + ": issue must be null or <repo>#<n>")
+      lintRich(t, tt, e)
+      lintToolkit(t, ctx, tt, e)
       if (t.state != null && t.state !== "open" && t.state !== "closed") e(tt + ": state must be null, open or closed")
       if (ctx.privateRepo) {
         if (t.private === true && t.repo !== ctx.privateRepo) e(tt + ": a private task's repo must be " + ctx.privateRepo)
@@ -201,11 +243,21 @@ export function lintSprints(doc, ctx) {
 }
 
 // ── mirror ─────────────────────────────────────────────────────────────────
-export const bodyFor = (t, s, parentRef = null) => {
+// The one-sentence body every task had before the issue standard. Byte for byte; `restyle` compares live bodies to it.
+export const legacyBodyFor = (t, s, parentRef = null) => {
   const sentence = /[.!?]$/.test(t.title.trim()) ? t.title.trim() : t.title.trim() + "."
   const g = t.goal ? (s.goals ?? []).find((x) => x.id === t.goal) : null
   return sentence + "\n\nSprint " + s.number + " · " + t.dept + (g ? " · " + g.en : "") + "\n\n" + kunBlock(t, parentRef)
 }
+export const bodyFor = (t, s, parentRef = null, catalog = undefined) => {
+  if (!isRich(t)) return legacyBodyFor(t, s, parentRef)
+  const g = t.goal ? (s.goals ?? []).find((x) => x.id === t.goal) : null
+  const cat = catalog ?? (catalogCache ??= loadCatalog(ROOT))
+  return buildBody({ dept: t.dept, sprint: s, goal: g?.en ?? "", outcome: t.outcome, why: t.why, scope: t.scope, acceptance: t.acceptance, evidence: t.evidence, toolkit: resolveToolkit(t.toolkit, cat).items, kunBlockLine: kunBlock(t, parentRef) })
+}
+let catalogCache = null
+// A rich task's issue title starts with its department ("Sales: ..."); any other keeps its title as written.
+export const issueTitle = (t) => (isRich(t) ? titleFor(t.dept, t.title) : t.title)
 export const labelsFor = (t) => ["dept:" + t.dept, t.priority, "rate:" + t.points, ...(t.owner ? ["for:" + t.owner] : [])]
 const ownedLabel = (l) => /^(dept:|rate:|for:)/.test(l) || PRIORITIES.includes(l)
 
@@ -213,8 +265,8 @@ const ownedLabel = (l) => /^(dept:|rate:|for:)/.test(l) || PRIORITIES.includes(l
 const LABEL_COLORS = [[/^dept:/, "1d76db"], [/^rate:/, "fbca04"], [/^for:/, "0e8a16"], [/^P[0-3]$/, "d93f0b"]]
 export function makeGh() {
   const labelsHave = new Map() // repo -> the label names it already has
-  const run = (args) => {
-    const r = spawnSync("gh", args, { encoding: "utf8", timeout: 60000, windowsHide: true, maxBuffer: 16 * 1024 * 1024 })
+  const run = (args, input) => {
+    const r = spawnSync("gh", args, { input, encoding: "utf8", timeout: 60000, windowsHide: true, maxBuffer: 16 * 1024 * 1024 })
     if (r.error || r.status !== 0) throw new Error("gh " + args.slice(0, 3).join(" ") + ": " + String(r.stderr || r.error?.message || "failed").trim().split("\n")[0])
     return r.stdout
   }
@@ -260,6 +312,13 @@ export function makeGh() {
       for (const l of p.removeLabels ?? []) args.push("--remove-label", l)
       run(args)
     },
+    // Rewrites a body (and optionally the title). Only `restyle` (sprint-gen.mjs) calls it, and only on a body nobody edited.
+    editIssue: (repo, n, p) => {
+      const args = ["issue", "edit", String(n), "--repo", ORG + "/" + repo]
+      if (p.title != null) args.push("--title", p.title)
+      args.push("--body-file", "-")
+      run(args, p.body)
+    },
     // GitHub sub-issues: the child is named by its database id, not its number
     subIssues: (repo, n) => JSON.parse(run(["api", "repos/" + ORG + "/" + repo + "/issues/" + n + "/sub_issues?per_page=100"]) || "[]").map((i) => i.number),
     addSubIssue: (repo, parent, child) => {
@@ -298,9 +357,10 @@ export function runMirror({ doc, sprint, gh, ctx, create = false, onChange = () 
   const ordered = [...sprint.tasks.filter((t) => t.parent == null), ...sprint.tasks.filter((t) => t.parent != null)]
   for (const t of ordered) {
     const repo = t.private ? priv ?? t.repo : t.repo
-    const body = bodyFor(t, sprint, t.parent != null ? byId.get(t.parent)?.issue ?? null : null)
+    const body = bodyFor(t, sprint, t.parent != null ? byId.get(t.parent)?.issue ?? null : null, ctx.catalog)
+    const ititle = issueTitle(t)
     if (!t.private) {
-      const why = refusePublic({ title: t.title, body })
+      const why = refusePublic({ title: ititle, body })
       if (why) {
         counts.refused++
         errors.push(t.id + ": " + why)
@@ -317,11 +377,11 @@ export function runMirror({ doc, sprint, gh, ctx, create = false, onChange = () 
       const want = labelsFor(t)
       if (!issue) {
         counts.create++
-        rows.push({ id: t.id, repo, action: "create", title: t.title, labels: want, milestone: title })
+        rows.push({ id: t.id, repo, action: "create", title: ititle, labels: want, milestone: title })
         if (create) {
           for (const l of want) if (!labelsDone.has(repo + "|" + l)) (gh.ensureLabel(repo, l), labelsDone.add(repo + "|" + l))
           const assignees = t.owner && ctx.githubOf?.[t.owner] ? [ctx.githubOf[t.owner]] : []
-          const made = gh.createIssue(repo, { title: t.title, body, labels: want, milestone: title, assignees })
+          const made = gh.createIssue(repo, { title: ititle, body, labels: want, milestone: title, assignees })
           t.issue = repo + "#" + made.number
           t.state = made.state ?? "open"
           onChange(t)
@@ -331,7 +391,7 @@ export function runMirror({ doc, sprint, gh, ctx, create = false, onChange = () 
       // an existing issue: title, labels and milestone only
       const patch = {}
       const changes = []
-      if (issue.title !== t.title) (patch.title = t.title, changes.push("title"))
+      if (issue.title !== ititle) (patch.title = ititle, changes.push("title"))
       const addLabels = want.filter((l) => !issue.labels.includes(l))
       const removeLabels = issue.labels.filter((l) => ownedLabel(l) && !want.includes(l))
       if (addLabels.length) (patch.addLabels = addLabels, changes.push("+" + addLabels.join(" +")))
@@ -451,7 +511,7 @@ const defaultFiles = () => [path.join(os.homedir(), "hogwarts/content/docs-en/sp
 const langOf = (f) => (/docs-ar|[./]ar[./]/.test(f) ? "ar" : "en")
 
 // ── self-test ──────────────────────────────────────────────────────────────
-function fakeGh() {
+export function fakeGh() {
   const st = { milestones: {}, issues: {}, labels: new Set(), writes: [], n: 0 }
   const list = (r) => (st.issues[r] ??= [])
   return {
@@ -478,6 +538,12 @@ function fakeGh() {
       if (p.title != null) x.title = p.title
       if (p.milestone != null) x.milestone = p.milestone
       x.labels = x.labels.filter((l) => !(p.removeLabels ?? []).includes(l)).concat(p.addLabels ?? [])
+    },
+    editIssue: (r, n, p) => {
+      st.writes.push("edit " + r + "#" + n)
+      const x = list(r).find((i) => i.number === n)
+      if (p.title != null) x.title = p.title
+      x.body = p.body
     },
     subIssues: (r, n) => [...((st.subs ??= {})[r + "#" + n] ?? [])],
     addSubIssue: (r, p, c) => {
@@ -707,6 +773,52 @@ function runTests() {
     eq(b, "<!-- kun: task=t-1; repos=hogwarts,kun; items=skill:proposal; after=hogwarts#40; formula=sales.followup.today; weight=2; due=2026-12-25; crm=twenty:company:3f2b8c1e-9d4a -->")
     ok(hasTaskBlock(b, "t-1") && !hasTaskBlock(b, "t-"), "hasTaskBlock")
     ok(!hasTaskBlock("mentions task=t-1; in prose", "t-1"), "prose is not a block")
+  })
+
+  // ── the issue standard (databayt/kun#267) ──
+  const cat = new Map([
+    ["sales.repo.twenty", { id: "sales.repo.twenty", kind: "repo", title: "Twenty CRM", url: "https://github.com/twentyhq/twenty", why: "The CRM we run." }],
+    ["sales.formula.bad", { id: "sales.formula.bad", kind: "formula", title: "Gone", formula: "sales.nothing", why: "x" }],
+  ])
+  const rctx = { ...ctx, catalog: cat }
+  const rich = (o = {}) => task({ outcome: "Ten schools get wave 1.", why: "Moves the paying-schools metric.", scope: "In: ten schools.", acceptance: ["Ten messages sent", "Replies logged"], evidence: "CRM activity ids.", toolkit: ["sales.repo.twenty", { id: "x.mom-test", kind: "talk", title: "The Mom Test", url: "https://example.com/talk", why: "Ask about their life, not your idea." }], ...o })
+  const rlint = (o) => lintSprints(mk([rich(o)]), rctx)
+  t("legacyBodyFor keeps the old one-sentence body byte for byte; a plain task is not rich", () => {
+    const d = mk([task()])
+    eq(isRich(d.sprints[2].tasks[0]), false)
+    const want = "Call the schools.\n\nSprint 4 · sales\n\n<!-- kun: task=t-1; repos=; items=; after=; formula=; weight=2; due=; crm= -->"
+    eq(legacyBodyFor(d.sprints[2].tasks[0], d.sprints[2]), want)
+    eq(bodyFor(d.sprints[2].tasks[0], d.sprints[2]), want)
+    eq(issueTitle(d.sprints[2].tasks[0]), "Call the schools")
+  })
+  t("a rich task mirrors with the standard body, a department title and its toolkit; a second run is a no-op", () => {
+    const gh = fakeGh()
+    const d = mk([rich({ goal: "g" })])
+    const sp = d.sprints[2]
+    const r = runMirror({ doc: d, sprint: sp, gh, ctx: rctx, create: true })
+    eq(r.counts.create, 1)
+    const i = gh.st.issues.hogwarts[0]
+    eq(i.title, "Sales: Call the schools")
+    ok(i.body.startsWith("**Sales · المبيعات** — Sprint 4 · Goal G\n\n## Outcome\nTen schools get wave 1.\n\n## Why now\n"), i.body)
+    ok(i.body.includes("## Acceptance\n- [ ] Ten messages sent\n- [ ] Replies logged\n\n## Evidence\n") && i.body.includes("- **Twenty CRM** (repo) — https://github.com/twentyhq/twenty — The CRM we run."), i.body)
+    eq(parseToolkit(i.body).map((x) => x.id), ["sales.repo.twenty", "x.mom-test"])
+    ok(i.body.endsWith("<!-- kun: task=t-1; repos=; items=; after=; formula=; weight=2; due=; crm= -->"), "kun block last")
+    const again = runMirror({ doc: d, sprint: sp, gh, ctx: rctx, create: true })
+    eq(again.counts, { create: 0, update: 0, same: 1, refused: 0 })
+  })
+  t("lint: a rich task with a good toolkit is clean", () => eq(rlint({}), []))
+  t("lint: toolkit ids must resolve in the catalogs, inline items need kind, title and why", () => {
+    has(rlint({ toolkit: ["sales.repo.nope"] }), /toolkit id sales.repo.nope is not in any/)
+    has(rlint({ toolkit: [{ id: "x.a", kind: "talk", title: "T", url: "https://e.com" }] }), /needs a why/)
+    has(rlint({ toolkit: [{ id: "x.a", title: "T", why: "w" }] }), /needs a kind/)
+    has(rlint({ toolkit: [{ id: "sales.a", kind: "doc", title: "T", why: "w", url: "https://e.com" }] }), /x\.<slug>/)
+    has(rlint({ toolkit: [{ id: "x.a", kind: "repo", title: "T", why: "w" }] }), /needs an https url/)
+    has(rlint({ toolkit: ["sales.formula.bad"] }), /toolkit formula sales.nothing/)
+    has(rlint({ toolkit: "sales.repo.twenty" }), /toolkit must be an array/)
+  })
+  t("lint: acceptance is 2 to 5 strings and outcome is required once any rich field is set", () => {
+    has(rlint({ acceptance: ["one"] }), /acceptance must be 2 to 5/)
+    has(rlint({ outcome: "" }), /outcome must be/)
   })
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sprint-test-"))
