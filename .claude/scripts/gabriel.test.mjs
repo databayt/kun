@@ -239,3 +239,10 @@ test("cli: after --, a leading 'status' or 'next' is part of the ask", () => {
   assert.equal(r.code, 0, r.err);
   assert.equal(JSON.parse(r.out.split("\n").pop()).ask, "status of the website redesign");
 });
+test("cli: opening a plan whose ask carries a secret is refused before anything is created", () => {
+  const r = cli(["plan", "--repo", "kun", "--json", "--steps-file", stepsFile([step()]), "--", "deploy with GH_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123"]);
+  assert.notEqual(r.code, 0);
+  const j = JSON.parse(r.out.split("\n").pop());
+  assert.equal(j.ok, false);
+  assert.match(j.errors[0], /not opened/);
+});

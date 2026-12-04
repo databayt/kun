@@ -62,6 +62,7 @@
 //
 // Zero tokens except for `run`. Never blocks a caller: errors print and exit non-zero.
 
+import { refusePublic } from "./lib/public-guard.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -872,6 +873,9 @@ function planNew(flags, ask) {
     console.log(renderPlan(ask, v, repo));
     return console.log("\n(dry: nothing opened)");
   }
+  // The parent and every step become issues, most of them in public repos: the same guard as kun-dispatch and sprint.
+  const leak = [{ title: ask, body: ask }, ...v.steps.map((s) => ({ title: s.title, body: s.acceptance }))].map(refusePublic).find(Boolean);
+  if (leak) fail([`not opened: ${leak}`]);
   if (!json) console.log(renderPlan(ask, v, repo));
 
   const pol = policy();
