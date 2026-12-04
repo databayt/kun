@@ -506,7 +506,7 @@ export async function runFollow(ctx, { since = null, dryRun = false }) {
   const started = ctx.nowMs()
   const state = readJson(ctx.stateFile, {}) ?? {}
   const from = since || state.last || isoSec(started - DAY)
-  const hits = ctx.search(["org:databayt is:issue is:closed reason:completed label:accepted closed:>=" + from], "number,title,body,labels,repository,closedAt")
+  const hits = ctx.search(["org:databayt", "is:closed", "reason:completed", "label:accepted", "closed:>=" + from], "number,title,body,labels,repository,closedAt")
   const byId = new Map()
   for (const s of doc.sprints ?? []) for (const t of s.tasks ?? []) byId.set(t.id, { t, s })
   const out = { action: "followed", from, seen: hits.length, added: [], done: [], skipped: [], errors: [] }
@@ -943,12 +943,12 @@ async function runTests() {
       { number: 9, title: "Other task", body: "<!-- kun: task=not-in-sprint; weight=1 -->", repository: { name: "hogwarts" } },
     ]
     let q = null
-    const ctx = mkCtx({ search: (query) => (/^org:databayt/.test(query[0]) ? ((q = query[0]), hits) : []) })
+    const ctx = mkCtx({ search: (query) => (/^org:databayt/.test(query[0]) ? ((q = query.some((x) => x.includes(" ")) ? "a qualifier holds a space: " + JSON.stringify(query) : query.join(" ")), hits) : []) })
     ctx.gh.st.issues.hogwarts = [{ number: 7, title: "Sales: x", body, state: "open", labels: [], milestone: "Sprint 4" }]
     ctx.gh.st.n = 7
     setFake([mkRaw("hogwarts", "sales", 2, { title: "Send wave 2", line: "ignored", goal: "g", due: "2027-02-01" })])
     const r = await runFollow(ctx, { since: "2026-12-18T00:00:00Z" })
-    ok(/is:closed reason:completed label:accepted closed:>=2026-12-18T00:00:00Z/.test(q), q)
+    ok(/is:closed reason:completed label:accepted closed:>=2026-12-18T00:00:00Z/.test(q), q) // one gh argument per qualifier: gh quotes an argument that holds a space
     eq(r.added.map((x) => [x.id, x.sprint, x.after, x.line, x.due]), [["s4-gen-sales-1-next", 4, ["s4-gen-sales-1"], "line-sales", null]])
     eq(r.skipped.length, 2)
     eq(loadSprints(tmp).sprints[0].tasks.length, 2)
