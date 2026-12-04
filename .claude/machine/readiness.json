@@ -4485,7 +4485,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [],
@@ -4520,7 +4519,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [
@@ -4557,7 +4555,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [
@@ -4595,7 +4592,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [],
@@ -4630,7 +4626,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [
@@ -4652,44 +4647,6 @@
       }
     },
     {
-      "id": "seat.claude.config",
-      "stage": "seats",
-      "title": {
-        "en": "Claude carries the databayt brief",
-        "ar": "Claude يحمل موجز databayt"
-      },
-      "os": [
-        "mac"
-      ],
-      "departments": [
-        "*"
-      ],
-      "roles": [
-        "*"
-      ],
-      "gate": "extra",
-      "human": true,
-      "kind": "page",
-      "after": [
-        "seat.claude.signin",
-        "compile.seats"
-      ],
-      "task": "claude-config",
-      "check": {
-        "probe": "seat.claude.config",
-        "timeoutS": 10
-      },
-      "fix": {
-        "kind": "link",
-        "url": "https://claude.ai/new",
-        "message": "Let Kun apply the databayt brief in Claude"
-      },
-      "guide": {
-        "en": "Kun pastes the shared databayt brief into Claude's custom instructions, memory and project, then records what it applied. Open the seat in Kun and let it finish.",
-        "ar": "يلصق كن موجز databayt المشترك في تعليمات Claude المخصصة وذاكرته ومشروعه، ثم يسجّل ما طبّقه. افتح المقعد في كن واتركه يكمل."
-      }
-    },
-    {
       "id": "seat.deepseek.signin",
       "stage": "seats",
       "title": {
@@ -4705,7 +4662,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [],
@@ -4740,7 +4696,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [
@@ -4762,44 +4717,6 @@
       }
     },
     {
-      "id": "seat.deepseek.config",
-      "stage": "seats",
-      "title": {
-        "en": "DeepSeek carries the databayt brief",
-        "ar": "DeepSeek يحمل موجز databayt"
-      },
-      "os": [
-        "mac"
-      ],
-      "departments": [
-        "*"
-      ],
-      "roles": [
-        "*"
-      ],
-      "gate": "extra",
-      "human": true,
-      "kind": "page",
-      "after": [
-        "seat.deepseek.signin",
-        "compile.seats"
-      ],
-      "task": "deepseek-config",
-      "check": {
-        "probe": "seat.deepseek.config",
-        "timeoutS": 10
-      },
-      "fix": {
-        "kind": "link",
-        "url": "https://chat.deepseek.com/",
-        "message": "Let Kun apply the databayt brief in DeepSeek"
-      },
-      "guide": {
-        "en": "Kun pastes the shared databayt brief into DeepSeek's custom instructions, memory and project, then records what it applied. Open the seat in Kun and let it finish.",
-        "ar": "يلصق كن موجز databayt المشترك في تعليمات DeepSeek المخصصة وذاكرته ومشروعه، ثم يسجّل ما طبّقه. افتح المقعد في كن واتركه يكمل."
-      }
-    },
-    {
       "id": "seat.gemini.signin",
       "stage": "seats",
       "title": {
@@ -4815,7 +4732,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [],
@@ -4850,7 +4766,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [
@@ -4872,44 +4787,6 @@
       }
     },
     {
-      "id": "seat.gemini.config",
-      "stage": "seats",
-      "title": {
-        "en": "Gemini carries the databayt brief",
-        "ar": "Gemini يحمل موجز databayt"
-      },
-      "os": [
-        "mac"
-      ],
-      "departments": [
-        "*"
-      ],
-      "roles": [
-        "*"
-      ],
-      "gate": "extra",
-      "human": true,
-      "kind": "page",
-      "after": [
-        "seat.gemini.signin",
-        "compile.seats"
-      ],
-      "task": "gemini-config",
-      "check": {
-        "probe": "seat.gemini.config",
-        "timeoutS": 10
-      },
-      "fix": {
-        "kind": "link",
-        "url": "https://gemini.google.com/app",
-        "message": "Let Kun apply the databayt brief in Gemini"
-      },
-      "guide": {
-        "en": "Kun pastes the shared databayt brief into Gemini's custom instructions, memory and project, then records what it applied. Open the seat in Kun and let it finish.",
-        "ar": "يلصق كن موجز databayt المشترك في تعليمات Gemini المخصصة وذاكرته ومشروعه، ثم يسجّل ما طبّقه. افتح المقعد في كن واتركه يكمل."
-      }
-    },
-    {
       "id": "seat.glm.signin",
       "stage": "seats",
       "title": {
@@ -4925,7 +4802,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [],
@@ -4960,7 +4836,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [
@@ -4982,44 +4857,6 @@
       }
     },
     {
-      "id": "seat.glm.config",
-      "stage": "seats",
-      "title": {
-        "en": "GLM carries the databayt brief",
-        "ar": "GLM يحمل موجز databayt"
-      },
-      "os": [
-        "mac"
-      ],
-      "departments": [
-        "*"
-      ],
-      "roles": [
-        "*"
-      ],
-      "gate": "extra",
-      "human": true,
-      "kind": "page",
-      "after": [
-        "seat.glm.signin",
-        "compile.seats"
-      ],
-      "task": "glm-config",
-      "check": {
-        "probe": "seat.glm.config",
-        "timeoutS": 10
-      },
-      "fix": {
-        "kind": "link",
-        "url": "https://chat.z.ai/",
-        "message": "Let Kun apply the databayt brief in GLM"
-      },
-      "guide": {
-        "en": "Kun pastes the shared databayt brief into GLM's custom instructions, memory and project, then records what it applied. Open the seat in Kun and let it finish.",
-        "ar": "يلصق كن موجز databayt المشترك في تعليمات GLM المخصصة وذاكرته ومشروعه، ثم يسجّل ما طبّقه. افتح المقعد في كن واتركه يكمل."
-      }
-    },
-    {
       "id": "seat.grok.signin",
       "stage": "seats",
       "title": {
@@ -5035,7 +4872,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [],
@@ -5070,7 +4906,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [
@@ -5092,44 +4927,6 @@
       }
     },
     {
-      "id": "seat.grok.config",
-      "stage": "seats",
-      "title": {
-        "en": "Grok carries the databayt brief",
-        "ar": "Grok يحمل موجز databayt"
-      },
-      "os": [
-        "mac"
-      ],
-      "departments": [
-        "*"
-      ],
-      "roles": [
-        "*"
-      ],
-      "gate": "extra",
-      "human": true,
-      "kind": "page",
-      "after": [
-        "seat.grok.signin",
-        "compile.seats"
-      ],
-      "task": "grok-config",
-      "check": {
-        "probe": "seat.grok.config",
-        "timeoutS": 10
-      },
-      "fix": {
-        "kind": "link",
-        "url": "https://grok.com/",
-        "message": "Let Kun apply the databayt brief in Grok"
-      },
-      "guide": {
-        "en": "Kun pastes the shared databayt brief into Grok's custom instructions, memory and project, then records what it applied. Open the seat in Kun and let it finish.",
-        "ar": "يلصق كن موجز databayt المشترك في تعليمات Grok المخصصة وذاكرته ومشروعه، ثم يسجّل ما طبّقه. افتح المقعد في كن واتركه يكمل."
-      }
-    },
-    {
       "id": "seat.perplexity.signin",
       "stage": "seats",
       "title": {
@@ -5145,7 +4942,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [],
@@ -5180,7 +4976,6 @@
       "roles": [
         "*"
       ],
-      "gate": "extra",
       "human": true,
       "kind": "page",
       "after": [
@@ -5199,44 +4994,6 @@
       "guide": {
         "en": "Open the seat in Kun once; free is fine.",
         "ar": "افتح المقعد في كن مرة واحدة؛ المجاني يكفي."
-      }
-    },
-    {
-      "id": "seat.perplexity.config",
-      "stage": "seats",
-      "title": {
-        "en": "Perplexity carries the databayt brief",
-        "ar": "Perplexity يحمل موجز databayt"
-      },
-      "os": [
-        "mac"
-      ],
-      "departments": [
-        "*"
-      ],
-      "roles": [
-        "*"
-      ],
-      "gate": "extra",
-      "human": true,
-      "kind": "page",
-      "after": [
-        "seat.perplexity.signin",
-        "compile.seats"
-      ],
-      "task": "perplexity-config",
-      "check": {
-        "probe": "seat.perplexity.config",
-        "timeoutS": 10
-      },
-      "fix": {
-        "kind": "link",
-        "url": "https://www.perplexity.ai/",
-        "message": "Let Kun apply the databayt brief in Perplexity"
-      },
-      "guide": {
-        "en": "Kun pastes the shared databayt brief into Perplexity's custom instructions, memory and project, then records what it applied. Open the seat in Kun and let it finish.",
-        "ar": "يلصق كن موجز databayt المشترك في تعليمات Perplexity المخصصة وذاكرته ومشروعه، ثم يسجّل ما طبّقه. افتح المقعد في كن واتركه يكمل."
       }
     },
     {

@@ -1,9 +1,10 @@
 ---
 name: seat
-description: Delegate a text task to a web chat seat (ChatGPT, Perplexity, DeepSeek, Gemini, GLM, Grok, Claude.ai) and continue with the answer
-when_to_use: "Use when a text-only job should run on another model's free web chat — a brainstorm, a second opinion, a critique, web research — from any code agent. Triggers on: brainstorm with ChatGPT, ask ChatGPT, research with Perplexity, ask DeepSeek, second opinion from, ask Gemini, ask Grok, اسأل شات جي بي تي, عصف ذهني."
+description: Ask a web chat seat (ChatGPT, Perplexity, DeepSeek, Gemini…) and continue with its answer
+when_to_use: "Use when a text-only brainstorm, critique, second opinion or web research should run on a chat seat. Triggers on: brainstorm with ChatGPT, research with Perplexity, ask DeepSeek, second opinion from, عصف ذهني."
 argument-hint: "<seat|role> <question>"
 lane: mechanical
+context: fork
 model: haiku
 effort: low
 ---

@@ -5,5 +5,6 @@
   { "id": "agy-login", "url": "" },
   { "id": "openrouter-key", "url": "https://openrouter.ai/settings/keys" },
   { "id": "nvidia-key", "url": "https://build.nvidia.com/settings/api-keys" },
-  { "id": "aistudio-key", "url": "https://aistudio.google.com/apikey" }
+  { "id": "aistudio-key", "url": "https://aistudio.google.com/apikey" },
+  { "id": "chatgpt-config", "url": "https://chatgpt.com/#settings/Personalization" }
 ]

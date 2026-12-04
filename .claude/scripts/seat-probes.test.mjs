@@ -78,12 +78,17 @@ test("every launcher ready id is a catalog step", () => {
   const ids = new Set(readiness.steps.map((s) => s.id));
   for (const l of launchers.launchers) for (const r of l.ready || []) assert.ok(ids.has(r), `${l.id}: ${r}`);
 });
-test("every seat.* step is gated extra, and its config task is <id>-config", () => {
+// Seat steps never gate the computer's level (the Terminal card dot shows them); a config step ships only with its task.
+test("seat.* steps are ungated, and every config step has its <id>-config task", () => {
   const seats = readiness.steps.filter((s) => s.id.startsWith("seat."));
-  assert.equal(seats.length, 21);
+  assert.equal(seats.filter((s) => s.id.endsWith(".signin")).length, 7);
+  const tasks = new Set(JSON.parse(readFileSync(join(root, "scripts/web/tasks/index.json"), "utf8")).map((t) => t.id));
   for (const s of seats) {
     const id = s.id.split(".")[1];
-    assert.equal(s.gate, "extra", s.id);
-    if (s.id.endsWith(".config")) assert.equal(s.task, `${id}-config`);
+    assert.equal(s.gate, undefined, s.id);
+    if (s.id.endsWith(".config")) {
+      assert.equal(s.task, `${id}-config`);
+      assert.ok(tasks.has(s.task), `${s.task} is in tasks/index.json`);
+    }
   }
 });
