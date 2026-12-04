@@ -1,0 +1,72 @@
+---
+title: "Architecture map"
+description: "How Machine's organization, context, prompt intelligence, gate, context assembly and execution fit together: each part named against the code that does it, what is still missing, and how to extend it"
+---
+
+# Architecture map
+
+> Machine is one desktop app for every teammate. Who you are and what you may do come from your profile. Departments are data from kun. Every send goes through one silent, deterministic gate, which turns the words into a structured task and routes it. Rust assembles the run's context and enforces its limits, and the ledger records each send so the gate can learn. This page maps the parts to the code, as of databayt/machine#46 (2026-12-04).
+
+All paths are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`. The silent gate itself is described step by step in [The main gate](/docs/machine/gate).
+
+## The parts and where they live
+
+| Part | What does it | Where |
+| --- | --- | --- |
+| Organization | databayt, one organization. Departments are folders of kun data, not code | `kun/departments/<dept>/pack.json` |
+| Departments | 8 packs: tech, marketing, sales, video, support, rnd, business, image. Each has keywords, routes, a lead, constraints and formulas | `kun/departments/*/`, loaded by `pack/rust.rs` |
+| Sub-departments | Optional `subs[]` in a pack. They are words and formula ids, never an agent | `pack.json` `subs`; scored by `gate/pure.ts` `pickSub` |
+| People and membership | `machines/<login>.json`: departments, repos, access, the secret names they may store, hidden items | `kun/machines/`, read by `profile/rust.rs` |
+| Roles and permissions | `Access` holds code (read or write), workspace, catalog and engine. The data class of a department or formula (`private` runs only on Claude with the person's own sign-in) | `profile/rust.rs`; `chat/rust.rs` `run_class_in`, `private_allowed` |
+| Active working context | Department and repo, remembered per department in settings. The session pins the department the gate picked | `chat/context.tsx` `useWorkingContext`; `chat/content.tsx` `sessionDept` |
+| Context snapshot | Each session stores its department, repo and driver. A resumed session keeps them | `sessions/rust.rs` `touch` |
+| Interaction context | The typed or spoken words, the selected department and repo, a filled formula or quick action, and whether this is the chat's first message (`full`) or a reply (`record`) | `gate/actions.ts` `PrepareInput` |
+| Prompt intelligence | Correct, then classify the task category, then find missing information and assumptions, then the structured task | `gate/pure.ts`, `gate/task.ts` |
+| Formula library | Department formulas (`formulas/<id>.md`, matched by trigger phrases) and the cross-department task categories | `kun/departments/<dept>/formulas/`, `kun/departments/_shared/categories.json` |
+| Refinement | Deterministic `enhance()` always runs. The model (`refine`, sonnet, plan mode) runs only when the text is loose | `gate/pure.ts` `enhance`; `chat/rust.rs` `refine` |
+| Refine before sending (inspect and edit) | The composer's refine fills the box with the brief, and the person edits it, then sends | `chat/content.tsx` `refineText` |
+| Gate (routing) | Scores the departments, then the formula, then the route, lane and agent. Deterministic, the same input gives the same gate | `gate/pure.ts` `runGate` |
+| Context compiler | The repo and department preface, the `<kun-route>` line from kun's router, the route's suffix and flags, the department brain and pack rules | `chat/rust.rs` `prepare_run`, `with_preface`; `route/rust.rs`; `pack/rust.rs` `route_flags_for` |
+| Execution | A driver job (claude, codex, opencode, agy, hermes, free, web) in the profile's workspace or the repo clone | `driver/rust.rs`; `chat/rust.rs` `ask` |
+| Learning | Ledger, then a learned vocabulary (dictionary, phrases, misroutes, intents, hotwords), then the next gate | `gate/ledger.rs`; `kun/.claude/scripts/learn-prompts.mjs` |
+| Evaluation | Labelled held-out prompts against the live packs, and the task-category cases | `gate/pure.test.ts`, `gate/task.test.ts`, `scripts/gate-fixture.mjs` |
+| Shared intelligence | The kun checkout on disk (packs, formulas, skills, agents, profiles) and the kun API (`KUN_API`) for the hub, machine token and ledger upload | `pack/rust.rs` `kun_dir`; `network/` |
+
+## The structured task (#46)
+
+Every send now produces a `TaskSpec`, version 1. It is returned by `prepare()` as `task`, and its main fields go on the ledger line. It keeps four things apart:
+
+- **Original**: what the person said (`original`, and `corrected` after the dictionary).
+- **Interaction**: where each fact came from. Each `sources[]` item has a kind (typed, voice, department, repo, repo-mention, formula, refine) and an authority (`explicit`, `selected`, `inferred`). An explicit instruction or a selected repo outranks an inference.
+- **Task**: the department and how it was chosen (`words` or `selected`), the category, the formula and where it came from, assumptions, missing information, and whether the person asked to act now.
+- **Execution**: not in the task. Rust decides the model, permissions, data class and workspace at run time from the profile and the route.
+
+**Categories** are the kind of work: implementation, review, debugging, research, planning, analysis, content, documentation, automation, testing, communication, or the general fallback. They cut across departments. A department's own formula always wins. A category adds its deliverable and `Done when:` lines only when the department had no formula for the request. Its `requires` lists the information whose absence changes the result, such as a debugging request with no symptom. Missing information is written into the prompt's Context as `Missing: … ask before guessing if it changes the result`. It does not block the send: the agent asks, or states the assumption.
+
+**The repo guard.** The run always executes in the selected repo. If the words name another repo of the pack, the prompt says `Repo: <selected>` and adds `Mentioned: <named>, not the working repo; confirm before changing it`. Before #46 it said `Repo: <named>` while running in the selected repo's folder.
+
+## Security boundaries, as they are
+
+- **Authorization that holds:** the kun API checks the machine token on the server. A private department or formula runs only on Claude with the person's own sign-in (`private_allowed`). A department the gate picks is used only if the profile lists it (`department_for`). A repo must be on the menu and cloned (`validate_repo`).
+- **Configuration, not a wall:** on the laptop, the profile limits what a person *receives*. The person administers their own machine. With no login or no profile file the machine gets full access, by design: the founder's machine keeps working. Abdout kept this on 2026-12-04.
+- **Discovery vs authorization:** the repo menu is one fixed list on every machine (`chat/repo_menu.rs`). `profile.repos` does not filter the menu or `validate_repo` yet. `Access.code` decides whether a run can write.
+
+## Still missing
+
+- The ledger's new fields (`category`, `assumptions`, `repoNamed`, `refined`) stay on the Mac. The hub (`kun/src/app/api/machine/prompts/`) and its Prisma model need them before they can sync.
+- Category eval on real traffic: the ledger records the category, but there is no labelled set from production prompts yet.
+- Attachments and media are not part of the task's sources yet. They ride the chat's own path.
+- `formula.ar` is empty in all 8 packs, so Arabic sends use English headings.
+- Measured latency of `prepare()` per stage has no baseline yet.
+
+## How to extend it
+
+| To add | Do this | Code change? |
+| --- | --- | --- |
+| A department | `kun/departments/<dept>/` with `pack.json`, `prompt.md`, `settings.json`, `formulas/`; add it to the people's `machines/<login>.json` | No |
+| A sub-department | An entry in the pack's `subs[]`: name, keywords (en, ar), formula ids | No |
+| A repo for a department | The pack's `repos[]`. The run menu itself is `chat/repo_menu.rs` `REPOS` | Only for the run menu |
+| A department formula | `formulas/<dept>.<area>.<name>.md` with a JSON header (id, label, triggers, route, slots) and the five headings | No |
+| A task category | An entry in `kun/departments/_shared/categories.json`: id, version, name, triggers, requires, deliverable, acceptance. Bump `version` when its lines change, and copy the file to `gate/categories.fixture.json` with a test case | No (tests only) |
+| An agent or skill | `kun/plugins/kun-company/agents/` or `skills/`; list it in the pack's `items` so the gate scores it | No |
+| A person | `kun/machines/<login>.json` | No |

@@ -139,6 +139,15 @@ The text is **loose** when it has fewer than 3 words or no department was detect
 
 A text that already starts with a `## Task` heading is never wrapped twice.
 
+**The structured task** (databayt/machine#46). `prepare()` also builds a `TaskSpec` (`gate/task.ts`). It holds:
+
+- the task category, from `kun/departments/_shared/categories.json`;
+- the missing information that category requires;
+- the assumptions the gate made: a hand-picked department, no repo, a refined text;
+- where each fact came from.
+
+The assumptions and the missing items go into the Context section. When no department formula matched, the category's deliverable and `Done when:` lines go into Deliverable. The run always executes in the selected repo. A different repo named in the words becomes a `Mentioned:` line that says to confirm first. Before, the prompt said that repo was the working one. See [Architecture map](/docs/machine/architecture).
+
 ### Stage 6: record
 
 `record` appends one line to `~/.kun/machine/prompts.jsonl`. Rust stamps the time and a hash of author, time and raw text. The line keeps the raw text, the corrected text and the enhanced prompt, the department, score, margin, route, agent, lane, skills and repo, with outcome `pending`. If the ledger cannot be written, the send goes on.
@@ -249,6 +258,7 @@ The loop fixes real misroutes. "prompt pipeline" used to go to the crm lane beca
 | Keyword folding | `src/components/chat/keywords.ts` |
 | Refine | `src/components/chat/refine.ts`, `chat/rust.rs` (`refine`) |
 | The gate | `src/components/gate/` |
+| Structured task and categories | `src/components/gate/task.ts`, `kun/departments/_shared/categories.json` |
 | The run and the ladder | `src/components/chat/rust.rs` (`ask`, `ladder`) |
 | Route flags | `src/components/pack/rust.rs` (`route_flags_for`, `with_override`) |
 | Route preview | `src/components/route/rust.rs` |
