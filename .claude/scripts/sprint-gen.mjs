@@ -635,6 +635,7 @@ export async function runRestyle(ctx, { sprint: which, dryRun = false }) {
       if (!r) return { ...t, outcome: "", _missing: true }
       return { ...t, outcome: str(r.outcome), why: str(r.why), scope: str(r.scope), acceptance: Array.isArray(r.acceptance) ? r.acceptance.map(str).filter(Boolean) : [], evidence: str(r.evidence), toolkit: Array.isArray(r.toolkit) ? r.toolkit : [], formula: str(r.formula) || t.formula, line: str(r.line) || null }
     })
+  const origTasks = sprint.tasks
   const check = async (cands) => {
     const errs = []
     for (const c of cands) {
@@ -642,15 +643,19 @@ export async function runRestyle(ctx, { sprint: which, dryRun = false }) {
         errs.push("task " + c.id + ": no entry in the reply")
         continue
       }
-      errs.push(...(await checkTasks(ctx, doc, sprint, [c], st)).filter((e) => !/title duplicates/.test(e)).map((e) => e))
+      // checkTasks pushes the candidate into a clone next to the original: take only that one out of the
+      // way, so a sub-task still finds a parent that is itself being restyled
+      sprint.tasks = origTasks.filter((x) => x.id !== c.id)
+      try {
+        errs.push(...(await checkTasks(ctx, doc, sprint, [c], st)).filter((e) => !/title duplicates/.test(e)))
+      } finally {
+        sprint.tasks = origTasks
+      }
     }
     return errs
   }
-  // checkTasks pushes the candidate into a clone next to the original: take the original out of the way
-  const origTasks = sprint.tasks
   let res
   try {
-    sprint.tasks = origTasks.filter((x) => !eligible.some((e) => e.t.id === x.id))
     res = await askAndCheck(ctx, {
       job: "sprint:restyle",
       prompt: () => restylePrompt({ sprint, items, st }),

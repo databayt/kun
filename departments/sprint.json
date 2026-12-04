@@ -259,7 +259,25 @@
           "private": false,
           "issue": "hogwarts#516",
           "state": "open",
-          "parent": "s3-sales-slots"
+          "parent": "s3-sales-slots",
+          "outcome": "Each working day starts with one list of the pipeline schools that need a follow-up that day, ordered by days stalled.",
+          "why": "Schools that go quiet in the pipeline are lost without anyone saying no. A daily list turns warm leads into quotes and quotes into paying schools.",
+          "scope": "In: hogwarts pipeline rows in Twenty (WARM, SHORTLISTED, TRIAL, QUOTED), the last touch and the next step for each. Out: new lead finding, and sending the messages automatically.",
+          "acceptance": [
+            "The list is produced on at least 5 working days this sprint, each naming every row that is due that day",
+            "Each row shows its Twenty id, its stage, its days since last touch and one next action",
+            "Every row on a given day's list is touched or rescheduled in Twenty by the end of that day",
+            "The process is written down so another sales person can run it alone"
+          ],
+          "evidence": "Links to the daily lists, plus a Twenty export showing a touch or a new next-step date on every listed row",
+          "toolkit": [
+            "sales.formula.followup-today",
+            "sales.repo.twenty",
+            "sales.metric.stall-days",
+            "sales.prompt.whatsapp-followup",
+            "sales.doc.funnel"
+          ],
+          "line": "hogwarts-followup"
         },
         {
           "id": "s3-sales-2",
@@ -279,7 +297,26 @@
           "private": false,
           "issue": "hogwarts#517",
           "state": "open",
-          "parent": "s3-sales-slots"
+          "parent": "s3-sales-slots",
+          "outcome": "Every school in its free trial month has a written quote at the current price before its trial ends.",
+          "why": "A trial that ends without a quote ends without a payment. The quote is the step that turns a trial into a paying school, which is the North Star.",
+          "scope": "In: the schools now in their trial month, the price from rates.ts and the published payment schedule, one quote per school logged in Twenty. Out: discounts beyond the approved offer, and contract signature.",
+          "acceptance": [
+            "Every school now in its trial month has a quote sent before its trial ends",
+            "Each quote uses the price from rates.ts and the published payment schedule, with no unapproved discount",
+            "Each quote is attached to the school's Twenty record and the stage is set to QUOTED",
+            "Any reply is logged in Twenty within 24 hours"
+          ],
+          "evidence": "Twenty records (twenty:company:<uuid>) at QUOTED with the quote attached and the date it was sent",
+          "toolkit": [
+            "sales.formula.quote-school",
+            "sales.keyword.pricing",
+            "sales.prompt.trial-to-paid",
+            "sales.metric.trial-to-paid-rate",
+            "sales.talk.campbell-pricing",
+            "sales.repo.twenty"
+          ],
+          "line": "hogwarts-quote"
         },
         {
           "id": "s3-sales-4",
@@ -317,7 +354,24 @@
           "after": [],
           "private": false,
           "issue": "marketing#52",
-          "state": "open"
+          "state": "open",
+          "outcome": "Every request that comes in through databayt.org gets a written quote within one working day.",
+          "why": "Fast quotes win service work, and service work is the quickest cash for databayt.",
+          "scope": "Requests from the databayt.org request form during the sprint. Covers logging, qualifying and sending the quote. Delivering the work is out of scope.",
+          "acceptance": [
+            "Every request is logged in Twenty within 2 hours of arrival",
+            "Every request gets a quote or a reasoned decline within 24 hours",
+            "The time from request to quote is recorded for each one"
+          ],
+          "evidence": "Twenty records showing request and quote timestamps",
+          "toolkit": [
+            "sales.formula.proposal-write",
+            "sales.keyword.proposal",
+            "sales.repo.papermark",
+            "sales.repo.twenty",
+            "sales.talk.yc-pricing-101"
+          ],
+          "line": "databayt-requests"
         },
         {
           "id": "s3-sales-open",
@@ -336,7 +390,25 @@
           "after": [],
           "private": false,
           "issue": "hogwarts#507",
-          "state": "open"
+          "state": "open",
+          "outcome": "An approved Arabic opening message, linking the promo video, is ready to send to the shortlisted schools.",
+          "why": "The first message decides whether a school replies. A video shows the product faster than text can.",
+          "scope": "The opener text and its video link for the Hogwarts shortlist. Covers writing and approving it. Sending it belongs to the wave task.",
+          "acceptance": [
+            "The opener is written in Arabic and approved in Machine",
+            "It links the chosen promo video or promo page",
+            "It ends with the single WhatsApp call to action",
+            "It is stored as the active opener variant"
+          ],
+          "evidence": "The approved opener variant id and its text in the wave config",
+          "toolkit": [
+            "sales.prompt.objection-principal",
+            "sales.doc.funnel",
+            "sales.keyword.funnel",
+            "sales.talk.dunford-positioning",
+            "sales.person.sales-lead"
+          ],
+          "line": "hogwarts-opener"
         },
         {
           "id": "s3-sales-open-1",
@@ -376,7 +448,25 @@
           "private": false,
           "issue": "hogwarts#519",
           "state": "open",
-          "parent": "s3-sales-open"
+          "parent": "s3-sales-open",
+          "outcome": "One Arabic video, 30 to 60 seconds long and ending on the WhatsApp call to action, is chosen and linked from the opener.",
+          "why": "A short video does the explaining that a cold message can't, so more schools reply.",
+          "scope": "In: choosing from the videos already on the CDN or recutting the end card, and recording the chosen link with the opener. Out: shooting a new film.",
+          "acceptance": [
+            "One video is chosen, between 30 and 60 seconds long and in Arabic",
+            "Its last frame shows the single WhatsApp sales number as the call to action",
+            "The video's stable CDN link is recorded with the active opener version",
+            "The sales lead approves the choice"
+          ],
+          "evidence": "The CDN link, the opener version that uses it, and the approval comment on the issue",
+          "toolkit": [
+            "video.person.approver",
+            "video.metric.watch-through",
+            "marketing.prompt.reel-script-ar",
+            "sales.workflow.wave-send",
+            "video.repo.ffmpeg"
+          ],
+          "line": "hogwarts-opener"
         },
         {
           "id": "s3-sales-open-3",
@@ -455,7 +545,23 @@
           "after": [],
           "private": false,
           "issue": "hogwarts#508",
-          "state": "open"
+          "state": "open",
+          "outcome": "The Hogwarts chatbot presents the current offer and writes every conversation that replies into Twenty.",
+          "why": "Inbound chats lost outside the CRM are lost sales. The bot should sell and hand off.",
+          "scope": "The chatbot offer copy, the video-link reply, and a Twenty handoff for every replying chat. New chatbot features are out of scope.",
+          "acceptance": [
+            "When asked about price, the bot quotes the current offer from rates.ts",
+            "Every chat that replies creates or updates a Twenty person or company",
+            "A test chat shows up in Twenty within 5 minutes"
+          ],
+          "evidence": "Transcript of the test chat and the matching Twenty record id",
+          "toolkit": [
+            "sales.repo.twenty",
+            "marketing.repo.typebot",
+            "sales.doc.funnel",
+            "sales.metric.reply-rate"
+          ],
+          "line": "hogwarts-chat-funnel"
         },
         {
           "id": "s3-sales-chat-1",
@@ -475,7 +581,24 @@
           "private": false,
           "issue": "hogwarts#523",
           "state": "open",
-          "parent": "s3-sales-chat"
+          "parent": "s3-sales-chat",
+          "outcome": "The chatbot states the offer correctly: a one-month trial, then the price read from rates.ts.",
+          "why": "If the chatbot quotes a wrong or old offer, the school loses trust and the sale gets harder. One source of price keeps every channel honest.",
+          "scope": "In: the chatbot's offer copy and the KB entries it draws on, with the price read from rates.ts. Out: changing the price and changes to the billing code.",
+          "acceptance": [
+            "Asked about price in Arabic or English, the chatbot answers with the one-month trial and the price from rates.ts",
+            "No hardcoded price is left in the chatbot copy or the KB",
+            "The chatbot eval passes with the new offer questions included"
+          ],
+          "evidence": "Transcripts of two test chats (Arabic and English), the commit diff and the eval result",
+          "toolkit": [
+            "support.repo.typebot",
+            "sales.keyword.pricing",
+            "sales.talk.yc-pricing-101",
+            "support.formula.kb-record",
+            "_shared.prompt.issue-acceptance"
+          ],
+          "line": "hogwarts-chatbot"
         },
         {
           "id": "s3-sales-chat-2",
@@ -495,7 +618,23 @@
           "private": false,
           "issue": "hogwarts#524",
           "state": "open",
-          "parent": "s3-sales-chat"
+          "parent": "s3-sales-chat",
+          "outcome": "When someone asks how Hogwarts works or asks for a demo, the chatbot sends the approved video link.",
+          "why": "Showing the product in a video answers the question faster than text does and moves the person toward the WhatsApp call.",
+          "scope": "In: detecting the intent, replying with the approved video link in Arabic and English. Out: making new videos and booking live demos.",
+          "acceptance": [
+            "The questions 'how does it work' and 'I want a demo', in Arabic and English, each get a reply with the video link",
+            "The link is the approved CDN URL and it plays",
+            "The chatbot eval has these cases and passes"
+          ],
+          "evidence": "Test chat transcripts and the eval result after the change",
+          "toolkit": [
+            "support.repo.typebot",
+            "video.person.approver",
+            "support.metric.first-response",
+            "sales.doc.sales-journey"
+          ],
+          "line": "hogwarts-chatbot"
         },
         {
           "id": "s3-sales-chat-3",
@@ -515,7 +654,24 @@
           "private": false,
           "issue": "hogwarts#525",
           "state": "open",
-          "parent": "s3-sales-chat"
+          "parent": "s3-sales-chat",
+          "outcome": "One WhatsApp sales number is the call to action on every hogwarts post and video, and replies to it land in Twenty as WARM.",
+          "why": "Several contact points split the leads and lose them. One number with automatic logging means every reply reaches the funnel.",
+          "scope": "In: the call to action on posts, videos, the promo page and the opener; capturing replies into Twenty with stage WARM. Out: building a new inbox product.",
+          "acceptance": [
+            "Every post and video published this sprint uses the same WhatsApp sales number as its call to action",
+            "A test reply to that number shows up in Twenty as WARM within 15 minutes",
+            "An audit of recent posts finds no old contact point"
+          ],
+          "evidence": "The audit list of posts and videos, plus the Twenty record created by the test reply",
+          "toolkit": [
+            "sales.repo.twenty",
+            "sales.repo.evolution-api",
+            "marketing.talk.whatsapp-business",
+            "sales.doc.crm",
+            "marketing.metric.ctr-utm"
+          ],
+          "line": "hogwarts-chatbot"
         },
         {
           "id": "s3-sales-chat-4",
@@ -555,7 +711,24 @@
           "private": false,
           "issue": "hogwarts#527",
           "state": "open",
-          "parent": "s3-sales-chat"
+          "parent": "s3-sales-chat",
+          "outcome": "Every Sunday, a report gives the reply rate for each opener variant, using crm:funnel-learn.",
+          "why": "The variant that gets more replies should win. A weekly number lets sales stop guessing about the opener.",
+          "scope": "In: running crm:funnel-learn every Sunday and posting the per-variant reply rate with sample sizes. Out: writing new variants.",
+          "acceptance": [
+            "crm:funnel-learn runs on every Sunday of the sprint",
+            "Each report shows sends, replies and reply rate per variant, with interval or sample size",
+            "The report is posted where the sales team reads it, with one recommendation"
+          ],
+          "evidence": "Links to each Sunday report",
+          "toolkit": [
+            "sales.metric.reply-rate",
+            "sales.keyword.funnel",
+            "sales.doc.funnel",
+            "_shared.keyword.weekly",
+            "_shared.prompt.weekly-update"
+          ],
+          "line": "hogwarts-opener-learn"
         },
         {
           "id": "s3-sales-slots",
@@ -574,7 +747,23 @@
           "after": [],
           "private": false,
           "issue": "hogwarts#509",
-          "state": "open"
+          "state": "open",
+          "outcome": "Twenty always holds ten active school slots, and a slot freed by a close or a dormant school is refilled each week.",
+          "why": "A fixed set of ten keeps sales focused, and the weekly refill keeps the pipeline full.",
+          "scope": "Hogwarts school records in Twenty and the weekly refill. Covers the slot rules, not outreach copy.",
+          "acceptance": [
+            "Exactly ten schools are in active slots at the start of each week",
+            "Freed slots are refilled from the shortlist within the week",
+            "A Twenty view shows slot status"
+          ],
+          "evidence": "Weekly snapshots of the Twenty slots view",
+          "toolkit": [
+            "sales.repo.twenty",
+            "sales.doc.crm",
+            "sales.workflow.wave-send",
+            "sales.metric.stall-days"
+          ],
+          "line": "hogwarts-slots"
         },
         {
           "id": "s3-sales-slots-1",
@@ -594,7 +783,23 @@
           "private": false,
           "issue": "hogwarts#528",
           "state": "open",
-          "parent": "s3-sales-slots"
+          "parent": "s3-sales-slots",
+          "outcome": "Once Abdout approves, the first ten schools are marked SHORTLISTED in Twenty.",
+          "why": "An agreed shortlist is what the wave sends to and what follow-ups start from.",
+          "scope": "In: presenting the ten for approval, then setting their stage in Twenty. Out: contacting them.",
+          "acceptance": [
+            "Abdout's approval is recorded on the issue",
+            "Exactly ten company records are at SHORTLISTED in Twenty, referenced by twenty:company:<uuid>",
+            "No row was changed before the approval"
+          ],
+          "evidence": "The approval comment and a Twenty view of the ten SHORTLISTED rows",
+          "toolkit": [
+            "sales.repo.twenty",
+            "sales.doc.crm",
+            "_shared.person.ceo",
+            "sales.formula.lead-qualify"
+          ],
+          "line": "hogwarts-crm-slots"
         },
         {
           "id": "s3-sales-slots-2",
@@ -614,7 +819,23 @@
           "private": false,
           "issue": "hogwarts#529",
           "state": "open",
-          "parent": "s3-sales-slots"
+          "parent": "s3-sales-slots",
+          "outcome": "The two offline schools that want the system are in Twenty with a stage and a next step.",
+          "why": "Warm demand that isn't in the CRM never gets followed up and never becomes a paying school.",
+          "scope": "In: two company records, each with its source, stage WARM and a next-step date. Out: the quote itself.",
+          "acceptance": [
+            "Two new company records exist in Twenty with their source set to offline",
+            "Each has stage WARM and a next-step date inside the sprint",
+            "Neither duplicates an existing record"
+          ],
+          "evidence": "The two twenty:company:<uuid> ids, listed on the issue",
+          "toolkit": [
+            "sales.repo.twenty",
+            "sales.doc.crm",
+            "sales.formula.lead-qualify",
+            "sales.formula.followup-today"
+          ],
+          "line": "hogwarts-crm-slots"
         },
         {
           "id": "s3-sales-slots-3",
@@ -634,7 +855,23 @@
           "private": false,
           "issue": "hogwarts#530",
           "state": "open",
-          "parent": "s3-sales-slots"
+          "parent": "s3-sales-slots",
+          "outcome": "The open negotiation and the school list are in Twenty.",
+          "why": "A negotiation kept outside the CRM has no next step and no owner, and it stalls.",
+          "scope": "In: one opportunity for the open negotiation with its stage and next step, and an import of the school list with no duplicates. Out: closing the deal.",
+          "acceptance": [
+            "The negotiation is an opportunity in Twenty with a stage, an owner and a next-step date",
+            "Every school on the list is in Twenty exactly once",
+            "The import count matches the list's row count, minus the duplicates already there"
+          ],
+          "evidence": "The opportunity id (twenty:opportunity:<uuid>) and the import count, noted on the issue",
+          "toolkit": [
+            "sales.repo.twenty",
+            "sales.doc.crm",
+            "sales.metric.stall-days",
+            "sales.formula.followup-today"
+          ],
+          "line": "hogwarts-crm-slots"
         },
         {
           "id": "s3-sales-slots-4",
@@ -654,7 +891,22 @@
           "private": false,
           "issue": "hogwarts#531",
           "state": "open",
-          "parent": "s3-sales-slots"
+          "parent": "s3-sales-slots",
+          "outcome": "The client from 18 November is in Twenty, with its stage and next step.",
+          "why": "A client the CRM doesn't know about can't be counted, followed up or billed.",
+          "scope": "In: one company record, plus a person record if one is needed, with its stage and next step. Out: onboarding work.",
+          "acceptance": [
+            "A company record exists, referenced by twenty:company:<uuid>",
+            "It has the right stage and a next-step date",
+            "It is not a duplicate of an existing record"
+          ],
+          "evidence": "The Twenty id, listed on the issue",
+          "toolkit": [
+            "sales.repo.twenty",
+            "sales.doc.crm",
+            "sales.formula.payment-collect"
+          ],
+          "line": "hogwarts-crm-slots"
         },
         {
           "id": "s3-sales-slots-5",
@@ -674,7 +926,24 @@
           "private": false,
           "issue": "hogwarts#532",
           "state": "open",
-          "parent": "s3-sales-slots"
+          "parent": "s3-sales-slots",
+          "outcome": "Twenty has no test rows and no duplicate companies.",
+          "why": "Dirty CRM data skews the funnel counts and leads to double outreach.",
+          "scope": "In: deleting the four test rows, and merging duplicate companies so the notes and activities are kept. Out: changing the schema.",
+          "acceptance": [
+            "The four test rows are gone",
+            "A duplicate check on company name and domain returns no pairs",
+            "The activities and notes from the merged duplicates are kept on the surviving record",
+            "The funnel is re-counted after the cleanup"
+          ],
+          "evidence": "The duplicate check before and after, plus the funnel count after the cleanup",
+          "toolkit": [
+            "sales.repo.twenty",
+            "sales.doc.crm",
+            "sales.keyword.funnel",
+            "_shared.metric.evidence-rate"
+          ],
+          "line": "hogwarts-crm-slots"
         },
         {
           "id": "s3-marketing-1",
@@ -693,7 +962,24 @@
           "after": [],
           "private": false,
           "issue": "kun#221",
-          "state": "open"
+          "state": "open",
+          "outcome": "One weekly content calendar covers Hogwarts, Mkan and Databayt.",
+          "why": "One calendar stops the brands competing for the same hands and makes gaps visible.",
+          "scope": "The calendar for each sprint week, with a brand, channel, owner and date per post. Producing the posts is out of scope.",
+          "acceptance": [
+            "A calendar exists for each week of the sprint",
+            "Every slot has a brand, channel, owner and date",
+            "Each week's calendar is published before Sunday"
+          ],
+          "evidence": "The weekly calendar files or links",
+          "toolkit": [
+            "marketing.formula.week-plan",
+            "marketing.keyword.calendar",
+            "marketing.doc.social-strategy",
+            "marketing.repo.postiz",
+            "marketing.workflow.post-pipeline"
+          ],
+          "line": "brand-calendar"
         },
         {
           "id": "s3-marketing-2",
@@ -712,7 +998,24 @@
           "after": [],
           "private": false,
           "issue": "hogwarts#510",
-          "state": "open"
+          "state": "open",
+          "outcome": "A case study of the first paying school is published with that school's written permission.",
+          "why": "Proof from a real school is the strongest argument for the next school.",
+          "scope": "An Arabic case study post and page about the paying school, referred to internally only by its CRM id. Published only after the school gives permission.",
+          "acceptance": [
+            "The school's written permission is recorded against its twenty:company id",
+            "The draft is approved in the marketing review",
+            "The case study is published on at least one Hogwarts channel"
+          ],
+          "evidence": "Link to the published post and the permission record",
+          "toolkit": [
+            "marketing.formula.case-study",
+            "marketing.prompt.case-study-post",
+            "marketing.repo.satori",
+            "sales.person.school-owner",
+            "marketing.person.approver"
+          ],
+          "line": "hogwarts-proof"
         },
         {
           "id": "s3-marketing-3",
@@ -731,7 +1034,23 @@
           "after": [],
           "private": false,
           "issue": "hogwarts#511",
-          "state": "open"
+          "state": "open",
+          "outcome": "Approved Hogwarts posts go out in the school-owner groups on a steady schedule.",
+          "why": "School owners gather in these groups, so reach there is cheap and on target.",
+          "scope": "Posts in the school-owner groups only, each with the single WhatsApp call to action. Direct messages to parents are out of scope.",
+          "acceptance": [
+            "At least two approved posts go out each week",
+            "Every post carries the sales call to action",
+            "Replies each post brings are logged in Twenty"
+          ],
+          "evidence": "Post list with dates and the reply count from Twenty",
+          "toolkit": [
+            "marketing.keyword.social",
+            "marketing.doc.social-hogwarts",
+            "marketing.metric.reach-per-post",
+            "marketing.formula.draft-write"
+          ],
+          "line": "hogwarts-groups"
         },
         {
           "id": "s3-marketing-4",
@@ -750,7 +1069,23 @@
           "after": [],
           "private": false,
           "issue": "mkan#96",
-          "state": "open"
+          "state": "open",
+          "outcome": "At least one checked Mkan home is posted to TikTok every day.",
+          "why": "TikTok is Mkan's marketplace. A daily post keeps tenants coming in.",
+          "scope": "The daily video-first TikTok house posts of homes that tenants can reach. Includes clearing stuck uploads.",
+          "acceptance": [
+            "A post is live every day of the sprint",
+            "Every posted home is reachable through Mkan",
+            "Stuck uploads are cleared within 24 hours"
+          ],
+          "evidence": "The TikTok post list with dates from the stats job",
+          "toolkit": [
+            "marketing.doc.mkan-tiktok",
+            "marketing.prompt.tiktok-hook-listing",
+            "marketing.talk.tiktok-creative",
+            "marketing.metric.reach-per-post"
+          ],
+          "line": "mkan-tiktok"
         },
         {
           "id": "s3-marketing-5",
@@ -769,7 +1104,23 @@
           "after": [],
           "private": false,
           "issue": "marketing#53",
-          "state": "open"
+          "state": "open",
+          "outcome": "The databayt.org services page and request page have final copy in Arabic and English.",
+          "why": "Clear services copy turns visitors into requests.",
+          "scope": "The copy for the two pages and its approval. Design work is out of scope.",
+          "acceptance": [
+            "Copy is written for both pages in Arabic and English",
+            "The marketing lead approves it",
+            "It is live on databayt.org"
+          ],
+          "evidence": "Links to both live pages",
+          "toolkit": [
+            "marketing.talk.dunford",
+            "marketing.doc.brand",
+            "marketing.keyword.draft",
+            "marketing.talk.w3c-rtl"
+          ],
+          "line": "databayt-site"
         },
         {
           "id": "s3-marketing-6",
@@ -782,13 +1133,29 @@
           "priority": "P2",
           "due": null,
           "goal": "databayt",
-          "formula": null,
+          "formula": "marketing.case.study",
           "crm": null,
           "items": [],
           "after": [],
           "private": false,
           "issue": "marketing#54",
-          "state": "open"
+          "state": "open",
+          "outcome": "databayt.org has a portfolio with at least three case studies.",
+          "why": "Buyers of services hire on past work.",
+          "scope": "Portfolio entries for shipped products, grouped by sector, with clients referred to internally only by CRM id.",
+          "acceptance": [
+            "At least three case studies are live",
+            "Every link in them answers 200",
+            "Each entry names its sector and the result"
+          ],
+          "evidence": "The portfolio URL and a link check",
+          "toolkit": [
+            "marketing.formula.case-study",
+            "marketing.prompt.case-study-post",
+            "marketing.doc.brand",
+            "marketing.repo.satori"
+          ],
+          "line": "databayt-site"
         },
         {
           "id": "s3-video-1",
@@ -807,7 +1174,24 @@
           "after": [],
           "private": false,
           "issue": "kun#222",
-          "state": "open"
+          "state": "open",
+          "outcome": "The Balqalam intro film is finished, approved and published.",
+          "why": "Sales openers and the promo page need the film. Its script gate has waited 12 days.",
+          "scope": "Moving the film through the line from the waiting script gate to publish. Market variants come after the first one ships.",
+          "acceptance": [
+            "The script, look and version gates are approved",
+            "The master is on the CDN with a poster",
+            "The film is published and linked from the promo page"
+          ],
+          "evidence": "The CDN URL, the published post link and the produce ledger state",
+          "toolkit": [
+            "video.keyword.produce",
+            "video.workflow.film-line",
+            "video.formula.stage-qa",
+            "video.person.approver",
+            "video.doc.produce"
+          ],
+          "line": "balqalam-intro-film"
         },
         {
           "id": "s3-video-2",
@@ -826,7 +1210,24 @@
           "after": [],
           "private": false,
           "issue": "mkan#97",
-          "state": "open"
+          "state": "open",
+          "outcome": "A short reel showing how to find a home on Mkan is made and published.",
+          "why": "Tenants need to see the steps before they trust the line.",
+          "scope": "One vertical reel under 45 seconds, Arabic first, built from real product captures.",
+          "acceptance": [
+            "The reel is planned and its script approved",
+            "It is built from real Mkan captures",
+            "It is published on TikTok and logged in the produce ledger"
+          ],
+          "evidence": "The TikTok link and the ledger entry",
+          "toolkit": [
+            "video.formula.film-plan",
+            "video.keyword.record",
+            "video.doc.mkan-tiktok",
+            "video.prompt.arabic-vo",
+            "video.metric.watch-through"
+          ],
+          "line": "mkan-reel"
         },
         {
           "id": "s3-video-3",
@@ -845,7 +1246,24 @@
           "after": [],
           "private": false,
           "issue": "marketing#55",
-          "state": "open"
+          "state": "open",
+          "outcome": "A Databayt showreel is made and embedded on the services page.",
+          "why": "A showreel proves craft faster than any list of services.",
+          "scope": "One 60 to 90 second showreel built from real captures of shipped products. New client work is out of scope.",
+          "acceptance": [
+            "The plan and script are approved",
+            "It is built from real captures of shipped products",
+            "It is embedded on the databayt.org services page"
+          ],
+          "evidence": "The services page URL showing the reel",
+          "toolkit": [
+            "video.formula.film-plan",
+            "video.keyword.record",
+            "video.keyword.hyperframes",
+            "video.formula.stage-edit",
+            "video.person.approver"
+          ],
+          "line": "databayt-showreel"
         },
         {
           "id": "s3-support-1",
@@ -864,7 +1282,24 @@
           "after": [],
           "private": false,
           "issue": "hogwarts#512",
-          "state": "open"
+          "state": "open",
+          "outcome": "The support loop runs every day for the first school: read, diagnose, reply and log.",
+          "why": "A paying school stays when its problems get answered, and the support trial has stalled.",
+          "scope": "The live school's support channel and the case ledger. Replies go only in the agreed school group.",
+          "acceptance": [
+            "The loop runs every working day of the sprint",
+            "Every case is logged with time to first response",
+            "The scorecard is refreshed at least weekly"
+          ],
+          "evidence": "The case ledger and the scorecard timestamps",
+          "toolkit": [
+            "support.doc.support-loop",
+            "support.keyword.school-support",
+            "support.metric.first-response",
+            "support.prompt.reply-parent-group",
+            "support.person.support-lead"
+          ],
+          "line": "hogwarts-support-loop"
         },
         {
           "id": "s3-support-2",
@@ -883,7 +1318,23 @@
           "after": [],
           "private": false,
           "issue": "hogwarts#513",
-          "state": "open"
+          "state": "open",
+          "outcome": "Every fix this sprint has a knowledge-base entry that also goes into the support chatbot docs.",
+          "why": "Recorded answers stop the same case from coming back.",
+          "scope": "Arabic KB entries for each fixed case, plus the chatbot docs update.",
+          "acceptance": [
+            "Every fixed case links to a KB entry",
+            "Each entry is also in the chatbot docs",
+            "The repeat-case rate is reported at sprint end"
+          ],
+          "evidence": "A list of case-to-KB links",
+          "toolkit": [
+            "support.workflow.case-to-kb",
+            "support.prompt.kb-from-case",
+            "support.metric.repeat-rate",
+            "support.talk.diataxis"
+          ],
+          "line": "hogwarts-support-loop"
         },
         {
           "id": "s3-support-3",
@@ -902,7 +1353,22 @@
           "after": [],
           "private": false,
           "issue": "hogwarts#514",
-          "state": "open"
+          "state": "open",
+          "outcome": "All technical feedback from schools is filed as reports, and tech works only on accepted reports.",
+          "why": "One door keeps tech work traceable and decided by a human.",
+          "scope": "Turning feedback into report issues and taking or rejecting them. Fixing is out of scope.",
+          "acceptance": [
+            "All technical feedback received is filed as a report",
+            "Every report is accepted or closed as not planned with a reason",
+            "No technical work starts without an accepted report"
+          ],
+          "evidence": "The report list and the decisions made on it",
+          "toolkit": [
+            "support.keyword.report",
+            "support.formula.case-diagnose",
+            "support.prompt.triage-ticket"
+          ],
+          "line": "hogwarts-support-loop"
         },
         {
           "id": "s3-business-1",
@@ -921,7 +1387,29 @@
           "after": [],
           "private": false,
           "issue": "kun#223",
-          "state": "open"
+          "state": "open",
+          "outcome": "The Rwanda company has a business bank account, is registered for e-tax and has EBM set up.",
+          "why": "Without a bank account and tax setup the company can't invoice or receive payments legally.",
+          "scope": "The bank account, e-tax registration and EBM for the registered entity. The work permit is out of scope.",
+          "acceptance": [
+            "The bank account is open",
+            "The e-tax account is active",
+            "EBM is installed and a test receipt is issued"
+          ],
+          "evidence": "Redacted confirmations saved to the company documents",
+          "toolkit": [
+            "_shared.keyword.decide",
+            "_shared.doc.workflows",
+            "_shared.person.ceo",
+            {
+              "id": "x.rra-etax",
+              "kind": "doc",
+              "title": "Rwanda Revenue Authority",
+              "url": "https://www.rra.gov.rw/",
+              "why": "The official source for e-tax and EBM registration"
+            }
+          ],
+          "line": "company-establishment"
         },
         {
           "id": "s3-business-2",
@@ -940,7 +1428,22 @@
           "after": [],
           "private": false,
           "issue": "kun#224",
-          "state": "open"
+          "state": "open",
+          "outcome": "Every teammate has an @databayt.org email, and the domains due for renewal are renewed.",
+          "why": "An official address builds client trust, and a lapsed domain breaks products.",
+          "scope": "Mailboxes for the team list and renewals due within 60 days.",
+          "acceptance": [
+            "Every teammate can send and receive at their @databayt.org address",
+            "Domains due within 60 days are renewed",
+            "The domain-health check is green"
+          ],
+          "evidence": "The mailbox list and the renewal receipts",
+          "toolkit": [
+            "_shared.doc.team",
+            "support.formula.incident-open",
+            "_shared.keyword.issue"
+          ],
+          "line": "company-establishment"
         },
         {
           "id": "s3-business-3",
@@ -953,13 +1456,29 @@
           "priority": "P1",
           "due": null,
           "goal": "databayt",
-          "formula": null,
+          "formula": "sales.proposal.write",
           "crm": null,
           "items": [],
           "after": [],
           "private": false,
           "issue": "kun#225",
-          "state": "open"
+          "state": "open",
+          "outcome": "An invoice template, a proposal template and a contract template are ready to use.",
+          "why": "Collecting money needs an invoice; closing a deal needs a proposal and a contract.",
+          "scope": "Three Arabic and English templates in the company documents.",
+          "acceptance": [
+            "The invoice template has the entity details and a numbering scheme",
+            "The proposal and contract templates are approved by the owners",
+            "Each template has been used once on a real deal or a test"
+          ],
+          "evidence": "Links to the three templates",
+          "toolkit": [
+            "sales.repo.docuseal",
+            "sales.repo.papermark",
+            "sales.keyword.proposal",
+            "sales.formula.proposal-write"
+          ],
+          "line": "finance-docs"
         },
         {
           "id": "s3-business-4",
@@ -978,7 +1497,29 @@
           "after": [],
           "private": false,
           "issue": "kun#226",
-          "state": "open"
+          "state": "open",
+          "outcome": "Every teammate has a wallet, and the founders have a multi-signature wallet.",
+          "why": "Ledger payouts need wallets, and founder funds need shared control.",
+          "scope": "Wallet setup and the multi-signature configuration, with no keys stored in any repo.",
+          "acceptance": [
+            "Every teammate's wallet address is recorded against their login",
+            "The multi-signature wallet is set up with the agreed signers",
+            "A test transaction is approved through the multi-signature flow"
+          ],
+          "evidence": "The address list and the test transaction hash",
+          "toolkit": [
+            "_shared.keyword.decide",
+            "_shared.doc.team",
+            "_shared.keyword.premortem",
+            {
+              "id": "x.safe-wallet",
+              "kind": "repo",
+              "title": "Safe smart account",
+              "url": "https://safe.global/",
+              "why": "Widely used multi-signature wallet for shared founder funds"
+            }
+          ],
+          "line": "wallets"
         },
         {
           "id": "s3-business-5",
@@ -997,7 +1538,23 @@
           "after": [],
           "private": true,
           "issue": "ops#12",
-          "state": "open"
+          "state": "open",
+          "outcome": "A written legal and Sharia review of the on-chain ledger and payouts is done.",
+          "why": "Payouts must be lawful and Sharia-compliant before they go live.",
+          "scope": "The review and its recommendations. Implementing them is out of scope.",
+          "acceptance": [
+            "The reviewer's written opinion is saved",
+            "Each recommendation has a recorded decision",
+            "The open risks are listed on the issue"
+          ],
+          "evidence": "The review document and the decisions",
+          "toolkit": [
+            "_shared.keyword.decide",
+            "_shared.prompt.premortem-run",
+            "_shared.talk.hbr-premortem",
+            "_shared.person.ceo"
+          ],
+          "line": "ledger-review"
         },
         {
           "id": "s3-business-6",
@@ -1016,7 +1573,22 @@
           "after": [],
           "private": true,
           "issue": "ops#13",
-          "state": "open"
+          "state": "open",
+          "outcome": "The founder paperwork due before 2 January, including the residence permit file, is submitted.",
+          "why": "Missing the deadline puts the founder's stay and the company at risk.",
+          "scope": "The documents and applications due before 2 January.",
+          "acceptance": [
+            "Every required document is gathered",
+            "The application is submitted before 2 January",
+            "The submission receipt is saved"
+          ],
+          "evidence": "The saved receipt",
+          "toolkit": [
+            "_shared.keyword.decide",
+            "_shared.doc.workflows",
+            "_shared.keyword.premortem"
+          ],
+          "line": "founder-paperwork"
         },
         {
           "id": "s3-tech-1",
@@ -1031,13 +1603,28 @@
           "priority": "P1",
           "due": null,
           "goal": "hogwarts",
-          "formula": null,
+          "formula": "tech.repo.check",
           "crm": null,
           "items": [],
           "after": [],
           "private": false,
           "issue": "hogwarts#515",
-          "state": "open"
+          "state": "open",
+          "outcome": "Tech works only on accepted reports, and hogwarts production CI stays green.",
+          "why": "A red production costs schools; unaccepted work costs focus.",
+          "scope": "Fixing accepted reports and getting the failing Playwright job on main green.",
+          "acceptance": [
+            "Main CI is green including Playwright",
+            "Every commit references an accepted report or issue",
+            "Production is checked with watch after each deploy"
+          ],
+          "evidence": "The CI run link and the watch results",
+          "toolkit": [
+            "support.keyword.report",
+            "support.keyword.watch",
+            "support.repo.sentry"
+          ],
+          "line": "hogwarts-prod-green"
         },
         {
           "id": "s3-tech-2",
@@ -1050,13 +1637,29 @@
           "priority": "P1",
           "due": null,
           "goal": "databayt",
-          "formula": null,
+          "formula": "tech.repo.check",
           "crm": null,
           "items": [],
           "after": [],
           "private": false,
           "issue": "machine#11",
-          "state": "open"
+          "state": "open",
+          "outcome": "The control room runs once end to end in the real Machine app: Server mode, Go long and Continue in (machine#5, #6, #9).",
+          "why": "The waves are merged but have never run in the real app.",
+          "scope": "One real-app run of the three flows, with any defects filed. Releasing is a separate task.",
+          "acceptance": [
+            "Server mode runs in the real app",
+            "Go long runs in the real app",
+            "Continue in runs in the real app",
+            "Every defect found is filed as an issue"
+          ],
+          "evidence": "Screenshots or a recording of each flow",
+          "toolkit": [
+            "_shared.doc.interconnection",
+            "_shared.workflow.issue-to-accept",
+            "_shared.keyword.issue"
+          ],
+          "line": "machine-control-room"
         },
         {
           "id": "s3-tech-3",
@@ -1077,7 +1680,22 @@
           ],
           "private": false,
           "issue": "kun#227",
-          "state": "open"
+          "state": "open",
+          "outcome": "A Windows laptop completes Setup, saves a Providers key and claims one sales task (kun#197, #208).",
+          "why": "Teammates on Windows can't contribute until this works.",
+          "scope": "One Windows machine going through Setup, Providers and claiming a task.",
+          "acceptance": [
+            "Setup completes on Windows",
+            "A Providers key is saved and verified",
+            "One sales task is claimed from the app"
+          ],
+          "evidence": "Screenshots of each step on Windows",
+          "toolkit": [
+            "_shared.doc.team",
+            "_shared.workflow.issue-to-accept",
+            "_shared.keyword.issue"
+          ],
+          "line": "windows-rollout"
         },
         {
           "id": "s3-tech-4",
@@ -1096,7 +1714,23 @@
           "after": [],
           "private": false,
           "issue": "kun#228",
-          "state": "open"
+          "state": "open",
+          "outcome": "The token pool works on Windows: the harvest job is ported, Unix-only checks are replaced and context overrides run without sqlite3.",
+          "why": "Windows teammates can't join the token pool without it.",
+          "scope": "harvest.mjs, the harvest job and context overrides on Windows.",
+          "acceptance": [
+            "The harvest job runs on Windows",
+            "No Unix-only checks remain in harvest.mjs",
+            "Context overrides work without sqlite3",
+            "Windows CI passes"
+          ],
+          "evidence": "The Windows CI run and a harvest log",
+          "toolkit": [
+            "_shared.workflow.issue-to-accept",
+            "_shared.keyword.issue",
+            "_shared.doc.workflows"
+          ],
+          "line": "windows-rollout"
         },
         {
           "id": "s3-tech-5",
@@ -1117,7 +1751,22 @@
           ],
           "private": false,
           "issue": "machine#12",
-          "state": "open"
+          "state": "open",
+          "outcome": "Machine 0.3.0 is released for Mac, Windows and Linux after the real-app run passes.",
+          "why": "Teammates need the control room in the app they install.",
+          "scope": "Building, releasing and updating the download page.",
+          "acceptance": [
+            "The real-app run task is done",
+            "0.3.0 builds are published for all three platforms",
+            "The download page serves 0.3.0"
+          ],
+          "evidence": "The release URL and a screenshot of the download page",
+          "toolkit": [
+            "support.keyword.watch",
+            "_shared.workflow.issue-to-accept",
+            "_shared.keyword.issue"
+          ],
+          "line": "machine-control-room"
         },
         {
           "id": "s3-business-7",
@@ -1138,7 +1787,22 @@
           ],
           "private": false,
           "issue": "kun#229",
-          "state": "open"
+          "state": "open",
+          "outcome": "The owners answer the three contract choices on kun#199 and decide yes or no on network fees.",
+          "why": "The ledger and the release are waiting on these decisions.",
+          "scope": "Recording the decisions only. Implementing them is out of scope.",
+          "acceptance": [
+            "Each of the three choices has an answer on kun#199",
+            "Network fees have a yes or no",
+            "The decision is recorded with decide"
+          ],
+          "evidence": "The comments on kun#199 and the decision file",
+          "toolkit": [
+            "_shared.keyword.decide",
+            "_shared.person.ceo",
+            "_shared.keyword.canon"
+          ],
+          "line": "owners-contract"
         },
         {
           "dept": "sales",
@@ -1157,7 +1821,24 @@
           "title": "First instalment from the live school collected and logged (carry the Sprint 2 founding-offer steps if still open)",
           "owner": "aseel",
           "issue": "ops#14",
-          "state": "open"
+          "state": "open",
+          "outcome": "The first instalment from the live school is collected and logged, and any open founding-offer steps from Sprint 2 are finished.",
+          "why": "The first cash is the North Star: a school that both uses and pays.",
+          "scope": "The live school, referred to by its twenty:company id, its invoice and the payment record.",
+          "acceptance": [
+            "The invoice is issued from the template",
+            "The payment is received and logged in Twenty",
+            "Any open Sprint 2 founding-offer steps are closed"
+          ],
+          "evidence": "The invoice number and the Twenty payment record",
+          "toolkit": [
+            "sales.formula.payment-collect",
+            "sales.prompt.trial-to-paid",
+            "sales.repo.twenty",
+            "_shared.metric.paying-schools",
+            "sales.talk.campbell-pricing"
+          ],
+          "line": "first-cash"
         },
         {
           "dept": "sales",
@@ -1167,7 +1848,7 @@
           "priority": "P0",
           "due": "2026-12-13",
           "goal": "hogwarts",
-          "formula": null,
+          "formula": "sales.wave.approve",
           "crm": null,
           "items": [],
           "after": [],
@@ -1176,7 +1857,23 @@
           "title": "Wave 1 out: ten shortlisted schools reached with the promo opener, numbers published",
           "owner": "aseel",
           "issue": "hogwarts#543",
-          "state": "open"
+          "state": "open",
+          "outcome": "Wave 1 reaches ten shortlisted schools with the promo opener, and its numbers are published.",
+          "why": "The wave is the repeatable motion that brings in paying schools.",
+          "scope": "The approved wave of ten, its sending, and the reading after 7 days.",
+          "acceptance": [
+            "Ten schools are sent the approved opener",
+            "Every send is logged in the wave ledger",
+            "Delivery and reply rate are published"
+          ],
+          "evidence": "The wave ledger and the published numbers",
+          "toolkit": [
+            "sales.workflow.wave-send",
+            "sales.metric.reply-rate",
+            "sales.repo.twenty",
+            "sales.talk.pg-dont-scale"
+          ],
+          "line": "wave-1"
         },
         {
           "dept": "sales",
@@ -1238,7 +1935,24 @@
           "title": "Send the approved wave by hand from Machine (wa.me + the approved message) and log every send in the wave ledger",
           "owner": "aseel",
           "issue": "hogwarts#548",
-          "state": "open"
+          "state": "open",
+          "outcome": "Every recipient of the approved wave gets the approved message by hand from Machine, and each send is logged in the wave ledger.",
+          "why": "The wave is the outbound engine for schools. Logging every send is what makes the 7-day read possible.",
+          "scope": "In: sending the approved message through wa.me from Machine to the approved recipients only, and logging each send. Out: any change to the message or the recipients.",
+          "acceptance": [
+            "Every approved recipient has one send logged in the wave ledger, with a timestamp",
+            "Each sent message matches the approved text exactly",
+            "No one outside the approved list is contacted",
+            "The matching Twenty rows show the touch"
+          ],
+          "evidence": "The wave ledger entries and a Twenty view of the touched rows",
+          "toolkit": [
+            "sales.workflow.wave-send",
+            "sales.repo.twenty",
+            "marketing.talk.whatsapp-business",
+            "sales.metric.reply-rate"
+          ],
+          "line": "hogwarts-wave"
         },
         {
           "dept": "sales",
@@ -1260,7 +1974,24 @@
           "title": "Read wave 1 after 7 days: delivery and reply rate with intervals, the bottleneck and its lever",
           "owner": "aseel",
           "issue": "hogwarts#549",
-          "state": "open"
+          "state": "open",
+          "outcome": "Seven days after wave 1, a read reports its delivery and reply rates with intervals, names the bottleneck and names the lever to pull.",
+          "why": "Without a read, the next wave repeats the same mistakes. The bottleneck says what to change.",
+          "scope": "In: wave 1 numbers from the wave ledger and Twenty, intervals for each rate, one bottleneck and one lever. Out: sending wave 2.",
+          "acceptance": [
+            "The read is posted at least 7 days after the last wave 1 send",
+            "It reports delivery rate and reply rate, each with an interval",
+            "It names one bottleneck and one lever, and the lever becomes a task or an issue"
+          ],
+          "evidence": "A link to the posted read and to the lever's issue",
+          "toolkit": [
+            "sales.keyword.funnel",
+            "sales.metric.reply-rate",
+            "sales.doc.funnel",
+            "sales.workflow.wave-send",
+            "_shared.talk.pg-growth"
+          ],
+          "line": "hogwarts-wave"
         },
         {
           "dept": "sales",
@@ -1279,7 +2010,23 @@
           "title": "The wave loop runs by itself after the yes: follow-ups, stop on reply, dormant clock",
           "owner": "abdout",
           "issue": "hogwarts#544",
-          "state": "open"
+          "state": "open",
+          "outcome": "After the one approval, the wave loop runs by itself: it sends follow-ups, stops on any reply and starts the dormant clock.",
+          "why": "Hand follow-ups get dropped; automation keeps every school on cadence.",
+          "scope": "Follow-ups, the stop-on-reply rule and the dormant rule for approved waves.",
+          "acceptance": [
+            "Follow-ups go out on schedule for approved waves",
+            "Any reply stops the clock",
+            "After 4 touches a school moves to DORMANT for 90 days"
+          ],
+          "evidence": "A loop log for wave 1",
+          "toolkit": [
+            "sales.workflow.wave-send",
+            "sales.repo.n8n",
+            "sales.repo.twenty",
+            "sales.metric.stall-days"
+          ],
+          "line": "wave-loop"
         },
         {
           "dept": "sales",
@@ -1299,7 +2046,25 @@
           "title": "Auto touch 2 and template follow-ups for approved waves; any reply stops the clock; 4 touches → DORMANT 90 days; tick reads QUEUED rows",
           "owner": "abdout",
           "issue": "hogwarts#550",
-          "state": "open"
+          "state": "open",
+          "outcome": "Approved waves follow up by themselves: touch 2 and the template follow-ups go out on schedule, any reply stops the clock, and after 4 touches with no reply the row goes DORMANT for 90 days.",
+          "why": "Most replies come after the first touch. Automating the follow-ups lets the team spend its time on the people who answer.",
+          "scope": "In: the tick job reads QUEUED rows from approved waves only, sends touch 2 and the templates, stops on any reply, and sets DORMANT for 90 days after 4 touches. Out: unapproved waves and new templates.",
+          "acceptance": [
+            "The tick acts only on QUEUED rows from approved waves",
+            "A test row that replies gets no further touch",
+            "A test row with 4 touches and no reply goes to DORMANT with a date 90 days out",
+            "Each automated touch is logged in the wave ledger and in Twenty"
+          ],
+          "evidence": "Test run logs covering the reply-stop and DORMANT paths, plus the ledger entries",
+          "toolkit": [
+            "sales.workflow.wave-send",
+            "sales.repo.twenty",
+            "sales.repo.n8n",
+            "sales.prompt.whatsapp-followup",
+            "sales.metric.stall-days"
+          ],
+          "line": "hogwarts-wave"
         },
         {
           "dept": "sales",
@@ -1318,7 +2083,23 @@
           "title": "Sales screen: Log touch and Mark paid write to Twenty; Open WhatsApp prefills the approved message; rebuild Kun.app",
           "owner": "abdout",
           "issue": "machine#23",
-          "state": "open"
+          "state": "open",
+          "outcome": "On the Machine sales screen, Log touch and Mark paid write to Twenty, Open WhatsApp prefills the approved message, and Kun.app is rebuilt.",
+          "why": "The sales team works from Machine, so its actions must reach the CRM.",
+          "scope": "The sales screen actions and the app rebuild.",
+          "acceptance": [
+            "Log touch creates a Twenty activity",
+            "Mark paid updates the Twenty opportunity",
+            "Open WhatsApp prefills the approved text",
+            "The rebuilt Kun.app opens"
+          ],
+          "evidence": "Twenty ids from a test run and a screenshot of the app",
+          "toolkit": [
+            "sales.repo.twenty",
+            "sales.workflow.wave-send",
+            "sales.doc.crm"
+          ],
+          "line": "wave-loop"
         },
         {
           "dept": "sales",
@@ -1338,7 +2119,25 @@
           "title": "A previewable promo page (balqalam.com/promo, poster as og:image); openers link to it",
           "owner": "sedon",
           "issue": "hogwarts#551",
-          "state": "open"
+          "state": "open",
+          "outcome": "balqalam.com/promo shows a preview, with the poster as og:image, when shared, and every opener links to it.",
+          "why": "A link that previews well in WhatsApp gets more clicks than a bare URL does, and the page carries the video and the call to action.",
+          "scope": "In: the promo page with the video, the poster as og:image, the WhatsApp call to action, and the opener link. Out: a full redesign of the landing page.",
+          "acceptance": [
+            "balqalam.com/promo returns 200 and plays the promo video",
+            "Sharing the URL in WhatsApp shows the poster preview",
+            "The active opener version links to the page",
+            "The page's call to action is the single WhatsApp sales number"
+          ],
+          "evidence": "A screenshot of the WhatsApp link preview, the page URL and the opener version",
+          "toolkit": [
+            "marketing.repo.satori",
+            "marketing.metric.ctr-utm",
+            "marketing.doc.social-hogwarts",
+            "support.keyword.watch",
+            "marketing.talk.w3c-rtl"
+          ],
+          "line": "hogwarts-opener"
         },
         {
           "dept": "sales",
@@ -1378,7 +2177,22 @@
           "title": "After wave 1, write one new challenger opener from the real replies (inactive until Abdout activates it)",
           "owner": "moed",
           "issue": "hogwarts#545",
-          "state": "open"
+          "state": "open",
+          "outcome": "After wave 1, one new challenger opener is written from the real replies and left inactive until Abdout activates it.",
+          "why": "Each wave should improve the opener on evidence.",
+          "scope": "Writing one challenger variant. Activating it is out of scope.",
+          "acceptance": [
+            "The opener draws on the wave 1 replies",
+            "It is stored as an inactive variant",
+            "Abdout's activation is pending or recorded on the issue"
+          ],
+          "evidence": "The variant id and its text",
+          "toolkit": [
+            "sales.talk.mom-test",
+            "sales.prompt.objection-principal",
+            "sales.metric.reply-rate"
+          ],
+          "line": "wave-1"
         },
         {
           "dept": "sales",
@@ -1397,7 +2211,22 @@
           "title": "Sales routine docs, Arabic first: the daily list, the weekly wave, the one approve, and a Machine Sales page",
           "owner": "aseel",
           "issue": "kun#238",
-          "state": "open"
+          "state": "open",
+          "outcome": "The sales routine docs are published, Arabic first: the daily list, the weekly wave, the one approval and the Machine sales page.",
+          "why": "Anyone on the team should be able to run sales without being walked through it.",
+          "scope": "MDX pages in kun content/docs, in Arabic and English.",
+          "acceptance": [
+            "The Arabic and English pages are live",
+            "They cover the daily list, the wave, the approval and the Machine sales page",
+            "A sales teammate confirms they can follow them"
+          ],
+          "evidence": "Links to the docs pages",
+          "toolkit": [
+            "sales.doc.sales-journey",
+            "sales.doc.funnel",
+            "support.talk.diataxis"
+          ],
+          "line": "sales-docs"
         },
         {
           "id": "s3-gen-support-1",
