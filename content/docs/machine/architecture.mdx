@@ -84,6 +84,48 @@ Nothing retrieved is pasted into the prompt. The agent reads files with its own 
 - The department note names the department by its id, not its title, and is not kept when a chat is reloaded.
 - The ledger has no real first-message marker. The candidates mode infers it from `enhanced` ≠ `corrected`.
 
+## The workforce: one task, many doors (#55)
+
+The seven stations of the order chain are the one loop. Nothing below adds a second orchestrator, task store or context compiler.
+
+| # | Station | In Machine | In kun |
+| --- | --- | --- | --- |
+| 1 | Doors | Home Chat (typed, voice), Terminal, a worker workspace | Hermes (Slack, WhatsApp), the CLI hook, a `queue` issue |
+| 2 | Gate | `gate/pure.ts` `runGate`, `gate/actions.ts` `prepare` | `resolve.mjs` for the CLI door |
+| 3 | Prompt | `enhance`, `refine`, the formula library | `departments/*/formulas/` |
+| 4 | Jibril | `gabriel/` calls kun; never plans itself | `gabriel.mjs plan`, `plan next`, `plan status` |
+| 5 | Department | `chat::ask`: the lead on a driver, with the pack's route, lane and data class | `departments/*/pack.json` |
+| 6 | Steps | `tasks/`: issues with a kun block (`after`, `parent`, `step`, `depends`) | `ensure.mjs`, native sub-issues |
+| 7 | Ledger | `gate/ledger.rs`, `finish`, the upload | accept loop, `learn-prompts.mjs`, `gabriel score` |
+
+### Concepts, kept apart
+
+| Concept | What it is here | Where |
+| --- | --- | --- |
+| Worker | A coding agent (launcher `c x a o h f`), a chat-model seat, a department lead | `launchers.json`, web seats, `pack.json` `lead` |
+| Driver / runtime | The CLI or seat that runs one execution | `driver/rust.rs` `DriverKind` |
+| Model / provider | What the driver runs on; the fallback ladder picks another only by policy | `brain/`, `chat/rust.rs` `climb` |
+| Task | A GitHub issue; a plan is a parent issue with sub-issues | `tasks/`, `gabriel.mjs` |
+| Execution | One `chat::ask` job, or one terminal session | `job_id`; `terminal` `SessionInfo` |
+| Conversation | A chat session the agent CLI owns; Machine keeps its id | `sessions.json` |
+| Tool | Called by the agent CLI itself; Machine sees `Event::Tool`. `tools/` only checks what is installed | `driver` events, `tools/rust.rs` |
+
+A worker is not its terminal. A terminal session is an execution that carries links back to the work: `origin` (the chat it was carried from) and `task`. A chat session carries `task`, the task it ran for. A later run never rewrites or erases that link.
+
+### Delegation, as it works today
+
+- **Home Chat to a worker.** The target picker (Kun, a coding agent, a model seat) chooses the driver, and so does the message itself: "ask Codex to …" or «اطلب من Codex …» on a new chat moves the chat to that agent. The send still goes through the gate.
+- **Chat to Terminal.** "Continue in…" saves the conversation (Rust writes the file) and opens the agent's terminal on it. The terminal records `origin`, so the Terminal and the worker's workspace link back to the chat.
+- **Worker workspace.** A Terminal card opens the worker's workspace: identity, Open terminal, Chat with it, its open terminals (each linked to the chat it came from), and its recent chats. All of these are the same sessions Home Chat resumes, not copies.
+- **Many workers: Jibril.** When the first message names several departments or workers, the chat offers "Split into steps". Machine runs `gabriel plan --dry --json` (one judge-lane model call) and shows the steps: department, lane, dependencies, and the steps that need the owner's yes. Nothing is opened until the person presses **Open as issues**. Then the same previewed steps are opened as a parent issue with sub-issues (`--steps-file`, idempotent by key), and **Refresh** reads `gabriel plan status --json`.
+- **Control.** Steps that match `engine.json → mandate.ask_patterns` are labelled `needs-owner` and never picked by `plan next`. A plan cannot ask for the judge lane. Private work still runs only on Claude with the person's own sign-in. The profile still limits departments and repos in Rust (`department_for`, `validate_repo`). Delegating to a worker never widens what that worker may do.
+
+### Boundaries left as they are, on purpose
+
+- **Running steps.** `gabriel plan next` runs a step headless under the run contract on the owner's Mac. Machine shows status but does not start steps. A teammate's Machine runs work through Dispatch (`kun-dispatch`, `to:<agent>`) or a `night-ok` node.
+- **Worker to worker and worker to Home Chat.** Agents reach each other through issues: a sub-issue, a `dispatch` task, a comment. Machine streams one run's events (`started`, `text`, `tool`, `done`, `error`). It has no live channel through which a running agent can ask Home Chat a question. Today a question is the agent's reply in its chat, or a comment on its issue.
+- **Tool brokering.** Each agent CLI calls its own tools (its MCP servers, from `kun compile`). Machine does not run tools on an agent's behalf, and adds no registry beside the catalog and the pack `items`.
+
 ## How to extend it
 
 | To add | Do this | Code change? |
