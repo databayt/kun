@@ -13,11 +13,11 @@ which is how the founder's own Mac behaves.
 | `driver` | Agent CLI the machine locks to (`claude`, `codex`, `opencode`). Omit to let the person pick. |
 | `department` | The default department, set by the machine ID: Machine opens in it and the task board starts there. Must be one of `departments`; omitted means the first. |
 | `departments` | The departments this machine is authorized for (switchable in Machine → Settings → General). Packs from `departments/<name>/`. Only their skills and agents are installed and linked. |
-| `repos` | Public databayt repos cloned read-only into `~/Kun/repos/<name>` and added to every run. |
+| `repos` | Public databayt repos cloned read-only into `~/Kun/repos/<name>` and added to every run. Also the limit on where Machine runs work: the chat's repo menu lists only these, and a run in any other repo is refused in Rust (`RepoNotAllowed`). Missing or empty means none, unless `access.engine` is true. |
 | `access.code` | `read`: the generated `--settings` denies Edit/Write under `repos/**`, `git push`, `git commit`, `rm`. `write`: no such denies. |
 | `access.workspace` | `write`: runs may write in `~/Kun/<login>/work/`. `none`: nowhere. |
 | `access.catalog` | `profile`: the catalog lists, installs and uninstalls only the profile's packs and what they need. `all`: everything. |
-| `access.engine` | Whether the Engine section is shown. |
+| `access.engine` | Whether the Engine section is shown. `true` also lifts the `repos` limit: every repo on the menu (the founder's machine, and the no-profile default). |
 | `secrets` | Names the person may store in the OS credential store (Keychain / Credential Manager). Passed to a run as environment variables, never shown to the UI. |
 | `launchers` | Optional list of launcher letters (`c`, `a`, `o`, `h`; see `.claude/machine/launchers.json`) written to the shell's managed block. Omit for every launcher whose agent is installed. |
 | `hidden` | Catalog ids (`skill:edit`) this machine never gets, even inside its packs: not in the menu, not installable, not linked into the workspace. Use it for lanes that need someone else's credentials or another OS (see `moed.md`). |

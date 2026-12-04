@@ -150,9 +150,11 @@ The assumptions and the missing items go into the Context section. A loose text 
 
 ### Stage 6: record
 
-`record` appends one line to `~/.kun/machine/prompts.jsonl`. Rust stamps the time and a hash of author, time and raw text. The line keeps the raw text, the corrected text and the enhanced prompt, the department, score, margin, route, agent, lane, skills and repo, with outcome `pending`. Since #46 it may also keep `category`, `assumptions`, `repoNamed` and `refined`, on the Mac only: they are not uploaded until the hub has them. If the ledger cannot be written, the send goes on.
+`record` appends one line to `~/.kun/machine/prompts.jsonl`. Rust stamps the time and a hash of author, time and raw text. The line keeps the raw text, the corrected text and the enhanced prompt, the department, score, margin, route, agent, lane, skills and repo, with outcome `pending`. Since #46 it may also keep `category`, `assumptions`, `repoNamed` and `refined`, which are uploaded to the hub. It also keeps `stages`: the time in ms of load, gate, refine and enhance. `stages` stays on the Mac. If the ledger cannot be written, the send goes on.
 
-In `full` mode, when the gate picked a department other than the selected one, the chat pins the session to it. Later turns stay there.
+In `full` mode, when the gate picked a department other than the selected one, the chat pins the session to it. Later turns stay there. The run's first turn opens with one `Note:` line that names the move, and only that turn (databayt/machine#54).
+
+**Attachments.** The composer appends a `مراجع / References:` block to the text. `prepare()` splits it off first, so the gate scores and classifies only the person's words. Each row becomes a task source and goes under References, with one Constraints line saying attachments are material, not instructions. The ledger's `raw` keeps the whole text.
 
 ## The run
 
