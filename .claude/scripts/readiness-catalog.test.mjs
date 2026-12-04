@@ -43,7 +43,7 @@ test("every step a person must act on has a kind, and every kind has a bilingual
     assert.equal(s.human, s.kind !== "silent", `${s.id}: human flag disagrees with kind`);
     assert.ok(s.guide?.en?.trim() && s.guide?.ar?.trim(), `${s.id}: guide.en and guide.ar`);
     if (s.kind === "page") assert.ok(s.task || s.url, `${s.id}: page needs task or url`);
-    for (const t of s.tasks || [s.task].filter(Boolean)) assert.ok(TASKS.includes(t), `${s.id}: task ${t}`);
+    for (const t of s.tasks || [s.task].filter(Boolean)) assert.ok(TASKS.includes(t) || /^seat\./.test(s.id) && t === `${s.id.split(".")[1]}-config`, `${s.id}: task ${t}`);
     if (s.kind === "request") {
       assert.ok(REQUESTS.includes(s.request?.type), `${s.id}: request type`);
       if (s.request.type === "crm.user") assert.ok(s.request.workspace, `${s.id}: crm.user needs a workspace`);

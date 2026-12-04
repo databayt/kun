@@ -2,7 +2,7 @@
 // kun compile — turn the kun source into each coding agent's native configuration.
 //
 //   node index.mjs --all                  compile every agent (hermes stays a dry-run)
-//   node index.mjs --only codex,opencode  just those agents   (claude fcc codex opencode agy hermes)
+//   node index.mjs --only codex,opencode  just those agents   (claude fcc codex opencode agy hermes seats)
 //   node index.mjs --check [--all|--only] write nothing; list drift; exit 1 when anything drifted
 //   node index.mjs --dry-run              print the planned writes, write nothing
 //   node index.mjs --quiet                one line per agent (errors and drift still print)
@@ -12,7 +12,7 @@
 // Idempotent: a second run changes nothing. Source of truth: .claude/targets.json + the kun source tree.
 import { makeCtx, apply } from "./lib.mjs";
 
-export const AGENTS = ["claude", "fcc", "codex", "opencode", "agy", "hermes"];
+export const AGENTS = ["claude", "fcc", "codex", "opencode", "agy", "hermes", "seats"];
 
 export async function run(argv, { ctxOver = {}, out = console.log } = {}) {
   const has = (f) => argv.includes(f);

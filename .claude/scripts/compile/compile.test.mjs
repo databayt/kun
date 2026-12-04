@@ -11,6 +11,8 @@ import { mergeCodexConfig, mcpToml, agentToml, mcpHeader } from "./codex.mjs";
 import { mcpEntry, mergeOpencode, agentKey } from "./opencode.mjs";
 import { agyMcp } from "./agy.mjs";
 import { mergeJobs } from "./hermes.mjs";
+import { plan } from "./seats.mjs";
+import { refusePublic } from "../lib/public-guard.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REAL_TARGETS = join(HERE, "../../targets.json");
@@ -178,4 +180,57 @@ test("targets.json: every transform named exists in its adapter", async () => {
     const mod = await import(`./${agent}.mjs`);
     for (const [kind, x] of Object.entries(a.targets)) if (x.transform) assert.ok(x.transform in mod.transforms, `${agent}.${kind}: ${x.transform}`);
   }
+});
+
+// ── seats ──────────────────────────────────────────────────────────────────────────────────────
+const REAL_SEATS = join(HERE, "../../seats");
+function seatFixture(briefExtra = "") {
+  const f = fixture();
+  for (const n of ["brief.md", "instructions.md", "seats.json"]) {
+    const dst = join(f.kun, ".claude/seats", n);
+    mkdirSync(dirname(dst), { recursive: true });
+    writeFileSync(dst, readFileSync(join(REAL_SEATS, n), "utf8") + (n === "brief.md" ? briefExtra : ""));
+  }
+  f.cache = join(f.root, "cache");
+  mkdirSync(f.cache, { recursive: true });
+  process.env.KUN_SEAT_CACHE = f.cache;
+  return f;
+}
+const seatOut = (f, id, name) => readFileSync(join(f.home, ".kun/seats", id, name), "utf8");
+const seatCache = (f, id, marker) => writeFileSync(join(f.cache, `${id}.json`), JSON.stringify({ via: "machine", checked_at: new Date().toISOString(), signedIn: true, plan: null, features: { instructions: true, memory: true, projects: true }, applied: { instructions: true, memory: false, project: false, marker } }));
+
+test("seats: marker stable across runs, in instructions.txt, within limit, passes the public guard", async () => {
+  const f = seatFixture();
+  assert.equal(await go(f, ["--only", "seats"]), 0);
+  const m1 = seatOut(f, "chatgpt", "marker").trim();
+  assert.match(m1, /^kun:[0-9a-f]{8}$/);
+  const txt = seatOut(f, "chatgpt", "instructions.txt");
+  assert.ok(txt.includes(m1)); assert.ok(txt.length <= 1500);
+  assert.equal(refusePublic({ title: "seat", body: txt }), null);
+  assert.equal(refusePublic({ title: "brief", body: seatOut(f, "chatgpt", "context.md") }), null);
+  await go(f, ["--only", "seats"]);
+  assert.equal(seatOut(f, "chatgpt", "marker").trim(), m1);
+  assert.notEqual(seatOut(f, "claude", "marker").trim(), m1, "marker is per seat");
+  assert.equal(await go(f, ["--only", "seats", "--check"]), 0);
+});
+
+test("seats: a key, email or phone in the brief makes plan() throw", () => {
+  for (const bad of ["\nkey sk-ant-api03-" + "A1b2C3d4E5f6G7h8I9j0" + "\n", "\nwrite to someone@gmail.com\n", "\ncall +249 912 345 678\n"]) {
+    const f = seatFixture(bad);
+    assert.throws(() => plan(makeCtx({ kun: f.kun, home: f.home })), /seats:/, bad);
+  }
+});
+
+test("seats: --check flags a stale applied marker, not a matching or missing one", async () => {
+  const f = seatFixture();
+  await go(f, ["--only", "seats"]);
+  assert.equal(await go(f, ["--only", "seats", "--check"]), 0, "missing cache is not drift");
+  seatCache(f, "chatgpt", seatOut(f, "chatgpt", "marker").trim());
+  assert.equal(await go(f, ["--only", "seats", "--check"]), 0, "matching marker is not drift");
+  seatCache(f, "chatgpt", "kun:deadbeef");
+  const lines = [];
+  const rc = await run(["--only", "seats", "--check"], { ctxOver: { kun: f.kun, home: f.home }, out: (l) => lines.push(l) });
+  assert.equal(rc, 1);
+  assert.ok(lines.join("\n").includes("seat config out of date: re-apply in Machine"));
+  delete process.env.KUN_SEAT_CACHE;
 });

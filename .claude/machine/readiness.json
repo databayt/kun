@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "note": "Readiness catalog. Probes: .claude/scripts/kun-ready <probe>. Shared by onboarding-mac.sh --doctor and the Machine app. `gate` is a tier: \"core\" = the minimum shared intelligence, a missing core step is RED and blocks contributing; \"extra\" = nice to have, a missing extra is ORANGE and only warns; false = not part of the doctor (kun-ready --gate). A gated step applies when the machine's departments match the step's `departments`, or `gateFor` when present.",
   "stages": [
     "identity",
@@ -7,6 +7,13 @@
     "foundation",
     "repos",
     "agents",
+    {
+      "id": "seats",
+      "title": {
+        "en": "Chat seats",
+        "ar": "مقاعد المحادثة"
+      }
+    },
     "engine",
     "tools"
   ],
@@ -327,6 +334,44 @@
       "guide": {
         "en": "Claude Code runs on your own Claude subscription: a sign-in page opens in Kun, you sign in and approve. Kun never shares one person's login with another.",
         "ar": "يعمل Claude Code باشتراكك الخاص في Claude: تُفتح صفحة تسجيل داخل كن فتسجّل الدخول وتوافق. لا يشارك كن حساب شخص مع آخر أبداً."
+      }
+    },
+    {
+      "id": "anthropic.plan",
+      "stage": "accounts",
+      "title": {
+        "en": "Anthropic plan known",
+        "ar": "خطة Anthropic معروفة"
+      },
+      "os": [
+        "mac",
+        "linux"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "after": [
+        "anthropic.login"
+      ],
+      "human": true,
+      "kind": "page",
+      "url": "https://claude.ai/settings/billing",
+      "check": {
+        "probe": "anthropic.plan",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "link",
+        "url": "https://claude.ai/settings/billing",
+        "message": "Check your Claude plan"
+      },
+      "guide": {
+        "en": "Kun reads which Claude plan you are on from the sign-in. If it is empty, sign in again with claude auth login.",
+        "ar": "يقرأ كن خطة Claude التي تستخدمها من تسجيل الدخول. إن كانت فارغة فسجّل الدخول مجدداً بـ claude auth login."
       }
     },
     {
@@ -2209,6 +2254,44 @@
       }
     },
     {
+      "id": "codex.plan",
+      "stage": "agents",
+      "title": {
+        "en": "Codex plan known",
+        "ar": "خطة Codex معروفة"
+      },
+      "os": [
+        "mac",
+        "linux"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "after": [
+        "codex.login"
+      ],
+      "human": true,
+      "kind": "page",
+      "url": "https://chatgpt.com/",
+      "check": {
+        "probe": "codex.plan",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "link",
+        "url": "https://chatgpt.com/",
+        "message": "Check your ChatGPT plan"
+      },
+      "guide": {
+        "en": "Kun reads your ChatGPT plan from the Codex sign-in. If it is empty, run codex login again.",
+        "ar": "يقرأ كن خطة ChatGPT من تسجيل دخول Codex. إن كانت فارغة فشغّل codex login مجدداً."
+      }
+    },
+    {
       "id": "hermes.cli",
       "stage": "agents",
       "title": {
@@ -2880,6 +2963,66 @@
       "guide": {
         "en": "Hermes' SOUL.md and cron jobs change how Hermes behaves, so you review the dry run first. Confirm in Kun and it writes them.",
         "ar": "ملف SOUL.md ومهام cron يغيّران سلوك Hermes، لذا تراجع التشغيل التجريبي أولاً. أكّد في كن فيكتبها."
+      }
+    },
+    {
+      "id": "compile.seats",
+      "stage": "engine",
+      "title": {
+        "ar": "موجز مقاعد المحادثة مُجمَّع",
+        "en": "Chat seats brief compiled"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [
+        "engine.mirror"
+      ],
+      "human": false,
+      "check": {
+        "probe": "compile.seats",
+        "timeoutS": 60
+      },
+      "fix": {
+        "kind": "auto",
+        "cmd": "node .claude/scripts/compile/index.mjs --only seats"
+      }
+    },
+    {
+      "id": "compile.fcc",
+      "stage": "engine",
+      "title": {
+        "ar": "إعداد Free Claude Code متزامن",
+        "en": "Free Claude Code config in sync"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [
+        "engine.mirror"
+      ],
+      "human": false,
+      "check": {
+        "probe": "compile.fcc",
+        "timeoutS": 60
+      },
+      "fix": {
+        "kind": "auto",
+        "cmd": "node .claude/scripts/compile/index.mjs --only fcc"
       }
     },
     {
@@ -4324,6 +4467,776 @@
         "en": "Add your own free keys (OpenRouter, NVIDIA, Google AI Studio) in Settings → Model → Providers; each has a Get key page that Kun opens for you. Keys stay on this computer and add capacity to the shared pool.",
         "ar": "أضف مفاتيحك المجانية (OpenRouter وNVIDIA وGoogle AI Studio) من الإعدادات ← النموذج ← المزوّدون؛ لكلٍ صفحة Get key يفتحها كن لك. تبقى المفاتيح على هذا الجهاز وتزيد سعة المجمّع.",
         "doc": "https://kun.databayt.org/docs/machine/pool"
+      }
+    },
+    {
+      "id": "seat.chatgpt.signin",
+      "stage": "seats",
+      "title": {
+        "en": "ChatGPT signed in in Kun",
+        "ar": "ChatGPT مسجَّل الدخول في كن"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [],
+      "check": {
+        "probe": "seat.chatgpt.signin",
+        "timeoutS": 10
+      },
+      "url": "https://chatgpt.com/",
+      "fix": {
+        "kind": "link",
+        "url": "https://chatgpt.com/",
+        "message": "Open ChatGPT in Kun and sign in"
+      },
+      "guide": {
+        "en": "Open ChatGPT in Kun and sign in once. Kun keeps the session and notices it on the next check.",
+        "ar": "افتح ChatGPT داخل كن وسجّل الدخول مرة واحدة. يحتفظ كن بالجلسة ويلاحظها في الفحص التالي."
+      }
+    },
+    {
+      "id": "seat.chatgpt.plan",
+      "stage": "seats",
+      "title": {
+        "en": "ChatGPT plan known (free or paid)",
+        "ar": "خطة ChatGPT معروفة (مجانية أو مدفوعة)"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.chatgpt.signin"
+      ],
+      "check": {
+        "probe": "seat.chatgpt.plan",
+        "timeoutS": 10
+      },
+      "url": "https://chatgpt.com/",
+      "fix": {
+        "kind": "link",
+        "url": "https://chatgpt.com/",
+        "message": "Open ChatGPT in Kun once"
+      },
+      "guide": {
+        "en": "Open the seat in Kun once; free is fine.",
+        "ar": "افتح المقعد في كن مرة واحدة؛ المجاني يكفي."
+      }
+    },
+    {
+      "id": "seat.chatgpt.config",
+      "stage": "seats",
+      "title": {
+        "en": "ChatGPT carries the databayt brief",
+        "ar": "ChatGPT يحمل موجز databayt"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.chatgpt.signin",
+        "compile.seats"
+      ],
+      "task": "chatgpt-config",
+      "check": {
+        "probe": "seat.chatgpt.config",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "link",
+        "url": "https://chatgpt.com/",
+        "message": "Let Kun apply the databayt brief in ChatGPT"
+      },
+      "guide": {
+        "en": "Kun pastes the shared databayt brief into ChatGPT's custom instructions, memory and project, then records what it applied. Open the seat in Kun and let it finish.",
+        "ar": "يلصق كن موجز databayt المشترك في تعليمات ChatGPT المخصصة وذاكرته ومشروعه، ثم يسجّل ما طبّقه. افتح المقعد في كن واتركه يكمل."
+      }
+    },
+    {
+      "id": "seat.claude.signin",
+      "stage": "seats",
+      "title": {
+        "en": "Claude signed in in Kun",
+        "ar": "Claude مسجَّل الدخول في كن"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [],
+      "check": {
+        "probe": "seat.claude.signin",
+        "timeoutS": 10
+      },
+      "url": "https://claude.ai/new",
+      "fix": {
+        "kind": "link",
+        "url": "https://claude.ai/new",
+        "message": "Open Claude in Kun and sign in"
+      },
+      "guide": {
+        "en": "Open Claude in Kun and sign in once. Kun keeps the session and notices it on the next check.",
+        "ar": "افتح Claude داخل كن وسجّل الدخول مرة واحدة. يحتفظ كن بالجلسة ويلاحظها في الفحص التالي."
+      }
+    },
+    {
+      "id": "seat.claude.plan",
+      "stage": "seats",
+      "title": {
+        "en": "Claude plan known (free or paid)",
+        "ar": "خطة Claude معروفة (مجانية أو مدفوعة)"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.claude.signin"
+      ],
+      "check": {
+        "probe": "seat.claude.plan",
+        "timeoutS": 10
+      },
+      "url": "https://claude.ai/new",
+      "fix": {
+        "kind": "link",
+        "url": "https://claude.ai/new",
+        "message": "Open Claude in Kun once"
+      },
+      "guide": {
+        "en": "Open the seat in Kun once; free is fine.",
+        "ar": "افتح المقعد في كن مرة واحدة؛ المجاني يكفي."
+      }
+    },
+    {
+      "id": "seat.claude.config",
+      "stage": "seats",
+      "title": {
+        "en": "Claude carries the databayt brief",
+        "ar": "Claude يحمل موجز databayt"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.claude.signin",
+        "compile.seats"
+      ],
+      "task": "claude-config",
+      "check": {
+        "probe": "seat.claude.config",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "link",
+        "url": "https://claude.ai/new",
+        "message": "Let Kun apply the databayt brief in Claude"
+      },
+      "guide": {
+        "en": "Kun pastes the shared databayt brief into Claude's custom instructions, memory and project, then records what it applied. Open the seat in Kun and let it finish.",
+        "ar": "يلصق كن موجز databayt المشترك في تعليمات Claude المخصصة وذاكرته ومشروعه، ثم يسجّل ما طبّقه. افتح المقعد في كن واتركه يكمل."
+      }
+    },
+    {
+      "id": "seat.deepseek.signin",
+      "stage": "seats",
+      "title": {
+        "en": "DeepSeek signed in in Kun",
+        "ar": "DeepSeek مسجَّل الدخول في كن"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [],
+      "check": {
+        "probe": "seat.deepseek.signin",
+        "timeoutS": 10
+      },
+      "url": "https://chat.deepseek.com/",
+      "fix": {
+        "kind": "link",
+        "url": "https://chat.deepseek.com/",
+        "message": "Open DeepSeek in Kun and sign in"
+      },
+      "guide": {
+        "en": "Open DeepSeek in Kun and sign in once. Kun keeps the session and notices it on the next check.",
+        "ar": "افتح DeepSeek داخل كن وسجّل الدخول مرة واحدة. يحتفظ كن بالجلسة ويلاحظها في الفحص التالي."
+      }
+    },
+    {
+      "id": "seat.deepseek.plan",
+      "stage": "seats",
+      "title": {
+        "en": "DeepSeek plan known (free or paid)",
+        "ar": "خطة DeepSeek معروفة (مجانية أو مدفوعة)"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.deepseek.signin"
+      ],
+      "check": {
+        "probe": "seat.deepseek.plan",
+        "timeoutS": 10
+      },
+      "url": "https://chat.deepseek.com/",
+      "fix": {
+        "kind": "link",
+        "url": "https://chat.deepseek.com/",
+        "message": "Open DeepSeek in Kun once"
+      },
+      "guide": {
+        "en": "Open the seat in Kun once; free is fine.",
+        "ar": "افتح المقعد في كن مرة واحدة؛ المجاني يكفي."
+      }
+    },
+    {
+      "id": "seat.deepseek.config",
+      "stage": "seats",
+      "title": {
+        "en": "DeepSeek carries the databayt brief",
+        "ar": "DeepSeek يحمل موجز databayt"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.deepseek.signin",
+        "compile.seats"
+      ],
+      "task": "deepseek-config",
+      "check": {
+        "probe": "seat.deepseek.config",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "link",
+        "url": "https://chat.deepseek.com/",
+        "message": "Let Kun apply the databayt brief in DeepSeek"
+      },
+      "guide": {
+        "en": "Kun pastes the shared databayt brief into DeepSeek's custom instructions, memory and project, then records what it applied. Open the seat in Kun and let it finish.",
+        "ar": "يلصق كن موجز databayt المشترك في تعليمات DeepSeek المخصصة وذاكرته ومشروعه، ثم يسجّل ما طبّقه. افتح المقعد في كن واتركه يكمل."
+      }
+    },
+    {
+      "id": "seat.gemini.signin",
+      "stage": "seats",
+      "title": {
+        "en": "Gemini signed in in Kun",
+        "ar": "Gemini مسجَّل الدخول في كن"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [],
+      "check": {
+        "probe": "seat.gemini.signin",
+        "timeoutS": 10
+      },
+      "url": "https://gemini.google.com/app",
+      "fix": {
+        "kind": "link",
+        "url": "https://gemini.google.com/app",
+        "message": "Open Gemini in Kun and sign in"
+      },
+      "guide": {
+        "en": "Open Gemini in Kun and sign in once. Kun keeps the session and notices it on the next check.",
+        "ar": "افتح Gemini داخل كن وسجّل الدخول مرة واحدة. يحتفظ كن بالجلسة ويلاحظها في الفحص التالي."
+      }
+    },
+    {
+      "id": "seat.gemini.plan",
+      "stage": "seats",
+      "title": {
+        "en": "Gemini plan known (free or paid)",
+        "ar": "خطة Gemini معروفة (مجانية أو مدفوعة)"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.gemini.signin"
+      ],
+      "check": {
+        "probe": "seat.gemini.plan",
+        "timeoutS": 10
+      },
+      "url": "https://gemini.google.com/app",
+      "fix": {
+        "kind": "link",
+        "url": "https://gemini.google.com/app",
+        "message": "Open Gemini in Kun once"
+      },
+      "guide": {
+        "en": "Open the seat in Kun once; free is fine.",
+        "ar": "افتح المقعد في كن مرة واحدة؛ المجاني يكفي."
+      }
+    },
+    {
+      "id": "seat.gemini.config",
+      "stage": "seats",
+      "title": {
+        "en": "Gemini carries the databayt brief",
+        "ar": "Gemini يحمل موجز databayt"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.gemini.signin",
+        "compile.seats"
+      ],
+      "task": "gemini-config",
+      "check": {
+        "probe": "seat.gemini.config",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "link",
+        "url": "https://gemini.google.com/app",
+        "message": "Let Kun apply the databayt brief in Gemini"
+      },
+      "guide": {
+        "en": "Kun pastes the shared databayt brief into Gemini's custom instructions, memory and project, then records what it applied. Open the seat in Kun and let it finish.",
+        "ar": "يلصق كن موجز databayt المشترك في تعليمات Gemini المخصصة وذاكرته ومشروعه، ثم يسجّل ما طبّقه. افتح المقعد في كن واتركه يكمل."
+      }
+    },
+    {
+      "id": "seat.glm.signin",
+      "stage": "seats",
+      "title": {
+        "en": "GLM signed in in Kun",
+        "ar": "GLM مسجَّل الدخول في كن"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [],
+      "check": {
+        "probe": "seat.glm.signin",
+        "timeoutS": 10
+      },
+      "url": "https://chat.z.ai/",
+      "fix": {
+        "kind": "link",
+        "url": "https://chat.z.ai/",
+        "message": "Open GLM in Kun and sign in"
+      },
+      "guide": {
+        "en": "Open GLM in Kun and sign in once. Kun keeps the session and notices it on the next check.",
+        "ar": "افتح GLM داخل كن وسجّل الدخول مرة واحدة. يحتفظ كن بالجلسة ويلاحظها في الفحص التالي."
+      }
+    },
+    {
+      "id": "seat.glm.plan",
+      "stage": "seats",
+      "title": {
+        "en": "GLM plan known (free or paid)",
+        "ar": "خطة GLM معروفة (مجانية أو مدفوعة)"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.glm.signin"
+      ],
+      "check": {
+        "probe": "seat.glm.plan",
+        "timeoutS": 10
+      },
+      "url": "https://chat.z.ai/",
+      "fix": {
+        "kind": "link",
+        "url": "https://chat.z.ai/",
+        "message": "Open GLM in Kun once"
+      },
+      "guide": {
+        "en": "Open the seat in Kun once; free is fine.",
+        "ar": "افتح المقعد في كن مرة واحدة؛ المجاني يكفي."
+      }
+    },
+    {
+      "id": "seat.glm.config",
+      "stage": "seats",
+      "title": {
+        "en": "GLM carries the databayt brief",
+        "ar": "GLM يحمل موجز databayt"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.glm.signin",
+        "compile.seats"
+      ],
+      "task": "glm-config",
+      "check": {
+        "probe": "seat.glm.config",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "link",
+        "url": "https://chat.z.ai/",
+        "message": "Let Kun apply the databayt brief in GLM"
+      },
+      "guide": {
+        "en": "Kun pastes the shared databayt brief into GLM's custom instructions, memory and project, then records what it applied. Open the seat in Kun and let it finish.",
+        "ar": "يلصق كن موجز databayt المشترك في تعليمات GLM المخصصة وذاكرته ومشروعه، ثم يسجّل ما طبّقه. افتح المقعد في كن واتركه يكمل."
+      }
+    },
+    {
+      "id": "seat.grok.signin",
+      "stage": "seats",
+      "title": {
+        "en": "Grok signed in in Kun",
+        "ar": "Grok مسجَّل الدخول في كن"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [],
+      "check": {
+        "probe": "seat.grok.signin",
+        "timeoutS": 10
+      },
+      "url": "https://grok.com/",
+      "fix": {
+        "kind": "link",
+        "url": "https://grok.com/",
+        "message": "Open Grok in Kun and sign in"
+      },
+      "guide": {
+        "en": "Open Grok in Kun and sign in once. Kun keeps the session and notices it on the next check.",
+        "ar": "افتح Grok داخل كن وسجّل الدخول مرة واحدة. يحتفظ كن بالجلسة ويلاحظها في الفحص التالي."
+      }
+    },
+    {
+      "id": "seat.grok.plan",
+      "stage": "seats",
+      "title": {
+        "en": "Grok plan known (free or paid)",
+        "ar": "خطة Grok معروفة (مجانية أو مدفوعة)"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.grok.signin"
+      ],
+      "check": {
+        "probe": "seat.grok.plan",
+        "timeoutS": 10
+      },
+      "url": "https://grok.com/",
+      "fix": {
+        "kind": "link",
+        "url": "https://grok.com/",
+        "message": "Open Grok in Kun once"
+      },
+      "guide": {
+        "en": "Open the seat in Kun once; free is fine.",
+        "ar": "افتح المقعد في كن مرة واحدة؛ المجاني يكفي."
+      }
+    },
+    {
+      "id": "seat.grok.config",
+      "stage": "seats",
+      "title": {
+        "en": "Grok carries the databayt brief",
+        "ar": "Grok يحمل موجز databayt"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.grok.signin",
+        "compile.seats"
+      ],
+      "task": "grok-config",
+      "check": {
+        "probe": "seat.grok.config",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "link",
+        "url": "https://grok.com/",
+        "message": "Let Kun apply the databayt brief in Grok"
+      },
+      "guide": {
+        "en": "Kun pastes the shared databayt brief into Grok's custom instructions, memory and project, then records what it applied. Open the seat in Kun and let it finish.",
+        "ar": "يلصق كن موجز databayt المشترك في تعليمات Grok المخصصة وذاكرته ومشروعه، ثم يسجّل ما طبّقه. افتح المقعد في كن واتركه يكمل."
+      }
+    },
+    {
+      "id": "seat.perplexity.signin",
+      "stage": "seats",
+      "title": {
+        "en": "Perplexity signed in in Kun",
+        "ar": "Perplexity مسجَّل الدخول في كن"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [],
+      "check": {
+        "probe": "seat.perplexity.signin",
+        "timeoutS": 10
+      },
+      "url": "https://www.perplexity.ai/",
+      "fix": {
+        "kind": "link",
+        "url": "https://www.perplexity.ai/",
+        "message": "Open Perplexity in Kun and sign in"
+      },
+      "guide": {
+        "en": "Open Perplexity in Kun and sign in once. Kun keeps the session and notices it on the next check.",
+        "ar": "افتح Perplexity داخل كن وسجّل الدخول مرة واحدة. يحتفظ كن بالجلسة ويلاحظها في الفحص التالي."
+      }
+    },
+    {
+      "id": "seat.perplexity.plan",
+      "stage": "seats",
+      "title": {
+        "en": "Perplexity plan known (free or paid)",
+        "ar": "خطة Perplexity معروفة (مجانية أو مدفوعة)"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.perplexity.signin"
+      ],
+      "check": {
+        "probe": "seat.perplexity.plan",
+        "timeoutS": 10
+      },
+      "url": "https://www.perplexity.ai/",
+      "fix": {
+        "kind": "link",
+        "url": "https://www.perplexity.ai/",
+        "message": "Open Perplexity in Kun once"
+      },
+      "guide": {
+        "en": "Open the seat in Kun once; free is fine.",
+        "ar": "افتح المقعد في كن مرة واحدة؛ المجاني يكفي."
+      }
+    },
+    {
+      "id": "seat.perplexity.config",
+      "stage": "seats",
+      "title": {
+        "en": "Perplexity carries the databayt brief",
+        "ar": "Perplexity يحمل موجز databayt"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "human": true,
+      "kind": "page",
+      "after": [
+        "seat.perplexity.signin",
+        "compile.seats"
+      ],
+      "task": "perplexity-config",
+      "check": {
+        "probe": "seat.perplexity.config",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "link",
+        "url": "https://www.perplexity.ai/",
+        "message": "Let Kun apply the databayt brief in Perplexity"
+      },
+      "guide": {
+        "en": "Kun pastes the shared databayt brief into Perplexity's custom instructions, memory and project, then records what it applied. Open the seat in Kun and let it finish.",
+        "ar": "يلصق كن موجز databayt المشترك في تعليمات Perplexity المخصصة وذاكرته ومشروعه، ثم يسجّل ما طبّقه. افتح المقعد في كن واتركه يكمل."
       }
     },
     {

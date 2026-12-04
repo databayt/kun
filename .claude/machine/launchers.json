@@ -1,5 +1,5 @@
 {
-  "$comment": "The shell launchers, one letter per agent lane. The single source: onboarding-mac.sh / onboarding-windows.ps1 (lib/agents.sh) write the managed block `# BEGIN databayt agents \u2026 # END databayt agents` from this file, `kun-ready --fix-launchers` rewrites it, readiness steps launcher.<id> probe it, and Machine -> Settings -> Agents edits it. `agent` is the onboarding selection token; `needs` is the readiness step that installs the CLI. A machine profile (machines/<login>.json) may narrow the set with `launchers: [\"c\",\"a\"]`. `seedArg` (optional) is how the CLI takes an opening prompt: \"positional\" (one more argument) or a flag such as \"--prompt\" followed by the prompt; no key means it takes none (Hermes is a chat gateway), and Machine uses it to start a code agent that reads a carried-over conversation.",
+  "$comment": "The shell launchers, one letter per agent lane. The single source: onboarding-mac.sh / onboarding-windows.ps1 (lib/agents.sh) write the managed block `# BEGIN databayt agents \u2026 # END databayt agents` from this file, `kun-ready --fix-launchers` rewrites it, readiness steps launcher.<id> probe it, and Machine -> Settings -> Agents edits it. `ready` lists the readiness step ids behind a lane's health dot; chat seats are not lanes, their steps use the prefix seat.<id> (kun#266). `agent` is the onboarding selection token; `needs` is the readiness step that installs the CLI. A machine profile (machines/<login>.json) may narrow the set with `launchers: [\"c\",\"a\"]`. `seedArg` (optional) is how the CLI takes an opening prompt: \"positional\" (one more argument) or a flag such as \"--prompt\" followed by the prompt; no key means it takes none (Hermes is a chat gateway), and Machine uses it to start a code agent that reads a carried-over conversation.",
   "version": 1,
   "launchers": [
     {
@@ -10,6 +10,7 @@
       "bypass": true,
       "agent": "code",
       "needs": "claude.cli",
+      "ready": ["claude.cli", "anthropic.login", "anthropic.plan", "compile.claude", "launcher.c"],
       "seedArg": "positional"
     },
     {
@@ -20,6 +21,7 @@
       "bypass": true,
       "agent": "codex",
       "needs": "codex.cli",
+      "ready": ["codex.cli", "codex.login", "codex.plan", "compile.codex", "launcher.x"],
       "seedArg": "positional"
     },
     {
@@ -30,6 +32,7 @@
       "bypass": true,
       "agent": "agy",
       "needs": "agy.cli",
+      "ready": ["agy.cli", "agy.eligible", "compile.agy", "launcher.a"],
       "seedArg": "--prompt-interactive"
     },
     {
@@ -41,6 +44,7 @@
       "bypassNote": "config-level: no flag exists; the step opencode.allow sets \"permission\": \"allow\" in ~/.config/opencode/opencode.json",
       "agent": "opencode",
       "needs": "opencode.cli",
+      "ready": ["opencode.cli", "opencode.login", "opencode.allow", "compile.opencode", "launcher.o"],
       "seedArg": "--prompt",
       "note": "opencode on the token pool (omniroute/long): the Keychain pool key is exported, then opencode runs; a capped provider hands over to the next (.claude/bin/kun-oc.sh)"
     },
@@ -51,7 +55,8 @@
       "args": [],
       "bypass": false,
       "agent": "hermes",
-      "needs": "hermes.cli"
+      "needs": "hermes.cli",
+      "ready": ["hermes.cli", "hermes.login", "hermes.gateway", "compile.hermes", "launcher.h"]
     },
     {
       "id": "f",
@@ -61,6 +66,7 @@
       "bypass": true,
       "agent": "free",
       "needs": "hermes.cli",
+      "ready": ["launcher.f", "compile.claude", "compile.fcc"],
       "seedArg": "positional",
       "note": "Claude Code on Nous Portal's free models through the Hermes login \u2014 $0, its own config dir ~/.claude-free (.claude/bin/kun-free.sh)"
     }

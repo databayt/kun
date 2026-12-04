@@ -90,6 +90,20 @@
         "model": { "path": null, "transform": null },
         "memory": { "path": "~/.hermes/SOUL.md", "transform": "soul-md" }
       }
+    },
+    "seats": {
+      "home": "~/.kun/seats",
+      "$comment": "Web chat seats (chatgpt, claude, deepseek, gemini, glm, grok, perplexity). Not a CLI: kun compiles the PUBLIC brief (.claude/seats/brief.md + instructions.md + seats.json) into ~/.kun/seats/<id>/{instructions.txt,context.md,marker}; the Machine app pastes them into each site and records applied.marker in ~/.kun/machine/seats/<id>.json, which --check compares (drift = out of date). Every output must pass the public guard and the secret scan; no private rules or org memory.",
+      "targets": {
+        "instructions": { "path": "~/.kun/seats", "transform": "seat-files" },
+        "skills": { "path": null, "transform": null },
+        "agents": { "path": null, "transform": null },
+        "commands": { "path": null, "transform": null },
+        "mcp": { "path": null, "transform": null },
+        "hooks": { "path": null, "transform": null },
+        "model": { "path": null, "transform": null },
+        "memory": { "path": null, "transform": null }
+      }
     }
   }
 }

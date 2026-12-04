@@ -103,6 +103,12 @@ p_anthropic_login() {
     has jq && [ -f "$HOME/.claude.json" ] && jq -e '.oauthAccount' "$HOME/.claude.json" >/dev/null 2>&1 \
         && ok "signed in" || bad "no Anthropic sign-in in ~/.claude.json"
 }
+# the plan tier from the sign-in (never a token): billingType, else seatTier, else organizationType
+p_anthropic_plan() {
+    has jq && [ -f "$HOME/.claude.json" ] || { bad "no Anthropic sign-in in ~/.claude.json"; return; }
+    local t; t="$(jq -r '.oauthAccount | (.billingType // .seatTier // .organizationType // empty) | tostring' "$HOME/.claude.json" 2>/dev/null | head -1)"
+    [ -n "$t" ] && ok "$t" || bad "plan unknown: sign in again (claude auth login)"
+}
 p_mobile_app() { skip "human step — confirm on the phone"; }
 p_slack_joined() { skip "human step — confirm in Slack"; }
 p_mail_company() { skip "human step — sign in to the company mailbox (privateemail.com)"; }
@@ -233,6 +239,19 @@ p_codex_login() {
     has codex || return 2
     codex login status >/dev/null 2>&1 && ok "$(codex login status 2>&1 | head -1)" || bad "codex not signed in"
 }
+# the ChatGPT plan claim from the id_token payload (base64url middle segment); only the plan is printed
+p_codex_plan() {
+    has jq || { bad "jq not installed"; return; }
+    local f="${CODEX_HOME:-$HOME/.codex}/auth.json" tok seg pad plan
+    [ -f "$f" ] || { bad "codex not signed in"; return; }
+    tok="$(jq -r '.tokens.id_token // empty' "$f" 2>/dev/null)"
+    [ -n "$tok" ] || { bad "no id_token in codex auth"; return; }
+    seg="$(printf '%s' "$tok" | cut -d. -f2 | tr '_-' '/+')"
+    pad=$(( (4 - ${#seg} % 4) % 4 ))
+    while [ "$pad" -gt 0 ]; do seg="$seg="; pad=$((pad - 1)); done
+    plan="$(printf '%s' "$seg" | base64 -d 2>/dev/null | jq -r '(."https://api.openai.com/auth".chatgpt_plan_type // .chatgpt_plan_type // empty)' 2>/dev/null | head -1)"
+    [ -n "$plan" ] && ok "$plan" || bad "plan unknown: run codex login again"
+}
 p_opencode_login() {
     has opencode || return 2
     local n; n="$(opencode auth list 2>/dev/null | grep -cE '(stored|environment|oauth)')"
@@ -332,6 +351,51 @@ p_compile_codex() { compile_probe codex "$HOME/.codex"; }
 p_compile_opencode() { compile_probe opencode "$HOME/.config/opencode"; }
 p_compile_agy() { compile_probe agy "$HOME/.gemini"; }
 p_compile_hermes() { compile_probe hermes "$HOME/.hermes"; }
+p_compile_seats() { compile_probe seats "${KUN_HOME:-$HOME/.kun}/seats"; }
+p_compile_fcc() { compile_probe fcc "$HOME/.claude-free"; }
+# chat seats: the Machine app writes ~/.kun/machine/seats/<id>.json (dir override KUN_SEAT_CACHE); kun compile
+# --only seats writes ~/.kun/seats/<id>/marker. A seat probe never exits 2: a missing cache is a failure, not "n/a".
+seat_name() {
+    case "$1" in chatgpt) echo ChatGPT ;; claude) echo Claude ;; deepseek) echo DeepSeek ;; gemini) echo Gemini ;;
+        glm) echo GLM ;; grok) echo Grok ;; perplexity) echo Perplexity ;; *) echo "$1" ;; esac
+}
+seat_probe() {
+    local id="$1" field="$2" name f via at stale now ts marker want miss="" k a
+    name="$(seat_name "$id")"
+    has jq || { bad "jq not installed"; return; }
+    f="${KUN_SEAT_CACHE:-${KUN_HOME:-$HOME/.kun}/machine/seats}/$id.json"
+    [ -f "$f" ] && jq -e . "$f" >/dev/null 2>&1 || { bad "open $name in Kun once"; return; }
+    stale="$(jq -r '.web.stale_days // 7' "$KUN_ROOT/.claude/engine.json" 2>/dev/null)"
+    case "$stale" in ''|*[!0-9]*) stale=7 ;; esac
+    at="$(jq -r '.checked_at // empty' "$f")"
+    ts="$(date -j -u -f "%Y-%m-%dT%H:%M:%S" "$(printf '%s' "$at" | sed -E 's/\.[0-9]+//; s/Z$//; s/[+-][0-9]{2}:?[0-9]{2}$//')" +%s 2>/dev/null || date -u -d "$at" +%s 2>/dev/null)"
+    now="$(date +%s)"
+    if [ -z "$ts" ] || [ $(( (now - ts) / 86400 )) -ge "$stale" ] || [ "$ts" -gt $((now + 86400)) ]; then
+        bad "open $name in Kun to refresh"; return
+    fi
+    case "$field" in
+        signin)
+            via="$(jq -r '.via // "machine"' "$f")"
+            [ "$(jq -r '.signedIn // false' "$f")" = true ] && ok "signed in (via $via)" || bad "sign in to $name in Kun" ;;
+        plan)
+            [ "$(jq -r '(.plan // "") | length' "$f")" -gt 0 ] && ok "$(jq -r '.plan' "$f")" || bad "plan unknown: open $name in Kun" ;;
+        config)
+            marker="$(head -1 "${KUN_HOME:-$HOME/.kun}/seats/$id/marker" 2>/dev/null | tr -d '\r\n ')"
+            [ -n "$marker" ] || { bad "run kun compile --only seats"; return; }
+            want="$(jq -r '.applied.marker // empty' "$f")"
+            [ "$want" = "$marker" ] || { bad "kun brief changed: re-apply in $name"; return; }
+            for k in instructions memory projects; do
+                [ "$(jq -r --arg k "$k" '.features[$k] // false' "$f")" = true ] || continue
+                a="$k"; [ "$k" = projects ] && a=project
+                [ "$(jq -r --arg a "$a" '.applied[$a] // false' "$f")" = true ] || miss="$miss $a"
+            done
+            [ -z "$miss" ] && ok "brief applied ($marker)" || bad "not applied:$miss" ;;
+    esac
+}
+SEAT_IDS="chatgpt claude deepseek gemini glm grok perplexity"
+for _sid in $SEAT_IDS; do
+    eval "p_seat_${_sid}_signin() { seat_probe $_sid signin; }; p_seat_${_sid}_plan() { seat_probe $_sid plan; }; p_seat_${_sid}_config() { seat_probe $_sid config; }"
+done
 p_engine_maintain() {
     launchctl list 2>/dev/null | grep -q "com.databayt.kun-maintain" || { bad "heartbeat not armed"; return; }
     local fresh; fresh="$(find "$CLAUDE_DIR/logs" -name 'maintain-*.log' -mmin -2880 2>/dev/null | head -1)"

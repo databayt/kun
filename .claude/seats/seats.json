@@ -1,0 +1,12 @@
+{
+  "$comment": "Web chat seats kun compiles a public brief for. Limits here are CONSERVATIVE fallbacks: the config task (Machine) reads the real limits and features from each seat live, and a feature a seat lacks (about field, memory, projects) is n/a, not a failure. role is one of research|brainstorm|critique|second.",
+  "seats": {
+    "perplexity": { "name": "Perplexity", "role": "research", "fields": { "instructions": { "limit": 1500 }, "about": null, "memory": true, "project": true } },
+    "chatgpt": { "name": "ChatGPT", "role": "brainstorm", "fields": { "instructions": { "limit": 1500 }, "about": { "limit": 1500 }, "memory": true, "project": true } },
+    "gemini": { "name": "Gemini", "role": "brainstorm", "fields": { "instructions": { "limit": 1500 }, "about": null, "memory": true, "project": false } },
+    "claude": { "name": "Claude", "role": "critique", "fields": { "instructions": { "limit": 1500 }, "about": null, "memory": true, "project": true } },
+    "deepseek": { "name": "DeepSeek", "role": "second", "fields": { "instructions": { "limit": 1500 }, "about": null, "memory": false, "project": false } },
+    "glm": { "name": "GLM", "role": "second", "fields": { "instructions": { "limit": 1500 }, "about": null, "memory": false, "project": false } },
+    "grok": { "name": "Grok", "role": "second", "fields": { "instructions": { "limit": 1500 }, "about": null, "memory": false, "project": true } }
+  }
+}
