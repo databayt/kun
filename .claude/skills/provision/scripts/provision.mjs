@@ -154,6 +154,27 @@ function lock() {
   return () => { try { unlinkSync(f); } catch {} };
 }
 
+// ── step kinds ─────────────────────────────────────────────────
+const PAYLOAD = ["task", "tasks", "url", "request", "deeplink"];
+export function stepMeta(s, status) {
+  if (!s.kind) return {};
+  // a silent step that could not finish falls back to the person's kind (github.ssh -> github-device)
+  const eff = status === "human" && s.kind === "silent" && s.fallback ? { ...s.fallback } : s;
+  const m = { kind: eff.kind };
+  if (status === "human") {
+    for (const k of PAYLOAD) if (eff[k] !== undefined) m[k] = eff[k];
+    if (s.guide) m.guide = { en: s.guide.en, ar: s.guide.ar };
+  }
+  return m;
+}
+// Steps the agent may run on its own: a legacy auto fix, or a `silent` step whose command is auto/terminal.
+// Never a step that needs a person (page/request/person), whatever its fix.kind says.
+export function runnable(s) {
+  if (s.human || !s.fix?.cmd) return false;
+  if (s.kind && s.kind !== "silent") return false;
+  return s.fix.kind === "auto" || (s.kind === "silent" && s.fix.kind === "terminal");
+}
+
 // ── engine ─────────────────────────────────────────────────────
 export async function main(argv, out = (s) => process.stdout.write(s)) {
   const args = parseArgs(argv);
@@ -223,7 +244,9 @@ async function execute(args, catalog, out) {
     else if (ev.type === "start") out(`provision ${ev.mode} · catalog ${ev.catalogVersion} · ${ev.total} steps\n`);
     else if (ev.type === "pass") out(`-- pass ${ev.n}\n`);
   };
-  const emitStep = (s, status, detail = "") => emit({ type: "step", id: s.id, stage: s.stage, status, detail: redact(detail) });
+  // A step with a `kind` (silent|page|request|person) tells the app what a card should be: the kind on every
+  // event, and on `human` the task/url/request/deeplink/guide to render it. Steps without a kind keep the old shape.
+  const emitStep = (s, status, detail = "") => emit({ type: "step", id: s.id, stage: s.stage, status, detail: redact(detail), ...stepMeta(s, status) });
 
   emit({ type: "start", mode: args.mode, catalogVersion: catalog.version, total: steps.length });
 
@@ -362,7 +385,7 @@ async function execute(args, catalog, out) {
     let prev = count(res).passed;
     let first = true;
     for (;;) {
-      const fixable = steps.filter((s) => res.get(s.id)?.status === "fail" && !s.human && s.fix?.kind === "auto" && s.fix.cmd && !attempted.has(s.id));
+      const fixable = steps.filter((s) => res.get(s.id)?.status === "fail" && runnable(s) && !attempted.has(s.id));
       if (!fixable.length || args.dry && !first) break;
       for (const s of fixable) await fix(s);
       if (args.dry) break;
@@ -373,6 +396,16 @@ async function execute(args, catalog, out) {
       if (c <= prev) break;
       prev = c;
       first = false;
+    }
+  }
+
+  // a silent step that was tried and still fails goes to a person, as its fallback kind
+  if (complete && !args.dry) {
+    for (const s of steps) {
+      if (!s.fallback || !attempted.has(s.id) || res.get(s.id)?.status !== "fail") continue;
+      const r = { status: "human", detail: `${res.get(s.id).detail} · needs you` };
+      res.set(s.id, r);
+      emitStep(s, "human", r.detail);
     }
   }
 

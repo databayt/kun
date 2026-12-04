@@ -113,6 +113,28 @@ p_secrets_gist() {
     n="$(grep -cE '^[A-Za-z_][A-Za-z0-9_]*=' "$f")"
     [ "${n:-0}" -ge 5 ] && ok "$n keys present" || bad "only ${n:-0} keys (need 5+)"
 }
+# secrets.profile: every name machines/<login>.json `secrets` lists is somewhere on this computer — Machine's
+# Keychain service, credentials.sh's service, or ~/.claude/.env. Names only: a value is never read out.
+secret_present() {
+    if has security; then
+        security find-generic-password -s org.databayt.kun.machine -a "$1" >/dev/null 2>&1 && return 0
+        security find-generic-password -s databayt -a "$1" >/dev/null 2>&1 && return 0
+    fi
+    grep -qE "^(export )?$1=.+" "$CLAUDE_DIR/.env" 2>/dev/null
+}
+p_secrets_profile() {
+    has jq || { skip "jq not installed"; return; }
+    local pf names n miss="" total=0
+    pf="$(agents_profile_file 2>/dev/null)"
+    [ -n "$pf" ] || { skip "no machine profile (full-access default)"; return; }
+    names="$(jq -r '(.secrets // [])[]' "$pf" 2>/dev/null)"
+    [ -n "$names" ] || { skip "the profile lists no secrets"; return; }
+    for n in $names; do
+        total=$((total + 1))
+        secret_present "$n" || miss="$miss $n"
+    done
+    [ -z "$miss" ] && ok "all $total present" || bad "missing:$miss"
+}
 crm_probe() {
     has security || return 2
     security find-generic-password -s databayt-twenty -a "$1" >/dev/null 2>&1 \

@@ -23,6 +23,10 @@ Flags: `--only id1,id2` (plus their `after` deps), `--departments a,b`, `--role 
 
 It emits NDJSON events (`start`, `progress`, `step`, `pass`, `done`), writes `~/.claude/state/readiness.json`, and appends a `provision` line to the runs ledger. Guardrails are in code: no sudo, no root-level rm, no force-push, no database reset or drop; `terminal`/`link`/`request` fixes are reported, never run; env values are never echoed; one lock, one run at a time.
 
+### Step kinds
+
+Every step a person touches carries a `kind` and a bilingual `guide` `{en, ar}`: `silent` (the agent does it: auto/terminal command, `fallback` names the person's kind if it still fails), `page` (`task` adapter id or `url`; `tasks` lists several), `request` (`request: {type, workspace?}`, CONTRACT section 7), `person` (`deeplink`). `human` is true for every kind but `silent`. The script runs `silent` steps under the usual guardrails and never runs the others. Step events add `kind` always, and on `human` also `task`/`tasks`/`url`/`request`/`deeplink`/`guide` so the app can render a card; steps with no kind keep the old shape.
+
 ### Uninstall mode and the opt-out
 
 ```

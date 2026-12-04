@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "note": "Readiness catalog. Probes: .claude/scripts/kun-ready <probe>. Shared by onboarding-mac.sh --doctor and the Machine app. `gate` is a tier: \"core\" = the minimum shared intelligence, a missing core step is RED and blocks contributing; \"extra\" = nice to have, a missing extra is ORANGE and only warns; false = not part of the doctor (kun-ready --gate). A gated step applies when the machine's departments match the step's `departments`, or `gateFor` when present.",
   "stages": [
     "identity",
@@ -74,6 +74,8 @@
         "gh.installed"
       ],
       "human": true,
+      "kind": "page",
+      "task": "github-device",
       "check": {
         "probe": "gh.auth",
         "timeoutS": 10
@@ -88,8 +90,8 @@
         "cmd": "gh auth logout"
       },
       "guide": {
-        "en": "Sign in once with your own GitHub account: a browser window opens, you paste the one-time code, done. No GitHub account yet? Create one at github.com first (use your real name).",
-        "ar": "سجّل الدخول مرة واحدة بحساب GitHub الخاص بك: تُفتح نافذة المتصفح، تلصق الرمز المؤقت، وانتهى. لا تملك حساباً؟ أنشئه أولاً على github.com باسمك الحقيقي.",
+        "en": "Sign in to GitHub with your own account: a page opens in Kun, fills the one-time code for you, and you only approve. No GitHub account yet? Create one at github.com first, then Kun carries on with the repos.",
+        "ar": "سجّل الدخول إلى GitHub بحسابك: تُفتح صفحة داخل كن وتُدخل الرمز المؤقت عنك وعليك الموافقة فقط. لا تملك حساباً؟ أنشئ واحداً على github.com أولاً، ثم يكمل كن نسخ المستودعات.",
         "doc": "https://kun.databayt.org/docs/machine/onboarding"
       }
     },
@@ -115,6 +117,8 @@
         "gh.auth"
       ],
       "human": true,
+      "kind": "page",
+      "url": "https://github.com/settings/profile",
       "check": {
         "probe": "github.profile",
         "timeoutS": 15
@@ -125,8 +129,8 @@
         "message": "Add your full name and a photo to your GitHub profile"
       },
       "guide": {
-        "en": "Teammates see your GitHub name on every issue and commit. Set your **full name** and a clear **photo** at github.com/settings/profile.",
-        "ar": "يرى زملاؤك اسمك على GitHub في كل مهمة وإيداع. ضع **اسمك الكامل** و**صورة** واضحة في github.com/settings/profile."
+        "en": "Teammates see your GitHub name on every issue and commit, so add your full name and a clear photo. Kun uses that name for your git commits and re-checks as soon as you save.",
+        "ar": "يرى زملاؤك اسمك في GitHub على كل مهمة وإيداع، فأضف اسمك الكامل وصورة واضحة. يستخدم كن هذا الاسم في إيداعاتك ويعيد الفحص فور حفظك."
       }
     },
     {
@@ -151,6 +155,10 @@
         "gh.auth"
       ],
       "human": true,
+      "kind": "request",
+      "request": {
+        "type": "github.invite"
+      },
       "check": {
         "probe": "github.org",
         "timeoutS": 15
@@ -161,8 +169,8 @@
         "message": "Accept the databayt org invitation, or ask Abdout to send one"
       },
       "guide": {
-        "en": "databayt's code lives in the **databayt** organization on GitHub. Abdout sends you an invitation to the email on your GitHub account; open the link and press **Join databayt**. Until you join, the private repos and the task board stay hidden.",
-        "ar": "كود databayt موجود في منظمة **databayt** على GitHub. يرسل لك عبدالله دعوة إلى بريد حسابك؛ افتح الرابط واضغط **Join databayt**. قبل الانضمام تبقى المستودعات الخاصة ولوحة المهام مخفية.",
+        "en": "databayt's private repos and task board open only to members, so Kun asks Abdout to invite you. Accept the invitation in your email, and Kun then clones the repos.",
+        "ar": "المستودعات الخاصة ولوحة المهام لا تُفتح إلا للأعضاء، لذا يطلب كن من عبدالله دعوتك. اقبل الدعوة من بريدك ثم يبدأ كن بنسخ المستودعات.",
         "doc": "https://kun.databayt.org/docs/machine/onboarding"
       }
     },
@@ -188,6 +196,8 @@
         "github.org"
       ],
       "human": true,
+      "kind": "person",
+      "deeplink": "https://kun.databayt.org/docs/machine/github-workflow",
       "check": {
         "probe": "github.workflow",
         "timeoutS": 15
@@ -197,9 +207,8 @@
         "message": "Read how databayt uses issues and commits"
       },
       "guide": {
-        "en": "**Issues** are the task list: one issue per piece of work, labelled with its type and priority. When you finish, commit with `Closes #N` and the issue closes itself.\n\nInside databayt we **commit straight to `main`** — no branches, no pull requests — in small commits with clear messages. A **pull request** is only for proposing a change to someone else's repository.",
-        "ar": "**المهام (Issues)** هي قائمة العمل: مهمة لكل عمل، موسومة بنوعها وأولويتها. عند الانتهاء أودِع برسالة فيها `Closes #N` فتُغلق المهمة تلقائياً.\n\nداخل databayt **نودِع مباشرة في `main`** — بلا فروع ولا طلبات دمج — بإيداعات صغيرة ورسائل واضحة. **طلب الدمج (Pull request)** فقط لاقتراح تغيير على مستودع شخص آخر.",
-        "doc": "https://kun.databayt.org/docs/machine/github-workflow"
+        "en": "Read the one page on how databayt works: one issue per task and small commits straight to main, with no pull requests. Confirm in Kun that you read it and the step turns green.",
+        "ar": "اقرأ الصفحة التي تشرح طريقة العمل في databayt: مهمة لكل عمل وإيداعات صغيرة مباشرة إلى main دون طلبات دمج. أكّد في كن أنك قرأتها فتكتمل الخطوة."
       }
     },
     {
@@ -224,17 +233,23 @@
         "gh.auth"
       ],
       "human": false,
+      "kind": "silent",
+      "fallback": {
+        "kind": "page",
+        "task": "github-device"
+      },
       "check": {
         "probe": "github.ssh",
         "timeoutS": 15
       },
       "fix": {
-        "kind": "terminal",
-        "cmd": "gh auth refresh -h github.com -s admin:public_key && ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519 && gh ssh-key add ~/.ssh/id_ed25519.pub"
+        "kind": "auto",
+        "cmd": "gh auth status 2>&1 | grep -q 'admin:public_key' || { echo 'token lacks admin:public_key' >&2; exit 3; }; mkdir -p ~/.ssh && { [ -f ~/.ssh/id_ed25519 ] || ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519 -C \"$(git config --global user.email)\"; } && gh ssh-key add ~/.ssh/id_ed25519.pub -t \"kun-$(hostname -s)\"",
+        "message": "Kun creates an SSH key and uploads it with gh"
       },
       "guide": {
-        "en": "An SSH key lets git push to GitHub without a password. `gh auth login` can create and upload one for you; this check confirms GitHub accepts it.",
-        "ar": "مفتاح SSH يتيح لـ git الدفع إلى GitHub بلا كلمة مرور. يمكن لـ `gh auth login` إنشاؤه ورفعه لك؛ هذا الفحص يتأكد أن GitHub يقبله."
+        "en": "Kun creates an SSH key and uploads it with gh, so git can push without a password. If your sign-in lacks the key permission, Kun asks you to approve it once on GitHub.",
+        "ar": "ينشئ كن مفتاح SSH ويرفعه عبر gh ليتمكن git من الدفع دون كلمة مرور. إن كان تسجيل دخولك يفتقر إلى صلاحية المفاتيح فسيطلب منك كن الموافقة مرة واحدة على GitHub."
       }
     },
     {
@@ -255,20 +270,23 @@
         "*"
       ],
       "gate": "core",
-      "after": [],
+      "after": [
+        "gh.auth"
+      ],
       "human": false,
+      "kind": "silent",
       "check": {
         "probe": "git.identity",
         "timeoutS": 10
       },
       "fix": {
-        "kind": "terminal",
-        "cmd": "git config --global user.name \"<Your Name>\" && git config --global user.email <you@databayt.org>",
-        "message": "Set your git name and email"
+        "kind": "auto",
+        "cmd": "u=\"$(gh api user --jq '[(if (.name // \"\") == \"\" then .login else .name end), ((.id | tostring) + \"+\" + .login + \"@users.noreply.github.com\")] | join(\"|\")')\" && [ -n \"${u##*|}\" ] && git config --global user.name \"${u%|*}\" && git config --global user.email \"${u##*|}\"",
+        "message": "Kun sets your git name and email from your GitHub profile"
       },
       "guide": {
-        "en": "Every commit carries your name and email. Use the same email as your GitHub account so commits link to your profile.",
-        "ar": "كل إيداع يحمل اسمك وبريدك. استخدم بريد حساب GitHub نفسه لترتبط الإيداعات بملفك."
+        "en": "Kun reads your name from your GitHub profile and sets git to commit as you, with GitHub's private noreply email. Nothing for you to do.",
+        "ar": "يقرأ كن اسمك من ملفك في GitHub ويضبط git ليُودع باسمك مع بريد GitHub الخاص (noreply). لا شيء مطلوب منك."
       }
     },
     {
@@ -291,6 +309,8 @@
       "gate": "core",
       "after": [],
       "human": true,
+      "kind": "page",
+      "task": "claude-login",
       "check": {
         "probe": "anthropic.login",
         "timeoutS": 10
@@ -305,9 +325,8 @@
         "cmd": "claude auth logout"
       },
       "guide": {
-        "en": "Claude Code runs on **your own** Claude subscription (Pro or Max). Sign in with `claude auth login` using the account you pay for; Kun never shares one person's login with another.",
-        "ar": "يعمل Claude Code على **اشتراكك الخاص** في Claude (Pro أو Max). سجّل الدخول عبر `claude auth login` بالحساب الذي تدفع له؛ كن لا يشارك تسجيل دخول شخص مع آخر.",
-        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
+        "en": "Claude Code runs on your own Claude subscription: a sign-in page opens in Kun, you sign in and approve. Kun never shares one person's login with another.",
+        "ar": "يعمل Claude Code باشتراكك الخاص في Claude: تُفتح صفحة تسجيل داخل كن فتسجّل الدخول وتوافق. لا يشارك كن حساب شخص مع آخر أبداً."
       }
     },
     {
@@ -329,6 +348,8 @@
       "gate": false,
       "after": [],
       "human": true,
+      "kind": "person",
+      "deeplink": "https://claude.ai/download",
       "check": {
         "probe": "mobile.app",
         "timeoutS": 10
@@ -337,6 +358,10 @@
         "kind": "link",
         "url": "https://claude.ai/download",
         "message": "Install the Claude app on your phone and sign in"
+      },
+      "guide": {
+        "en": "Install the Claude app on your phone and sign in, so approvals and answers reach you away from the computer. Confirm in Kun when it is done.",
+        "ar": "ثبّت تطبيق Claude على هاتفك وسجّل الدخول لتصلك الموافقات والردود وأنت بعيد عن الجهاز. أكّد في كن عند الانتهاء."
       }
     },
     {
@@ -358,6 +383,10 @@
       "gate": false,
       "after": [],
       "human": true,
+      "kind": "request",
+      "request": {
+        "type": "slack.invite"
+      },
       "check": {
         "probe": "slack.joined",
         "timeoutS": 10
@@ -365,6 +394,10 @@
       "fix": {
         "kind": "request",
         "message": "Please send me the Slack invite"
+      },
+      "guide": {
+        "en": "Kun asks Abdout to invite you to the databayt Slack. Accept the invitation in your email and Kun marks the step done.",
+        "ar": "يطلب كن من عبدالله دعوتك إلى Slack الخاص بـ databayt. اقبل الدعوة من بريدك فيُكمل كن الخطوة."
       }
     },
     {
@@ -386,6 +419,10 @@
       "gate": false,
       "after": [],
       "human": true,
+      "kind": "request",
+      "request": {
+        "type": "mailbox"
+      },
       "check": {
         "probe": "mail.company",
         "timeoutS": 10
@@ -394,6 +431,10 @@
         "kind": "link",
         "url": "https://privateemail.com",
         "message": "Sign in to your @databayt.org mailbox; ask Abdout if you have none"
+      },
+      "guide": {
+        "en": "Kun asks Abdout to create your @databayt.org mailbox. When it is ready you get the address, and you sign in once at privateemail.com.",
+        "ar": "يطلب كن من عبدالله إنشاء صندوق بريدك @databayt.org. عند جاهزيته يصلك العنوان فتسجّل الدخول مرة واحدة في privateemail.com."
       }
     },
     {
@@ -417,6 +458,8 @@
       "gate": false,
       "after": [],
       "human": true,
+      "kind": "page",
+      "url": "https://www.figma.com/login",
       "check": {
         "probe": "figma.login",
         "timeoutS": 10
@@ -425,6 +468,10 @@
         "kind": "link",
         "url": "https://www.figma.com/login",
         "message": "Sign in to Figma with your databayt account"
+      },
+      "guide": {
+        "en": "Sign in to Figma with your databayt account so designs open in Kun. Kun notices the sign-in and moves on.",
+        "ar": "سجّل الدخول إلى Figma بحساب databayt لتُفتح التصاميم داخل كن. يلاحظ كن تسجيل الدخول ويتابع."
       }
     },
     {
@@ -447,20 +494,65 @@
       "after": [
         "gh.auth"
       ],
-      "human": false,
+      "human": true,
+      "kind": "request",
+      "request": {
+        "type": "gist.share"
+      },
       "check": {
         "probe": "secrets.gist",
         "timeoutS": 10
       },
       "fix": {
-        "kind": "terminal",
+        "kind": "request",
         "cmd": "bash .claude/scripts/secrets.sh <GIST_ID>",
-        "message": "Ask Abdout for the secrets gist id"
+        "message": "Please share the team secrets gist with me"
       },
       "guide": {
-        "en": "The shared API keys the engine needs (CRM, cloud, model providers) live in `~/.claude/.env` on this computer only. Ask Abdout for the team file; never paste keys into chats, issues, or commits. Keys you add yourself go in Settings → Config.",
-        "ar": "مفاتيح API المشتركة التي يحتاجها المحرك (CRM، السحابة، مزودو النماذج) تُحفظ في `~/.claude/.env` على هذا الجهاز فقط. اطلب ملف الفريق من عبدالله؛ لا تلصق المفاتيح في المحادثات أو المهام أو الإيداعات. مفاتيحك الخاصة تضيفها من الإعدادات ← التهيئة.",
+        "en": "The team's shared keys come in a private gist, so Kun asks Abdout to share it with you. When he approves, Kun downloads it into ~/.claude/.env on this computer by itself.",
+        "ar": "مفاتيح الفريق المشتركة تصل في Gist خاص، لذا يطلب كن من عبدالله مشاركته معك. عند موافقته ينزّله كن وحده إلى ~/.claude/.env على هذا الجهاز.",
         "doc": "https://kun.databayt.org/docs/machine/onboarding"
+      }
+    },
+    {
+      "id": "secrets.profile",
+      "stage": "accounts",
+      "title": {
+        "ar": "المفاتيح المطلوبة لملفك موجودة",
+        "en": "The keys your profile lists are present"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "*"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": "extra",
+      "gateFor": [
+        "*"
+      ],
+      "after": [
+        "secrets.gist"
+      ],
+      "human": true,
+      "kind": "request",
+      "request": {
+        "type": "gist.share"
+      },
+      "check": {
+        "probe": "secrets.profile",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "request",
+        "message": "Please share the keys my machine profile lists"
+      },
+      "guide": {
+        "en": "Your machine profile lists the keys you need; Kun looks for each one in your Keychain and ~/.claude/.env and names any that are still missing. Missing keys arrive through the same shared gist, never in a chat.",
+        "ar": "يسرد ملف جهازك المفاتيح التي تحتاجها؛ يبحث كن عن كل واحد في سلسلة المفاتيح و~/.claude/.env ويذكر ما ينقص منها. تصل المفاتيح الناقصة عبر الـ Gist المشترك نفسه، لا عبر المحادثات."
       }
     },
     {
@@ -486,6 +578,11 @@
       ],
       "after": [],
       "human": true,
+      "kind": "request",
+      "request": {
+        "type": "crm.user",
+        "workspace": "mkan"
+      },
       "check": {
         "probe": "crm.mkan",
         "timeoutS": 10
@@ -493,6 +590,10 @@
       "fix": {
         "kind": "request",
         "message": "Please create my CRM login for the mkan workspace"
+      },
+      "guide": {
+        "en": "Kun asks Abdout to create your login in the mkan CRM workspace. When he approves, the key lands in your Keychain and Kun checks that it works.",
+        "ar": "يطلب كن من عبدالله إنشاء حسابك في مساحة mkan في نظام CRM. عند موافقته يُحفظ المفتاح في سلسلة المفاتيح لديك ويتحقق كن من عمله."
       }
     },
     {
@@ -518,6 +619,11 @@
       ],
       "after": [],
       "human": true,
+      "kind": "request",
+      "request": {
+        "type": "crm.user",
+        "workspace": "hogwarts"
+      },
       "check": {
         "probe": "crm.hogwarts",
         "timeoutS": 10
@@ -525,6 +631,10 @@
       "fix": {
         "kind": "request",
         "message": "Please create my CRM login for the hogwarts workspace"
+      },
+      "guide": {
+        "en": "Kun asks Abdout to create your login in the hogwarts CRM workspace. When he approves, the key lands in your Keychain and Kun checks that it works.",
+        "ar": "يطلب كن من عبدالله إنشاء حسابك في مساحة hogwarts في نظام CRM. عند موافقته يُحفظ المفتاح في سلسلة المفاتيح لديك ويتحقق كن من عمله."
       }
     },
     {
@@ -550,6 +660,11 @@
       ],
       "after": [],
       "human": true,
+      "kind": "request",
+      "request": {
+        "type": "crm.user",
+        "workspace": "sijillee"
+      },
       "check": {
         "probe": "crm.sijillee",
         "timeoutS": 10
@@ -557,6 +672,10 @@
       "fix": {
         "kind": "request",
         "message": "Please create my CRM login for the sijillee workspace"
+      },
+      "guide": {
+        "en": "Kun asks Abdout to create your login in the sijillee CRM workspace. When he approves, the key lands in your Keychain and Kun checks that it works.",
+        "ar": "يطلب كن من عبدالله إنشاء حسابك في مساحة sijillee في نظام CRM. عند موافقته يُحفظ المفتاح في سلسلة المفاتيح لديك ويتحقق كن من عمله."
       }
     },
     {
@@ -582,6 +701,11 @@
       ],
       "after": [],
       "human": true,
+      "kind": "request",
+      "request": {
+        "type": "crm.user",
+        "workspace": "moallimee"
+      },
       "check": {
         "probe": "crm.moallimee",
         "timeoutS": 10
@@ -589,6 +713,10 @@
       "fix": {
         "kind": "request",
         "message": "Please create my CRM login for the moallimee workspace"
+      },
+      "guide": {
+        "en": "Kun asks Abdout to create your login in the moallimee CRM workspace. When he approves, the key lands in your Keychain and Kun checks that it works.",
+        "ar": "يطلب كن من عبدالله إنشاء حسابك في مساحة moallimee في نظام CRM. عند موافقته يُحفظ المفتاح في سلسلة المفاتيح لديك ويتحقق كن من عمله."
       }
     },
     {
@@ -614,6 +742,11 @@
       ],
       "after": [],
       "human": true,
+      "kind": "request",
+      "request": {
+        "type": "crm.user",
+        "workspace": "databayt"
+      },
       "check": {
         "probe": "crm.databayt",
         "timeoutS": 10
@@ -621,6 +754,10 @@
       "fix": {
         "kind": "request",
         "message": "Please create my CRM login for the databayt workspace"
+      },
+      "guide": {
+        "en": "Kun asks Abdout to create your login in the databayt CRM workspace. When he approves, the key lands in your Keychain and Kun checks that it works.",
+        "ar": "يطلب كن من عبدالله إنشاء حسابك في مساحة databayt في نظام CRM. عند موافقته يُحفظ المفتاح في سلسلة المفاتيح لديك ويتحقق كن من عمله."
       }
     },
     {
@@ -645,14 +782,23 @@
         "support"
       ],
       "after": [],
-      "human": false,
+      "human": true,
+      "kind": "request",
+      "request": {
+        "type": "crm.user",
+        "workspace": "databayt"
+      },
       "check": {
         "probe": "crm.api",
         "timeoutS": 20
       },
       "fix": {
         "kind": "request",
-        "message": "Please create my CRM login"
+        "message": "My CRM key stopped working; please refresh my CRM login"
+      },
+      "guide": {
+        "en": "Kun tested the CRM with your key and it did not answer. Ask Abdout to refresh your CRM login, and Kun re-tests as soon as the new key is in your Keychain.",
+        "ar": "اختبر كن نظام CRM بمفتاحك فلم يُجب. اطلب من عبدالله تجديد حسابك، ويعيد كن الاختبار فور وصول المفتاح الجديد إلى سلسلة المفاتيح."
       }
     },
     {
@@ -674,6 +820,8 @@
       "gate": false,
       "after": [],
       "human": true,
+      "kind": "page",
+      "url": "https://dash.cloudflare.com/login",
       "check": {
         "probe": "cloudflare.login",
         "timeoutS": 20
@@ -687,8 +835,8 @@
         "cmd": "wrangler logout"
       },
       "guide": {
-        "en": "Sign in with `wrangler login` (browser). Needed only if you deploy: databayt's sites run on Cloudflare.",
-        "ar": "سجّل الدخول عبر `wrangler login` من المتصفح. مطلوب فقط إن كنت تنشر: مواقع databayt تعمل على Cloudflare."
+        "en": "databayt's sites run on Cloudflare, so sign in only if you deploy: wrangler login opens the browser and you approve. Kun re-checks right after.",
+        "ar": "مواقع databayt تعمل على Cloudflare، فسجّل الدخول فقط إن كنت تنشر: يفتح wrangler login المتصفح فتوافق. يعيد كن الفحص بعدها مباشرة."
       }
     },
     {
@@ -710,6 +858,8 @@
       "gate": false,
       "after": [],
       "human": true,
+      "kind": "page",
+      "url": "https://vercel.com/login",
       "check": {
         "probe": "vercel.login",
         "timeoutS": 20
@@ -721,6 +871,10 @@
       "uninstall": {
         "kind": "terminal",
         "cmd": "vercel logout"
+      },
+      "guide": {
+        "en": "Some products still pull their settings from Vercel, so sign in with vercel login (browser) if your work needs them. Kun then fetches the project env files by itself.",
+        "ar": "بعض المنتجات ما زالت تسحب إعداداتها من Vercel، فسجّل الدخول بـ vercel login (المتصفح) إن احتاج عملك إليها. بعدها يجلب كن ملفات البيئة وحده."
       }
     },
     {
@@ -742,6 +896,8 @@
       "gate": false,
       "after": [],
       "human": true,
+      "kind": "page",
+      "url": "https://console.aws.amazon.com/iam/home#/security_credentials",
       "check": {
         "probe": "aws.login",
         "timeoutS": 20
@@ -749,6 +905,10 @@
       "fix": {
         "kind": "terminal",
         "cmd": "aws configure"
+      },
+      "guide": {
+        "en": "Sign in to the AWS console with the IAM user Abdout created for you, open Security credentials, create an access key, and paste it into aws configure. No IAM user yet? Ask Abdout.",
+        "ar": "سجّل الدخول إلى لوحة AWS بمستخدم IAM الذي أنشأه لك عبدالله، وافتح بيانات الاعتماد الأمنية، وأنشئ مفتاح وصول، ثم الصقه في aws configure. لا تملك مستخدماً؟ اطلب من عبدالله."
       }
     },
     {
@@ -770,6 +930,10 @@
       "gate": false,
       "after": [],
       "human": true,
+      "kind": "request",
+      "request": {
+        "type": "neon.member"
+      },
       "check": {
         "probe": "neon.login",
         "timeoutS": 20
@@ -779,8 +943,8 @@
         "message": "Please add me to the Neon org"
       },
       "guide": {
-        "en": "Neon hosts the Postgres databases. Sign in only if your work touches a database.",
-        "ar": "Neon يستضيف قواعد Postgres. سجّل الدخول فقط إن كان عملك يمسّ قاعدة بيانات."
+        "en": "Neon hosts the Postgres databases, so Kun asks Abdout to add you to the Neon organization. Accept the email invitation and Kun checks your access.",
+        "ar": "تستضيف Neon قواعد بيانات Postgres، لذا يطلب كن من عبدالله إضافتك إلى مؤسسة Neon. اقبل الدعوة من بريدك فيتحقق كن من وصولك."
       }
     },
     {
@@ -801,7 +965,9 @@
       ],
       "gate": false,
       "after": [],
-      "human": false,
+      "human": true,
+      "kind": "person",
+      "deeplink": "https://brew.sh",
       "check": {
         "probe": "brew",
         "timeoutS": 10
@@ -820,6 +986,10 @@
         "cmd": "brew update",
         "cadence": "daily",
         "auto": true
+      },
+      "guide": {
+        "en": "Homebrew installs the other tools and asks for your Mac password once in Terminal, which Kun never sees. When it finishes, Kun installs everything else by itself.",
+        "ar": "يثبّت Homebrew بقية الأدوات ويطلب كلمة مرور جهازك مرة واحدة في Terminal ولا يراها كن. بعد انتهائه يثبّت كن كل شيء آخر وحده."
       }
     },
     {
@@ -1827,6 +1997,8 @@
         "agy.cli"
       ],
       "human": true,
+      "kind": "page",
+      "task": "agy-login",
       "check": {
         "probe": "agy.eligible",
         "timeoutS": 45
@@ -1836,9 +2008,8 @@
         "message": "agy reports my account is not eligible; please advise"
       },
       "guide": {
-        "en": "Antigravity answers only for Google accounts it supports. If it says *not eligible*, sign in with another Google account (`agy` asks on first run) or ask Abdout.",
-        "ar": "يجيب Antigravity فقط لحسابات جوجل المدعومة. إن قال *not eligible* سجّل الدخول بحساب جوجل آخر (يسألك `agy` عند أول تشغيل) أو اسأل عبدالله.",
-        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
+        "en": "Antigravity answers only for Google accounts it supports, so sign in with another Google account on the page Kun opens. Kun re-checks eligibility when you finish.",
+        "ar": "لا يستجيب Antigravity إلا لحسابات Google التي يدعمها، فسجّل الدخول بحساب Google آخر في الصفحة التي يفتحها كن. يعيد كن فحص الأهلية عند انتهائك."
       }
     },
     {
@@ -1906,6 +2077,8 @@
         "opencode.cli"
       ],
       "human": true,
+      "kind": "page",
+      "url": "https://opencode.ai/docs/providers",
       "check": {
         "probe": "opencode.login",
         "timeoutS": 15
@@ -1916,9 +2089,8 @@
         "message": "Connect opencode to a provider"
       },
       "guide": {
-        "en": "opencode needs at least one provider. The token pool is connected for you; to use your own account run `opencode auth login` and choose it.",
-        "ar": "يحتاج opencode مزوّداً واحداً على الأقل. مجمّع الرموز متصل لك؛ لاستخدام حسابك شغّل `opencode auth login` واختره.",
-        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
+        "en": "opencode needs at least one provider; the shared token pool is connected for you, or you can add your own account with opencode auth login. Kun re-checks once a provider is connected.",
+        "ar": "يحتاج opencode إلى مزوّد واحد على الأقل؛ مجمّع الرموز المشترك موصول لك، أو أضف حسابك بـ opencode auth login. يعيد كن الفحص عند اتصال مزوّد."
       }
     },
     {
@@ -2020,6 +2192,8 @@
         "codex.cli"
       ],
       "human": true,
+      "kind": "page",
+      "task": "codex-device",
       "check": {
         "probe": "codex.login",
         "timeoutS": 15
@@ -2030,9 +2204,8 @@
         "message": "Sign in to Codex with your ChatGPT account"
       },
       "guide": {
-        "en": "Codex uses **your own ChatGPT plan**. Run `codex login`, pick *Sign in with ChatGPT*, and finish in the browser.",
-        "ar": "يستخدم Codex **خطة ChatGPT الخاصة بك**. شغّل `codex login` واختر *Sign in with ChatGPT* وأكمل في المتصفح.",
-        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
+        "en": "Codex uses your own ChatGPT plan: a page opens in Kun with the device code filled in, and you sign in and approve. Kun then confirms Codex is signed in.",
+        "ar": "يعمل Codex بخطتك الخاصة في ChatGPT: تُفتح صفحة داخل كن برمز الجهاز مُدخلاً، فتسجّل الدخول وتوافق. ثم يتأكد كن من تسجيل Codex."
       }
     },
     {
@@ -2094,6 +2267,8 @@
         "hermes.cli"
       ],
       "human": true,
+      "kind": "page",
+      "url": "https://github.com/NousResearch/hermes-agent",
       "check": {
         "probe": "hermes.login",
         "timeoutS": 15
@@ -2104,9 +2279,8 @@
         "message": "Sign Hermes in to a model provider"
       },
       "guide": {
-        "en": "Hermes answers with a model you sign it in to. Run `hermes login` and follow the prompts; `hermes auth list` shows what is connected.",
-        "ar": "يجيب Hermes بنموذج تسجّله فيه. شغّل `hermes login` واتبع التعليمات؛ و`hermes auth list` يعرض ما هو متصل.",
-        "doc": "https://kun.databayt.org/docs/machine/agents-sign-in"
+        "en": "Hermes answers with a model you sign it in to: run hermes login and follow its prompts (its README lists the providers). Kun re-checks with hermes auth list.",
+        "ar": "يجيب Hermes بنموذج تربطه به: شغّل hermes login واتبع الخطوات (يسرد الـ README المزوّدين). يعيد كن الفحص بـ hermes auth list."
       }
     },
     {
@@ -2130,6 +2304,8 @@
         "hermes.cli"
       ],
       "human": true,
+      "kind": "person",
+      "deeplink": "https://kun.databayt.org/docs/hermes",
       "check": {
         "probe": "hermes.gateway",
         "timeoutS": 10
@@ -2139,8 +2315,8 @@
         "cmd": "hermes gateway setup"
       },
       "guide": {
-        "en": "The gateway connects Hermes to Slack or WhatsApp. Run `hermes gateway setup` and follow its prompts.",
-        "ar": "البوابة تربط Hermes بـ Slack أو واتساب. شغّل `hermes gateway setup` واتبع التعليمات."
+        "en": "The gateway connects Hermes to Slack or WhatsApp, and only you can approve the connection. Run hermes gateway setup and follow its prompts; Kun re-checks afterwards.",
+        "ar": "تربط البوابة Hermes بـ Slack أو WhatsApp ولا يوافق على الربط غيرك. شغّل hermes gateway setup واتبع الخطوات، ثم يعيد كن الفحص."
       }
     },
     {
@@ -2327,18 +2503,26 @@
         "pool.ready"
       ],
       "human": true,
+      "kind": "page",
+      "task": "openrouter-key",
+      "tasks": [
+        "openrouter-key",
+        "nvidia-key",
+        "aistudio-key"
+      ],
       "check": {
         "probe": "pool.keys",
         "timeoutS": 10
       },
       "fix": {
-        "kind": "request",
-        "message": "Open Machine → Brain → Providers and add your own free keys (NVIDIA, OpenRouter, Google AI Studio, Groq, Mistral) — each has a Get key link; every key stays on this computer."
+        "kind": "link",
+        "url": "https://openrouter.ai/keys",
+        "message": "Open Settings → Model → Providers and add your own free keys (OpenRouter, NVIDIA, Google AI Studio); each has a Get key page; every key stays on this computer."
       },
       "guide": {
-        "en": "Add your own free keys (NVIDIA, OpenRouter, Google AI Studio, Groq, Mistral) in Settings → Model → Providers. Each has a *Get key* link; keys stay on this computer and add capacity to the pool.",
-        "ar": "أضف مفاتيحك المجانية (NVIDIA وOpenRouter وGoogle AI Studio وGroq وMistral) من الإعدادات ← النموذج ← المزوّدون. لكلٍ رابط *Get key*؛ تبقى المفاتيح على هذا الجهاز وتزيد سعة المجمّع.",
-        "doc": "https://kun.databayt.org/docs/machine/token-pool"
+        "en": "Add your own free keys (OpenRouter, NVIDIA, Google AI Studio) in Settings → Model → Providers; each has a Get key page that Kun opens for you. Keys stay on this computer and add capacity to the shared pool.",
+        "ar": "أضف مفاتيحك المجانية (OpenRouter وNVIDIA وGoogle AI Studio) من الإعدادات ← النموذج ← المزوّدون؛ لكلٍ صفحة Get key يفتحها كن لك. تبقى المفاتيح على هذا الجهاز وتزيد سعة المجمّع.",
+        "doc": "https://kun.databayt.org/docs/machine/pool"
       }
     },
     {
@@ -2682,6 +2866,8 @@
         "engine.mirror"
       ],
       "human": true,
+      "kind": "person",
+      "deeplink": "https://kun.databayt.org/docs/hermes",
       "check": {
         "probe": "compile.hermes",
         "timeoutS": 60
@@ -2690,6 +2876,10 @@
         "kind": "terminal",
         "cmd": "node .claude/scripts/compile/index.mjs --only hermes --write",
         "message": "Review the dry-run, then write Hermes SOUL.md and cron jobs"
+      },
+      "guide": {
+        "en": "Hermes' SOUL.md and cron jobs change how Hermes behaves, so you review the dry run first. Confirm in Kun and it writes them.",
+        "ar": "ملف SOUL.md ومهام cron يغيّران سلوك Hermes، لذا تراجع التشغيل التجريبي أولاً. أكّد في كن فيكتبها."
       }
     },
     {
@@ -2780,6 +2970,8 @@
       "gate": false,
       "after": [],
       "human": true,
+      "kind": "person",
+      "deeplink": "kun://settings/general",
       "check": {
         "probe": "server.mode",
         "timeoutS": 20
@@ -2794,9 +2986,8 @@
         "cmd": "bash .claude/scripts/server-mode.sh rollback"
       },
       "guide": {
-        "en": "Optional. This computer keeps working with the screen dark and the lid shut, so it can run long jobs while you are away. You choose how long the screen stays lit: 5, 10, 15 or 30 minutes. Turn it on in the Kun app: Settings, General, Server mode. The system asks for your password in its own window; nothing else sees it. Turning it off puts back exactly what this computer had before.",
-        "ar": "اختياري. يواصل هذا الجهاز العمل والشاشة مطفأة والغطاء مغلق، فينجز المهام الطويلة في غيابك. تختار مدة بقاء الشاشة مضاءة: 5 أو 10 أو 15 أو 30 دقيقة. شغّله من تطبيق كن: الإعدادات، عام، وضع الخادم. يطلب النظام كلمة المرور في نافذته الخاصة ولا يراها شيء آخر. إيقافه يعيد إعدادات الجهاز كما كانت تماماً.",
-        "doc": "https://kun.databayt.org/docs/machine/server"
+        "en": "Optional: keep this computer working with the screen dark and the lid shut, so long jobs run while you are away. Turn it on in Kun under Settings, General, Server mode; the system asks for your password in its own window, which Kun never sees.",
+        "ar": "اختياري: يبقى الجهاز يعمل والشاشة مظلمة والغطاء مغلق لتُنجز المهام الطويلة وأنت بعيد. فعّله في كن من الإعدادات ثم عام ثم وضع الخادم؛ يطلب النظام كلمة المرور في نافذته ولا يراها كن."
       }
     },
     {
@@ -3270,17 +3461,23 @@
         "tool.whisper-cli"
       ],
       "human": false,
+      "kind": "silent",
       "check": {
         "probe": "tool.whisper-model",
         "timeoutS": 10
       },
       "fix": {
-        "kind": "terminal",
-        "cmd": "mkdir -p ~/.cache/whisper && curl -L -o ~/.cache/whisper/ggml-small.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin"
+        "kind": "auto",
+        "cmd": "mkdir -p ~/.cache/whisper && curl -fL --retry 3 -C - -o ~/.cache/whisper/ggml-small.bin.part https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin && mv ~/.cache/whisper/ggml-small.bin.part ~/.cache/whisper/ggml-small.bin",
+        "message": "Kun downloads the speech model (about 460 MB)"
       },
       "uninstall": {
         "kind": "auto",
         "cmd": "rm -f \"$HOME/.cache/whisper/ggml-small.bin\""
+      },
+      "guide": {
+        "en": "Kun downloads the speech model (about 460 MB) into ~/.cache/whisper by itself, so captions and transcripts work. Nothing for you to do.",
+        "ar": "ينزّل كن نموذج الكلام (نحو 460 ميغابايت) إلى ~/.cache/whisper وحده لتعمل الترجمة النصية والتفريغ. لا شيء مطلوب منك."
       }
     },
     {
@@ -3373,13 +3570,19 @@
       "gate": false,
       "after": [],
       "human": false,
+      "kind": "silent",
       "check": {
         "probe": "tool.artcraft",
         "timeoutS": 10
       },
       "fix": {
-        "kind": "link",
-        "url": "https://github.com/storytold/artcraft/releases"
+        "kind": "auto",
+        "cmd": "d=\"$(mktemp -d)\" && gh release download -R storytold/artcraft -p 'ArtCraft_*_universal.dmg' -D \"$d\" && hdiutil attach -nobrowse -readonly -quiet -mountpoint \"$d/mnt\" \"$d\"/ArtCraft_*_universal.dmg && mkdir -p ~/Applications && cp -R \"$d\"/mnt/*.app ~/Applications/; hdiutil detach -quiet \"$d/mnt\"; rm -rf \"$d\"; [ -d ~/Applications/ArtCraft.app ] || [ -d ~/Applications/Artcraft.app ]",
+        "message": "Kun installs the latest ArtCraft release from GitHub"
+      },
+      "guide": {
+        "en": "Kun downloads the latest ArtCraft release from github.com/storytold/artcraft with gh and installs it in ~/Applications. If that fails, the releases page is the manual fallback.",
+        "ar": "ينزّل كن أحدث إصدار من ArtCraft من github.com/storytold/artcraft عبر gh ويثبّته في ~/Applications. إن فشل ذلك فصفحة الإصدارات هي البديل اليدوي."
       }
     },
     {
@@ -3472,6 +3675,8 @@
         "repo.kun"
       ],
       "human": true,
+      "kind": "person",
+      "deeplink": "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles",
       "check": {
         "probe": "support.tools",
         "timeoutS": 20
@@ -3480,6 +3685,10 @@
         "kind": "link",
         "url": "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles",
         "message": "Install the kun repo and sign in to gh; for the WhatsApp view add the app that runs the agent to Full Disk Access"
+      },
+      "guide": {
+        "en": "The WhatsApp support view reads the app's database, so macOS must grant Full Disk Access to the app that runs the agent. Add it in System Settings and Kun re-checks.",
+        "ar": "تقرأ شاشة دعم واتساب قاعدة بيانات التطبيق، لذا يجب أن يمنح macOS الوصول الكامل للقرص للتطبيق الذي يشغّل الوكيل. أضفه في إعدادات النظام ثم يعيد كن الفحص."
       }
     },
     {
@@ -3650,14 +3859,21 @@
         "win.gh.installed"
       ],
       "human": true,
+      "kind": "page",
+      "task": "github-device",
       "check": {
         "probe": "gh.auth",
         "timeoutS": 20
       },
       "fix": {
         "kind": "terminal",
-        "cmd": "gh auth login",
-        "message": "Sign in to GitHub in the terminal"
+        "cmd": "gh auth login -w",
+        "message": "Sign in to GitHub in the browser"
+      },
+      "guide": {
+        "en": "Sign in to GitHub with your own account: a page opens in Kun, fills the one-time code for you, and you only approve. No GitHub account yet? Create one at github.com first, then Kun carries on with the repos.",
+        "ar": "سجّل الدخول إلى GitHub بحسابك: تُفتح صفحة داخل كن وتُدخل الرمز المؤقت عنك وعليك الموافقة فقط. لا تملك حساباً؟ أنشئ واحداً على github.com أولاً، ثم يكمل كن نسخ المستودعات.",
+        "doc": "https://kun.databayt.org/docs/machine/onboarding"
       }
     },
     {
@@ -3681,6 +3897,10 @@
         "win.gh.auth"
       ],
       "human": true,
+      "kind": "request",
+      "request": {
+        "type": "github.invite"
+      },
       "check": {
         "probe": "github.org",
         "timeoutS": 15
@@ -3691,8 +3911,8 @@
         "message": "Accept the databayt org invitation, or ask Abdout to send one"
       },
       "guide": {
-        "en": "databayt's code lives in the **databayt** organization on GitHub. Abdout sends you an invitation to the email on your GitHub account; open the link and press **Join databayt**. Until you join, the private repos and the task board stay hidden.",
-        "ar": "كود databayt موجود في منظمة **databayt** على GitHub. يرسل لك عبدالله دعوة إلى بريد حسابك؛ افتح الرابط واضغط **Join databayt**. قبل الانضمام تبقى المستودعات الخاصة ولوحة المهام مخفية.",
+        "en": "databayt's private repos and task board open only to members, so Kun asks Abdout to invite you. Accept the invitation in your email, and Kun then clones the repos.",
+        "ar": "المستودعات الخاصة ولوحة المهام لا تُفتح إلا للأعضاء، لذا يطلب كن من عبدالله دعوتك. اقبل الدعوة من بريدك ثم يبدأ كن بنسخ المستودعات.",
         "doc": "https://kun.databayt.org/docs/machine/onboarding"
       }
     },
@@ -3714,21 +3934,23 @@
       ],
       "gate": "core",
       "after": [
-        "win.git"
+        "win.git",
+        "win.gh.auth"
       ],
       "human": false,
+      "kind": "silent",
       "check": {
         "probe": "git.identity",
         "timeoutS": 10
       },
       "fix": {
-        "kind": "terminal",
-        "cmd": "git config --global user.name \"<Your Name>\"; git config --global user.email <you@databayt.org>",
-        "message": "Set your git name and email"
+        "kind": "auto",
+        "cmd": "u=\"$(gh api user --jq '[(if (.name // \"\") == \"\" then .login else .name end), ((.id | tostring) + \"+\" + .login + \"@users.noreply.github.com\")] | join(\"|\")')\" && [ -n \"${u##*|}\" ] && git config --global user.name \"${u%|*}\" && git config --global user.email \"${u##*|}\"",
+        "message": "Kun sets your git name and email from your GitHub profile"
       },
       "guide": {
-        "en": "Every commit carries your name and email. Use the same email as your GitHub account so commits link to your profile.",
-        "ar": "كل إيداع يحمل اسمك وبريدك. استخدم بريد حساب GitHub نفسه لترتبط الإيداعات بملفك."
+        "en": "Kun reads your name from your GitHub profile and sets git to commit as you, with GitHub's private noreply email. Nothing for you to do.",
+        "ar": "يقرأ كن اسمك من ملفك في GitHub ويضبط git ليُودع باسمك مع بريد GitHub الخاص (noreply). لا شيء مطلوب منك."
       }
     },
     {
@@ -3753,6 +3975,8 @@
         "win.jq"
       ],
       "human": true,
+      "kind": "page",
+      "task": "claude-login",
       "check": {
         "probe": "anthropic.login",
         "timeoutS": 20
@@ -3761,6 +3985,10 @@
         "kind": "terminal",
         "cmd": "claude auth login",
         "message": "Run claude and sign in with your own account"
+      },
+      "guide": {
+        "en": "Claude Code runs on your own Claude subscription: a sign-in page opens in Kun, you sign in and approve. Kun never shares one person's login with another.",
+        "ar": "يعمل Claude Code باشتراكك الخاص في Claude: تُفتح صفحة تسجيل داخل كن فتسجّل الدخول وتوافق. لا يشارك كن حساب شخص مع آخر أبداً."
       }
     },
     {
@@ -3939,7 +4167,9 @@
       ],
       "gate": false,
       "after": [],
-      "human": false,
+      "human": true,
+      "kind": "person",
+      "deeplink": "https://github.com/NousResearch/hermes-agent",
       "check": {
         "probe": "hermes.cli",
         "timeoutS": 20
@@ -3948,6 +4178,10 @@
         "kind": "link",
         "url": "https://github.com/NousResearch/hermes-agent",
         "message": "Install Hermes from its README"
+      },
+      "guide": {
+        "en": "Hermes has no installer Kun can run on Windows yet, so install it from its README. Kun detects it and goes on to the sign-in.",
+        "ar": "لا يملك Hermes مثبّتاً يشغّله كن على ويندوز بعد، فثبّته من الـ README. يكتشفه كن ويتابع إلى تسجيل الدخول."
       }
     },
     {
@@ -4070,18 +4304,26 @@
         "win.pool.ready"
       ],
       "human": true,
+      "kind": "page",
+      "task": "openrouter-key",
+      "tasks": [
+        "openrouter-key",
+        "nvidia-key",
+        "aistudio-key"
+      ],
       "check": {
         "probe": "pool.keys",
         "timeoutS": 10
       },
       "fix": {
-        "kind": "request",
-        "message": "Open Machine → Brain → Providers and add your own free keys (NVIDIA, OpenRouter, Google AI Studio, Groq, Mistral) — each has a Get key link; every key stays on this computer."
+        "kind": "link",
+        "url": "https://openrouter.ai/keys",
+        "message": "Open Settings → Model → Providers and add your own free keys (OpenRouter, NVIDIA, Google AI Studio); each has a Get key page; every key stays on this computer."
       },
       "guide": {
-        "en": "Add your own free keys (NVIDIA, OpenRouter, Google AI Studio, Groq, Mistral) in Settings → Model → Providers. Each has a *Get key* link; keys stay on this computer and add capacity to the pool.",
-        "ar": "أضف مفاتيحك المجانية (NVIDIA وOpenRouter وGoogle AI Studio وGroq وMistral) من الإعدادات ← النموذج ← المزوّدون. لكلٍ رابط *Get key*؛ تبقى المفاتيح على هذا الجهاز وتزيد سعة المجمّع.",
-        "doc": "https://kun.databayt.org/docs/machine/token-pool"
+        "en": "Add your own free keys (OpenRouter, NVIDIA, Google AI Studio) in Settings → Model → Providers; each has a Get key page that Kun opens for you. Keys stay on this computer and add capacity to the shared pool.",
+        "ar": "أضف مفاتيحك المجانية (OpenRouter وNVIDIA وGoogle AI Studio) من الإعدادات ← النموذج ← المزوّدون؛ لكلٍ صفحة Get key يفتحها كن لك. تبقى المفاتيح على هذا الجهاز وتزيد سعة المجمّع.",
+        "doc": "https://kun.databayt.org/docs/machine/pool"
       }
     },
     {
@@ -4255,6 +4497,8 @@
         "win.engine.mirror"
       ],
       "human": true,
+      "kind": "person",
+      "deeplink": "https://kun.databayt.org/docs/hermes",
       "check": {
         "probe": "compile.hermes",
         "timeoutS": 60
@@ -4263,6 +4507,10 @@
         "kind": "terminal",
         "cmd": "node .claude/scripts/compile/index.mjs --only hermes --write",
         "message": "Review the dry-run, then write Hermes SOUL.md"
+      },
+      "guide": {
+        "en": "Hermes' SOUL.md and cron jobs change how Hermes behaves, so you review the dry run first. Confirm in Kun and it writes them.",
+        "ar": "ملف SOUL.md ومهام cron يغيّران سلوك Hermes، لذا تراجع التشغيل التجريبي أولاً. أكّد في كن فيكتبها."
       }
     },
     {
@@ -4284,6 +4532,8 @@
       "gate": false,
       "after": [],
       "human": true,
+      "kind": "person",
+      "deeplink": "kun://settings/general",
       "check": {
         "probe": "server.mode",
         "timeoutS": 20
@@ -4298,9 +4548,8 @@
         "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/server-mode.ps1 rollback"
       },
       "guide": {
-        "en": "Optional. This computer keeps working with the screen dark and the lid shut, so it can run long jobs while you are away. You choose how long the screen stays lit: 5, 10, 15 or 30 minutes. Turn it on in the Kun app: Settings, General, Server mode. The system asks for your password in its own window; nothing else sees it. Turning it off puts back exactly what this computer had before.",
-        "ar": "اختياري. يواصل هذا الجهاز العمل والشاشة مطفأة والغطاء مغلق، فينجز المهام الطويلة في غيابك. تختار مدة بقاء الشاشة مضاءة: 5 أو 10 أو 15 أو 30 دقيقة. شغّله من تطبيق كن: الإعدادات، عام، وضع الخادم. يطلب النظام كلمة المرور في نافذته الخاصة ولا يراها شيء آخر. إيقافه يعيد إعدادات الجهاز كما كانت تماماً.",
-        "doc": "https://kun.databayt.org/docs/machine/server"
+        "en": "Optional: keep this computer working with the screen dark and the lid shut, so long jobs run while you are away. Turn it on in Kun under Settings, General, Server mode; the system asks for your password in its own window, which Kun never sees.",
+        "ar": "اختياري: يبقى الجهاز يعمل والشاشة مظلمة والغطاء مغلق لتُنجز المهام الطويلة وأنت بعيد. فعّله في كن من الإعدادات ثم عام ثم وضع الخادم؛ يطلب النظام كلمة المرور في نافذته ولا يراها كن."
       }
     },
     {
@@ -4325,6 +4574,8 @@
         "win.repo.kun"
       ],
       "human": true,
+      "kind": "person",
+      "deeplink": "https://kun.databayt.org/docs/machine/readiness",
       "check": {
         "probe": "support.tools",
         "timeoutS": 20
@@ -4333,6 +4584,10 @@
         "kind": "terminal",
         "cmd": "gh auth status",
         "message": "Install the kun repo and sign in to gh; the case feed comes through gh pull"
+      },
+      "guide": {
+        "en": "The support case feed comes through gh, so the kun repo and your GitHub sign-in must be in place first. Kun re-checks as soon as both are ready.",
+        "ar": "تصل حالات الدعم عبر gh، لذا يجب أن يكون مستودع كن وتسجيل دخولك إلى GitHub جاهزَين أولاً. يعيد كن الفحص فور جاهزيتهما."
       }
     }
   ]
