@@ -28,6 +28,7 @@
 //                                        validated, mandate hits labelled needs-owner)
 //   gabriel plan next <parent>           run the next unblocked step (max 2 running at once)
 //   gabriel plan status <parent>         each step: state, dept, lane, blocked-by, evidence
+//   gabriel score [--days N] [--json]    one scorecard for the order chain: gate, runs, steps vs targets
 //   gabriel node init [--runner c|d] [--window 22:00-06:00] [--repos a,b] [--runs 3]
 //   gabriel node status                  this machine as a node: window, budget, last night
 //   gabriel node tick [--dry] [--now]    in its window, take one `night-ok` issue and run it
@@ -268,6 +269,7 @@ function backend(pol, dry) {
       permission: (login) => (fx.permissions || {})[login] || "none",
       children: (ref) => (fx.children || {})[ref] || [],
       parentState: (ref) => (fx.parents || {})[ref] || "open",
+      steps: () => fx.steps || [],
     };
   }
   return {
@@ -294,6 +296,11 @@ function backend(pol, dry) {
       const r = sh("gh", ["api", `repos/${pol.repo.split("/")[0]}/${repo}/issues/${n}/sub_issues`, "--paginate", "-q", ".[] | {number, title, body, state, labels: [.labels[].name], repo: (.repository_url | split(\"/\") | last)}"]);
       if (!r.ok) throw new Error(`could not read the sub-issues of ${ref}: ${r.err.slice(0, 200)}`);
       return r.out.split("\n").filter(Boolean).map((l) => JSON.parse(l));
+    },
+    steps: () => {
+      const r = sh("gh", ["search", "issues", "--owner", pol.repo.split("/")[0], "--label", "order-step", "--limit", "300", "--json", "number,title,body,labels,repository,state,createdAt,closedAt"]);
+      if (!r.ok) throw new Error(`gh search failed: ${r.err.slice(0, 200)}`);
+      return JSON.parse(r.out || "[]").map((i) => ({ number: i.number, repo: i.repository?.name, title: i.title, body: i.body || "", state: String(i.state || "open").toLowerCase(), createdAt: i.createdAt, closedAt: i.closedAt, labels: (i.labels || []).map((l) => l.name) }));
     },
     parentState: (ref) => {
       const { repo, n } = parseRef(ref, pol.repo);
@@ -919,6 +926,148 @@ function planStatus(flags, parentArg) {
   }
 }
 
+
+// ── score ──────────────────────────────────────────────────────────────────
+// One scorecard for the order chain (epic kun#249 §3): gate → prompt → Jibril → department →
+// steps → ledger. The functions below are pure; score() reads the three sources.
+export const TARGETS = { picked: 80, fail: 10, fable: 0, ownerHours: 48 };
+const pct = (a, b) => (b ? Math.round((1000 * a) / b) / 10 : null);
+const median = (xs) => {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+};
+const inWin = (ts, since, now) => {
+  const t = Date.parse(ts);
+  return Number.isFinite(t) && t >= since && t <= now;
+};
+
+// records: parsed prompts.jsonl lines. "line" rows are messages; a "finish" row carries the
+// outcome and ms for the same id (the last one wins).
+export function scoreGate(records, since, now = Date.now()) {
+  const fin = new Map();
+  for (const r of records) if (r.k === "finish") fin.set(r.id, r);
+  const lines = records
+    .filter((r) => r.k === "line" && inWin(r.ts, since, now))
+    .map((r) => {
+      const f = fin.get(r.id);
+      return f ? { ...r, outcome: f.outcome ?? r.outcome, ms: f.ms ?? r.ms } : r;
+    });
+  const n = lines.length;
+  const count = (f) => lines.filter(f).length;
+  const picked = count((l) => l.dept);
+  const by = {};
+  for (const l of lines) by[l.dept || "(none)"] = (by[l.dept || "(none)"] || 0) + 1;
+  const outcome = { pending: 0, ok: 0, fail: 0, fallback: 0 };
+  for (const l of lines) outcome[l.outcome in outcome ? l.outcome : "pending"]++;
+  const ms = lines.filter((l) => l.outcome !== "pending" && l.ms > 0).map((l) => l.ms);
+  const formula = count((l) => l.formula), sub = count((l) => l.sub), refined = count((l) => l.enhanced && l.enhanced !== l.raw);
+  return { messages: n, picked, pickedPct: pct(picked, n), formula, formulaPct: pct(formula, n), sub, subPct: pct(sub, n), refined, refinedPct: pct(refined, n), fallbackPct: pct(outcome.fallback, n), outcome, medianMs: median(ms), byDept: by };
+}
+
+// rows: parsed runs.jsonl lines. Only headless claude runs (they carry a lane) are counted.
+export function scoreRuns(rows, since, now = Date.now()) {
+  const rs = rows.filter((r) => r && r.lane && inWin(r.ts, since, now));
+  const lanes = {};
+  for (const r of rs) {
+    const l = (lanes[r.lane] ||= { runs: 0, fail: 0, tokens: 0, cost: 0 });
+    l.runs++;
+    if (r.status === "fail") l.fail++;
+    l.tokens += Number(r.tokens) || 0;
+    l.cost += Number(r.cost_usd) || 0;
+  }
+  const r2 = (x) => Math.round(x * 100) / 100;
+  for (const l of Object.values(lanes)) { l.cost = r2(l.cost); l.failPct = pct(l.fail, l.runs); }
+  const fable = rs.filter((r) => /fable/i.test(`${r.model_actual || ""} ${r.model || ""}`)).length;
+  const fail = rs.filter((r) => r.status === "fail").length;
+  return { runs: rs.length, fail, failPct: pct(fail, rs.length), fable, tokens: rs.reduce((a, r) => a + (Number(r.tokens) || 0), 0), cost: r2(rs.reduce((a, r) => a + (Number(r.cost_usd) || 0), 0)), lanes };
+}
+
+// issues: order-step issues {number, repo, body, state, labels, createdAt, closedAt};
+// parentOpen(ref) says whether a parent ref ("kun#256") is still open.
+export function scoreSteps(issues, since, now = Date.now(), parentOpen = () => false) {
+  const isOpen = (i) => String(i.state).toLowerCase() === "open";
+  const open = issues.filter(isOpen);
+  const has = (i, l) => (i.labels || []).includes(l);
+  const owner = open.filter((i) => has(i, "needs-owner"));
+  const ages = owner.map((i) => (now - Date.parse(i.createdAt)) / 36e5).filter(Number.isFinite);
+  const parents = new Map();
+  for (const i of issues) {
+    const p = /<!--\s*kun:[^>]*?\bparent=([^;\s>]+)/i.exec(i.body || "")?.[1];
+    if (p) (parents.get(p) || parents.set(p, []).get(p)).push(i);
+  }
+  const stuck = [...parents].filter(([ref, kids]) => !kids.some(isOpen) && parentOpen(ref)).map(([ref]) => ref);
+  return {
+    opened: issues.filter((i) => inWin(i.createdAt, since, now)).length,
+    closed: issues.filter((i) => i.closedAt && inWin(i.closedAt, since, now)).length,
+    open: open.length,
+    needsOwner: owner.length,
+    oldestOwnerHours: ages.length ? Math.round(Math.max(0, ...ages) * 10) / 10 : null,
+    inProgress: open.filter((i) => has(i, "in-progress")).length,
+    review: open.filter((i) => has(i, "status:review")).length,
+    stuckPlans: stuck,
+  };
+}
+
+export function verdicts(g, r, s) {
+  const v = (ok) => (ok ? "ok" : "warn");
+  return {
+    picked: g.messages ? v(g.pickedPct >= TARGETS.picked) : "n/a",
+    fail: r.runs ? v(r.failPct <= TARGETS.fail) : "n/a",
+    fable: r.fable === TARGETS.fable ? "ok" : "red",
+    ownerWait: s.oldestOwnerHours == null ? "ok" : v(s.oldestOwnerHours <= TARGETS.ownerHours),
+  };
+}
+
+const readJSONL = (p) => {
+  try {
+    return fs.readFileSync(p, "utf8").split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  } catch { return []; }
+};
+
+export function scoreAll({ days = 7, now = Date.now(), prompts, runs, steps, parentOpen }) {
+  const since = now - days * 864e5;
+  const gate = scoreGate(prompts, since, now), run = scoreRuns(runs, since, now), st = scoreSteps(steps, since, now, parentOpen);
+  return { days, since: new Date(since).toISOString(), gate, runs: run, steps: st, verdict: verdicts(gate, run, st) };
+}
+
+const MARK = { ok: "✅", warn: "⚠️ ", red: "🔴", "n/a": "· " };
+const P = (x) => (x == null ? "-" : `${x}%`);
+export function renderScore(sc) {
+  const { gate: g, runs: r, steps: s, verdict: v } = sc;
+  const o = [`gabriel score — last ${sc.days} day${sc.days === 1 ? "" : "s"}`, "", "GATE"];
+  o.push(`  messages     ${g.messages}   outcome ok ${g.outcome.ok} · fail ${g.outcome.fail} · fallback ${g.outcome.fallback} · pending ${g.outcome.pending}   median ${g.medianMs == null ? "-" : `${Math.round(g.medianMs / 1000)}s`}`);
+  o.push(`  picked       ${P(g.pickedPct).padEnd(7)} (${g.picked}/${g.messages})   target >= ${TARGETS.picked}%  ${MARK[v.picked]}`);
+  o.push(`  formula      ${P(g.formulaPct).padEnd(7)} sub ${P(g.subPct)}   refined ${P(g.refinedPct)}   fallback ${P(g.fallbackPct)}`);
+  o.push(`  by dept      ${Object.entries(g.byDept).sort((a, b) => b[1] - a[1]).map(([d, n]) => `${d} ${n}`).join(" · ") || "-"}`);
+  o.push("", "RUNS");
+  o.push(`  total        ${r.runs}   fail ${P(r.failPct)} (${r.fail})   target <= ${TARGETS.fail}%  ${MARK[v.fail]}   tokens ${r.tokens.toLocaleString("en")}   notional $${r.cost}`);
+  o.push(`  fable        ${r.fable}   target = ${TARGETS.fable}  ${MARK[v.fable]}`);
+  for (const [lane, l] of Object.entries(r.lanes).sort((a, b) => b[1].runs - a[1].runs)) o.push(`    ${lane.padEnd(11)} ${String(l.runs).padStart(4)} runs   fail ${P(l.failPct).padEnd(6)} ${l.tokens.toLocaleString("en").padStart(13)} tok   $${l.cost}`);
+  o.push("", "STEPS");
+  o.push(`  order-steps  opened ${s.opened} · closed ${s.closed} · open ${s.open}   in-progress ${s.inProgress} · review ${s.review}`);
+  o.push(`  needs-owner  ${s.needsOwner} waiting   oldest ${s.oldestOwnerHours == null ? "-" : `${s.oldestOwnerHours}h`}   target <= ${TARGETS.ownerHours}h  ${MARK[v.ownerWait]}`);
+  o.push(`  stuck plans  ${s.stuckPlans.length ? `${s.stuckPlans.join(", ")} (all steps closed, parent open)` : "none"}`);
+  return o.join("\n");
+}
+
+function score(flags) {
+  const pol = policy();
+  const days = Number(flags.days) > 0 ? Number(flags.days) : 7;
+  const be = backend(pol, true);
+  let steps = [];
+  try { steps = be.steps(); } catch (e) { console.error(`gabriel: steps unavailable — ${String(e.message).slice(0, 120)}`); }
+  const sc = scoreAll({
+    days,
+    prompts: readJSONL(process.env.GABRIEL_PROMPTS || path.join(HOME, ".kun/machine/prompts.jsonl")),
+    runs: readJSONL(process.env.GABRIEL_RUNS || path.join(HOME, ".claude/logs/runs.jsonl")),
+    steps,
+    parentOpen: (ref) => { try { return be.parentState(ref) === "open"; } catch { return false; } },
+  });
+  console.log(flags.json ? JSON.stringify(sc, null, 2) : renderScore(sc));
+}
+
 // ── main ───────────────────────────────────────────────────────────────────
 const HELP = `gabriel — carries a command to whoever runs it, and brings the answer back
 
@@ -929,6 +1078,7 @@ const HELP = `gabriel — carries a command to whoever runs it, and brings the a
   gabriel queue list | add [--for repo] [--lane l] "<ask>" | approve <n> [lane] | tick [--dry]
   gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f] | next <parent> | status <parent>
   gabriel node init [--runner c|d] [--window 22:00-06:00] [--repos a,b] | status | tick [--dry] [--now]
+  gabriel score [--days N] [--json]   one scorecard: gate, runs, order-steps vs targets
 
 Nothing is published, deployed, spent or sent to a person unattended (engine.json → mandate).`;
 
@@ -960,6 +1110,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       if (rest[0] === "next") planNext(flags, rest[1]);
       else if (rest[0] === "status") planStatus(flags, rest[1]);
       else planNew(flags, rest.join(" "));
+    } else if (cmd === "score") {
+      const { flags } = parse(argv, ["days"]);
+      score(flags);
     } else if (cmd === "node") {
       const [sub, ...na] = argv;
       const { flags } = parse(na, ["runner", "window", "repos", "runs"]);

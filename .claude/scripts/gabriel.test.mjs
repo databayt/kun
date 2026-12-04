@@ -8,7 +8,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { copywriting: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -115,4 +115,86 @@ test("cli: plan next / status against a fixture; the parent closes when all are 
   assert.doesNotMatch(s.out, /would close/);
   fx.children["kun#9"][1].state = "closed";
   assert.match(cli(["plan", "status", "kun#9"], fx).out, /would close kun#9/);
+});
+
+// ── score ──
+const NOW = Date.parse("2026-12-04T12:00:00Z");
+const SINCE = NOW - 7 * 864e5;
+const day = (n) => new Date(NOW - n * 864e5).toISOString();
+test("score: gate counts, outcome from the finish row, window respected", () => {
+  const recs = [
+    { k: "line", id: "a", ts: day(1), raw: "x", enhanced: "X!", dept: "tech", formula: "tech.lane.plan", sub: null, outcome: "pending", ms: 0 },
+    { k: "finish", id: "a", outcome: "ok", ms: 4000 },
+    { k: "line", id: "b", ts: day(2), raw: "y", enhanced: "y", dept: null, outcome: "pending", ms: 0 },
+    { k: "finish", id: "b", outcome: "fallback", ms: 2000 },
+    { k: "line", id: "c", ts: day(3), raw: "z", dept: "tech", sub: "ci", outcome: "fail", ms: 6000 },
+    { k: "line", id: "old", ts: day(30), dept: "tech" },
+    { k: "synced", id: "a" },
+  ];
+  const g = scoreGate(recs, SINCE, NOW);
+  assert.equal(g.messages, 3);
+  assert.equal(g.picked, 2);
+  assert.equal(g.pickedPct, 66.7);
+  assert.equal(g.formula, 1);
+  assert.equal(g.sub, 1);
+  assert.equal(g.refined, 1);
+  assert.deepEqual(g.outcome, { pending: 0, ok: 1, fail: 1, fallback: 1 });
+  assert.equal(g.medianMs, 4000);
+  assert.deepEqual(g.byDept, { tech: 2, "(none)": 1 });
+});
+test("score: empty gate does not divide by zero", () => {
+  const g = scoreGate([], SINCE, NOW);
+  assert.equal(g.messages, 0);
+  assert.equal(g.pickedPct, null);
+  assert.equal(g.medianMs, null);
+});
+test("score: runs per lane, fail rate, fable flag", () => {
+  const rows = [
+    { ts: day(1), lane: "build", status: "ok", model: "sonnet", model_actual: "claude-sonnet-5-5", tokens: 100, cost_usd: 0.5 },
+    { ts: day(1), lane: "build", status: "fail", model: "sonnet", model_actual: "claude-fable-5-2", tokens: 50, cost_usd: 0.25 },
+    { ts: day(2), lane: "free", status: "ok", tokens: 1000, cost_usd: 0 },
+    { ts: day(2), status: "ok" },
+    { ts: day(40), lane: "build", status: "fail" },
+  ];
+  const r = scoreRuns(rows, SINCE, NOW);
+  assert.equal(r.runs, 3);
+  assert.equal(r.fail, 1);
+  assert.equal(r.fable, 1);
+  assert.equal(r.tokens, 1150);
+  assert.equal(r.cost, 0.75);
+  assert.deepEqual(r.lanes.build, { runs: 2, fail: 1, tokens: 150, cost: 0.75, failPct: 50 });
+  assert.equal(verdicts({ messages: 1, pickedPct: 100 }, r, { oldestOwnerHours: null }).fable, "red");
+});
+test("score: steps — counts, oldest needs-owner age, plan with every child closed but the parent open", () => {
+  const iss = [
+    { number: 1, state: "OPEN", labels: ["order-step", "needs-owner"], createdAt: day(3), body: "<!-- kun: parent=kun#9; step=1 -->" },
+    { number: 2, state: "open", labels: ["order-step", "in-progress"], createdAt: day(1), body: "<!-- kun: parent=kun#9; step=2 -->" },
+    { number: 3, state: "closed", labels: ["order-step"], createdAt: day(2), closedAt: day(1), body: "<!-- kun: parent=kun#8; step=1 -->" },
+    { number: 4, state: "closed", labels: ["order-step"], createdAt: day(20), closedAt: day(19), body: "<!-- kun: parent=kun#7; step=1 -->" },
+  ];
+  const s = scoreSteps(iss, SINCE, NOW, (ref) => ref === "kun#8" || ref === "kun#9");
+  assert.equal(s.opened, 3);
+  assert.equal(s.closed, 1);
+  assert.equal(s.open, 2);
+  assert.equal(s.needsOwner, 1);
+  assert.equal(s.oldestOwnerHours, 72);
+  assert.equal(s.inProgress, 1);
+  assert.deepEqual(s.stuckPlans, ["kun#8"]);
+  assert.equal(verdicts({ messages: 0 }, { runs: 0, fable: 0 }, s).ownerWait, "warn");
+});
+test("cli: score --json against a fixture, and the text screen", () => {
+  const dir = mkdtempSync(join(tmpdir(), "gscore-"));
+  writeFileSync(join(dir, "p.jsonl"), JSON.stringify({ k: "line", id: "a", ts: new Date().toISOString(), dept: "tech", outcome: "ok", ms: 1000 }) + "\n");
+  writeFileSync(join(dir, "r.jsonl"), JSON.stringify({ ts: new Date().toISOString(), lane: "build", status: "ok", tokens: 5, cost_usd: 0.1 }) + "\n");
+  const fxf = join(dir, "fx.json");
+  writeFileSync(fxf, JSON.stringify({ steps: [] }));
+  const env = { ...process.env, GABRIEL_FIXTURE: fxf, GABRIEL_PROMPTS: join(dir, "p.jsonl"), GABRIEL_RUNS: join(dir, "r.jsonl") };
+  const j = spawnSync("node", [GABRIEL, "score", "--json"], { encoding: "utf8", env });
+  const sc = JSON.parse(j.stdout);
+  assert.equal(sc.gate.messages, 1);
+  assert.equal(sc.runs.lanes.build.runs, 1);
+  assert.equal(sc.verdict.fable, "ok");
+  const t = spawnSync("node", [GABRIEL, "score", "--days", "3"], { encoding: "utf8", env });
+  assert.match(t.stdout, /last 3 days/);
+  assert.match(t.stdout, /picked\s+100%/);
 });

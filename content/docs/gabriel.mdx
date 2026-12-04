@@ -109,6 +109,16 @@ gabriel plan status <parent>    each child: state, dept, lane, blocked-by, evide
 
 A finished step is commented with its evidence and labelled `status:review`; the accept loop closes it.
 
+## Score
+
+`gabriel score [--days N] [--json]` is one scorecard for the order chain (epic kun#249, section 3), over the last N days (default 7). It reads three sources and spends no tokens:
+
+- **Gate** (`~/.kun/machine/prompts.jsonl`): messages, picked % (a department was chosen), formula-matched %, sub-matched %, refined and fallback %, outcome ok/fail/fallback (taken from the `finish` row of the same id), median ms, and counts by department.
+- **Runs** (`~/.claude/logs/runs.jsonl`): runs, fail rate, tokens and notional cost per lane, and any run whose `model_actual` is a Fable model.
+- **Steps** (GitHub, label `order-step`, through the same backend as the queue and `GABRIEL_FIXTURE`): opened, closed, open, needs-owner waiting with the oldest age, in-progress, and plans whose steps are all closed while the parent is still open.
+
+Each target is printed inline: picked at least 80%, fail at most 10%, Fable exactly 0 (red when not), oldest needs-owner at most 48 hours. `--json` prints the same numbers for the Machine app and the hub.
+
 ## Where it lives
 
 | Piece | File |
