@@ -446,12 +446,26 @@ function commit(ctx, doc, sprint, tasks, dryRun) {
 }
 
 // ── plan ───────────────────────────────────────────────────────────────────
+// No next sprint in the file: when the last one ends within next_sprint_within_days, open the one after it
+// (14 days from the day after, the previous goals carried forward) so sprints keep coming without a hand.
+// It lands in the file only when the plan writes; a dry run or a refused plan leaves no skeleton behind.
+const isoOf = (n) => new Date(n * DAY).toISOString().slice(0, 10)
+export function openNextSprint(doc, today, policy) {
+  const last = [...(doc.sprints ?? [])].sort((a, b) => (a.end < b.end ? -1 : 1)).at(-1)
+  if (!last || dayNum(last.end) + 1 - dayNum(today) > policy.next_sprint_within_days) return null
+  const start = dayNum(last.end) + 1
+  const number = Number(last.number) + 1
+  const s = { number, title: "Sprint " + number, start: isoOf(start), end: isoOf(start + 13), goal: last.goal, goals: last.goals ?? [], tasks: [] }
+  doc.sprints.push(s)
+  return s
+}
 export async function runPlan(ctx, { sprint: which, rebalance = false, dryRun = false }) {
   const doc = loadSprints(ctx.root)
   if (!doc) throw new Error("departments/sprint.json is missing or not valid JSON")
   const t = ctx.today()
   const isNext = String(which) === "next"
-  const sprint = isNext ? nextSprint(doc, t) : (doc.sprints ?? []).find((s) => String(s.number) === String(which))
+  let sprint = isNext ? nextSprint(doc, t) : (doc.sprints ?? []).find((s) => String(s.number) === String(which))
+  if (!sprint && isNext) sprint = openNextSprint(doc, t, loadPolicy(ctx.root))
   if (!sprint) return { action: "none", note: isNext ? "no next sprint is defined in departments/sprint.json" : "no sprint " + which }
   const policy = loadPolicy(ctx.root)
   const open = (sprint.tasks ?? []).filter((x) => x.state !== "closed")
@@ -912,6 +926,20 @@ async function runTests() {
     const done = await runPlan(mkCtx({ today: () => "2026-12-19" }), { sprint: "next" })
     eq(done.action, "none")
     eq(calls(), 1)
+  })
+  await t("plan next: with no next sprint in the file, the one after the last is opened near its end", async () => {
+    const doc = mkSprints()
+    doc.sprints.pop() // only Sprint 4 (ends 2026-12-31)
+    resetDoc(doc)
+    setFake([GOOD])
+    const far = await runPlan(mkCtx({ today: () => "2026-12-20" }), { sprint: "next" })
+    eq(far.action, "none")
+    eq(loadSprints(tmp).sprints.length, 1)
+    const near = await runPlan(mkCtx({ today: () => "2026-12-30" }), { sprint: "next" })
+    eq(near.action, "planned")
+    const s5 = loadSprints(tmp).sprints.find((x) => x.number === 5)
+    eq([s5.start, s5.end, s5.goal.en], ["2027-01-01", "2027-01-14", "Four"])
+    ok(s5.tasks.length > 0, "Sprint 5 got its tasks")
   })
   await t("plan --rebalance: fills the gap, keeps every existing task, counts only the open ones", async () => {
     const doc = mkSprints()
