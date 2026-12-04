@@ -128,3 +128,100 @@ T('claude (UNVERIFIED markup): "you can close this window" -> done', async (h) =
   Object.assign(h, await load(C, '<p>You\'re logged in. You can close this window.</p>'));
   assert.equal((await h.st()).state, 'done');
 });
+
+// ---------- codex-device ----------
+const X = 'codex-device.js';
+T('codex: live Cloudflare challenge snapshot -> your-turn, nothing typed', async (h) => {
+  Object.assign(h, await load(X, fx('codex-challenge.html') + '<input name="user_code">', 'Just a moment...'));
+  assert.deepEqual(await h.st(), { state: 'your-turn', detail: 'Complete the security check' });
+  await h.step({ code: 'ICIA-GZGHB' });
+  assert.equal(await h.page.inputValue('input[name=user_code]'), '');
+});
+T('codex (UNVERIFIED markup): code entry -> step fills ICIA-GZGHB and submits; no code = nothing typed', async (h) => {
+  Object.assign(h, await load(X, `<form onsubmit="event.preventDefault();window.__sub=document.getElementById('c').value"><h1>Enter your code</h1><input id="c" name="user_code"><button type="submit">Continue</button></form>`));
+  assert.deepEqual(await h.st(), { state: 'needs-input', detail: 'Enter the device code' });
+  await h.step();
+  assert.equal(await h.page.evaluate(() => window.__sub), undefined);
+  await h.step({ code: 'iciagzghb' });
+  assert.equal(await h.page.evaluate(() => window.__sub), 'ICIA-GZGHB');
+});
+T('codex (UNVERIFIED markup): sign-in / password / consent / done / error', async (h) => {
+  Object.assign(h, await load(X, '<h1>Log in</h1><input type="email" name="email"><button>Continue</button>'));
+  assert.equal((await h.st()).state, 'your-turn');
+  await h.step({ code: 'ICIAGZGHB' });
+  assert.equal(await h.page.inputValue('input[name=email]'), '');
+  const re = async (html) => { await h.page.setContent(html); await h.page.evaluate(src(X)); return h.st(); };
+  assert.match((await re('<input type="password">')).detail, /Sign in/);
+  assert.equal((await re('<h1>Authorize Codex</h1><p>Codex wants access</p><button onclick="window.__ok=1">Continue</button>')).state, 'needs-input');
+  await h.step();
+  assert.equal(await h.page.evaluate(() => window.__ok), 1);
+  assert.equal((await re('<h1>You\'re all set</h1><p>You may now close this window.</p>')).state, 'done');
+  assert.equal((await re('<p>That code is invalid or has expired.</p><input name="user_code">')).state, 'error');
+});
+
+// ---------- agy-login ----------
+const A = 'agy-login.js';
+T('agy: signed-out Google identifier page -> your-turn, nothing typed', async (h) => {
+  Object.assign(h, await load(A, fx('agy-signed-out.html')));
+  assert.equal((await h.st()).state, 'your-turn');
+  await h.step({ email: 'a@b.co' });
+  assert.equal(await h.page.inputValue('#identifierId'), '');
+});
+T('agy (UNVERIFIED markup): password / 2FA / challenge -> your-turn; error; callback done', async (h) => {
+  Object.assign(h, await load(A, '<p>x</p>'));
+  const re = async (html, title = '') => { await h.page.setContent(`<title>${title}</title>` + html); await h.page.evaluate(src(A)); return h.st(); };
+  assert.match((await re('<input type="password" name="Passwd">')).detail, /password/i);
+  assert.match((await re('<h1>2-Step Verification</h1><input name="totpPin">')).detail, /2-step/i);
+  assert.match((await re('<p>hi</p>', 'Just a moment...')).detail, /security/i);
+  assert.equal((await re('<h1>Access blocked</h1><p>This app is blocked</p>')).state, 'error');
+});
+T('agy (UNVERIFIED): Google consent is not detected off-domain; about:blank stays loading/your-turn, never clicks', async (h) => {
+  Object.assign(h, await load(A, '<h1>Antigravity wants to access your Google Account</h1><button onclick="window.__ok=1">Allow</button>'));
+  await h.step();
+  assert.equal(await h.page.evaluate(() => window.__ok), undefined);
+});
+
+// ---------- key pages ----------
+const keyCases = [
+  ['openrouter-key', 'sk-or-v1-' + 'a1b2c3d4'.repeat(8), 'Create key', 'openrouter-signed-out.html'],
+  ['nvidia-key', 'nvapi-' + 'Ab1_'.repeat(15), 'Generate API Key', 'nvidia-signed-out.html'],
+  ['aistudio-key', 'AIza' + 'SyAbCdEfGhIjKlMnOpQrStUvWxYz0123456'.slice(0, 35), 'Create API key', 'aistudio-signed-out.html'],
+];
+for (const [kid, fullKey, createLabel, signedOutFx] of keyCases) {
+  const file = kid + '.js';
+  T(`${kid}: live signed-out snapshot -> your-turn "Sign in (free)", nothing typed or clicked`, async (h) => {
+    Object.assign(h, await load(file, fx(signedOutFx)));
+    assert.deepEqual(await h.st(), { state: 'your-turn', detail: 'Sign in (free)' });
+    await h.step();
+    assert.equal(await h.page.evaluate(() => window.__clicked), undefined);
+  });
+  T(`${kid} (UNVERIFIED markup): key page -> needs-input; step creates; key shown -> done, detail 4 chars only; key() full`, async (h) => {
+    Object.assign(h, await load(file, `<h1>API keys</h1><button onclick="window.__c=1;document.body.insertAdjacentHTML('beforeend','<div role=dialog><input value=my-key><button onclick=\\'window.__d=1;document.getElementById(&quot;k&quot;).hidden=false\\'>Create</button></div><code id=k hidden>${fullKey}</code>')">${createLabel}</button>`));
+    assert.deepEqual(await h.st(), { state: 'needs-input', detail: 'Create key' });
+    await h.step();
+    assert.equal(await h.page.evaluate(() => window.__c), 1);
+    assert.deepEqual(await h.st(), { state: 'needs-input', detail: 'Confirm the new key' });
+    await h.page.evaluate(() => { window.__kunTask.step(); }); // within 5 s of the last click key differs ('confirm' vs 'create'): clicks Create
+    assert.equal(await h.page.evaluate(() => window.__d), 1);
+    const s = await h.st();
+    assert.equal(s.state, 'done');
+    assert.equal(s.detail, 'key:' + fullKey.slice(0, 4) + '…');
+    assert.ok(!JSON.stringify(s).includes(fullKey));
+    assert.equal(await h.page.evaluate(() => window.__kunTask.key()), fullKey);
+  });
+  T(`${kid} (UNVERIFIED markup): masked list key does not count; challenge -> your-turn; key() empty`, async (h) => {
+    Object.assign(h, await load(file, `<h1>API keys</h1><table><tr><td>${fullKey.slice(0, 6)}...${fullKey.slice(-3)}</td></tr></table><button>${createLabel}</button>`));
+    assert.equal((await h.st()).state, 'needs-input');
+    assert.equal(await h.page.evaluate(() => window.__kunTask.key()), '');
+    await h.page.setContent('<p>Verify you are human</p>');
+    await h.page.evaluate(src(file));
+    assert.equal((await h.st()).state, 'your-turn');
+  });
+}
+T('only the key adapters export key()', async (h) => {
+  for (const f of ['github-device.js', 'claude-login.js', 'codex-device.js', 'agy-login.js']) {
+    Object.assign(h, await load(f, '<p>x</p>'));
+    assert.equal(await h.page.evaluate(() => typeof window.__kunTask.key), 'undefined', f);
+    await h.page.close();
+  }
+});

@@ -1,4 +1,9 @@
 [
   { "id": "github-device", "url": "https://github.com/login/device" },
-  { "id": "claude-login", "url": "" }
+  { "id": "claude-login", "url": "" },
+  { "id": "codex-device", "url": "https://auth.openai.com/codex/device" },
+  { "id": "agy-login", "url": "" },
+  { "id": "openrouter-key", "url": "https://openrouter.ai/settings/keys" },
+  { "id": "nvidia-key", "url": "https://build.nvidia.com/settings/api-keys" },
+  { "id": "aistudio-key", "url": "https://aistudio.google.com/apikey" }
 ]
