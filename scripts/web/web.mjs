@@ -256,7 +256,8 @@ async function cmdAsk(a) {
 
 async function cmdStatus() {
   const rows = [];
-  for (const s of SEATS) {
+  // Media seats (Veo, Seedance, Pinterest, …) open in the app only: no adapter, nothing to ask.
+  for (const s of SEATS.filter((x) => fs.existsSync(path.join(HERE, `adapters/${x.id}.js`)))) {
     const st = readState(s.id);
     const row = { seat: s.id, logged_in: null, limit: null, count: st.count, cap: CAPS[s.id] ?? null, last_ok: st.last_ok || null };
     try {

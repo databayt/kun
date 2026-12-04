@@ -5,5 +5,10 @@
   { "id": "glm", "name": "GLM", "url": "https://chat.z.ai/" },
   { "id": "gemini", "name": "Gemini", "url": "https://gemini.google.com/app" },
   { "id": "grok", "name": "Grok", "url": "https://grok.com/" },
-  { "id": "perplexity", "name": "Perplexity", "url": "https://www.perplexity.ai/" }
+  { "id": "perplexity", "name": "Perplexity", "url": "https://www.perplexity.ai/" },
+  { "id": "nanobanana", "name": "Nano Banana", "url": "https://gemini.google.com/app" },
+  { "id": "veo", "name": "Veo", "url": "https://labs.google/fx/tools/flow" },
+  { "id": "seedance", "name": "Seedance", "url": "https://dreamina.capcut.com/ai-tool/home" },
+  { "id": "minimax", "name": "MiniMax", "url": "https://hailuoai.video/" },
+  { "id": "pinterest", "name": "Pinterest", "url": "https://www.pinterest.com/" }
 ]
