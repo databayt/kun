@@ -79,8 +79,13 @@ function Test-KunAppInstalls {
     $min = if ($env:KUN_APP_FIRST_MIN) { $env:KUN_APP_FIRST_MIN } else { "0.4.0" }
     try {
         $latest = Invoke-RestMethod -UseBasicParsing -TimeoutSec 10 "https://github.com/databayt/machine/releases/latest/download/latest.json"
-        return ([version]$latest.version -ge [version]$min)
-    } catch { return $false }
+        if ([version]$latest.version -ge [version]$min) { return $true }
+        Write-Host "The Kun app release can't install yet (v$($latest.version) is older than v$min) - using the terminal installer."
+        return $false
+    } catch {
+        Write-Host "The Kun app release can't install yet (its release feed is unreachable) - using the terminal installer."
+        return $false
+    }
 }
 if ($env:KUN_NO_APP -ne "1" -and [Environment]::UserInteractive -and (Test-KunAppInstalls)) {
     if (Install-KunAppFirst) {

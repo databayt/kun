@@ -34,6 +34,7 @@ if [[ "$DRY_RUN" == "1" ]]; then
     echo "# dry run — nothing is executed; these are the lines a real run would print"
     bash "$SCRIPTS/onboarding-mac.sh" engineer --bootstrap --quiet --from-app --dry-run || true
     echo "ORG:<active|pending|none>"
+    echo "PROGRESS:kun:The kun repository"
     echo "STEP_OK:repo.kun   # or already present; STEP_FAIL:repo.kun:<message> -> FAILED"
     echo "STEP_OK:profile    # settings.json for the Kun app, only when a machine profile exists"
     echo "DONE"
@@ -67,7 +68,12 @@ case "$state" in
 esac
 
 # 3. kun clone (public repo, plain https; the gh credential helper is set up).
-echo "PROGRESS:4:The kun repository"
+echo "PROGRESS:kun:The kun repository"
+if [[ -d "$HOME/kun" && ! -d "$HOME/kun/.git" ]]; then
+    # A half-made ~/kun (no .git): move it aside, never clone into or over it.
+    aside="$HOME/kun.partial-$(date +%Y%m%d-%H%M%S)"
+    mv "$HOME/kun" "$aside" && echo "# moved the incomplete ~/kun to $aside"
+fi
 if [[ -d "$HOME/kun/.git" ]]; then
     zt_step_ok "repo.kun"
 elif clone_err=$(git clone https://github.com/databayt/kun.git "$HOME/kun" 2>&1 </dev/null); then

@@ -46,7 +46,12 @@ done
 
 run() {
     if [[ "$DRY_RUN" == "1" ]]; then echo "# would run: $*"; return 0; fi
+    # Heartbeat: PROGRESS every 30 s while a package install runs (CONTRACT.md §4).
+    ( while sleep 30; do echo "PROGRESS:privileged:${PHASE:-working}"; done ) & local tick=$!
     "$@" >/dev/null 2>&1
+    local rc=$?
+    kill "$tick" 2>/dev/null; wait "$tick" 2>/dev/null
+    return $rc
 }
 
 # step <id> <command...> — run one install, emit the contract line.
@@ -55,14 +60,14 @@ step() {
     if run "$@"; then echo "STEP_OK:$id"; else echo "STEP_FAIL:$id:$* failed"; ERRORS=$((ERRORS + 1)); fi
 }
 
-echo "PROGRESS:1:Refreshing the package index"
+PHASE="Refreshing the package index"; echo "PROGRESS:privileged:$PHASE"
 case "$PKG" in
     apt-get) run apt-get update -y || true ;;
     pacman)  run pacman -Sy --noconfirm || true ;;
     zypper)  run zypper --non-interactive refresh || true ;;
 esac
 
-echo "PROGRESS:2:Build tools, git, curl"
+PHASE="Build tools, git, curl"; echo "PROGRESS:privileged:$PHASE"
 case "$PKG" in
     apt-get)
         step git apt-get install -y git ca-certificates
@@ -86,7 +91,7 @@ case "$PKG" in
         step jq zypper --non-interactive install jq ;;
 esac
 
-echo "PROGRESS:3:GitHub CLI"
+PHASE="GitHub CLI"; echo "PROGRESS:privileged:$PHASE"
 if command -v gh >/dev/null 2>&1; then
     echo "STEP_OK:gh"
 else

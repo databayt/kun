@@ -42,13 +42,26 @@ fi
 
 ERRORS=0
 
+# Intel Macs: Homebrew's current install.sh aborts ("only supported on Apple Silicon"), so without a
+# Homebrew already in /usr/local there is nothing the app can install. Say so before the password dialog.
+if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null)" != "1" && ! -x /usr/local/bin/brew ]]; then
+    fail_all "Intel Macs need Homebrew installed by hand first (docs.brew.sh/Installation) - Homebrew's installer no longer supports Intel, so the Kun app cannot set this Mac up"
+fi
+
 # ── 1. Command Line Tools ───────────────────────────────────────
-echo "PROGRESS:1:Developer tools (Command Line Tools)"
+echo "PROGRESS:privileged:Developer tools (Command Line Tools)"
+# Heartbeat: PROGRESS every 30 s while a long command runs (CONTRACT.md §4). tick_start/tick_stop.
+TICK_PID=""
+tick_start() { ( while sleep 30; do echo "PROGRESS:privileged:$1"; done ) & TICK_PID=$!; }
+tick_stop() { [[ -n "$TICK_PID" ]] && { kill "$TICK_PID" 2>/dev/null; wait "$TICK_PID" 2>/dev/null; TICK_PID=""; }; return 0; }
+trap tick_stop EXIT
+
 clt_install() {
     xcode-select -p >/dev/null 2>&1 && return 0
-    local flag="/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress" label=""
+    local flag="/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress" label="" i
     # The marker makes softwareupdate list the CLT package; we install it by label.
-    for _ in 1 2 3; do
+    # The list can lag behind a fresh boot: retry for up to 5 minutes.
+    for (( i = 0; i < 60; i++ )); do
         touch "$flag"
         label=$(softwareupdate -l 2>/dev/null \
             | grep -B1 -E 'Command Line Tools' \
@@ -56,13 +69,26 @@ clt_install() {
             | sed -e 's/^ *Label: //' -e 's/^ *//' \
             | sort -V | tail -n1)
         [[ -n "$label" ]] && break
+        [[ $((i % 6)) -eq 5 ]] && echo "PROGRESS:privileged:Developer tools (waiting for the update list)"
         sleep 5
     done
     if [[ -n "$label" ]]; then
+        tick_start "Developer tools (downloading and installing)"
         softwareupdate -i "$label" --verbose || true
+        tick_stop
         /usr/bin/xcode-select --switch /Library/Developer/CommandLineTools 2>/dev/null || true
     fi
     rm -f "$flag"
+    xcode-select -p >/dev/null 2>&1 && return 0
+    # Fallback: Apple's own installer, polled for up to 20 minutes.
+    echo "PROGRESS:privileged:Developer tools (Apple installer)"
+    xcode-select --install >/dev/null 2>&1 || true
+    tick_start "Developer tools (Apple installer)"
+    for (( i = 0; i < 400; i++ )); do
+        xcode-select -p >/dev/null 2>&1 && { tick_stop; return 0; }
+        sleep 3
+    done
+    tick_stop
     xcode-select -p >/dev/null 2>&1
 }
 if [[ "$DRY_RUN" == "1" ]]; then
@@ -70,12 +96,12 @@ if [[ "$DRY_RUN" == "1" ]]; then
 elif clt_install; then
     echo "STEP_OK:clt"
 else
-    echo "STEP_FAIL:clt:the Command Line Tools did not install (softwareupdate listed no package)"
+    echo "STEP_FAIL:clt:the Command Line Tools did not install (softwareupdate listed no package and Apple's installer did not finish in 20 min)"
     ERRORS=$((ERRORS + 1))
 fi
 
 # ── 2. Homebrew prefix owned by the user ────────────────────────
-echo "PROGRESS:2:Homebrew folders"
+echo "PROGRESS:privileged:Homebrew folders"
 
 # The group Homebrew would use: admin for admin members, else the user's own group.
 GROUP_CHMOD="g+rwx"
@@ -89,7 +115,7 @@ fi
 if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null)" == "1" ]]; then
     PREFIX="/opt/homebrew"; ARM=1
 else
-    PREFIX="/usr/local"; ARM=0   # note: Homebrew's current installer refuses Intel; this keeps the legacy layout ready
+    PREFIX="/usr/local"; ARM=0   # Intel only reaches here with a Homebrew already installed (checked above); the legacy layout
 fi
 
 # Same list as Homebrew install.sh (directories used for mkdirs).

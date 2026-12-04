@@ -24,18 +24,18 @@ function Refresh-Path {
 
 if ($DryRun) {
     Write-Output "# dry run - the contract lines a real run would print (nothing is executed)"
-    Write-Output "PROGRESS:1:System Foundation - Git, GitHub CLI, Node, pnpm"
+    Write-Output "PROGRESS:foundation:System Foundation - Git, GitHub CLI, Node, pnpm"
     foreach ($id in "git", "gh", "node", "jq", "uv", "pnpm") { Write-Output "STEP_OK:$id   # or STEP_FAIL:${id}:<message>" }
-    Write-Output "PROGRESS:2:Claude Code CLI"
+    Write-Output "PROGRESS:agents:Claude Code CLI"
     Write-Output "STEP_OK:claude.cli"
-    Write-Output "PROGRESS:3:GitHub - sign in, git identity, org"
+    Write-Output "PROGRESS:github:GitHub - sign in, git identity, org"
     Write-Output "TOUCH:github-device   # only when gh is not signed in yet"
     Write-Output "GH_CODE:XXXX-XXXX"
     Write-Output "GH_DONE:<login>"
     Write-Output "STEP_OK:gh.auth"
     Write-Output "STEP_OK:git.identity"
     Write-Output "ORG:<active|pending|none>"
-    Write-Output "PROGRESS:4:The kun repository"
+    Write-Output "PROGRESS:kun:The kun repository"
     Write-Output "STEP_OK:repo.kun"
     Write-Output "STEP_OK:profile"
     Write-Output "DONE"
@@ -48,7 +48,7 @@ if (-not (Get-Command winget -EA SilentlyContinue)) { Fail-Run "winget not found
 Refresh-Path
 
 # --- 1. Foundation ----------------------------------------------------------
-Write-Output "PROGRESS:1:System Foundation - Git, GitHub CLI, Node, pnpm"
+Write-Output "PROGRESS:foundation:System Foundation - Git, GitHub CLI, Node, pnpm"
 $WingetFlags = @("-e", "--silent", "--disable-interactivity", "--accept-source-agreements", "--accept-package-agreements")
 function Winget-User($id, $cmd, $pkgId) {
     if (Get-Command $cmd -EA SilentlyContinue) { Ok $id; return }
@@ -67,7 +67,7 @@ if (Get-Command npm -EA SilentlyContinue) {
 } else { Bad "pnpm" "npm missing (Node did not install)" }
 
 # --- 2. Claude Code CLI -----------------------------------------------------
-Write-Output "PROGRESS:2:Claude Code CLI"
+Write-Output "PROGRESS:agents:Claude Code CLI"
 if (-not (Get-Command claude -EA SilentlyContinue)) {
     try { irm https://claude.ai/install.ps1 | iex } catch { }
     Refresh-Path
@@ -75,7 +75,7 @@ if (-not (Get-Command claude -EA SilentlyContinue)) {
 if (Get-Command claude -EA SilentlyContinue) { Ok "claude.cli" } else { Bad "claude.cli" "the Claude Code installer left no claude on PATH" }
 
 # --- 3. GitHub --------------------------------------------------------------
-Write-Output "PROGRESS:3:GitHub - sign in, git identity, org"
+Write-Output "PROGRESS:github:GitHub - sign in, git identity, org"
 $ghLogin = $null
 if (Get-Command gh -EA SilentlyContinue) {
     $null = gh auth status 2>&1
@@ -84,7 +84,7 @@ if (Get-Command gh -EA SilentlyContinue) {
         # Redirected output means no TTY: gh prints the code and opens no browser.
         $ghOut = [System.IO.Path]::GetTempFileName(); $ghErr = [System.IO.Path]::GetTempFileName()
         $env:BROWSER = "cmd /c exit 0"; $env:GH_BROWSER = "cmd /c exit 0"
-        $gh = Start-Process gh -ArgumentList @("auth", "login", "-h", "github.com", "-p", "https", "-w", "-s", "read:org,user") -RedirectStandardOutput $ghOut -RedirectStandardError $ghErr -RedirectStandardInput ([System.IO.Path]::GetTempFileName()) -PassThru -WindowStyle Hidden
+        $gh = Start-Process gh -ArgumentList @("auth", "login", "-h", "github.com", "-p", "https", "-w", "-s", "read:org,user,admin:public_key") -RedirectStandardOutput $ghOut -RedirectStandardError $ghErr -RedirectStandardInput ([System.IO.Path]::GetTempFileName()) -PassThru -WindowStyle Hidden
         $shown = $false
         $deadline = (Get-Date).AddMinutes(15)
         while (-not $gh.HasExited -and (Get-Date) -lt $deadline) {
@@ -143,7 +143,7 @@ if ($state -eq "active") { Write-Output "ORG:active" } elseif ($state -eq "pendi
 if ($script:ERRORS -gt 0) { Fail-Run "$($script:ERRORS) step(s) failed (the STEP_FAIL lines say which; re-run - it resumes)" }
 
 # --- 4. kun clone + profile ---------------------------------------------------
-Write-Output "PROGRESS:4:The kun repository"
+Write-Output "PROGRESS:kun:The kun repository"
 if (Test-Path "$KUN_DIR\.git") { Ok "repo.kun" }
 else {
     $env:GIT_TERMINAL_PROMPT = "0"

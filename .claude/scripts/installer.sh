@@ -71,6 +71,15 @@ KUN_DOWNLOAD_PAGE="https://kun.databayt.org/download"
 install_kun_app() {
     local dest_dir="${KUN_APP_DIR:-/Applications}" tmp mnt dmg src
     if [[ "${KUN_NO_APP:-}" == "1" ]]; then return 0; fi
+    # A RUNNING Kun is never quit or removed (the person may be mid-install in it): just open it.
+    if pgrep -x Kun >/dev/null 2>&1; then
+        local _running
+        for _running in "$dest_dir/Kun.app" "$HOME/Applications/Kun.app" "/Applications/Kun.app"; do
+            [[ -d "$_running" ]] && { KUN_APP_PATH="$_running"; break; }
+        done
+        echo "Kun is already running — opening it."
+        return 0
+    fi
     if [[ -d "$dest_dir/Kun.app" || ( -z "${KUN_APP_DIR:-}" && -d "$HOME/Applications/Kun.app" ) ]]; then
         echo "Kun app already installed — skipping download (it updates itself)."
         return 0
@@ -86,10 +95,9 @@ install_kun_app() {
     if ! hdiutil attach -nobrowse -quiet -readonly -mountpoint "$mnt" "$dmg"; then rm -rf "$tmp"; return 1; fi
     src="$mnt/Kun.app"
     if [[ ! -d "$src" ]]; then hdiutil detach -quiet "$mnt" || true; rm -rf "$tmp"; return 1; fi
-    # An older copy is replaced only after quitting it politely.
+    # Only reached when Kun is not running; an older copy is replaced, never a running one.
     if [[ -d "$dest_dir/Kun.app" ]]; then
-        osascript -e 'tell application "Kun" to quit' >/dev/null 2>&1 || true
-        sleep 2
+        if pgrep -x Kun >/dev/null 2>&1; then hdiutil detach -quiet "$mnt" || true; rm -rf "$tmp"; return 0; fi
         rm -rf "$dest_dir/Kun.app"
     fi
     if ! ditto "$src" "$dest_dir/Kun.app"; then hdiutil detach -quiet "$mnt" || true; rm -rf "$tmp"; return 1; fi

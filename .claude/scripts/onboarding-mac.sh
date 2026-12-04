@@ -100,13 +100,33 @@ open_url() { open "$1" >/dev/null 2>&1 & }
 # Copy text to the macOS clipboard.
 copy_clipboard() { printf '%s' "$1" | pbcopy >/dev/null 2>&1; }
 
+# Heartbeat for long installs (--from-app only): PROGRESS:<phase>:<label> every 30 s until hb_stop.
+HB_PID=""
+hb_start() {
+    [[ "$FROM_APP" == "1" ]] || return 0
+    ( while sleep 30; do echo "PROGRESS:$1:$2"; done ) &
+    HB_PID=$!
+}
+hb_stop() {
+    [[ -n "$HB_PID" ]] && { kill "$HB_PID" 2>/dev/null; wait "$HB_PID" 2>/dev/null; HB_PID=""; }
+    return 0
+}
+
 # Smart brew install — skip if up-to-date, upgrade if outdated, install if missing.
 # Most teammates already have Chrome/WebStorm/VS Code; this avoids reinstall churn
 # while still keeping everything current. Pass "--cask" as $2 for cask installs.
 brew_smart() {
     local pkg="$1"
     local cask=""
-    [[ "$2" == "--cask" ]] && cask="--cask"
+    [[ "${2:-}" == "--cask" ]] && cask="--cask"
+    [[ "$FROM_APP" == "1" ]] && echo "PROGRESS:foundation:$pkg"
+    hb_start foundation "$pkg"
+    brew_smart_inner "$pkg" "$cask"
+    hb_stop
+}
+# shellcheck disable=SC2086  # $cask is empty or the single word --cask
+brew_smart_inner() {
+    local pkg="$1" cask="$2"
     if brew list $cask "$pkg" &>/dev/null; then
         if brew outdated $cask "$pkg" 2>/dev/null | grep -q "^$pkg"; then
             info "$pkg outdated — upgrading..."
@@ -128,7 +148,10 @@ npm_global_smart() {
     local pkg="$1" cmd="${2:-$1}"
     local before=""
     command -v "$cmd" &>/dev/null && before=$("$cmd" --version 2>/dev/null | head -1)
+    [[ "$FROM_APP" == "1" ]] && echo "PROGRESS:foundation:$pkg"
+    hb_start foundation "$pkg"
     npm install -g "${pkg}@latest" --silent >/dev/null 2>&1
+    hb_stop
     if command -v "$cmd" &>/dev/null; then
         local after=$("$cmd" --version 2>/dev/null | head -1)
         if [[ -z "$before" ]]; then
@@ -149,7 +172,12 @@ step() {
     echo ""
     echo -e "${BD}[$1/$STEP_TOTAL]${NC} ${B}$2${NC}"
     # Machine-parseable progress line for wrapper UIs (stderr so it doesn't pollute stdout)
-    if [[ "$FROM_APP" == "1" ]]; then echo "PROGRESS:$1:$2"; else echo "PROGRESS:$1/$STEP_TOTAL:$2" >&2; fi
+    if [[ "$FROM_APP" == "1" ]]; then
+        # Named phases (CONTRACT.md §4): --from-app is always --bootstrap, whose steps are 1 foundation, 2 github, 3 agents.
+        local _phase="agents"
+        case "$1" in 1) _phase="foundation" ;; 2) _phase="github" ;; esac
+        echo "PROGRESS:$_phase:$2"
+    else echo "PROGRESS:$1/$STEP_TOTAL:$2" >&2; fi
 }
 
 # ── Validate ────────────────────────────────────────────────────
@@ -219,16 +247,17 @@ if [[ "$BOOTSTRAP" == "1" && "$DETECT_ONLY" != "1" && "$DOCTOR" != "1" ]]; then
     # Bootstrap skips the scan: its only job is the zero-touch core.
     if [[ "$DRY_RUN" == "1" && "$FROM_APP" == "1" ]]; then
         echo "# dry run — the contract lines --bootstrap --from-app would emit (nothing is executed)"
-        echo "PROGRESS:1:System Foundation — Xcode CLT, Homebrew, Git, Node.js, pnpm"
+        echo "PROGRESS:foundation:System Foundation — Xcode CLT, Homebrew, Git, Node.js, pnpm"
+        echo "PROGRESS:foundation:<package>   # before each install, then a heartbeat every 30 s while it runs"
         for _id in clt brew git gh node jq pnpm; do echo "STEP_OK:$_id   # or STEP_FAIL:$_id:<message>"; done
-        echo "PROGRESS:2:GitHub — SSH key, authentication, git config"
+        echo "PROGRESS:github:GitHub — SSH key, authentication, git config"
         echo "STEP_OK:ssh.key"
         echo "TOUCH:github-device   # only when gh is not signed in yet"
         echo "GH_CODE:XXXX-XXXX     # the moment gh prints its one-time code; no browser is opened"
         echo "GH_DONE:<login>"
-        echo "STEP_OK:gh.auth"
+        echo "STEP_OK:gh.auth   # or STEP_FAIL:gh.auth:timed out after 15 min"
         echo "STEP_OK:git.identity"
-        echo "PROGRESS:3:Claude Code CLI"
+        echo "PROGRESS:agents:Claude Code CLI"
         echo "STEP_OK:claude.cli"
         exit 0
     fi
@@ -315,19 +344,51 @@ else
     zt_clt_ensure || fail "Xcode Command Line Tools did not install"
 fi
 
-# Homebrew
+# Homebrew. Apple Silicon: /opt/homebrew. Intel: only an existing /usr/local Homebrew works —
+# Homebrew's current install.sh aborts on Intel macOS ("only supported on Apple Silicon"), so
+# say so now instead of failing midway.
+brew_shellenv() {
+    local b
+    for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+        if [[ -x "$b" ]]; then
+            eval "$("$b" shellenv)"
+            grep -qs 'brew shellenv' "$HOME/.zprofile" 2>/dev/null || echo "eval \"\$($b shellenv)\"" >> "$HOME/.zprofile"
+            return 0
+        fi
+    done
+    return 1
+}
+command -v brew &>/dev/null || brew_shellenv || true
 if ! command -v brew &>/dev/null; then
+    if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null)" != "1" ]]; then
+        _intel_msg="Intel Macs need Homebrew installed by hand first (docs.brew.sh/Installation) - Homebrew's installer no longer supports Intel, so this Mac cannot be set up automatically"
+        ev_fail "brew" "$_intel_msg"
+        [[ "$FROM_APP" == "1" ]] && echo "FAILED:$_intel_msg" || echo -e "${R}$_intel_msg${NC}"
+        exit 1
+    fi
     info "Installing Homebrew..."
     # --from-app: HOMEBREW_NO_SUDO=1 (set above) + the prefix the root step already created
     # and chowned means Homebrew's install.sh needs no sudo at all (it runs its mkdir/chown
     # directly when they are no-ops, and skips /etc/paths.d, which the root step wrote).
-    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" </dev/null || [[ "$FROM_APP" == "1" ]]
-    if [[ -f "/opt/homebrew/bin/brew" ]]; then
-        eval "$(/opt/homebrew/bin/brew shellenv)"
-        grep -qs 'brew shellenv' "$HOME/.zprofile" || echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> "$HOME/.zprofile"
+    brew_log=$(mktemp "${TMPDIR:-/tmp}/kun-brew.XXXXXX"); brew_sh="$brew_log.sh"; brew_rc=0
+    if ! curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh -o "$brew_sh"; then
+        brew_rc=1; echo "could not download Homebrew's installer (is raw.githubusercontent.com reachable?)" > "$brew_log"
+    elif [[ "$FROM_APP" == "1" ]]; then
+        [[ "$FROM_APP" == "1" ]] && echo "PROGRESS:foundation:Homebrew"
+        hb_start foundation "Homebrew"
+        NONINTERACTIVE=1 /bin/bash "$brew_sh" </dev/null >"$brew_log" 2>&1 || brew_rc=$?
+        hb_stop
+    else
+        NONINTERACTIVE=1 /bin/bash "$brew_sh" </dev/null 2>&1 | tee "$brew_log"; brew_rc=${PIPESTATUS[0]}
     fi
+    brew_shellenv || true
     if command -v brew &>/dev/null; then pass "Homebrew installed"; ev_ok "brew"
-    else fail "Homebrew install failed"; ev_fail "brew" "Homebrew did not install (see the log above)"; fi
+    else
+        brew_tail=$(grep -v '^[[:space:]]*$' "$brew_log" 2>/dev/null | tail -n 4 | tr '\n' ' ' | cut -c1-400)
+        fail "Homebrew install failed (exit $brew_rc)"
+        ev_fail "brew" "Homebrew did not install (exit $brew_rc): ${brew_tail:-no output}"
+    fi
+    rm -f "$brew_log" "$brew_sh"
 else
     pass "Homebrew"; ev_ok "brew"
 fi
@@ -413,23 +474,37 @@ if [[ "$FROM_APP" == "1" ]] && ! gh auth status &>/dev/null 2>&1; then
     # (BROWSER/GH_BROWSER=true makes sure of it).
     zt_touch "github-device"
     ghout=$(mktemp)
-    BROWSER=true GH_BROWSER=true gh auth login -h github.com -p https -w -s read:org,user </dev/null >"$ghout" 2>&1 &
+    BROWSER=true GH_BROWSER=true gh auth login -h github.com -p https -w -s read:org,user,admin:public_key </dev/null >"$ghout" 2>&1 &
     gh_pid=$!
     gh_code=""
+    gh_wait=0
+    gh_start=$SECONDS
+    gh_timed_out=0
+    # gh prints "! First copy your one-time code: XXXX-XXXX": anchor on that line, not on any 4-4 token.
+    gh_code_of() { grep -i 'one-time code' "$ghout" 2>/dev/null | grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' | head -1 || true; }
     while kill -0 "$gh_pid" 2>/dev/null; do
         if [[ -z "$gh_code" ]]; then
-            gh_code=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' "$ghout" 2>/dev/null | head -1 || true)
+            gh_code=$(gh_code_of)
             [[ -n "$gh_code" ]] && echo "GH_CODE:$gh_code"
         fi
         sleep 0.3
+        gh_wait=$((gh_wait + 1))
+        [[ $((gh_wait % 100)) -eq 0 ]] && echo "PROGRESS:github:GitHub sign-in (waiting for you)"
+        if [[ $((SECONDS - gh_start)) -ge 900 ]]; then          # 15 min
+            gh_timed_out=1
+            kill "$gh_pid" 2>/dev/null
+            break
+        fi
     done
     wait "$gh_pid" 2>/dev/null || true
     if [[ -z "$gh_code" ]]; then
-        gh_code=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' "$ghout" 2>/dev/null | head -1 || true)
+        gh_code=$(gh_code_of)
         [[ -n "$gh_code" ]] && echo "GH_CODE:$gh_code"
     fi
     rm -f "$ghout"
-    if gh auth status &>/dev/null 2>&1; then
+    if [[ "$gh_timed_out" == "1" ]]; then
+        fail "GitHub sign-in timed out"; ev_fail "gh.auth" "timed out"
+    elif gh auth status &>/dev/null 2>&1; then
         gh auth setup-git >/dev/null 2>&1 || true
         GH_LOGIN_NOW=$(gh api user --jq '.login' 2>/dev/null || echo "")
         pass "GitHub authenticated ($GH_LOGIN_NOW)"
@@ -462,7 +537,7 @@ elif ! gh auth status &>/dev/null 2>&1; then
         # Bootstrap: https + no stdin, so gh asks nothing (no "Press Enter", no SSH-key upload
         # question) and can never read the piped installer as input. The SSH key is the
         # app's github.ssh readiness step. `user` lets the installer accept the org invite.
-        gh auth login -h github.com -p https -w -s read:org,user </dev/null 2>&1 | tee "$ghout"
+        gh auth login -h github.com -p https -w -s read:org,user,admin:public_key </dev/null 2>&1 | tee "$ghout"
         gh auth setup-git >/dev/null 2>&1 || true
     else
         gh auth login -p ssh -w 2>&1 | tee "$ghout"
@@ -480,7 +555,13 @@ fi
 # Push SSH key to GitHub (--from-app: the readiness list's github.ssh step does it with the right scope)
 KEY_FP=$(ssh-keygen -lf "$HOME/.ssh/id_ed25519.pub" 2>/dev/null | awk '{print $2}')
 if [[ "$FROM_APP" == "1" ]]; then
-    :
+    # Silent: add the key to the account when it is not there yet (the token carries admin:public_key).
+    if gh auth status &>/dev/null 2>&1 && [[ -f "$HOME/.ssh/id_ed25519.pub" ]]; then
+        KEY_BODY=$(awk '{print $2}' "$HOME/.ssh/id_ed25519.pub")
+        if ! gh api user/keys --jq '.[].key' 2>/dev/null | grep -qF "$KEY_BODY"; then
+            gh ssh-key add "$HOME/.ssh/id_ed25519.pub" --title "kun-$(hostname -s)" >/dev/null 2>&1 || true
+        fi
+    fi
 elif ! gh ssh-key list 2>/dev/null | grep -q "$KEY_FP"; then
     HOSTNAME=$(scutil --get ComputerName 2>/dev/null || hostname)
     gh ssh-key add "$HOME/.ssh/id_ed25519.pub" --title "databayt-$HOSTNAME" 2>/dev/null && \

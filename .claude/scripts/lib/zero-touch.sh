@@ -257,6 +257,13 @@ zt_app_installs() {
     local v
     v=$(curl -fsSL --max-time 10 https://github.com/databayt/machine/releases/latest/download/latest.json 2>/dev/null \
         | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([0-9][0-9.]*\)".*/\1/p' | head -1)
-    [[ -n "$v" ]] || return 1
-    [[ "$(printf '%s\n%s\n' "$KUN_APP_FIRST_MIN" "$v" | sort -t. -k1,1n -k2,2n -k3,3n | head -1)" == "$KUN_APP_FIRST_MIN" ]]
+    if [[ -z "$v" ]]; then
+        echo "The Kun app release can't install yet (its release feed is unreachable) — using the terminal installer."
+        return 1
+    fi
+    if [[ "$(printf '%s\n%s\n' "$KUN_APP_FIRST_MIN" "$v" | sort -t. -k1,1n -k2,2n -k3,3n | head -1)" != "$KUN_APP_FIRST_MIN" ]]; then
+        echo "The Kun app release can't install yet (v$v is older than v$KUN_APP_FIRST_MIN) — using the terminal installer."
+        return 1
+    fi
+    return 0
 }

@@ -240,26 +240,32 @@ if [[ "$FROM_APP" == "1" ]]; then
     fa_fail() { echo "STEP_FAIL:$1:$2"; ERRORS=$((ERRORS + 1)); }
     if [[ "$DRY_RUN" == "1" ]]; then
         echo "# dry run — the contract lines --bootstrap --from-app would emit (nothing is executed)"
-        echo "PROGRESS:1:System Foundation — git, curl, gh, Node.js, pnpm"
+        echo "PROGRESS:foundation:System Foundation — git, curl, gh, Node.js, pnpm"
         for _id in git curl gh node pnpm; do echo "STEP_OK:$_id   # or STEP_FAIL:$_id:<message>"; done
-        echo "PROGRESS:2:GitHub — SSH key, authentication, git config"
+        echo "PROGRESS:github:GitHub — SSH key, authentication, git config"
         echo "STEP_OK:ssh.key"
         echo "TOUCH:github-device   # only when gh is not signed in yet"
         echo "GH_CODE:XXXX-XXXX     # the moment gh prints its one-time code; no browser is opened"
         echo "GH_DONE:<login>"
-        echo "STEP_OK:gh.auth"
+        echo "STEP_OK:gh.auth   # or STEP_FAIL:gh.auth:timed out after 15 min"
         echo "STEP_OK:git.identity"
-        echo "PROGRESS:3:Claude Code CLI"
+        echo "PROGRESS:agents:Claude Code CLI"
         echo "STEP_OK:claude.cli"
         exit 0
     fi
 
-    echo "PROGRESS:1:System Foundation — git, curl, gh, Node.js, pnpm"
+    echo "PROGRESS:foundation:System Foundation — git, curl, gh, Node.js, pnpm"
+    # Heartbeat: PROGRESS every 30 s while a long step runs.
+    HB_PID=""
+    hb_start() { ( while sleep 30; do echo "PROGRESS:$1:$2"; done ) & HB_PID=$!; }
+    hb_stop() { [[ -n "$HB_PID" ]] && { kill "$HB_PID" 2>/dev/null; wait "$HB_PID" 2>/dev/null; HB_PID=""; }; return 0; }
     # git curl gh are the root step's job (privileged-linux.sh); verify, never sudo.
     for t in git curl gh; do
         if command -v "$t" >/dev/null 2>&1; then fa_ok "$t"; else fa_fail "$t" "$t missing — the administrator step did not finish"; fi
     done
     # Node via nvm (per-user), then pnpm.
+    echo "PROGRESS:foundation:Node.js"
+    hb_start foundation "Node.js"
     if [[ ! -d "$HOME/.nvm" ]]; then
         curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.4/install.sh | bash >/dev/null 2>&1 </dev/null || true
     fi
@@ -270,14 +276,16 @@ if [[ "$FROM_APP" == "1" ]]; then
         nvm install --lts >/dev/null 2>&1 || true
         nvm use --lts >/dev/null 2>&1 || true
     fi
+    hb_stop
     if command -v node >/dev/null 2>&1; then fa_ok "node"; else fa_fail "node" "Node.js did not install via nvm"; fi
+    echo "PROGRESS:foundation:pnpm"
     if command -v npm >/dev/null 2>&1 && npm install -g pnpm@latest --silent >/dev/null 2>&1 && command -v pnpm >/dev/null 2>&1; then
         fa_ok "pnpm"
     else
         fa_fail "pnpm" "pnpm did not install"
     fi
 
-    echo "PROGRESS:2:GitHub — SSH key, authentication, git config"
+    echo "PROGRESS:github:GitHub — SSH key, authentication, git config"
     if [[ ! -f "$HOME/.ssh/id_ed25519" ]]; then
         mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"
         ssh-keygen -t ed25519 -C "databayt-onboarding-$(hostname -s)" -f "$HOME/.ssh/id_ed25519" -N "" >/dev/null 2>&1 || true
@@ -288,24 +296,35 @@ if [[ "$FROM_APP" == "1" ]]; then
         zt_touch "github-device"
         ghout=$(mktemp)
         # Stdin closed and stdout a file: gh prints the code and never opens a browser.
-        BROWSER=true GH_BROWSER=true gh auth login -h github.com -p https -w -s read:org,user </dev/null >"$ghout" 2>&1 &
+        BROWSER=true GH_BROWSER=true gh auth login -h github.com -p https -w -s read:org,user,admin:public_key </dev/null >"$ghout" 2>&1 &
         gh_pid=$!
         gh_code=""
+        gh_start=$SECONDS
+        gh_timed_out=0
+        # gh prints "! First copy your one-time code: XXXX-XXXX": anchor on that line.
+        gh_code_of() { grep -i 'one-time code' "$ghout" 2>/dev/null | grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' | head -1 || true; }
+        gh_beat=0
         while kill -0 "$gh_pid" 2>/dev/null; do
             if [[ -z "$gh_code" ]]; then
-                gh_code=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' "$ghout" 2>/dev/null | head -1 || true)
+                gh_code=$(gh_code_of)
                 [[ -n "$gh_code" ]] && echo "GH_CODE:$gh_code"
             fi
             sleep 0.3
+            gh_beat=$((gh_beat + 1))
+            [[ $((gh_beat % 100)) -eq 0 ]] && echo "PROGRESS:github:GitHub sign-in (waiting for you)"
+            if [[ $((SECONDS - gh_start)) -ge 900 ]]; then gh_timed_out=1; kill "$gh_pid" 2>/dev/null; break; fi
         done
         wait "$gh_pid" 2>/dev/null || true
         if [[ -z "$gh_code" ]]; then
-            gh_code=$(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' "$ghout" 2>/dev/null | head -1 || true)
+            gh_code=$(gh_code_of)
             [[ -n "$gh_code" ]] && echo "GH_CODE:$gh_code"
         fi
         rm -f "$ghout"
+        [[ "$gh_timed_out" == "1" ]] && fa_fail "gh.auth" "timed out"
     fi
-    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+    if [[ "${gh_timed_out:-0}" == "1" ]]; then
+        :   # STEP_FAIL:gh.auth:timed out already printed
+    elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
         gh auth setup-git >/dev/null 2>&1 || true
         GH_LOGIN_NOW=$(gh api user --jq '.login' 2>/dev/null || echo "")
         echo "GH_DONE:$GH_LOGIN_NOW"; fa_ok "gh.auth"
@@ -316,11 +335,17 @@ if [[ "$FROM_APP" == "1" ]]; then
             git config --global user.email "${GH_ID:+$GH_ID+}${GH_LOGIN_NOW}@users.noreply.github.com"
         fi
         fa_ok "git.identity"
+        # Silent: add the SSH key to the account when it is not there yet.
+        if [[ -f "$HOME/.ssh/id_ed25519.pub" ]]; then
+            KEY_BODY=$(awk '{print $2}' "$HOME/.ssh/id_ed25519.pub")
+            gh api user/keys --jq '.[].key' 2>/dev/null | grep -qF "$KEY_BODY" \
+                || gh ssh-key add "$HOME/.ssh/id_ed25519.pub" --title "kun-$(hostname -s)" >/dev/null 2>&1 || true
+        fi
     else
         fa_fail "gh.auth" "GitHub sign-in did not complete"
     fi
 
-    echo "PROGRESS:3:Claude Code CLI"
+    echo "PROGRESS:agents:Claude Code CLI"
     if ! command -v claude >/dev/null 2>&1; then
         curl -fsSL https://claude.ai/install.sh | bash >/dev/null 2>&1 || true
         grep -qs '.local/bin' "$HOME/.bashrc" 2>/dev/null || printf '\n# Claude Code\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$HOME/.bashrc"
