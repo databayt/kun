@@ -198,3 +198,39 @@ test("cli: score --json against a fixture, and the text screen", () => {
   assert.match(t.stdout, /last 3 days/);
   assert.match(t.stdout, /picked\s+100%/);
 });
+
+// ── plan --json (the Machine app's Jibril boundary, kun#263) ──
+test("cli: plan --dry --json prints one object with steps, order and the raw input", () => {
+  const input = [step({ title: "Survey", lane: "research" }), step({ title: "Build it", depends_on: [1] })];
+  const r = cli(["plan", "x", "--repo", "kun", "--dry", "--json", "--steps-file", stepsFile(input)]);
+  assert.equal(r.code, 0, r.err);
+  const j = JSON.parse(r.out.split("\n").pop());
+  assert.equal(j.ok, true);
+  assert.equal(j.dry, true);
+  assert.equal(j.repo, "kun");
+  assert.equal(j.steps.length, 2);
+  assert.deepEqual(j.steps[1].deps, [1]);
+  assert.deepEqual(j.order, [0, 1]);
+  assert.deepEqual(j.raw, input);
+});
+test("cli: an invalid plan with --json prints ok:false and the errors on stdout", () => {
+  const r = cli(["plan", "x", "--dry", "--json", "--steps-file", stepsFile([step({ depends_on: [2] }), step({ depends_on: [1], dept: "zzz" })])]);
+  assert.notEqual(r.code, 0);
+  const j = JSON.parse(r.out.split("\n").pop());
+  assert.equal(j.ok, false);
+  assert.ok(j.errors.some((e) => /cycle/.test(e)));
+  assert.ok(j.errors.some((e) => /unknown department "zzz"/.test(e)));
+});
+test("cli: plan status --json gives each child's state and blockers", () => {
+  const fx = { children: { "kun#9": [
+    { number: 1, repo: "kun", title: "one", state: "open", step: 1, labels: ["dept:tech"] },
+    { number: 2, repo: "kun", title: "two", state: "open", step: 2, labels: ["dept:tech"], body: "<!-- kun: depends=kun#1; lane=build -->" },
+  ] } };
+  const j = JSON.parse(cli(["plan", "status", "kun#9", "--json"], fx).out.split("\n").pop());
+  assert.equal(j.parent, "kun#9");
+  assert.equal(j.total, 2);
+  assert.equal(j.closed, 0);
+  assert.equal(j.children[0].state, "ready");
+  assert.equal(j.children[1].state, "blocked");
+  assert.deepEqual(j.children[1].blockedBy, ["kun#1"]);
+});

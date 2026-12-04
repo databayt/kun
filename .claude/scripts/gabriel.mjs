@@ -23,11 +23,11 @@
 //   gabriel queue add [--for <repo>] [--lane <lane>] "<ask>"
 //   gabriel queue approve <n> [lane]     the owner's yes (the same as commenting "yes")
 //   gabriel queue tick [--dry]           one pass: refuse, ask, wait or run — owner Mac only
-//   gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f]
+//   gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f] [--json]
 //                                        an ask → a parent issue + one sub-issue per step (≤8,
 //                                        validated, mandate hits labelled needs-owner)
 //   gabriel plan next <parent>           run the next unblocked step (max 2 running at once)
-//   gabriel plan status <parent>         each step: state, dept, lane, blocked-by, evidence
+//   gabriel plan status <parent> [--json] each step: state, dept, lane, blocked-by, evidence
 //   gabriel score [--days N] [--json]    one scorecard for the order chain: gate, runs, steps vs targets
 //   gabriel node init [--runner c|d] [--window 22:00-06:00] [--repos a,b] [--runs 3]
 //   gabriel node status                  this machine as a node: window, budget, last night
@@ -809,6 +809,25 @@ function ensure(args, body) {
   return JSON.parse(r.out.split("\n").pop());
 }
 
+// The dry plan for the Machine app: the validated steps, their order, and the input as given, so an
+// Accept can open exactly what was previewed (--steps-file) instead of asking the model again.
+export function planJSON(ask, repo, v, raw) {
+  return { ok: true, dry: true, ask, repo, steps: v.steps, order: v.order, raw };
+}
+
+// One status row per child, for the Machine app; children are childMeta() rows.
+export function statusJSON(pref, kids, parentClosed = false) {
+  const byRef = new Map(kids.map((c) => [c.ref, c]));
+  return {
+    ok: true,
+    parent: pref,
+    closed: kids.filter((c) => c.state === "closed").length,
+    total: kids.length,
+    parentClosed,
+    children: kids.map((c) => ({ ref: c.ref, title: c.title, state: childState(c, byRef), dept: c.dept || null, sub: c.sub || null, lane: c.lane, blockedBy: c.depends.filter((d) => byRef.get(d)?.state !== "closed") })),
+  };
+}
+
 function renderPlan(ask, v, repo) {
   const L = [`plan: ${ask}`, `repo ${repo} · ${v.steps.length} steps`];
   for (const i of v.order) {
@@ -820,7 +839,14 @@ function renderPlan(ask, v, repo) {
 }
 
 function planNew(flags, ask) {
-  if (!ask) die('plan needs the ask: gabriel plan "add a teacher invite flow to hogwarts" [--repo r] [--for login] [--dry] [--steps-file f]');
+  if (!ask) die('plan needs the ask: gabriel plan "add a teacher invite flow to hogwarts" [--repo r] [--for login] [--dry] [--steps-file f] [--json]');
+  // --json (the Machine app): one object on the last line of stdout, also on refusal.
+  const json = !!flags.json;
+  const fail = (errors) => {
+    if (!json) die(errors.length === 1 ? errors[0] : `the plan is not valid:\n  - ${errors.join("\n  - ")}`);
+    console.log(JSON.stringify({ ok: false, errors }));
+    process.exit(1);
+  };
   let repo = flags.repo;
   if (!repo && !flags["steps-file"]) {
     const g = sh("node", [path.join(SCRIPTS, "resolve.mjs"), "--project", process.cwd(), ask]);
@@ -833,16 +859,20 @@ function planNew(flags, ask) {
   let raw;
   if (flags["steps-file"]) {
     raw = parseSteps(fs.readFileSync(flags["steps-file"], "utf8"));
-    if (!raw) die(`${flags["steps-file"]} holds no steps array`);
+    if (!raw) fail([`${flags["steps-file"]} holds no steps array`]);
   } else {
     const d = decompose(ask, repo, ctx.depts, ctx.subs, ctx.formulas);
-    if (d.error) die(d.error);
+    if (d.error) fail([d.error]);
     raw = d.steps;
   }
   const v = validateSteps(raw, ctx);
-  if (v.errors.length) die(`the plan is not valid:\n  - ${v.errors.join("\n  - ")}`);
-  console.log(renderPlan(ask, v, repo));
-  if (flags.dry) return console.log("\n(dry: nothing opened)");
+  if (v.errors.length) fail(v.errors);
+  if (flags.dry) {
+    if (json) return console.log(JSON.stringify(planJSON(ask, repo, v, raw)));
+    console.log(renderPlan(ask, v, repo));
+    return console.log("\n(dry: nothing opened)");
+  }
+  if (!json) console.log(renderPlan(ask, v, repo));
 
   const pol = policy();
   const key = `plan-${createHash("sha256").update(`${repo}\n${ask}`).digest("hex").slice(0, 10)}`;
@@ -864,10 +894,11 @@ function planNew(flags, ask) {
     const child = ensure(["--repo", s.repo, "--title", s.title, "--type", "feature", "--dept", s.sub || s.dept, "--key", `${key}-s${s.n}`, "--parent", `databayt/${pref}`, "--label", "order-step", ...(s.needsOwner ? ["--label", "needs-owner"] : []), ...who], body);
     made[s.n] = `${s.repo}#${child.number}`;
     refs[s.n] = made[s.n];
-    console.log(`  step ${s.n} → ${made[s.n]}${s.needsOwner ? " (needs-owner)" : ""}`);
+    if (!json) console.log(`  step ${s.n} → ${made[s.n]}${s.needsOwner ? " (needs-owner)" : ""}`);
   }
   const be = backend(pol, false);
   if (!be.act("edit-body", parent.number, `${head}\n\n## Steps\n${table(refs)}\n\n## Acceptance\n- [ ] every step is closed\n\n<!-- kun: task=${key} -->`, repo)) console.error(`gabriel: could not write the step table into ${pref}`);
+  if (json) return console.log(JSON.stringify({ ok: true, dry: false, ask, repo, parent: pref, url: parent.url, steps: v.steps.map((s) => ({ n: s.n, ref: made[s.n], needsOwner: s.needsOwner })) }));
   console.log(`\nparent ${pref} · ${parent.url}`);
 }
 
@@ -910,6 +941,17 @@ function planStatus(flags, parentArg) {
   const dry = !!flags.dry || !!process.env.GABRIEL_FIXTURE;
   const be = backend(pol, dry);
   const kids = be.children(pref).map(childMeta).sort((a, b) => a.step - b.step || a.ref.localeCompare(b.ref));
+  if (flags.json) {
+    // Same close rule as the text view, then one object for the Machine app.
+    const all = kids.length > 0 && kids.every((c) => c.state === "closed");
+    let closedNow = false;
+    if (all && be.parentState(pref) === "open") {
+      be.act("comment", p.n, "Gabriel: every step is closed — closing the plan.", p.repo);
+      be.act("close", p.n, "completed", p.repo);
+      closedNow = !dry;
+    }
+    return console.log(JSON.stringify(statusJSON(pref, kids, closedNow || (all && be.parentState(pref) !== "open"))));
+  }
   if (!kids.length) return console.log(`plan ${pref}: no sub-issues`);
   const byRef = new Map(kids.map((c) => [c.ref, c]));
   console.log(`plan ${pref}: ${kids.filter((c) => c.state === "closed").length} of ${kids.length} closed`);
@@ -1076,7 +1118,7 @@ const HELP = `gabriel — carries a command to whoever runs it, and brings the a
   gabriel status                      machine, power, jobs, queue, last runs
   gabriel dark | sleep                screen off now (keeps working) | sleep this Mac by hand
   gabriel queue list | add [--for repo] [--lane l] "<ask>" | approve <n> [lane] | tick [--dry]
-  gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f] | next <parent> | status <parent>
+  gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f] [--json] | next <parent> | status <parent>
   gabriel node init [--runner c|d] [--window 22:00-06:00] [--repos a,b] | status | tick [--dry] [--now]
   gabriel score [--days N] [--json]   one scorecard: gate, runs, order-steps vs targets
 
