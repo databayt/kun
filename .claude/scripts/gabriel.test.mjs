@@ -234,3 +234,8 @@ test("cli: plan status --json gives each child's state and blockers", () => {
   assert.equal(j.children[1].state, "blocked");
   assert.deepEqual(j.children[1].blockedBy, ["kun#1"]);
 });
+test("cli: after --, a leading 'status' or 'next' is part of the ask", () => {
+  const r = cli(["plan", "--repo", "kun", "--dry", "--json", "--steps-file", stepsFile([step()]), "--", "status of the website redesign"]);
+  assert.equal(r.code, 0, r.err);
+  assert.equal(JSON.parse(r.out.split("\n").pop()).ask, "status of the website redesign");
+});

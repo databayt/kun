@@ -1149,8 +1149,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       } else die(`unknown queue command "${sub}"`);
     } else if (cmd === "plan") {
       const { flags, rest } = parse(argv, ["repo", "for", "steps-file"]);
-      if (rest[0] === "next") planNext(flags, rest[1]);
-      else if (rest[0] === "status") planStatus(flags, rest[1]);
+      // A subcommand is a word before `--`; after it everything is the ask ("status of the redesign" is an ask).
+      const dash = argv.indexOf("--");
+      const sub = dash === 0 ? null : rest[0];
+      if (sub === "next") planNext(flags, rest[1]);
+      else if (sub === "status") planStatus(flags, rest[1]);
       else planNew(flags, rest.join(" "));
     } else if (cmd === "score") {
       const { flags } = parse(argv, ["days"]);
