@@ -156,8 +156,8 @@
       "title": "Deals",
       "title_ar": "الصفقات",
       "keywords": {
-        "en": ["deals", "pricing", "negotiation", "closing", "close the deal"],
-        "ar": ["الصفقات", "التسعير", "التفاوض", "إغلاق الصفقة"]
+        "en": ["deals", "negotiation", "closing", "close the deal"],
+        "ar": ["الصفقات", "التفاوض", "إغلاق الصفقة"]
       },
       "formulas": ["sales.quote.school", "sales.request.quote", "sales.proposal.write", "sales.payment.collect", "sales.sprint.close", "sales.wave.approve", "sales.order.call"],
       "items": ["skill:pricing", "skill:proposal", "agent:sales"],

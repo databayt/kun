@@ -146,7 +146,7 @@
       "title_ar": "الجوال",
       "keywords": {
         "en": ["mobile", "mobile app", "ios", "android", "swift", "app store"],
-        "ar": ["الجوال", "تطبيق الجوال", "أندرويد", "آيفون", "متجر التطبيقات"]
+        "ar": ["تطبيق الجوال", "أندرويد", "آيفون", "متجر التطبيقات"]
       },
       "items": ["skill:pwa"],
       "repos": ["hogwarts", "mkan"],
