@@ -19,7 +19,7 @@ export function school(name = "alabidae") {
 // cf-hogwarts-DATABASE_URL_RO, else the read-write URL (SUPPORT_DATABASE_URL, else Keychain cf-hogwarts-DATABASE_URL).
 // A writer passes { write: true }: it gets the read-write URL only, and throws (never falls back) when only the
 // read-only one exists. So a machine holding only the RO role (the trial seat) can read prod and can never write it.
-function keychain(item) {
+export function keychain(item) {
   try { return execFileSync("security", ["find-generic-password", "-s", item, "-w"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { return ""; }
 }
 const cleanUrl = (u) => (u || "").replace(/["\r\n]/g, "").trim();

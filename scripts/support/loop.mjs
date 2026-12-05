@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // loop.mjs — the support loop (Phase 7). One entry point for the six launchd jobs and the Kun app.
 //   loop.mjs ingest [--school s] [--since 48h|ISO] [--reset] [--seed "text"] [--no-advance]
+//   loop.mjs inbox [--school s] [--dry-run]   pull the hogwarts support inbox (report / chatbot / whatsapp doors) into cases.json; ingest runs it first
 //   loop.mjs sla | promote | digest | ledger | bench [bench.mjs flags]
 //   loop.mjs run <stage> <caseId>      run one stage runner now (a free lane may run in dry-run; paid lanes need live)
 //   loop.mjs pin <stage> <lane|clear>  pin a stage to a lane (bench.json + engine.json → jobs.$lanes)
@@ -23,6 +24,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { runInbox } from "./inbox.mjs";
 import {
   HOME, HERE, school, privateDir, readMessages, groupAsks, realAsks, topicOf, ASK_CHATS, voiceText,
   STATE_DIR, HOGWARTS, STAGES, LANES, DEFAULT_LANE, ENGINE_LANE, SLA_MIN, normLane, readJson, writeJson, engine,
@@ -236,7 +238,13 @@ async function advance(store, meta, { explicitId = null } = {}) {
 }
 
 // ── ingest ───────────────────────────────────────────────────────────────────────────────────
+// The hogwarts inbox door: one JSON-free log line; never fatal (no token on this machine, or the endpoint is down, must not stop WhatsApp ingest).
+async function inbox() {
+  const r = await runInbox({ dryRun: hasFlag("dry-run"), school: flagVal("school"), log });
+  log("inbox: " + JSON.stringify({ fetched: r.fetched, created: r.created, updated: r.updated, blocked: r.blocked, patched: r.patched, ...(r.dryRun ? { dryRun: true } : {}) }));
+}
 async function ingest() {
+  if (!hasFlag("no-inbox")) { try { await inbox(); } catch (e) { log("inbox: skipped (" + String(e.message).split("\n")[0] + ")"); } }
   const live = canPost();
   const store = load(), meta = loadMeta();
   const want = flagVal("school");
@@ -669,8 +677,8 @@ function scorecard() {
 }
 
 const TRIAL_CMDS = ["pull", "close", "mark", "kbdraft", "scorecard"];
-const USAGE = "usage: loop.mjs <ingest|sla|promote|digest|ledger|bench|run|pin|send|check|status|" + TRIAL_CMDS.join("|") + "> [args]";
-const table = { ingest, sla, promote, digest, ledger, bench, run, pin, send, check, status, pull, close, mark, kbdraft, scorecard };
+const USAGE = "usage: loop.mjs <ingest|inbox|sla|promote|digest|ledger|bench|run|pin|send|check|status|" + TRIAL_CMDS.join("|") + "> [args]";
+const table = { ingest, inbox, sla, promote, digest, ledger, bench, run, pin, send, check, status, pull, close, mark, kbdraft, scorecard };
 if (!table[cmd]) { console.error(USAGE); process.exit(2); }
 try { await table[cmd](); } catch (e) {
   if (TRIAL_CMDS.includes(cmd)) { out({ ok: false, error: String(e.message || e).split("\n")[0] }); process.exit(1); }
