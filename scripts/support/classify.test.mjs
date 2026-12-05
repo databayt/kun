@@ -143,3 +143,14 @@ test("validateVerdict is strict about enum, tier and formula fields", () => {
   for (const bad of [verdict({ kind: "x" }), verdict({ tier: 4 }), verdict({ tier: 1.5 }), verdict({ topic: "pizza" }), verdict({ confidence: 2 }), verdict({ formula: { ...FORMULA, acceptance: [] } }), verdict({ formula: { ...FORMULA, task: "" } }), null])
     assert.ok(validateVerdict(bad).error, JSON.stringify(bad)?.slice(0, 60));
 });
+
+test("a school with no roster keeps the work order in the outbox for a person, even when posting is on", async () => {
+  const s = setup();
+  const fx = path.join(s.root, "fx.json"); fs.writeFileSync(fx, "{}");
+  process.env.SUPPORT_GH_FIXTURE = fx; process.env.SUPPORT_GH_POSTS = fx + ".posts.jsonl";
+  try { await s.run({ flags: { intake: true, live: false, post: true }, hasRoster: () => false }); } finally { delete process.env.SUPPORT_GH_FIXTURE; delete process.env.SUPPORT_GH_POSTS; }
+  const posts = fs.existsSync(fx + ".posts.jsonl") ? fs.readFileSync(fx + ".posts.jsonl", "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+  assert.equal(posts.filter((p) => p.args[0] === "issue" && p.args[1] === "create").length, 0);
+  const [c] = s.cases();
+  assert.equal(c.issue, null); assert.equal(c.waitingOn, "human");
+});

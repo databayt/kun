@@ -17,6 +17,12 @@ import {
 import { inboxBase, inboxToken } from "./inbox.mjs";
 import { triage, issueFor, canPost, applyRoute, placeWorkOrder, loadRaw, rawPath } from "./route.mjs";
 
+// A school the scrub can name-check: it has a support config with a schoolId (its roster comes from prod).
+function hasRoster(name, override) {
+  if (override) return override(name);
+  try { return !!schoolCfg(name)?.schoolId; } catch { return false; }
+}
+export const MAX_PER_TICK = 10; // a burst (a Groq outage turns every chatbot turn into an item) waits for the next tick
 export const MAX_TRIES = 3; // a case whose verdict fails this many runs waits for a person until `classify --case <id>`
 export const FORMULA = "departments/support/formulas/support.intake.classify.md";
 const KINDS = ["guide", "change", "both"];
@@ -67,6 +73,7 @@ export async function runClassify(opts = {}) {
     (opts.caseId ? c.id === opts.caseId : (c.classifyTries || 0) < MAX_TRIES) &&
     (!c.media || c.readAt || (c.readTries || 0) >= MAX_TRIES));
   const out = { candidates: todo.length, guide: 0, change: 0, failed: 0, skipped: 0, patched: 0, dryRun: dry || undefined, cases: [] };
+  if (!opts.caseId && todo.length > MAX_PER_TICK) { log("classify: " + todo.length + " candidates, taking " + MAX_PER_TICK + " this tick"); todo.length = MAX_PER_TICK; }
   if (dry) { for (const c of todo) { log("classify (dry-run): would classify " + c.id + " (" + c.door + ")"); out.cases.push(c.id); } return out; }
   if (!todo.length) return out;
 
@@ -139,7 +146,13 @@ export async function runClassify(opts = {}) {
       }
     }
     if (wo && c.issue) log("  " + c.id + ": issue #" + c.issue + " exists already - work order not posted again" + (md ? " (formula in " + m.prompt + ")" : ""));
-    else if (wo) placeWorkOrder(c, m, wo, bad, { live: flags.post, log });
+    else if (wo) {
+      // Public text from a door, posted to a PUBLIC repo: only for a school whose roster the scrub can check names
+      // against. A visitor (no school) or an unconfigured school keeps the work order in the outbox for a person.
+      const rostered = hasRoster(c.school, opts.hasRoster);
+      if (!rostered) { c.waitingOn = "human"; m.note = (m.note ? m.note + "; " : "") + "work order held: no roster for " + c.school + ", a person posts it"; }
+      placeWorkOrder(c, m, wo, bad, { live: flags.post && rostered, log });
+    }
     if (wo && change && md && !c.formulaBlocked && (c.issue || m.blocked == null)) {
       const task = verdict.formula.task + " Acceptance: " + verdict.formula.acceptance.join("; ");
       const g = spawn("node", [path.join(kunDir, ".claude/scripts/gabriel.mjs"), "plan", task, "--repo", "hogwarts", "--dry", "--json"], { cwd: kunDir, encoding: "utf8", timeout: 120000 });
