@@ -46,6 +46,28 @@ export const mediaCounts = (atts) => {
   return Object.values(m).some((n) => n) ? m : null;
 };
 
+// Deliver an approved reply: PATCH { id, reply, status? } -> { ok, delivered: thread|notification|none|already|failed }. Never throws:
+// a missing token, a network error or an HTTP error is { delivered: "failed", error } so the caller keeps the case at send.
+// SUPPORT_INBOX_FIXTURE=<json file> ({ status, body }) replaces the network (PATCH bodies are appended to <file>.patches.jsonl) for tests.
+export async function patchReply({ id, reply, status = "done" }, opts = {}) {
+  const body = { id, reply, ...(status ? { status } : {}) };
+  const fx = process.env.SUPPORT_INBOX_FIXTURE;
+  if (fx && !opts.fetch) {
+    fs.appendFileSync(fx + ".patches.jsonl", JSON.stringify(body) + "\n");
+    const r = JSON.parse(fs.readFileSync(fx, "utf8"));
+    if (r.status && r.status >= 400) return { delivered: "failed", error: "HTTP " + r.status };
+    return { delivered: r.body?.ok === false ? "failed" : r.body?.delivered || "failed", item: r.body?.item, error: r.body?.ok === false ? "ok:false" : undefined };
+  }
+  const token = opts.token ?? inboxToken();
+  if (!token) return { delivered: "failed", error: "no inbox token: set SUPPORT_INBOX_TOKEN or store Keychain item support-inbox-token" };
+  try {
+    const res = await (opts.fetch || globalThis.fetch)((opts.base || inboxBase()) + "/api/support/inbox", { method: "PATCH", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) return { delivered: "failed", error: "HTTP " + res.status };
+    const j = await res.json();
+    return j.ok === false ? { delivered: "failed", error: "ok:false" } : { delivered: j.delivered || "failed", item: j.item };
+  } catch (e) { return { delivered: "failed", error: String(e.message || e).split("\n")[0] }; }
+}
+
 // opts: { fetch, scrub, stateDir, now, dryRun, school, base, token, log }
 export async function runInbox(opts = {}) {
   const f = opts.fetch || globalThis.fetch, scrub = opts.scrub || scrubBatch, log = opts.log || (() => {});

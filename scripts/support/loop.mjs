@@ -8,7 +8,9 @@
 //   loop.mjs sla | promote | digest | ledger | bench [bench.mjs flags]
 //   loop.mjs run <stage> <caseId>      run one stage runner now (a free lane may run in dry-run; paid lanes need live)
 //   loop.mjs pin <stage> <lane|clear>  pin a stage to a lane (bench.json + engine.json → jobs.$lanes)
-//   loop.mjs send <caseId>             human gate: prints the exact send steps, marks the case send-requested. NEVER sends.
+//   loop.mjs send <caseId> [--dry-run]   the human's yes. whatsapp door: prints the exact send steps, marks the case send-requested (never sends).
+//                                      report / chatbot door: re-checks the draft (scrub + checkDraft), PATCHes it to the hogwarts inbox (reply + status done),
+//                                      records deliveredVia (thread|notification|already|none), case -> kb. failed / no token: stays at send, exit 1. --dry-run prints the PATCH body only.
 //   loop.mjs check "<text>" [school]   scrub gate on a text (the roster check)
 //   loop.mjs status [--json]
 // Trial (Ali runs Al-Ibda from Kun; every command prints exactly ONE JSON line on stdout, also on failure):
@@ -27,7 +29,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { runInbox } from "./inbox.mjs";
+import { runInbox, patchReply, inboxBase as inboxBaseUrl } from "./inbox.mjs";
 import { runRead } from "./read.mjs";
 import { runClassify } from "./classify.mjs";
 import {
@@ -38,7 +40,7 @@ import {
   HOME, HERE, school, privateDir, readMessages, groupAsks, realAsks, topicOf, ASK_CHATS, voiceText,
   STATE_DIR, HOGWARTS, STAGES, LANES, DEFAULT_LANE, ENGINE_LANE, SLA_MIN, normLane, readJson, writeJson, engine,
   isLive, laneFor, setEngineLane, scrubBatch, runLane, hasArabic, matchGuide, TOPIC_GUIDE, guideBySlug, draftPrompt, kbPrompt,
-  parseJsonObject, guides, fold, supportCfg, supportFlag,
+  parseJsonObject, guides, fold, supportCfg, supportFlag, writePrivateJson,
 } from "./lib.mjs";
 
 const CASES = path.join(STATE_DIR, "cases.json");
@@ -353,7 +355,7 @@ function pin() {
   b.updated = iso(); writeJson(BENCH, b);
   log("support:" + stage + " " + (lane === "clear" ? "unpinned -> " + laneFor(stage) : "pinned to " + lane));
 }
-function send() {
+async function send() {
   const id = argv[1];
   const store = load(), meta = loadMeta();
   const c = store.cases.find((x) => x.id === id);
@@ -361,16 +363,9 @@ function send() {
   if (c.stage !== "send" || !c.draftPath) { console.error(id + " is at stage " + c.stage + (c.draftPath ? "" : ", no draft yet") + " - nothing to send"); process.exit(2); }
   const cfg = school(c.school);
   const m = (meta[id] ||= {});
+  if (c.door === "report" || c.door === "chatbot") return deliver(c, m, store, meta);
   m.sendRequestedAt = iso(); m.sendRequested = true; c.updatedAt = iso();
-  const noChat = c.door === "report" || c.door === "chatbot"; // no WhatsApp chat to watch for the reply
-  if (noChat) { c.stage = "kb"; c.waitingOn = "agent"; c.lane = laneFor("kb"); }
   save(store, meta);
-  if (noChat) {
-    log("send-requested: " + id + " (" + c.door + " door; this tool never sends)\n");
-    log("Draft: " + c.draftPath + "\ndelivery for " + c.door + " is manual until phase 3b: hand the reply to the person yourself.");
-    log("The case moved to the kb stage (nothing to watch in a group).");
-    return;
-  }
   log("send-requested: " + id + " (this tool never sends)\n");
   log("Draft:      " + c.draftPath + "\nReply chat: " + cfg.replyChat + " (" + c.school + " admin group - the ONLY chat to post in)\n");
   log("Do, in order (SKILL.md step 5):");
@@ -378,6 +373,36 @@ function send() {
   log("  2. Idle check (>=120): ioreg -c IOHIDSystem | awk '/HIDIdleTime/{print int($NF/1e9); exit}'");
   log("  3. Tell Claude:      send " + id + "   (opens chat " + cfg.replyChat + ", screenshots, checks the header and an empty composer, sends, prints the sent row)");
   log("Once the reply shows in the group, the next ingest moves the case to the kb stage.");
+}
+// report / chatbot doors: the human's `send` delivers the approved draft in-app through the hogwarts inbox. No chat to watch afterwards.
+async function deliver(c, m, store, meta) {
+  const refuse = (why) => { console.error(c.id + ": refused - " + why + " (nothing sent, case unchanged)"); process.exit(2); };
+  if (!c.inboxId) refuse("case has no inboxId");
+  let reply = "";
+  try { reply = fs.readFileSync(c.draftPath, "utf8").trim(); } catch { /* handled below */ }
+  if (!reply) refuse("draft is missing or empty: " + c.draftPath);
+  if (reply.length > 2000) refuse("draft is over 2000 chars");
+  const raw = loadRaw(c) || {};
+  const bad = checkDraft(reply, raw);
+  if (bad) refuse("draft check failed: " + bad);
+  const sc = scrubBatch(school(c.school).schoolId, [reply]);
+  if (!sc.results[0].ok) refuse("scrub blocked the draft: " + sc.results[0].hits.map((h) => h.kind).join(","));
+  const body = { id: c.inboxId, reply, status: "done" };
+  if (hasFlag("dry-run")) { log("send dry-run (" + c.door + " door), nothing sent, case unchanged. PATCH " + inboxBaseUrl() + "/api/support/inbox\n" + JSON.stringify(body)); return; }
+  const r = await patchReply(body);
+  c.updatedAt = iso();
+  if (!["thread", "notification", "already", "none"].includes(r.delivered)) {
+    m.note = "send failed: " + (r.error || r.delivered); save(store, meta);
+    console.error(c.id + ": " + m.note + " - the case stays at send, nothing lost; run send again.");
+    process.exit(1);
+  }
+  c.deliveredVia = r.delivered; m.sentAt = iso(); m.sendRequested = true; m.sendRequestedAt = m.sendRequestedAt || m.sentAt;
+  if (loadRaw(c)) writePrivateJson(rawPath(c), { ...raw, reply, scrubbedReply: reply });
+  c.stage = "kb"; c.waitingOn = "agent"; c.lane = laneFor("kb");
+  save(store, meta);
+  log("sent: " + c.id + " (" + c.door + " door) delivered via " + r.delivered);
+  if (r.delivered === "none") log("The person could not be reached in-app (anonymous reporter); the answer still joins the knowledge base.");
+  log("The case moved to the kb stage.");
 }
 function check() {
   const text = argv[1], s = school(argv[2] || "alabidae");

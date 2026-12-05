@@ -27,12 +27,15 @@ console.log(JSON.stringify({ symptom: "teacher cannot sign in", keywords: ["logi
   const state = path.join(home, ".claude/state/support"), cache = path.join(home, ".cache/support/alabidae");
   fs.mkdirSync(state, { recursive: true }); fs.mkdirSync(path.join(cache, "cases"), { recursive: true });
   const draft = path.join(cache, "draft.txt"); fs.writeFileSync(draft, "reply text\n");
-  fs.writeFileSync(path.join(state, "cases.json"), JSON.stringify({ cases: [{ id: ID, school: "alabidae", issue: null, url: null, title: "[login] x", topic: "login", stage, lane: "human", tier: 1, openedAt: "2026-12-05T10:00:00.000Z", slaDueAt: "2026-12-05T10:30:00.000Z", waitingOn: stage === "send" ? "human" : "agent", draftPath: draft, updatedAt: "x", door }] }));
+  fs.writeFileSync(path.join(state, "cases.json"), JSON.stringify({ cases: [{ id: ID, school: "alabidae", issue: null, url: null, title: "[login] x", topic: "login", stage, lane: "human", tier: 1, openedAt: "2026-12-05T10:00:00.000Z", slaDueAt: "2026-12-05T10:30:00.000Z", waitingOn: stage === "send" ? "human" : "agent", draftPath: draft, updatedAt: "x", door, inboxId: "inb-1" }] }));
   fs.writeFileSync(path.join(cache, "cases", ID + ".json"), JSON.stringify({ id: ID, school: "alabidae", chat: "door:" + door, door, text: "cannot login", scrubbedText: "cannot login", reply: "reply text", scrubbedReply: "reply text" }));
-  const run = (...args) => spawnSync("node", [LOOP, ...args], { encoding: "utf8", timeout: 60000, env: { ...process.env, HOME: home, KUN_DIR: kun, HOGWARTS_DIR: hog, PATH: bin + path.delimiter + process.env.PATH } });
+  const fixture = path.join(root, "inbox-fixture.json");
+  const reply = (status, body) => fs.writeFileSync(fixture, JSON.stringify({ status, body }));
+  const patches = () => (fs.existsSync(fixture + ".patches.jsonl") ? fs.readFileSync(fixture + ".patches.jsonl", "utf8").trim().split("\n").map((l) => JSON.parse(l)) : []);
+  const run = (...args) => spawnSync("node", [LOOP, ...args], { encoding: "utf8", timeout: 60000, env: { ...process.env, SUPPORT_INBOX_FIXTURE: fixture, HOME: home, KUN_DIR: kun, HOGWARTS_DIR: hog, PATH: bin + path.delimiter + process.env.PATH } });
   const stub = () => (fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : []);
   const cases = () => JSON.parse(fs.readFileSync(path.join(state, "cases.json"), "utf8")).cases;
-  return { run, stub, cases };
+  return { bin, run, stub, cases, draft, reply, patches, state, cache };
 }
 
 test("kb stage: kbAuto applies the entry (kb add --apply) without live", () => {
@@ -52,15 +55,71 @@ test("kb stage: without kbAuto and live the entry is a dry run (no --apply)", ()
   assert.ok(add && add.includes("add") && !add.includes("--apply"), JSON.stringify(e.stub()));
 });
 
-test("send on a report or chatbot door moves the case straight to kb, waiting on the agent", () => {
-  for (const door of ["report", "chatbot"]) {
-    const e = env({ door, stage: "send" });
+test("send on chatbot delivers in-app: PATCH reply + status done, case -> kb, deliveredVia thread", () => {
+  const e = env({ door: "chatbot", stage: "send" });
+  e.reply(200, { ok: true, item: {}, delivered: "thread" });
+  const r = e.run("send", ID);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(e.patches(), [{ id: "inb-1", reply: "reply text", status: "done" }]);
+  const [c] = e.cases();
+  assert.equal(c.stage, "kb"); assert.equal(c.waitingOn, "agent"); assert.equal(c.deliveredVia, "thread");
+  assert.match(r.stdout, /delivered via thread/);
+  const raw = JSON.parse(fs.readFileSync(path.join(e.cache, "cases", ID + ".json"), "utf8"));
+  assert.equal(raw.reply, "reply text");
+});
+
+test("send on an anonymous report (delivered none) still goes to kb and says the person was not reached", () => {
+  const e = env({ door: "report", stage: "send" });
+  e.reply(200, { ok: true, item: {}, delivered: "none" });
+  const r = e.run("send", ID);
+  assert.equal(r.status, 0, r.stderr);
+  const [c] = e.cases();
+  assert.equal(c.stage, "kb"); assert.equal(c.deliveredVia, "none");
+  assert.match(r.stdout, /could not be reached in-app/);
+});
+
+test("send that fails (delivered failed, or HTTP error) stays at send and exits non-zero", () => {
+  for (const [status, body] of [[200, { ok: true, delivered: "failed" }], [500, {}]]) {
+    const e = env({ door: "chatbot", stage: "send" });
+    e.reply(status, body);
     const r = e.run("send", ID);
-    assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stdout, new RegExp("delivery for " + door + " is manual until phase 3b"));
+    assert.notEqual(r.status, 0);
     const [c] = e.cases();
-    assert.equal(c.stage, "kb"); assert.equal(c.waitingOn, "agent");
+    assert.equal(c.stage, "send"); assert.equal(c.deliveredVia, undefined); assert.equal(e.patches().length, 1);
   }
+});
+
+test("send refuses a missing or empty draft without a PATCH or a state change", () => {
+  for (const body of [null, "  \n"]) {
+    const e = env({ door: "chatbot", stage: "send" });
+    if (body === null) fs.rmSync(e.draft); else fs.writeFileSync(e.draft, body);
+    e.reply(200, { ok: true, delivered: "thread" });
+    const r = e.run("send", ID);
+    assert.equal(r.status, 2); assert.match(r.stderr, /refused - draft is missing or empty/);
+    assert.equal(e.patches().length, 0); assert.equal(e.cases()[0].stage, "send");
+  }
+});
+
+test("send refuses a draft the scrub gate blocks (not trimmed, no PATCH)", () => {
+  const e = env({ door: "chatbot", stage: "send" });
+  // npx stub: make scrub-cli fail closed
+  const bin = path.dirname(spawnSync("which", ["npx"], { encoding: "utf8", env: { ...process.env, PATH: e.bin + path.delimiter + process.env.PATH } }).stdout.trim());
+  fs.writeFileSync(path.join(bin, "npx"), `#!/usr/bin/env node
+const fs = require("fs"); const t = JSON.parse(fs.readFileSync(0, "utf8")).texts; console.log(JSON.stringify({ ok: false, results: t.map(() => ({ ok: false, hits: [{ kind: "name" }] })) }));
+`, { mode: 0o755 });
+  e.reply(200, { ok: true, delivered: "thread" });
+  const r = e.run("send", ID);
+  assert.equal(r.status, 2); assert.match(r.stderr, /scrub blocked the draft: name/);
+  assert.equal(e.patches().length, 0); assert.equal(e.cases()[0].stage, "send");
+});
+
+test("send --dry-run prints the PATCH body and changes nothing", () => {
+  const e = env({ door: "report", stage: "send" });
+  e.reply(200, { ok: true, delivered: "thread" });
+  const r = e.run("send", ID, "--dry-run");
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /"reply":"reply text".*"status":"done"|"status":"done"/);
+  assert.equal(e.patches().length, 0); assert.equal(e.cases()[0].stage, "send");
 });
 
 test("send on a whatsapp case still waits in the send stage for the reply to appear in the group", () => {
