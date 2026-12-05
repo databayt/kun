@@ -2,14 +2,14 @@
 //   loop.mjs inbox [--school <s>] [--dry-run]
 // Contract (hogwarts): GET <base>/api/support/inbox?since=<ISO>&limit=100 -> { items, cursor };
 //                      PATCH <base>/api/support/inbox { id, status?, caseId?, issueNumber? } -> { ok: true }.
-// Base: SUPPORT_INBOX_URL (default https://ed.databayt.org). Token: SUPPORT_INBOX_TOKEN, else Keychain item
+// Base: SUPPORT_INBOX_URL (default https://balqalam.com). Token: SUPPORT_INBOX_TOKEN, else Keychain item
 // "support-inbox-token". The token is never printed. Raw text is never stored: only the scrubbed title snippet.
 // A text the scrub gate blocks (or cannot check: it fails closed) becomes a case titled "[blocked by scrub]" and is still marked read.
 import fs from "node:fs";
 import path from "node:path";
 import { STATE_DIR, STAGES, SLA_MIN, readJson, writeJson, topicOf, scrubBatch, keychain, HERE } from "./lib.mjs";
 
-export const DEFAULT_BASE = "https://ed.databayt.org";
+export const DEFAULT_BASE = "https://balqalam.com";
 const trim = (v) => (v || "").replace(/["\r\n]/g, "").trim();
 export const inboxBase = () => trim(process.env.SUPPORT_INBOX_URL).replace(/\/+$/, "") || DEFAULT_BASE;
 export const inboxToken = () => trim(process.env.SUPPORT_INBOX_TOKEN) || trim(keychain("support-inbox-token"));
