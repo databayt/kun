@@ -30,7 +30,7 @@ function Refresh-Path {
 }
 
 # ---------------------------------------------------------------------------
-# App-first (kun#254): the default. Install the Kun app (the .msi is the one UAC), open it
+# App-first (kun#254): the default. Install the Kun app (per-user setup, no UAC; an older .msi asked once), open it
 # and stop - the app runs bootstrap\from-app-windows.ps1 itself (bootstrap/CONTRACT.md).
 # The full terminal flow below is the fallback: KUN_NO_APP=1, a non-interactive session,
 # or the download / install failing.
@@ -49,18 +49,27 @@ function Find-KunExe {
 }
 function Install-KunAppFirst {
     if (-not (Get-KunInstalled)) {
-        $msi = Join-Path $env:TEMP "kun-machine.msi"
+        $pkg = Join-Path $env:TEMP "kun-machine-setup"
         $ok = $false
         try {
             Write-Host "Downloading the Kun app..." -ForegroundColor DarkGray
-            Invoke-WebRequest -Uri "https://kun.databayt.org/download/windows" -OutFile $msi -UseBasicParsing
-            $ok = (Test-Path $msi) -and ((Get-Item $msi).Length -gt 1MB)
+            Invoke-WebRequest -Uri "https://kun.databayt.org/download/windows" -OutFile $pkg -UseBasicParsing
+            $ok = (Test-Path $pkg) -and ((Get-Item $pkg).Length -gt 1MB)
         } catch { }
         if (-not $ok) { return $false }
-        $msiArgs = "/i `"$msi`" /qn /norestart"
+        # Since machine 0.3.6 the download is the per-user NSIS setup (no UAC, ever); before, a
+        # per-machine .msi (one UAC). Tell them apart by the file's first bytes (an .msi starts D0 CF 11 E0).
+        $head = [System.IO.File]::ReadAllBytes($pkg)[0..3]
+        $isMsi = ($head[0] -eq 0xD0) -and ($head[1] -eq 0xCF) -and ($head[2] -eq 0x11) -and ($head[3] -eq 0xE0)
         try {
-            Write-Host "  ! Approve the one Windows (UAC) prompt to install the Kun app." -ForegroundColor Yellow
-            $p = Start-Process msiexec.exe -ArgumentList $msiArgs -Verb RunAs -Wait -PassThru
+            if ($isMsi) {
+                $msi = "$pkg.msi"; Move-Item -Force $pkg $msi
+                Write-Host "  ! Approve the one Windows (UAC) prompt to install the Kun app." -ForegroundColor Yellow
+                $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart" -Verb RunAs -Wait -PassThru
+            } else {
+                $exe = "$pkg.exe"; Move-Item -Force $pkg $exe
+                $p = Start-Process $exe -ArgumentList "/S" -Wait -PassThru
+            }
             if ($p.ExitCode -notin @(0, 3010)) { return $false }
         } catch { return $false }
     }
