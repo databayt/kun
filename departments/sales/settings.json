@@ -1,5 +1,5 @@
 {
-  "$comment": "The Sales department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one. The first five tabs are the Sales views (Today, Wave, Funnel, Templates, Pipeline), drawn by the Machine app inside the home page gear; Sales has no sidebar page.",
+  "$comment": "The Sales department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one. Four tabs, drawn by the Machine app inside the home page gear (Sales has no sidebar page): Today (who to act on now, with the wave waiting for its yes or being sent by hand), Pipeline (the open schools by stage), Numbers (the funnel, money first, then each opener's reply rate) and Task (what the chat should do: kind, product, market, stage, channel, plus the school's CRM record). Funding lives in the Business department.",
   "dept": "sales",
   "open": "today",
   "tabs": [
@@ -12,30 +12,6 @@
       "source": "sales-today"
     },
     {
-      "id": "wave",
-      "label": {
-        "en": "Wave",
-        "ar": "الموجة"
-      },
-      "source": "sales-wave"
-    },
-    {
-      "id": "funnel",
-      "label": {
-        "en": "Funnel",
-        "ar": "القمع"
-      },
-      "source": "sales-funnel"
-    },
-    {
-      "id": "templates",
-      "label": {
-        "en": "Templates",
-        "ar": "القوالب"
-      },
-      "source": "sales-templates"
-    },
-    {
       "id": "pipeline",
       "label": {
         "en": "Pipeline",
@@ -44,59 +20,26 @@
       "source": "sales-pipeline"
     },
     {
-      "id": "funding",
+      "id": "numbers",
       "label": {
-        "en": "Funding",
-        "ar": "التمويل"
+        "en": "Numbers",
+        "ar": "الأرقام"
       },
-      "source": "sales-funding"
+      "source": "sales-funnel"
     },
     {
-      "id": "kind",
+      "id": "task",
       "label": {
-        "en": "Kind",
-        "ar": "النوع"
+        "en": "Task",
+        "ar": "المهمة"
       },
-      "keys": ["kind"]
-    },
-    {
-      "id": "product",
-      "label": {
-        "en": "Product",
-        "ar": "المنتج"
-      },
-      "keys": ["product"]
-    },
-    {
-      "id": "market",
-      "label": {
-        "en": "Market",
-        "ar": "السوق"
-      },
-      "keys": ["market"]
-    },
-    {
-      "id": "stage",
-      "label": {
-        "en": "Stage",
-        "ar": "المرحلة"
-      },
-      "keys": ["stage"]
-    },
-    {
-      "id": "channel",
-      "label": {
-        "en": "Channel",
-        "ar": "القناة"
-      },
-      "keys": ["channel"]
-    },
-    {
-      "id": "record",
-      "label": {
-        "en": "Record",
-        "ar": "السجل"
-      },
+      "keys": [
+        "kind",
+        "product",
+        "market",
+        "stage",
+        "channel"
+      ],
       "source": "crm"
     }
   ],

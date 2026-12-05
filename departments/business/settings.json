@@ -11,6 +11,14 @@
       "keys": [
         "kind"
       ]
+    },
+    {
+      "id": "funding",
+      "label": {
+        "en": "Funding",
+        "ar": "التمويل"
+      },
+      "source": "sales-funding"
     }
   ],
   "sentence": {

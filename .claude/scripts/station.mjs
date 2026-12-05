@@ -985,8 +985,10 @@ export function settings(ctx, dept, input = {}) {
   const tabs = asList(doc.tabs).map((t) => {
     const base = { id: t.id, label: L(t.label) }
     if (!t.keys) return { ...base, source: t.source ?? null }
+    // A choice tab may also draw a source (Sales' Task tab: the chips, then the school's CRM record field).
     return {
       ...base,
+      ...(t.source ? { source: t.source } : {}),
       groups: t.keys.filter((k) => doc.choices?.[k]).map((k) => {
         const c = doc.choices[k]
         return {
