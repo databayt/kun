@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { forbidden, stepMeta, runnable } from "./provision.mjs";
+import { forbidden, stepMeta, runnable, select } from "./provision.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, "provision.mjs");
@@ -40,6 +40,25 @@ test("filtering by os, role and departments", () => {
   assert.equal(ev[0].total, 6); // hogwarts-env excluded
   ({ ev } = runP(d, ["--check", "--only", "kun-repo"]));
   assert.equal(ev[0].total, 3); // + after deps: github-login, git-identity
+});
+
+test("select: a listed \"*\" matches every department and every role (as machine's Rust applies())", () => {
+  const cat = {
+    steps: [
+      { id: "all", os: ["mac"], departments: ["*"], roles: ["*"] },
+      { id: "tech", os: ["mac"], departments: ["tech"], roles: ["*"] },
+      { id: "eng", os: ["mac"], departments: ["*"], roles: ["engineer"] },
+      { id: "dep", os: ["mac"], departments: ["*"], roles: ["*"], after: ["all"] },
+      { id: "win", os: ["windows"], departments: ["*"], roles: ["*"] },
+    ],
+  };
+  const ids = (o) => select(cat, { os: "darwin", ...o }).map((s) => s.id);
+  // the app's scope: departments + a role, always
+  assert.deepEqual(ids({ departments: ["tech", "sales"], role: "engineer" }), ["all", "tech", "eng", "dep"]);
+  assert.deepEqual(ids({ departments: ["sales"], role: "member" }), ["all", "dep"]);
+  assert.deepEqual(ids({ departments: null, role: null }), ["all", "tech", "eng", "dep"]);
+  // --only still pulls in its dependencies, nothing else
+  assert.deepEqual(ids({ departments: ["sales"], role: "member", only: ["dep"] }), ["all", "dep"]);
 });
 
 test("a failed dependency blocks its dependents", () => {

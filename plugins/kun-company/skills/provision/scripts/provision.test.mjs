@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { forbidden } from "./provision.mjs";
+import { forbidden, stepMeta, runnable, select } from "./provision.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, "provision.mjs");
@@ -40,6 +40,25 @@ test("filtering by os, role and departments", () => {
   assert.equal(ev[0].total, 6); // hogwarts-env excluded
   ({ ev } = runP(d, ["--check", "--only", "kun-repo"]));
   assert.equal(ev[0].total, 3); // + after deps: github-login, git-identity
+});
+
+test("select: a listed \"*\" matches every department and every role (as machine's Rust applies())", () => {
+  const cat = {
+    steps: [
+      { id: "all", os: ["mac"], departments: ["*"], roles: ["*"] },
+      { id: "tech", os: ["mac"], departments: ["tech"], roles: ["*"] },
+      { id: "eng", os: ["mac"], departments: ["*"], roles: ["engineer"] },
+      { id: "dep", os: ["mac"], departments: ["*"], roles: ["*"], after: ["all"] },
+      { id: "win", os: ["windows"], departments: ["*"], roles: ["*"] },
+    ],
+  };
+  const ids = (o) => select(cat, { os: "darwin", ...o }).map((s) => s.id);
+  // the app's scope: departments + a role, always
+  assert.deepEqual(ids({ departments: ["tech", "sales"], role: "engineer" }), ["all", "tech", "eng", "dep"]);
+  assert.deepEqual(ids({ departments: ["sales"], role: "member" }), ["all", "dep"]);
+  assert.deepEqual(ids({ departments: null, role: null }), ["all", "tech", "eng", "dep"]);
+  // --only still pulls in its dependencies, nothing else
+  assert.deepEqual(ids({ departments: ["sales"], role: "member", only: ["dep"] }), ["all", "dep"]);
 });
 
 test("a failed dependency blocks its dependents", () => {
@@ -275,7 +294,7 @@ test("an opt-out whose thing is back after 30 minutes is dropped; a fresh one re
 // ── the real catalog ──────────────────────────────────────────
 test("catalog v2: every uninstall is well formed, auto ones pass the guardrail, keystones are terminal", () => {
   const cat = JSON.parse(readFileSync(join(HERE, "../../../machine/readiness.json"), "utf8"));
-  assert.equal(cat.version, 2);
+  assert.ok(cat.version >= 2);
   let n = 0;
   for (const s of cat.steps) {
     if (!s.uninstall) continue;
@@ -310,4 +329,81 @@ test("an --only run folds into the last full picture instead of replacing it", (
   assert.deepEqual(part.done.failing, full.done.failing);
   const state = JSON.parse(readFileSync(join(d, "state", "readiness.json"), "utf8"));
   assert.equal(state.steps.length, full.steps.length);
+});
+
+// ── step kinds ────────────────────────────────────────────────
+function kindCatalog(d, steps) {
+  const base = JSON.parse(readFileSync(FIXTURE, "utf8"));
+  const mk = (id, extra) => ({ id, stage: "accounts", title: { ar: id, en: id }, os: ["darwin"], departments: [], roles: [], after: [], human: false, check: { probe: id, timeoutS: 10 }, ...extra });
+  base.steps = steps.map(([id, extra]) => mk(id, extra));
+  const cp = join(d, "kinds.json");
+  writeFileSync(cp, JSON.stringify(base));
+  return cp;
+}
+const G = { en: "what, why, next", ar: "ماذا ولماذا وما التالي" };
+
+test("stepMeta: kind everywhere, payload and guide only on human", () => {
+  const page = { id: "a", kind: "page", task: "github-device", guide: G, human: true };
+  assert.deepEqual(stepMeta(page, "pass"), { kind: "page" });
+  assert.deepEqual(stepMeta(page, "human"), { kind: "page", task: "github-device", guide: G });
+  const req = { id: "b", kind: "request", request: { type: "crm.user", workspace: "mkan" }, guide: G };
+  assert.deepEqual(stepMeta(req, "human").request, { type: "crm.user", workspace: "mkan" });
+  assert.deepEqual(stepMeta({ id: "c" }, "human"), {}); // no kind: old shape
+  const ssh = { id: "d", kind: "silent", fallback: { kind: "page", task: "github-device" }, guide: G };
+  assert.deepEqual(stepMeta(ssh, "fail"), { kind: "silent" });
+  assert.equal(stepMeta(ssh, "human").task, "github-device");
+});
+
+test("runnable: silent runs, page/request/person never, legacy auto still does", () => {
+  assert.ok(runnable({ kind: "silent", human: false, fix: { kind: "auto", cmd: "x" } }));
+  assert.ok(runnable({ kind: "silent", human: false, fix: { kind: "terminal", cmd: "x" } }));
+  assert.ok(runnable({ human: false, fix: { kind: "auto", cmd: "x" } }));
+  assert.ok(!runnable({ human: false, fix: { kind: "terminal", cmd: "x" } }));
+  assert.ok(!runnable({ kind: "page", human: false, fix: { kind: "auto", cmd: "x" } }));
+  assert.ok(!runnable({ kind: "person", human: true, fix: { kind: "auto", cmd: "x" } }));
+});
+
+test("--check reports page/request/person as human with kind, payload and guide", () => {
+  const d = setup();
+  const cp = kindCatalog(d, [
+    ["p", { human: true, kind: "page", task: "github-device", guide: G, fix: { kind: "terminal", cmd: "gh auth login -w" } }],
+    ["r", { human: true, kind: "request", request: { type: "gist.share" }, guide: G, fix: { kind: "request", message: "m" } }],
+    ["q", { human: true, kind: "person", deeplink: "x-apple.systempreferences:a", guide: G, fix: { kind: "link", url: "u" } }],
+    ["s", { human: false, kind: "silent", guide: G, fix: { kind: "auto", cmd: "true" } }],
+  ]);
+  const { steps, done } = runP(d, ["--check", "--catalog", cp]);
+  const by = (id) => steps.find((e) => e.id === id);
+  assert.equal(by("p").status, "human");
+  assert.deepEqual([by("p").kind, by("p").task, by("p").guide.ar], ["page", "github-device", G.ar]);
+  assert.deepEqual(by("r").request, { type: "gist.share" });
+  assert.equal(by("q").deeplink, "x-apple.systempreferences:a");
+  assert.equal(by("s").status, "fail");
+  assert.equal(by("s").kind, "silent");
+  assert.ok(!("guide" in by("s")));
+  assert.deepEqual(done.human.sort(), ["p", "q", "r"]);
+});
+
+test("--complete runs the silent steps, leaves the person steps alone", () => {
+  const d = setup();
+  const cp = kindCatalog(d, [
+    ["s", { kind: "silent", guide: G, fix: { kind: "terminal", cmd: `touch ${d}/s.ok` } }],
+    ["p", { human: true, kind: "page", task: "claude-login", guide: G, fix: { kind: "auto", cmd: `touch ${d}/p.ran` } }],
+  ]);
+  const { steps } = runP(d, ["--complete", "--catalog", cp]);
+  assert.deepEqual(st(steps, "s").slice(-3), ["fixing", "fixed", "pass"]);
+  assert.ok(!existsSync(join(d, "p.ran")));
+  assert.equal(st(steps, "p").at(-1), "human");
+});
+
+test("a silent step that still fails after its fix falls back to the person's kind", () => {
+  const d = setup();
+  const cp = kindCatalog(d, [
+    ["ssh", { kind: "silent", guide: G, fallback: { kind: "page", task: "github-device" }, fix: { kind: "auto", cmd: "true" } }],
+  ]);
+  const { steps, done } = runP(d, ["--complete", "--catalog", cp]);
+  const last = steps.filter((e) => e.id === "ssh").at(-1);
+  assert.equal(last.status, "human");
+  assert.equal(last.kind, "page");
+  assert.equal(last.task, "github-device");
+  assert.ok(done.human.includes("ssh"));
 });

@@ -127,8 +127,10 @@ export function select(catalog, { os, departments, role, only }) {
   const byId = new Map(catalog.steps.map((s) => [s.id, s]));
   let steps = catalog.steps.filter((s) => {
     if (s.os?.length && !s.os.some((o) => aliases.includes(String(o).toLowerCase()))) return false;
-    if (departments?.length && s.departments?.length && !s.departments.some((d) => departments.includes(d))) return false;
-    if (role && s.roles?.length && !s.roles.includes(role)) return false;
+    // "*" in a step's list means everyone, as in machine's Rust `applies()`: without it the app's scoped run
+    // (it always passes --role and the departments) selected almost nothing and the Terminal cards stayed grey.
+    if (departments?.length && s.departments?.length && !s.departments.some((d) => d === "*" || departments.includes(d))) return false;
+    if (role && s.roles?.length && !s.roles.some((r) => r === "*" || r === role)) return false;
     return true;
   });
   if (only?.length) {

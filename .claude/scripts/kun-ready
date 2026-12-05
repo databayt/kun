@@ -268,7 +268,7 @@ p_agy_cli() { has agy && ok "$(agy --version 2>/dev/null | head -1)" || bad "agy
 p_agy_eligible() {
     has agy || return 2
     local out; out="$(agy -p hi --output-format json 2>&1 </dev/null | head -c 2000)"
-    echo "$out" | grep -qi "not eligible" && bad "agy: account not eligible" || ok "agy answers"
+    if echo "$out" | grep -qi "not eligible"; then bad "agy: account not eligible"; else ok "agy answers"; fi
 }
 p_fcc_cli() { has fcc-server && ok "fcc-server installed" || bad "fcc-server not installed"; }
 p_omniroute_cli() { has omniroute && ok "$(omniroute --version 2>/dev/null | head -1)" || bad "omniroute not installed"; }
@@ -306,7 +306,12 @@ p_server_mode() {
 p_hermes_cli() { has hermes && ok "$(hermes --version 2>/dev/null | head -1)" || bad "hermes not installed"; }
 p_hermes_gateway() {
     has hermes || return 2
-    hermes gateway status 2>&1 | grep -qiE "running|active|loaded" && ok "gateway running" || bad "gateway not running"
+    # hermes ≥0.18 says "supervised by launchd (PID n)"; older builds said "running". Check the negative first,
+    # since "not running" contains "running".
+    local s; s="$(hermes gateway status 2>&1)"
+    if echo "$s" | grep -qiE "not running|stopped|inactive|not loaded"; then bad "gateway not running"
+    elif echo "$s" | grep -qiE "PID [0-9]+|running|active|loaded"; then ok "gateway running"
+    else bad "gateway not running"; fi
 }
 # engine
 p_engine_manifest() { [ -f "$CLAUDE_DIR/.kun-manifest.json" ] && ok "manifest present" || bad "no ~/.claude/.kun-manifest.json"; }

@@ -66,7 +66,7 @@
       "bypass": true,
       "agent": "free",
       "needs": "hermes.cli",
-      "ready": ["launcher.f", "compile.claude", "compile.fcc"],
+      "ready": ["hermes.cli", "hermes.login", "launcher.f", "compile.claude", "compile.fcc"],
       "seedArg": "positional",
       "note": "Claude Code on Nous Portal's free models through the Hermes login \u2014 $0, its own config dir ~/.claude-free (.claude/bin/kun-free.sh)"
     }
