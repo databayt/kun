@@ -42,7 +42,8 @@ const HERMES_JOBS = join(HOME, '.hermes', 'cron', 'jobs.json');
 // jobs.mjs pause records a key here; a paused job is left alone: no re-fire, heal or escalation.
 const PAUSED_FILE = process.env.JOBS_PAUSED_FILE ?? join(HOME, '.claude', 'state', 'jobs-paused.json');
 const UID = process.getuid?.() ?? 501;
-const PATH = `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`;
+// ~/.local/bin holds hermes (and agy); without it every Hermes re-fire spawned ENOENT.
+const PATH = `${join(homedir(), ".local", "bin")}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`;
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
 const NOW = Date.now();

@@ -20,7 +20,8 @@ GATED='hogwarts-crm-digest|network,twenty|hogwarts-crm-digest.py
 hogwarts-crm-activity|network,twenty|hogwarts-crm-activity.py
 hogwarts-snapshot-freshness|network,twenty|snapshot-freshness.py
 databayt-weekly-social-plan|network|databayt-social-planner.py
-databayt-daily-social-digest|network|databayt-social-digest.py'
+databayt-daily-social-digest|network|databayt-social-digest.py
+databayt-4h-heartbeat|network|heartbeat.py'
 
 if [ "${1:-}" = "--install" ]; then
     DRY=""

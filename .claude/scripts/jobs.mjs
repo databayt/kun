@@ -29,7 +29,8 @@ export const CORE = new Set(['supervisor', 'ai.hermes.gateway']); // pausing the
 const REPOS = ['kun', 'hogwarts', 'mkan', 'codebase', 'food', 'seek'];
 const CF_REPOS = ['kun', 'hogwarts', 'mkan', 'seek', 'food'];
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const PATH = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin';
+// ~/.local/bin holds hermes; without it run/pause on a Hermes job spawned ENOENT.
+const PATH = `${join(homedir(), '.local', 'bin')}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`;
 
 // ── paths (injectable: JOBS_HOME) ──────────────────────────────────────────────────────────────
 export function makeCtx(env = process.env) {
