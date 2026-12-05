@@ -1,0 +1,28 @@
+---
+title: "The order chain"
+description: "Seven stations take an ask from the door it came in through to an accepted, scored GitHub issue, and teach the gate from what happened: doors, gate, prompt, Gabriel, department, steps, ledger"
+---
+
+# The order chain
+
+> Every ask passes seven stations. **Doors** take it in. The **gate** fixes typos, scores the eight department packs and picks a formula. The **prompt** fills that formula in Arabic or English. **Gabriel** splits it into steps and applies the approval rule. The **department** lead works it on its lane. The **steps** are GitHub sub-issues with evidence. The **ledger** accepts, scores and learns new words and misroutes, and feeds them back to the gate. Each page below traces one station in the code as it is, gives its numbers, and names what still blocks it.
+
+Epic: [databayt/kun#249](https://github.com/databayt/kun/issues/249). The scorecard for the whole chain is `node ~/kun/.claude/scripts/gabriel.mjs score`.
+
+```mermaid
+flowchart LR
+    D[Doors<br/>chat · voice · terminal · Slack · issue] --> G[Gate<br/>fix typos · score 8 packs · pick formula]
+    G --> P[Prompt<br/>fill the formula, ar or en]
+    P --> J[Gabriel<br/>split into steps · approval rule]
+    J --> T[Department<br/>lead agent on its lane]
+    T --> S[Steps<br/>GitHub sub-issues with evidence]
+    S --> L[Ledger<br/>accept · score · learn]
+    L -. new words and misroutes .-> G
+```
+
+## The stations
+
+| # | Station | Does | Page |
+| --- | --- | --- | --- |
+| 1 | Doors | Five ways in, and what each records | [Doors](/docs/machine/order/doors) |
+| 2 | Gate | Correct, score, pick the department, sub, formula and repo | [The main gate](/docs/machine/gate) |

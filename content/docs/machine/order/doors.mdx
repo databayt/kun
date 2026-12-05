@@ -1,0 +1,76 @@
+---
+title: "Doors"
+description: "Station 1 of the order chain: the five ways an ask comes in (chat, voice, the terminal, Slack or WhatsApp, a GitHub issue), what each one calls, what it records, and how much traffic each carries"
+---
+
+# Doors
+
+> A door is where an ask comes in. There are five: the Machine chat, the microphone in that chat, a Claude Code terminal, Slack or WhatsApp through Hermes, and a GitHub issue with the `queue` label. Every door ends in a Claude Code run on the Max plan. Only the chat and voice doors pass through [the main gate](/docs/machine/gate). The others route with lighter logic and record less. Most traffic comes through the terminal, not the app.
+
+Station 1 of [the order chain](/docs/machine/order). Next: [the gate](/docs/machine/gate). Paths are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`.
+
+## The five doors at a glance
+
+| Door | Entry | Classifier | Through the gate? | What it records | Lane chosen by |
+| --- | --- | --- | --- | --- | --- |
+| **Chat** (typed) | `chat/composer.tsx:422` → `content.tsx` `submitText` → `sendRouted` | `gate/pure.ts` `runGate` | Yes, in `full` mode on a new chat's first message, `record` mode after | A `prompts.jsonl` line, `source: "typed"`, then the hub | The department pack's route |
+| **Voice** | The same composer, speech transcribed on the computer | `runGate` | Yes, the same path | A `prompts.jsonl` line, `source: "voice"` | The pack's route |
+| **Terminal** (CLI) | `kun/.claude/settings.json` `UserPromptSubmit` → `hooks/block-context.sh` (3 s timeout) → `resolve.mjs --hook` | `kun/.claude/scripts/resolve.mjs`: a lane, repos and blocks; a department only when it is named | No | `~/.claude/logs/resolve.jsonl` (lane, repos, ms). The words themselves reach learning through `~/.claude/history.jsonl` | `resolve.mjs` → `engine.json` lanes |
+| **Slack / WhatsApp** | Hermes gateway → `kun/scripts/hermes/claude.sh <kun\|mkan>` (the bridge) | `resolve.mjs --lane` on the task's words | No | A run row, `job: "hermes:bridge"`, in `~/.claude/logs/runs.jsonl`; `~/.hermes/logs/claude-bridge.log` | `resolve.mjs --lane` |
+| **GitHub issue** | An open issue labelled `queue`: `gabriel.mjs queue tick` (`:280`) | None: the owner's `yes` / `نعم` comment names the lane | No | Labels `queue:asked → running → done/failed`, and a run row `job: "queue:<n>"` | The approver's reply, else the default |
+
+`door/` in the machine repo is not one of these doors. It is a file spool (`~/.kun/machine/door/{in,work,out}`) that lets local programs ask a web chat seat. It classifies nothing.
+
+## Trace: the chat and voice doors
+
+1. **Composer.** Enter, or the end of a voice hold, calls `onSend(text, voice ? "voice" : "typed")` (`chat/composer.tsx:422`). Repository chips and attachments are added as a references block.
+2. **Formula match first.** On a new chat, `submitText` asks `matchText` for a formula that matches the words (`content.tsx:1031`). If one matches, the formula is filled into the box and nothing is sent yet. The person reads it and presses Enter again.
+3. **Gate mode.** `sendRouted` (`content.tsx:704`) sets the mode. A new chat's first message gets `full`. A reply, a filled formula or a work order gets `record`, which corrects and records but does not re-route. A task's run and a stage chat bypass the gate.
+4. **Delegation by name.** "ask Codex to …" or «اطلب من Codex …» on a first message moves the target to that agent. The gate still runs.
+5. **The gate.** `send` calls `prepare()` (`content.tsx:516` → `gate/actions.ts:145`). It loads the vocabulary, packs and categories, then calls `runGate` (`actions.ts:154`). From here it is the [gate](/docs/machine/gate) page.
+
+## Trace: the terminal door
+
+1. Every prompt typed into Claude Code fires `UserPromptSubmit`. The hook runs `block-context.sh` with a 3-second budget.
+2. `resolve.mjs` folds the words with the same Arabic rules as the app (`foldWord`, `resolve.mjs:484`) and reads the same `~/.kun/gate-vocab.json`.
+3. It answers a different question from the app's gate. The app asks which department and which formula. The terminal asks **which lane, which repo, which block**. It names a department only when the words name one ("tech department", «قسم المبيعات», or a department word at the start). In a terminal session the main Claude loop is the classifier, and the hook gives it hints.
+4. It prints a `<kun-route>` hint into the session and appends a row to `resolve.jsonl`.
+
+The two routers therefore don't compete: one picks a department lead, and the other gives hints to a session that is already running. They share the vocabulary file and the folding rules.
+
+## Trace: Slack, WhatsApp and the issue door
+
+- **Hermes** is the ears and Claude Code is the hands. A free model on the Hermes side reads the message. Real work goes to the bridge, which picks a lane with `resolve.mjs --lane` and runs `claude -p` through `kun-claude.sh` as `hermes:bridge`. Its guards: Abdout's Slack user only, one run at a time, 15 a day, 30 minutes of wall clock, `--permission-mode auto`. Quick commands (`type: exec`) run a fixed shell command with no model at all. See [Hermes](/docs/hermes).
+- **The issue door** is a label state machine in `gabriel.mjs`. `queue tick` lists open `queue` issues and skips those already marked done, failed, refused or running. It refuses authors without write access and waits for the approver's `yes`/`نعم` (with an optional lane word). The title and body are fingerprinted, so editing the ask voids the yes. It caps runs at 5 a day. See [Gabriel](/docs/gabriel).
+
+## Status today
+
+`node kun/.claude/scripts/gabriel.mjs score --days 30` on 2026-12-05:
+
+| Door | Asks (30 days) | Measure |
+| --- | --- | --- |
+| Chat | 12 | 100% got a department |
+| Voice | 0 | none |
+| Terminal | 571 | 57.8% got a lane, 49.9% a repo |
+| Hermes | 7 | 85.7% finished ok |
+| Issue | 1 | 100% finished ok |
+
+The terminal carries about 97% of the asks. The scorecard counts every terminal prompt, including short replies inside a session, so "57.8% got a lane" understates how often a new ask is routed.
+
+## Blockers
+
+| | Blocker | State |
+| --- | --- | --- |
+| 1 | The scorecard read only the app's ledger, so 98% of the traffic was invisible | **Fixed** (kun#269): `gabriel score` has a DOORS section reading `prompts.jsonl`, `resolve.jsonl` and `runs.jsonl` |
+| 2 | Terminal, Hermes and issue asks never get a department or a formula | Open, proposed on kun#269: run the gate's department and formula pick in `resolve.mjs` for a first prompt, as a hint |
+| 3 | The ledger source is `typed \| voice` only | By design until a second door writes app ledger lines. Widening it means changing three places together: `gate/types.ts` `GateSource`, `gate/ledger.rs` `complete`, and kun `src/lib/machine/contract.ts` `PROMPT_SOURCES`, or the hub rejects the upload |
+| 4 | Voice has no traffic | Not a code fault. It needs a person who uses it |
+
+## Check it
+
+```bash
+node ~/kun/.claude/scripts/gabriel.mjs score --days 7        # DOORS section
+node ~/kun/.claude/scripts/resolve.mjs --json "fix the login page in hogwarts"
+node --test ~/kun/.claude/scripts/gabriel.test.mjs           # includes the doors test
+tail -3 ~/.claude/logs/resolve.jsonl                         # the terminal door's rows
+```

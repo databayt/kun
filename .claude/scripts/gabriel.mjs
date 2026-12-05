@@ -1012,6 +1012,30 @@ export function scoreGate(records, since, now = Date.now()) {
   return { messages: n, picked, pickedPct: pct(picked, n), formula, formulaPct: pct(formula, n), sub, subPct: pct(sub, n), refined, refinedPct: pct(refined, n), fallbackPct: pct(outcome.fallback, n), outcome, medianMs: median(ms), byDept: by };
 }
 
+// The doors: how many asks came in through each, and whether each got a destination.
+// prompts: prompts.jsonl lines (the app's chat and voice, source typed|voice). resolves: the CLI
+// door's ~/.claude/logs/resolve.jsonl rows ({ts, route, repos}); the CLI router names a lane and a
+// repo, not a department, so "routed" there means a lane was named. runs: runs.jsonl rows — the
+// Hermes bridge (Slack/WhatsApp → Claude Code) runs as job hermes:bridge and the issue door as
+// queue:<n>; each run is one ask, and "done" is the share that finished ok.
+export function scoreDoors(prompts, resolves, runs, since, now = Date.now()) {
+  const lines = prompts.filter((r) => r.k === "line" && inWin(r.ts, since, now));
+  const app = (src) => {
+    const ls = lines.filter((l) => (l.source || "typed") === src);
+    const routed = ls.filter((l) => l.dept).length;
+    return { asks: ls.length, routed, routedPct: pct(routed, ls.length) };
+  };
+  const cl = resolves.filter((r) => r && inWin(r.ts, since, now));
+  const routed = cl.filter((r) => r.route).length;
+  const withRepo = cl.filter((r) => (r.repos || []).length).length;
+  const ran = (test) => {
+    const rs = runs.filter((r) => r && test(String(r.job || "")) && inWin(r.ts, since, now));
+    const ok = rs.filter((r) => r.status === "ok").length;
+    return { asks: rs.length, done: ok, donePct: pct(ok, rs.length) };
+  };
+  return { typed: app("typed"), voice: app("voice"), cli: { asks: cl.length, routed, routedPct: pct(routed, cl.length), repoPct: pct(withRepo, cl.length) }, hermes: ran((j) => j === "hermes:bridge"), issue: ran((j) => j.startsWith("queue:")) };
+}
+
 // rows: parsed runs.jsonl lines. Only headless claude runs (they carry a lane) are counted.
 export function scoreRuns(rows, since, now = Date.now()) {
   const rs = rows.filter((r) => r && r.lane && inWin(r.ts, since, now));
@@ -1072,17 +1096,24 @@ const readJSONL = (p) => {
   } catch { return []; }
 };
 
-export function scoreAll({ days = 7, now = Date.now(), prompts, runs, steps, parentOpen }) {
+export function scoreAll({ days = 7, now = Date.now(), prompts, resolves = [], runs, steps, parentOpen }) {
   const since = now - days * 864e5;
+  const doors = scoreDoors(prompts, resolves, runs, since, now);
   const gate = scoreGate(prompts, since, now), run = scoreRuns(runs, since, now), st = scoreSteps(steps, since, now, parentOpen);
-  return { days, since: new Date(since).toISOString(), gate, runs: run, steps: st, verdict: verdicts(gate, run, st) };
+  return { days, since: new Date(since).toISOString(), doors, gate, runs: run, steps: st, verdict: verdicts(gate, run, st) };
 }
 
 const MARK = { ok: "✅", warn: "⚠️ ", red: "🔴", "n/a": "· " };
 const P = (x) => (x == null ? "-" : `${x}%`);
 export function renderScore(sc) {
   const { gate: g, runs: r, steps: s, verdict: v } = sc;
-  const o = [`gabriel score — last ${sc.days} day${sc.days === 1 ? "" : "s"}`, "", "GATE"];
+  const o = [`gabriel score — last ${sc.days} day${sc.days === 1 ? "" : "s"}`];
+  const d = sc.doors;
+  if (d) {
+    const row = (name, x, what, key = "routedPct") => `  ${name.padEnd(12)} ${String(x.asks).padStart(4)} asks   ${what} ${P(x[key])}`;
+    o.push("", "DOORS", row("chat", d.typed, "dept"), row("voice", d.voice, "dept"), `${row("cli", d.cli, "lane")}   repo ${P(d.cli.repoPct)}`, row("hermes", d.hermes, "done", "donePct"), row("issue", d.issue, "done", "donePct"));
+  }
+  o.push("", "GATE");
   o.push(`  messages     ${g.messages}   outcome ok ${g.outcome.ok} · fail ${g.outcome.fail} · fallback ${g.outcome.fallback} · pending ${g.outcome.pending}   median ${g.medianMs == null ? "-" : `${Math.round(g.medianMs / 1000)}s`}`);
   o.push(`  picked       ${P(g.pickedPct).padEnd(7)} (${g.picked}/${g.messages})   target >= ${TARGETS.picked}%  ${MARK[v.picked]}`);
   o.push(`  formula      ${P(g.formulaPct).padEnd(7)} sub ${P(g.subPct)}   refined ${P(g.refinedPct)}   fallback ${P(g.fallbackPct)}`);
@@ -1107,6 +1138,7 @@ function score(flags) {
   const sc = scoreAll({
     days,
     prompts: readJSONL(process.env.GABRIEL_PROMPTS || path.join(HOME, ".kun/machine/prompts.jsonl")),
+    resolves: readJSONL(process.env.GABRIEL_RESOLVES || path.join(HOME, ".claude/logs/resolve.jsonl")),
     runs: readJSONL(process.env.GABRIEL_RUNS || path.join(HOME, ".claude/logs/runs.jsonl")),
     steps,
     parentOpen: (ref) => { try { return be.parentState(ref) === "open"; } catch { return false; } },

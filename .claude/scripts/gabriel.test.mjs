@@ -8,7 +8,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { copywriting: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -141,6 +141,33 @@ test("score: gate counts, outcome from the finish row, window respected", () => 
   assert.deepEqual(g.outcome, { pending: 0, ok: 1, fail: 1, fallback: 1 });
   assert.equal(g.medianMs, 4000);
   assert.deepEqual(g.byDept, { tech: 2, "(none)": 1 });
+});
+test("score: doors — chat and voice from the app ledger, cli from the resolver log", () => {
+  const prompts = [
+    { k: "line", id: "a", ts: day(1), source: "typed", dept: "tech" },
+    { k: "line", id: "b", ts: day(1), source: "voice", dept: null },
+    { k: "line", id: "c", ts: day(2), dept: "sales" },
+    { k: "line", id: "old", ts: day(30), source: "voice", dept: "tech" },
+    { k: "finish", id: "a", outcome: "ok" },
+  ];
+  const resolves = [
+    { ts: day(1), route: "build", repos: ["machine"] },
+    { ts: day(1), route: null, repos: [] },
+    { ts: day(40), route: "build", repos: [] },
+  ];
+  const runs = [
+    { ts: day(1), job: "hermes:bridge", lane: "build", status: "ok" },
+    { ts: day(2), job: "hermes:bridge", lane: "build", status: "fail" },
+    { ts: day(2), job: "queue:184", lane: "build", status: "ok" },
+    { ts: day(2), job: "hermes:mkan-sprint-runner", status: "warn" },
+  ];
+  const d = scoreDoors(prompts, resolves, runs, SINCE, NOW);
+  assert.deepEqual(d.typed, { asks: 2, routed: 2, routedPct: 100 });
+  assert.deepEqual(d.voice, { asks: 1, routed: 0, routedPct: 0 });
+  assert.deepEqual(d.cli, { asks: 2, routed: 1, routedPct: 50, repoPct: 50 });
+  assert.deepEqual(d.hermes, { asks: 2, done: 1, donePct: 50 });
+  assert.deepEqual(d.issue, { asks: 1, done: 1, donePct: 100 });
+  assert.match(renderScore(scoreAll({ days: 7, now: NOW, prompts, resolves, runs, steps: [] })), /DOORS[\s\S]*cli\s+2 asks\s+lane 50%[\s\S]*hermes\s+2 asks\s+done 50%/);
 });
 test("score: empty gate does not divide by zero", () => {
   const g = scoreGate([], SINCE, NOW);
