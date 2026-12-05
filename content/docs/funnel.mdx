@@ -277,8 +277,15 @@ outbound slice (08-19), and the roll (08-22).
   377 reachable + unmessaged. The ledger recorded its first real baseline the same run.
 - **The roll** (08-22). `scripts/funnel/tick.ts` — ramped, segment-required, kill-switch
   honoring. WhatsApp lane flips `SHORTLISTED` and refuses unless the workflow is ACTIVE;
-  email lane sends touch-1 itself via Resend (`databayt.org` verified) and requires
-  `--reply-to`, because stop-on-reply is meaningless if replies land nowhere.
+  email lane sends touch-1 itself and requires `--reply-to`, because stop-on-reply is
+  meaningless if replies land nowhere.
+- **sales@ is the mailbox** (12-05, [hogwarts#564](https://github.com/databayt/hogwarts/issues/564)).
+  Email touches leave from `sales@databayt.org` over SMTP (`--transport=smtp|resend`; smtp when
+  the Keychain item `privateemail-imap` / `sales@databayt.org` exists, else Resend, whose key is
+  still valid). Replies to sales@ are read over read-only IMAP (`inbox.ts --source=imap`, the
+  default; `--source=mail-app` keeps the old hotmail path) and go through the same classify and
+  two-PATCH WARM path. `FUNNEL_MAILBOX` defaults to sales@. Without the Keychain password both
+  scripts print one "sales@ is not connected" line and exit 0. Nothing auto-replies.
 - **The applier, v1** (08-22). `scripts/funnel/apply-inbox.ts` — a WARM drag is the designed
   reply signal: capture into `Prospect` + `promoteToLead()`; every other board move recorded
   as advisory, never silently applied.
