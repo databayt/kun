@@ -24,8 +24,8 @@ Everyone tries the easy door first, and every solved case makes the next one eas
 
 - **Every solved case becomes knowledge at once.** The answer is scrubbed, saved as a draft entry,
   and the chatbot can use it without a deploy once the live store is switched on.
-- **One brain, three doors.** The same agent core answers through the in-app tech desk,
-  through WhatsApp and through MCP.
+- **One brain, three doors.** The same agent core answers through the report dialog, the chatbot
+  and WhatsApp, and the team reaches it through the `hogwarts-support` MCP.
 - **Then autopilot.** When the trial below passes its gate, the loop runs by itself and people
   keep only the sends and the hard cases.
 
@@ -119,19 +119,25 @@ reference on a bench built from real, scrubbed cases.
 
 | Stage | Starts on | Sees |
 | --- | --- | --- |
-| Ingest and triage | script | raw, on the Mac |
+| Inbox, ingest and triage | script | raw, on the Mac |
+| Read the media (voice, video, screenshots) | whisper, then Haiku | the media, on the Mac |
+| Classify: a guide, a change, or both | a script, then Haiku | raw and the reading |
 | Diagnose | Claude | raw |
-| Draft the reply | Hermes (free) | scrubbed |
+| Draft the reply | Haiku (under `intake`), else Hermes | raw, inside a read-only fence |
 | Fix | Claude, build agent | repo and scrubbed issue |
 | Review | Claude, judge | the diff |
 | Send | a person | n/a |
-| Knowledge entry | Hermes (free) | scrubbed |
+| Knowledge entry | Haiku (under `kbAuto`, applied live), else Hermes | scrubbed |
 
-**Dry run and the live flag.** The loop is a dry run: it writes would-be posts to local files and
-creates nothing. Only Abdout flips it.
+**Dry run and the live flag.** While `live` is off, the loop writes would-be posts to local files.
+Only Abdout flips it. Two narrower switches carry his decisions of 2026-12-05: `intake` (read media,
+classify and draft on the Mac) and `kbAuto` (a knowledge entry goes live after the scrub). The
+machinery is on [Support loop](/docs/support-loop).
 
-**Three doors.** The in-app tech desk, a WhatsApp number, and an MCP. One agent core. Each tool takes
-the school and role from the signed-in user, never from what the model says.
+**Three doors.** Report an issue (the door we push everyone to, which takes images, a screen
+recording and a voice note), the chatbot, and WhatsApp support groups. All three meet in one inbox, and
+an approved reply goes back through the same door. Each tool takes the school and role from the
+signed-in user, never from what the model says.
 
 **Safe actions.** A short, logged, undoable list; a re-issue on a working account is refused.
 

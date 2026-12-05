@@ -1,11 +1,23 @@
 ---
 title: Support loop
-description: The machinery of the support department — School support that runs itself in dry run first — WhatsApp in, scrubbed work orders, cheaper lanes that earn each stage on a bench, and a human gate on every send.
+description: The machinery of the support department — three doors into one inbox, media read on the Mac, every case classified as a guide or a code change, scrubbed work orders, a living knowledge base, and a human gate on every send.
 ---
 
 This page is the machinery. The department itself — vision, measured baseline, case catalogue, rules and the Al-Ibda trial — is on [Support](/docs/support).
 
-The support loop takes routine school support off the Max plan without losing quality. Six launchd jobs wrapped by `job-run.sh` read a school's WhatsApp groups, open one case per ask, and move each case through stages. A cheaper lane takes a stage only after it **earns** it. Nothing is ever sent to a group by a machine: the last step is a person.
+The support loop takes routine school support off the Max plan without losing quality. Six launchd jobs wrapped by `job-run.sh` collect every question from three doors, open one case per question, and move each case through stages. A cheaper lane takes a stage only after it **earns** it. Nothing reaches a person without a person's yes: the last step is always `send`.
+
+Epic: [databayt/kun#277](https://github.com/databayt/kun/issues/277).
+
+## The doors
+
+| Door | How a question arrives | Where it lands |
+| --- | --- | --- |
+| Report an issue | the in-app dialog, the door we push everyone to; signed-in users can attach images, a screen recording and a voice note (2 minutes or less) | a GitHub issue through the report pipeline, and a `SupportItem` |
+| Chatbot | a turn the bot could not answer (`fallbackReason`), a thumbs-down, or the bot's own `open_case` tool | a `SupportItem` |
+| WhatsApp | a message in a group named in `SUPPORT_WA_GROUPS` (unset means none, because a school's WhatsApp carries parents' traffic), and the school groups the Mac reads from its local WhatsApp database | a `SupportItem`, or a case straight from the Mac's ledger |
+
+All three meet in one table in hogwarts, `SupportItem`. The Mac pulls it from `GET /api/support/inbox` with a bearer token (Keychain `support-inbox-token`, hogwarts env `SUPPORT_INBOX_TOKEN`) and writes the status back with `PATCH`. Media sits under `support/` in the `hogwarts-databayt` bucket, which a bucket-policy statement keeps private (the rest of the bucket is public-read). The Mac gets 15-minute signed links and never stores them.
 
 The runbook for a human or a weaker model is the [school-support](/docs/skills) skill. The tools are in `scripts/support/` and the one entry point is `scripts/support/loop.mjs`.
 
@@ -13,14 +25,19 @@ The runbook for a human or a weaker model is the [school-support](/docs/skills) 
 
 | Stage | Starts on | Sees | What it does |
 | --- | --- | --- | --- |
-| ingest | script | raw, on the Mac | read new messages, group them into asks, one case per ask (voice notes only if already transcribed, otherwise queued) |
-| triage | script | raw, on the Mac | topic, tier, and whether a live knowledge-base entry or a guide already covers it |
+| inbox | script | the inbox API | pull new items from the three doors into cases, with a private raw file per case |
+| ingest | script | raw, on the Mac | read new WhatsApp messages, group them into asks, one case per ask (voice notes only if already transcribed, otherwise queued) |
+| read | ffmpeg + whisper, then haiku | the media, on the Mac | voice and video become a transcript (`mlx_whisper` large-v3-turbo); screenshots and video frames get a description; the reading stays in `~/.cache/support/<school>/readings/` |
+| classify | script, then haiku | raw and the reading | a guide, a change or both, with the work written as the English formula (`support.intake.classify`); a guide or a knowledge-base entry that already covers the case settles it without a model |
+| triage | script | raw, on the Mac | topic, tier, and whether a live knowledge-base entry or a guide already covers it (WhatsApp cases) |
 | diagnose | claude | raw | read-only root cause on production |
 | draft | hermes | scrubbed | a reply for the group, in the school's language, 600 characters or fewer |
 | fix | claude (sonnet build agent) | repo and scrubbed issue | the code change |
 | review | claude (opus judge) | the diff | approve or send back |
-| send | human | — | a person sends in the reply chat (today Abdout; later the school's tech contact or the head of support) |
-| kb | hermes | scrubbed | a knowledge-base entry, then the nightly promotion into the guide |
+| send | human | — | the yes. WhatsApp: a person sends in the reply chat. Report and chatbot: `loop.mjs send <caseId>` delivers the approved draft in the app (a chatbot reply lands in the person's thread, a report reply as a notification; never on the public issue) |
+| kb | haiku under `kbAuto`, else hermes | scrubbed | a knowledge-base entry, applied live after the scrub, then the nightly promotion into the guide |
+
+A guide case runs inbox → read → classify → draft → send → kb. A change case runs inbox → read → classify → diagnose → fix → review → draft → send. When its issue closes as completed, the fix itself becomes a knowledge-base entry; closed as not planned, the case closes with no entry.
 
 Tiers set the clock: tier 0 one minute (the bot answers), tier 1 thirty minutes, tier 2 four hours, tier 3 two days. A case that misses its SLA moves up a tier and is marked at risk.
 
@@ -28,21 +45,50 @@ Tiers set the clock: tier 0 one minute (the bot answers), tier 1 thirty minutes,
 
 A case that needs more than a knowledge-base answer gets one issue in `databayt/hogwarts` with the labels `support`, `stage:<s>`, `lane:<l>` and `tier:<n>`. The body follows the station formula: Task, Context, References, Constraints, Deliverable, Acceptance criteria. Agents hand off by comment and label change.
 
+For a case from a door, the issue body is the English formula the classifier wrote, and `gabriel plan --dry` drafts the plan, which waits for approval in Machine. Because the scrub checks names against a school's roster, a door case posts only for a school with a support config (`scripts/support/schools/<school>.json`). A chatbot visitor or an unconfigured school keeps the work order in the outbox for a person. `classify` takes at most 10 cases per tick.
+
 Every post passes the scrub check first: phones, emails, login codes and PINs, then the school's roster (no word may match a student, teacher or guardian name). A post that fails is **blocked, not trimmed**: the case stays on the Mac, waits on a human, and the reason is logged. Raw messages never leave `~/.cache/support/<school>/cases/`.
 
 ## How a lane earns a stage
 
 `bench.mjs` builds cases from the support ledger (real asks the team solved, scrubbed) and runs each candidate lane on them. Each stage has simple acceptance checks: a draft must match the question's language, carry no personal data, mention the right guide, and stay short; a knowledge-base entry must be valid JSON in both languages with a real guide slug; triage must pick the ledger's topic. A lane holds a stage when it scores within 5 points of claude, the reference, and keeps it while its live pass rate holds. Scores land in `~/.claude/state/support/bench.json` and in `engine.json → jobs.$lanes` as `support:<stage>`, which `kun-claude.sh` reads. Free and hermes lanes only ever see scrubbed text; a failed free run retries once on haiku. A person can pin a stage with `loop.mjs pin <stage> <lane|clear>`; a pin beats the bench.
 
+## Text from outside
+
+Read, classify, draft and kb hand text that anyone can type, and screenshots, to a model on the engine Mac, which also holds the production database URL. Those runs are fenced (`UNTRUSTED_ARGS` and `LANE_SANDBOX` in `scripts/support/lib.mjs`):
+
+- They have the built-in Read, Grep and Glob tools only, no MCP servers, and no shell, write or web access.
+- They start in an empty directory. They may read only the support cache and `~/hogwarts/src`, and secrets files are denied.
+- A deny list keyed to the working directory was tried first and still let a probe read `~/hogwarts/.env`. The allow list refused the shell, `.env` and `engine.json` in a live probe, while still describing a screenshot.
+- Text from outside never goes to the hermes lane, which runs `--yolo`.
+
+## One source: the support MCP
+
+`hogwarts-support` (`scripts/support/mcp.mjs`, registered at user scope) answers Claude Code, Machine and the loop from the same place. It has five read-only tools:
+
+- `search_kb`: the live entries plus the guides.
+- `find_route`: from `support-routes.json` and `support-code-index.json`.
+- `search_code`: ripgrep over `~/hogwarts/src`. It refuses paths outside it and `.env` files.
+- `list_cases` and `get_case`: the reading and the formula. They never return a person's raw text.
+
+The chatbot has its own four tools on the Groq path, in hogwarts `src/components/chatbot/tools.ts`: `search_kb`, `find_route`, `search_code` and `open_case`. With `SUPPORT_LIVE_KB=1`, a solved case reaches the bot without a deploy.
+
 ## The live flag
 
 `engine.json → jobs.$support.live` is **false**. While it is false the loop is a dry run: it creates no issue, posts no comment, applies no promotion and runs no paid lane. Each would-be post is written to `~/.cache/support/<school>/outbox/` and the case to `~/.claude/state/support/cases.json`. Only Abdout flips it. A narrower switch, `jobs.$support.trial`, allows scrubbed issues, comments and labels for the Al-Ibda trial and nothing else (see [Support](/docs/support)).
+
+Two more switches record Abdout's decisions of 2026-12-05. Each opens its stages on haiku inside the fence above:
+
+- `jobs.$support.intake` reads media and classifies door cases on the Mac's Max pool. It also opens the draft stage. A draft stays private and still waits for `send`.
+- `jobs.$support.kbAuto` applies a knowledge-base entry live after the scrub.
+
+Diagnose, fix and review still wait for `live`.
 
 ## The jobs
 
 | Job | When | What |
 | --- | --- | --- |
-| `support:ingest` | every 5 min | read, triage, work orders, run waiting stages |
+| `support:ingest` | every 5 min | inbox, read, classify, ship (a fix that closed becomes a kb case), WhatsApp asks, triage, work orders, run waiting stages |
 | `support:sla` | every 15 min | bump a tier, mark at risk |
 | `support:promote` | 21:30 daily | promote knowledge-base entries into the guides, write today's list |
 | `support:digest` | 07:05 daily | the day's knowledge and SLA misses, as text for the head of support |
