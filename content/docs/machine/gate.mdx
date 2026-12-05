@@ -113,7 +113,9 @@ Only the departments the machine's profile allows are scored (`plugin:gate|packs
 | A learned single word | + its weight, at most 3 |
 | A known misroute phrase | −3 to the department it wrongly went to |
 
-An Arabic word also matches without its one-letter prefix (و ب ل ف ك). A word inside a matched multi-word phrase does not count twice.
+An Arabic word also matches without its one-letter prefix (و ب ل ف ك). A word inside a matched multi-word phrase does not count twice. The same holds for pack keywords: a keyword said only inside a longer pack keyword is spent by it. "claude code" (rnd) does not also score tech through "code", and "login problem" (support) does not also score tech through "login" (machine 8302c64). The same rule covers formula triggers and learned phrases.
+
+Next to the department, the gate also picks a **formula** (a trigger phrase of one of the pack's formula files, +3) and a **sub-department** (`pickSub`: a sub keyword is worth 3, the matched formula's own sub 3 more, and a tie means no sub).
 
 The gate picks the top department when its score is at least 2 and it leads the next by at least 1. Otherwise the department the person has selected stands. The gate does not call `resolve.mjs` here; kun's router is asked separately, for the composer's chips and for the run's route line.
 
@@ -249,6 +251,28 @@ The loop fixes real misroutes. "prompt pipeline" used to go to the crm lane beca
 | Refine | sonnet, medium effort, 240 s, plan mode |
 | Route line from the app | 3 s, the first 2,000 characters |
 | Vocabulary and packs cache in the app | 30 s and 2 min |
+
+## Status today
+
+Measured on 2026-12-05 (`node --test src/components/gate/pure.test.ts`, `gabriel score`):
+
+| Measure | Value |
+| --- | --- |
+| Labelled prompts, with the learned vocabulary | 51/51 right |
+| Labelled prompts, packs alone | 47/51 picked, 100% precise |
+| Hold-out (24 prompts never tuned against), packs alone | 20/24 picked, 19 right (95%). Miss: "schedule the facebook posts for next week" → video |
+| Live ledger, last 7 days | 12 messages, all with a department, 1 with a formula, none with a sub |
+
+The live row is not a fair measure yet. Ten of the 12 rows are smoke tests ("In one sentence: what is the capital of Ghana?") whose department came from the selected sidebar department. Most rows were also written before formula and sub picking shipped (12-04, app 0.3.5). Replayed through today's gate, those smoke tests are loose with no department, as they should be. The real asks route right. Tech asks get no formula and no sub because tech's `web` and `mobile` subs have no formulas yet (see [Department](/docs/machine/order)).
+
+## Blockers
+
+| | Blocker | State |
+| --- | --- | --- |
+| 1 | A pack keyword inside a longer pack keyword scored twice, which caused a tie or a wrong lean | **Fixed** (machine 8302c64, kun#250) |
+| 2 | Refine runs on sonnet at medium effort. The #249 decision (12-04) was Haiku only on loose asks | Open, proposed on kun#250. Refine also writes the brief and picks the route, so the switch needs a live check in the app before release |
+| 3 | The terminal door, which carries about 97% of asks, never reaches this gate | Open, proposed on kun#269 (see [Doors](/docs/machine/order/doors)) |
+| 4 | Few real first messages: the scorecard needs more live traffic before its formula and sub rates mean anything | Use |
 
 ## Where the code is
 
