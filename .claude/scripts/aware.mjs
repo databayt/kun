@@ -754,7 +754,7 @@ async function refresh() {
   // The tick itself checks it is on the owner's machine and that he said yes on the issue.
   try {
     if (readJSON(path.join(KUN, ".claude/engine.json"), {})?.queue?.auto === true) {
-      spawn(process.execPath, [path.join(KUN, ".claude/scripts/gabriel.mjs"), "queue", "tick"], { detached: true, stdio: "ignore" }).unref();
+      spawn(process.execPath, [path.join(KUN, ".claude/scripts/gabriel.mjs"), "queue", "tick"], { detached: process.platform !== "win32", windowsHide: true, stdio: "ignore" }).unref();
     }
   } catch {}
   return s;
@@ -802,7 +802,7 @@ function backgroundRefresh() {
       if (NOW - st.mtimeMs < 10 * 6e4) return; // one refresher at a time
     } catch {}
     fs.writeFileSync(lock, String(process.pid));
-    const child = spawn(process.execPath, [new URL(import.meta.url).pathname, "--refresh", "--release-lock"], { detached: true, stdio: "ignore", env: { ...process.env, KUN_HEADLESS: "" } });
+    const child = spawn(process.execPath, [new URL(import.meta.url).pathname, "--refresh", "--release-lock"], { detached: process.platform !== "win32", windowsHide: true, stdio: "ignore", env: { ...process.env, KUN_HEADLESS: "" } });
     child.unref();
   } catch {}
 }

@@ -196,7 +196,7 @@ function powerLine() {
 
 function keepAwake() {
   if (process.platform !== "darwin") return;
-  try { spawn("caffeinate", ["-i", "-m", "-s", "-w", String(process.pid)], { detached: true, stdio: "ignore" }).unref(); } catch {}
+  try { spawn("caffeinate", ["-i", "-m", "-s", "-w", String(process.pid)], { detached: process.platform !== "win32", windowsHide: true, stdio: "ignore" }).unref(); } catch {}
 }
 
 function gitLog(cwd, sinceIso) {
@@ -572,7 +572,7 @@ export function startDetached(n, repo, { stateDir = STATE_DIR, spawnFn = spawn }
   fs.mkdirSync(stateDir, { recursive: true });
   const logFile = files(n, stateDir).log;
   const fd = fs.openSync(logFile, "a");
-  const child = spawnFn(process.execPath, [path.join(here, "long.mjs"), "run", String(n), "--in", repo], { detached: true, stdio: ["ignore", fd, fd], env: process.env });
+  const child = spawnFn(process.execPath, [path.join(here, "long.mjs"), "run", String(n), "--in", repo], { detached: process.platform !== "win32", windowsHide: true, stdio: ["ignore", fd, fd], env: process.env });
   child.unref?.();
   return { log: logFile, pid: child.pid };
 }

@@ -493,7 +493,7 @@ function resume(jobs, row, hermes, sup, mode, log, wake, down, cfg) {
     if (entry.startsWith('hermes:')) {
       const target = hermes[entry];
       if (!target) continue;
-      spawn('hermes', ['cron', 'run', target.id], { detached: true, stdio: 'ignore', env: { ...process.env, PATH } }).unref();
+      spawn('hermes', ['cron', 'run', target.id], { detached: process.platform !== "win32", windowsHide: true, stdio: 'ignore', env: { ...process.env, PATH } }).unref();
     } else {
       const ej = jobs[entry];
       sh('launchctl', ['kickstart', `gui/${UID}/${ej?.label ?? j.label}`]);

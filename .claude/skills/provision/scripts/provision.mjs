@@ -69,7 +69,7 @@ export function redact(s) {
 function run(file, args, { timeoutMs, cwd, onStderrLine } = {}) {
   return new Promise((res) => {
     let out = "", err = "", done = false, timedOut = false, buf = "";
-    const child = spawn(file, args, { cwd: cwd || ROOT, stdio: ["ignore", "pipe", "pipe"], detached: true });
+    const child = spawn(file, args, { cwd: cwd || ROOT, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32", windowsHide: true });
     const finish = (code) => {
       if (done) return;
       done = true;
@@ -79,7 +79,11 @@ function run(file, args, { timeoutMs, cwd, onStderrLine } = {}) {
     };
     const timer = setTimeout(() => {
       timedOut = true;
-      try { process.kill(-child.pid, "SIGKILL"); } catch { try { child.kill("SIGKILL"); } catch {} }
+      if (process.platform === "win32") {
+        try { spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }); } catch { try { child.kill(); } catch {} }
+      } else {
+        try { process.kill(-child.pid, "SIGKILL"); } catch { try { child.kill("SIGKILL"); } catch {} }
+      }
       finish(124);
     }, timeoutMs || 30000);
     child.stdout.on("data", (d) => { if (out.length < 20000) out += d; });
