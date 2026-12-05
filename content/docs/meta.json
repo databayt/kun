@@ -79,6 +79,7 @@
     "configuration",
     "architecture",
     "interconnection",
+    "loops",
     "commands",
     "---Platform---",
     "claude-code",
