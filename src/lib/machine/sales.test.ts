@@ -13,6 +13,7 @@ import {
   namesOf,
   paidSchema,
   parseCompanies,
+  parseMembers,
   pendingApprovals,
   phoneDigits,
   planTouch,
@@ -157,9 +158,16 @@ describe("phone, names, pipeline readers", () => {
     const f = (async () => Response.json({ data: { company: { schoolPhone: "0501234567" } } })) as unknown as typeof fetch;
     expect(await companyPhone(cfg, ID, f)).toBe("0501234567");
   });
+  it("parseMembers reads id and name only; parseCompanies reads the owner id", () => {
+    const m = parseMembers({ data: { workspaceMembers: [{ id: "m1", name: { firstName: "Aseel", lastName: "" }, userEmail: "a@b.c" }, { id: "m2", name: { firstName: "", lastName: "" } }] } });
+    expect([...m]).toEqual([["m1", "Aseel"]]);
+    const r = parseCompanies({ data: { companies: [{ id: ID, name: "A", stage: "warm", accountOwnerId: "m1" }] } });
+    expect(r.companies[0]).toMatchObject({ ownerId: "m1", owner: "" });
+  });
+
   it("parseCompanies drops bad ids and reads the cursor", () => {
     const r = parseCompanies({ data: { companies: [{ id: ID, name: "A", stage: "warm" }, { id: "bad", name: "B" }] }, pageInfo: { hasNextPage: true, endCursor: "c" } });
-    expect(r).toEqual({ companies: [{ id: ID, name: "A", stage: "WARM" }], next: "c" });
+    expect(r).toEqual({ companies: [{ id: ID, name: "A", stage: "WARM", ownerId: "", owner: "" }], next: "c" });
   });
   it("idsFilters chunks by 50", () => {
     const ids = Array.from({ length: 120 }, (_, i) => `00000000-0000-0000-0000-${String(i).padStart(12, "0")}`);

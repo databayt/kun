@@ -310,6 +310,10 @@ export interface Company {
   id: string;
   name: string;
   stage: string;
+  /** The workspace member who owns the account (an id); "" when nobody does. */
+  ownerId: string;
+  /** That member's display name; "" when unknown. Never an email or phone. */
+  owner: string;
 }
 
 /** One page of `companies`: the records and the cursor of the next page. */
@@ -330,12 +334,56 @@ export function parseCompanies(raw: unknown): {
       id: c.id as string,
       name: typeof c.name === "string" ? c.name : "",
       stage: typeof c.stage === "string" ? c.stage.toUpperCase() : "",
+      ownerId: typeof c.accountOwnerId === "string" ? c.accountOwnerId : "",
+      owner: "",
     }));
   const next =
     v.pageInfo?.hasNextPage && v.pageInfo.endCursor
       ? v.pageInfo.endCursor
       : null;
   return { companies, next };
+}
+
+/** Workspace member id → display name, from a `workspaceMembers` page. Only id and name are read (no email, no avatar). */
+export function parseMembers(raw: unknown): Map<string, string> {
+  const v = (raw ?? {}) as {
+    data?: { workspaceMembers?: unknown[] };
+    workspaceMembers?: unknown[];
+  };
+  const rows = v.data?.workspaceMembers ?? v.workspaceMembers ?? [];
+  const out = new Map<string, string>();
+  for (const m of Array.isArray(rows) ? rows : []) {
+    const r = m as { id?: unknown; name?: { firstName?: unknown; lastName?: unknown } };
+    const name = [r.name?.firstName, r.name?.lastName]
+      .filter((x): x is string => typeof x === "string")
+      .join(" ")
+      .trim();
+    if (typeof r.id === "string" && name) out.set(r.id, name);
+  }
+  return out;
+}
+
+/** Fills each company's owner name; a failed or empty members read leaves the names blank, never fails the list. */
+async function withOwners(
+  cfg: TwentyConfig,
+  companies: Company[],
+  fetchFn: Fetch,
+): Promise<Company[]> {
+  if (!companies.some((c) => c.ownerId)) return companies;
+  try {
+    const members = parseMembers(
+      await twentyRest(
+        cfg,
+        "GET",
+        "workspaceMembers?limit=200&depth=0",
+        undefined,
+        fetchFn,
+      ),
+    );
+    return companies.map((c) => ({ ...c, owner: members.get(c.ownerId) ?? "" }));
+  } catch {
+    return companies;
+  }
 }
 
 export const OPEN_FILTER = "and(stage[neq]:COLD,stage[neq]:LOST)";
@@ -379,16 +427,17 @@ export async function namesOf(
   const out: Company[] = [];
   for (const f of idsFilters(ids))
     out.push(...(await companiesWhere(cfg, f, fetchFn, 1)));
-  return out;
+  return withOwners(cfg, out, fetchFn);
 }
 
 export async function openPipeline(
   cfg: TwentyConfig,
   fetchFn: Fetch = fetch,
 ): Promise<Company[]> {
-  return (await companiesWhere(cfg, OPEN_FILTER, fetchFn)).filter(
+  const open = (await companiesWhere(cfg, OPEN_FILTER, fetchFn)).filter(
     (c) => c.stage !== "" && c.stage !== "COLD" && c.stage !== "LOST",
   );
+  return withOwners(cfg, open, fetchFn);
 }
 
 // ---------------------------------------------------------------------------------------------

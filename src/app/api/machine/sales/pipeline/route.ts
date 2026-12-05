@@ -1,4 +1,4 @@
-// GET /api/machine/sales/pipeline → {companies: [{id, name, stage}]} the open companies (not cold, not lost), read from Twenty now.
+// GET /api/machine/sales/pipeline → {companies: [{id, name, stage, ownerId, owner}]} the open companies (not cold, not lost), read from Twenty now.
 import { isResponse, json } from "@/lib/machine/auth";
 import { openPipeline, twentyFromEnv } from "@/lib/machine/sales";
 import { crmFailure, salesAuth } from "@/lib/machine/sales-route";
