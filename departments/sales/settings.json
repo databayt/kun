@@ -44,14 +44,20 @@
       "source": "sales-pipeline"
     },
     {
+      "id": "funding",
+      "label": {
+        "en": "Funding",
+        "ar": "التمويل"
+      },
+      "source": "sales-funding"
+    },
+    {
       "id": "kind",
       "label": {
         "en": "Kind",
         "ar": "النوع"
       },
-      "keys": [
-        "kind"
-      ]
+      "keys": ["kind"]
     },
     {
       "id": "product",
@@ -59,9 +65,7 @@
         "en": "Product",
         "ar": "المنتج"
       },
-      "keys": [
-        "product"
-      ]
+      "keys": ["product"]
     },
     {
       "id": "market",
@@ -69,9 +73,7 @@
         "en": "Market",
         "ar": "السوق"
       },
-      "keys": [
-        "market"
-      ]
+      "keys": ["market"]
     },
     {
       "id": "stage",
@@ -79,9 +81,7 @@
         "en": "Stage",
         "ar": "المرحلة"
       },
-      "keys": [
-        "stage"
-      ]
+      "keys": ["stage"]
     },
     {
       "id": "channel",
@@ -89,9 +89,7 @@
         "en": "Channel",
         "ar": "القناة"
       },
-      "keys": [
-        "channel"
-      ]
+      "keys": ["channel"]
     },
     {
       "id": "record",
