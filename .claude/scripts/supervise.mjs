@@ -738,7 +738,8 @@ function cloud(cc, sup, mode, log, cfg) {
             let ok = false;
             let err = '';
             for (let attempt = 0; attempt < 3 && !ok; attempt++) {
-              if (attempt) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2_000 * attempt);
+              // 400 ms between reads keeps the burst under the API's rate limit ("Too many requests").
+              Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, attempt ? 3_000 * attempt : 400);
               const r = sh('curl', ['-s', '--max-time', '20', '-H', `@${hdr}`, '-X', 'POST', `https://api.cloudflare.com/client/v4/accounts/${acct}/workers/observability/telemetry/query`, '--data-binary', '@-'], { input: body, stdio: ['pipe', 'pipe', 'pipe'] });
               try {
                 const d = JSON.parse(r.out);
