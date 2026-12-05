@@ -152,15 +152,19 @@ p_crm_sijillee() { crm_probe sijillee; }
 p_crm_moallimee() { crm_probe moallimee; }
 p_crm_databayt() { crm_probe databayt; }
 p_crm_api() {
-    has security && has jq || return 2
-    local ws
-    # Existence check only (no -w): reading the key value is a secret read, and a live REST call needs it.
+    has security && has curl && has jq || return 2
+    local ws key code
+    # `security -w` reads the key through /usr/bin/security, which the item's own ACL trusts (it was
+    # added with `security add-generic-password`), so this never raises a Keychain prompt for Kun.
     for ws in $(jq -r '.workspaces[].product' "$KUN_ROOT/.claude/memory/crm.json" 2>/dev/null); do
-        security find-generic-password -s databayt-twenty -a "$ws" >/dev/null 2>&1 || continue
-        ok "workspace key present ($ws); not live-tested"
+        key="$(security find-generic-password -s databayt-twenty -a "$ws" -w 2>/dev/null)"
+        [ -n "$key" ] || continue
+        code="$(curl -s -o /dev/null -m 12 -w '%{http_code}' -H "Authorization: Bearer $key" \
+            "https://crm-api.databayt.org/rest/people?limit=1")"
+        [ "$code" = 200 ] && ok "REST 200 ($ws)" || bad "REST $code ($ws)"
         return
     done
-    bad "no workspace key found"
+    bad "no workspace key to test with"
 }
 p_cloudflare_login() { has wrangler || { bad "wrangler not installed"; return; }
     wrangler whoami 2>&1 | grep -qi "logged in" && ok "signed in" || bad "wrangler not signed in"; }
