@@ -193,6 +193,7 @@
     "sales-journey"
   ],
   "prompt": "prompt.md",
+  "mcp": ["twenty"],
   "defaultDriver": "claude",
   "quickActions": [
     {

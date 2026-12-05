@@ -54,6 +54,7 @@ Keywords (en): sales, quote, leads, proposal, follow up, crm. Keywords (ar): م�
 - Nothing is sent in the company's name, and no message reaches a person, without the owner's explicit yes (a drafted touch never sends without a recorded human yes).
 - Every contact is logged in the CRM; nothing lives only in the chat.
 - No contact details or personal data outside the CRM; an issue or a note carries the CRM record id only.
+- CRM writes through the `twenty` MCP server (Sales sessions only) — changing a hogwarts company `stage` to WARM creates a production Prospect + Lead (apply-inbox); to SHORTLISTED fires the "School shortlisted → outreach" workflow (a WhatsApp card); setting `outreachStatus` changes what the loop sends. Confirm in chat with the person (company, old → new value, effect) and get an explicit yes before any `stage` / `outreachStatus` write. Notes, next date, owner and new schools are fine once stated. القاعدة بالعربية: لا تغيّر المرحلة أو `outreachStatus` دون «نعم» صريحة من الشخص في المحادثة.
 - Guard: the `funnel` agent's rules (gate state, stall clock) govern every touch.
 - ESCALATE to business: any price, free allowance or term other than the approved one; new revenue streams, partnerships, resellers.
 
