@@ -134,7 +134,7 @@
       ],
       "windows": [
         {
-          "t": "Run the downloaded Kun-windows-x64.msi."
+          "t": "Run the downloaded Kun-windows-x64-setup.exe."
         },
         {
           "t": "If SmartScreen stops it, press “More info”, then “Run anyway”."

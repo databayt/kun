@@ -6,7 +6,7 @@ const RELEASE = "https://github.com/databayt/machine/releases/latest/download";
 
 const ASSETS: Record<string, string> = {
   mac: "Kun-mac.dmg",
-  windows: "Kun-windows-x64.msi",
+  windows: "Kun-windows-x64-setup.exe",
   "linux-appimage": "Kun-linux-x86_64.AppImage",
   "linux-deb": "Kun-linux-amd64.deb",
 };

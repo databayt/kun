@@ -19,7 +19,7 @@ description: One click from kun.databayt.org/download to a running Kun — the d
 | Link | Redirects to the latest release asset |
 | --- | --- |
 | `/download/mac` | `Kun-mac.dmg` |
-| `/download/windows` | `Kun-windows-x64.msi` |
+| `/download/windows` | `Kun-windows-x64-setup.exe` |
 | `/download/linux-appimage` | `Kun-linux-x86_64.AppImage` |
 | `/download/linux-deb` | `Kun-linux-amd64.deb` |
 
@@ -27,12 +27,12 @@ Each link is a 302 to `https://github.com/databayt/machine/releases/latest/downl
 
 ## First launch
 
-The installers are not signed or notarized yet, so the system asks once.
+The Mac app is signed with a fixed Kun certificate, so the permissions you grant stay granted through updates. It is not notarized yet, so macOS asks once the first time. Windows installs Kun for your user only: no administrator prompt on install or on any update.
 
 | System | Steps |
 | --- | --- |
 | Mac | Open the `.dmg`, drag Kun to Applications, open Kun. macOS blocks it once: **System Settings → Privacy & Security → Open Anyway**. Right-click → Open no longer bypasses this on macOS 15 and later |
-| Windows | Run the `.msi`. If SmartScreen stops it: **More info → Run anyway** |
+| Windows | Run `Kun-windows-x64-setup.exe`. If SmartScreen stops it: **More info → Run anyway**. If an older Kun `.msi` is installed, the first update removes it and asks for administrator approval that one time |
 | Linux | AppImage: `chmod +x Kun-linux-x86_64.AppImage`, then run it. Debian or Ubuntu: `sudo apt install ./Kun-linux-amd64.deb` |
 
 Then open Kun. **Settings** walks you through the rest: follow [Onboard](/docs/machine/onboard#the-order-in-settings).
