@@ -8,7 +8,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { copywriting: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -272,4 +272,16 @@ test("cli: opening a plan whose ask carries a secret is refused before anything 
   const j = JSON.parse(r.out.split("\n").pop());
   assert.equal(j.ok, false);
   assert.match(j.errors[0], /not opened/);
+});
+
+test("plan sweep: only parents whose every step is closed and which are still open", () => {
+  const iss = [
+    { state: "closed", body: "<!-- kun: parent=kun#8; step=1 -->" },
+    { state: "closed", body: "<!-- kun: parent=kun#8; step=2 -->" },
+    { state: "closed", body: "<!-- kun: parent=kun#9; step=1 -->" },
+    { state: "open", body: "<!-- kun: parent=kun#9; step=2 -->" },
+    { state: "closed", body: "<!-- kun: parent=kun#7; step=1 -->" },
+    { state: "closed", body: "no block" },
+  ];
+  assert.deepEqual(stuckParents(iss, (ref) => ref !== "kun#7"), ["kun#8"]);
 });

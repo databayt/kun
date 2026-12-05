@@ -28,6 +28,7 @@
 //                                        validated, mandate hits labelled needs-owner)
 //   gabriel plan next <parent>           run the next unblocked step (max 2 running at once)
 //   gabriel plan status <parent> [--json] each step: state, dept, lane, blocked-by, evidence
+//   gabriel plan sweep [--dry]          close every plan whose steps are all closed (the maintain tick)
 //   gabriel score [--days N] [--json]    one scorecard for the order chain: gate, runs, steps vs targets
 //   gabriel node init [--runner c|d] [--window 22:00-06:00] [--repos a,b] [--runs 3]
 //   gabriel node status                  this machine as a node: window, budget, last night
@@ -937,6 +938,26 @@ function planNext(flags, parentArg) {
   process.exitCode = r.ok ? 0 : 1;
 }
 
+// Every plan whose steps are all closed gets the same close `plan status` gives one parent. Run by the
+// maintain tick, so a finished plan closes without anyone asking. It reads issues and closes parents; it
+// never runs a step.
+function planSweep(flags) {
+  const pol = policy();
+  const dry = !!flags.dry || !!process.env.GABRIEL_FIXTURE;
+  const be = backend(pol, dry);
+  const refs = stuckParents(be.steps(), (ref) => be.parentState(ref) === "open");
+  if (!refs.length) return console.log("plan sweep: no finished plan is open");
+  for (const ref of refs) {
+    const p = parseRef(ref, pol.repo);
+    if (!p) continue;
+    if (!dry) {
+      be.act("comment", p.n, "Gabriel: every step is closed — closing the plan.", p.repo);
+      be.act("close", p.n, "completed", p.repo);
+    }
+    console.log(`plan sweep: ${dry ? "would close" : "closed"} ${ref}`);
+  }
+}
+
 function planStatus(flags, parentArg) {
   const pol = policy();
   const p = parseRef(parentArg, pol.repo);
@@ -1054,6 +1075,17 @@ export function scoreRuns(rows, since, now = Date.now()) {
   return { runs: rs.length, fail, failPct: pct(fail, rs.length), fable, tokens: rs.reduce((a, r) => a + (Number(r.tokens) || 0), 0), cost: r2(rs.reduce((a, r) => a + (Number(r.cost_usd) || 0), 0)), lanes };
 }
 
+// The plans whose every step is closed while the parent is still open: what `plan sweep` closes.
+export function stuckParents(issues, parentOpen = () => false) {
+  const isOpen = (i) => String(i.state).toLowerCase() === "open";
+  const parents = new Map();
+  for (const i of issues) {
+    const p = /<!--\s*kun:[^>]*?\bparent=([^;\s>]+)/i.exec(i.body || "")?.[1];
+    if (p) (parents.get(p) || parents.set(p, []).get(p)).push(i);
+  }
+  return [...parents].filter(([ref, kids]) => !kids.some(isOpen) && parentOpen(ref)).map(([ref]) => ref);
+}
+
 // issues: order-step issues {number, repo, body, state, labels, createdAt, closedAt};
 // parentOpen(ref) says whether a parent ref ("kun#256") is still open.
 export function scoreSteps(issues, since, now = Date.now(), parentOpen = () => false) {
@@ -1062,12 +1094,7 @@ export function scoreSteps(issues, since, now = Date.now(), parentOpen = () => f
   const has = (i, l) => (i.labels || []).includes(l);
   const owner = open.filter((i) => has(i, "needs-owner"));
   const ages = owner.map((i) => (now - Date.parse(i.createdAt)) / 36e5).filter(Number.isFinite);
-  const parents = new Map();
-  for (const i of issues) {
-    const p = /<!--\s*kun:[^>]*?\bparent=([^;\s>]+)/i.exec(i.body || "")?.[1];
-    if (p) (parents.get(p) || parents.set(p, []).get(p)).push(i);
-  }
-  const stuck = [...parents].filter(([ref, kids]) => !kids.some(isOpen) && parentOpen(ref)).map(([ref]) => ref);
+  const stuck = stuckParents(issues, parentOpen);
   return {
     opened: issues.filter((i) => inWin(i.createdAt, since, now)).length,
     closed: issues.filter((i) => i.closedAt && inWin(i.closedAt, since, now)).length,
@@ -1154,7 +1181,7 @@ const HELP = `gabriel — carries a command to whoever runs it, and brings the a
   gabriel status                      machine, power, jobs, queue, last runs
   gabriel dark | sleep                screen off now (keeps working) | sleep this Mac by hand
   gabriel queue list | add [--for repo] [--lane l] "<ask>" | approve <n> [lane] | tick [--dry]
-  gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f] [--json] | next <parent> | status <parent>
+  gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f] [--json] | next <parent> | status <parent> | sweep [--dry]
   gabriel node init [--runner c|d] [--window 22:00-06:00] [--repos a,b] | status | tick [--dry] [--now]
   gabriel score [--days N] [--json]   one scorecard: gate, runs, order-steps vs targets
 
@@ -1190,6 +1217,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       const sub = dash === 0 ? null : rest[0];
       if (sub === "next") planNext(flags, rest[1]);
       else if (sub === "status") planStatus(flags, rest[1]);
+      else if (sub === "sweep") planSweep(flags);
       else planNew(flags, rest.join(" "));
     } else if (cmd === "score") {
       const { flags } = parse(argv, ["days"]);

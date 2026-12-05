@@ -394,6 +394,19 @@ step_improve() {
         && log "improve: findings refreshed" || log "improve: run failed (non-fatal)"
 }
 
+step_order() {
+    # The order chain's bookkeeping, zero tokens: close every plan whose steps are all closed
+    # (gabriel plan sweep reads issues and closes parents; it never runs a step).
+    local gabriel="$KUN_DIR/.claude/scripts/gabriel.mjs"
+    command -v node >/dev/null 2>&1 && [ -f "$gabriel" ] || { log "order: skipped (no node or gabriel.mjs)"; return; }
+    if have_net; then
+        KUN_DIR="$KUN_DIR" node "$gabriel" plan sweep >>"$LOG_DIR/maintain-$(date '+%Y-%m-%d').log" 2>&1 \
+            && log "order: plan sweep done" || log "order: plan sweep failed (non-fatal)"
+    else
+        log "order: offline — plan sweep skipped"
+    fi
+}
+
 step_runs() {
     # Every scheduled job (engine.json → jobs): red = crashed or recorded a fail,
     # stale = no log within 2x its cadence. Either floors the verdict to YELLOW and
@@ -524,6 +537,7 @@ do_run() {
     step_disk
     step_aware
     step_improve
+    step_order
     step_runs
     step_report
     write_state
