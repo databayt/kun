@@ -81,7 +81,7 @@ export const ledgerOf = (pack) => {
   }
   return pack?.line === "produce" ? PRODUCE_LEDGER : NO_LEDGER
 }
-const DEFAULT_WEIGHTS = { waiting: 5, continue: 3, sprint: 3, issue: 4, drive: 2, sub: 2, block: 2, due: 2, habit: 1 }
+const DEFAULT_WEIGHTS = { waiting: 5, continue: 3, sprint: 3, drive: 2, due: 2, habit: 1, repo: 2, sub: 2, block: 3, issue: 3, target: 2, pool: 1, typed: 2, dismiss: -2, stale: -1 }
 // What a quick action scores with no signal at all: above a formula with nothing, below any real signal
 // (the smallest signal is a third of a habit step, about 0.33).
 const QUICK_PRIOR = 0.1
@@ -1596,6 +1596,7 @@ export function board(ctx, dept, input = {}) {
 
   const cands = []
   const lastResort = []
+  const allCands = [] // --all: every formula candidate with its server-side signals only (the client adds its own)
   for (const f of formulas) {
     const h = f.header
     if (h.board !== true) continue
@@ -1614,6 +1615,7 @@ export function board(ctx, dept, input = {}) {
     const sig = {}
     const why = []
     const set = {}
+    let baseRepo = 0
     if (w.gate) {
       sig.waiting = 1
       const p = waitingProject(w.gate)
@@ -1650,6 +1652,9 @@ export function board(ctx, dept, input = {}) {
       sig.habit = hb
       why.push("habit")
     }
+    if (repo && asList(h.repos).includes(repo)) baseRepo = 1
+    const baseSig = { ...sig }
+    const baseWhy = [...why]
     if (focus) {
       const fx = focusSignals(focus, pack, {
         subs: h.subs,
@@ -1687,6 +1692,7 @@ export function board(ctx, dept, input = {}) {
       label = ledger.new_label ?? label
     }
     const cand = { f, score, why, set, label, role: ROLES.includes(h.role) ? h.role : "next" }
+    if (input.all) allCands.push({ cand, baseSig, baseWhy, repo: baseRepo, healthOnly: !!h.health_only })
     if (h.health_only && health === "green") lastResort.push(cand)
     else cands.push(cand)
   }
@@ -1752,8 +1758,84 @@ export function board(ctx, dept, input = {}) {
       tasks: all.tasks.map((k) => ({ id: k.id, title: k.title, formula: k.formula ?? null, issue: k.issue ?? null, owner: k.owner ?? null, points: k.points ?? null, due: k.due ?? null, state: k.state ?? null })),
     }
   }
+  if (input.all) {
+    res.weights = weights
+    res.candidates = allCandidates(pack, dept, repo, hidden, formulas, allCands, weights)
+  }
   res.ms = Date.now() - t0
   return res
+}
+
+// `board --all`: every candidate the client may score, with the server-side signals (base) and why lines. The client
+// adds sub / block / issue / target / pool / typed / dismiss / stale itself, so those are not here. Quick actions are
+// always candidates, with or without a focus; their {repo}/{block}/{sub}/{issue} prompt variables stay unsubstituted.
+const ROUTE_LANE = { plan: "judge", do: "work", quick: "research" }
+const laneOfRoute = (pack, route) => (route ? asList(pack?.routes).find((r) => r?.id === route)?.lane ?? ROUTE_LANE[route] ?? null : null)
+const termsOf = (...parts) => [...new Set(parts.flat().filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim().toLowerCase()))]
+const round2 = (n) => Math.round(n * 100) / 100
+function allCandidates(pack, dept, repo, hidden, formulas, allCands, weights) {
+  const out = []
+  const baseOf = (b, repoSig) => ({ waiting: b.waiting ?? 0, continue: b.continue ?? 0, sprint: b.sprint ?? 0, drive: b.drive ?? 0, due: b.due ?? 0, habit: b.habit ?? 0, repo: repoSig })
+  const repoWhy = (r) => (r ? [`repo: ${repo}`] : [])
+  for (const { cand, baseSig, baseWhy, repo: rs, healthOnly } of allCands.sort((a, b) => b.cand.score - a.cand.score || a.cand.f.id.localeCompare(b.cand.f.id))) {
+    const h = cand.f.header
+    const triggers = [...asList(h.triggers?.en), ...asList(h.triggers?.ar)]
+    out.push({
+      id: cand.f.id,
+      kind: "formula",
+      action: "fill",
+      role: cand.role,
+      label: { en: cand.label?.en ?? cand.f.id, ar: englishOnly(pack) ? (cand.label?.en ?? cand.f.id) : (cand.label?.ar ?? cand.label?.en ?? cand.f.id) },
+      icon: h.icon ?? null,
+      route: h.route ?? null,
+      lane: laneOfRoute(pack, h.route),
+      set: cand.set,
+      prompt: null,
+      open: null,
+      exec: null,
+      repos: asList(h.repos),
+      subs: asList(h.subs),
+      blocks: asList(h.blocks),
+      terms: termsOf(triggers, h.label?.en, h.label?.ar, cand.label?.en, cand.label?.ar),
+      base: baseOf(baseSig, rs),
+      why: [...baseWhy, ...repoWhy(rs)],
+      health_only: healthOnly,
+    })
+  }
+  const boardIds = new Set(formulas.filter((f) => f.header.board === true).map((f) => f.id))
+  asList(pack?.quickActions).forEach((q, i) => {
+    if (!q || typeof q !== "object") return
+    const id = q.id || `quick.${dept}.${i}`
+    if (boardIds.has(id) || hidden.has(id) || hidden.has(`quick:${id}`)) return
+    if (repo && asList(q.repos).length && !q.repos.includes(repo)) return
+    const trig = [...asList(q.triggers?.en), ...asList(q.triggers?.ar)]
+    const rs = repo && asList(q.repos).includes(repo) ? 1 : 0
+    const open = typeof q.open === "string" && q.open.startsWith("/") ? q.open : null
+    const exec = Array.isArray(q.exec?.argv) ? { argv: q.exec.argv } : null
+    const route = open || exec ? (q.route ?? null) : (q.route ?? pack?.defaultRoute ?? null)
+    out.push({
+      id,
+      kind: "quick",
+      action: open ? "open" : exec ? "run" : "prompt",
+      role: "start",
+      label: { en: q.label_en ?? id, ar: englishOnly(pack) ? (q.label_en ?? id) : (q.label_ar ?? q.label_en ?? id) },
+      icon: q.icon ?? null,
+      route,
+      lane: q.lane ?? laneOfRoute(pack, route),
+      set: {},
+      prompt: typeof q.prompt === "string" ? q.prompt : null,
+      open,
+      exec,
+      repos: asList(q.repos),
+      subs: asList(q.subs),
+      blocks: asList(q.blocks),
+      terms: termsOf(trig, q.label_en, q.label_ar),
+      base: baseOf({}, rs),
+      why: repoWhy(rs),
+      health_only: false,
+    })
+  })
+  return out
 }
 
 // ---- lint ----------------------------------------------------------------------------------------
@@ -1910,6 +1992,9 @@ export function lint(dept) {
   for (const [i, q] of asList(pack.quickActions).entries()) {
     for (const m of lintExtras({ subs: q.subs, blocks: q.blocks }, { subs: new Set(asList(pack.subs).map((x) => x.name)) })) errors.push(`pack.quickActions[${i}]: ${m}`)
     if (q.triggers !== undefined && !(Array.isArray(q.triggers?.en ?? []) && Array.isArray(q.triggers?.ar ?? []))) errors.push(`pack.quickActions[${i}]: triggers must be {en: [], ar: []}`)
+    if (q.open !== undefined && !(typeof q.open === "string" && q.open.startsWith("/"))) errors.push(`pack.quickActions[${i}]: open must be an app route starting with "/"`)
+    if (q.exec !== undefined && !(q.exec && typeof q.exec === "object" && argvAllowed(q.exec.argv))) errors.push(`pack.quickActions[${i}]: exec.argv must be node + a script under the kun repo or ~/.claude`)
+    if (q.lane !== undefined && typeof q.lane !== "string") errors.push(`pack.quickActions[${i}]: lane must be a string`)
   }
   errors.push(...lintPackExtras(pack, { formulaIds: seen, sources: new Set(asList(deptJson(dept, "settings.json")?.tabs).map((t) => t.source).filter(Boolean)) }))
   const boardRoles = new Set(formulas.filter((f) => f.header.board).map((f) => f.header.role))
@@ -2669,6 +2754,40 @@ function runTests() {
   }
   t("mini department: lint passes (only the board-role rule, which needs a third formula, is open)", () =>
     withMini(() => eq(lint("mini").filter((x) => !/board formula with role/.test(x)), [])))
+  const quicks = [
+    { id: "q.prompt", label_en: "Say hi to {repo}", label_ar: "قل مرحبا", prompt: "Hello {repo} {block}", triggers: { en: ["greet"], ar: ["حيي"] }, repos: ["kun"] },
+    { id: "q.open", label_en: "Open sales", label_ar: "افتح المبيعات", open: "/sales", icon: "Users", lane: "work" },
+    { id: "q.run", label_en: "Run produce", label_ar: "شغل", exec: { argv: ["node", "~/.claude/skills/produce/scripts/produce.mjs", "list"] } },
+  ]
+  t("board --all: weights + candidates (formulas with base+why, quick actions with no focus); without --all nothing changes", () =>
+    withMini(() => {
+      const ctx = mk("sales-none")
+      const plain = board(ctx, "mini", { repo: "kun" })
+      ok(!("candidates" in plain) && !("weights" in plain), "no --all, no extras")
+      const b = board(ctx, "mini", { repo: "kun", all: true })
+      eq(JSON.stringify({ ...b, candidates: undefined, weights: undefined, ms: 0 }), JSON.stringify({ ...plain, ms: 0 }), "options unchanged")
+      eq([b.weights.repo, b.weights.block, b.weights.issue, b.weights.dismiss], [2, 3, 3, -2])
+      const f = b.candidates.find((c) => c.id === "mini.a")
+      eq([f.kind, f.action, f.role, f.lane], ["formula", "fill", "next", "judge"])
+      eq(Object.keys(f.base), ["waiting", "continue", "sprint", "drive", "due", "habit", "repo"])
+      eq(f.base.drive, 0.5)
+      ok(f.why.includes("drive 0.5"), "why carries the drive")
+      const q = b.candidates.find((c) => c.id === "q.prompt")
+      eq([q.kind, q.action, q.prompt, q.base.repo, q.why, q.icon], ["quick", "prompt", "Hello {repo} {block}", 1, ["repo: kun"], null])
+      ok(q.terms.includes("greet") && q.terms.includes("حيي"), "terms carry triggers")
+      eq([b.candidates.find((c) => c.id === "q.open").action, b.candidates.find((c) => c.id === "q.open").open, b.candidates.find((c) => c.id === "q.open").lane], ["open", "/sales", "work"])
+      eq(b.candidates.find((c) => c.id === "q.run").action, "run")
+      // a repo the quick action is not for filters it out
+      ok(!board(ctx, "mini", { repo: "souq", all: true }).candidates.some((c) => c.id === "q.prompt"), "repo mismatch filters")
+    }, { pack: { quickActions: quicks } }))
+  t("lint: a quick action's open must be an app route and exec.argv must pass argvAllowed", () => {
+    const run = (q) => withMini(() => lint("mini").filter((x) => /quickActions/.test(x) && !/is not a formula/.test(x)), { pack: { quickActions: [q] } })
+    eq(run({ label_en: "a", open: "/sales" }), [])
+    eq(run({ label_en: "a", exec: { argv: ["node", "~/.claude/skills/produce/scripts/produce.mjs", "list"] } }), [])
+    eq(run({ label_en: "a", open: "sales" }).length, 1, "open without a slash")
+    eq(run({ label_en: "a", exec: { argv: ["bash", "-c", "ls"] } }).length, 1, "exec bash")
+    eq(run({ label_en: "a", exec: { argv: ["node", "/tmp/x.mjs"] } }).length, 1, "exec elsewhere")
+  })
   t("lintPackExtras: each plus and data rule has a failing case", () => {
     const info = { formulaIds: new Set(["mini.a"]), sources: new Set(["leads"]) }
     const src = { kind: "source", id: "leads", label: { en: "L", ar: "ل" } }
@@ -3042,7 +3161,7 @@ function main() {
     process.exit(bad ? 1 : 0)
   }
   try {
-    if (cmd === "board") return out(a, board(ctx, dept, { repo: a.repo, login: a.login, health: a.health, lang: a.lang, ...focusArgs(a) }), (r) => r.options.map((o) => `${o.role.padEnd(8)}${o.id.padEnd(26)}${o.score}  ${o.why.join(", ")}`).join("\n"))
+    if (cmd === "board") return out(a, board(ctx, dept, { repo: a.repo, login: a.login, health: a.health, lang: a.lang, all: a.all === true, ...focusArgs(a) }), (r) => r.options.map((o) => `${o.role.padEnd(8)}${o.id.padEnd(26)}${o.score}  ${o.why.join(", ")}`).join("\n"))
     if (cmd === "fill") return out(a, fill(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set, project: a.project, ...focusArgs(a) }), (r) => r.prompt + (r.missing.length ? `\n\n(missing: ${r.missing.join(", ")})` : ""))
     if (cmd === "questions") return out(a, questions(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set, project: a.project }), (r) => r.questions.map((x) => `${x.slot} [${x.kind}] ${x.q.en} (current: ${x.current ?? "-"})`).join("\n"))
     if (cmd === "plan") return out(a, plan(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set }), (r) => (r.error ? r.error : r.steps.map((s, i) => `${i + 1}. ${s.text}`).join("\n")))

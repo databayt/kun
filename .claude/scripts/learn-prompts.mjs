@@ -276,11 +276,27 @@ export function buildDictionary(freq, { minFix = 5, ratio = 10, maxTypoFreq = 20
 }
 
 // ── the vocabulary ─────────────────────────────────────────────────────────
+const phraseKey = (s) => tokenize(s).join(" ");
 export function buildVocab(lines, packs, opts = {}) {
   const o = { minPhrase: 3, share: 0.6, phraseCap: 3000, intentCap: 300, hotCap: 200, ...opts };
   const recs = [];
   let nHist = 0;
   let nLedger = 0;
+  // Correction lines (the ledger's tag field is `k`, as for finish/synced; `kind` is accepted too):
+  //   reject {from,to}  — the person undid an autocorrect: from→to is removed and never learned
+  //   edit {heard,sent} — a dictated word was edited before send: seen >= 2 times it becomes heard→sent
+  const rejected = new Set();
+  const edits = new Map();
+  for (const l of lines || []) {
+    const tag = l && typeof l === "object" ? l.k ?? l.kind : null;
+    if (tag === "reject" && typeof l.from === "string" && typeof l.to === "string") {
+      rejected.add(`${phraseKey(l.from)}>${phraseKey(l.to)}`);
+    } else if (tag === "edit" && typeof l.heard === "string" && typeof l.sent === "string" && !hasSecret(`${l.heard} ${l.sent}`)) {
+      const heard = phraseKey(l.heard);
+      const sent = phraseKey(l.sent);
+      if (heard && sent && heard !== sent) edits.set(`${heard}>${sent}`, (edits.get(`${heard}>${sent}`) || 0) + 1);
+    }
+  }
   for (const l of lines || []) {
     const r = normalize(l);
     if (!r) continue;
@@ -444,11 +460,24 @@ export function buildVocab(lines, packs, opts = {}) {
   hot.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const hotwords = hot.slice(0, o.hotCap).map(([t]) => t);
 
+  // 6. corrections: rejects win over everything; edits seen twice teach heard→sent and make `sent` a hotword
+  const dictionary = buildDictionary(freq);
+  for (const [pair, n] of edits) {
+    if (n < 2 || rejected.has(pair)) continue;
+    const [heard, sent] = pair.split(">");
+    dictionary[heard] = sent;
+    for (const w of sent.split(" ")) if (w.length >= 2 && !hotwords.includes(w)) hotwords.unshift(w);
+  }
+  for (const pair of rejected) {
+    const [from, to] = pair.split(">");
+    if (dictionary[from] === to) delete dictionary[from];
+  }
+
   return {
     version: 1,
     generatedAt: new Date().toISOString(),
     source: { history: nHist, ledger: nLedger },
-    dictionary: buildDictionary(freq),
+    dictionary,
     phrases,
     misroutes,
     intents,

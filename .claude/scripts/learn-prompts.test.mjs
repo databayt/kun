@@ -166,3 +166,23 @@ test("CLI: --keep-misroutes refreshes the vocabulary but carries the misroute ru
   assert.ok(!JSON.parse(fs.readFileSync(out, "utf8")).misroutes.some((m) => m.phrase === "prompt pipeline"));
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test("corrections: edit pairs seen twice teach the dictionary and hotwords; a reject removes and blocks", () => {
+  const edit = (heard, sent) => ({ k: "edit", at: 1, heard, sent, dept: "tech" });
+  const base = [];
+  for (let i = 0; i < 12; i++) base.push(h("please check the deployment status now", `d${i}`));
+  base.push(h("deployent is stuck again", "dx"));
+  const plain = buildVocab(base, packs);
+  assert.equal(plain.dictionary.deployent, "deployment");
+  // a reject of the autocorrect removes it
+  const rej = buildVocab([...base, { k: "reject", at: 2, from: "deployent", to: "deployment", source: "typed" }], packs);
+  assert.equal(rej.dictionary.deployent, undefined);
+  // one edit is not enough; two are
+  assert.equal(buildVocab([...base, edit("hog warts", "Hogwarts")], packs).dictionary["hog warts"], undefined);
+  const two = buildVocab([...base, edit("hog warts", "Hogwarts"), edit("Hog Warts", "hogwarts")], packs);
+  assert.equal(two.dictionary["hog warts"], "hogwarts");
+  assert.ok(two.hotwords.includes("hogwarts"));
+  // a rejected pair is never learned from edits; the legacy `kind` tag works too
+  const blocked = buildVocab([{ kind: "reject", from: "hog warts", to: "hogwarts" }, edit("hog warts", "hogwarts"), edit("hog warts", "hogwarts")], packs);
+  assert.equal(blocked.dictionary["hog warts"], undefined);
+});
