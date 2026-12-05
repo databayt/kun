@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { runRead, MAX_BYTES } from "./read.mjs";
+import { runRead, MAX_BYTES, MAX_TRIES } from "./read.mjs";
 import { runInbox } from "./inbox.mjs";
 
 const SID = JSON.parse(fs.readFileSync(new URL("./schools/alabidae.json", import.meta.url), "utf8")).schoolId;
@@ -103,4 +103,19 @@ test("size cap constant and inbox merge: attachments private, counts on row, no 
   const saved = fs.readFileSync(path.join(cacheRoot, "alabidae", "media", cases[0].id, "attachments.json"), "utf8");
   assert.ok(saved.includes("k/i") && !saved.includes("secret.test"));
   assert.ok(!fs.existsSync(path.join(cacheRoot, "alabidae", "media", cases[1].id)));
+});
+
+test("a part already read is not read again; a failing case gives up after MAX_TRIES", async () => {
+  const s = setup([AT.image, AT.audio]);
+  // the audio fails every run (whisper writes nothing), the image succeeds once
+  const exec = (cmd) => (cmd === "mlx_whisper" ? { status: 1, stderr: "boom" } : { status: 0, stderr: "" });
+  for (let i = 0; i < MAX_TRIES + 2; i++) await s.run({ exec });
+  assert.equal(s.laneCalls.length, 1, "the image is described once, then served from its part file");
+  assert.equal(s.cases()[0].readAt, null);
+  assert.equal(s.cases()[0].readTries, MAX_TRIES);
+  const n = s.calls.length;
+  await s.run({ exec });
+  assert.equal(s.calls.length, n, "a case that gave up makes no more calls");
+  await s.run({ exec, caseId: s.id });
+  assert.ok(s.calls.length > n, "--case retries it by hand");
 });

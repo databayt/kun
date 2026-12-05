@@ -11,6 +11,8 @@ import { STATE_DIR, HOME, readJson, writeJson, scrubBatch, runLane, school as sc
 import { inboxBase, inboxToken } from "./inbox.mjs";
 
 export const MAX_BYTES = 100 * 1024 * 1024;
+export const MAX_TRIES = 3; // a case that fails this many runs stops spending the pool until `read --case <id>`
+const MAX_PAGES = 10;
 const WHISPER_MODEL = "mlx-community/whisper-large-v3-turbo";
 const IMG_PROMPT = (files) => "Read these screenshots from a school-software user:\n" + files.map((f) => "- " + f).join("\n") +
   "\nIn English, say what screen/page is shown, any error text verbatim (keep Arabic as-is), and what the user seems to be trying to do. No names, phone numbers or faces described.";
@@ -57,14 +59,23 @@ export async function runRead(opts = {}) {
   for (const c of todo) {
     const mdir = path.join(cacheRoot, c.school, "media", c.id);
     const saved = readJson(path.join(mdir, "attachments.json"), null);
+    if (!opts.caseId && (c.readTries || 0) >= MAX_TRIES) { out.skipped++; continue; } // gave up; --case retries by hand
     if (!saved?.attachments?.length) { out.skipped++; log("read: " + c.id + " has no saved attachments"); continue; }
     // fresh presigned urls: the inbox item again, by its createdAt
     const since = new Date(new Date(saved.createdAt || c.openedAt).getTime() - 1).toISOString();
     let fresh = [];
     try {
-      const res = await f(base + "/api/support/inbox?" + new URLSearchParams({ since, limit: "100" }), { headers });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      fresh = ((await res.json()).items || []).find((i) => i.id === c.inboxId)?.attachments || [];
+      // page by cursor until the item shows up (a busy day can push it past the first page)
+      let cur = since;
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const res = await f(base + "/api/support/inbox?" + new URLSearchParams({ since: cur, limit: "200" }), { headers });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const j = await res.json();
+        const hit = (j.items || []).find((i) => i.id === c.inboxId);
+        if (hit) { fresh = hit.attachments || []; break; }
+        if (!j.items?.length || !j.cursor || j.cursor === cur) break;
+        cur = j.cursor;
+      }
     } catch (e) { out.failed++; log("read: " + c.id + " cannot fetch fresh urls (" + e.message + ")"); continue; }
     const urlOf = new Map(fresh.map((a) => [a.key, a.url]));
     const lang = saved.lang === "en" ? "en" : "ar";
@@ -80,6 +91,11 @@ export async function runRead(opts = {}) {
       if (!url) { log("read: " + c.id + " " + label + " has no url (expired or unavailable)"); continue; }
       if (a.size > MAX_BYTES) { log("read: " + c.id + " " + label + " over 100 MB, skipped"); continue; }
       const file = path.join(mdir, (n + 1) + "." + extOf(a));
+      const partFile = path.join(mdir, (n + 1) + ".read.json");
+      const part = readJson(partFile, null);
+      if (part?.sections) { for (const [k, v] of Object.entries(part.sections)) sec[k].push(...v); done++; continue; }
+      const mine = { Voice: [], Video: [], Images: [] };
+      const push = (k, v) => { sec[k].push(v); mine[k].push(v); };
       try {
         if (!fs.existsSync(file)) {
           const r = await f(url);
@@ -94,7 +110,7 @@ export async function runRead(opts = {}) {
           if (a.kind === "audio" || !missing.has("ffmpeg")) {
             try {
               const text = transcribe(exec, file, mdir, lang);
-              sec[a.kind === "audio" ? "Voice" : "Video"].push("### " + label + "\n\nTranscript: " + text);
+              push(a.kind === "audio" ? "Voice" : "Video", "### " + label + "\n\nTranscript: " + text);
             } catch (e) { tool(e); if (a.kind === "audio" || e.missing) throw e; } // a silent video still has frames
           }
         }
@@ -109,8 +125,9 @@ export async function runRead(opts = {}) {
         if (pics.length) {
           const r = lane("haiku", IMG_PROMPT(pics), { stage: "read", maxTurns: 4 });
           if (!r.ok) throw new Error("describe failed: " + r.error);
-          sec[a.kind === "image" ? "Images" : "Video"].push("### " + label + (a.kind === "video" ? " - frames" : "") + "\n\n" + r.text);
+          push(a.kind === "image" ? "Images" : "Video", "### " + label + (a.kind === "video" ? " - frames" : "") + "\n\n" + r.text);
         }
+        fs.writeFileSync(partFile, JSON.stringify({ sections: mine }), { mode: 0o600 });
         done++;
       } catch (e) { log("read: " + c.id + " " + label + ": " + e.message); }
     }
@@ -126,7 +143,7 @@ export async function runRead(opts = {}) {
       c.readBlocked = !(sc.ok && sc.results?.[0]?.ok);
     }
     if (wanted > 0 && done === wanted) { c.readAt = now().toISOString(); c.updatedAt = c.readAt; out.read++; out.cases.push(c.id); }
-    else out.failed++;
+    else { out.failed++; c.readTries = (c.readTries || 0) + 1; if (c.readTries >= MAX_TRIES) log("read: " + c.id + " gave up after " + MAX_TRIES + " tries"); }
   }
   store.updated = now().toISOString();
   writeJson(CASES, store);
