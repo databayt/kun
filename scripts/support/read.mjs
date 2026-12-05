@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { STATE_DIR, HOME, readJson, writeJson, scrubBatch, runLane, school as schoolCfg } from "./lib.mjs";
+import { STATE_DIR, HOME, readJson, writeJson, scrubBatch, runLane, school as schoolCfg, supportFlag, isLive, cacheRoot as defaultCacheRoot } from "./lib.mjs";
 import { inboxBase, inboxToken } from "./inbox.mjs";
 
 export const MAX_BYTES = 100 * 1024 * 1024;
@@ -41,8 +41,11 @@ export function transcribe(exec, input, dir, lang = "ar") {
 export async function runRead(opts = {}) {
   const f = opts.fetch || globalThis.fetch, exec = opts.exec || defaultExec, lane = opts.lane || runLane, scrub = opts.scrub || scrubBatch, log = opts.log || (() => {});
   const dir = opts.stateDir || STATE_DIR, CASES = path.join(dir, "cases.json");
-  const cacheRoot = opts.cacheRoot || path.join(HOME, ".cache", "support");
+  const cacheRoot = opts.cacheRoot || defaultCacheRoot();
   const now = opts.now || (() => new Date()), dry = !!opts.dryRun;
+  // The haiku image lane spends the Max pool: it runs when jobs.$support.intake (or live) is on. whisper and ffmpeg are always on.
+  const flags = { intake: supportFlag("intake"), live: isLive(), ...(opts.flags || {}) };
+  const haikuOn = flags.intake || flags.live;
   const store = readJson(CASES, { updated: null, cases: [] });
   const todo = store.cases.filter((c) => c.media && c.inboxId && (!opts.school || c.school === opts.school) &&
     (opts.caseId ? c.id === opts.caseId : !c.readAt));
@@ -54,6 +57,8 @@ export async function runRead(opts = {}) {
   if (!token) throw new Error("no inbox token: set SUPPORT_INBOX_TOKEN or store Keychain item support-inbox-token");
   const headers = { Authorization: "Bearer " + token };
   const warned = new Set(), missing = new Set();
+  const gateWarned = { v: false };
+  const gated = () => { if (!gateWarned.v) { gateWarned.v = true; log("read: jobs.$support.intake and live are off - screenshots and video frames wait (readAt stays null)"); } };
   const warn = (tool) => { if (!warned.has(tool)) { warned.add(tool); log("read: " + tool + " not found on this Mac - skipping what needs it"); } missing.add(tool); };
 
   for (const c of todo) {
@@ -80,13 +85,14 @@ export async function runRead(opts = {}) {
     const urlOf = new Map(fresh.map((a) => [a.key, a.url]));
     const lang = saved.lang === "en" ? "en" : "ar";
     const sec = { Voice: [], Video: [], Images: [] };
-    let wanted = 0, done = 0;
+    let wanted = 0, done = 0, gatedHere = false;
     fs.mkdirSync(mdir, { recursive: true, mode: 0o700 });
 
     for (const [n, a] of saved.attachments.entries()) {
       if (a.kind === "file") continue;
       wanted++;
       const label = "#" + (n + 1) + " (" + a.kind + ")";
+      if (a.kind === "image" && !haikuOn) { gated(); gatedHere = true; continue; }
       const url = urlOf.get(a.key);
       if (!url) { log("read: " + c.id + " " + label + " has no url (expired or unavailable)"); continue; }
       if (a.size > MAX_BYTES) { log("read: " + c.id + " " + label + " over 100 MB, skipped"); continue; }
@@ -122,6 +128,7 @@ export async function runRead(opts = {}) {
           frames = fs.readdirSync(mdir).filter((x) => x.startsWith((n + 1) + "-frame-") && x.endsWith(".jpg")).sort().map((x) => path.join(mdir, x));
         }
         const pics = a.kind === "image" ? [file] : frames;
+        if (pics.length && !haikuOn) { gated(); throw Object.assign(new Error("gated"), { gated: true }); }
         if (pics.length) {
           const r = lane("haiku", IMG_PROMPT(pics), { stage: "read", maxTurns: 4 });
           if (!r.ok) throw new Error("describe failed: " + r.error);
@@ -129,7 +136,7 @@ export async function runRead(opts = {}) {
         }
         fs.writeFileSync(partFile, JSON.stringify({ sections: mine }), { mode: 0o600 });
         done++;
-      } catch (e) { log("read: " + c.id + " " + label + ": " + e.message); }
+      } catch (e) { if (e.gated) gatedHere = true; else log("read: " + c.id + " " + label + ": " + e.message); }
     }
 
     const body = Object.entries(sec).filter(([, v]) => v.length).map(([k, v]) => "## " + k + "\n\n" + v.join("\n\n")).join("\n\n");
@@ -143,6 +150,7 @@ export async function runRead(opts = {}) {
       c.readBlocked = !(sc.ok && sc.results?.[0]?.ok);
     }
     if (wanted > 0 && done === wanted) { c.readAt = now().toISOString(); c.updatedAt = c.readAt; out.read++; out.cases.push(c.id); }
+    else if (gatedHere) out.skipped++;
     else { out.failed++; c.readTries = (c.readTries || 0) + 1; if (c.readTries >= MAX_TRIES) log("read: " + c.id + " gave up after " + MAX_TRIES + " tries"); }
   }
   store.updated = now().toISOString();

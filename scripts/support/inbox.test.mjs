@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { runInbox, schoolOf } from "./inbox.mjs";
+import { rawFile } from "./lib.mjs";
 
 const SID = JSON.parse(fs.readFileSync(new URL("./schools/alabidae.json", import.meta.url), "utf8")).schoolId;
 const item = (o = {}) => ({ id: "in1", schoolId: SID, schoolDomain: "alabidae.balqalam.com", door: "chatbot", senderRole: "TEACHER", lang: "ar", text: "ما قادر ادخل بكلمة السر", attachments: [], status: "new", caseId: null, issueNumber: null, sourceRef: null, createdAt: "2026-12-05T10:00:00.000Z", updatedAt: "2026-12-05T10:00:00.000Z", ...o });
@@ -19,7 +20,7 @@ function setup(items) {
   };
   return { dir, calls, fetch };
 }
-const run = (s, o = {}) => runInbox({ fetch: s.fetch, scrub: okScrub, stateDir: s.dir, token: "tok", base: "https://x.test", now: () => new Date("2026-12-05T11:00:00.000Z"), ...o });
+const run = (s, o = {}) => runInbox({ fetch: s.fetch, scrub: okScrub, stateDir: s.dir, token: "tok", base: "https://x.test", now: () => new Date("2026-12-05T11:00:00.000Z"), cacheRoot: path.join(s.dir, "cache"), ...o });
 const read = (s, f) => JSON.parse(fs.readFileSync(path.join(s.dir, f), "utf8"));
 
 test("new item becomes a case with door, senderRole, inboxId; patched read; cursor kept beside other meta", async () => {
@@ -76,4 +77,28 @@ test("unknown school is still ingested; --school filters", async () => {
   const s2 = setup([item({ id: "in2", schoolId: "zzz", schoolDomain: "demo.balqalam.com" })]);
   await run(s2);
   assert.equal(read(s2, "cases.json").cases[0].school, "demo.balqalam.com");
+});
+
+test("creates the private raw case file (0600) at the path rawFile gives: unscrubbed text, scrubbed text, door, ids", async () => {
+  const s = setup([item({ sourceRef: "ref-1", issueNumber: 7 })]);
+  await run(s);
+  const [c] = read(s, "cases.json").cases;
+  const f = rawFile("alabidae", c.id, path.join(s.dir, "cache"));
+  assert.equal(fs.statSync(f).mode & 0o777, 0o600);
+  const raw = JSON.parse(fs.readFileSync(f, "utf8"));
+  assert.equal(raw.text, "ما قادر ادخل بكلمة السر"); assert.equal(raw.scrubbedText, "ما قادر ادخل بكلمة السر");
+  assert.equal(raw.chat, "door:chatbot"); assert.equal(raw.door, "chatbot"); assert.equal(raw.senderRole, "TEACHER"); assert.equal(raw.lang, "ar");
+  assert.equal(raw.inboxId, "in1"); assert.equal(raw.sourceRef, "ref-1"); assert.equal(raw.issueNumber, 7);
+  assert.ok(!JSON.stringify(read(s, "cases.json")).includes("ما قادر ادخل بكلمة السر".repeat(2)));
+});
+
+test("blocked text: raw file keeps the text on this Mac, scrubbedText null; dry-run writes no raw file", async () => {
+  const s = setup([item({ text: "اسم الطالب محمد" })]);
+  await run(s, { scrub: blockScrub });
+  const [c] = read(s, "cases.json").cases;
+  const raw = JSON.parse(fs.readFileSync(rawFile("alabidae", c.id, path.join(s.dir, "cache")), "utf8"));
+  assert.equal(raw.text, "اسم الطالب محمد"); assert.equal(raw.scrubbedText, null);
+  const s2 = setup([item()]);
+  await run(s2, { dryRun: true });
+  assert.ok(!fs.existsSync(path.join(s2.dir, "cache")));
 });

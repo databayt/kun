@@ -3,11 +3,12 @@
 // Contract (hogwarts): GET <base>/api/support/inbox?since=<ISO>&limit=100 -> { items, cursor };
 //                      PATCH <base>/api/support/inbox { id, status?, caseId?, issueNumber? } -> { ok: true }.
 // Base: SUPPORT_INBOX_URL (default https://balqalam.com). Token: SUPPORT_INBOX_TOKEN, else Keychain item
-// "support-inbox-token". The token is never printed. Raw text is never stored: only the scrubbed title snippet.
+// "support-inbox-token". The token is never printed. The case row keeps only the scrubbed title snippet; the raw text goes to the
+// private per-case file (~/.cache/support/<school>/cases/<id>.json, mode 0600, Mac-local) that every stage runner reads.
 // A text the scrub gate blocks (or cannot check: it fails closed) becomes a case titled "[blocked by scrub]" and is still marked read.
 import fs from "node:fs";
 import path from "node:path";
-import { STATE_DIR, STAGES, SLA_MIN, readJson, writeJson, topicOf, scrubBatch, keychain, HERE, HOME } from "./lib.mjs";
+import { STATE_DIR, STAGES, SLA_MIN, readJson, writeJson, topicOf, scrubBatch, keychain, HERE, cacheRoot as defaultCacheRoot, rawFile, writePrivateJson } from "./lib.mjs";
 
 export const DEFAULT_BASE = "https://balqalam.com";
 const trim = (v) => (v || "").replace(/["\r\n]/g, "").trim();
@@ -49,7 +50,7 @@ export const mediaCounts = (atts) => {
 export async function runInbox(opts = {}) {
   const f = opts.fetch || globalThis.fetch, scrub = opts.scrub || scrubBatch, log = opts.log || (() => {});
   const dir = opts.stateDir || STATE_DIR, CASES = path.join(dir, "cases.json"), META = path.join(dir, "cases-meta.json");
-  const cacheRoot = opts.cacheRoot || path.join(HOME, ".cache", "support");
+  const cacheRoot = opts.cacheRoot || defaultCacheRoot();
   const now = opts.now || (() => new Date()), dry = !!opts.dryRun, base = opts.base || inboxBase(), token = opts.token ?? inboxToken();
   if (!token) throw new Error("no inbox token: set SUPPORT_INBOX_TOKEN or store Keychain item support-inbox-token");
   const headers = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
@@ -92,6 +93,14 @@ export async function runInbox(opts = {}) {
       writeJson(path.join(cacheRoot, sname, "media", id, "attachments.json"), {
         inboxId: i.id, createdAt: i.createdAt || null, lang: i.lang || null,
         attachments: i.attachments.map((a) => ({ kind: a.kind, key: a.key, mime: a.mime, size: a.size })),
+      });
+    }
+    if (!dry) {
+      // The private raw case: what classify.mjs (and every stage runner) reads. Unscrubbed text stays on this Mac, mode 0600.
+      writePrivateJson(rawFile(sname, id, cacheRoot), {
+        id, school: sname, chat: "door:" + (i.door || "unknown"), door: i.door || null, senderRole: i.senderRole ?? null, lang: i.lang || null,
+        inboxId: i.id, sourceRef: i.sourceRef ?? null, issueNumber: i.issueNumber ?? null, createdAt: i.createdAt || openedAt,
+        text: i.text || "", scrubbedText: ok && i.text ? snippet(i.text, 600) : null,
       });
     }
     meta[id] = { source: "inbox-" + (i.door || "unknown"), inboxStatus: i.status, ...(ok ? {} : { blocked: "text blocked by scrub - not stored" }) };

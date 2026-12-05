@@ -2,6 +2,7 @@
 // loop.mjs — the support loop (Phase 7). One entry point for the six launchd jobs and the Kun app.
 //   loop.mjs ingest [--school s] [--since 48h|ISO] [--reset] [--seed "text"] [--no-advance]
 //   loop.mjs read [--school s] [--case id] [--dry-run]   media -> text (whisper, haiku on screenshots); ingest runs it after inbox (--no-read skips)
+//   loop.mjs classify [--school s] [--case id] [--dry-run]   inbox cases at ingest -> guide | change (keyword triage first, then haiku when $support.intake or live); ingest runs it after read (--no-classify skips)
 //   loop.mjs inbox [--school s] [--dry-run]   pull the hogwarts support inbox (report / chatbot / whatsapp doors) into cases.json; ingest runs it first
 //   loop.mjs sla | promote | digest | ledger | bench [bench.mjs flags]
 //   loop.mjs run <stage> <caseId>      run one stage runner now (a free lane may run in dry-run; paid lanes need live)
@@ -27,18 +28,23 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { runInbox } from "./inbox.mjs";
 import { runRead } from "./read.mjs";
+import { runClassify } from "./classify.mjs";
+import {
+  ISSUE_REPO, rawPath, loadRaw, outboxFile, snippet, kbEntries, triage, stageAfterTriage, slaDue, issueFor, canPost, ghOk, postIssue,
+  applyRoute, placeWorkOrder,
+} from "./route.mjs";
 import {
   HOME, HERE, school, privateDir, readMessages, groupAsks, realAsks, topicOf, ASK_CHATS, voiceText,
   STATE_DIR, HOGWARTS, STAGES, LANES, DEFAULT_LANE, ENGINE_LANE, SLA_MIN, normLane, readJson, writeJson, engine,
   isLive, laneFor, setEngineLane, scrubBatch, runLane, hasArabic, matchGuide, TOPIC_GUIDE, guideBySlug, draftPrompt, kbPrompt,
-  parseJsonObject, guides, fold, supportCfg,
+  parseJsonObject, guides, fold, supportCfg, supportFlag,
 } from "./lib.mjs";
 
 const CASES = path.join(STATE_DIR, "cases.json");
 const META = path.join(STATE_DIR, "cases-meta.json"); // extras the shared cases.json interface has no field for
 const BENCH = path.join(STATE_DIR, "bench.json");
 const KB_TODAY = path.join(STATE_DIR, "kb-today.json");
-const ISSUE_REPO = "databayt/hogwarts";
+const FIXTURE = process.env.SUPPORT_GH_FIXTURE || "";
 const MAX_CASES = 600, MAX_STAGE_RUNS = 3, DEFAULT_WINDOW_H = 48;
 const now = () => new Date();
 const iso = (d = now()) => d.toISOString();
@@ -60,10 +66,6 @@ function save(store, meta) {
   writeJson(META, meta);
 }
 const schoolNames = () => fs.readdirSync(path.join(HERE, "schools")).filter((f) => f.endsWith(".json")).map((f) => f.replace(/\.json$/, ""));
-const rawPath = (c) => path.join(privateDir(c.school, "cases"), c.id + ".json");
-const loadRaw = (c) => readJson(rawPath(c), null);
-const outboxFile = (sname, name) => path.join(privateDir(sname, "outbox"), name);
-const snippet = (t, n) => t.replace(/\s+/g, " ").trim().slice(0, n);
 const parseWindow = (v) => {
   if (!v) return DEFAULT_WINDOW_H * 3600;
   const m = /^(\d+)([hd])$/.exec(v);
@@ -72,82 +74,8 @@ const parseWindow = (v) => {
   return Number.isNaN(t) ? DEFAULT_WINDOW_H * 3600 : Math.max(0, (Date.now() - t) / 1000);
 };
 
-// ── triage (a script: $0) ────────────────────────────────────────────────────────────────────
-let _kbList;
-function kbEntries(force = false) {
-  const f = path.join(privateDir("_shared", "cache"), "kb-list.json");
-  const c = readJson(f, null);
-  if (!force && c && Date.now() - new Date(c.at).getTime() < 30 * 60 * 1000) return c.entries;
-  if (_kbList && !force) return _kbList;
-  const r = spawnSync("node", [path.join(HERE, "kb.mjs"), "list"], { encoding: "utf8", timeout: 120000 });
-  if (r.status !== 0) return c?.entries || (_kbList = []);
-  const entries = (r.stdout || "").split("\n").map((l) => /^(\S+)\s+(LIVE|RETIRED|PROMOTED)\s+(\S+)\s+(\S+)\s+(\d{4}-\d{2}-\d{2})\s+(.*)$/.exec(l)).filter(Boolean)
-    .map((m) => ({ id: m[1], status: m[2], school: m[3], guideSlug: m[4] === "-" ? null : m[4], createdAt: m[5], symptom: m[6] }));
-  writeJson(f, { at: iso(), entries });
-  return (_kbList = entries);
-}
-const words = (s) => new Set(fold(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3));
-function triage(text, topic) {
-  const g = matchGuide(text);
-  const tw = words(text);
-  const kb = kbEntries().filter((e) => e.status === "LIVE").map((e) => ({ e, n: [...words(e.symptom)].filter((w) => tw.has(w)).length })).sort((a, b) => b.n - a.n)[0];
-  const kbHit = kb && kb.n >= 3 ? kb.e : null;
-  const covered = !!(kbHit || (g && g.hits >= 2));
-  const tier = covered ? 0 : ["login", "mic-camera", "live-class", "accounts"].includes(topic) ? 2 : 1;
-  return { tier, guideSlug: kbHit?.guideSlug || (g && g.hits >= 2 ? g.slug : TOPIC_GUIDE[topic]) || "contact", kbEntry: kbHit?.id || null, covered };
-}
-const stageAfterTriage = (tier) => (tier >= 3 ? "fix" : tier === 2 ? "diagnose" : "draft");
-const slaDue = (tier, from = now()) => iso(new Date(from.getTime() + SLA_MIN[tier] * 60000));
 const nextStage = (c) => ({ triage: stageAfterTriage(c.tier), diagnose: c.tier >= 3 ? "fix" : "draft", fix: "review", review: "draft", draft: "send", kb: "done" }[c.stage] || "done");
 
-// ── work orders ──────────────────────────────────────────────────────────────────────────────
-// "29/11/2026 18:28" — never "2026-11-29 18:28": the phone rule reads digit runs with dashes and spaces.
-const hm = (i) => new Date(i).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short", hour12: false }).replace(",", "");
-function issueFor(c, raw, tri) {
-  const chat = raw.chat;
-  const snip = snippet(raw.text || "", 400);
-  const title = ("[" + c.topic + "] " + (snippet(raw.text || "", 80) || "question in the " + chat + " group")).slice(0, 120);
-  const g = guideBySlug(tri?.guideSlug);
-  // Ledger labels (databayt/kun#214): the case is born ready, so a closed one scores. `for:` is the support person's kun
-  // login — the school config's supportLogin, else $KUN_LOGIN; absent on a machine that has neither (the issue still posts).
-  const who = school(c.school).supportLogin || (process.env.KUN_LOGIN || "").trim();
-  const ledger = ["dept:support", "type:" + (["mic-camera", "live-class"].includes(c.topic) ? "bug" : "ops"), "rate:1", ...(who ? ["for:" + who] : [])];
-  const labels = ["support", "stage:" + c.stage, "lane:" + c.lane, "tier:" + c.tier, ...ledger];
-  const body = [
-    "## Task", "Resolve a " + c.topic + " support case from the " + c.school + " school (" + chat + " group), tier " + c.tier + ". Stage now: " + c.stage + ".", "",
-    "## Context (scrubbed)", snip ? "> " + snip : "> (voice note - transcript pending)", "", "Case " + c.id.replaceAll("-", "/") + " - opened " + hm(c.openedAt) + " - SLA due " + hm(c.slaDueAt), "",
-    "## References",
-    "- Guide: " + (g ? g.slug + " (content/docs-ar/support/" + g.slug + ".mdx)" : "none matched"),
-    tri?.kbEntry ? "- Live KB entry: " + tri.kbEntry : "- KB: no live entry covers it",
-    "- Block records: src/components/chatbot/README.md, ISSUE.md", "",
-    "## Constraints", "- Raw messages, names, phones and PINs never go in this thread (the roster scrub blocks a post that has them).",
-    "- Production is read-only until Abdout types apply; no deploys in the school day; sending to the group is a human gate.", "",
-    "## Deliverable",
-    c.stage === "diagnose" ? "A root cause with evidence (read-only queries), then hand off with a comment and label change to stage:draft (or stage:fix if code must change)."
-      : c.stage === "fix" ? "A code fix on main with tests green, then label stage:review." : "The next stage's output as a comment, then change the stage label.", "",
-    "## Acceptance criteria", "- Root cause stated with evidence.", "- A reply draft in the school's language, 600 characters or fewer, scrub clean.", "- The answer is recorded in the knowledge base once confirmed.", "",
-    "<!-- case:" + c.id.replaceAll("-", "/") + " -->",
-    "<!-- kun: task=support-" + c.id + " -->",
-  ].join("\n");
-  return { title, body, labels };
-}
-// Trial switch: a second reason (besides live) to post issues, comments and labels. Nothing else keys off it.
-const canPost = () => isLive() || supportCfg().trial === true;
-const FIXTURE = process.env.SUPPORT_GH_FIXTURE || "";
-// The only door to gh. With SUPPORT_GH_FIXTURE set no gh process ever starts: the call is appended to <fixture>.posts.jsonl.
-const ghOk = (args, input) => {
-  if (!FIXTURE) return spawnSync("gh", args, { encoding: "utf8", input, timeout: 60000 });
-  fs.appendFileSync(process.env.SUPPORT_GH_POSTS || FIXTURE + ".posts.jsonl", JSON.stringify({ at: new Date().toISOString(), args, input: input || null }) + "\n");
-  return { status: 0, stdout: "https://github.com/" + ISSUE_REPO + "/issues/9999\n", stderr: "" };
-};
-function postIssue(c, p) {
-  for (const l of p.labels) ghOk(["label", "create", l, "--repo", ISSUE_REPO, "--force", "--color", l.startsWith("tier") ? "d93f0b" : l.startsWith("lane") ? "0e8a16" : l.startsWith("stage") ? "1d76db" : l.startsWith("dept:") ? "1d76db" : l.startsWith("type:") ? "5319e7" : l.startsWith("rate:") ? "fbca04" : l.startsWith("for:") ? "0e8a16" : "5319e7"]);
-  const r = ghOk(["issue", "create", "--repo", ISSUE_REPO, "--title", p.title, "--body-file", "-", ...p.labels.flatMap((l) => ["--label", l])], p.body);
-  const url = (r.stdout || "").trim().split("\n").pop();
-  const n = /\/issues\/(\d+)/.exec(url || "");
-  if (r.status !== 0 || !n) throw new Error("gh issue create failed: " + (r.stderr || "").slice(0, 200));
-  return { issue: Number(n[1]), url };
-}
 // Hand a case to the next stage: a comment + label change on its issue (live), else an outbox file (dry-run).
 function handoff(c, from, to, note, meta) {
   const text = "## Handoff: " + from + " -> " + to + "\n" + note;
@@ -213,10 +141,11 @@ async function runStage(c, meta, { explicit = false } = {}) {
     const ok = e && e.symptom && e.answerAr && e.answerEn && Array.isArray(e.keywords) && e.keywords.length && guideBySlug(e.guideSlug);
     const sc = ok && scrubBatch(school(c.school).schoolId, [e.symptom, e.answerAr, e.answerEn, ...e.keywords]);
     if (!ok || !sc.ok) { meta.note = "kb entry rejected (" + (!ok ? "shape" : "scrub") + ")"; c.waitingOn = "human"; return false; }
+    const apply = isLive() || supportFlag("kbAuto"); // the scrub check above stays mandatory
     const f = outboxFile(c.school, c.id + "-kb-entry.json");
     writeJson(f, { ...e, source: "case " + c.id, createdBy: "support-loop" });
-    const r = spawnSync("node", [path.join(HERE, "kb.mjs"), "add", "--file", f, "--roster-school", school(c.school).schoolId, ...(isLive() ? ["--apply"] : [])], { encoding: "utf8", timeout: 180000 });
-    meta.note = "kb add " + (isLive() ? "applied" : "dry run") + " exit " + r.status;
+    const r = spawnSync("node", [path.join(HERE, "kb.mjs"), "add", "--file", f, "--roster-school", school(c.school).schoolId, ...(apply ? ["--apply"] : [])], { encoding: "utf8", timeout: 180000 });
+    meta.note = "kb add " + (apply ? "applied" : "dry run") + " exit " + r.status;
   } else fs.writeFileSync(outboxFile(c.school, c.id + "-" + st + ".md"), out + "\n");
   const to = nextStage(c);
   handoff(c, st, to, "Stage " + st + " done on lane " + lane + (c.draftPath && st === "draft" ? ". A reply draft is waiting for the human gate." : "."), meta);
@@ -250,9 +179,15 @@ async function read() {
   const r = await runRead({ dryRun: hasFlag("dry-run"), school: flagVal("school"), caseId: flagVal("case"), log });
   log("read: " + JSON.stringify({ candidates: r.candidates, read: r.read, failed: r.failed, skipped: r.skipped, ...(r.dryRun ? { dryRun: true } : {}) }));
 }
+// Inbox cases to a verdict: guide or change (keyword triage first, then the haiku lane when jobs.$support.intake or live); never fatal.
+async function classify() {
+  const r = await runClassify({ dryRun: hasFlag("dry-run"), school: flagVal("school"), caseId: flagVal("case"), log });
+  log("classify: " + JSON.stringify({ candidates: r.candidates, guide: r.guide, change: r.change, failed: r.failed, skipped: r.skipped, patched: r.patched, ...(r.dryRun ? { dryRun: true } : {}) }));
+}
 async function ingest() {
   if (!hasFlag("no-inbox")) { try { await inbox(); } catch (e) { log("inbox: skipped (" + String(e.message).split("\n")[0] + ")"); } }
   if (!hasFlag("no-inbox") && !hasFlag("no-read")) { try { await read(); } catch (e) { log("read: skipped (" + String(e.message).split("\n")[0] + ")"); } }
+  if (!hasFlag("no-inbox") && !hasFlag("no-classify")) { try { await classify(); } catch (e) { log("classify: skipped (" + String(e.message).split("\n")[0] + ")"); } }
   const live = canPost();
   const store = load(), meta = loadMeta();
   const want = flagVal("school");
@@ -275,7 +210,7 @@ async function ingest() {
     const todo = [];
     // 0. cases waiting on a voice transcript that is cached now
     for (const c of store.cases.filter((x) => x.school === sname && x.stage === "ingest")) {
-      const raw = loadRaw(c); if (!raw) continue;
+      const raw = loadRaw(c); if (!raw || c.door || !Array.isArray(raw.msgs)) continue; // inbox-door cases wait for classify, not a transcript
       let changed = false;
       for (const m of raw.msgs) if (m.voice && !m.text) { const t = voiceText(sname, String(m.id)); if (t) { m.text = t; changed = true; } }
       if (changed && !raw.msgs.some((m) => m.voice && !m.text)) { raw.text = raw.msgs.map((m) => m.text).filter(Boolean).join(" \n").trim(); raw.voicePending = false; todo.push({ c, raw, resolve: true }); resolved++; }
@@ -328,25 +263,12 @@ async function ingest() {
       c.title = "[" + c.topic + "] " + (raw.scrubbedText ? snippet(raw.scrubbedText, 80) : "question in the " + raw.chat + " group");
       if (raw.voicePending) { c.stage = "ingest"; c.waitingOn = "agent"; m.note = "waiting on a voice transcript (queued, never run in this job)"; }
       else if (raw.answeredBy) { c.stage = "done"; c.waitingOn = "human"; c.lane = "human"; c.tier = tri.tier; c.slaDueAt = c.openedAt; m.note = "already answered by " + raw.answeredBy; }
-      else { c.tier = tri.tier; c.stage = stageAfterTriage(tri.tier); c.lane = laneFor(c.stage); c.slaDueAt = slaDue(tri.tier); c.waitingOn = "agent"; }
+      else applyRoute(c, tri);
       c.updatedAt = iso();
       writeJson(rawPath(c), raw);
       if (p.wo && !raw.voicePending && !raw.answeredBy) {
         const wo = issueFor(c, raw, tri);
-        const bad = [rText, ...rWo].filter((r) => !r.ok);
-        const file = outboxFile(c.school, c.id + "-issue.md");
-        if (bad.length) {
-          const kinds = [...new Set(bad.flatMap((r) => r.hits.map((h) => h.kind)))].join(",");
-          m.blocked = "work order blocked by scrub (" + kinds + ") - not posted, not trimmed";
-          c.waitingOn = "human";
-          fs.writeFileSync(file, "BLOCKED: " + m.blocked + "\n(no post body written)\n");
-          log("  " + c.id + ": " + m.blocked);
-        } else if (!live) {
-          fs.writeFileSync(file, "DRY-RUN (jobs.$support.live=false, trial off) - would create in " + ISSUE_REPO + "\nLabels: " + wo.labels.join(", ") + "\nTitle: " + wo.title + "\n\n" + wo.body + "\n");
-          log("  " + c.id + ": dry-run work order -> " + file);
-        } else {
-          try { const r = postIssue(c, wo); c.issue = r.issue; c.url = r.url; log("  " + c.id + ": issue #" + r.issue); } catch (e) { m.blocked = String(e.message); c.waitingOn = "human"; }
-        }
+        placeWorkOrder(c, m, wo, [rText, ...rWo].filter((r) => !r.ok), { live, log });
       }
       if (c.stage !== "ingest" && !m.blocked) log("  " + c.id + " [" + c.topic + "] tier " + c.tier + " -> " + c.stage + " on " + c.lane + (tri.covered ? " (covered by " + tri.guideSlug + ")" : ""));
     }
@@ -438,7 +360,15 @@ function send() {
   const cfg = school(c.school);
   const m = (meta[id] ||= {});
   m.sendRequestedAt = iso(); m.sendRequested = true; c.updatedAt = iso();
+  const noChat = c.door === "report" || c.door === "chatbot"; // no WhatsApp chat to watch for the reply
+  if (noChat) { c.stage = "kb"; c.waitingOn = "agent"; c.lane = laneFor("kb"); }
   save(store, meta);
+  if (noChat) {
+    log("send-requested: " + id + " (" + c.door + " door; this tool never sends)\n");
+    log("Draft: " + c.draftPath + "\ndelivery for " + c.door + " is manual until phase 3b: hand the reply to the person yourself.");
+    log("The case moved to the kb stage (nothing to watch in a group).");
+    return;
+  }
   log("send-requested: " + id + " (this tool never sends)\n");
   log("Draft:      " + c.draftPath + "\nReply chat: " + cfg.replyChat + " (" + c.school + " admin group - the ONLY chat to post in)\n");
   log("Do, in order (SKILL.md step 5):");
@@ -685,8 +615,8 @@ function scorecard() {
 }
 
 const TRIAL_CMDS = ["pull", "close", "mark", "kbdraft", "scorecard"];
-const USAGE = "usage: loop.mjs <ingest|inbox|read|sla|promote|digest|ledger|bench|run|pin|send|check|status|" + TRIAL_CMDS.join("|") + "> [args]";
-const table = { ingest, inbox, read, sla, promote, digest, ledger, bench, run, pin, send, check, status, pull, close, mark, kbdraft, scorecard };
+const USAGE = "usage: loop.mjs <ingest|inbox|read|classify|sla|promote|digest|ledger|bench|run|pin|send|check|status|" + TRIAL_CMDS.join("|") + "> [args]";
+const table = { ingest, inbox, read, classify, sla, promote, digest, ledger, bench, run, pin, send, check, status, pull, close, mark, kbdraft, scorecard };
 if (!table[cmd]) { console.error(USAGE); process.exit(2); }
 try { await table[cmd](); } catch (e) {
   if (TRIAL_CMDS.includes(cmd)) { out({ ok: false, error: String(e.message || e).split("\n")[0] }); process.exit(1); }

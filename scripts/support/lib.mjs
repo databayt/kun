@@ -44,10 +44,22 @@ export function hogwartsRequire() {
 }
 
 // Per-school private state, outside the repo.
+// SUPPORT_CACHE_ROOT (tests only) moves the whole tree; default ~/.cache/support.
+export const cacheRoot = () => process.env.SUPPORT_CACHE_ROOT || path.join(HOME, ".cache", "support");
 export function privateDir(schoolName, sub) {
-  const d = path.join(HOME, ".cache", "support", schoolName, sub);
+  const d = path.join(cacheRoot(), schoolName, sub);
   fs.mkdirSync(d, { recursive: true, mode: 0o700 });
   return d;
+}
+
+// The private raw file of a case (Mac-local; unscrubbed text). One definition, used by loop.mjs, route.mjs and inbox.mjs.
+export const rawFile = (schoolName, id, root = cacheRoot()) => path.join(root, schoolName, "cases", id + ".json");
+// JSON written 0600 (tmp + rename), creating the directory 0700.
+export function writePrivateJson(f, v) {
+  fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
+  const tmp = f + "." + process.pid + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(v, null, 1) + "\n", { mode: 0o600 });
+  fs.renameSync(tmp, f);
 }
 
 // ── WhatsApp reading + ask grouping (shared by ledger.mjs and loop.mjs) ───────────────────────────
@@ -148,6 +160,8 @@ export function writeJson(f, v) {
 export const engine = () => readJson(ENGINE_PATH, {});
 export const supportCfg = () => ({ live: false, replyChatOnly: true, ...(engine().jobs?.$support || {}) });
 export const isLive = () => supportCfg().live === true;
+// A named switch in jobs.$support (intake, kbAuto, trial...). Absent = false.
+export const supportFlag = (name) => supportCfg()[name] === true;
 
 // The lane that holds a stage: a pin (bench.json) beats engine.json → jobs.$lanes, which beats the default.
 export function laneFor(stage) {

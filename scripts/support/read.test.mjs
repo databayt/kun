@@ -31,7 +31,7 @@ function setup(atts, { urls = true, caseExtra = {} } = {}) {
   };
   const laneCalls = [];
   const lane = (l, prompt, o) => { laneCalls.push({ l, prompt, o }); return { ok: true, text: "Login page, error: كلمة السر خاطئة" }; };
-  const run = (o = {}) => runRead({ fetch, exec, lane, scrub: okScrub, stateDir, cacheRoot, token: "tok", base: "https://x.test", now: () => new Date("2026-12-05T11:00:00.000Z"), ...o });
+  const run = (o = {}) => runRead({ fetch, exec, lane, scrub: okScrub, stateDir, cacheRoot, token: "tok", base: "https://x.test", now: () => new Date("2026-12-05T11:00:00.000Z"), flags: { intake: true, live: false }, ...o });
   const cases = () => JSON.parse(fs.readFileSync(path.join(stateDir, "cases.json"), "utf8")).cases;
   return { root, calls, execs, laneCalls, run, cases, id, reading: () => path.join(cacheRoot, "alabidae", "readings", id + ".md") };
 }
@@ -118,4 +118,20 @@ test("a part already read is not read again; a failing case gives up after MAX_T
   assert.equal(s.calls.length, n, "a case that gave up makes no more calls");
   await s.run({ exec, caseId: s.id });
   assert.ok(s.calls.length > n, "--case retries it by hand");
+});
+
+test("gated: with intake and live off, images wait (readAt null, no lane call, no try spent), audio still reads", async () => {
+  const s = setup([AT.image]);
+  const logs = [];
+  const r = await s.run({ flags: { intake: false, live: false }, log: (x) => logs.push(x) });
+  assert.equal(s.laneCalls.length, 0);
+  assert.equal(s.cases()[0].readAt, null); assert.ok(!s.cases()[0].readTries);
+  assert.equal(r.skipped, 1);
+  assert.equal(logs.filter((x) => /intake and live are off/.test(x)).length, 1);
+  const a = setup([AT.audio]);
+  await a.run({ flags: { intake: false, live: false } });
+  assert.ok(a.cases()[0].readAt);
+  const live = setup([AT.image]);
+  await live.run({ flags: { intake: false, live: true } });
+  assert.equal(live.laneCalls.length, 1);
 });
