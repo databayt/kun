@@ -721,23 +721,36 @@ function cloud(cc, sup, mode, log, cfg) {
               rows[key] = { job: key, state: 'ok', why: `runs ${expr} UTC; next check after ${iso(nextFire(match, NOW, 62) ?? NOW)}` };
               continue;
             }
+            // A rare cron is looked up in the hour after its slot only: over a days-wide window the
+            // telemetry query samples, and it missed the 12-01 generate-monthly run 2 times in 3, so
+            // mkan#99 opened and closed all day (2026-12-05).
+            const to = lastSlot ? Math.min(NOW, lastSlot + 3_600_000) : NOW;
             const body = JSON.stringify({
               queryId: 'kun-supervise-cron',
               view: 'events',
               limit: 1,
-              timeframe: { from, to: NOW },
+              timeframe: { from, to },
               parameters: { datasets: ['cloudflare-workers'], filters: [{ key: '$metadata.service', operation: 'eq', type: 'string', value: w.worker }, { key: 'path', operation: 'eq', type: 'string', value: path }] },
             });
-            const r = sh('curl', ['-s', '--max-time', '20', '-H', `@${hdr}`, '-X', 'POST', `https://api.cloudflare.com/client/v4/accounts/${acct}/workers/observability/telemetry/query`, '--data-binary', '@-'], { input: body, stdio: ['pipe', 'pipe', 'pipe'] });
+            // ~50 queries go out back to back, and the late ones came back unreadable (rate limited):
+            // retry twice with a pause, and keep the API's own error in the row so it shows somewhere.
             let ev = null;
             let ok = false;
-            try {
-              const d = JSON.parse(r.out);
-              ok = !!d.success;
-              ev = d.result?.events?.events?.[0] ?? null;
-            } catch {}
+            let err = '';
+            for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+              if (attempt) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2_000 * attempt);
+              const r = sh('curl', ['-s', '--max-time', '20', '-H', `@${hdr}`, '-X', 'POST', `https://api.cloudflare.com/client/v4/accounts/${acct}/workers/observability/telemetry/query`, '--data-binary', '@-'], { input: body, stdio: ['pipe', 'pipe', 'pipe'] });
+              try {
+                const d = JSON.parse(r.out);
+                ok = !!d.success;
+                ev = d.result?.events?.events?.[0] ?? null;
+                if (!ok) err = (d.errors ?? []).map((e) => e.message ?? e.code).join('; ');
+              } catch {
+                err = r.err || (r.out ?? '').slice(0, 80) || 'no answer';
+              }
+            }
             if (!ok) {
-              rows[key] = { job: key, state: 'ok', why: 'Workers Logs unreadable' };
+              rows[key] = { job: key, state: 'ok', why: `Workers Logs unreadable${err ? `: ${err.slice(0, 120)}` : ''}` };
               continue;
             }
             const src = ev?.source ?? {};
