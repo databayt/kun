@@ -8,7 +8,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { copywriting: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -293,4 +293,12 @@ test("plan next: a step carries its department's rules; an unknown or odd name c
   assert.equal(deptRules("nope"), "");
   assert.equal(deptRules("../x"), "");
   assert.equal(deptRules(null), "");
+});
+
+test("plan next: the step's run ticks its own acceptance box, only when it holds, and names the step in its commit", () => {
+  const a = stepAcceptance("301", "kun");
+  assert.match(a, /gh issue view 301 --repo databayt\/kun/);
+  assert.match(a, /Refs databayt\/kun#301/);
+  assert.match(a, /- \[ \]` → `- \[x\]/);
+  assert.match(a, /If it does not hold, leave the box empty/);
 });

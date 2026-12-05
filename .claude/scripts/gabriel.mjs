@@ -907,6 +907,11 @@ function planNew(flags, ask) {
   console.log(`\nparent ${pref} · ${parent.url}`);
 }
 
+// The accept loop closes a step only when every Acceptance box is ticked (accept.mjs, evidence a) and a commit
+// names the step. The run is the one that checks the acceptance, so it ticks the box itself, and only once it holds.
+export const stepAcceptance = (n, repo) =>
+  `The acceptance is in the issue body: read it with \`gh issue view ${n} --repo databayt/${repo}\`. Commit with \`Refs databayt/${repo}#${n}\`. When the work is green and pushed and the acceptance holds, tick its box on the issue (\`- [ ]\` → \`- [x]\` in the body, with \`gh issue edit ${n} --repo databayt/${repo} --body-file -\`) and say what evidence proves it. If it does not hold, leave the box empty and say why.`;
+
 // The step runs on its lane's model, not as the department's lead (every lead pins opus), so the
 // department's own rules travel in the task text instead.
 export function deptRules(dept, root = KUN) {
@@ -930,7 +935,7 @@ function planNext(flags, parentArg) {
   if (dry) return console.log("(dry: nothing run)");
   if (!repoDir(R)) return console.log(`${R} is not cloned on this machine`);
   const f = pick.formula && loadFormulas().get(pick.formula);
-  const task = `${pick.title}\n\nThis is ${pick.ref} (step ${pick.step} of ${pref}).${f ? ` Follow the formula ${pick.formula}: ${f.file}.` : ""} The acceptance is in the issue body: read it with \`gh issue view ${pick.ref.split("#")[1]} --repo databayt/${R}\`. When the work is green and pushed, say what evidence proves it.${deptRules(pick.dept)}`;
+  const task = `${pick.title}\n\nThis is ${pick.ref} (step ${pick.step} of ${pref}).${f ? ` Follow the formula ${pick.formula}: ${f.file}.` : ""} ${stepAcceptance(pick.ref.split("#")[1], R)}${deptRules(pick.dept)}`;
   const n = Number(pick.ref.split("#")[1]);
   be.act("label", n, "in-progress", R);
   let r;
