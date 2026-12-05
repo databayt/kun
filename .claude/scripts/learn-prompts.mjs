@@ -6,6 +6,7 @@
 //   node ~/kun/.claude/scripts/learn-prompts.mjs                 write ~/.kun/gate-vocab.json
 //   node ~/kun/.claude/scripts/learn-prompts.mjs --stats         counts + top 20 phrases per department
 //   node ~/kun/.claude/scripts/learn-prompts.mjs --dry-run       compute, write nothing
+//   node ~/kun/.claude/scripts/learn-prompts.mjs --keep-misroutes  refresh all but the misroute rules (the maintain tick)
 //   node ~/kun/.claude/scripts/learn-prompts.mjs --out <p> --history <p> --ledger <p>
 //
 // Inputs   ~/.claude/history.jsonl                {display, timestamp, project, sessionId}
@@ -473,6 +474,15 @@ export function readInputs({ history = DEFAULTS.history, ledger = DEFAULTS.ledge
 }
 
 // ── CLI ────────────────────────────────────────────────────────────────────
+export function keptMisroutes(file) {
+  try {
+    const cur = JSON.parse(fs.readFileSync(file, "utf8"));
+    return Array.isArray(cur?.misroutes) ? cur.misroutes.filter((m) => m && typeof m.phrase === "string" && m.from && m.to) : [];
+  } catch {
+    return [];
+  }
+}
+
 function cli(argv) {
   const flag = (n) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : null);
   const t0 = process.hrtime.bigint();
@@ -481,6 +491,9 @@ function cli(argv) {
   const out = flag("--out") || process.env.KUN_GATE_VOCAB || DEFAULTS.out;
   const packs = loadPacks();
   const vocab = sanitize(buildVocab(readInputs({ history, ledger }), packs));
+  // --keep-misroutes (the maintain tick): phrases, typos and intents refresh, but the misroute rules stay as
+  // they are in the current file. A new misroute is a routing decision: improve.mjs files it for a person.
+  if (argv.includes("--keep-misroutes")) vocab.misroutes = keptMisroutes(out);
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
   if (!argv.includes("--dry-run")) {
     fs.mkdirSync(path.dirname(out), { recursive: true });

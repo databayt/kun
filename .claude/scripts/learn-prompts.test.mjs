@@ -141,3 +141,28 @@ test("resolve: a lane word inside a learned phrase of another department is not 
   assert.ok(/lane crm/.test(hook("design the prompt pipeline for the main gate", fx))); // invalid → silent, unchanged
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test("CLI: --keep-misroutes refreshes the vocabulary but carries the misroute rules over unchanged", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "learn-prompts-"));
+  const hist = path.join(dir, "history.jsonl");
+  const ledger = path.join(dir, "prompts.jsonl");
+  const out = path.join(dir, "vocab.json");
+  const rows = [];
+  for (let i = 0; i < 6; i++) rows.push(JSON.stringify(h("check the leads crm funnel today", `a${i}`)));
+  fs.writeFileSync(hist, rows.join("\n"));
+  const t = ts + 10_000;
+  fs.writeFileSync(ledger, [
+    JSON.stringify({ id: "1", ts: t, raw: "show me the leads crm numbers", dept: "tech", lane: "build", outcome: "ok", sessionId: "z" }),
+    JSON.stringify({ id: "2", ts: t + 60_000, raw: "show me the leads crm numbers", dept: "sales", outcome: "ok", sessionId: "z" }),
+  ].join("\n"));
+  const kept = [{ phrase: "prompt pipeline", from: "sales", to: "tech" }];
+  fs.writeFileSync(out, JSON.stringify({ version: 1, misroutes: kept, phrases: [] }));
+  execFileSync("node", [path.join(HERE, "learn-prompts.mjs"), "--history", hist, "--ledger", ledger, "--out", out, "--keep-misroutes"]);
+  const v = JSON.parse(fs.readFileSync(out, "utf8"));
+  assert.deepEqual(v.misroutes, kept);
+  assert.equal(v.source.history, 6);
+  // without the flag the misroutes are recomputed from the ledger, and the carried-over rule is not kept
+  execFileSync("node", [path.join(HERE, "learn-prompts.mjs"), "--history", hist, "--ledger", ledger, "--out", out]);
+  assert.ok(!JSON.parse(fs.readFileSync(out, "utf8")).misroutes.some((m) => m.phrase === "prompt pipeline"));
+  fs.rmSync(dir, { recursive: true, force: true });
+});

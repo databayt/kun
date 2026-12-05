@@ -1070,6 +1070,10 @@ export function scoreDoors(prompts, resolves, runs, since, now = Date.now()) {
   return { typed: app("typed"), voice: app("voice"), cli: { asks: cl.length, routed, routedPct: pct(routed, cl.length), repoPct: pct(withRepo, cl.length) }, hermes: ran((j) => j === "hermes:bridge"), issue: ran((j) => j.startsWith("queue:")) };
 }
 
+// A run that carries a person's ask through the chain: Gabriel (run, plan, a plan step), the issue queue, the Hermes
+// bridge, a dispatch or a long run. Everything else in the run ledger is a scheduled job.
+export const isChainJob = (job) => /^(gabriel:|plan:|queue:|hermes:bridge$|dispatch:|long:)/.test(String(job || ""));
+
 // rows: parsed runs.jsonl lines. Only headless claude runs (they carry a lane) are counted.
 export function scoreRuns(rows, since, now = Date.now()) {
   const rs = rows.filter((r) => r && r.lane && inWin(r.ts, since, now));
@@ -1085,7 +1089,24 @@ export function scoreRuns(rows, since, now = Date.now()) {
   for (const l of Object.values(lanes)) { l.cost = r2(l.cost); l.failPct = pct(l.fail, l.runs); }
   const fable = rs.filter((r) => /fable/i.test(`${r.model_actual || ""} ${r.model || ""}`)).length;
   const fail = rs.filter((r) => r.status === "fail").length;
-  return { runs: rs.length, fail, failPct: pct(fail, rs.length), fable, tokens: rs.reduce((a, r) => a + (Number(r.tokens) || 0), 0), cost: r2(rs.reduce((a, r) => a + (Number(r.cost_usd) || 0), 0)), lanes };
+  // The chain's own runs (an ask a person made, through a door or a plan) apart from scheduled jobs, so one broken
+  // cron job does not read as the chain failing. The worst jobs are named.
+  const chainRs = rs.filter((r) => isChainJob(r.job));
+  const jobRs = rs.filter((r) => !isChainJob(r.job));
+  const part = (xs) => {
+    const f = xs.filter((r) => r.status === "fail").length;
+    return { runs: xs.length, fail: f, failPct: pct(f, xs.length) };
+  };
+  const byJob = new Map();
+  for (const r of jobRs) {
+    const name = r.job || "(none)";
+    if (!byJob.has(name)) byJob.set(name, { job: name, runs: 0, fail: 0 });
+    const j = byJob.get(name);
+    j.runs++;
+    if (r.status === "fail") j.fail++;
+  }
+  const worst = [...byJob.values()].filter((j) => j.fail).sort((a, b) => b.fail - a.fail).slice(0, 3);
+  return { runs: rs.length, fail, failPct: pct(fail, rs.length), fable, tokens: rs.reduce((a, r) => a + (Number(r.tokens) || 0), 0), cost: r2(rs.reduce((a, r) => a + (Number(r.cost_usd) || 0), 0)), lanes, chain: part(chainRs), jobs: { ...part(jobRs), worst } };
 }
 
 // The plans whose every step is closed while the parent is still open: what `plan sweep` closes.
@@ -1124,7 +1145,7 @@ export function verdicts(g, r, s) {
   const v = (ok) => (ok ? "ok" : "warn");
   return {
     picked: g.messages ? v(g.pickedPct >= TARGETS.picked) : "n/a",
-    fail: r.runs ? v(r.failPct <= TARGETS.fail) : "n/a",
+    fail: r.chain ? (r.chain.runs ? v(r.chain.failPct <= TARGETS.fail) : "n/a") : r.runs ? v(r.failPct <= TARGETS.fail) : "n/a",
     fable: r.fable === TARGETS.fable ? "ok" : "red",
     ownerWait: s.oldestOwnerHours == null ? "ok" : v(s.oldestOwnerHours <= TARGETS.ownerHours),
   };
@@ -1159,7 +1180,9 @@ export function renderScore(sc) {
   o.push(`  formula      ${P(g.formulaPct).padEnd(7)} sub ${P(g.subPct)}   refined ${P(g.refinedPct)}   fallback ${P(g.fallbackPct)}`);
   o.push(`  by dept      ${Object.entries(g.byDept).sort((a, b) => b[1] - a[1]).map(([d, n]) => `${d} ${n}`).join(" · ") || "-"}`);
   o.push("", "RUNS");
-  o.push(`  total        ${r.runs}   fail ${P(r.failPct)} (${r.fail})   target <= ${TARGETS.fail}%  ${MARK[v.fail]}   tokens ${r.tokens.toLocaleString("en")}   notional $${r.cost}`);
+  o.push(`  chain        ${r.chain.runs}   fail ${P(r.chain.failPct)} (${r.chain.fail})   target <= ${TARGETS.fail}%  ${MARK[v.fail]}`);
+  o.push(`  jobs         ${r.jobs.runs}   fail ${P(r.jobs.failPct)} (${r.jobs.fail})${r.jobs.worst.length ? `   worst ${r.jobs.worst.map((j) => `${j.job} ${j.fail}/${j.runs}`).join(" · ")}` : ""}`);
+  o.push(`  total        ${r.runs}   fail ${P(r.failPct)} (${r.fail})   tokens ${r.tokens.toLocaleString("en")}   notional $${r.cost}`);
   o.push(`  fable        ${r.fable}   target = ${TARGETS.fable}  ${MARK[v.fable]}`);
   for (const [lane, l] of Object.entries(r.lanes).sort((a, b) => b[1].runs - a[1].runs)) o.push(`    ${lane.padEnd(11)} ${String(l.runs).padStart(4)} runs   fail ${P(l.failPct).padEnd(6)} ${l.tokens.toLocaleString("en").padStart(13)} tok   $${l.cost}`);
   o.push("", "STEPS");

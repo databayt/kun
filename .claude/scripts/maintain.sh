@@ -395,10 +395,18 @@ step_improve() {
 }
 
 step_order() {
-    # The order chain's bookkeeping, zero tokens: close every plan whose steps are all closed
-    # (gabriel plan sweep reads issues and closes parents; it never runs a step).
-    local gabriel="$KUN_DIR/.claude/scripts/gabriel.mjs"
-    command -v node >/dev/null 2>&1 && [ -f "$gabriel" ] || { log "order: skipped (no node or gabriel.mjs)"; return; }
+    # The order chain's bookkeeping, zero tokens.
+    # 1. Learn: refresh the gate vocabulary (phrases, typo fixes, intents) from past prompts, offline. The
+    #    misroute rules are carried over as they are: a new one is a routing decision, filed by improve.mjs.
+    # 2. Close every plan whose steps are all closed (gabriel plan sweep reads issues and closes parents;
+    #    it never runs a step).
+    local gabriel="$KUN_DIR/.claude/scripts/gabriel.mjs" learn="$KUN_DIR/.claude/scripts/learn-prompts.mjs"
+    command -v node >/dev/null 2>&1 || { log "order: skipped (no node)"; return; }
+    if [ -f "$learn" ]; then
+        KUN_DIR="$KUN_DIR" node "$learn" --keep-misroutes >>"$LOG_DIR/maintain-$(date '+%Y-%m-%d').log" 2>&1 \
+            && log "order: gate vocabulary refreshed (misroutes kept)" || log "order: learn-prompts failed (non-fatal)"
+    fi
+    [ -f "$gabriel" ] || { log "order: plan sweep skipped (no gabriel.mjs)"; return; }
     if have_net; then
         KUN_DIR="$KUN_DIR" node "$gabriel" plan sweep >>"$LOG_DIR/maintain-$(date '+%Y-%m-%d').log" 2>&1 \
             && log "order: plan sweep done" || log "order: plan sweep failed (non-fatal)"

@@ -8,7 +8,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { copywriting: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -301,4 +301,22 @@ test("plan next: the step's run ticks its own acceptance box, only when it holds
   assert.match(a, /Refs databayt\/kun#301/);
   assert.match(a, /- \[ \]` → `- \[x\]/);
   assert.match(a, /If it does not hold, leave the box empty/);
+});
+
+test("score: chain runs apart from scheduled jobs; the fail verdict reads the chain", () => {
+  const rows = [
+    { ts: day(1), lane: "build", job: "plan:kun#301", status: "ok" },
+    { ts: day(1), lane: "build", job: "hermes:bridge", status: "ok" },
+    { ts: day(1), lane: "build", job: "queue:184", status: "fail" },
+    ...Array.from({ length: 9 }, () => ({ ts: day(2), lane: "build", job: "seek:ats", status: "fail" })),
+    { ts: day(2), lane: "free", job: "funnel:learn", status: "fail" },
+  ];
+  const r = scoreRuns(rows, SINCE, NOW);
+  assert.deepEqual(r.chain, { runs: 3, fail: 1, failPct: 33.3 });
+  assert.equal(r.jobs.runs, 10);
+  assert.deepEqual(r.jobs.worst[0], { job: "seek:ats", runs: 9, fail: 9 });
+  assert.equal(r.failPct, 84.6);
+  assert.equal(verdicts({ messages: 0 }, r, { oldestOwnerHours: null }).fail, "warn");
+  assert.equal(verdicts({ messages: 0 }, scoreRuns(rows.slice(3), SINCE, NOW), { oldestOwnerHours: null }).fail, "n/a");
+  assert.ok(isChainJob("gabriel:kun") && isChainJob("dispatch:claude") && !isChainJob("hermes:mkan-sprint-runner") && !isChainJob(undefined));
 });
