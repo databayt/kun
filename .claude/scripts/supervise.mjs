@@ -29,6 +29,8 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, globSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { realpathSync } from 'node:fs';
 
 const HOME = homedir();
 const KUN = process.env.KUN_DIR ?? join(HOME, 'kun');
@@ -37,6 +39,8 @@ const STATE_DIR = process.env.RUNS_STATE_DIR ?? join(HOME, '.claude', 'state', '
 const LOCK_DIR = process.env.RUNS_LOCK_DIR ?? join(HOME, '.claude', 'state', 'locks');
 const SUP = process.env.SUPERVISE_STATE ?? join(HOME, '.claude', 'state', 'supervise.json');
 const HERMES_JOBS = join(HOME, '.hermes', 'cron', 'jobs.json');
+// jobs.mjs pause records a key here; a paused job is left alone: no re-fire, heal or escalation.
+const PAUSED_FILE = process.env.JOBS_PAUSED_FILE ?? join(HOME, '.claude', 'state', 'jobs-paused.json');
 const UID = process.getuid?.() ?? 501;
 const PATH = `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`;
 const args = process.argv.slice(2);
@@ -238,7 +242,9 @@ function main() {
     return;
   }
   const engine = readJson(ENGINE, {});
-  const jobs = engine.jobs ?? {};
+  const paused = new Set(Object.keys(readJson(PAUSED_FILE, {}) ?? {}));
+  const unpaused = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => !paused.has(k)));
+  const jobs = unpaused(engine.jobs);
   const cfg = jobs.$supervise ?? {};
   const owners = jobs.$owners ?? {};
   const dry = flag('--dry');
@@ -299,7 +305,8 @@ function main() {
 
     const down = only ? new Set() : heal(jobs, sup, mode, log, wake);
     resume(scope, row, hermes, sup, mode, log, wake, down, cfg);
-    const c = only ? { jobs: {}, rows: {} } : cloud(jobs.$cloud, sup, mode, log, cfg);
+    const c0 = only ? { jobs: {}, rows: {} } : cloud(jobs.$cloud, sup, mode, log, cfg);
+    const c = { jobs: unpaused(c0.jobs), rows: unpaused(c0.rows) };
     escalate({ ...scope, ...c.jobs }, { ...row, ...c.rows }, sup, mode, log, owners, cfg, down, wake);
     if (!only) beat(jobs, hermes, sup, mode, log, cfg);
   } finally {
@@ -619,10 +626,12 @@ function cloud(cc, sup, mode, log, cfg) {
   if (sup.cloud && sup.cloudAt && NOW - t(sup.cloudAt) < (cc.check_minutes ?? 60) * 60_000) return sup.cloud;
   const jobs = {};
   const rows = {};
+  const pausedNow = new Set(Object.keys(readJson(PAUSED_FILE, {}) ?? {}));
   sup.ghRerun ??= {};
   const liveFor = (owner) => mode.live || (!flag('--dry') && (cfg.live_owners ?? []).includes(owner));
   for (const g of cc.gh ?? []) {
     const key = `gh:${g.repo}/${g.workflow}`;
+    if (pausedNow.has(key)) continue;
     jobs[key] = { owner: g.owner ?? 'kun', resume: 'auto', max_attempts: 1 };
     const file = join(HOME, g.repo.split('/')[1], '.github', 'workflows', g.workflow);
     const crons = (() => {
@@ -705,6 +714,7 @@ function cloud(cc, sup, mode, log, cfg) {
           const from = lastSlot ? lastSlot - 300_000 : NOW - Math.max(2 * every + 900_000, 3_600_000);
           for (const path of paths) {
             const key = `cf:${w.worker}${path}`;
+            if (pausedNow.has(key)) continue;
             jobs[key] = { owner: w.owner ?? 'kun', resume: 'alert' };
             if (lastSlot && NOW - lastSlot > LOGS_RETAIN_MS) {
               rows[key] = { job: key, state: 'ok', why: `runs ${expr} UTC; next check after ${iso(nextFire(match, NOW, 62) ?? NOW)}` };
@@ -842,4 +852,12 @@ function install() {
   console.log(r.ok ? `installed ${label} (every 5 min + at load)` : `! bootstrap: ${r.err}`);
 }
 
-main();
+// Run only as the entry point: jobs.mjs imports the slot math above without ticking.
+const entry = (() => {
+  try {
+    return !!process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+if (entry) main();

@@ -1,0 +1,1 @@
+{"Label":"com.databayt.omniroute","KeepAlive":true,"RunAtLoad":true,"ProgramArguments":["/opt/homebrew/bin/omniroute","serve"]}

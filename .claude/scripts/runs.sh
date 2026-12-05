@@ -230,6 +230,16 @@ if hpath and os.path.exists(hpath):
         rows.append({"job": "hermes", "label": "hermes", "state": "warn", "why": f"jobs.json unreadable: {ex}",
                      "seen": "?", "needs_human": False, "mac_only": True})
 
+# Paused on purpose (jobs.mjs pause → ~/.claude/state/jobs-paused.json): neither red nor stale.
+try:
+    paused = json.load(open(os.environ.get("JOBS_PAUSED_FILE") or os.path.expanduser("~/.claude/state/jobs-paused.json")))
+except Exception:
+    paused = {}
+for r in rows:
+    if r["job"] in paused:
+        p = paused[r["job"]] or {}
+        r["state"], r["why"], r["needs_human"] = "paused", f"paused {p.get('at', '')} by {p.get('by', '?')}".strip(), False
+
 bad = [r for r in rows if r["state"] in ("red", "stale")]
 if mode == "--json":
     print(json.dumps({"red": [r["job"] for r in rows if r["state"] == "red"],
@@ -246,7 +256,7 @@ elif mode == "--notify":
               "\n".join(f"• {r['job']}: {r['state']} — {r['why']}" for r in bad))
 else:
     w = max(len(r["job"]) for r in rows) if rows else 4
-    for r in sorted(rows, key=lambda r: ("red", "stale", "warn", "defer", "ok").index(r["state"])):
+    for r in sorted(rows, key=lambda r: ("red", "stale", "warn", "defer", "ok", "paused").index(r["state"])):
         flag = " ⚑ needs Abdout" if r["needs_human"] else ""
         print(f"{r['state']:<6} {r['job']:<{w}}  {r['seen']:<15} {r['why']}{flag}")
 PY

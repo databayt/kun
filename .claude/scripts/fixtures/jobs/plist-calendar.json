@@ -1,0 +1,1 @@
+{"Label":"com.databayt.sales-weekly","StartCalendarInterval":{"Hour":9,"Minute":0,"Weekday":4},"ProgramArguments":["/bin/bash","/Users/x/.claude/bin/job-run.sh","sales-weekly","--","/bin/bash","loop.sh"]}

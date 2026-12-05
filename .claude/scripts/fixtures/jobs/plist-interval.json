@@ -1,0 +1,1 @@
+{"Label":"com.databayt.social-drafts","StartInterval":600,"ProgramArguments":["/bin/bash","/Users/x/.claude/bin/job-run.sh","social-drafts","--","/bin/bash","drain.sh"],"StandardOutPath":"/tmp/drain.out"}

@@ -1,0 +1,1 @@
+{"jobs":[{"id":"aaa111","name":"mkan-tiktok-post","enabled":true,"prompt":"Post the daily TikTok.\nMore.","schedule":{"kind":"cron","expr":"0 7 * * *"}},{"id":"bbb222","name":"old-review","enabled":false,"paused_at":"2026-08-14T10:38:30+02:00","prompt":"x","schedule":{"kind":"cron","expr":"0 9 * * *"}}]}

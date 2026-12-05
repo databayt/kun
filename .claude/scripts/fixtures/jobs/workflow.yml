@@ -1,0 +1,7 @@
+name: Social drain
+# - cron: "9 9 * * *"  (commented out)
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+    - cron: '0 4 * * 1' # Mondays
+  workflow_dispatch:
