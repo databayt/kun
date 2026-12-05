@@ -7,7 +7,7 @@
 // A text the scrub gate blocks (or cannot check: it fails closed) becomes a case titled "[blocked by scrub]" and is still marked read.
 import fs from "node:fs";
 import path from "node:path";
-import { STATE_DIR, STAGES, SLA_MIN, readJson, writeJson, topicOf, scrubBatch, keychain, HERE } from "./lib.mjs";
+import { STATE_DIR, STAGES, SLA_MIN, readJson, writeJson, topicOf, scrubBatch, keychain, HERE, HOME } from "./lib.mjs";
 
 export const DEFAULT_BASE = "https://balqalam.com";
 const trim = (v) => (v || "").replace(/["\r\n]/g, "").trim();
@@ -37,10 +37,19 @@ function scrubAll(fresh, scrub) {
   return results;
 }
 
+// Attachments (kind, key, mime, size; never the presigned url) go to a private per-case file; the case row keeps counts only.
+const KINDS = ["image", "video", "audio", "file"];
+export const mediaCounts = (atts) => {
+  const m = { image: 0, video: 0, audio: 0, file: 0 };
+  for (const a of atts || []) m[KINDS.includes(a.kind) ? a.kind : "file"]++;
+  return Object.values(m).some((n) => n) ? m : null;
+};
+
 // opts: { fetch, scrub, stateDir, now, dryRun, school, base, token, log }
 export async function runInbox(opts = {}) {
   const f = opts.fetch || globalThis.fetch, scrub = opts.scrub || scrubBatch, log = opts.log || (() => {});
   const dir = opts.stateDir || STATE_DIR, CASES = path.join(dir, "cases.json"), META = path.join(dir, "cases-meta.json");
+  const cacheRoot = opts.cacheRoot || path.join(HOME, ".cache", "support");
   const now = opts.now || (() => new Date()), dry = !!opts.dryRun, base = opts.base || inboxBase(), token = opts.token ?? inboxToken();
   if (!token) throw new Error("no inbox token: set SUPPORT_INBOX_TOKEN or store Keychain item support-inbox-token");
   const headers = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
@@ -75,8 +84,16 @@ export async function runInbox(opts = {}) {
       topic, stage: STAGES[0], lane: "human", tier: 1, openedAt, slaDueAt: new Date(opened.getTime() + SLA_MIN[1] * 60000).toISOString(),
       waitingOn: "human", draftPath: null, updatedAt: now().toISOString(),
       door: i.door || null, senderRole: i.senderRole ?? null, inboxId: i.id,
+      media: mediaCounts(i.attachments), readAt: null,
     };
     store.cases.push(c);
+    if (c.media && !dry) {
+      fs.mkdirSync(path.join(cacheRoot, sname, "media", id), { recursive: true, mode: 0o700 });
+      writeJson(path.join(cacheRoot, sname, "media", id, "attachments.json"), {
+        inboxId: i.id, createdAt: i.createdAt || null, lang: i.lang || null,
+        attachments: i.attachments.map((a) => ({ kind: a.kind, key: a.key, mime: a.mime, size: a.size })),
+      });
+    }
     meta[id] = { source: "inbox-" + (i.door || "unknown"), inboxStatus: i.status, ...(ok ? {} : { blocked: "text blocked by scrub - not stored" }) };
     out.created++; if (!ok) out.blocked++;
     out.cases.push({ id, inboxId: i.id, door: c.door, title: c.title });

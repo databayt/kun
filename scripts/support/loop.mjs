@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // loop.mjs — the support loop (Phase 7). One entry point for the six launchd jobs and the Kun app.
 //   loop.mjs ingest [--school s] [--since 48h|ISO] [--reset] [--seed "text"] [--no-advance]
+//   loop.mjs read [--school s] [--case id] [--dry-run]   media -> text (whisper, haiku on screenshots); ingest runs it after inbox (--no-read skips)
 //   loop.mjs inbox [--school s] [--dry-run]   pull the hogwarts support inbox (report / chatbot / whatsapp doors) into cases.json; ingest runs it first
 //   loop.mjs sla | promote | digest | ledger | bench [bench.mjs flags]
 //   loop.mjs run <stage> <caseId>      run one stage runner now (a free lane may run in dry-run; paid lanes need live)
@@ -25,6 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { runInbox } from "./inbox.mjs";
+import { runRead } from "./read.mjs";
 import {
   HOME, HERE, school, privateDir, readMessages, groupAsks, realAsks, topicOf, ASK_CHATS, voiceText,
   STATE_DIR, HOGWARTS, STAGES, LANES, DEFAULT_LANE, ENGINE_LANE, SLA_MIN, normLane, readJson, writeJson, engine,
@@ -243,8 +245,14 @@ async function inbox() {
   const r = await runInbox({ dryRun: hasFlag("dry-run"), school: flagVal("school"), log });
   log("inbox: " + JSON.stringify({ fetched: r.fetched, created: r.created, updated: r.updated, blocked: r.blocked, patched: r.patched, ...(r.dryRun ? { dryRun: true } : {}) }));
 }
+// Media to text on this Mac (voice, video, screenshots); never fatal.
+async function read() {
+  const r = await runRead({ dryRun: hasFlag("dry-run"), school: flagVal("school"), caseId: flagVal("case"), log });
+  log("read: " + JSON.stringify({ candidates: r.candidates, read: r.read, failed: r.failed, skipped: r.skipped, ...(r.dryRun ? { dryRun: true } : {}) }));
+}
 async function ingest() {
   if (!hasFlag("no-inbox")) { try { await inbox(); } catch (e) { log("inbox: skipped (" + String(e.message).split("\n")[0] + ")"); } }
+  if (!hasFlag("no-inbox") && !hasFlag("no-read")) { try { await read(); } catch (e) { log("read: skipped (" + String(e.message).split("\n")[0] + ")"); } }
   const live = canPost();
   const store = load(), meta = loadMeta();
   const want = flagVal("school");
@@ -677,8 +685,8 @@ function scorecard() {
 }
 
 const TRIAL_CMDS = ["pull", "close", "mark", "kbdraft", "scorecard"];
-const USAGE = "usage: loop.mjs <ingest|inbox|sla|promote|digest|ledger|bench|run|pin|send|check|status|" + TRIAL_CMDS.join("|") + "> [args]";
-const table = { ingest, inbox, sla, promote, digest, ledger, bench, run, pin, send, check, status, pull, close, mark, kbdraft, scorecard };
+const USAGE = "usage: loop.mjs <ingest|inbox|read|sla|promote|digest|ledger|bench|run|pin|send|check|status|" + TRIAL_CMDS.join("|") + "> [args]";
+const table = { ingest, inbox, read, sla, promote, digest, ledger, bench, run, pin, send, check, status, pull, close, mark, kbdraft, scorecard };
 if (!table[cmd]) { console.error(USAGE); process.exit(2); }
 try { await table[cmd](); } catch (e) {
   if (TRIAL_CMDS.includes(cmd)) { out({ ok: false, error: String(e.message || e).split("\n")[0] }); process.exit(1); }
