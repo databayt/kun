@@ -263,7 +263,7 @@ Measured on 2026-12-05 (`node --test src/components/gate/pure.test.ts`, `gabriel
 | Hold-out (24 prompts never tuned against), packs alone | 20/24 picked, 19 right (95%). Miss: "schedule the facebook posts for next week" → video |
 | Live ledger, last 7 days | 12 messages, all with a department, 1 with a formula, none with a sub |
 
-The live row is not a fair measure yet. Ten of the 12 rows are smoke tests ("In one sentence: what is the capital of Ghana?") whose department came from the selected sidebar department. Most rows were also written before formula and sub picking shipped (12-04, app 0.3.5). Replayed through today's gate, those smoke tests are loose with no department, as they should be. The real asks route right. Tech asks get no formula and no sub because tech's `web` and `mobile` subs have no formulas yet (see [Department](/docs/machine/order)).
+The live row is not a fair measure yet. Ten of the 12 rows are smoke tests ("In one sentence: what is the capital of Ghana?") whose department came from the selected sidebar department. Most rows were also written before formula and sub picking shipped (12-04, app 0.3.5). Replayed through today's gate, those smoke tests are loose with no department, as they should be. The real asks route right. Tech asks get no formula and no sub because tech's `web` and `mobile` subs have no formulas yet (see [Department](/docs/machine/order/department)).
 
 ## Blockers
 
