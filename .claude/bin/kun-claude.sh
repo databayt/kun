@@ -235,6 +235,17 @@ def weight(v):
     if not isinstance(v, dict): return 0
     return float(v.get("costUSD") or 0) or sum(float(v.get(k) or 0) for k in ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"))
 actual = max(mu, key=lambda k: weight(mu[k])) if mu else ""
+def failure(rc, r):
+    # Why it failed, in one line: the result's own error text, else the last line claude wrote to stderr.
+    why = str(r.get("result") or "").strip() if r.get("is_error") else ""
+    if not why:
+        try:
+            lines = [l.strip() for l in open(os.environ.get("KUN_ERRF", "")).read().splitlines() if l.strip()]
+            why = lines[-1] if lines else ""
+        except Exception:
+            why = ""
+    why = " ".join(why.split())[:200]
+    return f"claude exit {rc}: {why}" if why else f"claude exit {rc}"
 line = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "kind": "claude", "job": job, "job_source": source,
         "status": "ok" if ok else "fail", "lane": lane, "model": model, "model_actual": actual, "effort": effort,
         "tokens": tokens, "output_tokens": int(u.get("output_tokens") or 0),
@@ -243,7 +254,7 @@ line = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "kind": "claud
         "fresh_tokens": int(u.get("input_tokens") or 0) + int(u.get("cache_creation_input_tokens") or 0) + int(u.get("output_tokens") or 0),
         "cache_read_tokens": int(u.get("cache_read_input_tokens") or 0),
         "cost_usd": 0 if free else round(float(r.get("total_cost_usd") or 0), 4), "turns": r.get("num_turns"),
-        "duration_s": round(time.time() - float(started)), "summary": note or ("" if ok else f"claude exit {rc}"),
+        "duration_s": round(time.time() - float(started)), "summary": note or ("" if ok else failure(rc, r)),
         "needs_human": False}
 os.makedirs(os.path.dirname(ledger), exist_ok=True)
 with open(ledger, "a") as f:
@@ -344,8 +355,9 @@ fi
 attempt() {  # attempt <free|claude> <claude args…>
     local kind="$1"; shift
     # Two API retries, not claude's default ten: a dead pool must reach the fallback in seconds.
-    if [ "$kind" = free ]; then CLAUDE_CODE_MAX_RETRIES="${CLAUDE_CODE_MAX_RETRIES:-2}" KUN_FREE_COMBO="${KUN_FREE_COMBO:-$FREE_COMBO}" "$FREE_BIN" "$@"
-    else "$CLAUDE_BIN" "$@"; fi
+    # stderr still reaches the caller; a copy goes to $ERRF so a failed run's ledger row can say why.
+    if [ "$kind" = free ]; then CLAUDE_CODE_MAX_RETRIES="${CLAUDE_CODE_MAX_RETRIES:-2}" KUN_FREE_COMBO="${KUN_FREE_COMBO:-$FREE_COMBO}" "$FREE_BIN" "$@" 2> >(tee -a "$ERRF" >&2)
+    else "$CLAUDE_BIN" "$@" 2> >(tee -a "$ERRF" >&2); fi
 }
 free_failure() {  # free_failure <rc> <json-file> → why a free run must retry; prints nothing when it is good
     python3 - "$1" "$2" <<'PY' 2>/dev/null
@@ -376,6 +388,8 @@ can_fall_back() { [ -n "${FB_MODEL:-}" ] && [ -z "$FREE_PARKED" ]; }
 
 NOTE=""
 STARTED=$(date +%s)
+ERRF=$(mktemp -t kun-claude-err.XXXXXX); export KUN_ERRF="$ERRF"
+trap 'rm -f "$ERRF"' EXIT
 case "$FORMAT" in
     stream-json)
         attempt "$RUNNER" "$@"; RC=$?
