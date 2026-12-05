@@ -284,7 +284,7 @@ const detectors = {
     if (r.ok && fresh?.phrases) {
       const had = new Map((cur?.phrases || []).map((p) => [p.phrase, p.weight]));
       const changed = fresh.phrases.filter((p) => !had.has(p.phrase) || Math.abs(had.get(p.phrase) - p.weight) >= 0.5);
-      if (changed.length >= 10) add({ detector: "prompts", subject: "phrases", class: "SAFE", title: `${changed.length} new phrase weights learned from past prompts`, evidence: changed.slice(0, 5).map((p) => `${p.phrase} → ${p.dept} (w ${p.weight}, ×${p.count})`), metric: { name: "prompts.phrase_changes", before: changed.length, target: 0 }, fix: { kind: "local", how: "node .claude/scripts/learn-prompts.mjs (regenerates ~/.kun/gate-vocab.json)" } });
+      if (changed.length >= 10) add({ detector: "prompts", subject: "phrases", class: "SAFE", title: `${changed.length} new phrase weights learned from past prompts`, evidence: changed.slice(0, 5).map((p) => `${p.phrase} → ${p.dept} (w ${p.weight}, ×${p.count})`), metric: { name: "prompts.phrase_changes", before: changed.length, target: 0 }, fix: { kind: "local", how: "node .claude/scripts/learn-prompts.mjs --keep-misroutes (regenerates ~/.kun/gate-vocab.json, misroutes unchanged)" } });
       const known = new Set((cur?.misroutes || []).map((m) => `${m.phrase}|${m.from}|${m.to}`));
       for (const m of fresh.misroutes || []) {
         if (known.has(`${m.phrase}|${m.from}|${m.to}`)) continue;
@@ -436,7 +436,7 @@ function applySafe(state) {
     } else if (f.detector === "labels") {
       ok = (f.fix.labels || []).every((l) => run("gh", ["label", "create", l, "--repo", pol.issue_repo, "--force", "--color", l === "engine-decision" ? "5319e7" : "ededed"], 30000).ok);
     } else if (f.detector === "prompts" && f.subject === "phrases") {
-      ok = run("node", [".claude/scripts/learn-prompts.mjs"], 60000).ok;
+      ok = run("node", [".claude/scripts/learn-prompts.mjs", "--keep-misroutes"], 60000).ok; // SAFE = phrases only; a misroute is its own DECIDE finding
     } else if (f.detector === "aware" && f.subject === "disk-trend") {
       ok = run("bash", [path.join(CLAUDE, "scripts/maintain.sh"), "--run", "--quiet"], 600000).ok;
     }

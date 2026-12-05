@@ -910,7 +910,7 @@ function planNew(flags, ask) {
 // The accept loop closes a step only when every Acceptance box is ticked (accept.mjs, evidence a) and a commit
 // names the step. The run is the one that checks the acceptance, so it ticks the box itself, and only once it holds.
 export const stepAcceptance = (n, repo) =>
-  `The acceptance is in the issue body: read it with \`gh issue view ${n} --repo databayt/${repo}\`. Commit with \`Refs databayt/${repo}#${n}\`. When the work is green and pushed and the acceptance holds, tick its box on the issue (\`- [ ]\` → \`- [x]\` in the body, with \`gh issue edit ${n} --repo databayt/${repo} --body-file -\`) and say what evidence proves it. If it does not hold, leave the box empty and say why.`;
+  `The acceptance is in the issue body: read it with \`gh issue view ${n} --repo databayt/${repo}\`. Commit with \`Refs databayt/${repo}#${n}\`. When the work is green and pushed and the acceptance holds, tick its box on the issue (\`- [ ]\` → \`- [x]\` in the body, with \`gh issue edit ${n} --repo databayt/${repo} --body-file -\`, every other line of the body kept as it is) and say what evidence proves it. If it does not hold, leave the box empty and say why.`;
 
 // The step runs on its lane's model, not as the department's lead (every lead pins opus), so the
 // department's own rules travel in the task text instead.
