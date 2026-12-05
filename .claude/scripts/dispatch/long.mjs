@@ -5,7 +5,9 @@
 //            [--private] [--queue] [--machine <login>|any] [--parent databayt/R#N]
 //   kun-long run <n> | status [--json] | stop <n|all> | resume <n> | log <n> [--json [--tail N]]
 // `--parent databayt/R#N` files a long run FOR an existing issue: that issue is never labelled, edited or closed, only commented on.
-// Everything is injectable (gh, exec, clock, sleep, spawn) so node:test drives it with mocks.
+// Every step is also a native GitHub sub-issue of the long issue (ensure.mjs, key long-<repo>-<n>-s<k>, label `long-step`): it gets
+// the step's evidence and is closed when the step passes. The checklist stays the progress record; a sub-issue failing never stops the run.
+// Everything is injectable (gh, exec, clock, sleep, spawn, openStep, closeStep) so node:test drives it with mocks.
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -21,10 +23,14 @@ export const LONG_AGENTS = ["fcc", "opencode", "claude", "codex", "agy"];
 export const LONG_LABELS = [
   ["long", "5319e7", "Long mode: a goal run step by step until done"],
   ["paused", "fbca04", "Long mode paused (stop, deadline or interruption)"],
+  // A step's own sub-issue. Not `long`: the loop and `kun-long status` list open `long` issues as runs. A machine label in
+  // .claude/issues.json → ledger.machine, so the accept loop counts it as the parent's evidence and never scores it.
+  ["long-step", "d4c5f9", "Long mode: one step of a long run, closed when the step passes"],
   PRIVATE_LABEL,
 ];
 const DEFAULTS = { hours: 8, step_timeout_min: 30, steps_max: 15 };
 const here = path.dirname(new URL(import.meta.url).pathname);
+const KUN = path.resolve(here, "..", "..", "..");
 
 // A long run filed for an existing issue names it on its own line near the top. The parent keeps its points and is closed
 // by a person; the loop only ever comments on it.
@@ -106,6 +112,22 @@ function longComment({ title, agent, host, seconds, output, note, withheld }) {
     "```",
     "</details>",
   ].join("\n");
+}
+
+// ---- steps as sub-issues -----------------------------------------------------------------------
+export const stepKey = (repo, n, k) => `long-${repo.split("/")[1]}-${n}-s${k}`;
+export const stepIssueBody = ({ text, k, total, repo, n, goal }) =>
+  `${text}\n\nStep ${k} of ${total} in ${repo}#${n}: ${String(goal || "").split("\n")[0].slice(0, 200)}\n\n<!-- kun: parent=${repo.split("/")[1]}#${n}; step=${k} -->\n`;
+
+// Default for the real run: kun's issue tool, idempotent by key (returns the existing issue, open or closed). Returns {number, url}.
+export function openStepDefault({ repo, n, k, text, body }) {
+  const name = repo.split("/")[1];
+  const out = execFileSync(process.execPath, [path.join(KUN, "scripts", "issues", "ensure.mjs"), "--repo", name, "--title", text.slice(0, 80), "--type", "chore",
+    "--key", stepKey(repo, n, k), "--parent", `${repo}#${n}`, "--label", "long-step", "--body-file", "-", "--json"],
+  { input: body, encoding: "utf8", timeout: 60_000, stdio: ["pipe", "pipe", "pipe"] });
+  const r = JSON.parse(out.trim().split("\n").pop());
+  if (!r?.number) throw new Error("ensure.mjs returned no issue number");
+  return r;
 }
 
 // ---- resilient gh --------------------------------------------------------------------------
@@ -204,6 +226,13 @@ export async function runIssue(n, repo, ctx) {
   const label = (add, remove) => bus.patient(["issue", "edit", String(n), "--repo", repo, ...(add ? ["--add-label", add] : []), ...(remove ? ["--remove-label", remove] : [])], undefined, hardStop).catch(() => {});
   const editBody = (body) => bus.patient(["issue", "edit", String(n), "--repo", repo, "--body-file", "-"], { input: body }, hardStop);
   const say = (b) => bus.comment(b);
+  // Steps as sub-issues. No openStep (a fake gh in tests) means none. closeStep comments on a step's issue and, when `done`, closes it.
+  const openStep = ctx.openStep;
+  const closeStep = ctx.closeStep || (async ({ number, body, done }) => {
+    await bus.gh(["issue", "comment", String(number), "--repo", repo, "--body-file", "-"], { input: body });
+    if (done) await bus.gh(["issue", "close", String(number), "--repo", repo, "--reason", "completed"]);
+  });
+  const subs = new Map(); // step text -> {number}
 
   let issue = await view();
   const nm = names(issue);
@@ -298,6 +327,31 @@ export async function runIssue(n, repo, ctx) {
   const pub = (output) => publicOutput({ repo, labels: nm, output, engine });
   const keep = (what, output) => bus.jot({ kind: "output", what, output });
 
+  // One sub-issue per open step, linked to this issue. Nothing when the run is private outside the private repo, or when a step's
+  // text is not fit for a public issue (then one note, and the checklist carries on alone). Failures are journaled, never thrown.
+  const ensureSubs = async (list) => {
+    if (!openStep) return;
+    const todo = list.map((s, i) => ({ ...s, k: i + 1 })).filter((s) => !s.done);
+    if (!todo.length) return;
+    if (pub("").withheld) { bus.jot({ kind: "substeps-skipped", why: "withheld" }); return; }
+    const goal = goalOf(issue.body);
+    const bodyOf = (s) => stepIssueBody({ text: s.text, k: s.k, total: list.length, repo, n, goal });
+    const refused = todo.map((s) => refusePublic({ title: s.text, body: bodyOf(s) })).find(Boolean);
+    if (refused) { bus.jot({ kind: "substeps-skipped", why: refused }); await say(`_No sub-issues for this run's steps: ${refused}_`); return; }
+    for (const s of todo) {
+      try {
+        const r = await openStep({ repo, n, k: s.k, total: list.length, text: s.text, key: stepKey(repo, n, s.k), parent: `${repo}#${n}`, label: "long-step", body: bodyOf(s) });
+        if (r?.number) subs.set(s.text, { number: r.number, url: r.url });
+        else bus.jot({ kind: "substep-open-failed", step: s.k, error: "no issue number" });
+      } catch (e) { bus.jot({ kind: "substep-open-failed", step: s.k, error: String(e.message).split("\n")[0] }); }
+    }
+  };
+  const subNote = async (text, k, body, done) => {
+    const sub = subs.get(text);
+    if (!sub) return;
+    try { await closeStep({ repo, number: sub.number, body, done }); } catch (e) { bus.jot({ kind: "substep-update-failed", step: k + 1, number: sub.number, error: String(e.message).split("\n")[0] }); }
+  };
+
   try {
     await say([
       `**long started** — \`${agent}\` on \`${host}\`${resumed ? " (resumed)" : ""}`,
@@ -330,9 +384,12 @@ export async function runIssue(n, repo, ctx) {
       if (planWhy) { cleanup(); return failRun("the plan could not be written to this issue; the planner's output is in the local journal."); }
       if (!plan.length) { cleanup(); return failRun("the planning run produced no checklist"); }
       issue = await view();
-      await editBody(appendSteps(issue.body, plan));
+      const planned = appendSteps(issue.body, plan);
+      await editBody(planned);
+      issue = { ...issue, body: planned };
       hasSection = true;
     }
+    await ensureSubs(parseSteps(issue.body).steps);
 
     const durations = new Map();
     const attempts = new Map();
@@ -384,13 +441,16 @@ export async function runIssue(n, repo, ctx) {
         const said = verdict?.reason && !pub(verdict.reason).withheld ? verdict.reason : verdict?.reason ? "(withheld)" : "no reason";
         const base = r.timedOut ? `Timed out after ${stepMs / 60_000} min.` : r.code !== 0 ? `Exit code ${r.code}.` : !verdict ? "no STEP line" : verdict.status === "failed" ? `Agent reported: ${said}` : undefined;
         const note = extra ? (base ? `${extra} ${base}` : extra) : base;
-        await say(longComment({ title: `long step ${k + 1}/${total} ${ok ? "done" : "failed"} (attempt ${nth})`, agent: who, host, seconds: r.seconds, output: sp.output, withheld: sp.withheld, note }));
+        const cmt = longComment({ title: `long step ${k + 1}/${total} ${ok ? "done" : "failed"} (attempt ${nth})`, agent: who, host, seconds: r.seconds, output: sp.output, withheld: sp.withheld, note });
+        await say(cmt);
+        if (!ok) await subNote(text, k, cmt, false);
         if (ok) {
           durations.set(text, r.seconds);
           const fresh = await view();
           const next = tickStep(fresh.body, text);
           if (next) await editBody(next);
           else await say(`_Could not tick \`${text}\`: the line was edited on the issue; the loop re-reads the checklist._`);
+          await subNote(text, k, cmt, true);
         }
         return { ok, note: base };
       };
@@ -429,7 +489,7 @@ export async function runLong(n, ctx = {}) {
   const repo0 = ctx.repo || REPO;
   const release = takeLock("long", stateDir);
   if (!release) return [{ n, state: "skipped", why: "another long loop runs here" }];
-  const c = { ...ctx, rawGh, stateDir, engine, release, host: ctx.host || hostId(), me, installed: ctx.installed || installedAgents() };
+  const c = { ...ctx, openStep: ctx.openStep ?? (ctx.rawGh ? undefined : openStepDefault), rawGh, stateDir, engine, release, host: ctx.host || hostId(), me, installed: ctx.installed || installedAgents() };
   try {
     for (const r of repos) { try { ensureLabels(rawGh, LONG_LABELS, r); } catch {} }
     const results = [];

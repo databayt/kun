@@ -291,7 +291,7 @@
   "require_label": null,
   "closers": ["abdout"],
   "$closers": "the owner closers (GitHub logins) who accept any dept; every team.json lead_of person is added on top, and the accept loop (PASS verdict) accepts for anyone. Falls back to abdout when empty.",
-  "skip_labels": ["dispatch", "long", "queue"],
+  "skip_labels": ["dispatch", "long", "long-step", "queue"],
   "proof_dir": "ledger",
   "salaries_file": "~/.claude/state/team/salaries.json"
  },

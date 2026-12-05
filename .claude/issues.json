@@ -66,7 +66,7 @@
     "accepted_by_prefix": "accepted-by:",
     "challenge": "challenge",
     "rated_late": "rated-late",
-    "machine": ["dispatch", "long", "queue"]
+    "machine": ["dispatch", "long", "long-step", "queue"]
   },
   "flow": {
     "report": "report",

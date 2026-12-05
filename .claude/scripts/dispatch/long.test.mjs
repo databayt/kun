@@ -466,3 +466,101 @@ test("ladder: a claude run is unchanged (two attempts, no hand-over)", async () 
   assert.equal(seen.length, 2);
   assert.doesNotMatch(f.st.issues[5].comments.join("\n"), /Handed over/);
 });
+
+// ---- every step is a native sub-issue ------------------------------------------------------------
+function subMock(st, { failOpen = false } = {}) {
+  const opened = [], byKey = new Map();
+  const openStep = async (o) => {
+    opened.push(o);
+    if (failOpen) throw new Error("ensure down");
+    if (!byKey.has(o.key)) { const num = 100 + byKey.size; byKey.set(o.key, num); st.issues[num] = { number: num, state: "OPEN", labels: [], comments: [], events: [], body: o.body }; }
+    return { number: byKey.get(o.key), url: `https://github.com/${o.repo}/issues/${byKey.get(o.key)}` };
+  };
+  return { openStep, opened, byKey };
+}
+
+test("sub-issues: the plan opens one per step, linked and labelled, closed as each step passes", async () => {
+  const { gh, st } = fakeGh();
+  const subs = subMock(st);
+  const calls = [];
+  const exec = async () => (calls.push(1), calls.length === 1 ? { code: 0, output: "## Steps\n- [ ] make a\n- [ ] make b", timedOut: false } : { code: 0, output: "did it\nSTEP: done", timedOut: false });
+  const res = await runIssue(5, "databayt/kun", baseCtx(gh, tmp(), exec, { openStep: subs.openStep }));
+  assert.equal(res.state, "done");
+  assert.deepEqual(subs.opened.map((o) => [o.key, o.parent, o.label, o.text]), [
+    ["long-kun-5-s1", "databayt/kun#5", "long-step", "make a"],
+    ["long-kun-5-s2", "databayt/kun#5", "long-step", "make b"],
+  ]);
+  assert.match(subs.opened[1].body, /^make b\n\nStep 2 of 2 in databayt\/kun#5: make files\n\n<!-- kun: parent=kun#5; step=2 -->/);
+  for (const num of [100, 101]) {
+    assert.equal(st.issues[num].state, "CLOSED");
+    assert.equal(st.issues[num].comments.length, 1);
+    assert.match(st.issues[num].comments[0], /long step \d\/2 done \(attempt 1\)\*\* — `fcc` on `h1` in \d+s/);
+  }
+  assert.deepEqual(parseSteps(st.issues[5].body).steps.map((s) => s.done), [true, true], "the checklist is still the record");
+  assert.ok(st.calls.some((c) => c === "issue close 100 --repo databayt/kun --reason completed"));
+});
+
+test("sub-issues: a failed step comments on its sub-issue and leaves it open; the output rule holds there too", async () => {
+  const f = fakeGh({ body: "g\n\n## Steps\n\n- [ ] only\n" });
+  const subs = subMock(f.st);
+  const res = await runIssue(5, "databayt/kun", baseCtx(f.gh, tmp(), async () => ({ code: 0, output: "STEP: failed — nope", timedOut: false }), { openStep: subs.openStep }));
+  assert.equal(res.state, "failed");
+  const S = f.st.issues[100];
+  assert.equal(S.state, "OPEN");
+  assert.equal(S.comments.length, 2, "one per attempt");
+  assert.match(S.comments[1], /step 1\/1 failed \(attempt 2\)/);
+  assert.match(S.comments[1], /Agent reported: nope/);
+  // withheld output stays withheld on the sub-issue
+  const g = fakeGh({ body: "g\n\n## Steps\n\n- [ ] only\n" });
+  const gs = subMock(g.st);
+  await runIssue(5, "databayt/hogwarts", baseCtx(g.gh, tmp(), async () => ({ code: 0, output: secret + "\nSTEP: done", timedOut: false }), { openStep: gs.openStep }));
+  assert.doesNotMatch(g.st.issues[100].comments.join("\n"), /234 5678/);
+  assert.match(g.st.issues[100].comments[0], /Output withheld/);
+  assert.equal(g.st.issues[100].state, "CLOSED");
+});
+
+test("sub-issues: a data:private run outside the private repo opens none; a step text that is refused skips them all with one note", async () => {
+  const f = fakeGh({ labels: ["dispatch", "long", "to:claude", "data:private"], body: STEP });
+  const subs = subMock(f.st);
+  const res = await runIssue(5, "databayt/hogwarts", baseCtx(f.gh, tmp(), async () => ({ code: 0, output: "STEP: done", timedOut: false }), { openStep: subs.openStep, engine: { dispatch: { private_repo: "databayt/ops" } } }));
+  assert.equal(res.state, "done");
+  assert.deepEqual(subs.opened, []);
+  const g = fakeGh({ body: "g\n\n## Steps\n\n- [ ] ring +249 91 234 5678\n- [ ] two\n" });
+  const gs = subMock(g.st);
+  const r2 = await runIssue(5, "databayt/kun", baseCtx(g.gh, tmp(), async () => ({ code: 0, output: "STEP: done", timedOut: false }), { openStep: gs.openStep }));
+  assert.equal(r2.state, "done", "the checklist carries on");
+  assert.deepEqual(gs.opened, []);
+  assert.equal(g.st.issues[5].comments.filter((c) => /No sub-issues for this run's steps/.test(c)).length, 1);
+});
+
+test("sub-issues: a failure to open or to close one never stops the run, and is journaled", async () => {
+  const f = fakeGh({ body: "g\n\n## Steps\n\n- [ ] a\n- [ ] b\n" });
+  const subs = subMock(f.st, { failOpen: true });
+  const dir = tmp();
+  const res = await runIssue(5, "databayt/kun", baseCtx(f.gh, dir, async () => ({ code: 0, output: "STEP: done", timedOut: false }), { openStep: subs.openStep }));
+  assert.equal(res.state, "done");
+  assert.equal(subs.opened.length, 2);
+  assert.match(fs.readFileSync(files(5, dir).journal, "utf8"), /substep-open-failed/);
+  const g = fakeGh({ body: "g\n\n## Steps\n\n- [ ] a\n- [ ] b\n" });
+  const gs = subMock(g.st);
+  const dir2 = tmp();
+  const r2 = await runIssue(5, "databayt/kun", baseCtx(g.gh, dir2, async () => ({ code: 0, output: "STEP: done", timedOut: false }), { openStep: gs.openStep, closeStep: async () => { throw new Error("gh down"); } }));
+  assert.equal(r2.state, "done");
+  assert.match(fs.readFileSync(files(5, dir2).journal, "utf8"), /substep-update-failed/);
+});
+
+test("sub-issues: resume ensures the same keys again, so no duplicates", async () => {
+  const f = fakeGh({ body: "g\n\n## Steps\n\n- [ ] a\n- [ ] b\n" });
+  const subs = subMock(f.st);
+  const dir = tmp();
+  const r1 = await runIssue(5, "databayt/kun", baseCtx(f.gh, dir, async () => { fs.writeFileSync(files(5, dir).stop, "x"); return { code: 0, output: "STEP: done", timedOut: false }; }, { openStep: subs.openStep }));
+  assert.equal(r1.state, "paused");
+  assert.deepEqual([...subs.byKey.keys()], ["long-kun-5-s1", "long-kun-5-s2"]);
+  assert.equal(f.st.issues[100].state, "CLOSED");
+  assert.equal(f.st.issues[101].state, "OPEN");
+  const r2 = await runIssue(5, "databayt/kun", baseCtx(f.gh, dir, async () => ({ code: 0, output: "STEP: done", timedOut: false }), { openStep: subs.openStep }));
+  assert.equal(r2.state, "done");
+  assert.deepEqual([...subs.byKey.keys()], ["long-kun-5-s1", "long-kun-5-s2"], "still two issues");
+  assert.deepEqual(subs.opened.map((o) => o.key), ["long-kun-5-s1", "long-kun-5-s2", "long-kun-5-s2"], "the resume asked only for the open step, by its old key");
+  assert.equal(f.st.issues[101].state, "CLOSED");
+});
