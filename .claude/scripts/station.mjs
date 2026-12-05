@@ -1027,7 +1027,9 @@ export function plan(ctx, dept, id, input = {}) {
   const h = f.header
   const routeId = h.route ?? pack.defaultRoute
   const pr = asList(pack.routes).find((x) => x.id === routeId)
-  const route = pr ? { id: pr.id, mode: pr.mode ?? null, lane: pr.lane ?? null, agent: pr.agent ?? null, label: bi(pack, { en: pr.label_en ?? pr.label?.en ?? pr.id, ar: pr.label_ar ?? pr.label?.ar }) } : null
+  // The lane's model and effort ride along, so a reader (Machine's Issues cards) can say how the work runs without engine.json.
+  const lane = pr?.lane ? readJson(path.join(ROOT, ".claude", "engine.json"))?.lanes?.[pr.lane] : null
+  const route = pr ? { id: pr.id, mode: pr.mode ?? null, lane: pr.lane ?? null, agent: pr.agent ?? null, model: lane?.model ?? null, effort: lane?.effort ?? null, label: bi(pack, { en: pr.label_en ?? pr.label?.en ?? pr.id, ar: pr.label_ar ?? pr.label?.ar }) } : null
   let steps
   let stepsFrom = "steps"
   if (Array.isArray(h.steps) && h.steps.length) steps = h.steps.map((s) => ({ text: stepText(s) }))
@@ -2810,7 +2812,8 @@ function runTests() {
       // the pack's route object, lead, guard and items come through
       fs.writeFileSync(path.join(DEPT_DIR, "mini", "pack.json"), JSON.stringify({ ...pack, lead: "lead1", guard: "plan-agent", items: ["skill:funnel", "agent:lead"], repos: ["kun"], routes: [{ id: "plan", mode: "plan", lane: "judge", agent: "plan-agent", label_en: "Plan first", label_ar: "خطة" }] }))
       const c = plan(ctx, "mini", "mini.c", {})
-      eq(c.route, { id: "plan", mode: "plan", lane: "judge", agent: "plan-agent", label: { en: "Plan first", ar: "خطة" } })
+      const judge = readJson(path.join(ROOT, ".claude", "engine.json"))?.lanes?.judge ?? {}
+      eq(c.route, { id: "plan", mode: "plan", lane: "judge", agent: "plan-agent", model: judge.model ?? null, effort: judge.effort ?? null, label: { en: "Plan first", ar: "خطة" } })
       eq([c.agents, c.skills, c.items, c.repos], [["plan-agent", "lead1"], ["scrape", "funnel"], ["skill:funnel", "agent:lead"], ["kun"]])
     })
   })
