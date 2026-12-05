@@ -49,6 +49,7 @@
     "seek:markets": "tsx scripts/seek/markets.ts",
     "seek:resolve": "tsx scripts/seek/resolve.ts",
     "seek:funding": "tsx scripts/seek/funding.ts",
+    "funding:wave": "node scripts/funding/wave.mjs",
     "seek:requests": "tsx scripts/seek/requests.ts",
     "seek:bid": "tsx scripts/seek/bid.ts",
     "seek:archive": "tsx scripts/seek/archive.ts",

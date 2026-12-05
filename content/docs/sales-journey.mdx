@@ -84,6 +84,25 @@ stage counts and the bottleneck), **Templates** (the standard set and the varian
 schools by stage), then the request choices (kind, product, market, stage, channel, record). Tracked in [machine#20](https://github.com/databayt/machine/issues/20). The same
 actions are words: _"approve the wave"_, _"why is it slow"_, _"who to follow up"_.
 
+## Funding
+
+The Funding & Programs board in the Databayt CRM (grants, credits, incubators, accelerators, competitions, investors,
+sponsors) is worked like the schools: **a wave of 10 programs, one yes**. `pnpm funding:wave --propose` picks ten
+(ELIGIBLE before TO_REVIEW, deadline soonest with rolling last, ladder rung ascending, Databayt and Hogwarts before
+Founder; past deadlines are skipped) and writes `jobs/funding/waves/fN.proposal.json` (program ids, the opener per
+type, body hashes). `--approve fN --by <login>` records the yes and refuses if an opener changed since. `--score`
+writes the wave's counts to `fN.score.json`.
+
+The statuses a person moves a program through in Machine: **Preparing, Submitted, Interview, Accepted or Rejected,
+Claimed**. The tab reads `GET /api/machine/sales/funding` and moves a card with `POST /api/machine/sales/funding/status`;
+the Worker holds the Databayt CRM key (`TWENTY_DATABAYT_API_KEY`), so a teammate machine never sees it. The Mac's
+`sales-sync` pushes the newest funding wave with the sales state.
+
+The opener family (`jobs/funding/templates.json`, body-hashed like the school variants): sponsor / CSR, investor /
+angel, accelerator / incubator, grant (credits, competitions and fellowships too), each in Arabic and English, under
+90 words, one ask. Facts are only the real ones: the platform, one school in trial after a pilot, 24 SAR per student per
+year, Databayt LTD in Rwanda, a team in Sudan and Rwanda. The `{traction}` slot is filled by the owner; nothing is invented.
+
 ## WhatsApp transport
 
 The Evolution API is down today, so WhatsApp touches are `wa.me` links opened from Machine by a person; the

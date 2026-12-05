@@ -62,6 +62,7 @@ const FIELDS = [
       sel("ANGEL", "Angel / network", "orange", 6),
       sel("VC", "VC fund", "red", 7),
       sel("LOAN", "Loan / debt", "gray", 8),
+      sel("SPONSOR", "Sponsor / CSR", "pink", 9),
     ],
   },
   {

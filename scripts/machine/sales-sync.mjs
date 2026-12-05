@@ -8,7 +8,7 @@
 //    then DELETE /api/machine/sales/approve {wave}. A failed approval stays pending (printed, retried next run); one the
 //    proposal file already shows as approved is cleared.
 // 2. POST /api/machine/sales/state    → ~/.claude/state/sales/today.json, the newest <hogwarts>/scripts/crm/.data/waves/*.proposal.json,
-//    .data/sales-metrics.json, scripts/funnel/templates/variants.json (a missing or broken file is sent as null).
+//    .data/sales-metrics.json, scripts/funnel/templates/variants.json, and the newest jobs/funding/waves/*.proposal.json as `funding` (a missing or broken file is sent as null).
 //    Approvals run first, so the state pushed already shows them.
 // Token: KUN_MACHINE_TOKEN, else the keychain (service org.databayt.kun.machine, account <login>/KUN_MACHINE_TOKEN). Needs engine rights.
 // --dry-run reads, prints what it would send (sizes, waves) and writes nothing, anywhere.
@@ -66,12 +66,25 @@ function newestWave() {
   return found.length ? found[found.length - 1].v : null;
 }
 
+/** The newest funding wave proposal (jobs/funding/waves/fN.proposal.json, local to the Mac), or null. */
+function newestFundingWave() {
+  const dir = join(process.env.FUNDING_WAVES_DIR || join(import.meta.dirname, "../../jobs/funding/waves"));
+  if (!existsSync(dir)) return null;
+  const found = readdirSync(dir)
+    .filter((f) => f.endsWith(".proposal.json"))
+    .map((f) => ({ f, v: readObject(join(dir, f)) }))
+    .filter((x) => x.v && validWave(x.v.wave))
+    .sort((a, b) => `${a.v.createdAt ?? ""}${a.f}`.localeCompare(`${b.v.createdAt ?? ""}${b.f}`));
+  return found.length ? found[found.length - 1].v : null;
+}
+
 function readState() {
   return {
     today: readObject(join(home, ".claude/state/sales/today.json")),
     wave: newestWave(),
     metrics: readObject(join(data, "sales-metrics.json")),
     variants: readObject(join(hogwarts, "scripts/funnel/templates/variants.json")),
+    funding: newestFundingWave(),
   };
 }
 
@@ -130,7 +143,7 @@ async function main() {
     await call("DELETE", "/api/machine/sales/approve", { wave: a.wave });
   }
   const state = readState();
-  const summary = `today ${state.today?.rows?.length ?? "-"} rows, wave ${state.wave?.wave ?? "-"}, metrics ${state.metrics ? "yes" : "no"}, variants ${state.variants ? "yes" : "no"}, ${JSON.stringify(state).length} bytes`;
+  const summary = `today ${state.today?.rows?.length ?? "-"} rows, wave ${state.wave?.wave ?? "-"}, metrics ${state.metrics ? "yes" : "no"}, variants ${state.variants ? "yes" : "no"}, funding wave ${state.funding?.wave ?? "-"}, ${JSON.stringify(state).length} bytes`;
   if (DRY) {
     console.log(`dry-run: would push ${summary} to ${api}`);
     return;

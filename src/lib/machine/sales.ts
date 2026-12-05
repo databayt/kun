@@ -63,6 +63,8 @@ export const stateSchema = z.object({
   wave: doc,
   metrics: doc,
   variants: doc,
+  /** The newest funding wave proposal (kun#280); optional so a Mac that does not push it yet still validates. */
+  funding: doc.optional(),
 });
 export type PushedState = z.infer<typeof stateSchema>;
 
