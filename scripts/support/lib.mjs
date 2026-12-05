@@ -200,6 +200,19 @@ export function scrubBatch(schoolId, texts) {
   }
 }
 
+// The tool fence for a run that reads text from outside (the public chatbot, a report, a screenshot):
+// built-in Read/Grep/Glob only, no MCP servers, no secrets files. No shell, no writes, no web —
+// so a prompt hidden in a user's message cannot act on this Mac, which holds the prod DB URL.
+// Each list flag is ONE argv value: kun-claude.sh appends its own flags after ours, and a variadic list would swallow them.
+// An ALLOW list, not a deny list: the run starts in an empty directory and may read only the support cache and the
+// hogwarts source (absolute "//" rules); secrets files are denied on top. A deny list keyed to the working directory
+// let a probe read ~/hogwarts/.env (2026-12-05).
+const abs = (p) => "/" + p; // Claude permission rules: "//abs/path" is an absolute path
+export const LANE_SANDBOX = path.join(HOME, ".cache/support/.lane-cwd");
+export const UNTRUSTED_ARGS = ["--tools", "Read,Grep,Glob", "--strict-mcp-config", "--permission-mode", "default",
+  "--allowedTools", [path.join(HOME, ".cache/support"), path.join(HOME, "hogwarts/src")].flatMap((d) => ["Read", "Grep", "Glob"].map((t) => t + "(" + abs(d) + "/**)")).join(","),
+  "--disallowedTools", ["Read(//**/.env*)", "Read(//**/*.pem)", "Read(//**/*.key)", "Grep(//**/.env*)", "Read(" + abs(path.join(HOME, ".ssh")) + "/**)"].join(",")];
+
 // Run a prompt on a lane. hermes = hermes -z; free/haiku/claude = kun-claude.sh (the one door: ledger, caps, parks).
 // free/hermes are $0 and only ever get scrubbed text; haiku/claude spend the Max pool — callers gate them.
 export function runLane(lane, prompt, o = {}) {
@@ -210,8 +223,9 @@ export function runLane(lane, prompt, o = {}) {
   if (lane === "hermes") r = spawnSync("hermes", ["-z", prompt, "--yolo"], { encoding: "utf8", timeout: t, maxBuffer: 1 << 25, stdio: ["ignore", "pipe", "pipe"] });
   else if (["free", "haiku", "claude"].includes(lane)) {
     const L = lane === "free" ? "free" : lane === "haiku" ? "mechanical" : stage === "review" ? "judge" : "build";
-    r = spawnSync("bash", [path.join(HOME, ".claude/bin/kun-claude.sh"), "-p", prompt, "--max-turns", String(o.maxTurns || 3)],
-      { encoding: "utf8", timeout: t, maxBuffer: 1 << 25, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, KUN_JOB: "support:" + stage, KUN_LANE: L } });
+    if (o.cwd) fs.mkdirSync(o.cwd, { recursive: true, mode: 0o700 });
+    r = spawnSync("bash", [path.join(HOME, ".claude/bin/kun-claude.sh"), "-p", prompt, "--max-turns", String(o.maxTurns || 3), ...(o.args || [])],
+      { cwd: o.cwd || undefined, encoding: "utf8", timeout: t, maxBuffer: 1 << 25, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, KUN_JOB: "support:" + stage, KUN_LANE: L } });
   } else return { ok: false, lane, error: "lane " + lane + " does not run prompts" };
   const out = (r.stdout || "").trim();
   if (r.status !== 0 || !out) return { ok: false, lane, error: "exit " + r.status + (r.error ? " " + r.error.code : "") + " " + (r.stderr || "").trim().slice(0, 200) };

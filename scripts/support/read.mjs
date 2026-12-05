@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { STATE_DIR, HOME, readJson, writeJson, scrubBatch, runLane, school as schoolCfg, supportFlag, isLive, cacheRoot as defaultCacheRoot } from "./lib.mjs";
+import { STATE_DIR, HOME, readJson, writeJson, scrubBatch, runLane, UNTRUSTED_ARGS, LANE_SANDBOX, school as schoolCfg, supportFlag, isLive, cacheRoot as defaultCacheRoot } from "./lib.mjs";
 import { inboxBase, inboxToken } from "./inbox.mjs";
 
 export const MAX_BYTES = 100 * 1024 * 1024;
@@ -130,7 +130,7 @@ export async function runRead(opts = {}) {
         const pics = a.kind === "image" ? [file] : frames;
         if (pics.length && !haikuOn) { gated(); throw Object.assign(new Error("gated"), { gated: true }); }
         if (pics.length) {
-          const r = lane("haiku", IMG_PROMPT(pics), { stage: "read", maxTurns: 4 });
+          const r = lane("haiku", IMG_PROMPT(pics), { stage: "read", maxTurns: 4, args: UNTRUSTED_ARGS, cwd: LANE_SANDBOX });
           if (!r.ok) throw new Error("describe failed: " + r.error);
           push(a.kind === "image" ? "Images" : "Video", "### " + label + (a.kind === "video" ? " - frames" : "") + "\n\n" + r.text);
         }

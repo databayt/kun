@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-  STATE_DIR, KUN_DIR, readJson, writeJson, scrubBatch, runLane, school as schoolCfg, privateDir, supportFlag, isLive, guides, guideBySlug,
+  STATE_DIR, KUN_DIR, readJson, writeJson, scrubBatch, runLane, UNTRUSTED_ARGS, LANE_SANDBOX, school as schoolCfg, privateDir, supportFlag, isLive, guides, guideBySlug,
   parseJsonObject, topicOf, TRIAGE_TOPICS, TOPIC_GUIDE,
 } from "./lib.mjs";
 import { inboxBase, inboxToken } from "./inbox.mjs";
@@ -97,7 +97,7 @@ export async function runClassify(opts = {}) {
         case_id: c.id, door: c.door, text: '"""' + text.slice(0, 1500).replace(/"""/g, '"') + '"""', reading: reading ? reading.slice(0, 1500) : "none",
         guides: guideLines(), today: now().toLocaleDateString("en-CA"),
       }, kunDir);
-      const res = lane("haiku", prompt, { stage: "classify", maxTurns: 3 });
+      const res = lane("haiku", prompt, { stage: "classify", maxTurns: 3, args: UNTRUSTED_ARGS, cwd: LANE_SANDBOX });
       const v = res.ok ? parseJsonObject(res.text) : null;
       const bad = !res.ok ? "lane failed: " + res.error : validateVerdict(v).error;
       if (bad) {
