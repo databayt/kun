@@ -71,7 +71,7 @@ function defaultSpawnLong(issue, stateDir) {
   fs.mkdirSync(stateDir, { recursive: true });
   const fd = fs.openSync(path.join(stateDir, `long-${issue.number}.log`), "a");
   const script = path.join(path.dirname(new URL(import.meta.url).pathname), "long.mjs");
-  spawn(process.execPath, [script, "run", String(issue.number), "--in", issue.repo || REPO], { detached: process.platform !== "win32", windowsHide: true, stdio: ["ignore", fd, fd], env: process.env }).unref();
+  spawn(process.execPath, [script, "run", String(issue.number), "--in", issue.repo || REPO], { detached: true, windowsHide: true, stdio: ["ignore", fd, fd], env: process.env }).unref();
 }
 
 export async function pass({ gh = realGh, exec = execAgent, installed, stateDir = STATE_DIR, log = console.log, spawnLong, repos, profile, mayRun = authorMayRun } = {}) {

@@ -344,14 +344,14 @@ function loadIssues(ctx, dept, repo, login) {
     if (c && c.data) {
       if (now - (c.tried ?? c.ts ?? 0) > CACHE_SECS * 1000) {
         fs.writeFileSync(file, JSON.stringify({ ...c, tried: now }))
-        spawn(process.execPath, [SELF, "refresh-issues", "--dept", dept, ...(repo ? ["--repo", repo] : []), ...(login ? ["--login", login] : [])], { detached: process.platform !== "win32", windowsHide: true, stdio: "ignore" }).unref()
+        spawn(process.execPath, [SELF, "refresh-issues", "--dept", dept, ...(repo ? ["--repo", repo] : []), ...(login ? ["--login", login] : [])], { detached: true, windowsHide: true, stdio: "ignore" }).unref()
       }
       return c.data
     }
     // no cache yet: answer with empty signals now (the board must stay under 2 s) and fill the cache in the background
     fs.mkdirSync(path.dirname(file), { recursive: true })
     fs.writeFileSync(file, JSON.stringify({ ts: 0, tried: now, data: empty }))
-    spawn(process.execPath, [SELF, "refresh-issues", "--dept", dept, ...(repo ? ["--repo", repo] : []), ...(login ? ["--login", login] : [])], { detached: process.platform !== "win32", windowsHide: true, stdio: "ignore" }).unref()
+    spawn(process.execPath, [SELF, "refresh-issues", "--dept", dept, ...(repo ? ["--repo", repo] : []), ...(login ? ["--login", login] : [])], { detached: true, windowsHide: true, stdio: "ignore" }).unref()
     return empty
   } catch {
     return empty
