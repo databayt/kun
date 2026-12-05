@@ -152,17 +152,15 @@ p_crm_sijillee() { crm_probe sijillee; }
 p_crm_moallimee() { crm_probe moallimee; }
 p_crm_databayt() { crm_probe databayt; }
 p_crm_api() {
-    has security && has curl && has jq || return 2
-    local ws key code
+    has security && has jq || return 2
+    local ws
+    # Existence check only (no -w): reading the key value is a secret read, and a live REST call needs it.
     for ws in $(jq -r '.workspaces[].product' "$KUN_ROOT/.claude/memory/crm.json" 2>/dev/null); do
-        key="$(security find-generic-password -s databayt-twenty -a "$ws" -w 2>/dev/null)"
-        [ -n "$key" ] || continue
-        code="$(curl -s -o /dev/null -m 12 -w '%{http_code}' -H "Authorization: Bearer $key" \
-            "https://crm-api.databayt.org/rest/people?limit=1")"
-        [ "$code" = 200 ] && ok "REST 200 ($ws)" || bad "REST $code ($ws)"
+        security find-generic-password -s databayt-twenty -a "$ws" >/dev/null 2>&1 || continue
+        ok "workspace key present ($ws); not live-tested"
         return
     done
-    bad "no workspace key to test with"
+    bad "no workspace key found"
 }
 p_cloudflare_login() { has wrangler || { bad "wrangler not installed"; return; }
     wrangler whoami 2>&1 | grep -qi "logged in" && ok "signed in" || bad "wrangler not signed in"; }
@@ -470,8 +468,7 @@ p_tool_comfyui() { { app "ComfyUI.app" || [ -d "$HOME/ComfyUI" ]; } && ok "insta
 p_tool_artcraft() { { app "ArtCraft.app" || app "Artcraft.app"; } && ok "installed" || bad "ArtCraft not installed"; }
 p_tool_webstorm() { app "WebStorm.app" && ok "installed" || bad "WebStorm not installed"; }
 p_tool_vscode() { app "Visual Studio Code.app" && ok "installed" || bad "VS Code not installed"; }
-# support tools: kun's scripts/support present + gh signed in. WhatsApp's database being readable (Full Disk Access
-# for the process that runs the agent) is a HINT only: it never fails the probe, it is the human step.
+# support tools: kun's scripts/support present + gh signed in. WhatsApp is never read by this probe.
 p_support_tools() {
     local kp; kp="$(repo_found kun)" || kp="$KUN_ROOT"
     [ -f "$kp/scripts/support/loop.mjs" ] || { bad "kun scripts/support missing in $kp (pull kun)"; return; }
@@ -481,11 +478,9 @@ p_support_tools() {
     if [ -z "${SUPPORT_DATABASE_URL_RO:-}" ] && ! { [ "$OS_KEY" = mac ] && security find-generic-password -s cf-hogwarts-DATABASE_URL_RO >/dev/null 2>&1; }; then
         db="; hint: no read-only database key (Keychain cf-hogwarts-DATABASE_URL_RO): ask Abdout for it"
     fi
-    if [ "$OS_KEY" = mac ]; then
-        local wa="$HOME/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite"
-        if [ -r "$wa" ] && sqlite3 -readonly "file:$wa?mode=ro" "select 1" >/dev/null 2>&1; then ok "tools ready, WhatsApp readable$db"
-        else ok "tools ready; hint: WhatsApp not readable here (grant Full Disk Access, or the case feed comes through gh pull)$db"; fi
-    else ok "tools ready (case feed through gh pull)$db"; fi
+    # WhatsApp is not probed here: reading its Group Container triggers the macOS "access data from other apps"
+    # prompt. The app checks WhatsApp only when the person opens Support.
+    ok "tools ready$db"
 }
 
 # Per-OS overrides: linux/windows probes are added here without touching the macOS set.
