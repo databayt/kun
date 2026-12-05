@@ -2,14 +2,19 @@
 // station.mjs — the department station: a departure board, a switch and a conductor. Zero tokens.
 //
 //   node .claude/scripts/station.mjs board --dept video [--repo hogwarts] [--login abdout] [--health green|orange|red] [--lang ar|en] --json
+//        (focus, all optional: --sub <sub-department> --block <block> --issue databayt/<repo>#N --issue-title "<text>"
+//        --issue-labels "a,b": what the person picked in the app. Formulas and the pack's quickActions are scored
+//        against it; a header `subs` / `blocks` list that lacks the picked value filters the formula out. No focus
+//        = the board as before. Each option says kind "formula" | "quick" and, for quick, its prompt.)
 //   node .claude/scripts/station.mjs fill <formula-id> --dept video [--repo r] [--login l] [--project <film id>] [--set k=v]… --json
+//        (--sub --block --issue --issue-title are accepted too: slots sub, block, block.path, issue, issue.title)
 //        (--project, or --set project=<id>, pins the film for every slot, ref and upload; an unknown id reports missing: ["project"])
 //   node .claude/scripts/station.mjs questions <formula-id> --dept video [--repo r] [--set k=v]… [--lang en|ar] --json
 //        (the slots still worth asking before Send, in the formula's `order`; --set slots are dropped; no model)
 //   node .claude/scripts/station.mjs plan <formula-id> --dept sales [--repo r] [--login l] [--set k=v]… --json
 //        (what the formula will do, from data only: steps (header `steps`, else the Deliverable bullets), the route,
 //        stages, agents, skills, tools, keywords, workflow, items, repos; an unknown id answers {error}, exit 0)
-//   node .claude/scripts/station.mjs match "<text in any language>" --dept video [--repo r] --json
+//   node .claude/scripts/station.mjs match "<text in any language>" --dept video [--repo r] [--sub S] [--block B] --json
 //   node .claude/scripts/station.mjs settings --dept video [--repo r] [--project <film>] --json
 //        (the settings menu as data: tabs, groups, options, current value per choice, the sentence, and `plus`, the
 //        rows of the chat box "+" menu. A department with no stages.json / ledger gets the same shape with project: null;
@@ -50,8 +55,9 @@ import { loadSprints, currentSprint } from "./sprint.mjs"
 const SELF = fileURLToPath(import.meta.url)
 const ROOT = path.resolve(path.dirname(SELF), "../..")
 const HOME = os.homedir()
-// Where the departments live. Tests point it at a temp folder to build a mini department; nothing else moves it.
-let DEPT_DIR = path.join(ROOT, "departments")
+// Where the departments live. Tests point it at a temp folder to build a mini department (in-process, or
+// STATION_DEPT_DIR=<dir> for a CLI run); nothing else moves it.
+let DEPT_DIR = process.env.STATION_DEPT_DIR ? path.resolve(process.env.STATION_DEPT_DIR) : path.join(ROOT, "departments")
 const CDN_HOST = "cdn.databayt.org"
 const GATES = ["script", "look", "version", "publish"]
 const ROLES = ["waiting", "next", "start"]
@@ -75,7 +81,10 @@ export const ledgerOf = (pack) => {
   }
   return pack?.line === "produce" ? PRODUCE_LEDGER : NO_LEDGER
 }
-const DEFAULT_WEIGHTS = { waiting: 5, continue: 3, sprint: 3, drive: 2, due: 2, habit: 1 }
+const DEFAULT_WEIGHTS = { waiting: 5, continue: 3, sprint: 3, issue: 4, drive: 2, sub: 2, block: 2, due: 2, habit: 1 }
+// What a quick action scores with no signal at all: above a formula with nothing, below any real signal
+// (the smallest signal is a third of a habit step, about 0.33).
+const QUICK_PRIOR = 0.1
 const CACHE_SECS = 300
 
 // ---- small helpers ---------------------------------------------------------------------------
@@ -394,6 +403,87 @@ const latestVideo = (ctx) => {
 }
 const engineWeights = () => ({ ...DEFAULT_WEIGHTS, ...(readJson(path.join(ROOT, ".claude", "engine.json"))?.board?.weights ?? {}) })
 
+// ---- focus: the sub-department, block and issue a person picked in the Machine app --------------------
+// All optional; a missing one is no signal, never an error. parseFocus returns null when nothing is picked, and then
+// every code path below is the same as before the focus existed.
+const ISSUE_REF = /^(?:databayt\/)?([\w.-]+)#(\d+)$/
+const issueKey = (s) => {
+  const m = ISSUE_REF.exec(String(s ?? "").trim())
+  return m ? `${m[1]}#${m[2]}` : String(s ?? "").trim()
+}
+const focusInputs = (input = {}) => {
+  const m = ISSUE_REF.exec(String(input.issue ?? "").trim())
+  return { sub: String(input.sub ?? "").trim().toLowerCase(), block: String(input.block ?? "").trim().toLowerCase(), issue: m ? `databayt/${m[1]}#${m[2]}` : "", issueTitle: String(input.issueTitle ?? "").trim() }
+}
+export function parseFocus(input = {}) {
+  const f = focusInputs(input)
+  const m = ISSUE_REF.exec(f.issue)
+  const labels = (Array.isArray(input.issueLabels) ? input.issueLabels : String(input.issueLabels ?? "").split(",")).map((x) => String(x).trim()).filter(Boolean)
+  const issue = m ? { ref: f.issue, short: `${m[1]}#${m[2]}`, repo: m[1], number: Number(m[2]), url: `https://github.com/databayt/${m[1]}/issues/${m[2]}`, title: f.issueTitle, labels } : null
+  return f.sub || f.block || issue ? { sub: f.sub, block: f.block, issue } : null
+}
+// A header (or quick action) that names `subs` / `blocks` is only for those: a picked value outside them filters it out.
+export const passesFocus = (focus, o) => {
+  if (!focus) return true
+  if (focus.sub && asList(o.subs).length && !asList(o.subs).map((x) => String(x).toLowerCase()).includes(focus.sub)) return false
+  if (focus.block && asList(o.blocks).length && !asList(o.blocks).map((x) => String(x).toLowerCase()).includes(focus.block)) return false
+  return true
+}
+// it: { subs, blocks, subText: [strings the sub keywords are looked for in], blockText: [strings the block name is looked for in],
+// phrases: [the item's own trigger/label phrases, looked for in the issue] }. Returns the signals (0..1) and the `why` lines.
+export function focusSignals(focus, pack, it) {
+  const sig = {}
+  const why = []
+  if (!focus) return { sig, why }
+  if (focus.sub) {
+    const def = asList(pack?.subs).find((x) => x.name === focus.sub)
+    const kws = [...asList(def?.keywords?.en), ...asList(def?.keywords?.ar)]
+    if (asList(it.subs).map((x) => String(x).toLowerCase()).includes(focus.sub) || asList(it.subText).some((t) => kws.some((k) => hasPhrase(t, k)))) {
+      sig.sub = 1
+      why.push(`sub: ${focus.sub}`)
+    }
+  }
+  if (focus.block) {
+    const names = [focus.block, focus.block.replace(/-/g, " ")]
+    if (asList(it.blocks).map((x) => String(x).toLowerCase()).includes(focus.block) || asList(it.blockText).some((t) => names.some((n) => hasPhrase(t, n)))) {
+      sig.block = 1
+      why.push(`block: ${focus.block}`)
+    }
+  }
+  if (focus.issue) {
+    const text = [focus.issue.title, ...focus.issue.labels].join(" ")
+    const tokens = new Set(norm(text).split(" ").filter(Boolean))
+    const hits = new Set()
+    for (const p of asList(it.phrases)) {
+      const np = norm(p)
+      if (!np) continue
+      const words = np.split(" ")
+      if (hasPhrase(text, p) || (words.length > 1 && words.every((w) => tokens.has(w)))) hits.add(np)
+    }
+    if (hits.size) {
+      sig.issue = hits.size >= 2 ? 1 : 0.6
+      why.push(`issue: ${focus.issue.short}`)
+    }
+  }
+  return { sig, why }
+}
+// The repo-relative path of a block, from that repo's .claude/blocks.json (the registry generate-blocks.mjs writes).
+// A fixtures run reads <fixtures>/blocks.json ({ <repo>: { <block>: { path } } }). Null when it cannot be found.
+export function blockPath(ctx, repo, block) {
+  if (!repo || !block) return null
+  if (ctx.fixtures) return fxJson(ctx, "blocks.json")?.[repo]?.[block]?.path ?? null
+  const dirs = []
+  if (repo === "kun") dirs.push(ROOT)
+  const reg = readJson(path.join(ROOT, ".claude", "memory", "repositories.json"))
+  for (const group of Object.values(reg?.repositories ?? {})) for (const r of asList(group)) if (r?.id === repo && r.local) dirs.push(expand(r.local))
+  dirs.push(path.join(HOME, repo))
+  for (const d of dirs) {
+    const p = readJson(path.join(d, ".claude", "blocks.json"))?.blocks?.[block]?.path
+    if (typeof p === "string" && p) return p
+  }
+  return null
+}
+
 // ---- slots -----------------------------------------------------------------------------------
 const getPath = (obj, p) => {
   let cur = obj
@@ -509,6 +599,11 @@ function makeResolver(ctx, f, inputs, state) {
     if (key === "repo") return inputs.repo
     if (key === "login") return inputs.login
     if (key === "today") return dayStr(ctx.today)
+    if (key === "sub") return inputs.sub || null
+    if (key === "block") return inputs.block || null
+    if (key === "block.path") return blockPath(ctx, inputs.repo, inputs.block)
+    if (key === "issue") return inputs.issue || null
+    if (key === "issue.title") return inputs.issueTitle || null
     if (key === "media.latest_video") return latestVideo(ctx)
     if (key.startsWith("company.")) return companySection(ctx, key.slice(8))
     if (key.startsWith("project.")) {
@@ -669,7 +764,7 @@ function addConstraints(body, lines) {
   return body.slice(0, start) + [section, ...extra].join("\n") + "\n" + body.slice(end).replace(/^\n*/, "\n")
 }
 export function fill(ctx, dept, id, input = {}) {
-  const inputs = { repo: input.repo || "", login: input.login || (ctx.fixtures ? "" : process.env.KUN_LOGIN || savedLogin()), set: input.set || {}, project: input.project || "" }
+  const inputs = { repo: input.repo || "", login: input.login || (ctx.fixtures ? "" : process.env.KUN_LOGIN || savedLogin()), set: input.set || {}, project: input.project || "", ...focusInputs(input) }
   const pack = loadPack(dept) || {}
   const { formulas } = loadFormulas(dept)
   let f = formulas.find((x) => x.id === id)
@@ -1401,9 +1496,10 @@ export function handOver(text) {
   }).filter(([, n]) => n).sort((x, y) => x[2] - y[2] || y[1] - x[1])[0]?.[0]
   return kind ? { kind, piece, to: login } : null
 }
-function matchIn(ctx, dept, text, repo) {
+function matchIn(ctx, dept, text, repo, focus = null) {
   const { formulas } = loadFormulas(dept)
-  const scoped = (f) => !(repo && f.header.repos && !f.header.repos.includes(repo))
+  const pack = focus ? loadPack(dept) : null
+  const scoped = (f) => !(repo && f.header.repos && !f.header.repos.includes(repo)) && passesFocus(focus, f.header)
   const ho = handOver(text)
   if (ho) {
     const f = formulas.find((x) => scoped(x) && x.header.record === "issue" && x.id.endsWith(`.order.${ho.kind}`))
@@ -1433,18 +1529,23 @@ function matchIn(ctx, dept, text, repo) {
     const top = hits.map((t) => norm(t)).sort((a, b) => b.length - a.length)[0]
     const words = top.split(" ").length
     const conf = clamp(0.5 + words * 0.15 + top.length / 100 + (hits.length - 1) * 0.05, 0, 0.99)
-    const score = words * 100 + top.length
+    let score = words * 100 + top.length
+    // a picked sub-department / block breaks ties between formulas that match the words about equally
+    if (focus) {
+      const fs_ = focusSignals(focus, pack, { subs: f.header.subs, blocks: f.header.blocks, subText: [...trig, f.header.when?.intent], blockText: [f.header.label?.en, f.header.label?.ar, ...trig, f.header.when?.intent] })
+      score += 30 * ((fs_.sig.sub ?? 0) + (fs_.sig.block ?? 0))
+    }
     if (!best || score > best.score) best = { id: f.id, confidence: Math.round(conf * 100) / 100, score }
   }
   return best ? { id: best.id, confidence: best.confidence, set: {} } : { id: null, confidence: 0, set: {} }
 }
 // Text that names another department is matched against THAT department's formulas: the answer carries
 // its best id and confidence together with `dept` (id null when nothing there matches).
-export function match(ctx, dept, text, repo) {
+export function match(ctx, dept, text, repo, focusInput = null) {
   const own = deptWords(dept).some((w) => hasPhrase(text, w))
   const other = own ? null : departments().filter((d) => d !== dept).find((d) => deptWords(d).some((w) => hasPhrase(text, w))) ?? null
   const d = other ?? dept
-  const r = matchIn(ctx, d, text, repo)
+  const r = matchIn(ctx, d, text, repo, other ? null : parseFocus({ ...focusInput, issue: "" }))
   const lane = laneIn(d, text, repo)
   if (!lane) return { id: r.id, confidence: r.confidence, dept: other, set: r.set }
   // the words name a lane: it sets its slot, and lands on its formula unless the words already chose that formula
@@ -1470,6 +1571,8 @@ export function board(ctx, dept, input = {}) {
   const repo = input.repo || ""
   const login = input.login || ""
   const health = ["green", "orange", "red"].includes(input.health) ? input.health : "green"
+  const focus = parseFocus(input)
+  const pack = loadPack(dept)
   const res = { department: dept, repo: repo || null, ...(englishOnly(loadPack(dept)) ? { lang: "en" } : {}), sprint: null, options: [] }
   const profile = loadProfile(ctx, login)
   if (asList(profile.departments).length && !profile.departments.includes(dept)) return res
@@ -1496,6 +1599,7 @@ export function board(ctx, dept, input = {}) {
     if (hidden.has(h.id) || hidden.has(`formula:${h.id}`)) continue
     if (h.os && myOs && !h.os.includes(myOs)) continue
     if (health === "red" && asList(h.needs).includes("tools")) continue
+    if (!passesFocus(focus, h)) continue
     const w = h.when ?? {}
     if (w.project === "open" && !openP.length) continue
     if (w.gate && !waiting.has(w.gate)) continue
@@ -1542,6 +1646,31 @@ export function board(ctx, dept, input = {}) {
       sig.habit = hb
       why.push("habit")
     }
+    if (focus) {
+      const fx = focusSignals(focus, pack, {
+        subs: h.subs,
+        blocks: h.blocks,
+        subText: [...phrases, w.intent],
+        blockText: [h.label?.en, h.label?.ar, ...phrases, w.intent],
+        phrases: [...phrases, h.label?.en, h.label?.ar],
+      })
+      // a sprint task that points at the picked issue and is this formula's work is the strongest sign there is
+      if (focus.issue) {
+        const sf = sprintNow.tasks.find((k) => k.issue && issueKey(k.issue) === focus.issue.short && (k.formula ? k.formula === h.id : phrases.some((t) => hasPhrase(k.title, t))))
+        if (sf) {
+          if (!sig.sprint) {
+            sig.sprint = 1
+            why.push(`sprint: ${sf.id} ${sf.issue}`)
+          }
+          if (!fx.sig.issue) fx.why.push(`issue: ${focus.issue.short}`)
+          fx.sig.issue = 1
+        }
+      }
+      Object.assign(sig, fx.sig)
+      why.push(...fx.why)
+      if (sig.block) set.block = focus.block
+      if (sig.issue && !set.issue_url) set.issue_url = focus.issue.url
+    }
     let score = Object.entries(sig).reduce((s, [k, v]) => s + (weights[k] ?? 0) * v, 0)
     if (health === "orange" && h.health_boost) {
       score += weights.due
@@ -1556,6 +1685,31 @@ export function board(ctx, dept, input = {}) {
     const cand = { f, score, why, set, label, role: ROLES.includes(h.role) ? h.role : "next" }
     if (h.health_only && health === "green") lastResort.push(cand)
     else cands.push(cand)
+  }
+  // The pack's quickActions join the board as candidates when something is picked: role start, no drive, a low prior
+  // (QUICK_PRIOR, under any real signal), the same filters and the same focus signals. With nothing picked the board
+  // is the formulas alone, as it always was.
+  if (focus) {
+    const boardIds = new Set(formulas.filter((f) => f.header.board === true).map((f) => f.id))
+    asList(pack?.quickActions).forEach((q, i) => {
+      if (!q || typeof q !== "object") return
+      const id = q.id || `quick.${dept}.${i}`
+      if (boardIds.has(id) || hidden.has(id) || hidden.has(`quick:${id}`)) return
+      if (repo && asList(q.repos).length && !q.repos.includes(repo)) return
+      if (!passesFocus(focus, q)) return
+      const trig = [...asList(q.triggers?.en), ...asList(q.triggers?.ar)]
+      const texts = [q.label_en, q.label_ar, q.description_en, q.description_ar, q.prompt, ...trig]
+      const fx = focusSignals(focus, pack, { subs: q.subs, blocks: q.blocks, subText: texts, blockText: texts, phrases: [q.label_en, q.label_ar, ...trig] })
+      const set = {}
+      if (fx.sig.block) set.block = focus.block
+      if (fx.sig.issue) set.issue_url = focus.issue.url
+      const score = QUICK_PRIOR + Object.entries(fx.sig).reduce((t, [k, v]) => t + (weights[k] ?? 0) * v, 0)
+      const fill = { repo, block: focus.block, sub: focus.sub, issue: focus.issue?.ref }
+      const prompt = typeof q.prompt === "string" ? q.prompt.replace(/\{(repo|block|sub|issue)\}/g, (m, k) => fill[k] || m) : null
+      // a prompt that still names a variable the focus can't fill would show half-empty: leave it off the board
+      if (prompt && /\{(repo|block|sub|issue)\}/.test(prompt)) return
+      cands.push({ f: { id, header: { icon: q.icon ?? "Circle", route: q.route ?? pack?.defaultRoute ?? "plan", record: "none" } }, score, why: fx.why, set, label: { en: q.label_en, ar: q.label_ar }, role: "start", quick: { prompt } })
+    })
   }
   const byScore = (a, b) => b.score - a.score || a.f.id.localeCompare(b.f.id)
   cands.sort(byScore)
@@ -1581,6 +1735,8 @@ export function board(ctx, dept, input = {}) {
     score: Math.round(c.score * 100) / 100,
     why: c.why,
     set: c.set,
+    kind: c.quick ? "quick" : "formula",
+    prompt: c.quick ? c.quick.prompt : null,
   }))
   // the sprint block for the app: this department's tasks, closed ones too so they can show ticked
   const all = sprintTasks(ctx, dept, repo, { closed: true })
@@ -1615,8 +1771,13 @@ const slotKind = (s) => ["context", "choice", "options", "json", "argv", "brand"
 export const MODELS = ["opus", "sonnet", "haiku"]
 export const EFFORTS = ["low", "medium", "high", "xhigh"]
 // Optional question/model header fields: q (per slot, en + ar), choice_ar (per choice slot), order, model, effort, data ("private" | "own").
-export function lintExtras(h) {
+export function lintExtras(h, info = {}) {
   const errs = []
+  for (const k of ["subs", "blocks"]) {
+    if (h[k] === undefined) continue
+    if (!Array.isArray(h[k]) || !h[k].every((x) => typeof x === "string" && x.trim())) errs.push(`${k} must be a list of non-empty strings`)
+    else if (k === "subs" && info.subs) for (const x of h.subs) if (!info.subs.has(x)) errs.push(`subs: "${x}" is not a sub-department of the pack (${[...info.subs].join(", ") || "none"})`)
+  }
   const declared = h.slots ?? {}
   for (const [n, s] of Object.entries(declared)) {
     if (s.q !== undefined && !(s.q && typeof s.q.en === "string" && s.q.en.trim() && typeof s.q.ar === "string" && s.q.ar.trim())) errs.push(`slot "${n}": q needs en and ar strings`)
@@ -1718,7 +1879,7 @@ export function lint(dept) {
       if (k === "choice" && s.default != null && !s.choice.includes(s.default)) e(`slot "${n}": default is not in the choice list`)
       if (h.record === "issue" && k === "context" && /^(project\.dir|media\.)/.test(s.context)) e(`record issue: slot "${n}" is a local path`)
     }
-    for (const m of lintExtras(h)) e(m)
+    for (const m of lintExtras(h, { subs: new Set(asList(pack.subs).map((x) => x.name)) })) e(m)
     if (h.record === "issue" && LOCAL_PATH.test(f.body)) e("record issue: the body names a local path; use links")
     if (h.record === "issue") {
       // submit: "cdn" (default) = files go to work/<project>/<issue>/<file>; "comment" = the result is a reply on the issue
@@ -1742,6 +1903,10 @@ export function lint(dept) {
   }
   errors.push(...lintData(dept))
   for (const q of asList(pack.quickActions)) if (q.id && !seen.has(q.id)) errors.push(`pack.quickActions: id ${q.id} is not a formula`)
+  for (const [i, q] of asList(pack.quickActions).entries()) {
+    for (const m of lintExtras({ subs: q.subs, blocks: q.blocks }, { subs: new Set(asList(pack.subs).map((x) => x.name)) })) errors.push(`pack.quickActions[${i}]: ${m}`)
+    if (q.triggers !== undefined && !(Array.isArray(q.triggers?.en ?? []) && Array.isArray(q.triggers?.ar ?? []))) errors.push(`pack.quickActions[${i}]: triggers must be {en: [], ar: []}`)
+  }
   errors.push(...lintPackExtras(pack, { formulaIds: seen, sources: new Set(asList(deptJson(dept, "settings.json")?.tabs).map((t) => t.source).filter(Boolean)) }))
   const boardRoles = new Set(formulas.filter((f) => f.header.board).map((f) => f.header.role))
   for (const r of ROLES) if (!boardRoles.has(r)) errors.push(`no board formula with role "${r}"`)
@@ -2828,7 +2993,7 @@ function runTests() {
 // ---- cli -------------------------------------------------------------------------------------------
 function parseArgs(argv) {
   const a = { _: [], set: {} }
-  const val = new Set(["dept", "repo", "login", "health", "lang", "project"])
+  const val = new Set(["dept", "repo", "login", "health", "lang", "project", "sub", "block", "issue", "issue-title", "issue-labels"])
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i]
     if (x === "--set") {
@@ -2841,6 +3006,7 @@ function parseArgs(argv) {
   }
   return a
 }
+const focusArgs = (a) => ({ sub: a.sub, block: a.block, issue: a.issue, issueTitle: a["issue-title"], issueLabels: a["issue-labels"] })
 function out(a, obj, human) {
   if (a.json) console.log(JSON.stringify(obj, null, 2))
   else console.log(human(obj))
@@ -2871,15 +3037,15 @@ function main() {
     process.exit(bad ? 1 : 0)
   }
   try {
-    if (cmd === "board") return out(a, board(ctx, dept, { repo: a.repo, login: a.login, health: a.health, lang: a.lang }), (r) => r.options.map((o) => `${o.role.padEnd(8)}${o.id.padEnd(26)}${o.score}  ${o.why.join(", ")}`).join("\n"))
-    if (cmd === "fill") return out(a, fill(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set, project: a.project }), (r) => r.prompt + (r.missing.length ? `\n\n(missing: ${r.missing.join(", ")})` : ""))
+    if (cmd === "board") return out(a, board(ctx, dept, { repo: a.repo, login: a.login, health: a.health, lang: a.lang, ...focusArgs(a) }), (r) => r.options.map((o) => `${o.role.padEnd(8)}${o.id.padEnd(26)}${o.score}  ${o.why.join(", ")}`).join("\n"))
+    if (cmd === "fill") return out(a, fill(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set, project: a.project, ...focusArgs(a) }), (r) => r.prompt + (r.missing.length ? `\n\n(missing: ${r.missing.join(", ")})` : ""))
     if (cmd === "questions") return out(a, questions(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set, project: a.project }), (r) => r.questions.map((x) => `${x.slot} [${x.kind}] ${x.q.en} (current: ${x.current ?? "-"})`).join("\n"))
     if (cmd === "plan") return out(a, plan(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set }), (r) => (r.error ? r.error : r.steps.map((s, i) => `${i + 1}. ${s.text}`).join("\n")))
     if (cmd === "settings") return out(a, settings(ctx, dept, { repo: a.repo, project: a.project }), (r) => (r.error ? r.error : r.tabs.map((t) => t.id).join(" · ")))
     if (cmd === "compose") return out(a, compose(ctx, dept, { repo: a.repo, login: a.login, set: a.set, project: a.project }), (r) => (r.error ? r.error : `${r.formula ?? "no formula"}\n${r.sentence.en}`))
     if (cmd === "stage") return out(a, stage(ctx, dept, a._[1], { repo: a.repo, project: a.project }), (r) => (r.error ? r.error : r.summary.join("\n")))
     if (cmd === "lanes") return out(a, { department: dept, repo: a.repo || null, lanes: lanesOf(dept, a.repo) }, (r) => r.lanes.map(laneLine).join("\n"))
-    if (cmd === "match") return out(a, match(ctx, dept, a._.slice(1).join(" "), a.repo), (r) => `${r.id ?? "none"} (${r.confidence})${r.dept ? ` dept=${r.dept}` : ""}`)
+    if (cmd === "match") return out(a, match(ctx, dept, a._.slice(1).join(" "), a.repo, { sub: a.sub, block: a.block }), (r) => `${r.id ?? "none"} (${r.confidence})${r.dept ? ` dept=${r.dept}` : ""}`)
   } catch (e) {
     // never fail loudly: the app reads JSON and treats an empty answer as "nothing to show"
     console.log(JSON.stringify({ error: String(e?.message ?? e), department: dept, options: [] }))
