@@ -231,6 +231,11 @@
       "args": ["seats-mcp"],
       "description": "Web chat seats (ChatGPT, Perplexity, DeepSeek, Gemini, GLM, Grok, Claude.ai) for text tasks: seat_ask, seat_result, seat_status. Public/own data only. Through Kun Machine's door when open, else the vault Chrome :9222."
     },
+    "hogwarts-support": {
+      "command": "node",
+      "args": ["/Users/abdout/kun/scripts/support/mcp.mjs"],
+      "description": "Hogwarts school support, read-only and Mac-local (databayt/kun#284): search_kb (LIVE KB entries + help guides), find_route, search_code (rg over ~/hogwarts/src, never .env*), list_cases, get_case (private reading + formula, never the raw case text). One source for Claude Code, Machine and the support loop. No SDK: same stdio JSON-RPC pattern as kun-seats."
+    },
     "kun": {
       "type": "http",
       "url": "https://kun.databayt.org/api/mcp",

@@ -227,15 +227,18 @@ let _guides;
 export function guides() {
   return (_guides ||= readJson(path.join(HOGWARTS, "src/components/chatbot/support-index.json"), []));
 }
+// Guides ranked by how many keyword phrases of theirs appear in the text (best first, zero hits dropped).
+export function rankGuides(text) {
+  const t = " " + fold(text) + " ";
+  return guides()
+    .map((g) => ({ g, hits: (g.keywords || []).filter((k) => k.length >= 3 && t.includes(fold(k))).length }))
+    .filter((x) => x.hits > 0)
+    .sort((a, b) => b.hits - a.hits);
+}
 // Best guide for a text: the guide with most keyword phrases found in it. null = none.
 export function matchGuide(text) {
-  const t = " " + fold(text) + " ";
-  let best = null, bn = 0;
-  for (const g of guides()) {
-    const n = (g.keywords || []).filter((k) => k.length >= 3 && t.includes(fold(k))).length;
-    if (n > bn) { best = g; bn = n; }
-  }
-  return best && { slug: best.slug, hits: bn, title: best.title, answer: best.answer };
+  const best = rankGuides(text)[0];
+  return best && { slug: best.g.slug, hits: best.hits, title: best.g.title, answer: best.g.answer };
 }
 export const TOPIC_GUIDE = { login: "login", "mic-camera": "teach-live", "live-class": "live-classes", timetable: "timetable", app: "install-app", accounts: "add-teacher", "attendance-grades": "attendance", fees: "fees", other: "contact", voice: "contact" };
 export const guideBySlug = (slug) => guides().find((g) => g.slug === slug);

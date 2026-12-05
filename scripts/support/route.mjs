@@ -30,11 +30,14 @@ export function kbEntries(force = false) {
   writeJson(f, { at: iso(), entries });
   return (_kbList = entries);
 }
-const words = (s) => new Set(fold(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3));
+export const words = (s) => new Set(fold(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3));
+// LIVE KB entries ranked by word overlap of their symptom with the text's word set (best first, zero overlap dropped).
+export const rankKb = (tw, entries) => entries.filter((e) => e.status === "LIVE")
+  .map((e) => ({ e, n: [...words(e.symptom)].filter((w) => tw.has(w)).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
 export function triage(text, topic) {
   const g = matchGuide(text);
   const tw = words(text);
-  const kb = kbEntries().filter((e) => e.status === "LIVE").map((e) => ({ e, n: [...words(e.symptom)].filter((w) => tw.has(w)).length })).sort((a, b) => b.n - a.n)[0];
+  const kb = rankKb(tw, kbEntries())[0];
   const kbHit = kb && kb.n >= 3 ? kb.e : null;
   const covered = !!(kbHit || (g && g.hits >= 2));
   const tier = covered ? 0 : ["login", "mic-camera", "live-class", "accounts"].includes(topic) ? 2 : 1;

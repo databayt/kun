@@ -4,6 +4,7 @@
 //   loop.mjs read [--school s] [--case id] [--dry-run]   media -> text (whisper, haiku on screenshots); ingest runs it after inbox (--no-read skips)
 //   loop.mjs classify [--school s] [--case id] [--dry-run]   inbox cases at ingest -> guide | change (keyword triage first, then haiku when $support.intake or live); ingest runs it after read (--no-classify skips)
 //   loop.mjs inbox [--school s] [--dry-run]   pull the hogwarts support inbox (report / chatbot / whatsapp doors) into cases.json; ingest runs it first
+//   loop.mjs (ingest also runs `ship`: a change/both case whose issue closed as completed goes to stage kb, as not planned to done; --no-ship skips)
 //   loop.mjs sla | promote | digest | ledger | bench [bench.mjs flags]
 //   loop.mjs run <stage> <caseId>      run one stage runner now (a free lane may run in dry-run; paid lanes need live)
 //   loop.mjs pin <stage> <lane|clear>  pin a stage to a lane (bench.json + engine.json → jobs.$lanes)
@@ -188,6 +189,7 @@ async function ingest() {
   if (!hasFlag("no-inbox")) { try { await inbox(); } catch (e) { log("inbox: skipped (" + String(e.message).split("\n")[0] + ")"); } }
   if (!hasFlag("no-inbox") && !hasFlag("no-read")) { try { await read(); } catch (e) { log("read: skipped (" + String(e.message).split("\n")[0] + ")"); } }
   if (!hasFlag("no-inbox") && !hasFlag("no-classify")) { try { await classify(); } catch (e) { log("classify: skipped (" + String(e.message).split("\n")[0] + ")"); } }
+  if (!hasFlag("no-ship")) { try { await ship(); } catch (e) { log("ship: skipped (" + String(e.message).split("\n")[0] + ")"); } }
   const live = canPost();
   const store = load(), meta = loadMeta();
   const want = flagVal("school");
@@ -431,9 +433,57 @@ const caseSchool = (id) => { const s = String(id).split("-")[0]; return schoolNa
 
 function ghIssues() {
   if (FIXTURE) { const j = readJson(FIXTURE, null); return j && Array.isArray(j.issues) ? { ok: true, issues: j.issues } : { ok: false, error: "bad SUPPORT_GH_FIXTURE (no issues array)" }; }
-  const r = spawnSync("gh", ["issue", "list", "--repo", ISSUE_REPO, "--label", "support", "--state", "all", "--limit", "300", "--json", "number,title,body,labels,state,url,createdAt,closedAt,comments"], { encoding: "utf8", timeout: 90000, maxBuffer: 1 << 26 });
+  const r = spawnSync("gh", ["issue", "list", "--repo", ISSUE_REPO, "--label", "support", "--state", "all", "--limit", "300", "--json", "number,title,body,labels,state,stateReason,url,createdAt,closedAt,comments"], { encoding: "utf8", timeout: 90000, maxBuffer: 1 << 26 });
   if (r.status !== 0) return { ok: false, error: "gh issue list failed: " + String(r.stderr || r.error || "").trim().slice(0, 200) };
   try { return { ok: true, issues: JSON.parse(r.stdout || "[]") }; } catch { return { ok: false, error: "gh gave unreadable JSON" }; }
+}
+
+// ── fix shipped -> KB entry ──────────────────────────────────────────────────────────────────
+// A change / both case whose work-order issue is now CLOSED: completed = the fix shipped, so the case goes to stage kb (the agent writes the
+// entry; applied LIVE when kbAuto, after the scrub) with raw.reply = a short note; not planned = done, no KB. Runs on the issues pull already
+// fetched (one gh call for every case), and from ingest (one call, only when a change case with an issue is still open).
+const fixReason = (i) => String(i.stateReason || "").toUpperCase().replace(/[\s-]+/g, "_");
+function fixOutcome(c, m, i) {
+  if (!["change", "both"].includes(c.kind) || c.closedBy || m.fixHandled || c.stage === "kb") return null;
+  if (String(i.state || "").toUpperCase() !== "CLOSED") return null;
+  const r = fixReason(i);
+  return r === "COMPLETED" ? "completed" : r === "NOT_PLANNED" ? "not_planned" : null;
+}
+const fixNote = (i) => (String(i.title || "").trim() + " - fixed on " + String(i.closedAt || iso()).slice(0, 10)).slice(0, 300);
+function shipFixes(store, meta, issues) {
+  const byNum = new Map(issues.map((i) => [i.number, i]));
+  const done = [], shipped = [];
+  for (const c of store.cases) {
+    const i = c.issue && byNum.get(c.issue);
+    const m = (meta[c.id] ||= {});
+    const o = i && fixOutcome(c, m, i);
+    if (!o) continue;
+    if (o === "not_planned") {
+      c.stage = "done"; c.waitingOn = "human"; c.lane = "human"; c.updatedAt = iso();
+      m.fixHandled = "not_planned"; m.note = "issue #" + c.issue + " closed as not planned - no KB entry"; done.push(c.id);
+    } else shipped.push({ c, m, i, note: fixNote(i) });
+  }
+  if (shipped.length) {
+    const sc = scrubBatch(school(shipped[0].c.school).schoolId, shipped.map((x) => x.note)); // one scrub call for the whole tick
+    shipped.forEach((x, k) => {
+      const raw = loadRaw(x.c);
+      if (!raw) { x.m.note = "fix shipped on #" + x.c.issue + " but the raw case file is missing - no KB entry"; return; }
+      if (!sc.results[k]?.ok) { x.m.note = "fix shipped on #" + x.c.issue + " but the note failed the scrub - left for a human"; x.c.waitingOn = "human"; return; }
+      raw.reply = x.note; raw.scrubbedReply = x.note; writeJson(rawPath(x.c), raw);
+      x.c.stage = "kb"; x.c.waitingOn = "agent"; x.c.lane = laneFor("kb"); x.c.updatedAt = iso();
+      x.m.fixHandled = "completed"; x.m.note = "fix shipped on #" + x.c.issue + " - moved to kb";
+    });
+  }
+  return { fixShipped: shipped.filter((x) => x.m.fixHandled === "completed").map((x) => x.c.id), fixNotPlanned: done };
+}
+async function ship() { // ingest step: one gh call, and only when a change case with an issue is still waiting on it
+  const store = load(), meta = loadMeta();
+  const open = store.cases.some((c) => ["change", "both"].includes(c.kind) && c.issue && !c.closedBy && !(meta[c.id] || {}).fixHandled && !["kb", "done"].includes(c.stage));
+  if (!open) return;
+  const r = ghIssues();
+  if (!r.ok) { log("ship: skipped (" + r.error + ")"); return; }
+  const fx = shipFixes(store, meta, r.issues);
+  if (fx.fixShipped.length || fx.fixNotPlanned.length) { save(store, meta); log("ship: " + fx.fixShipped.length + " to kb, " + fx.fixNotPlanned.length + " not planned"); }
 }
 
 function pull() {
@@ -464,9 +514,9 @@ function pull() {
     if (labelVal(names, "lane:") && c.lane === "human") c.lane = labelVal(names, "lane:");
     c.closedBy = closedBy ?? c.closedBy ?? null;                      // never erase an outcome that is only recorded locally
     c.quality = quality ?? c.quality ?? null;
-    if (c.closedBy === "ali" || c.closedBy === "ali+agent" || (isClosed && !c.closedBy)) { c.stage = "done"; c.waitingOn = "human"; }
-    c.updatedAt = iso();
     const m = (meta[c.id] ||= { source: "github" });
+    if (c.closedBy === "ali" || c.closedBy === "ali+agent" || (isClosed && !c.closedBy && c.stage !== "kb" && !fixOutcome(c, m, i))) { c.stage = "done"; c.waitingOn = "human"; }
+    c.updatedAt = iso();
     if (names.includes("privacy:incident")) m.privacyIncident = true;
     const mark = [...(i.comments || [])].reverse().map((cm) => MARKER.exec(cm.body || "")).find(Boolean);
     if (mark) {
@@ -475,8 +525,9 @@ function pull() {
       m.closedAt = unb36(mark[3]) ? iso(new Date(unb36(mark[3]))) : m.closedAt || null;
     } else if (c.closedBy && !m.closedAt && i.closedAt) m.closedAt = i.closedAt;
   }
+  const fx = shipFixes(store, meta, r.issues);
   save(store, meta);
-  out({ ok: true, source: FIXTURE ? "fixture" : "gh", pulled, created, updated, total: store.cases.length, path: CASES });
+  out({ ok: true, source: FIXTURE ? "fixture" : "gh", pulled, ...fx, created, updated, total: store.cases.length, path: CASES });
 }
 
 async function close() {
