@@ -136,6 +136,7 @@
         "en": ["web", "website", "web app", "frontend", "nextjs"],
         "ar": ["الويب", "تطبيق ويب", "الواجهة الأمامية"]
       },
+      "formulas": ["tech.web.fix", "tech.web.build"],
       "items": ["skill:wire", "skill:check"],
       "repos": ["hogwarts", "codebase", "mkan"],
       "lane": "build"
@@ -148,6 +149,7 @@
         "en": ["mobile", "mobile app", "ios", "android", "swift", "app store"],
         "ar": ["تطبيق الجوال", "أندرويد", "آيفون", "متجر التطبيقات"]
       },
+      "formulas": ["tech.mobile.fix", "tech.mobile.release"],
       "items": ["skill:pwa"],
       "repos": ["hogwarts", "mkan"],
       "lane": "build"
