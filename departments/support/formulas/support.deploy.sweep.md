@@ -10,6 +10,7 @@
     "intent": "check deploys, uptime and spend across the products"
   },
   "route": "quick",
+  "subs": ["incidents"],
   "gate": null,
   "slots": {
     "today": {

@@ -10,6 +10,7 @@
     "intent": "draft the replies for the cases that wait for an answer"
   },
   "route": "do",
+  "subs": ["desk"],
   "gate": null,
   "slots": {
     "school": {

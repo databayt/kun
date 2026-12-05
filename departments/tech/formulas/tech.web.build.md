@@ -10,6 +10,9 @@
     "intent": "a new page, form or table on a web product"
   },
   "route": "plan",
+  "subs": [
+    "web"
+  ],
   "gate": null,
   "slots": {
     "repo": {

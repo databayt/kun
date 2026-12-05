@@ -10,6 +10,7 @@
     "intent": "cut a short reel from footage that already exists"
   },
   "route": "do",
+  "subs": ["edit"],
   "gate": null,
   "slots": {
     "reel_length": {

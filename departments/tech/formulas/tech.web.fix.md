@@ -10,6 +10,9 @@
     "intent": "a page or flow on a web product is broken"
   },
   "route": "plan",
+  "subs": [
+    "web"
+  ],
   "gate": null,
   "slots": {
     "repo": {

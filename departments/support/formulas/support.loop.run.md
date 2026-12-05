@@ -10,6 +10,7 @@
     "intent": "run one pass of the support loop for a school"
   },
   "route": "do",
+  "subs": ["desk"],
   "gate": null,
   "slots": {
     "school": {

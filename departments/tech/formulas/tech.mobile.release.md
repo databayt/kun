@@ -10,6 +10,9 @@
     "intent": "a new build of the mobile app is due"
   },
   "route": "plan",
+  "subs": [
+    "mobile"
+  ],
   "gate": null,
   "slots": {
     "repo": {

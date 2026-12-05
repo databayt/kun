@@ -10,6 +10,7 @@
     "intent": "check domain expiry, DNS and mail health"
   },
   "route": "quick",
+  "subs": ["incidents"],
   "gate": null,
   "slots": {
     "today": {

@@ -10,6 +10,9 @@
     "intent": "the iOS or Android app, or the installed web app, misbehaves"
   },
   "route": "plan",
+  "subs": [
+    "mobile"
+  ],
   "gate": null,
   "slots": {
     "repo": {

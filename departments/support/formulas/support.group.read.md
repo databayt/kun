@@ -10,6 +10,7 @@
     "intent": "read a school's WhatsApp groups and list the new cases"
   },
   "route": "do",
+  "subs": ["desk"],
   "gate": null,
   "slots": {
     "school": {

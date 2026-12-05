@@ -10,6 +10,7 @@
     "intent": "build a multi-slide carousel for a brand"
   },
   "route": "do",
+  "subs": ["copywriting"],
   "gate": null,
   "slots": {
     "brand": {

@@ -10,6 +10,7 @@
     "intent": "record a solved case as a knowledge-base entry"
   },
   "route": "do",
+  "subs": ["desk"],
   "gate": null,
   "slots": {
     "school": {
