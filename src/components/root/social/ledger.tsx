@@ -15,39 +15,7 @@ import {
   MeasureStage,
   type LedgerPick,
 } from "@/components/root/social/measure-spotlight";
-import { db } from "@/lib/db";
-
-/**
- * The last twenty variants, whatever their state.
- *
- * A named function rather than an inline call so the row type is inferred from
- * the select and can be named on the `let` below — `let rows;` plus an empty
- * array in the catch collapses to `any[]`, which is how a ledger starts
- * rendering `undefined` at a column nobody typed.
- */
-function readLedger() {
-  return db.socialVariant.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 20,
-    select: {
-      id: true,
-      channel: true,
-      status: true,
-      text: true,
-      scheduledFor: true,
-      publishedAt: true,
-      createdAt: true,
-      piece: { select: { brand: true } },
-      metrics: {
-        orderBy: { fetchedAt: "desc" },
-        take: 1,
-        select: { reach: true, views: true },
-      },
-    },
-  });
-}
-
-type LedgerRow = Awaited<ReturnType<typeof readLedger>>[number];
+import { measureLedger, type MeasureRow } from "@/lib/social-core";
 
 export async function SocialLedger({
   lang,
@@ -56,10 +24,11 @@ export async function SocialLedger({
 }): Promise<React.ReactElement> {
   const t = getSocialDict(lang);
 
-  let rows: LedgerRow[];
-  try {
-    rows = await readLedger();
-  } catch {
+  let rows: MeasureRow[];
+  const read = await measureLedger();
+  if (read.ok && read.rows) {
+    rows = read.rows;
+  } else {
     // No DATABASE_URL (preview deployments) — the page must not die for a
     // panel that only adds visibility. An empty list rather than null, so the
     // stage still renders its frame and its box: a blank screen reads as a
@@ -67,8 +36,8 @@ export async function SocialLedger({
     rows = [];
   }
 
-  const fmt = (d: Date) =>
-    d.toLocaleString(lang === "ar" ? "ar" : "en-GB", {
+  const fmt = (iso: string) =>
+    new Date(iso).toLocaleString(lang === "ar" ? "ar" : "en-GB", {
       dateStyle: "medium",
       timeStyle: "short",
     });
@@ -77,18 +46,15 @@ export async function SocialLedger({
   // metrics array. `when` is formatted here rather than in the browser — the
   // two disagree about the timezone, and that is a hydration mismatch for no
   // gain.
-  const picks: LedgerPick[] = rows.map((row) => {
-    const metric = row.metrics[0];
-    return {
-      id: row.id,
-      brand: row.piece.brand,
-      channel: row.channel,
-      text: row.text,
-      status: row.status,
-      when: fmt(row.publishedAt ?? row.scheduledFor ?? row.createdAt),
-      reach: metric ? `${metric.reach} / ${metric.views}` : "—",
-    };
-  });
+  const picks: LedgerPick[] = rows.map((row) => ({
+    id: row.id,
+    brand: row.brand,
+    channel: row.channel,
+    text: row.text,
+    status: row.status,
+    when: fmt(row.when),
+    reach: row.reach,
+  }));
 
   // The id is load-bearing: the agent window's heading links down here ("see
   // what's already published"), so the target has to be nameable.
@@ -124,15 +90,12 @@ export async function SocialLedger({
             </thead>
             <tbody>
               {rows.map((row) => {
-                const when =
-                  row.publishedAt ?? row.scheduledFor ?? row.createdAt;
-                const metric = row.metrics[0];
                 return (
                   <tr
                     key={row.id}
                     className="border-b border-border align-top last:border-0"
                   >
-                    <td className="px-3 py-2">{row.piece.brand}</td>
+                    <td className="px-3 py-2">{row.brand}</td>
                     <td className="px-3 py-2">{row.channel}</td>
                     <td className="px-3 py-2">
                       <div
@@ -150,13 +113,10 @@ export async function SocialLedger({
                       className="whitespace-nowrap px-3 py-2 font-mono text-xs"
                       dir="ltr"
                     >
-                      {when.toLocaleString(lang === "ar" ? "ar" : "en-GB", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
+                      {fmt(row.when)}
                     </td>
                     <td className="px-3 py-2 font-mono text-xs" dir="ltr">
-                      {metric ? `${metric.reach} / ${metric.views}` : "—"}
+                      {row.reach}
                     </td>
                   </tr>
                 );

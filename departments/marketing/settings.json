@@ -1,7 +1,48 @@
 {
-  "$comment": "The Marketing department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one. Voices follow the tone-by-audience list in content/docs/brand.mdx.",
+  "$comment": "The Marketing department's settings menu as data (see departments/sales/settings.json and content/docs/station.mdx). No stages, so no choice names one. The first five tabs are the social pipeline (Calendar, Draft, Media, Publish, Measure), drawn by the Machine app inside the home page gear over /api/machine/social/*; it opens on Publish. The chip tabs follow. Voices follow the tone-by-audience list in content/docs/brand.mdx.",
   "dept": "marketing",
+  "open": "publish",
   "tabs": [
+    {
+      "id": "calendar",
+      "label": {
+        "en": "Calendar",
+        "ar": "التقويم"
+      },
+      "source": "social-calendar"
+    },
+    {
+      "id": "draft",
+      "label": {
+        "en": "Draft",
+        "ar": "المسودة"
+      },
+      "source": "social-draft"
+    },
+    {
+      "id": "media",
+      "label": {
+        "en": "Media",
+        "ar": "الوسائط"
+      },
+      "source": "social-media"
+    },
+    {
+      "id": "publish",
+      "label": {
+        "en": "Publish",
+        "ar": "النشر"
+      },
+      "source": "social-publish"
+    },
+    {
+      "id": "measure",
+      "label": {
+        "en": "Measure",
+        "ar": "القياس"
+      },
+      "source": "social-measure"
+    },
     {
       "id": "kind",
       "label": {
@@ -51,14 +92,6 @@
       "keys": [
         "voice"
       ]
-    },
-    {
-      "id": "week",
-      "label": {
-        "en": "Week",
-        "ar": "الأسبوع"
-      },
-      "source": "calendar"
     }
   ],
   "sentence": {

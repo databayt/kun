@@ -892,6 +892,14 @@ The pipeline executes through six canonical, end-to-end production scenarios:
 | **High-Impact Video Production** | 24fps walkthroughs with Red Sea audio foley | Prompt Compiler → Google Veo / Seedance / Kling → Showroom Brief Queue | [Video Production Playbook](/docs/media#scenario-video-production) · [Google Lane](/docs/media#the-google-lane) |
 | **Full Lifecycle Broadcast** | Weekly calendar rotation to measured reach | Pillars rotation → Draft Agent → Review Queue → Scheduled Cron Drain → UTM Metrics | [Social Architecture](/docs/social/architecture) · [Channels Mix](/docs/social/channels) |
 
+## In the Machine app
+
+The same pipeline runs from the Kun app, with no browser. Open the home page gear on the Marketing department: the tabs **Calendar, Draft, Media, Publish and Measure** come first (it opens on Publish), and the Kind, Brand, Channel, Format and Voice chips follow.
+
+- The gate is the web's, one door over: the machine's token must carry the `marketing` department, and the app talks to `/api/machine/social/*`.
+- Both doors run the one shared logic in `src/lib/social-core.ts`: same validation, same wired-channel rule, same results. Publish sends now, Schedule writes `scheduled` variants for the drain (scheduling is the approval), Review mints the signed single-use links.
+- What a draft or a post records as its author is the machine's login instead of the session email. Page tokens never leave the kun Worker.
+
 ## See also
 
 - [Media Studio & Generation](/docs/media) — photo and video generation, prompt compiler, showroom shelves.

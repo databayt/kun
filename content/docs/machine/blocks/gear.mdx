@@ -68,6 +68,7 @@ flowchart TD
 | `support-panel` | The support desk panel |
 | `crm` | One field for a CRM record id |
 | `sales-today`, `sales-wave`, `sales-funnel`, `sales-templates`, `sales-pipeline` | The matching Sales view |
+| `social-calendar`, `social-draft`, `social-media`, `social-publish`, `social-measure` | The matching Marketing view, over `/api/machine/social/*` |
 | `ledger` | Video's film strip, as the whole panel (not a tab) |
 
 The CRM field takes only `twenty:<type>:<id>` (a type of letters, an id of at least 8 hex characters and dashes). Anything else shows a notice and sends nothing: never a name, a phone number or a message. A valid id reaches the formula as the `crm` slot.
