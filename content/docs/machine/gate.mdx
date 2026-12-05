@@ -5,7 +5,7 @@ description: "The silent pipeline every chat send goes through before it reaches
 
 # The main gate
 
-> The gate takes the words a person sends from the home chat and decides where they go. It corrects the words, scores the departments, picks a route, fills the department formula and writes a ledger line. Then `chat::ask` runs the department lead on Claude. The screen stays bare and the routing is silent. If any step fails, the person's own text goes as typed: the gate never costs a send.
+> The gate takes the words a person sends from the home chat and decides where they go. It corrects the words, scores the departments, picks a route, fills the department formula and writes a ledger line. Then `chat::ask` runs the department lead on Claude. The screen stays bare: routing is silent by default, and a closed one-line trace sits under each reply for whoever wants to see what ran. If any step fails, the person's own text goes as typed: the gate never costs a send.
 
 Station 2 of [the order chain](/docs/machine/order): it comes after [the doors](/docs/machine/order/doors). See [The first interaction](/docs/machine/first) for the walk from launch to the first answer, and [Chat](/docs/machine/chat) for the doors around it. All paths on this page are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`.
 
@@ -71,17 +71,35 @@ flowchart TD
 
 ## While typing
 
-Nothing here calls a model, and nothing here is the gate deciding. The composer only helps.
+Nothing here calls a model, and nothing here is the gate deciding. The composer only helps. Everything runs on this computer, so private words never leave it.
 
 | Helper | What it does | Code |
 | --- | --- | --- |
-| Ghost text | 150 ms after the last key, the gate's pool completes the line under the caret. Tab accepts | `chat/composer.tsx`, `gate/pool-pure.ts` |
+| Autocorrect | When a word is finished (space or punctuation), it is fixed in place: the learned dictionary first, then Arabic folding to a known term, then a small edit toward a name (repo, block, teammate, hotword). An everyday term such as a skill name is reached only by a swapped pair («deplyo» → deploy), so "chart" stays "chart". Backspace right after a fix restores the word, and the pair is written to the ledger as a `reject` and never learned | `gate/spell.ts` (`fixLast`), `chat/composer.tsx` |
+| Ghost text | 150 ms after the last key, the gate's pool completes the line under the caret; with no pool match, a known term (skill, repo, block) completes the word after 3 letters. Tab accepts | `gate/pool-pure.ts`, `gate/spell.ts` (`completeTerm`) |
+| Detect | Repos, blocks, skills, subs and departments named in the text are underlined. A repo or block other than the selected one offers a one-tap "focus here"; nothing switches by itself. Detected words also re-rank the options | `gate/spell.ts` (`detectTerms`) |
 | Chips | 250 ms after the last key (3 words or more), the station's formula match, else kun's route preview, else a skill the text names. Tab fills a formula chip | `chat/content.tsx` (`probe`), `route/rust.rs` |
-| Empty-box options | At most three: "For you" items, then prompts this department sends again and again, then the board | `chat/content.tsx`, `gate/pool-pure.ts` (`topPrompts`) |
+| Options | At most three, scored (below) | `chat/score.ts` |
 
-No route chip is ever drawn. The person never picks a route, and is never shown one.
+### How the three options are scored
 
-The pool is local. Rust builds it from the ledger and the vocabulary's intents (`gate/pool.rs`). `pool-pure.ts` ranks it by frequency, recency (half-life 30 days) and same department; a whole prompt ranks a little above a phrase. A prompt has to be sent at least twice to show on the empty box.
+One context vector drives the options, the hotwords and the trace: department, repo, sub-department, block, issue, chat target (Kun, a code agent or a chat model), model, effort, gear picks, health and the words detected in the box (`chat/context-vector.ts`). Department and repo sit outside the input; sub-department and block are in the settings menu.
+
+`station.mjs board --all` is fetched once per department and repo. It returns every candidate (formulas and the pack's quick actions) with its server-side signals. Every other toggle re-ranks locally in the same frame, with no process started (`rank` in `chat/score.ts`). Score = the sum of weight × signal; the weights are `engine.json → board.weights`.
+
+| Signal | Weight | Computed by | When it is 1 |
+| --- | --- | --- | --- |
+| waiting | 5 | station, and "For you" items | A gate or work order waits for this person |
+| continue · sprint | 3 · 3 | station | An open project; a sprint task names it |
+| drive · due · habit | 2 · 2 · 1 | station | Closeness to revenue; due today; picked before |
+| repo | 2 | station | The candidate names the selected repo |
+| sub · block · issue | 2 · 3 · 3 | app | The picked sub-department, block or issue matches it |
+| target | 2 | app | Its lane suits the chat target: a code agent for build work, a chat model for research (Kun: half) |
+| typed | 2 | app | Words in the box overlap its triggers |
+| pool | 1 | app | How often this prompt is sent |
+| dismiss · stale | −2 · −1 | app | Dismissed in the last 7 days; shown three times and never tapped |
+
+"For you" items are scored like the rest, not pinned. At most two options come from one formula family. An option may fill a formula, write a prompt, open an app page or run a tool (`exec`, the same allow-list as station). A tool's output comes back into the chat as a result message. Each option keeps its `why`, and the trace shows why these three were offered.
 
 ## The six stages
 
@@ -200,6 +218,24 @@ The lead is `kun/plugins/kun-company/agents/<dept>.md`. On the `plan` and `do` r
 | Hooks | `block-context.sh` and the other session hooks |
 | Lane | The route's `lane`: `judge` for plan, `work` for do, `research` for quick |
 
+## The trace under each reply
+
+Every reply carries a closed, one-line summary, for example `tech › web · opus/high · plan · 4 tools · 12.3s`. Tap it to open the steps in place:
+
+| Step | Comes from | What it shows |
+| --- | --- | --- |
+| Gate | the webview, at send | raw words → corrected (each fix), department scores, sub, formula, route, refine model and time |
+| Options | `chat/score.ts` `explain` | why the three options were offered |
+| Route | `route` event from `chat::ask` | driver, route, lane, model, effort, agent, permission, data class, the `Context:` line sent |
+| Model | `init` event (stream-json `system/init`) | the model that really answered, its tools and MCP servers |
+| Tools | `tool` events | each tool in order with a short redacted argument (a path, a command head, a URL) |
+| Fallback | `fallback` events from the ladder | each rung climbed: from, to, and why |
+| Usage | `usage` event | tokens in and out, cost, turns, time |
+
+A driver that does not report a field shows "not reported". The trace is written into the ledger's `finish` line on this computer only; the upload never carries it.
+
+Every target gets the same `Context:` line (department, sub-department, repo, block): Claude, the code agents and the web seats. Private work still never goes to a free model or a seat.
+
 ## After the run
 
 `closeGate` in `chat/content.tsx` closes the loop.
@@ -237,7 +273,18 @@ flowchart TD
     classDef file fill:#c4e8c4,stroke:#3a8a3a,color:#000
 ```
 
-A prompt that matches a secret pattern is dropped before anything is counted. The speech engines take up to 60 hotwords: the department's phrases first, then the file's hotwords, then built-in defaults (`voice/hotwords.rs`).
+A prompt that matches a secret pattern is dropped before anything is counted. Two more ledger lines teach the dictionary: `reject` (an autocorrect the person undid; the pair is removed and never learned) and `edit` (a dictated word the person changed before sending; seen twice, it becomes a fix and the right word becomes a hotword). Neither is uploaded.
+
+## Voice
+
+Speaking works like Claude Code's dictation: it listens and writes, it does not talk back while listening.
+
+1. While recording, every 1.5 seconds the last 20 seconds go to whisper on this computer (`x-partial`, base model, one greedy pass, one at a time). The draft shows grey in the box.
+2. At stop, one full pass runs (the small model if downloaded), then the dictionary and the spell fixer.
+3. For a department whose data class is `own`, a cleanup pass on Haiku (low effort, 10 s) fixes recognition errors only; it may not rephrase, and an answer much longer or shorter than the input is thrown away. A `private` department gets the local passes only.
+4. The text turns black. Nothing is sent by itself.
+
+The speech engine takes up to 60 hotwords in this order: the selected block, the repo's other blocks, the sub-department's keywords, the department's phrases, the learned hotwords, then built-in defaults (`voice/hotwords.rs`).
 
 The loop fixes real misroutes. "prompt pipeline" used to go to the crm lane because of the word "pipeline". A misroute rule now sends it to its right department.
 

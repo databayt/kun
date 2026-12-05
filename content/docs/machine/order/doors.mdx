@@ -29,6 +29,9 @@ Station 1 of [the order chain](/docs/machine/order). Next: [the gate](/docs/mach
 4. **Delegation by name.** "ask Codex to …" or «اطلب من Codex …» on a first message moves the target to that agent. The gate still runs.
 5. **The gate.** `send` calls `prepare()` (`content.tsx:516` → `gate/actions.ts:145`). It loads the vocabulary, packs and categories, then calls `runGate` (`actions.ts:154`). From here it is the [gate](/docs/machine/gate) page.
 
+6. **The run's own trace.** Under the reply, a closed line sums up what ran. Opened, it lists the gate, why the options were offered, the route (driver, lane, model, effort, agent, context sent), the model that answered with its tools, each tool call, any fallback rung and the usage. Details on the [gate](/docs/machine/gate#the-trace-under-each-reply) page.
+7. **Results from apps and tools.** A quick action that runs a tool, a social publish and a sales wave approval post their result back into the open chat as a result message with its own trace.
+
 ## Trace: the terminal door
 
 1. Every prompt typed into Claude Code fires `UserPromptSubmit`. The hook runs `block-context.sh` with a 3-second budget.
