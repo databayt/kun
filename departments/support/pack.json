@@ -141,7 +141,8 @@
       "prompt": "افحص انتهاء النطاقات وDNS والبريد وأخبرني بما يحتاج تجديداً.",
       "description_en": "Domain expiry, DNS and mail checked, with what needs renewing first.",
       "description_ar": "انتهاء النطاقات وDNS والبريد، مع ما يحتاج تجديداً أولاً."
-    }
+    },
+    {"label_en": "Open the support desk", "label_ar": "افتح مكتب الدعم", "open": "/support", "icon": "LifeBuoy", "lane": "lookup", "description_en": "The support inbox: cases, replies waiting, the ledger.", "description_ar": "صندوق الدعم: الحالات والردود المنتظرة والسجل."}
   ],
   "cards": ["quality", "credentials", "connectors", "dispatch", "hooks"],
   "data": "private",

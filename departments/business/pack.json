@@ -107,7 +107,8 @@
       "prompt": "سجّل هذا القرار: النوع، المخاطر، النتيجة المتوقعة وتاريخ المراجعة.",
       "description_en": "Record a decision with its type, risks, expected outcome and a review date.",
       "description_ar": "سجّل قراراً بنوعه ومخاطره والنتيجة المتوقعة وتاريخ مراجعته."
-    }
+    },
+    {"label_en": "Order-chain scorecard", "label_ar": "بطاقة سلسلة الأوامر", "exec": {"argv": ["node", "~/kun/.claude/scripts/gabriel.mjs", "score", "--days", "7"]}, "icon": "Gauge", "lane": "lookup", "description_en": "Doors, gate, runs and steps over the last 7 days, no model.", "description_ar": "الأبواب والبوابة والتشغيلات والخطوات في آخر 7 أيام، دون نموذج."}
   ],
   "cards": ["captain", "team", "dispatch", "cowork", "memory"],
   "lead": "business",

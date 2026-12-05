@@ -103,7 +103,8 @@
       "prompt": "تحقق من آخر نشر في الإنتاج: لقطة، أخطاء الكونسول والشبكة.",
       "description_en": "Check the latest production deploy: a screenshot, console and network errors.",
       "description_ar": "افحص آخر نشر في الإنتاج: لقطة شاشة وأخطاء الكونسول والشبكة."
-    }
+    },
+    {"label_en": "Open my issues", "label_ar": "افتح مهامي", "open": "/issues", "icon": "ListChecks", "lane": "lookup", "description_en": "The issues generated for your lane, scored for you.", "description_ar": "المهام المولدة لمسارك، مرتبة لك."}
   ],
   "cards": [
     "claude-md",
