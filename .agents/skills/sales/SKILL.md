@@ -20,3 +20,5 @@ Request: $ARGUMENTS — if it names a repo (kun · hogwarts · mkan), add `--rep
 3. The agent plans and judges; building goes to cheaper lanes with a written brief. It stops at every human gate and never approves.
 
 Tools of the department: `/scrape` · `/funnel` · `/proposal` · `/pricing` · `/jobs` · the `lead` agent · the `sales` agent.
+
+Mode: **autopilot** — the scheduled runner works the gate-free formulas listed in this department's `autopilot.allow` on its own and leaves evidence on an issue for the head. `node ~/kun/.claude/scripts/autopilot.mjs status` shows it.

@@ -1,0 +1,88 @@
+---
+title: "Department"
+description: "Station 5 of the order chain: the eight department packs, what a pack holds, how the lead runs on its route and lane from each door, and how deep each department is"
+---
+
+# Department
+
+> A department is a pack: `kun/departments/<d>/pack.json`, its formula files and its lead agent. The pack says which words are its own, which skills and agents it uses, which repos it touches, which rules always hold, and the routes it can run: **plan** (judge lane, opus, high, plan mode), **do** (work lane, opus, medium) and **quick** (research lane, sonnet, low). The lead agent runs the plan and do routes. The station's job is to run the prompt on the right route, under the right data class, with the department's rules in force.
+
+Station 5 of [the order chain](/docs/machine/order). Before: [Gabriel](/docs/machine/order/gabriel). Paths are in kun unless they start with `machine/`.
+
+## At a glance
+
+| | |
+| --- | --- |
+| **Pack** | `departments/<d>/pack.json`: `keywords`, `items`, `repos`, `subs`, `constraints`, `formula` (en, ar), `routes`, `defaultRoute`, `data`, `lead` |
+| **Formulas** | `departments/<d>/formulas/*.md` (see [Prompt](/docs/machine/order/prompt)) |
+| **Lead** | `plugins/kun-company/agents/<d>.md`. Every lead pins `model: opus` |
+| **Skill** | `skills/<d>/SKILL.md`: the board, the formulas, the lead |
+| **Run (app)** | `machine/src/components/chat/rust.rs` `chat::ask` → `pack::route_flags_for` |
+| **Run (steps, queue)** | `.claude/scripts/gabriel.mjs` `runTask` → `bin/kun-claude.sh` |
+
+## The eight departments
+
+| Department | Data | Formulas | Sub-departments (formulas) |
+| --- | --- | --- | --- |
+| tech | private | 7 | web (2), mobile (2), infra (1) |
+| sales | private | 13 | leads (5), deals (7) |
+| support | private | 11 | desk (7), incidents (3) |
+| business | private | 3 | vision (2), coordination (1) |
+| marketing | own | 12 | copywriting (5), translation (1), relations (5) |
+| video | own | 38 | voiceover (2), edit (5), capture (2) |
+| image | (own) | 3 | graphics (1), screenshots (1) |
+| rnd | (own) | 3 | research (1), benchmark (1) |
+
+Every pack has the routes plan, do and quick. Video adds workflow. The default route is plan everywhere. A sub-department is pack data (`subs[]`: name, titles, keywords, formulas, items, repos, lane), never an agent of its own.
+
+**Data class.** `private` work runs only on Claude with the person's own sign-in, is never rewritten on a free model, and never falls back. `own` work may fall back. A pack with no class reads as `own`. A private chat is never offered a plan, because plans open issues, mostly in public repos.
+
+## Trace: how the lead runs, door by door
+
+**The Machine chat** (`chat::ask` in `machine/src/components/chat/rust.rs`):
+
+1. The data class is read from kun's files, never from the webview.
+2. `route_flags_for` turns the route into `--model`, `--effort` and `--agent <lead>`. The quick route has no agent. A formula's own model, or Settings → Model, can override the model for one run. Fable is never used.
+3. The `<kun-route>` line comes from the hook (Claude Code) or from `route::preview` (other agents).
+4. The command: `claude -p "<prompt>" --permission-mode <plan|auto> --model … --effort … --agent <lead> [--add-dir <repo>]`, streamed back into the chat. The full detail is in [the gate's run section](/docs/machine/gate#the-run).
+
+**A plan step or a queue issue** (`gabriel.mjs` `runTask`):
+
+1. The lane comes from the step (`build` by default) and maps to a model and effort through `engine.json → lanes`: build is sonnet medium, research sonnet low, lookup and mechanical haiku low, and free the free pool.
+2. The run goes through `kun-claude.sh` with `KUN_JOB`, `KUN_LANE` and `KUN_MANDATE=1`, `--permission-mode auto`, and the mandate contract in the prompt.
+3. It does **not** run as the lead agent. Every lead pins opus, so `--agent` would turn each sonnet build step into an opus run. Instead the step's task names its formula file, and since kun 5887562 it carries the department's `constraints`.
+
+**The terminal and Hermes** run in whatever session is open. The department shows up as a hint (`dept X → skill X · lead X` in `<kun-route>`) only when the words name it.
+
+## What the lead gets
+
+| Part | From |
+| --- | --- |
+| Persona and model | `plugins/kun-company/agents/<d>.md` (app plan and do routes only) |
+| Rules | `pack.json` `constraints`, written into the prompt under Constraints by the [prompt station](/docs/machine/order/prompt) |
+| Skills and agents | `pack.json` `items` |
+| Extra folders | `pack.json` → `--add-dir` |
+| The repo | The one selected in the chat, or the step's `repo` |
+
+## Status today
+
+- Formulas: 90 files across 8 departments (tech went from 3 to 7 on 2026-12-05).
+- Since that change, the gate picks a tech formula and sub for "the login page is broken in hogwarts" (`tech.web.fix`, web), "add a page for exam results" (`tech.web.build`, web), "the android app crashes" (`tech.mobile.fix`, mobile) and "build the apk" (`tech.mobile.release`, mobile).
+- "الصفحة لا تعمل" (the page is not working) ties tech with support, whose keyword «لا تعمل» it contains. The gate leaves that choice to the person on purpose: a school's report may belong to either desk.
+
+## Blockers
+
+| | Blocker | State |
+| --- | --- | --- |
+| 1 | tech is the most-routed department, but its web and mobile subs had no formulas | **Fixed** (kun f512393, #271): four formulas, gate accuracy unchanged |
+| 2 | Steps and queue runs never saw the department's rules | **Fixed** (kun 5887562): the pack's constraints travel in the step's task |
+| 3 | Steps don't run as the lead | Open, proposed on #271. Either a lead variant without the pinned model, or `--model` after `--agent` if the CLI honours it. This needs one measured run before it changes cost |
+| 4 | business, image and rnd have 3 formulas each | Open. Add a formula when the ledger shows a repeated ask, not before |
+
+## Check it
+
+```bash
+cd ~/machine && node --test src/components/gate/pure.test.ts         # gate accuracy with the live packs
+node ~/kun/.claude/scripts/station.mjs --test                         # the formula library
+node ~/kun/.claude/scripts/gabriel.mjs run --dry --lane build -- "x"  # what a step run would get
+```

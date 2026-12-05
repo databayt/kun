@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(//Users/abdout/Kun/abdout/work/**)",
+      "Write(//Users/abdout/Kun/abdout/work/**)"
+    ],
+    "deny": []
+  }
+}

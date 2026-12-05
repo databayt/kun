@@ -5,13 +5,16 @@
 //
 //   produce init --brand hogwarts|mkan|databayt --category <film type: introduction|feature|tutorial|…> [--subject <slug, default = the type's default>] [--lang ar,en] [--title "…"]
 //        (the category is normalised through types.json aliases and must be a type the brand has; id = <brand>-<type>-<subject>-v<NNN>)
+//        (the type's lane rides along: its `defaults` are kept in project.json as laneDefaults and `lock` applies them at plan.picks level;
+//        the stages of its recipe.skip are recorded as status "skipped": done and not needed for next, status and the issue)
 //   produce types [--brand b] [--json]             the brand's film types, subject hints, defaults and the URL pattern
 //        [--identity <brand-kit key, default = the brand>] [--audience "…"] [--objective "…"]
 //        [--markets sa,ae,eg,sd] [--slug <stable CDN slug, default = <type>/<subject>>]
 //   produce set <ID> identity <brand-kit key>      (change which brand-kit face appears on film)
 //   produce set <ID> slug <slug>  |  set <ID> markets sa,ae,eg,sd   (markets: content/media/markets.json)
 //   produce status <ID>                            shared stages, then a variant x per-variant-stage grid + predicted URLs
-//   produce advance <ID> <stage> --file <deliverable> [--verdict pass|fail] [--variant <v>]   (--variant for audio edit render qa publish)
+//   produce advance <ID> <stage> --file <deliverable> [--verdict pass|fail] [--variant <v>] [--force]   (--variant for audio edit render qa publish)
+//        script: every CAPTURE path in the script must exist under ~/media/<repo>/ · storyboard: needs the signed script (--force skips both)
 //   produce approve <ID> --version Vnnn --by <login> [--gate script|version|publish] [--variant <v>|--all] [--destination facebook] [--issue databayt/x#n]
 //   produce cost <ID> --item <what> --usd <n> [--note "…"]
 //   produce issue <ID> [--repo databayt/kun] [--create] [--sync]   the FILM issue (tracker); no flag = print the draft
@@ -34,6 +37,9 @@
 //                                                   record it in project.json `voice` as the voice source (a single-variant project needs no --variant)
 //   produce status <ID> --json                     shared stages, variant grid, gates, next, predicted URLs, and the shot-list / asset-manifest paths
 //   produce list [--json] [--repo <line>]          every project, newest first, with its next stage
+//   produce stalled [--hours 48] [--json]         every film whose next action is a human gate (script|look|version|publish) waiting longer than N hours
+//   produce friction [--create] [--repo databayt/kun]   the unfiled bullets of every 09-quality/friction.md as one issue draft; --create files it and remembers the items
+//   produce doc <ID> <plan|script|storyboard|look> [--file <rel>] [--json]   read-only: a stage Markdown file as a ready Claude Docs payload (birth + fills + the record command); the agent makes the MCP calls
 //   produce readiness [--fix] [--json]             tool/runtime/disk/power/MCP/key check; exit 0 when every critical row passes
 //
 // Projects live in ~/media/_projects/<ID>/ (outside every repo; override with PRODUCE_HOME).
@@ -163,16 +169,25 @@ function shotListRules(sl) {
   return errs
 }
 
+// content/media/<name>: KUN_DIR first (works from the installed ~/.claude/skills copy), then the repo-relative path
+function contentFile(name) {
+  for (const base of [KUN_DIR, join(HERE, "..", "..", "..", "..")]) {
+    const f = join(base, "content", "media", name)
+    if (existsSync(f)) return f
+  }
+  return join(KUN_DIR, "content", "media", name)
+}
+
 // identity = which brand-kit face appears on film; must be a key of brand-kit.json brands or production.
 function checkIdentity(id) {
-  const kit = readJson(join(HERE, "..", "..", "..", "..", "content", "media", "brand-kit.json"))
+  const kit = readJson(contentFile("brand-kit.json"))
   const keys = new Set([...Object.keys(kit.brands ?? {}), ...Object.keys(kit.production ?? {})].filter((k) => !k.startsWith("$")))
   if (!keys.has(id)) die(`unknown identity "${id}" — not a key in brand-kit.json (${[...keys].join(", ")})`, 2)
   return id
 }
 
 // ---- markets + variants ------------------------------------------------------------------------
-const MARKETS_FILE = join(HERE, "..", "..", "..", "..", "content", "media", "markets.json")
+const MARKETS_FILE = contentFile("markets.json")
 const loadMarkets = () => Object.fromEntries(Object.entries(readJson(MARKETS_FILE)).filter(([k]) => k !== "readme" && !k.startsWith("$")))
 function parseMarkets(csv) {
   const M = loadMarkets()
@@ -228,6 +243,14 @@ const resolveIn = (p, file) => (isAbsolute(file) ? file : join(dirOf(p.id), file
 const rel = (p, file) => (resolve(file).startsWith(dirOf(p.id) + "/") ? resolve(file).slice(dirOf(p.id).length + 1) : resolve(file))
 const approval = (p, gate, version = p.version) => p.approvals.filter((a) => a.gate === gate && a.version === version).at(-1)
 const done = (p, k) => ["done", "passed"].includes(p.stages[k]?.status)
+// A skipped stage is not needed (a lane's recipe.skip): `next`, `status` and the issue treat it as done, but it is not `done()`,
+// so no gate waits on work that never happened.
+const isSkipped = (p, k) => p.stages?.[k]?.status === "skipped"
+function markSkipped(p, k, why) {
+  const rec = { status: "skipped", why, at: now() }
+  if (variantMode(p) && PER_VARIANT.includes(k)) for (const v of variantsOf(p)) setV(p, v.id, k, { ...rec })
+  else p.stages[k] = rec
+}
 const masterFile = (p) => {
   const f = p.stages.render?.file
   return f ? resolveIn(p, f) : join(dirOf(p.id), "08-render/masters/master.mp4")
@@ -326,6 +349,12 @@ function init() {
   writeFileSync(join(dir, "10-publishing/metadata.json"), JSON.stringify({ id, brand: b, cdn: kit.cdn, destination: "facebook", caption: "TODO", hashtags: [] }, null, 2) + "\n")
   p.stages.request = { status: "done", file: "01-brief/request.json", at: now() }
   p.status = "in-production"
+  // the lane (the type's catalogue entry): its defaults become plan.picks-level decisions at `lock`, its recipe.skip stages are not needed
+  const lane = types?.types?.[category]
+  if (lane?.defaults && Object.keys(lane.defaults).length) p.laneDefaults = { ...lane.defaults }
+  const laneSkip = (Array.isArray(lane?.recipe?.skip) ? lane.recipe.skip : []).filter((k) => STAGE_KEYS.includes(k) && k !== "request")
+  if (laneSkip.length) p.laneSkip = laneSkip
+  for (const k of laneSkip) markSkipped(p, k, `not needed for the ${category} lane`)
   save(p)
   const ref = opt("from-reference")
   if (ref) fromReferenceSeed(id, ref, true)
@@ -356,7 +385,7 @@ function statusJson(p) {
     let status = st?.status ?? "todo"
     if (vm && per) {
       const cells = variantsOf(p).map((v) => cellOf(v.id, s.key))
-      status = cells.every((c) => ["done", "passed"].includes(c)) ? "done" : cells.some((c) => c !== "todo") ? "partial" : "todo"
+      status = cells.every((c) => c === "skipped") ? "skipped" : cells.every((c) => ["done", "passed", "skipped"].includes(c)) ? "done" : cells.some((c) => c !== "todo") ? "partial" : "todo"
     }
     const d = defs.find((x) => x.key === s.key)
     const sp = d && existsSync(specPath(p.id, d)) ? specPath(p.id, d) : null
@@ -390,9 +419,9 @@ function status(id) {
   let next = null
   for (const s of vm ? STAGES.filter((x) => !PER_VARIANT.includes(x.key)) : STAGES) {
     const st = p.stages[s.key]
-    const mark = st ? (st.status === "failed" ? "x" : "v") : " "
+    const mark = st ? (st.status === "failed" ? "x" : st.status === "skipped" ? "-" : "v") : " "
     if (!st && !next) next = s
-    console.log(`  [${mark}] ${s.n} ${s.key.padEnd(10)} ${st ? `${st.status}  ${st.file ?? ""}  ${st.at}` : `todo  → ${s.file}`}`)
+    console.log(`  [${mark}] ${s.n} ${s.key.padEnd(10)} ${st ? `${st.status}  ${st.file ?? st.why ?? ""}  ${st.at}` : `todo  → ${s.file}`}`)
   }
   if (vm) {
     const cell = (v, k) => { const st = vst(p, v, k); return st ? (st.status === "failed" ? "✗" : "✓") : "·" }
@@ -478,6 +507,7 @@ function advance(id, stage) {
   if (perVariant && has("all")) die("advance takes one --variant at a time (the deliverable differs per variant)", 2)
   if (stage === "publish" && !approval(p, "publish")) die("publish needs its own approval first: produce approve <ID> --gate publish --version Vnnn --by <login> --destination facebook")
   if (HEAVY.has(stage) && !approval(p, "script") && !has("force")) die(`"${stage}" is expensive production: sign the script off first (produce approve <ID> --gate script --version ${p.version} --by <login>), or pass --force`)
+  if (stage === "storyboard" && !approval(p, "script") && !has("force")) die(`"storyboard" needs the signed script (a script change redoes every shot): sign the script off first (produce approve <ID> --gate script --version ${p.version} --by <login>), or pass --force`)
   if (HEAVY.has(stage) && !p.locks?.[stage] && !has("force")) die(`"${stage}" is not locked: lock its spec first (produce lock ${id} ${stage} [--set k=v]…, or produce lock ${id} --all), or pass --force`)
   // a stage whose spec was re-locked after it was done must be redone first: the stages after it wait for it
   const stale = STAGE_KEYS.slice(0, STAGE_KEYS.indexOf(stage)).find((k) => p.locks?.[k]?.changed)
@@ -487,6 +517,10 @@ function advance(id, stage) {
   const abs = resolveIn(p, file)
   if (!existsSync(abs)) die(`deliverable not found: ${abs}`)
   if (!statSync(abs).isFile()) die(`deliverable is not a file: ${abs}`)
+  if (stage === "script" && !has("force")) {
+    const missing = missingCaptures(p, abs)
+    if (missing.length) die(`the script cites ${missing.length} capture${missing.length === 1 ? "" : "s"} missing from ${captureBase(p, readFileSync(abs, "utf8"))}:\n  ${missing.join("\n  ")}\nfix the path (or shoot the capture), or pass --force`)
+  }
   if (stage === "storyboard") {
     const sl = readJson(abs)
     const errs = [...validate(sl, schemaOf("shot-list")), ...shotListRules(sl)]
@@ -517,6 +551,37 @@ function advance(id, stage) {
   save(p)
   console.log(`${id}: ${stage} ${status} (${rel(p, abs)})`)
   syncFilm(p, `advance: ${stage} · ${rel(p, abs)} · sha ${sha256(abs)} · by ${actor()}`)
+}
+
+// ---- advance: script capture paths --------------------------------------------------------------
+// A script cites real captures as `flow/device/NN-name-ar.png` in backticks on a **CAPTURE** row; later names on the same
+// row may be bare file names (`07-father-ar.png`, same folder as the last full path). Captures live under
+// ~/media/<repo>/ (the script's own "Base path: `~/media/<repo>/…`" line wins, else the brand's repo). A name that
+// follows "not"/"never" is a prohibition, not a reference.
+const MEDIA_ROOT = process.env.PRODUCE_MEDIA || join(homedir(), "media")
+const CAPTURE_EXT = "(?:png|jpe?g|webp|gif|mp4|mov|webm)"
+function captureBase(p, text) {
+  const m = /~\/media\/([a-z0-9][a-z0-9_-]*)\//i.exec(text)
+  return join(MEDIA_ROOT, m ? m[1] : brandRepo(p))
+}
+function captureRefs(text) {
+  const refs = new Set()
+  for (const line of text.split("\n")) {
+    if (!/CAPTURE/.test(line)) continue
+    let lastDir = null
+    for (const m of line.matchAll(/`([^`\n]+)`/g)) {
+      const ref = m[1].trim()
+      if (/(?:\bnot|\bnever|\bavoid|\bbanned)\W*(?:\w+\W*)?$/i.test(line.slice(Math.max(0, m.index - 25), m.index))) continue
+      if (new RegExp(`^(?:[\\w.-]+/)+[\\w.-]+\\.${CAPTURE_EXT}$`, "i").test(ref)) { refs.add(ref); lastDir = ref.slice(0, ref.lastIndexOf("/")) }
+      else if (lastDir && new RegExp(`^[\\w.-]+\\.${CAPTURE_EXT}$`, "i").test(ref)) refs.add(`${lastDir}/${ref}`)
+    }
+  }
+  return [...refs]
+}
+function missingCaptures(p, file) {
+  const text = readFileSync(file, "utf8")
+  const base = captureBase(p, text)
+  return captureRefs(text).filter((r) => !existsSync(join(base, r)))
 }
 
 // ---- approve ---------------------------------------------------------------------------------
@@ -616,6 +681,8 @@ function specFor(p, d, sources) {
   const decisions = {}
   for (const k of d.owns ?? []) if (choiceOf(k)?.default !== undefined) decisions[k] = choiceOf(k).default
   let source = "default"
+  // the lane's defaults sit over the settings default and under what a stage already decided and an explicit plan; source stays "default"
+  for (const k of d.owns ?? []) if (p.laneDefaults?.[k] !== undefined) decisions[k] = p.laneDefaults[k]
   if (prior?.decisions) Object.assign(decisions, prior.decisions)
   for (const k of d.owns ?? []) if (plan.picks?.[k] !== undefined) { decisions[k] = plan.picks[k]; source = "plan" }
   const ps = plan.stages?.[d.key]
@@ -837,7 +904,7 @@ const DEFAULT_REPO = "databayt/kun"
 const brandRepo = (p) => ({ hogwarts: "hogwarts", mkan: "mkan", databayt: "kun" })[p.brand] ?? p.brand
 // The only text a public tracker must never carry: commission or revenue-share terms (COMMISSION, loaded at the top). Prices (the public list price) are fine.
 const safeText = (t) => (t && typeof t === "string" && !COMMISSION.test(t) && t !== "TODO" ? t.replace(/\s+/g, " ").trim() : null)
-const stageDone = (p, s) => (variantMode(p) && PER_VARIANT.includes(s.key) ? variantsOf(p).every((v) => vdone(p, v.id, s.key)) : done(p, s.key))
+const stageDone = (p, s) => (variantMode(p) && PER_VARIANT.includes(s.key) ? variantsOf(p).every((v) => vdone(p, v.id, s.key) || vst(p, v.id, s.key)?.status === "skipped") : done(p, s.key) || isSkipped(p, s.key))
 const gateRec = (p, g) => approval(p, g)
 const gateState = (p, g) => {
   const a = gateRec(p, g)
@@ -882,7 +949,7 @@ const rememberClosed = (p, states) => {
   if (changed) save(p)
 }
 function issueBody(p, states = orderStates(p)) {
-  const box = (s) => `- [${stageDone(p, s) ? "x" : " "}] ${s.n} ${s.key} → \`${s.file}\` · ${p.locks?.[s.key] ? `locked by ${p.locks[s.key].by}` : "open"}`
+  const box = (s) => `- [${stageDone(p, s) ? "x" : " "}] ${s.n} ${s.key} → \`${s.file}\` · ${stageDone(p, s) && (variantMode(p) && PER_VARIANT.includes(s.key) ? variantsOf(p).every((v) => vst(p, v.id, s.key)?.status === "skipped") : isSkipped(p, s.key)) ? "skipped" : p.locks?.[s.key] ? `locked by ${p.locks[s.key].by}` : "open"}`
   const orders = (p.orders ?? []).map((o) => `- [${states[o.issue] ? "x" : " "}] #${o.issue.split("#").pop()} ${o.label ?? o.formula} — ${o.to}`)
   const urls = filmUrls(p).map((u) => `- ${u.id}: ${u.url}`)
   const repo = (p.issue ?? DEFAULT_REPO).split("#")[0].split("/").pop()
@@ -1560,6 +1627,99 @@ function readiness() {
   process.exit(okAll ? 0 : 1)
 }
 
+// ---- stalled: human gates that have waited too long -------------------------------------------------
+// The next action of a film is a person's when a gate is due: script (script stage done, not signed), look (visual
+// done, not signed), version (qa passed on every variant, not approved), publish (on the CDN, not approved).
+// "Waiting since" is the time of the stage record that made the gate due.
+function dueGates(p) {
+  const out = []
+  const vm = variantMode(p)
+  const at = (st) => st?.at ?? null
+  if (done(p, "script") && !approval(p, "script")) out.push({ gate: "script", since: at(p.stages.script) })
+  if (done(p, "visual") && !approval(p, "look")) out.push({ gate: "look", since: at(p.stages.visual) })
+  const qaRecs = vm ? variantsOf(p).map((v) => vst(p, v.id, "qa")) : [p.stages.qa]
+  const qaPassed = qaRecs.length > 0 && qaRecs.every((r) => r?.status === "passed")
+  if (qaPassed && !approval(p, "version")) out.push({ gate: "version", since: qaRecs.map(at).filter(Boolean).sort().at(-1) ?? null })
+  if (approval(p, "version") && done(p, "cdn") && !approval(p, "publish")) out.push({ gate: "publish", since: at(p.stages.cdn) })
+  return out
+}
+function stalledList(hours) {
+  const t = Date.now(), out = []
+  for (const d of existsSync(HOME) ? readdirSync(HOME) : []) {
+    if (d.startsWith("_")) continue
+    let p
+    try { p = readJson(join(HOME, d, "project.json")) } catch { continue }
+    for (const g of dueGates(p)) {
+      const ms = g.since ? t - Date.parse(g.since) : NaN
+      if (!Number.isFinite(ms)) continue
+      const h = ms / 36e5
+      if (h >= hours) out.push({ id: p.id, gate: g.gate, since: g.since, hours: Math.floor(h), days: Math.floor(h / 24), issue: p.issue ?? null })
+    }
+  }
+  return out.sort((a, b) => b.hours - a.hours)
+}
+const waited = (x) => (x.hours >= 48 ? `${x.days}d` : `${x.hours}h`)
+function stalledCmd() {
+  const hours = Number(opt("hours", "48"))
+  if (!Number.isFinite(hours) || hours < 0) die("--hours takes a number of hours", 2)
+  const list = stalledList(hours)
+  if (has("json")) return console.log(JSON.stringify(list, null, 2))
+  if (!list.length) return console.log(`no human gate has waited more than ${hours}h`)
+  for (const x of list) console.log(`${x.id}  ${x.gate} gate waiting ${waited(x)}  (since ${x.since})${x.issue ? `  ${x.issue}` : ""}`)
+}
+
+// ---- friction: what the productions learned, filed once ----------------------------------------------------
+// Bullets of ~/media/_projects/*/09-quality/friction.md (under `## <date> — <what>` headings) become one issue.
+// Filed bullets are remembered by hash in <HOME>/_index/friction-filed.json so the next run lists only new ones.
+const FRICTION_STATE = () => join(HOME, "_index", "friction-filed.json")
+const frictionHash = (project, text) => createHash("sha256").update(`${project}\n${text}`).digest("hex").slice(0, 12)
+function frictionItems() {
+  const state = existsSync(FRICTION_STATE()) ? readJson(FRICTION_STATE()) : {}
+  const filed = state.filed ?? {}
+  const items = []
+  for (const d of (existsSync(HOME) ? readdirSync(HOME) : []).sort()) {
+    const f = join(HOME, d, "09-quality", "friction.md")
+    if (d.startsWith("_") || !existsSync(f)) continue
+    let section = "undated"
+    for (const line of readFileSync(f, "utf8").split("\n")) {
+      const h = /^##\s+(.+?)\s*$/.exec(line)
+      if (h) { section = h[1]; continue }
+      const b = /^\s*[-*]\s+(.+?)\s*$/.exec(line)
+      if (!b) continue
+      const hash = frictionHash(d, b[1])
+      if (!filed[hash]) items.push({ project: d, section, text: b[1], hash })
+    }
+  }
+  return { items, state }
+}
+function frictionCmd() {
+  const { items, state } = frictionItems()
+  if (!items.length) return console.log("no unfiled friction")
+  const title = `video: friction from productions (${items.length} items)`
+  const labels = ["dept:video", "P2"]
+  const byProject = new Map()
+  for (const it of items) {
+    if (!byProject.has(it.project)) byProject.set(it.project, new Map())
+    const secs = byProject.get(it.project)
+    if (!secs.has(it.section)) secs.set(it.section, [])
+    secs.get(it.section).push(it.text)
+  }
+  const body = ["Collected from `09-quality/friction.md` of the productions. Each item is something that slowed a film down; fix the line, not the film.", "",
+    ...[...byProject].flatMap(([proj, secs]) => [`### ${proj}`, "", ...[...secs].flatMap(([sec, texts]) => [`**${sec}**`, ...texts.map((t) => `- ${t}`), ""])])].join("\n").trim() + "\n"
+  if (!has("create")) return console.log(`title: ${title}\nlabels: ${labels.join(", ")}\n(draft: --create files it in ${opt("repo", DEFAULT_REPO)} and marks these ${items.length} items filed)\n\n${body}`)
+  const why = refusePublic({ title, body })
+  if (why) die(`refusing to create: ${why}`)
+  const repo = opt("repo", DEFAULT_REPO)
+  ensureLabels(repo, labels)
+  const url = gh(["issue", "create", "--repo", repo, "--title", title, "--body", body, ...labels.flatMap((l) => ["--label", l])])
+  const at = now()
+  state.filed = { ...(state.filed ?? {}) }
+  for (const it of items) state.filed[it.hash] = { issue: url, project: it.project, at }
+  mkdirSync(dirname(FRICTION_STATE()), { recursive: true })
+  writeJson(FRICTION_STATE(), state)
+  console.log(url)
+}
+
 // `list [--json] [--repo <brand>]` — every project, newest first, with its next stage: what Machine's
 // "Continue" branch lists. A project folder without a readable project.json is skipped.
 function listCmd() {
@@ -1601,6 +1761,98 @@ function typesCmd() {
   }
 }
 
+// ---- doc (a stage's Markdown as a ready Claude Docs payload; read-only) ---------------------------
+const DOC_FILES = { plan: "00-plan/plan.md", script: "03-script/script.md", storyboard: "04-storyboard/storyboard.md", look: "06-production/look.md" }
+const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` }
+// Strip front matter + HTML comments; neutralise literal chip tokens so source text can never become a chip.
+function cleanDocText(t) {
+  return t.replace(/^﻿/, "").replace(/\r\n?/g, "\n").replace(/^---\n[\s\S]*?\n---\n?/, "").replace(/<!--[\s\S]*?-->/g, "").replace(/<\?claude/g, "&lt;?claude")
+}
+const tableCells = (l) => l.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).length
+// Every pipe table in a section: separator row present, each row's cell count equal to the header's.
+function tableWarnings(heading, body) {
+  const w = []
+  const lines = body.split("\n")
+  let inFence = false
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*(```|~~~)/.test(lines[i])) { inFence = !inFence; continue }
+    if (inFence || !/^\s*\|/.test(lines[i])) continue
+    let j = i
+    while (j < lines.length && /^\s*\|/.test(lines[j])) j++
+    const block = lines.slice(i, j)
+    const n = tableCells(block[0])
+    if (!block[1] || !/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(block[1])) w.push(`${heading}: table at line ${i + 1} has no separator row under its header`)
+    block.forEach((row, k) => {
+      if (k === 1 || tableCells(row) === n) return
+      w.push(`${heading}: table row ${k + 1} (line ${i + k + 1}) has ${tableCells(row)} cells, header has ${n}`)
+    })
+    i = j - 1
+  }
+  return w
+}
+function docCmd(id, kind) {
+  if (!id || !DOC_FILES[kind]) die("usage: doc <ID> <plan|script|storyboard|look> [--file <rel>] [--json]", 2)
+  const p = load(id)
+  const relFile = opt("file") || DOC_FILES[kind]
+  const abs = resolveIn(p, relFile)
+  if (!existsSync(abs)) die(`no ${kind} file at ${abs}${opt("file") ? "" : ` (default for ${kind}; pass --file <rel> to use another)`}`)
+  const lines = cleanDocText(readFileSync(abs, "utf8")).split("\n")
+  let title = null, start = 0, inFence = false
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*(```|~~~)/.test(lines[i])) inFence = !inFence
+    if (!inFence && /^# \S/.test(lines[i])) { title = lines[i].slice(2).trim(); start = i + 1; break }
+  }
+  const warnings = []
+  if (!title) { title = `${p.title} — ${kind}`; warnings.push(`no "# " title line in ${relFile}; used "${title}"`) }
+  const secs = []
+  const lead = []
+  let cur = null
+  inFence = false
+  for (const l of lines.slice(start)) {
+    if (/^\s*(```|~~~)/.test(l)) inFence = !inFence
+    const h = !inFence && /^## \S/.test(l) ? l.slice(3).trim() : null
+    if (h) { cur = { heading: h, body: [] }; secs.push(cur) } else (cur ? cur.body : lead).push(l)
+  }
+  const trim = (a) => a.join("\n").replace(/^\n+|\s+$/g, "")
+  const KIND_HEADING = { plan: "Plan", script: "Script", storyboard: "Shot list", look: "Look" }
+  let sections = secs.map((s) => ({ heading: s.heading, body: trim(s.body) }))
+  let leadText = trim(lead)
+  if (!sections.length) { sections = [{ heading: KIND_HEADING[kind], body: leadText }]; leadText = "" }
+  else {
+    // keep the lead short: the first table / fenced code / list item and all after it open the first section
+    const at = lead.findIndex((l) => /^\s*(```|~~~)/.test(l) || /^\s*\|/.test(l) || /^\s*([-*+]|\d+[.)])\s+\S/.test(l))
+    let head = trim(at >= 0 ? lead.slice(0, at) : lead)
+    let moved = at >= 0 ? trim(lead.slice(at)) : ""
+    const paras = head.split(/\n{2,}/).filter(Boolean)
+    if (head.length > 600 && paras.length > 1) { head = paras[0]; moved = [paras.slice(1).join("\n\n"), moved].filter(Boolean).join("\n\n") }
+    if (moved) sections.unshift({ heading: KIND_HEADING[kind], body: moved })
+    leadText = head
+  }
+  const blocks = { asof: { type: "date", value: localDate() }, me: { type: "mention", user: "me" } }
+  const fills = []
+  sections.forEach((s, i) => {
+    const key = `s${i + 1}`
+    blocks[key] = { type: "pending", intent: `${s.heading}: from ${relFile}` }
+    fills.push({ key, heading: s.heading, markdown: `## ${s.heading}\n\n${s.body}`.replace(/\s+$/, "") })
+    warnings.push(...tableWarnings(s.heading, s.body))
+  })
+  warnings.push(...tableWarnings("lead", leadText))
+  const markdown = [`# ${title}`, "<?claude block asof?> · <?claude block me?>", ...(leadText ? [leadText] : []), ...fills.map((f) => `<?claude block ${f.key}?>`)].join("\n\n")
+  const existing = p.docs?.[kind] ?? null
+  const out = {
+    id: p.id, kind, source: abs,
+    birth: { container: { kind: "project", create: { name: title, doc: { blocks, markdown } } }, batch: [] },
+    fills, warnings,
+    record: `node ~/.claude/skills/produce/scripts/produce.mjs set ${p.id} doc ${kind} <url>`,
+    existing,
+  }
+  if (has("json")) return console.log(JSON.stringify(out, null, 2))
+  if (existing) console.log(`!! A ${kind} doc already exists: ${existing.url} (recorded ${existing.at}). Edit that doc; do not make a second one.`)
+  console.log(`${p.id}  ${kind} doc  "${title}"\n  source: ${abs}\n  ${fills.length} section(s): ${fills.map((f) => f.heading).join(" · ")}`)
+  console.log(warnings.length ? `  warnings (${warnings.length}):\n${warnings.map((x) => `    - ${x}`).join("\n")}` : "  warnings: none")
+  console.log(`  record: ${out.record}\n  (payload: re-run with --json)`)
+}
+
 const [cmd, ...rest] = pos()
 const run = {
   init,
@@ -1624,7 +1876,10 @@ const run = {
   validate: () => validateFile(rest[0]),
   readiness,
   list: listCmd,
+  stalled: stalledCmd,
+  friction: frictionCmd,
+  doc: () => docCmd(rest[0], rest[1]),
   "from-reference": () => fromReferenceSeed(rest[0], rest[1]),
 }[cmd]
-if (!run) die("usage: produce <init|list|types|set|status|advance|approve|lock|unlock|plan|mirror|cost|issue|order|submit|url|build|ship|index|validate|readiness|from-reference> …  (see the header of this file)", 2)
+if (!run) die("usage: produce <init|list|types|set|status|advance|approve|lock|unlock|plan|mirror|cost|issue|order|submit|url|build|ship|index|validate|readiness|stalled|friction|doc|from-reference> …  (see the header of this file)", 2)
 run()

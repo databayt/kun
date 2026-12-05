@@ -1,0 +1,224 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e4]:
+      - banner [ref=e6]:
+        - generic [ref=e7]:
+          - button "تبديل الشريط الجانبي" [ref=e8]:
+            - img
+            - generic [ref=e9]: تبديل الشريط الجانبي
+          - navigation "breadcrumb" [ref=e11]:
+            - list [ref=e12]:
+              - generic [ref=e13]:
+                - listitem [ref=e490]:
+                  - link "التخصيصات" [ref=e491] [cursor=pointer]:
+                    - /url: /ar/assignments
+                - listitem [ref=e492]:
+                  - img [ref=e493]
+              - generic [ref=e495]:
+                - listitem [ref=e496]:
+                  - link "إضافة" [ref=e497] [cursor=pointer]:
+                    - /url: /ar/assignments/add
+                - listitem [ref=e498]:
+                  - img [ref=e499]
+              - link "المعلومات" [disabled] [ref=e502]
+        - generic [ref=e15]:
+          - button "بحث" [ref=e319] [cursor=pointer]:
+            - img
+            - generic [ref=e320]: بحث
+          - button "تبديل اللغة" [ref=e18] [cursor=pointer]:
+            - img
+            - generic [ref=e19]: تبديل اللغة
+          - button "تبديل المظهر" [ref=e20]:
+            - img
+            - generic [ref=e21]: تبديل المظهر
+          - generic [ref=e22]:
+            - status [ref=e23]
+            - button "جرس الإشعارات" [ref=e24]:
+              - generic [ref=e25]:
+                - img
+          - link "4 الرسائل" [ref=e321] [cursor=pointer]:
+            - /url: /ar/messages
+            - generic [ref=e27]:
+              - img
+              - generic:
+                - generic: "4"
+            - generic [ref=e28]: الرسائل
+          - button "مينيرفا ماكغونغال قائمة المستخدم" [ref=e322]:
+            - img "مينيرفا ماكغونغال" [ref=e323]
+            - generic [ref=e32]: قائمة المستخدم
+      - generic [ref=e33]:
+        - list [ref=e39]:
+          - listitem [ref=e40]:
+            - link "نظرة عامة" [ref=e41] [cursor=pointer]:
+              - /url: /ar/dashboard
+              - img [ref=e43]
+              - text: نظرة عامة
+          - listitem [ref=e46]:
+            - link "الإعلانات" [ref=e47] [cursor=pointer]:
+              - /url: /ar/announcements
+              - img [ref=e49]
+              - text: الإعلانات
+          - listitem [ref=e53]:
+            - link "المالية" [ref=e54] [cursor=pointer]:
+              - /url: /ar/finance
+              - img [ref=e56]
+              - text: المالية
+          - listitem [ref=e58]:
+            - link "الدرجات" [ref=e59] [cursor=pointer]:
+              - /url: /ar/grades
+              - img [ref=e61]
+              - text: الدرجات
+          - listitem [ref=e67]:
+            - link "المواد" [ref=e68] [cursor=pointer]:
+              - /url: /ar/subjects
+              - img [ref=e70]
+              - text: المواد
+          - listitem [ref=e71]:
+            - link "الطلاب" [ref=e72] [cursor=pointer]:
+              - /url: /ar/students
+              - img [ref=e74]
+              - text: الطلاب
+          - listitem [ref=e77]:
+            - link "الفصول" [ref=e78] [cursor=pointer]:
+              - /url: /ar/classrooms
+              - img [ref=e80]
+              - text: الفصول
+          - listitem [ref=e83]:
+            - link "الامتحانات" [ref=e84] [cursor=pointer]:
+              - /url: /ar/exams
+              - img [ref=e86]
+              - text: الامتحانات
+          - listitem [ref=e89]:
+            - link "الأحداث" [ref=e90] [cursor=pointer]:
+              - /url: /ar/events
+              - img [ref=e92]
+              - text: الأحداث
+          - listitem [ref=e94]:
+            - link "الحضور" [ref=e95] [cursor=pointer]:
+              - /url: /ar/attendance
+              - img [ref=e97]
+              - text: الحضور
+          - listitem [ref=e100]:
+            - link "الجدول" [ref=e101] [cursor=pointer]:
+              - /url: /ar/timetable
+              - img [ref=e103]
+              - text: الجدول
+          - listitem [ref=e106]:
+            - link "المكتبة" [ref=e107] [cursor=pointer]:
+              - /url: /ar/library
+              - img [ref=e109]
+              - text: المكتبة
+          - listitem [ref=e111]:
+            - link "الرحلات" [ref=e112] [cursor=pointer]:
+              - /url: /ar/transportation/trips
+              - img [ref=e114]
+              - text: الرحلات
+          - listitem [ref=e118]:
+            - link "لوموس" [ref=e119] [cursor=pointer]:
+              - /url: /ar/lumos
+              - img [ref=e121]
+              - text: لوموس
+          - listitem [ref=e124]:
+            - link "مباشر" [ref=e125] [cursor=pointer]:
+              - /url: /ar/live
+              - img [ref=e127]
+              - text: مباشر
+          - listitem [ref=e130]:
+            - link "الملف" [ref=e131] [cursor=pointer]:
+              - /url: /ar/profile
+              - img [ref=e133]
+              - text: الملف
+          - listitem [ref=e136]:
+            - link "الإعدادات" [ref=e137] [cursor=pointer]:
+              - /url: /ar/settings
+              - img [ref=e139]
+              - text: الإعدادات
+        - generic [ref=e142]:
+          - generic [ref=e143]:
+            - navigation [ref=e148]:
+              - link "الكل" [ref=e149] [cursor=pointer]:
+                - /url: /ar/assignments
+              - link "القادمة" [ref=e151] [cursor=pointer]:
+                - /url: /ar/assignments/upcoming
+              - link "المقدمة" [ref=e152] [cursor=pointer]:
+                - /url: /ar/assignments/submitted
+            - generic [ref=e504]:
+              - generic [ref=e506]:
+                - generic [ref=e508]:
+                  - heading "معلومات الواجب" [level=1] [ref=e509]
+                  - paragraph [ref=e510]: أدخل المعلومات الأساسية للواجب.
+                - generic [ref=e512]:
+                  - generic [ref=e513]:
+                    - generic [ref=e514]:
+                      - text: عنوان الواجب
+                      - generic [ref=e515]: "*"
+                    - textbox "عنوان الواجب *" [ref=e516]:
+                      - /placeholder: أدخل عنوان الواجب
+                  - generic [ref=e517]:
+                    - generic [ref=e518]:
+                      - generic [ref=e519]: الصف
+                      - combobox "الصف" [ref=e520]:
+                        - generic: اختر الصف
+                        - img
+                      - combobox [ref=e521]
+                    - generic [ref=e522]:
+                      - generic [ref=e523]: الفصل
+                      - combobox "الفصل" [disabled] [ref=e524]:
+                        - generic: الصف كاملًا
+                        - img
+                      - combobox [disabled] [ref=e525]
+                    - generic [ref=e526]:
+                      - generic [ref=e527]: المادة
+                      - combobox "المادة" [disabled] [ref=e528]:
+                        - generic: اختر المادة
+                        - img
+                      - combobox [disabled] [ref=e529]
+                  - generic [ref=e530]:
+                    - generic [ref=e531]:
+                      - text: نوع الواجب
+                      - generic [ref=e532]: "*"
+                    - combobox "نوع الواجب *" [ref=e533]:
+                      - generic:
+                        - generic:
+                          - generic: واجب منزلي
+                      - img
+                    - combobox [ref=e534]
+                  - generic [ref=e535]:
+                    - generic [ref=e536]: الوصف
+                    - textbox "الوصف" [ref=e537]:
+                      - /placeholder: أدخل وصف الواجب...
+              - contentinfo [ref=e538]:
+                - generic [ref=e540]:
+                  - progressbar [ref=e541]
+                  - progressbar [ref=e543]
+                - generic [ref=e544]:
+                  - generic [ref=e545]:
+                    - button "Close" [ref=e546]:
+                      - img [ref=e547]
+                    - button "مساعدة" [ref=e550]:
+                      - img [ref=e551]
+                    - button "حفظ" [ref=e554]:
+                      - img [ref=e555]
+                    - button "الإبلاغ عن مشكلة" [ref=e558]:
+                      - img [ref=e559]
+                  - generic [ref=e568]:
+                    - button "رجوع" [disabled]
+                    - button "التالي" [disabled]
+          - button "الإبلاغ عن مشكلة" [ref=e306] [cursor=pointer]
+      - button "فتح المحادثة" [ref=e307]:
+        - img "Chatbot" [ref=e308]
+    - region "Notifications alt+T"
+  - generic [ref=e313] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e314]:
+      - img [ref=e315]
+    - generic [ref=e481]:
+      - button "Open issues overlay" [ref=e482]:
+        - generic [ref=e569]:
+          - generic [ref=e570]: "1"
+          - generic [ref=e571]: "2"
+        - generic [ref=e486]:
+          - text: Issue
+          - generic [ref=e572]: s
+      - button "Collapse issues badge" [ref=e487]:
+        - img [ref=e488]
+  - alert [ref=e318]: الواجبات

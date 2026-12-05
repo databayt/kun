@@ -1,0 +1,323 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e4]:
+      - banner [ref=e6]:
+        - generic [ref=e7]:
+          - button "تبديل الشريط الجانبي" [ref=e8]:
+            - img
+            - generic [ref=e9]: تبديل الشريط الجانبي
+          - navigation "breadcrumb" [ref=e11]:
+            - list [ref=e12]:
+              - link "التخصيصات" [disabled] [ref=e14]
+        - generic [ref=e15]:
+          - button "بحث" [ref=e319] [cursor=pointer]:
+            - img
+            - generic [ref=e320]: بحث
+          - button "تبديل اللغة" [ref=e18] [cursor=pointer]:
+            - img
+            - generic [ref=e19]: تبديل اللغة
+          - button "تبديل المظهر" [ref=e20]:
+            - img
+            - generic [ref=e21]: تبديل المظهر
+          - generic [ref=e22]:
+            - status [ref=e23]
+            - button "جرس الإشعارات" [ref=e24]:
+              - generic [ref=e25]:
+                - img
+          - link "4 الرسائل" [ref=e321] [cursor=pointer]:
+            - /url: /ar/messages
+            - generic [ref=e27]:
+              - img
+              - generic:
+                - generic: "4"
+            - generic [ref=e28]: الرسائل
+          - button "مينيرفا ماكغونغال قائمة المستخدم" [ref=e322]:
+            - img "مينيرفا ماكغونغال" [ref=e323]
+            - generic [ref=e32]: قائمة المستخدم
+      - generic [ref=e33]:
+        - list [ref=e39]:
+          - listitem [ref=e40]:
+            - link "نظرة عامة" [ref=e41] [cursor=pointer]:
+              - /url: /ar/dashboard
+              - img [ref=e43]
+              - text: نظرة عامة
+          - listitem [ref=e46]:
+            - link "الإعلانات" [ref=e47] [cursor=pointer]:
+              - /url: /ar/announcements
+              - img [ref=e49]
+              - text: الإعلانات
+          - listitem [ref=e53]:
+            - link "المالية" [ref=e54] [cursor=pointer]:
+              - /url: /ar/finance
+              - img [ref=e56]
+              - text: المالية
+          - listitem [ref=e58]:
+            - link "الدرجات" [ref=e59] [cursor=pointer]:
+              - /url: /ar/grades
+              - img [ref=e61]
+              - text: الدرجات
+          - listitem [ref=e67]:
+            - link "المواد" [ref=e68] [cursor=pointer]:
+              - /url: /ar/subjects
+              - img [ref=e70]
+              - text: المواد
+          - listitem [ref=e71]:
+            - link "الطلاب" [ref=e72] [cursor=pointer]:
+              - /url: /ar/students
+              - img [ref=e74]
+              - text: الطلاب
+          - listitem [ref=e77]:
+            - link "الفصول" [ref=e78] [cursor=pointer]:
+              - /url: /ar/classrooms
+              - img [ref=e80]
+              - text: الفصول
+          - listitem [ref=e83]:
+            - link "الامتحانات" [ref=e84] [cursor=pointer]:
+              - /url: /ar/exams
+              - img [ref=e86]
+              - text: الامتحانات
+          - listitem [ref=e89]:
+            - link "الأحداث" [ref=e90] [cursor=pointer]:
+              - /url: /ar/events
+              - img [ref=e92]
+              - text: الأحداث
+          - listitem [ref=e94]:
+            - link "الحضور" [ref=e95] [cursor=pointer]:
+              - /url: /ar/attendance
+              - img [ref=e97]
+              - text: الحضور
+          - listitem [ref=e100]:
+            - link "الجدول" [ref=e101] [cursor=pointer]:
+              - /url: /ar/timetable
+              - img [ref=e103]
+              - text: الجدول
+          - listitem [ref=e106]:
+            - link "المكتبة" [ref=e107] [cursor=pointer]:
+              - /url: /ar/library
+              - img [ref=e109]
+              - text: المكتبة
+          - listitem [ref=e111]:
+            - link "الرحلات" [ref=e112] [cursor=pointer]:
+              - /url: /ar/transportation/trips
+              - img [ref=e114]
+              - text: الرحلات
+          - listitem [ref=e118]:
+            - link "لوموس" [ref=e119] [cursor=pointer]:
+              - /url: /ar/lumos
+              - img [ref=e121]
+              - text: لوموس
+          - listitem [ref=e124]:
+            - link "مباشر" [ref=e125] [cursor=pointer]:
+              - /url: /ar/live
+              - img [ref=e127]
+              - text: مباشر
+          - listitem [ref=e130]:
+            - link "الملف" [ref=e131] [cursor=pointer]:
+              - /url: /ar/profile
+              - img [ref=e133]
+              - text: الملف
+          - listitem [ref=e136]:
+            - link "الإعدادات" [ref=e137] [cursor=pointer]:
+              - /url: /ar/settings
+              - img [ref=e139]
+              - text: الإعدادات
+        - generic [ref=e142]:
+          - generic [ref=e325]:
+            - heading "الواجبات" [level=1] [ref=e326]
+            - paragraph [ref=e327]: إدارة الواجبات والتقييمات الأكاديمية
+          - generic [ref=e143]:
+            - navigation [ref=e148]:
+              - link "الكل" [ref=e149] [cursor=pointer]:
+                - /url: /ar/assignments
+                - text: الكل
+              - link "القادمة" [ref=e151] [cursor=pointer]:
+                - /url: /ar/assignments/upcoming
+              - link "المقدمة" [ref=e152] [cursor=pointer]:
+                - /url: /ar/assignments/submitted
+            - generic [ref=e330]:
+              - toolbar [ref=e331]:
+                - textbox "العنوان" [ref=e332]
+                - textbox "النوع" [ref=e333]
+                - spinbutton [ref=e335]
+                - combobox "Toggle columns" [ref=e336]:
+                  - img
+                  - text: View
+                  - img
+                - generic [ref=e337]:
+                  - button "إنشاء واجب" [ref=e338]:
+                    - img
+                  - button "Export" [ref=e339]:
+                    - img
+                    - text: Export
+                    - img
+              - table [ref=e342]:
+                - rowgroup [ref=e343]:
+                  - row "العنوان تاريخ التسليم الإجراءات" [ref=e344]:
+                    - columnheader "العنوان" [ref=e345]:
+                      - button "العنوان" [ref=e346]:
+                        - text: العنوان
+                        - img [ref=e347]
+                    - columnheader "تاريخ التسليم" [ref=e350]:
+                      - button "تاريخ التسليم" [ref=e351]:
+                        - text: تاريخ التسليم
+                        - img [ref=e352]
+                    - columnheader "الإجراءات" [ref=e355]:
+                      - generic [ref=e356]: الإجراءات
+                - rowgroup [ref=e357]:
+                  - row "تقرير مختبر - الدراسات الإسلامية - الصف الحادي عشر ٢٥‏/١٠‏/٢٠٢٥ الإجراءات" [ref=e358]:
+                    - cell "تقرير مختبر - الدراسات الإسلامية - الصف الحادي عشر" [ref=e359]
+                    - cell "٢٥‏/١٠‏/٢٠٢٥" [ref=e360]
+                    - cell "الإجراءات" [ref=e361]:
+                      - button "الإجراءات" [ref=e362]:
+                        - img
+                        - generic [ref=e363]: الإجراءات
+                  - row "مجموعة مسائل تدريبية - تكنولوجيا المعلومات - الصف السادس ١٦‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e364]:
+                    - cell "مجموعة مسائل تدريبية - تكنولوجيا المعلومات - الصف السادس" [ref=e365]
+                    - cell "١٦‏/١٢‏/٢٠٢٥" [ref=e366]
+                    - cell "الإجراءات" [ref=e367]:
+                      - button "الإجراءات" [ref=e368]:
+                        - img
+                        - generic [ref=e369]: الإجراءات
+                  - row "مهمة مقالية - الحاسوب - الصف الثاني عشر ١٦‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e370]:
+                    - cell "مهمة مقالية - الحاسوب - الصف الثاني عشر" [ref=e371]
+                    - cell "١٦‏/١٢‏/٢٠٢٥" [ref=e372]
+                    - cell "الإجراءات" [ref=e373]:
+                      - button "الإجراءات" [ref=e374]:
+                        - img
+                        - generic [ref=e375]: الإجراءات
+                  - row "تمرين مراجعة الفصل - اللغة الفرنسية - الصف العاشر ٢١‏/١٠‏/٢٠٢٥ الإجراءات" [ref=e376]:
+                    - cell "تمرين مراجعة الفصل - اللغة الفرنسية - الصف العاشر" [ref=e377]
+                    - cell "٢١‏/١٠‏/٢٠٢٥" [ref=e378]
+                    - cell "الإجراءات" [ref=e379]:
+                      - button "الإجراءات" [ref=e380]:
+                        - img
+                        - generic [ref=e381]: الإجراءات
+                  - row "اختبار الفصل - الإنتاج الزراعي والحيواني - الصف الثاني عشر ١٤‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e382]:
+                    - cell "اختبار الفصل - الإنتاج الزراعي والحيواني - الصف الثاني عشر" [ref=e383]
+                    - cell "١٤‏/١٢‏/٢٠٢٥" [ref=e384]
+                    - cell "الإجراءات" [ref=e385]:
+                      - button "الإجراءات" [ref=e386]:
+                        - img
+                        - generic [ref=e387]: الإجراءات
+                  - row "اختبار الفصل - العلوم الهندسية - الصف الحادي عشر ٨‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e388]:
+                    - cell "اختبار الفصل - العلوم الهندسية - الصف الحادي عشر" [ref=e389]
+                    - cell "٨‏/١٢‏/٢٠٢٥" [ref=e390]
+                    - cell "الإجراءات" [ref=e391]:
+                      - button "الإجراءات" [ref=e392]:
+                        - img
+                        - generic [ref=e393]: الإجراءات
+                  - row "مهمة مقالية - تكنولوجيا المعلومات - الصف السادس ١٦‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e394]:
+                    - cell "مهمة مقالية - تكنولوجيا المعلومات - الصف السادس" [ref=e395]
+                    - cell "١٦‏/١٢‏/٢٠٢٥" [ref=e396]
+                    - cell "الإجراءات" [ref=e397]:
+                      - button "الإجراءات" [ref=e398]:
+                        - img
+                        - generic [ref=e399]: الإجراءات
+                  - row "عرض تقديمي - الفيزياء - الصف الحادي عشر ٢١‏/١٠‏/٢٠٢٥ الإجراءات" [ref=e400]:
+                    - cell "عرض تقديمي - الفيزياء - الصف الحادي عشر" [ref=e401]
+                    - cell "٢١‏/١٠‏/٢٠٢٥" [ref=e402]
+                    - cell "الإجراءات" [ref=e403]:
+                      - button "الإجراءات" [ref=e404]:
+                        - img
+                        - generic [ref=e405]: الإجراءات
+                  - row "مشروع بحثي - الحاسوب - الصف الثاني عشر ١٥‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e406]:
+                    - cell "مشروع بحثي - الحاسوب - الصف الثاني عشر" [ref=e407]
+                    - cell "١٥‏/١٢‏/٢٠٢٥" [ref=e408]
+                    - cell "الإجراءات" [ref=e409]:
+                      - button "الإجراءات" [ref=e410]:
+                        - img
+                        - generic [ref=e411]: الإجراءات
+                  - row "اختبار سريع - القرآن الكريم - الصف العاشر ٧‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e412]:
+                    - cell "اختبار سريع - القرآن الكريم - الصف العاشر" [ref=e413]
+                    - cell "٧‏/١٢‏/٢٠٢٥" [ref=e414]
+                    - cell "الإجراءات" [ref=e415]:
+                      - button "الإجراءات" [ref=e416]:
+                        - img
+                        - generic [ref=e417]: الإجراءات
+                  - row "تقرير مختبر - العلوم الأسرية - الصف الحادي عشر ١‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e418]:
+                    - cell "تقرير مختبر - العلوم الأسرية - الصف الحادي عشر" [ref=e419]
+                    - cell "١‏/١٢‏/٢٠٢٥" [ref=e420]
+                    - cell "الإجراءات" [ref=e421]:
+                      - button "الإجراءات" [ref=e422]:
+                        - img
+                        - generic [ref=e423]: الإجراءات
+                  - row "تمرين مراجعة الفصل - العلوم العسكرية - الصف الحادي عشر ٥‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e424]:
+                    - cell "تمرين مراجعة الفصل - العلوم العسكرية - الصف الحادي عشر" [ref=e425]
+                    - cell "٥‏/١٢‏/٢٠٢٥" [ref=e426]
+                    - cell "الإجراءات" [ref=e427]:
+                      - button "الإجراءات" [ref=e428]:
+                        - img
+                        - generic [ref=e429]: الإجراءات
+                  - row "مشروع بحثي - اللغة الفرنسية - الصف الثاني عشر ٢‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e430]:
+                    - cell "مشروع بحثي - اللغة الفرنسية - الصف الثاني عشر" [ref=e431]
+                    - cell "٢‏/١٢‏/٢٠٢٥" [ref=e432]
+                    - cell "الإجراءات" [ref=e433]:
+                      - button "الإجراءات" [ref=e434]:
+                        - img
+                        - generic [ref=e435]: الإجراءات
+                  - row "اختبار سريع - العلوم الأسرية - الصف العاشر ٢٩‏/١١‏/٢٠٢٥ الإجراءات" [ref=e436]:
+                    - cell "اختبار سريع - العلوم الأسرية - الصف العاشر" [ref=e437]
+                    - cell "٢٩‏/١١‏/٢٠٢٥" [ref=e438]
+                    - cell "الإجراءات" [ref=e439]:
+                      - button "الإجراءات" [ref=e440]:
+                        - img
+                        - generic [ref=e441]: الإجراءات
+                  - row "مشروع بحثي - القرآن الكريم - الصف العاشر ٦‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e442]:
+                    - cell "مشروع بحثي - القرآن الكريم - الصف العاشر" [ref=e443]
+                    - cell "٦‏/١٢‏/٢٠٢٥" [ref=e444]
+                    - cell "الإجراءات" [ref=e445]:
+                      - button "الإجراءات" [ref=e446]:
+                        - img
+                        - generic [ref=e447]: الإجراءات
+                  - row "مشروع بحثي - الدراسات الإسلامية - الصف العاشر ٥‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e448]:
+                    - cell "مشروع بحثي - الدراسات الإسلامية - الصف العاشر" [ref=e449]
+                    - cell "٥‏/١٢‏/٢٠٢٥" [ref=e450]
+                    - cell "الإجراءات" [ref=e451]:
+                      - button "الإجراءات" [ref=e452]:
+                        - img
+                        - generic [ref=e453]: الإجراءات
+                  - row "مشروع جماعي - العلوم العسكرية - الصف الحادي عشر ٤‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e454]:
+                    - cell "مشروع جماعي - العلوم العسكرية - الصف الحادي عشر" [ref=e455]
+                    - cell "٤‏/١٢‏/٢٠٢٥" [ref=e456]
+                    - cell "الإجراءات" [ref=e457]:
+                      - button "الإجراءات" [ref=e458]:
+                        - img
+                        - generic [ref=e459]: الإجراءات
+                  - row "اختبار سريع - العلوم الأسرية - الصف الحادي عشر ١‏/١٢‏/٢٠٢٥ الإجراءات" [ref=e460]:
+                    - cell "اختبار سريع - العلوم الأسرية - الصف الحادي عشر" [ref=e461]
+                    - cell "١‏/١٢‏/٢٠٢٥" [ref=e462]
+                    - cell "الإجراءات" [ref=e463]:
+                      - button "الإجراءات" [ref=e464]:
+                        - img
+                        - generic [ref=e465]: الإجراءات
+                  - row "اختبار سريع - أساسيات العلوم الهندسية - الصف العاشر ٢٨‏/١١‏/٢٠٢٥ الإجراءات" [ref=e466]:
+                    - cell "اختبار سريع - أساسيات العلوم الهندسية - الصف العاشر" [ref=e467]
+                    - cell "٢٨‏/١١‏/٢٠٢٥" [ref=e468]
+                    - cell "الإجراءات" [ref=e469]:
+                      - button "الإجراءات" [ref=e470]:
+                        - img
+                        - generic [ref=e471]: الإجراءات
+                  - row "ورقة عمل أسبوعية - الفنون والتصميم - الصف العاشر ٢٦‏/١١‏/٢٠٢٥ الإجراءات" [ref=e472]:
+                    - cell "ورقة عمل أسبوعية - الفنون والتصميم - الصف العاشر" [ref=e473]
+                    - cell "٢٦‏/١١‏/٢٠٢٥" [ref=e474]
+                    - cell "الإجراءات" [ref=e475]:
+                      - button "الإجراءات" [ref=e476]:
+                        - img
+                        - generic [ref=e477]: الإجراءات
+              - button "تحميل المزيد" [ref=e480]
+          - button "الإبلاغ عن مشكلة" [ref=e306] [cursor=pointer]
+      - button "فتح المحادثة" [ref=e307]:
+        - img "Chatbot" [ref=e308]
+    - region "Notifications alt+T"
+  - generic [ref=e313] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e314]:
+      - img [ref=e315]
+    - generic [ref=e481]:
+      - button "Open issues overlay" [ref=e482]:
+        - generic [ref=e483]:
+          - generic [ref=e484]: "0"
+          - generic [ref=e485]: "1"
+        - generic [ref=e486]: Issue
+      - button "Collapse issues badge" [ref=e487]:
+        - img [ref=e488]
+  - alert [ref=e318]

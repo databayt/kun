@@ -375,6 +375,41 @@
         "lastSync": null,
         "watchPaths": [],
         "not_checked_out": true
+      },
+      {
+        "id": "seek",
+        "name": "Seek",
+        "url": "https://github.com/databayt/seek",
+        "local": "/Users/abdout/seek",
+        "description": "Arabic-first hiring platform for Saudi Arabia and the Gulf — B2B SaaS for employers, free workspace for candidates, one host and database.",
+        "stack": [
+          "Next.js 16",
+          "React 19",
+          "TypeScript 5",
+          "Tailwind CSS 4",
+          "Prisma 6",
+          "Cloudflare Workers (OpenNext)"
+        ],
+        "purpose": [
+          "hiring",
+          "jobs",
+          "recruitment",
+          "saas"
+        ],
+        "agent": null,
+        "priority": 1,
+        "status": "live-product",
+        "lastSync": null,
+        "watchPaths": [
+          "src/app/",
+          "src/components/",
+          "scripts/",
+          ".claude/"
+        ],
+        "aliases": [
+          "seek.databayt.org"
+        ],
+        "bareMatch": true
       }
     ],
     "specialized": [
@@ -822,6 +857,17 @@
         "agent": null,
         "priority": 4,
         "status": "clone-or-study",
+        "lastSync": null
+      },
+      {
+        "id": "law",
+        "name": "Law",
+        "url": "https://github.com/databayt/law",
+        "local": "/Users/abdout/law",
+        "description": "Rebrand preview for the Hessa Al-Dryhem law firm (hessaaldryhemlaw.com); static export on Workers Static Assets at law.databayt.org",
+        "agent": null,
+        "priority": 3,
+        "status": "active",
         "lastSync": null
       }
     ],

@@ -1,0 +1,79 @@
+---
+title: "Gabriel"
+description: "Station 4 of the order chain: when an ask is split into steps, how the steps are made and checked, the approval rule that holds some of them for the owner, and how a plan closes"
+---
+
+# Gabriel
+
+> Gabriel (`kun/.claude/scripts/gabriel.mjs`) carries work to whoever runs it. At this station it does two jobs. It **splits** an ask that spans several departments into at most 8 steps, each one lane and one piece of evidence. And it applies the **approval rule**: anything that publishes, deploys to production, spends, messages a person, deletes data or changes a model or billing waits for the owner's yes. Most asks are one department's work and pass this station untouched, going straight to [the department](/docs/machine/order/department).
+
+Station 4 of [the order chain](/docs/machine/order). Before: [the prompt](/docs/machine/order/prompt). The full command reference is [Gabriel](/docs/gabriel). Paths are in kun unless they start with `machine/`.
+
+## At a glance
+
+| | |
+| --- | --- |
+| **Script** | `.claude/scripts/gabriel.mjs`: `plan` (new, `next`, `status`, `sweep`), `queue`, `run`, `node`, `score` |
+| **Policy** | `.claude/engine.json` → `mandate` (`ask_patterns`, `blocked_commands`) and `lanes` (model × effort) |
+| **Guard** | `.claude/hooks/mandate-guard.sh` blocks a matching Bash command inside any run that has `KUN_MANDATE=1` |
+| **Issues** | `scripts/issues/ensure.mjs` (idempotent by key, `--parent` links a native sub-issue) |
+| **In the app** | `machine/src/components/gabriel/`: `planWorthy`, the plan card, `gabriel plan --dry --json` and `--steps-file` |
+| **Writes** | A parent issue and one sub-issue per step, labelled `order-step`, `dept:`, `sub:`, `for:` and `needs-owner` where it applies |
+
+## When an ask is split
+
+| Door | Split when |
+| --- | --- |
+| Machine chat | The first message addresses two or more departments (each scoring ≥ 2 in the gate), or hands parts to several people ("have marketing … and sales …", "coordinate", «نسّق», «قسم … وقسم …»). That is `planWorthy` in `machine/src/components/gabriel/pure.ts`. The chat must also run in a department whose data class is `own`, because steps open as issues, mostly public. A private chat is never offered a plan |
+| Terminal | Only when someone runs `gabriel plan "<ask>"` |
+| Issue door | Never. A `queue` issue runs as one task |
+
+A one-department ask is never split. It goes to that department's lead as one prompt.
+
+## Trace: an ask becomes a plan
+
+1. **Preview.** The app shows "Split into steps". Pressing it runs `gabriel plan --dry --json -- "<ask>"`.
+2. **Repo.** Without `--repo`, `resolve.mjs` picks one from the words, else `kun`.
+3. **Decompose.** One call on the **judge** lane (opus, high), at most 3 turns and 300 s, run through `kun-claude.sh` as job `gabriel:plan`. The model gets the ask, the default repo, the departments, sub-departments and formula ids, and must reply with JSON only. The rules it is given: at most 8 steps, each one lane, 30 minutes or less, with one piece of evidence; parallel steps carry no `depends_on`; and no publish, deploy, spend, message or delete step unless the ask names it. If the judge lane is set to a Fable model, the call is refused, because Fable runs only in attended sessions.
+4. **Validate** (`validateSteps`, deterministic). Every step must have a title and an acceptance line, a known department or sub-department, a known formula if it names one, and a lane in `lookup | research | build | mechanical | free`. The judge lane is refused ("needs the owner's word"). The repo must be a valid name, the dependencies must exist, and the order must have no cycle. A step whose title or acceptance matches a mandate `ask_pattern` is marked `needs-owner` with the rule's name.
+5. **Show.** The card lists each step: department, lane, what it waits for, and which steps need the owner's yes. Nothing is opened yet.
+6. **Open as issues.** The person presses **Open as issues**. The app runs `gabriel plan --steps-file <the previewed steps> --json`, so exactly what was shown is opened, without a second model call.
+   - The **public guard** (`refusePublic`, the same one `kun-dispatch` uses) checks the ask and every step first.
+   - The parent is opened with key `plan-<sha10 of repo + ask>`, so the same ask never opens twice.
+   - Each step becomes a sub-issue in its own repo, in dependency order, linked natively to the parent, with a kun block: `<!-- kun: parent=kun#256; step=2; depends=kun#301; lane=build; formula=x; repo=kun -->`.
+   - The parent's body gets the step table with the real issue numbers.
+7. **Run.** `gabriel plan next <parent>` picks the first ready step by number. A step is not ready if it is closed, `needs-owner`, already running, in review, or waiting on an open dependency. No more than 2 run at once on this Mac. The step is labelled `in-progress`, run headless on its lane (job `plan:<ref>`), commented with the lane, models, turns, cost and evidence, and labelled `status:review` if it finished.
+8. **Close.** A parent closes when all its steps are closed. `gabriel plan status <parent>` closes it on request, and since kun db2a44d **`gabriel plan sweep` closes every finished plan on each maintain tick**.
+
+## The approval rule
+
+| Where | What holds |
+| --- | --- |
+| Planning | A step that matches `mandate.ask_patterns` is labelled `needs-owner`, and `plan next` never picks it |
+| Running | Every `gabriel run` puts the mandate in the run's contract and sets `KUN_MANDATE=1`. `mandate-guard.sh` then blocks any Bash command that matches `blocked_commands` |
+| The queue | The owner's `yes` or `نعم` comment (with an optional lane word) is the only approval. Editing the title or body voids it (fingerprint). At most 5 runs a day. Authors without write access are refused, and so is any lane on a Fable model |
+| Lanes | A plan can't ask for `judge`. Opus planning is spent only on the decompose call |
+
+The six `ask_patterns` rules today: production deploys, publishing, spending, messages to a person, deleting data, and model or billing changes. Each waits for Abdout.
+
+## Status today
+
+From `gabriel score --days 30` on 2026-12-05: 1 plan made (`gabriel:plan`, 1 run), 2 order-steps opened and both closed, no needs-owner step waiting, no stuck plan. Decompose costs one opus call per plan.
+
+## Blockers
+
+| | Blocker | State |
+| --- | --- | --- |
+| 1 | A finished plan stayed open until someone ran `plan status` on it | **Fixed** (kun db2a44d, #252): `plan sweep` on the maintain tick |
+| 2 | "Every plan costs an opus call, even a one-step one" | Not a real cost. The app offers a split only for asks spanning several departments, so one-step asks don't reach it |
+| 3 | `plan next` runs one step per call, and nothing calls it on a schedule | By design. Running steps unattended is the owner's choice: a `night-ok` node or `kun-dispatch` does it. The sweep only closes |
+| 4 | What closes a step after `status:review` | See [Steps](/docs/machine/order/steps) |
+
+## Check it
+
+```bash
+node ~/kun/.claude/scripts/gabriel.mjs plan --dry -- "have marketing draft the launch post and sales prepare the price sheet"
+node ~/kun/.claude/scripts/gabriel.mjs plan sweep --dry
+node ~/kun/.claude/scripts/gabriel.mjs plan status kun#<parent>
+node --test ~/kun/.claude/scripts/gabriel.test.mjs
+```

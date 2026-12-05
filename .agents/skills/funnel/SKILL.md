@@ -218,6 +218,20 @@ unwired.
 Dry-run by default and **`drain` is excluded by default** — it sends messages to real strangers, so
 it must be a deliberate act someone typed.
 
+## Ledger (databayt/kun#214)
+
+Per outreach batch (a follow-up drain, a nurture round, a stalled sweep), open or find one issue:
+`--key funnel-<verb>-<product>-<yyyymmdd>`, `--dept sales`, `--type chore`, `--rate 1`, `--for <kun login>`. The body is
+the receipt: counts per gate, who moved (CRM links, not names), the drafts' paths. Raw replies and contact details never
+go on a public repo.
+
+```bash
+node ~/kun/scripts/issues/ensure.mjs --repo <repo> --title "<title>" --type <type> --dept <dept> \
+  --priority P2 --rate <n> --for <kun login> --key <key> --body-file - --json <<'EOF'
+<what was done, links, artifact paths>
+EOF
+```
+
 ## Exit gate
 
 - Gate counts are measured, not remembered; `UNMEASURED` when there is nothing to measure.

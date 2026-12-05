@@ -72,6 +72,12 @@ Arguments: $ARGUMENTS — brand, channels, optional `--at` for a scheduled time.
    nothing to attach to.
 7. **Log the slot** back to `/calendar`.
 
+## Ledger (databayt/kun#214)
+
+Attach the delivery receipt to the post's issue (`--key post-<id>`, the same one `/draft` opened; `ensure.mjs` finds it
+instead of duplicating): per channel the `externalId` and the published URL, the time, and the `/approve` yes it
+rested on. Nothing scores on delivery itself; the issue goes to `status:review` once every channel has landed.
+
 ## Exit gate
 
 Every requested channel has landed in exactly one terminal state: **delivered**

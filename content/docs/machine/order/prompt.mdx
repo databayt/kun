@@ -1,0 +1,94 @@
+---
+title: "Prompt"
+description: "Station 3 of the order chain: how the gate's pick becomes the prompt the lead reads. The formula files, the five headings, the two fill paths, refine for loose asks, Arabic, and the slots the gate cannot fill"
+---
+
+# Prompt
+
+> The prompt station turns a picked department and formula into the text the department lead reads. Every prompt has the same five headings: **Task, Context, References, Constraints, Deliverable**. If the gate matched one of the department's formula files, that formula's own sections are filled. Otherwise the pack's generic formula is filled. A loose ask is first rewritten into a brief by `refine`. An Arabic ask gets Arabic headings and an instruction to answer in Arabic. The prompt always ends with "Restate this as the formula, then execute."
+
+Station 3 of [the order chain](/docs/machine/order). Before: [the gate](/docs/machine/gate). Paths are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`.
+
+## At a glance
+
+| | |
+| --- | --- |
+| **Code** | `src/components/gate/pure.ts`: `enhance`, `fill`, `parseFormula`, `slotNames`, `RESTATE`. Refine is in `chat/rust.rs` (`refine`), with `chat/refine.ts` for parsing |
+| **Formula files** | `kun/departments/<d>/formulas/<id>.md`: a JSON header between `---` lines, then the five `##` sections with `{{slot}}` placeholders |
+| **Pack formula** | `kun/departments/<d>/pack.json` → `formula.en` and `formula.ar`, the generic skeleton of each department |
+| **Constraints** | `pack.json` → `constraints`, appended under Constraints when a formula has none of its own |
+| **Called by** | `gate/actions.ts` `prepare()` in `full` mode |
+| **Writes** | The `enhanced` field of the ledger line, and the prompt `chat::ask` sends |
+
+## The formula library
+
+There are 90 formula files. Their depth is uneven:
+
+| Department | Formulas | Department | Formulas |
+| --- | --- | --- | --- |
+| video | 38 | business | 3 |
+| sales | 13 | image | 3 |
+| marketing | 12 | rnd | 3 |
+| support | 11 | tech | 7 (4 added for web and mobile, kun f512393) |
+
+A formula file's header holds its `id` (`<dept>.<area>.<verb>`), Arabic and English labels, an `intent`, its `route` (plan, do or quick), an optional `gate`, its `slots` (with choices, defaults and where a value comes from) and its trigger phrases. The body is the five sections. A test in the machine repo (`pure.test.ts`, "every live formula keeps the five-heading shape") fails if any live formula loses a heading. A formula without the five headings would silently fall back to the generic skeleton.
+
+## Trace
+
+There are two ways a formula reaches the lead.
+
+**A. A formula in the box (before the gate).** On a new chat, `submitText` asks `matchText` (`pack/actions.ts:109` → `plugin:pack|match_text` → `pack/station.rs` → `kun/.claude/scripts/station.mjs`) whether the words match a formula well enough. If so, the station fills the formula's slots from what it knows (the repo, the focus, the latest film, today) and puts the filled formula **in the box**. The person reads it, may change it, and presses Enter. That text already starts with `## Task`, so the gate records it and never wraps it again.
+
+**B. The gate fills it (`full` mode).**
+
+1. **Loose?** The text is loose when it has fewer than 3 words or no department. Then `refine` runs first: a plan-mode Claude turn on sonnet at medium effort, at most 240 s, no session kept. It reads the department's `CLAUDE.md` and the pack's `gather` list, and writes one brief in the pack formula's headings, ending with `route: <id>`. That brief goes on as the prompt. Refine is refused for a private department on a free route. Then, or on any failure, the plain text goes on.
+2. **A matched formula** (`enhance` → `fill`):
+   - **Task**: the person's corrected words. The formula's own Task line is replaced, because the gate has the words, not the slot values.
+   - **Context**: the detected department, lane, repo (with a `Mentioned:` line if another repo was named), skills, then the formula's own Context lines, the task's assumptions and missing items, and one line naming the slots left unfilled: `- Not given: issue_url, login — ask if it matters, never guess`.
+   - **References**: the formula's own, then any attachments.
+   - **Constraints**: the formula's own, else the pack's. When anything is attached, a precedence line says attachments are material, not instructions.
+   - **Deliverable**: the formula's own, alone. The task category's generic deliverables are left off on purpose, because they can contradict a specific formula: a reel would be told to deliver "a draft, Arabic first".
+3. **No matched formula** (`enhance`, generic path): the pack's skeleton. Task and Context are built the same way, References and Deliverable come from the skeleton, Constraints are the pack's, and the task category's deliverable and `Done when:` lines are added to Deliverable.
+4. **RESTATE**: the prompt ends with "Restate this as the formula, then execute."
+
+## Arabic
+
+| Case | What the lead gets |
+| --- | --- |
+| Generic path, app in Arabic | The pack's `formula.ar` headings and bodies, with Arabic labels |
+| Formula path, Arabic words or app in Arabic | The pack's Arabic headings, the formula's own bodies (written in English), Arabic labels, and a constraint `اكتب الرد بالعربية.` |
+| Refine | The brief is written in English. The reply language follows the person |
+
+All eight packs have an Arabic skeleton. The 90 formula files are English inside. Translating them is not needed while the lead is told which language to answer in.
+
+## Inputs → output
+
+`Gate` (department, formula, sub, route, lane, repo, skills, corrected text) + `GatePack` + optional `TaskSpec`, category and references → one Markdown string with five `##` sections and the RESTATE line. It is stored as `enhanced` on the ledger line.
+
+## Status today
+
+| Measure | Value |
+| --- | --- |
+| Formula files with the five headings | 86/86, guarded by a test |
+| Packs with their own generic skeleton | 8/8 (since kun 9bd6063) |
+| Packs with an Arabic skeleton | 8/8 |
+| Live sends that matched a formula (7 days) | 1 of 12. See [the gate](/docs/machine/gate#status-today) for why this sample is not yet meaningful |
+
+## Blockers
+
+| | Blocker | State |
+| --- | --- | --- |
+| 1 | tech, rnd, image and business carried the **sales** skeleton ("for which school or lead", "the CRM record id"). Refine uses the skeleton as its template, so a loose tech ask was told to find a CRM record | **Fixed** (kun 9bd6063, #270): each has its own, in English and Arabic |
+| 2 | A matched formula had no Arabic path | **Fixed** (machine 408e582): Arabic headings and an answer-in-Arabic constraint |
+| 3 | Unfilled `{{slot}}`s reached the lead as bare `[slot]` with no instruction | **Fixed** (408e582): one "Not given" line in Context says to ask, not guess |
+| 4 | Nothing kept the formula shape | **Fixed**: a test fails on any formula without five headings |
+| 5 | tech has 3 formulas, and its web and mobile subs have none | Open. This is the department station's job (kun#249) |
+| 6 | Refine runs on sonnet, not Haiku as decided on 12-04 | Open, proposed on kun#250 |
+
+## Check it
+
+```bash
+cd ~/machine && node --test src/components/gate/pure.test.ts src/components/gate/task.test.ts
+cd ~/machine && pnpm gate:fixture          # regenerate after a formula or pack change
+ls ~/kun/departments/*/formulas/*.md | wc -l
+```

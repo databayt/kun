@@ -4,7 +4,7 @@ title: Seek chatbot runs the mkan agent block on Claude, hard-capped
 date: 2026-11-26
 decided_by: founder
 type: 2
-status: pending-key-approval
+status: approved
 review_by: 2026-12-10
 ---
 
@@ -19,7 +19,7 @@ in planning on 2026-11-26.
 - Hard monthly cap `SEEK_CHAT_MONTHLY_CAP_USD`, default **10**, enforced in code (mkan `cost.ts`
   pattern): when the month's spend reaches the cap the chatbot returns a "use the forms" fallback.
 - Cap 0 or missing key → chatbot disabled, forms still work (blueprint acceptance #10).
-- The key does not go live until Abdout approves this entry.
+- Approved by Abdout 2026-11-26 ("approve it"); key provisioned via /behalf.
 
 **Canon.** The Lean Startup (#build-measure-learn): the chatbot is a pilot feature; cap the spend,
 measure use in the Saudi pilot, then decide whether it earns a bigger line.

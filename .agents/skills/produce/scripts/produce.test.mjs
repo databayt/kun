@@ -552,26 +552,309 @@ test("types: alias, default subject, slug <type>/<subject>, refusals, predicted 
   assert.equal(a.slug, "introduction/owners")
   assert.equal(JSON.parse(readFileSync(join(home, a.id, "project.json"), "utf8")).category, "introduction")
   // the subject defaults to the type's default
-  assert.equal(JSON.parse(sp("init", "--brand", "hogwarts", "--category", "feature", "--lang", "ar").stdout).slug, "feature/main")
+  assert.equal(JSON.parse(sp("init", "--brand", "hogwarts", "--category", "spotlight", "--lang", "ar").stdout).slug, "spotlight/main")
   // a type the brand does not have is refused and the brand's types are listed
   const bad = sp("init", "--brand", "hogwarts", "--category", "listing", "--subject", "x")
   assert.notEqual(bad.status, 0)
-  assert.match(bad.stderr, /introduction, feature, tutorial, support, pitch/)
+  assert.match(bad.stderr, /introduction, spotlight, tutorial, support, course/)
   assert.notEqual(sp("init", "--brand", "mkan", "--category", "product", "--subject", "x").status, 0)
   // a slug has at most one slash
-  assert.notEqual(sp("init", "--brand", "hogwarts", "--category", "feature", "--subject", "x", "--slug", "a/b/c").status, 0)
+  assert.notEqual(sp("init", "--brand", "hogwarts", "--category", "spotlight", "--subject", "x", "--slug", "a/b/c").status, 0)
   // the predicted URL follows the rule
-  const f = JSON.parse(sp("init", "--brand", "hogwarts", "--category", "feature", "--subject", "attendance", "--lang", "ar", "--markets", "sd").stdout).id
-  assert.equal(f, "hogwarts-feature-attendance-v001")
-  assert.match(sp("url", f).stdout, /https:\/\/cdn\.databayt\.org\/hogwarts\/video\/feature\/attendance\/sd-ar\/fb-9x16\.mp4/)
-  assert.match(sp("url", f).stdout, /manifest https:\/\/cdn\.databayt\.org\/hogwarts\/video\/feature\/attendance\/manifest\.json/)
+  const f = JSON.parse(sp("init", "--brand", "hogwarts", "--category", "spotlight", "--subject", "attendance", "--lang", "ar", "--markets", "sd").stdout).id
+  assert.equal(f, "hogwarts-spotlight-attendance-v001")
+  assert.match(sp("url", f).stdout, /https:\/\/cdn\.databayt\.org\/hogwarts\/video\/spotlight\/attendance\/sd-ar\/fb-9x16\.mp4/)
+  assert.match(sp("url", f).stdout, /manifest https:\/\/cdn\.databayt\.org\/hogwarts\/video\/spotlight\/attendance\/manifest\.json/)
   // set slug accepts the slash form, and a ship dry-run needs only the approval (the slug path is not the blocker)
-  assert.equal(sp("set", f, "slug", "feature/attendance-2").status, 0)
-  assert.match(sp("url", f).stdout, /feature\/attendance-2\/sd-ar/)
+  assert.equal(sp("set", f, "slug", "spotlight/attendance-2").status, 0)
+  assert.match(sp("url", f).stdout, /spotlight\/attendance-2\/sd-ar/)
   // the listing
   const t = JSON.parse(sp("types", "--brand", "mkan", "--json").stdout)
   assert.equal(t.id, "mkan-<type>-<subject>-v<NNN>")
   assert.ok(t.types.some((x) => x.id === "listing"))
-  assert.ok(!t.types.some((x) => x.id === "feature"))
-  assert.match(sp("types", "--brand", "hogwarts").stdout, /feature +Feature +1:00 9:16 Facebook/)
+  assert.ok(!t.types.some((x) => x.id === "spotlight"))
+  assert.match(sp("types", "--brand", "hogwarts").stdout, /spotlight +Spotlight +0:30 9:16 Facebook/)
+})
+
+// ---- identity path, storyboard gate, capture check, stalled, friction ---------------------------------
+import { cpSync, symlinkSync } from "node:fs"
+import { createHash } from "node:crypto"
+const gHome = mkdtempSync(join(tmpdir(), "produce-gates-"))
+const gMedia = join(gHome, "media")
+const gEnv = { ...process.env, PRODUCE_HOME: join(gHome, "projects"), PRODUCE_STUB_DIR: join(gHome, "stub"), PRODUCE_MEDIA: gMedia, KUN_LOGIN: "tester" }
+const gp = (...a) => spawnSync("node", [PRODUCE, ...a], { encoding: "utf8", env: gEnv })
+const gNew = (subject) => JSON.parse(gp("init", "--brand", "hogwarts", "--category", "intro", "--subject", subject, "--lang", "ar").stdout).id
+const gDir = (id) => join(gHome, "projects", id)
+
+test("identity and markets resolve through KUN_DIR when the HERE-relative content path is absent (installed copy)", () => {
+  // an installed copy: <root>/.claude/skills/produce is a real copy, <root>/.claude/skills/edit is the shared dep,
+  // and <root>/content does not exist, so the old HERE/../../../../content path points at nothing
+  const root2 = join(gHome, "installed")
+  mkdirSync(join(root2, ".claude", "skills"), { recursive: true })
+  cpSync(join(dirname(PRODUCE), ".."), join(root2, ".claude", "skills", "produce"), { recursive: true })
+  symlinkSync(join(dirname(PRODUCE), "..", "..", "edit"), join(root2, ".claude", "skills", "edit"))
+  assert.ok(!existsSync(join(root2, "content")))
+  const kunDir = join(dirname(PRODUCE), "..", "..", "..", "..")
+  const r = spawnSync("node", [join(root2, ".claude/skills/produce/scripts/produce.mjs"), "init", "--brand", "hogwarts", "--category", "intro", "--subject", "installed", "--identity", "hogwarts", "--markets", "sd", "--lang", "ar"], { encoding: "utf8", env: { ...gEnv, KUN_DIR: kunDir } })
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(JSON.parse(r.stdout).identity, "hogwarts")
+  assert.deepEqual(JSON.parse(r.stdout).markets, ["sd"])
+})
+
+test("advance storyboard refuses until the script gate is approved; --force skips; approval opens it", () => {
+  const id = gNew("sbgate")
+  const sl = join(gDir(id), "04-storyboard/shot-list.json")
+  const one = { id, scenes: [{ id: "s1", durationS: 3, narration: { ar: "x" }, visual: "v", camera: "static", source: { type: "capture", ref: "a/b/c.png" }, transition: "cut", sound: "none" }] }
+  writeFileSync(sl, JSON.stringify(one))
+  const r = gp("advance", id, "storyboard", "--file", sl)
+  assert.notEqual(r.status, 0)
+  assert.match(r.stderr, /"storyboard" needs the signed script.*produce approve .* --gate script/)
+  assert.equal(gp("advance", id, "storyboard", "--file", sl, "--force").status, 0)
+  const id2 = gNew("sbgate2")
+  assert.equal(gp("approve", id2, "--gate", "script", "--version", "V001", "--by", "tester").status, 0)
+  writeFileSync(join(gDir(id2), "04-storyboard/shot-list.json"), JSON.stringify({ ...one, id: id2 }))
+  assert.equal(gp("advance", id2, "storyboard", "--file", join(gDir(id2), "04-storyboard/shot-list.json")).status, 0)
+})
+
+test("advance script fails with the list of missing CAPTURE paths; --force and existing files pass; banned names are ignored", () => {
+  const id = gNew("capcheck")
+  const script = join(gDir(id), "03-script/script.md")
+  mkdirSync(join(gMedia, "hogwarts/add-student/iphone-16"), { recursive: true })
+  writeFileSync(join(gMedia, "hogwarts/add-student/iphone-16/06-personal-filled-ar.png"), "x")
+  writeFileSync(join(gMedia, "hogwarts/add-student/iphone-16/07-father-ar.png"), "x")
+  writeFileSync(script, [
+    "- **CAPTURE** = real capture. Base path: `~/media/hogwarts/<flow>/iphone-16/`.",
+    "| 6 | **CAPTURE** `add-student/iphone-16/05-personal-filled-ar.png` → `07-father-ar.png` → `09-academic-ar.png`. | x |",
+    "| 4 | **CAPTURE** `feature-dashboard/iphone-16/01-top-ar.png`. Do **not** use `02-middle-ar.png`. | x |",
+    "| 7 | **ILLUSTRATIVE** `not-a-capture/x/y.png` | x |",
+  ].join("\n"))
+  const r = gp("advance", id, "script", "--file", script)
+  assert.notEqual(r.status, 0)
+  assert.match(r.stderr, /3 captures missing/)
+  for (const m of ["add-student/iphone-16/05-personal-filled-ar.png", "add-student/iphone-16/09-academic-ar.png", "feature-dashboard/iphone-16/01-top-ar.png"]) assert.ok(r.stderr.includes(m), m)
+  for (const m of ["07-father", "02-middle", "not-a-capture"]) assert.ok(!r.stderr.includes(m), `${m} must not be reported`)
+  assert.equal(gp("advance", id, "script", "--file", script, "--force").status, 0)
+  // every path exists: passes without --force
+  const id2 = gNew("capok")
+  const s2 = join(gDir(id2), "03-script/script.md")
+  writeFileSync(s2, "| 6 | **CAPTURE** `add-student/iphone-16/06-personal-filled-ar.png` → `07-father-ar.png` | x |")
+  assert.equal(gp("advance", id2, "script", "--file", s2).status, 0)
+})
+
+test("stalled --json lists a gate waiting longer than the threshold, with the stage record's time", () => {
+  const id = gNew("stall")
+  const s = join(gDir(id), "03-script/script.md")
+  writeFileSync(s, "# script")
+  assert.equal(gp("advance", id, "script", "--file", s).status, 0)
+  assert.equal(JSON.parse(gp("stalled", "--json").stdout).filter((x) => x.id === id).length, 0, "just recorded: not stalled")
+  const pj = join(gDir(id), "project.json")
+  const p = JSON.parse(readFileSync(pj, "utf8"))
+  p.stages.script.at = new Date(Date.now() - 9 * 24 * 3600 * 1000).toISOString()
+  writeFileSync(pj, JSON.stringify(p))
+  const list = JSON.parse(gp("stalled", "--json").stdout)
+  const row = list.find((x) => x.id === id)
+  assert.equal(row.gate, "script")
+  assert.equal(row.days, 9)
+  assert.equal(row.since, p.stages.script.at)
+  assert.match(gp("stalled").stdout, new RegExp(`${id}  script gate waiting 9d`))
+  assert.equal(JSON.parse(gp("stalled", "--hours", "400", "--json").stdout).filter((x) => x.id === id).length, 0)
+  // signing the gate clears it
+  assert.equal(gp("approve", id, "--gate", "script", "--version", "V001", "--by", "tester").status, 0)
+  assert.equal(JSON.parse(gp("stalled", "--json").stdout).filter((x) => x.id === id).length, 0)
+})
+
+test("friction: a draft grouped by project and date, never created without --create, and filed items are remembered", () => {
+  const id = gNew("fric")
+  mkdirSync(join(gDir(id), "09-quality"), { recursive: true })
+  writeFileSync(join(gDir(id), "09-quality/friction.md"), "## 2026-11-22 — init\n- the first thing broke\n- the second thing broke\n\n## 2026-11-23 — script\n- a third thing\n")
+  const r = gp("friction")
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /^title: video: friction from productions \(\d+ items\)\nlabels: dept:video, P2\n/)
+  assert.ok(r.stdout.includes(`### ${id}`))
+  assert.ok(r.stdout.includes("**2026-11-22 — init**\n- the first thing broke\n- the second thing broke"))
+  assert.ok(r.stdout.includes("**2026-11-23 — script**\n- a third thing"))
+  assert.ok(!existsSync(join(gHome, "stub/gh.log")), "a draft calls no gh")
+  assert.ok(!existsSync(join(gHome, "projects/_index/friction-filed.json")), "a draft records nothing")
+  // seed the filed state as --create would, then only new bullets are drafted (no gh call in this test)
+  const h = (t) => createHash("sha256").update(`${id}\n${t}`).digest("hex").slice(0, 12)
+  mkdirSync(join(gHome, "projects/_index"), { recursive: true })
+  writeFileSync(join(gHome, "projects/_index/friction-filed.json"), JSON.stringify({ filed: { [h("the first thing broke")]: { issue: "x", at: "now" } } }))
+  const r2 = gp("friction")
+  assert.ok(!r2.stdout.includes("the first thing broke"))
+  assert.ok(r2.stdout.includes("the second thing broke"))
+})
+
+// ---- doc: a stage's Markdown as a ready Claude Docs payload ---------------------------------------
+const docJson = (id, ...a) => { const r = gp("doc", id, ...a, "--json"); return { r, o: r.status === 0 ? JSON.parse(r.stdout) : null } }
+const putScript = (id, md, file = "03-script/script.md") => { mkdirSync(dirname(join(gDir(id), file)), { recursive: true }); writeFileSync(join(gDir(id), file), md) }
+
+test("doc: title, exact byline, lead, s1..s3 tokens, matching pending blocks, fills in order, Arabic byte-exact", () => {
+  const id = gNew("docok")
+  const table = "| المشهد | الوصف |\n| --- | --- |\n| ١ | مدرسة هوغورتس |"
+  putScript(id, `---\nstatus: draft\n---\n# السيناريو\n\nمقدمة قصيرة.\n<!-- hidden note -->\n\n## الافتتاح\n\nنص الافتتاح.\n\n## المشاهد\n\n${table}\n\n## الخاتمة\n\n- نقطة\n`)
+  const { r, o } = docJson(id, "script")
+  assert.equal(r.status, 0, r.stderr)
+  const md = o.birth.container.create.doc.markdown, blocks = o.birth.container.create.doc.blocks
+  assert.deepEqual(o.birth.batch, [])
+  assert.equal(o.birth.container.kind, "project")
+  assert.equal(o.birth.container.create.name, "السيناريو")
+  assert.ok(md.startsWith("# السيناريو\n\n<?claude block asof?> · <?claude block me?>\n\nمقدمة قصيرة.\n\n<?claude block s1?>"))
+  assert.ok(!md.includes("hidden note") && !md.includes("status: draft"))
+  assert.ok(md.includes("<?claude block s2?>") && md.trim().endsWith("<?claude block s3?>"))
+  assert.ok(!/^## /m.test(md), "no ## lines in the birth")
+  assert.match(blocks.asof.value, /^\d{4}-\d\d-\d\d$/)
+  assert.deepEqual(blocks.me, { type: "mention", user: "me" })
+  assert.deepEqual(blocks.s1, { type: "pending", intent: "الافتتاح: from 03-script/script.md" })
+  assert.deepEqual(o.fills.map((f) => f.key), ["s1", "s2", "s3"])
+  assert.deepEqual(o.fills.map((f) => f.heading), ["الافتتاح", "المشاهد", "الخاتمة"])
+  assert.ok(o.fills.every((f) => f.markdown.startsWith(`## ${f.heading}\n\n`)))
+  assert.ok(o.fills[1].markdown.includes(table))
+  assert.deepEqual(o.warnings, [])
+  assert.equal(o.existing, null)
+  assert.equal(o.record, `node ~/.claude/skills/produce/scripts/produce.mjs set ${id} doc script <url>`)
+})
+
+test("doc: a malformed table row warns and names the section; the table is not rewritten", () => {
+  const id = gNew("docbad")
+  putScript(id, "# T\n\n## Shots\n\n| a | b |\n| - | - |\n| 1 | 2 | 3 |\n")
+  const { o } = docJson(id, "script")
+  assert.equal(o.warnings.length, 1)
+  assert.match(o.warnings[0], /^Shots: table row 3 .* has 3 cells, header has 2/)
+  assert.ok(o.fills[0].markdown.includes("| 1 | 2 | 3 |"))
+  putScript(id, "# T\n\n## Nosep\n\n| a | b |\n| 1 | 2 |\n")
+  assert.match(docJson(id, "script").o.warnings[0], /^Nosep: .*no separator row/)
+})
+
+test("doc: a literal <?claude in the source is escaped", () => {
+  const id = gNew("docesc")
+  putScript(id, "# T\n\nlead <?claude block evil?>\n\n## A\n\nbody <?claude block me?> end\n")
+  const { o } = docJson(id, "script")
+  const all = JSON.stringify(o)
+  assert.equal((o.birth.container.create.doc.markdown.match(/<\?claude/g) ?? []).length, 3, "only byline x2 + s1")
+  assert.ok(!o.fills[0].markdown.includes("<?claude"))
+  assert.ok(all.includes("&lt;?claude block evil?>"))
+})
+
+test("doc: no ## sections gives one pending s1 named after the kind", () => {
+  const id = gNew("docflat")
+  putScript(id, "# Flat\n\nsome text\n\nmore text\n", "00-plan/plan.md")
+  const { o } = docJson(id, "plan")
+  assert.deepEqual(o.fills, [{ key: "s1", heading: "Plan", markdown: "## Plan\n\nsome text\n\nmore text" }])
+  assert.deepEqual(o.birth.container.create.doc.blocks.s1, { type: "pending", intent: "Plan: from 00-plan/plan.md" })
+  assert.ok(!o.birth.container.create.doc.markdown.includes("some text"))
+})
+
+test("doc: a missing default file exits non-zero naming the path; --file overrides", () => {
+  const id = gNew("docmiss")
+  const r = gp("doc", id, "look")
+  assert.notEqual(r.status, 0)
+  assert.ok(r.stderr.includes(join(gDir(id), "06-production/look.md")), r.stderr)
+  putScript(id, "# Other\n\n## X\n\nbody\n", "notes/other.md")
+  assert.equal(docJson(id, "look", "--file", "notes/other.md").o.birth.container.create.name, "Other")
+})
+
+test("doc: an existing docs[kind] is reported, and the payload is still printed; nothing is written", () => {
+  const id = gNew("docexist")
+  putScript(id, "# T\n\n## A\n\nbody\n")
+  assert.equal(gp("set", id, "doc", "script", "https://claude.ai/artifact/abc").status, 0)
+  const before = readFileSync(join(gDir(id), "project.json"), "utf8")
+  const { o } = docJson(id, "script")
+  assert.equal(o.existing.url, "https://claude.ai/artifact/abc")
+  assert.equal(o.fills.length, 1)
+  const h = gp("doc", id, "script")
+  assert.match(h.stdout, /already exists: https:\/\/claude\.ai\/artifact\/abc/)
+  assert.equal(readFileSync(join(gDir(id), "project.json"), "utf8"), before)
+})
+
+test("doc: a table in the lead opens the first section (Shot list for storyboard); the lead stays the short paragraph", () => {
+  const id = gNew("doclead1")
+  putScript(id, "# SB\n\nشرح قصير.\n\n| id | time |\n|---|---|\n| s01 | 0-6 |\n\n## Open decisions\n\nq\n", "04-storyboard/storyboard.md")
+  const { o } = docJson(id, "storyboard")
+  const md = o.birth.container.create.doc.markdown
+  assert.ok(md.includes("شرح قصير.\n\n<?claude block s1?>\n\n<?claude block s2?>"))
+  assert.ok(!md.includes("| s01 |"))
+  assert.deepEqual(o.fills.map((f) => [f.key, f.heading]), [["s1", "Shot list"], ["s2", "Open decisions"]])
+  assert.ok(o.fills[0].markdown.startsWith("## Shot list\n\n| id | time |"))
+  assert.deepEqual(o.warnings, [])
+})
+
+test("doc: a list or fenced block in the lead also splits it (script -> Script)", () => {
+  const id = gNew("doclead2")
+  putScript(id, "# S\n\nintro\n\n- one\n- two\n\n## B\n\nb\n")
+  const { o } = docJson(id, "script")
+  assert.deepEqual(o.fills.map((f) => f.heading), ["Script", "B"])
+  assert.ok(o.fills[0].markdown.includes("- one\n- two"))
+  putScript(id, "# S\n\nintro\n\n```text\nx\n```\n\n## B\n\nb\n")
+  assert.deepEqual(docJson(id, "script").o.fills.map((f) => f.heading), ["Script", "B"])
+})
+
+test("doc: a lead over ~600 chars keeps only its first paragraph; the rest opens a new first section", () => {
+  const id = gNew("doclead3")
+  const long = "كلمة ".repeat(150).trim()
+  putScript(id, `# P\n\nfirst para\n\n${long}\n\nthird para\n\n## B\n\nb\n`, "00-plan/plan.md")
+  const { o } = docJson(id, "plan")
+  const md = o.birth.container.create.doc.markdown
+  assert.ok(md.includes("first para\n\n<?claude block s1?>") && !md.includes("third para"))
+  assert.deepEqual(o.fills.map((f) => [f.key, f.heading]), [["s1", "Plan"], ["s2", "B"]])
+  assert.ok(o.fills[0].markdown.startsWith(`## Plan\n\n${long}\n\nthird para`))
+  // a short lead without a block is untouched
+  putScript(id, "# P\n\na\n\nb\n\n## B\n\nb\n", "00-plan/plan.md")
+  const o2 = docJson(id, "plan").o
+  assert.deepEqual(o2.fills.map((f) => f.heading), ["B"])
+  assert.ok(o2.birth.container.create.doc.markdown.includes("a\n\nb\n\n<?claude block s1?>"))
+})
+
+// ---- lanes: init --category carries the type's defaults and recipe.skip into the project ----------------
+test("init --category: a lane's defaults feed lock --all and its recipe.skip stages are skipped (done for next, status and the issue)", () => {
+  const repoRoot = join(dirname(PRODUCE), "..", "..", "..", "..")
+  const kunDir = join(gHome, "kun-lane")
+  mkdirSync(join(kunDir, "departments"), { recursive: true })
+  symlinkSync(join(repoRoot, ".claude"), join(kunDir, ".claude"))
+  symlinkSync(join(repoRoot, "content"), join(kunDir, "content"))
+  cpSync(join(repoRoot, "departments", "video"), join(kunDir, "departments", "video"), { recursive: true })
+  const tf = join(kunDir, "departments", "video", "types.json")
+  const types = JSON.parse(readFileSync(tf, "utf8"))
+  types.types.spotlight.defaults = { length: "0:30", ratio: "1:1", platform: "Instagram" }
+  types.types.spotlight.recipe = { skip: ["research", "visual"], tools: ["filmcraft"], effort: "low" }
+  writeFileSync(tf, JSON.stringify(types))
+  const lenv = { ...gEnv, KUN_DIR: kunDir, PRODUCE_STUB_DIR: join(gHome, "stub-lane") }
+  mkdirSync(lenv.PRODUCE_STUB_DIR, { recursive: true })
+  const lp2 = (...a) => spawnSync("node", [PRODUCE, ...a], { encoding: "utf8", env: lenv })
+  const r = lp2("init", "--brand", "hogwarts", "--category", "spotlight", "--subject", "lane", "--lang", "ar")
+  assert.equal(r.status, 0, r.stderr)
+  const id = JSON.parse(r.stdout).id
+  const p = JSON.parse(readFileSync(join(gHome, "projects", id, "project.json"), "utf8"))
+  assert.deepEqual(p.laneDefaults, { length: "0:30", ratio: "1:1", platform: "Instagram" })
+  assert.deepEqual(p.laneSkip, ["research", "visual"])
+  assert.equal(p.stages.research.status, "skipped")
+  assert.equal(p.stages.visual.status, "skipped")
+  assert.equal(p.stages.script, undefined)
+  // next steps over request (done) and research (skipped): brief
+  const list = JSON.parse(lp2("list", "--json", "--repo", "hogwarts").stdout).find((x) => x.id === id)
+  assert.equal(list.next, "brief")
+  const st = JSON.parse(lp2("status", id, "--json").stdout)
+  assert.equal(st.stage_list.find((s) => s.key === "research").status, "skipped")
+  assert.equal(st.stage_list.find((s) => s.key === "research").done, true)
+  assert.equal(st.next, "brief")
+  assert.equal(st.stage_list.find((s) => s.key === "script").done, false)
+  // no gate waits on a stage that never ran
+  assert.ok(!st.gates.look)
+  assert.match(lp2("status", id).stdout, /\[-\] 02 research/)
+  assert.match(lp2("issue", id).stdout, /- \[x\] 02 research .*· skipped/)
+  // lock --all: the lane's defaults are the decisions (a plan's own pick still wins)
+  assert.equal(lp2("lock", id, "--all", "--no-sync", "--json").status, 0)
+  const spec = (n, k) => JSON.parse(readFileSync(join(gHome, "projects", id, "00-plan", `${n}-${k}.spec.json`), "utf8"))
+  assert.equal(spec("01", "request").decisions.length, "0:30")
+  assert.equal(spec("01", "request").decisions.ratio, "1:1")
+  assert.equal(spec("01", "request").decisions.platform, "Instagram")
+  const planFile = join(gHome, "plan-lane.json")
+  writeFileSync(planFile, JSON.stringify({ picks: { length: "2:00" } }))
+  assert.equal(lp2("lock", id, "--all", "--no-sync", "--plan", planFile).status, 0)
+  assert.equal(spec("01", "request").decisions.length, "2:00")
+  assert.equal(spec("01", "request").decisions.ratio, "1:1")
+  // a type without defaults or a recipe leaves both out
+  const plain = JSON.parse(lp2("init", "--brand", "hogwarts", "--category", "tutorial", "--subject", "plain", "--lang", "ar").stdout).id
+  const pp = JSON.parse(readFileSync(join(gHome, "projects", plain, "project.json"), "utf8"))
+  assert.equal(pp.laneSkip, undefined)
+  assert.equal(pp.stages.research, undefined)
 })

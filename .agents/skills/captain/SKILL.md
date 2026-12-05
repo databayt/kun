@@ -148,8 +148,10 @@ person whose department matches, checks readiness, and opens a chat on Start.
 - **Repo**: the repo the work lands in (`hogwarts`, `mkan`, `kun`, ...). Work with no repo goes in `kun`.
 - **Title**: imperative, under 70 chars. **Body**: Goal, Acceptance (a checklist, each line testable),
   Context (links to docs, issues, files), then the kun block as the last line.
-- **Labels**: `dept:<tech|business|sales|marketing|video|support|rnd>` + `P0`..`P3`. Missing label:
-  `gh label create "dept:sales" --repo databayt/<repo> --color 0E8A16` (same for `P1`).
+- **Labels**: `dept:<tech|business|sales|marketing|video|image|support|rnd>` + `P0`..`P3` + `type:<feature|bug|chore|docs|refactor|ops>`
+  + `rate:<n>` (1, 2, 3, 5, 8: the points the work earns) + `for:<kun login>` (who does it, from
+  `departments/team.json`). Create the issue with `scripts/issues/ensure.mjs`, which stamps all of them
+  and makes the missing labels (databayt/kun#214); a bare `gh issue create` is not allowed.
 - **Milestone**: the current sprint, title `Sprint <yyyy>-W<ww>` (ISO week, `date +%G-W%V`), goal in its
   description. Missing: `gh api repos/databayt/<repo>/milestones -f title="Sprint 2026-W47" -f description="<goal>"`.
 - **Kun block**: `<!-- kun: repos=<repos the task needs>; items=<skill:x,agent:y>; after=<ids> -->`.
@@ -157,16 +159,17 @@ person whose department matches, checks readiness, and opens a chat on Start.
   `repos` are the repos the person must have local; `after` orders the queue: `repo#n` or a bare `#n`
   for the same repo; omit when nothing blocks.
 - **Never set** `holder:<login>`, `status:in-progress` or `status:review`: the machines manage them.
-  Never close an issue for a person: only the CEO closes, after Done moves it to review.
+  Never close an issue for a person: Done moves it to review, then the department lead's accept loop closes it.
 - **Assignee**: leave it; the holder label is set when a person presses Start.
 
 Example (sales; the quote waits for the pricing issue):
 
 ```bash
-gh issue create --repo databayt/hogwarts \
+node ~/kun/scripts/issues/ensure.mjs --repo hogwarts \
   --title "Quote Al-Ibda: 1,152 SAR per year" \
-  --label "dept:sales" --label "P1" --milestone "Sprint 2026-W47" \
-  --body '## Goal
+  --type chore --dept sales --priority P1 --rate 2 --for <kun login> \
+  --key quote-alibda-2026-w47 --body-file - <<'EOF'
+## Goal
 Send Al-Ibda a quote at the approved rate (24 SAR per student).
 
 ## Acceptance
@@ -177,8 +180,11 @@ Send Al-Ibda a quote at the approved rate (24 SAR per student).
 ## Context
 docs: content/docs/pricing.mdx · pilot: memory project_pilot_status
 
-<!-- kun: repos=hogwarts,kun; items=skill:proposal,skill:pricing; after=#41 -->'
+<!-- kun: repos=hogwarts,kun; items=skill:proposal,skill:pricing; after=#41 -->
+EOF
 ```
+
+Then attach the sprint: `gh issue edit <n> --repo databayt/hogwarts --milestone "Sprint 2026-W47"`.
 
 ## Decision suggestions follow these rules
 

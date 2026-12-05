@@ -1,0 +1,268 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - banner [ref=e3]:
+      - link "Skip to content" [ref=e4] [cursor=pointer]:
+        - /url: "#main"
+      - generic [ref=e5]:
+        - link "Space" [ref=e6] [cursor=pointer]:
+          - /url: /en
+          - generic [ref=e7]: Space
+        - button "Open menu" [ref=e10]:
+          - img [ref=e11]
+    - main [ref=e13]:
+      - generic [ref=e15]:
+        - heading "Book your space" [level=1] [ref=e16]
+        - generic [ref=e17]: Pick a space and a time, and book in a minute.
+      - generic [ref=e18]:
+        - generic [ref=e19]:
+          - paragraph [ref=e20]: Have an account? Sign in and we'll fill in your details and keep all your bookings in one place.
+          - link "Sign in" [ref=e21] [cursor=pointer]:
+            - /url: /en/login?callbackUrl=%2Fen%2Fbook%3Fproduct%3Dmeeting-room
+        - generic [ref=e22]:
+          - generic [ref=e24]:
+            - text: Website
+            - textbox [ref=e25]
+          - generic [ref=e26]:
+            - group "What do you need? Pick a type of space." [ref=e28]:
+              - generic [ref=e29]:
+                - img [ref=e30]
+                - generic [ref=e34]:
+                  - generic [ref=e35]: What do you need?
+                  - generic [ref=e36]: Pick a type of space.
+              - radiogroup "Type of space" [ref=e37]:
+                - generic [ref=e38] [cursor=pointer]:
+                  - radio "Day Pass A full day in the shared coworking space to work and meet others." [ref=e39]
+                  - generic [ref=e40]:
+                    - generic [ref=e41]: Day Pass
+                    - generic [ref=e42]: A full day in the shared coworking space to work and meet others.
+                - generic [ref=e43] [cursor=pointer]:
+                  - radio "Coworking Desk A flexible shared desk for a few days or longer at a time." [ref=e44]
+                  - generic [ref=e45]:
+                    - generic [ref=e46]: Coworking Desk
+                    - generic [ref=e47]: A flexible shared desk for a few days or longer at a time.
+                - generic [ref=e48] [cursor=pointer]:
+                  - radio "Private Office A private office space for your team to work independently." [ref=e49]
+                  - generic [ref=e50]:
+                    - generic [ref=e51]: Private Office
+                    - generic [ref=e52]: A private office space for your team to work independently.
+                - generic [ref=e53] [cursor=pointer]:
+                  - radio "Meeting Room A dedicated space for team meetings, interviews and calls." [checked] [ref=e54]
+                  - generic [ref=e55]:
+                    - generic [ref=e56]: Meeting Room
+                    - generic [ref=e57]: A dedicated space for team meetings, interviews and calls.
+                - generic [ref=e58] [cursor=pointer]:
+                  - radio "Training Room A training space for courses, workshops and educational programs." [ref=e59]
+                  - generic [ref=e60]:
+                    - generic [ref=e61]: Training Room
+                    - generic [ref=e62]: A training space for courses, workshops and educational programs.
+                - generic [ref=e63] [cursor=pointer]:
+                  - radio "Event Space A venue for events, talks, meetups and product launches." [ref=e64]
+                  - generic [ref=e65]:
+                    - generic [ref=e66]: Event Space
+                    - generic [ref=e67]: A venue for events, talks, meetups and product launches.
+            - group "When? Pick the day, then the start time and how long." [ref=e69]:
+              - generic [ref=e70]:
+                - img [ref=e71]
+                - generic [ref=e73]:
+                  - generic [ref=e74]: When?
+                  - generic [ref=e75]: Pick the day, then the start time and how long.
+              - generic [ref=e76]:
+                - paragraph [ref=e77]: Date
+                - generic [ref=e80]:
+                  - navigation "Navigation bar" [ref=e81]:
+                    - button "Previous month" [disabled]:
+                      - img
+                    - button "Next month" [ref=e82]:
+                      - img [ref=e83]
+                  - generic [ref=e85]:
+                    - status [ref=e87]: October 2026
+                    - grid "October 2026" [ref=e88]:
+                      - rowgroup [ref=e89]:
+                        - row [ref=e90]:
+                          - columnheader [ref=e91]: S
+                          - columnheader [ref=e92]: S
+                          - columnheader [ref=e93]: M
+                          - columnheader [ref=e94]: T
+                          - columnheader [ref=e95]: W
+                          - columnheader [ref=e96]: T
+                          - columnheader [ref=e97]: F
+                      - rowgroup [ref=e98]:
+                        - row "Thursday, October 1st, 2026 Friday, October 2nd, 2026" [ref=e99]:
+                          - gridcell "Thursday, October 1st, 2026" [ref=e100]:
+                            - button "Thursday, October 1st, 2026" [disabled] [ref=e101]: "1"
+                          - gridcell "Friday, October 2nd, 2026" [ref=e102]:
+                            - button "Friday, October 2nd, 2026" [disabled] [ref=e103]: "2"
+                        - row "Saturday, October 3rd, 2026 Sunday, October 4th, 2026 Monday, October 5th, 2026 Tuesday, October 6th, 2026 Wednesday, October 7th, 2026 Thursday, October 8th, 2026 Friday, October 9th, 2026" [ref=e104]:
+                          - gridcell "Saturday, October 3rd, 2026" [ref=e105]:
+                            - button "Saturday, October 3rd, 2026" [disabled] [ref=e106]: "3"
+                          - gridcell "Sunday, October 4th, 2026" [ref=e107]:
+                            - button "Sunday, October 4th, 2026" [disabled] [ref=e108]: "4"
+                          - gridcell "Monday, October 5th, 2026" [ref=e109]:
+                            - button "Monday, October 5th, 2026" [disabled] [ref=e110]: "5"
+                          - gridcell "Tuesday, October 6th, 2026" [ref=e111]:
+                            - button "Tuesday, October 6th, 2026" [disabled] [ref=e112]: "6"
+                          - gridcell "Wednesday, October 7th, 2026" [ref=e113]:
+                            - button "Wednesday, October 7th, 2026" [disabled] [ref=e114]: "7"
+                          - gridcell "Thursday, October 8th, 2026" [ref=e115]:
+                            - button "Thursday, October 8th, 2026" [disabled] [ref=e116]: "8"
+                          - gridcell "Friday, October 9th, 2026" [ref=e117]:
+                            - button "Friday, October 9th, 2026" [disabled] [ref=e118]: "9"
+                        - row "Today, Saturday, October 10th, 2026 Sunday, October 11th, 2026 Monday, October 12th, 2026 Tuesday, October 13th, 2026 Wednesday, October 14th, 2026 Thursday, October 15th, 2026 Friday, October 16th, 2026" [ref=e119]:
+                          - gridcell "Today, Saturday, October 10th, 2026" [ref=e120]:
+                            - button "Today, Saturday, October 10th, 2026" [ref=e121]: "10"
+                          - gridcell "Sunday, October 11th, 2026" [ref=e122]:
+                            - button "Sunday, October 11th, 2026" [ref=e123]: "11"
+                          - gridcell "Monday, October 12th, 2026" [ref=e124]:
+                            - button "Monday, October 12th, 2026" [ref=e125]: "12"
+                          - gridcell "Tuesday, October 13th, 2026" [ref=e126]:
+                            - button "Tuesday, October 13th, 2026" [ref=e127]: "13"
+                          - gridcell "Wednesday, October 14th, 2026" [ref=e128]:
+                            - button "Wednesday, October 14th, 2026" [ref=e129]: "14"
+                          - gridcell "Thursday, October 15th, 2026" [ref=e130]:
+                            - button "Thursday, October 15th, 2026" [ref=e131]: "15"
+                          - gridcell "Friday, October 16th, 2026" [ref=e132]:
+                            - button "Friday, October 16th, 2026" [ref=e133]: "16"
+                        - row "Saturday, October 17th, 2026 Sunday, October 18th, 2026 Monday, October 19th, 2026 Tuesday, October 20th, 2026 Wednesday, October 21st, 2026 Thursday, October 22nd, 2026 Friday, October 23rd, 2026" [ref=e134]:
+                          - gridcell "Saturday, October 17th, 2026" [ref=e135]:
+                            - button "Saturday, October 17th, 2026" [ref=e136]: "17"
+                          - gridcell "Sunday, October 18th, 2026" [ref=e137]:
+                            - button "Sunday, October 18th, 2026" [ref=e138]: "18"
+                          - gridcell "Monday, October 19th, 2026" [ref=e139]:
+                            - button "Monday, October 19th, 2026" [ref=e140]: "19"
+                          - gridcell "Tuesday, October 20th, 2026" [ref=e141]:
+                            - button "Tuesday, October 20th, 2026" [ref=e142]: "20"
+                          - gridcell "Wednesday, October 21st, 2026" [ref=e143]:
+                            - button "Wednesday, October 21st, 2026" [ref=e144]: "21"
+                          - gridcell "Thursday, October 22nd, 2026" [ref=e145]:
+                            - button "Thursday, October 22nd, 2026" [ref=e146]: "22"
+                          - gridcell "Friday, October 23rd, 2026" [ref=e147]:
+                            - button "Friday, October 23rd, 2026" [ref=e148]: "23"
+                        - row "Saturday, October 24th, 2026 Sunday, October 25th, 2026 Monday, October 26th, 2026 Tuesday, October 27th, 2026 Wednesday, October 28th, 2026 Thursday, October 29th, 2026 Friday, October 30th, 2026" [ref=e149]:
+                          - gridcell "Saturday, October 24th, 2026" [ref=e150]:
+                            - button "Saturday, October 24th, 2026" [ref=e151]: "24"
+                          - gridcell "Sunday, October 25th, 2026" [ref=e152]:
+                            - button "Sunday, October 25th, 2026" [ref=e153]: "25"
+                          - gridcell "Monday, October 26th, 2026" [ref=e154]:
+                            - button "Monday, October 26th, 2026" [ref=e155]: "26"
+                          - gridcell "Tuesday, October 27th, 2026" [ref=e156]:
+                            - button "Tuesday, October 27th, 2026" [ref=e157]: "27"
+                          - gridcell "Wednesday, October 28th, 2026" [ref=e158]:
+                            - button "Wednesday, October 28th, 2026" [ref=e159]: "28"
+                          - gridcell "Thursday, October 29th, 2026" [ref=e160]:
+                            - button "Thursday, October 29th, 2026" [ref=e161]: "29"
+                          - gridcell "Friday, October 30th, 2026" [ref=e162]:
+                            - button "Friday, October 30th, 2026" [ref=e163]: "30"
+                        - row "Saturday, October 31st, 2026" [ref=e164]:
+                          - gridcell "Saturday, October 31st, 2026" [ref=e165]:
+                            - button "Saturday, October 31st, 2026" [ref=e166]: "31"
+                - generic [ref=e167]:
+                  - button "Previous" [disabled] [ref=e168]:
+                    - img [ref=e169]
+                  - button "Next" [disabled] [ref=e171]:
+                    - img [ref=e172]
+            - group "Your details So we can reach you about the request." [ref=e175]:
+              - generic [ref=e176]:
+                - img [ref=e177]
+                - generic [ref=e179]:
+                  - generic [ref=e180]: Your details
+                  - generic [ref=e181]: So we can reach you about the request.
+              - generic [ref=e182]:
+                - generic [ref=e183]:
+                  - generic [ref=e184]: Name
+                  - textbox "Name" [ref=e185]
+                - generic [ref=e186]:
+                  - generic [ref=e187]: Phone number
+                  - textbox "Phone number" [ref=e188]
+                  - paragraph [ref=e189]: Preferably one with WhatsApp
+                - group "Need anything? (optional) Pick what you'd like ready — we'll confirm the details with you." [ref=e190]:
+                  - generic [ref=e191]:
+                    - generic [ref=e192]:
+                      - text: Need anything?
+                      - generic [ref=e193]: (optional)
+                    - generic [ref=e194]: Pick what you'd like ready — we'll confirm the details with you.
+                  - generic [ref=e195]:
+                    - button "Food" [ref=e196]:
+                      - img [ref=e197]
+                      - generic [ref=e200]: Food
+                    - button "Coffee" [ref=e201]:
+                      - img [ref=e202]
+                      - generic [ref=e205]: Coffee
+                    - button "Library" [ref=e206]:
+                      - img [ref=e207]
+                      - generic [ref=e210]: Library
+                    - button "Projector" [ref=e211]:
+                      - img [ref=e212]
+                      - generic [ref=e214]: Projector
+          - complementary [ref=e215]:
+            - group "Review and send Check the details, then send your request." [ref=e216]:
+              - generic [ref=e217]:
+                - img [ref=e218]
+                - generic [ref=e220]:
+                  - generic [ref=e221]: Review and send
+                  - generic [ref=e222]: Check the details, then send your request.
+              - generic [ref=e223]:
+                - paragraph [ref=e224]: Request summary
+                - generic [ref=e225]:
+                  - generic [ref=e226]:
+                    - term [ref=e227]: Space
+                    - definition [ref=e228]: Meeting Room
+                  - generic [ref=e229]:
+                    - term [ref=e230]: When
+                    - definition [ref=e231]: —
+                  - generic [ref=e232]:
+                    - term [ref=e233]: Duration
+                    - definition [ref=e234]: —
+                  - generic [ref=e235]:
+                    - term [ref=e236]: Price
+                    - definition [ref=e237]: SDG 8,000
+                - paragraph [ref=e238]: Completes once you choose a space and a date.
+                - paragraph [ref=e239]: "Booked instantly: your booking is confirmed the moment you send it, and you pay at the front desk when you arrive."
+              - paragraph [ref=e240]: We only use your details to follow up on this request. They are never shown publicly.
+              - button "Book now" [ref=e241]
+        - generic [ref=e242]:
+          - paragraph [ref=e243]: Ways to pay
+          - paragraph [ref=e244]: Pay from Bankak or any Sudanese banking app with a transfer to Space’s account — or cash at the front desk.
+          - list [ref=e245]:
+            - listitem "Bankak" [ref=e246]:
+              - img "Bankak" [ref=e247]
+            - listitem "Fawry" [ref=e248]:
+              - img "Fawry" [ref=e249]
+            - listitem "O-Cash" [ref=e250]:
+              - img "O-Cash" [ref=e251]
+            - listitem "MyCashi" [ref=e252]:
+              - img "MyCashi" [ref=e253]
+            - listitem "Bravo" [ref=e254]:
+              - img "Bravo" [ref=e255]
+            - listitem "SyberPay" [ref=e256]:
+              - img "SyberPay" [ref=e257]
+    - contentinfo [ref=e258]:
+      - region "Rather talk it through? Message us on WhatsApp" [ref=e259]:
+        - heading "Rather talk it through? Message us on WhatsApp" [level=2] [ref=e260]:
+          - generic [ref=e261]: Rather talk it through?
+          - generic [ref=e262]: Message us on WhatsApp
+        - link "Message us on WhatsApp" [ref=e263] [cursor=pointer]:
+          - /url: https://wa.me/249909199383?text=Hello%20Space%2C%20I'd%20like%20to%20ask%20about%20booking
+          - img [ref=e264]
+          - text: Message us on WhatsApp
+      - generic [ref=e266]:
+        - generic [ref=e267]:
+          - link "Space" [ref=e268] [cursor=pointer]:
+            - /url: /en
+            - generic [ref=e269]: Space
+          - navigation "Explore" [ref=e270]:
+            - link "About" [ref=e271] [cursor=pointer]:
+              - /url: /en/about
+            - link "Contact" [ref=e272] [cursor=pointer]:
+              - /url: /en/contact
+            - link "Café" [ref=e273] [cursor=pointer]:
+              - /url: /en/cafe
+            - link "Docs" [ref=e274] [cursor=pointer]:
+              - /url: /en/docs
+            - link "Privacy" [ref=e275] [cursor=pointer]:
+              - /url: /en/privacy
+        - paragraph [ref=e276]:
+          - text: © 2026 Space — All rights reserved · Times shown in Port Sudan time ·
+          - button "Report an issue" [ref=e277] [cursor=pointer]
+  - button "Open Next.js Dev Tools" [ref=e283] [cursor=pointer]:
+    - img [ref=e284]
+  - alert [ref=e287]

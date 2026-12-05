@@ -25,7 +25,7 @@ $P init … --markets sa,ae,eg,sd --slug intro   # market x language versions (c
 $P set <ID> identity balqalam   # change the on-film identity of an existing project
 $P set <ID> slug intro          # | set <ID> markets sa,ae,eg,sd
 $P status <ID>                  # shared stages, then a variant x per-variant-stage grid + predicted URLs
-$P advance <ID> <stage> --file <deliverable> [--verdict pass|fail] [--variant sa-ar]
+$P advance <ID> <stage> --file <deliverable> [--verdict pass|fail] [--variant sa-ar] [--force]   # script: every CAPTURE path must exist under ~/media/<repo>/; storyboard: needs the signed script
 $P approve <ID> --version V001 --by <login> [--gate script|look|version|publish] [--variant sa-ar|--all] [--destination facebook] [--issue databayt/x#n]
 $P url <ID> [--variant sa-ar]   # predicted CDN URLs, before anything renders
 $P build <ID> --variant sa-ar|--all [--dry-run]   # piece.mjs -> assemble.mjs per variant; unchanged inputs are skipped
@@ -36,6 +36,9 @@ $P init … --from-reference clip.mp4   # | from-reference <ID> clip.mp4: copy t
 $P from-reference <ID> clip.mp4 --voiceover [--variant sd-ar|--all]   # + the video's audio as 48 kHz mono wav in 07-audio/voiceover/<variant>.wav; recorded in project.json voice.<variant>
 $P status <ID> --json           # stage_list, variants grid, gates, next, urls, paths (shot-list, asset-manifest), voice: what the Kun app's production strip reads
 $P list --json [--repo hogwarts]   # every project with next stage, focus, variants
+$P stalled [--hours 48] [--json]   # films whose next action is a human gate (script|look|version|publish) waiting longer than N hours
+$P friction [--create]          # unfiled bullets of every 09-quality/friction.md as one issue draft (dept:video, P2); --create files it and remembers the items
+$P doc <ID> <plan|script|storyboard|look> [--file <rel>] [--json]   # read-only: the stage Markdown as a ready Claude Docs payload (birth + fills + record command); the agent makes the Docs MCP calls
 ```
 
 **Focus** — `project.json → focus` (e.g. `["sd-ar"]`) is the build order: Machine's starter and `build` work those versions first.
@@ -102,8 +105,9 @@ without `--create` (draft output otherwise); `gh` missing means a clear message 
 | `advance`, `approve` | with an issue on the project they tick the film issue and comment (`advance: <stage> · <deliverable> · sha · by`, `approved: <gate> · <version> · by <login>`); a GitHub failure only warns |
 | `status <ID> [--json]` | adds Contributors (who · what · when, from orders, stage records and approvals); JSON carries `issue` and `orders` |
 
-A work order's issue body **is** the filled formula; references are links, never local paths. Only the CEO closes an
-issue; the film issue closes after publish. Tests: `node --test scripts/produce.test.mjs` (`PRODUCE_STUB_DIR` stubs gh, the uploader and station).
+A work order's issue body **is** the filled formula; references are links, never local paths. Every work order is born with `dept:video`, `P2`, `for:<login>` (the `--to` login) and `rate:<n>` (the formula's weight):
+the ledger credits that login when the lead accepts it (databayt/kun#214). The department lead's accept loop closes an
+issue, never the person who did it; the film issue closes after publish. Tests: `node --test scripts/produce.test.mjs` (`PRODUCE_STUB_DIR` stubs gh, the uploader and station).
 
 ## Lock the plan (`00-plan/`)
 

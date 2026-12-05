@@ -226,6 +226,20 @@ is for (audience), what they should do (the CTA), and any hard constraint (a dat
 a link, a name). Brand comes from the window's product selector, so it is never
 part of the brief. A brief that is only a topic gets copy that is only a topic.
 
+## Ledger (databayt/kun#214)
+
+A post is work: open or find **one issue per post**, keyed by the post id (`--key post-<id>`), with
+`--dept marketing --type chore --rate 1 --for <kun login>` (the person drafting or approving it), in the brand's repo
+(or `kun`). Put the evidence on it: the draft's id/path, the media URLs or artifact paths, the approval link. A later
+`/publish` and `/measure` add their receipts to the same issue.
+
+```bash
+node ~/kun/scripts/issues/ensure.mjs --repo <repo> --title "<title>" --type <type> --dept <dept> \
+  --priority P2 --rate <n> --for <kun login> --key <key> --body-file - --json <<'EOF'
+<what was done, links, artifact paths>
+EOF
+```
+
 ## Exit gate
 
 One core piece plus exactly one variant per requested channel, each inside its

@@ -20,3 +20,5 @@ Request: $ARGUMENTS — if it names a repo (kun · catalog · codebase), add `--
 3. The agent plans and judges; building goes to cheaper lanes with a written brief. It stops at every human gate and never approves.
 
 Tools of the department: `/learn` · `/bench` · `/sync` · `/textbook` · `/convert` · the `rnd` agent.
+
+Mode: **toolkit** — the head drives; autopilot is off until a `/decide` switches it on. `node ~/kun/.claude/scripts/autopilot.mjs status` shows it.

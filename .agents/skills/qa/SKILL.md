@@ -111,7 +111,19 @@ On a completed run, write the shared session sentinel `.claude/session-state.jso
 ## Human-QA handoff issue
 
 The workflow's Handoff agent fills this template. Labels: `qa-signoff` (CLEAN) or `qa-blocked` (BLOCKED),
-`P1`, `block:<name>`. One issue per block — re-running `/qa` updates it in place, never duplicates.
+`block:<name>`. One issue per block — re-running `/qa` updates it in place, never duplicates.
+
+Open it through the ledger (databayt/kun#214), never a bare `gh issue create`: the stable key makes
+re-runs find the same issue, and it is born with `P1`, `type:chore`, `dept:tech`, `rate:` and `for:`.
+
+```bash
+node ~/kun/scripts/issues/ensure.mjs --repo <repo> --title "QA signoff: <block>" \
+  --type chore --dept tech --priority P1 --rate 2 --for <kun login> \
+  --key qa-<block> --label qa-signoff --label "block:<block>" --body-file - --json < body.md
+```
+
+Swap `qa-signoff` for `qa-blocked` on a BLOCKED run. The human signoff (the ticked acceptance checklist)
+moves it to `status:review`; the department lead's accept loop closes it.
 
 ```markdown
 ## QA Signoff — <block> — <CLEAN | BLOCKED>

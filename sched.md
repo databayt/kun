@@ -1,0 +1,165 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e4]:
+      - banner [ref=e6]:
+        - button "تبديل القائمة القائمة" [ref=e8]:
+          - generic [ref=e13]: تبديل القائمة
+          - generic [ref=e14]: القائمة
+      - generic [ref=e16]:
+        - heading "مباشر" [level=1] [ref=e33]
+        - generic [ref=e34]:
+          - navigation [ref=e39]:
+            - link "نظرة عامة" [ref=e40] [cursor=pointer]:
+              - /url: /ar/live
+            - link "الجلسات" [ref=e41] [cursor=pointer]:
+              - /url: /ar/live/dashboard
+            - link "الجدولة" [ref=e42] [cursor=pointer]:
+              - /url: /ar/live/schedule
+              - text: الجدولة
+            - link "فحص الشبكة" [ref=e44] [cursor=pointer]:
+              - /url: /ar/live/network-test
+          - generic [ref=e46]:
+            - generic [ref=e47]:
+              - generic [ref=e48]: العنوان
+              - textbox "العنوان" [ref=e49]
+            - generic [ref=e50]:
+              - generic [ref=e51]: الوصف
+              - textbox "الوصف" [ref=e52]
+            - generic [ref=e53]:
+              - generic [ref=e54]: الشعبة
+              - combobox "الشعبة" [ref=e55]:
+                - option "—"
+                - option "الأول ابتدائي - أ" [selected]
+                - option "الأول ثانوي - أ"
+                - option "الأول متوسط - أ"
+                - option "الأول متوسط - تجربة"
+                - option "الثالث ابتدائي - أ"
+                - option "الثالث ثانوي - أدبي"
+                - option "الثالث ثانوي - علمي"
+                - option "الثالث متوسط - أ"
+                - option "الثاني ابتدائي - أ"
+                - option "الثاني ثانوي - أ"
+                - option "الثاني متوسط - أ"
+                - option "الخامس ابتدائي - أ"
+                - option "الرابع ابتدائي - أ"
+                - option "الروضة - أ"
+                - option "السادس ابتدائي - أ"
+            - generic [ref=e56]:
+              - generic [ref=e57]: المادة
+              - combobox "المادة" [ref=e58]:
+                - option "—"
+                - option "الأحياء" [selected]
+                - option "الأحياء"
+                - option "الأحياء"
+                - option "التاريخ"
+                - option "التاريخ"
+                - option "التاريخ"
+                - option "التاريخ"
+                - option "التاريخ"
+                - option "التاريخ"
+                - option "التاريخ"
+                - option "التربية الإسلامية"
+                - option "التربية الإسلامية"
+                - option "التربية الإسلامية"
+                - option "التربية الإسلامية"
+                - option "التربية الإسلامية"
+                - option "التربية الإسلامية"
+                - option "التربية الإسلامية"
+                - option "التربية الإسلامية"
+                - option "التربية الإسلامية"
+                - option "التربية الإسلامية"
+                - option "التربية الإسلامية"
+                - option "التربية التقنية"
+                - option "التربية الفنية"
+                - option "التقنية"
+                - option "الجغرافيا"
+                - option "الجغرافيا"
+                - option "الجغرافيا"
+                - option "الجغرافيا"
+                - option "الجغرافيا"
+                - option "الجغرافيا"
+                - option "الجغرافيا"
+                - option "الجغرافيا"
+                - option "الدراسات الإسلامية"
+                - option "الدراسات الإسلامية (اختياري)"
+                - option "الرياضيات"
+                - option "الرياضيات"
+                - option "الرياضيات"
+                - option "الرياضيات"
+                - option "الرياضيات"
+                - option "الرياضيات"
+                - option "الرياضيات"
+                - option "الرياضيات"
+                - option "الرياضيات"
+                - option "الرياضيات"
+                - option "الرياضيات"
+                - option "الرياضيات الأساسية"
+                - option "العلوم"
+                - option "العلوم"
+                - option "العلوم"
+                - option "العلوم"
+                - option "العلوم"
+                - option "العلوم الطبيعية"
+                - option "العلوم الطبيعية"
+                - option "العلوم الهندسية"
+                - option "العلوم الهندسية"
+                - option "الفنون والتصميم"
+                - option "الفيزياء"
+                - option "الفيزياء"
+                - option "الفيزياء"
+                - option "الكيمياء"
+                - option "الكيمياء"
+                - option "الكيمياء"
+                - option "اللغة الإنجليزية"
+                - option "اللغة الإنجليزية"
+                - option "اللغة الإنجليزية"
+                - option "اللغة الإنجليزية"
+                - option "اللغة الإنجليزية"
+                - option "اللغة الإنجليزية"
+                - option "اللغة الإنجليزية"
+                - option "اللغة الإنجليزية"
+                - option "اللغة الإنجليزية"
+                - option "اللغة الإنجليزية"
+                - option "اللغة الإنجليزية"
+                - option "اللغة الإنجليزية"
+                - option "اللغة العربية"
+                - option "اللغة العربية"
+                - option "اللغة العربية"
+                - option "اللغة العربية"
+                - option "اللغة العربية"
+                - option "اللغة العربية"
+                - option "اللغة العربية"
+                - option "اللغة العربية"
+                - option "اللغة العربية"
+                - option "اللغة العربية"
+                - option "اللغة العربية الخاصة"
+                - option "اللغة العربية الخاصة"
+                - option "تكنولوجيا المعلومات"
+                - option "تكنولوجيا المعلومات والاتصالات"
+                - option "تكنولوجيا المعلومات والاتصالات"
+                - option "تكنولوجيا المعلومات والاتصالات"
+                - option "تكنولوجيا المعلومات والاتصالات"
+                - option "تكنولوجيا المعلومات والاتصالات"
+                - option "تكنولوجيا المعلومات والاتصالات"
+            - generic [ref=e59]:
+              - generic [ref=e60]:
+                - generic [ref=e61]: البداية
+                - textbox "البداية" [ref=e62]
+              - generic [ref=e63]:
+                - generic [ref=e64]: النهاية
+                - textbox "النهاية" [ref=e65]
+            - generic [ref=e66]:
+              - generic [ref=e67]:
+                - generic [ref=e68]: الحد الأقصى للمشاركين
+                - spinbutton "الحد الأقصى للمشاركين" [ref=e69]: "50"
+              - generic [ref=e70]:
+                - checkbox "تسجيل هذه الحصة" [checked] [ref=e71]
+                - generic [ref=e72]: تسجيل هذه الحصة
+            - generic [ref=e73]:
+              - button "إلغاء" [ref=e74]
+              - button "جدولة" [ref=e75]
+        - button "الإبلاغ عن مشكلة" [ref=e27] [cursor=pointer]
+      - button "فتح المحادثة" [ref=e28]:
+        - img "Chatbot" [ref=e29]
+    - region "Notifications alt+T"
+  - alert [ref=e30]

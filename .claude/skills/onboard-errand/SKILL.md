@@ -4,6 +4,8 @@ description: The engine Mac's errand runner — does the onboarding requests a l
 when_to_use: "Use on the engine Mac to run what teammates asked of Abdout from the Machine app and a lead approved: poll the approved requests, do the ones that are safe to automate, hand the browser ones to /behalf, report done or failed. Triggers on: onboard errand, run the requests, approved requests, requests to Abdout, invite a teammate, github invite, crm seat for a teammate, طلبات الانضمام."
 argument-hint: "[--dry-run] [--login <login>] [--api <url>]"
 lane: mechanical
+model: haiku
+context: fork
 effort: low
 ---
 

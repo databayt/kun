@@ -1,0 +1,75 @@
+---
+title: "Steps"
+description: "Station 6 of the order chain: every unit of work is a GitHub issue. How a plan's steps and a long run's steps become native sub-issues, how they run, what evidence they leave, and what closes them"
+---
+
+# Steps
+
+> A step is the smallest piece of work the chain tracks, and it is always a GitHub issue. A plan from [Gabriel](/docs/machine/order/gabriel) opens one sub-issue per step under a parent. A long run opens one sub-issue per checklist step under its long issue. Every step carries a kun block, its labels, and its evidence: the commits that name it, a comment from the run, and the check that proves it. The accept loop closes a step when the evidence holds. A parent closes when all its steps are closed.
+
+Station 6 of [the order chain](/docs/machine/order). Before: [the department](/docs/machine/order/department). Paths are in kun.
+
+## At a glance
+
+| | Plan steps | Long-run steps |
+| --- | --- | --- |
+| **Opened by** | `gabriel plan` (`.claude/scripts/gabriel.mjs`) | `kun-long` (`.claude/scripts/dispatch/long.mjs`) |
+| **Parent** | A plan issue (key `plan-<sha10>`) | The `long` issue (the goal) |
+| **Key** | `plan-<sha10>-s<k>` | `long-<repo>-<n>-s<k>` |
+| **Labels** | `order-step`, `dept:`, `sub:`, `for:`, `needs-owner` when held | `long-step`, plus the type and department labels from `ensure.mjs` |
+| **kun block** | `parent=…; step=k; depends=…; lane=…; formula=…; repo=…` | `parent=…; step=k` |
+| **Runs** | `gabriel plan next <parent>`, one at a time, at most 2 at once | The long loop, one step at a time, on its agent |
+| **Scored** | Yes: a person's work, through the accept loop | No: `long-step` is a machine label |
+
+Both are opened by `scripts/issues/ensure.mjs`. It is idempotent by `--key`, so the same step is never opened twice. `--parent databayt/<repo>#<n>` links it as a native GitHub sub-issue (`linkParent`, through the `sub_issues` API). If the link fails, the `parent=` field in the kun block still names the parent, and the failure is logged, not raised.
+
+## Trace: a plan step
+
+1. **Opened** in dependency order, so a step's `depends=` names real issue numbers.
+2. **Picked** by `gabriel plan next` (`pickNext`): the lowest-numbered step that is open, not `needs-owner`, not running, not in review, and whose dependencies are all closed.
+3. **Run.** It is labelled `in-progress` and runs headless on its lane through `kun-claude.sh` as job `plan:<ref>`. The task names the formula file and the department's rules. It also tells the run to commit with `Refs databayt/<repo>#<n>`, and to tick the step's Acceptance box once the acceptance holds and leave it empty if not.
+4. **Evidence.** A comment with the run's answer, then the lane, models, turns and cost, and whether a progress note was written. The commit that did the work names the step (`Refs #N`).
+5. **Review.** If the run finished it is labelled `status:review`. A run that did not finish stays open and unlabelled for the next try.
+6. **Accept.** The accept loop (`.claude/scripts/accept.mjs`) takes every open `status:review` issue, plan steps included, and checks three things. (a) Every Acceptance box is ticked. (b) A commit on the default branch references the step, or there is a run receipt, or a closed machine child names it. (c) The latest referencing commit's CI is green. It then closes the step as completed with a verdict comment, or holds it and names what is missing. `dispatch`, `long`, `long-step` and `queue` issues are never judged: they credit their parent.
+7. **Parent.** When the last step closes, the next maintain tick's `gabriel plan sweep` closes the parent ([Gabriel](/docs/machine/order/gabriel#trace-an-ask-becomes-a-plan)).
+
+## Trace: a long-run step
+
+1. The long loop plans the goal into a `## Steps` checklist on the long issue. A person may also write it.
+2. Since kun 9ab4cbd, each open step also gets a sub-issue (`long-step`), unless the run is private outside the private repo or a step's text fails the public guard. Then the run says so once and goes on with the checklist alone.
+3. Each attempt's evidence comment goes on the long issue and on the step's sub-issue. A pass ticks the checklist box (by text, so a person may reorder or edit the list) and closes the sub-issue. A failure leaves it open with the failure note.
+4. A free agent that fails a step twice gets one try on Claude (the build lane). A second failure stops the run so it can be resumed.
+5. When every box is ticked, the long issue is closed with a summary and the commits since the start.
+6. The accept loop counts closed children with a machine label (`dispatch`, `long`, `long-step`, `queue`) as evidence for their parent.
+
+## Inputs → outputs
+
+| In | Out |
+| --- | --- |
+| A validated plan (Gabriel) or a checklist (long) | Native sub-issues with keys, labels and a kun block |
+| A run on a lane | An evidence comment, a run row in `~/.claude/logs/runs.jsonl` (job, lane, model, tokens, status and, since kun dd22792, **why** a run failed) |
+| Evidence that holds | A closed step, a verdict comment, then a closed parent |
+
+## Status today
+
+- `gabriel score --days 30`: 2 order-steps opened, 2 closed, none open, no needs-owner waiting, no stuck plan.
+- Run ledger: until dd22792 every failed run read `claude exit 1`. The scheduled `seek:ats` job failed 182 times in 7 days at about 9 s each, and nothing said why. New rows carry the reason, for example `claude exit 1: Credit balance is too low`.
+
+## Blockers
+
+| | Blocker | State |
+| --- | --- | --- |
+| 1 | Long-run steps were checklist lines, not issues | **Fixed** (kun 9ab4cbd, #272), as decided on 12-04 |
+| 2 | A failed run recorded no reason | **Fixed** (kun dd22792): the result's error text or the last stderr line |
+| 3 | A plan step's Acceptance box was never ticked, so accept would hold every step | **Fixed** (#272): the step's run ticks it once the acceptance holds, and commits with `Refs` |
+| 4 | The accept loop has no schedule | Open: see [the ledger](/docs/machine/order/ledger#blockers) |
+| 5 | Every plan step is still opened in public repos | By design: the public guard checks every step first, and a private chat is never offered a plan |
+
+## Check it
+
+```bash
+node ~/kun/scripts/issues/ensure.mjs --test                          # keys, parent link, labels (offline)
+node --test ~/kun/.claude/scripts/dispatch/long.test.mjs            # long-run steps as sub-issues
+node ~/kun/.claude/scripts/gabriel.mjs plan status kun#<parent>      # one plan's steps
+node ~/kun/.claude/scripts/accept.mjs --test                         # the accept loop's rules
+```

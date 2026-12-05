@@ -1,0 +1,98 @@
+---
+title: "Ledger"
+description: "Station 7 of the order chain: accept, score and learn. The accept loop that closes issues on evidence, the points and proofs, the prompt ledger, the learning loop that feeds new words and misroutes back to the gate, and the one scorecard"
+---
+
+# Ledger
+
+> The ledger closes the loop. **Accept**: an issue in review closes only when its evidence holds. **Score**: an accepted issue mints its rate as points for the person who did it, written to a hash-chained proof file. **Learn**: every ask the gate saw, and every prompt typed in a terminal, teaches the gate new phrases, typo fixes and intents, and a repeated re-route becomes a misroute rule once a person approves it. **Measure**: `gabriel score` reads all of it as one scorecard. Learning feeds back to [the gate](/docs/machine/gate), which is the dashed arrow on [the chain](/docs/machine/order).
+
+Station 7 of [the order chain](/docs/machine/order). Before: [steps](/docs/machine/order/steps). Paths are in kun unless they start with `machine/`.
+
+## At a glance
+
+| Part | Code | Reads | Writes | Runs |
+| --- | --- | --- | --- | --- |
+| **Accept** | `.claude/scripts/accept.mjs` | Open `status:review` issues, recently closed ones | A verdict comment, `accepted`, the close, a proof line | By hand or from a session. Not scheduled |
+| **Score** | `.claude/scripts/ledger.mjs` | Closed issues with `rate:`, `for:` and `holder:` | `ledger/<year>.jsonl` proof lines with a Merkle root | With accept |
+| **Prompt ledger** | `machine/src/components/gate/ledger.rs` | Each gate pass and its `finish` | `~/.kun/machine/prompts.jsonl` | Every send in the app |
+| **Hub upload** | `machine/src/components/gate/sync.rs`, `redact.rs` | Unsynced ledger lines | kun's `MachinePrompt` table, credentials redacted | Every minute while the app runs |
+| **Learn** | `.claude/scripts/learn-prompts.mjs` | `~/.claude/history.jsonl`, `prompts.jsonl`, the packs | `~/.kun/gate-vocab.json` | **Every maintain tick** since kun 21e63ed |
+| **Findings** | `.claude/scripts/improve.mjs` (`prompts` detector) | A fresh learning pass against the current file | SAFE: new phrase weights. DECIDE: each new misroute rule | Every maintain tick |
+| **Scorecard** | `.claude/scripts/gabriel.mjs score` | `prompts.jsonl`, `resolve.jsonl`, `runs.jsonl`, `order-step` issues | Nothing (read-only, zero tokens) | On request |
+
+## Accept
+
+`accept.mjs` judges every open `status:review` issue across databayt. It also judges issues closed as completed by a `Closes #N` commit since `accept.score_from` (2026-12-06) that carry no verdict; those are reopened first. For each issue it checks:
+
+| | Evidence |
+| --- | --- |
+| a | The `## Acceptance` checklist has at least one item, and every item is ticked |
+| b | A commit on the default branch references the issue, or a run receipt comment carries artifacts, or a closed `dispatch`/`long`/`long-step`/`queue` child names this issue as its parent |
+| c | When a commit exists, the latest referencing commit's statuses and check runs are green |
+
+Every piece holds: **PASS**. The issue gets a verdict comment (`<!-- kun:accept-verdict -->`), the `accepted` label and a close as completed. Anything missing: **HOLD**, with the missing piece named. Machine issues (`dispatch`, `long`, `long-step`, `queue`) are never judged themselves; they credit their parent. An issue with an open `challenge` label waits.
+
+## Score
+
+An accepted issue mints its `rate:<n>` (1, 2, 3, 5 or 8; the type sets the default) for its `for:<login>`. Points mint after the 48-hour challenge window, or at once when the department lead labels it `accepted-by:<lead>`. `ledger.mjs proof --write` appends a hash-chained line to `ledger/<year>.jsonl`. Issues with a machine label (`engine.json → ledger.skip_labels`) never score.
+
+## Learn
+
+`learn-prompts.mjs` is zero tokens and makes no network call.
+
+| Output (`gate-vocab.json`) | Learned from |
+| --- | --- |
+| `phrases[{phrase, dept, weight, count}]` | Multi-session phrases whose prompts land in one department |
+| `dictionary{typo: fix}` | A rare token near a frequent one (length ≥ 4, ratio ≥ 10) |
+| `misroutes[{phrase, from, to}]` | The app's ledger only: the same text re-sent within 10 minutes to another department |
+| `intents`, `hotwords` | Frequent, redacted first lines, and the words voice should listen for |
+
+A prompt that matches a secret pattern is dropped before anything is counted. The finished file is scanned again before it is written.
+
+**Who reads it.** The app's gate (`machine/src/components/gate/vocab.rs`, cached by file time) and the terminal router (`resolve.mjs`). In the gate, a multi-word phrase adds its weight, a single learned word adds at most 3, and a misroute phrase takes 3 from the department it wrongly went to.
+
+**The human gate on misroutes.** The maintain tick runs `learn-prompts --keep-misroutes`, which refreshes everything but carries the misroute rules over unchanged. `improve.mjs` files each new misroute as a DECIDE finding, and its SAFE phrase fix runs with the same flag. Approving it means one run of `learn-prompts` without the flag. A routing rule never changes without a person.
+
+## The scorecard
+
+`node .claude/scripts/gabriel.mjs score [--days N] [--json]`:
+
+| Section | Measures | Target |
+| --- | --- | --- |
+| DOORS | Asks per door: chat and voice (with a department), terminal (with a lane), Hermes and issue (finished) | |
+| GATE | Messages, picked %, formula %, sub %, refined %, fallback %, outcome, median time, by department | picked ≥ 80% |
+| RUNS | **chain** (a person's ask: `gabriel`, `plan`, `queue`, `hermes:bridge`, `dispatch`, `long`) apart from **jobs** (scheduled), with the worst jobs named; lanes; tokens; Fable runs | chain fail ≤ 10%, Fable = 0 |
+| STEPS | Order-steps opened, closed, open, in progress, in review; needs-owner waiting and the oldest; stuck plans | owner wait ≤ 48 h |
+
+## Status today (2026-12-05)
+
+```
+DOORS   chat 12 (dept 100%) · voice 0 · terminal 241 (lane 74.3%, repo 43.2%) · hermes 0 · issue 0
+GATE    12 messages, picked 100%, formula 8.3%, sub 0%, refined 91.7%
+RUNS    chain 1, fail 0% ✅ · jobs 307, fail 60.3%: seek:ats 182/182 · Fable 17 🔴
+STEPS   2 opened, 2 closed, none waiting, no stuck plan
+```
+
+- A first refresh with the tick's command (run by hand on 12-05; launchd runs the installed copy from the next tick): 2,593 phrases, 1,680 typo fixes, 81 intents, 200 hotwords, 0 misroutes (from 15,128 terminal prompts and 12 app prompts).
+- The Fable runs are `seek:tailor` and `jobs:facts`: they ask for sonnet and are answered by Fable. That's filed as kun#260.
+
+## Blockers
+
+| | Blocker | State |
+| --- | --- | --- |
+| 1 | Learning ran only by hand (last 12-02) | **Fixed** (kun 21e63ed, #253): every maintain tick, misroutes kept behind the DECIDE gate |
+| 2 | One broken cron job made the chain read 60% failing | **Fixed** (21e63ed): chain runs and jobs are scored apart |
+| 3 | The scorecard could not see the terminal, Hermes or the issue door | **Fixed** (dc5d5ec, kun#269) |
+| 4 | `seek:ats` fails every run | Filed: kun#273. The next run will say why (dd22792) |
+| 5 | Fable answers two scheduled jobs that ask for sonnet | Filed: kun#260 |
+| 6 | **The accept loop is not scheduled.** Steps and issues wait in review until someone runs it | Open, proposed on #253. Accept closes issues and writes proof lines, so a schedule (in the maintain tick, owner Mac only) needs Abdout's yes |
+
+## Check it
+
+```bash
+node ~/kun/.claude/scripts/gabriel.mjs score                       # the scorecard
+node ~/kun/.claude/scripts/accept.mjs --dry-run                    # what accept would do now, read-only
+node ~/kun/.claude/scripts/learn-prompts.mjs --dry-run --stats     # what learning would write
+node --test ~/kun/.claude/scripts/learn-prompts.test.mjs ~/kun/.claude/scripts/gabriel.test.mjs
+```
