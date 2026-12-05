@@ -1,4 +1,8 @@
 {
   "title": "Order chain",
-  "pages": ["index", "doors"]
+  "pages": [
+    "index",
+    "doors",
+    "prompt"
+  ]
 }
