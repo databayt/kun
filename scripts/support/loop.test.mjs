@@ -9,11 +9,11 @@ import { spawnSync } from "node:child_process";
 const LOOP = new URL("./loop.mjs", import.meta.url).pathname;
 const ID = "alabidae-20261205-001";
 
-function env({ kbAuto = false, door = "report", stage = "kb" } = {}) {
+function env({ kbAuto = false, intake = false, door = "report", stage = "kb" } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "loop-"));
   const home = path.join(root, "home"), kun = path.join(root, "kun"), hog = path.join(root, "hog"), bin = path.join(root, "bin");
   for (const d of [home, bin, path.join(kun, ".claude"), path.join(hog, "src/components/chatbot")]) fs.mkdirSync(d, { recursive: true });
-  fs.writeFileSync(path.join(kun, ".claude/engine.json"), JSON.stringify({ jobs: { $support: { live: false, trial: false, kbAuto, intake: false }, $lanes: {} } }));
+  fs.writeFileSync(path.join(kun, ".claude/engine.json"), JSON.stringify({ jobs: { $support: { live: false, trial: false, kbAuto, intake }, $lanes: {} } }));
   fs.writeFileSync(path.join(hog, "src/components/chatbot/support-index.json"), JSON.stringify([{ slug: "login", title: { en: "Login" }, keywords: ["login"], answer: { ar: "x", en: "y" } }]));
   const log = path.join(root, "stub.log");
   fs.writeFileSync(path.join(bin, "npx"), `#!/usr/bin/env node
@@ -24,6 +24,16 @@ else fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify(a) + "\\n");
   fs.writeFileSync(path.join(bin, "hermes"), `#!/usr/bin/env node
 console.log(JSON.stringify({ symptom: "teacher cannot sign in", keywords: ["login", "دخول", "password"], answerAr: "افتح صفحة الدخول", answerEn: "Open the login page", guideSlug: "login" }));
 `, { mode: 0o755 });
+  // kun-claude.sh stub: logs its argv + cwd, answers a kb entry for the kb stage and a short reply otherwise
+  const kc = path.join(root, "kc.log");
+  fs.mkdirSync(path.join(home, ".claude/bin"), { recursive: true });
+  const kcjs = path.join(root, "kc.cjs");
+  fs.writeFileSync(path.join(home, ".claude/bin/kun-claude.sh"), `exec node ${JSON.stringify(kcjs)} "$@"\n`, { mode: 0o755 }); // runLane runs it with bash
+  fs.writeFileSync(kcjs, `const fs = require("fs"); fs.appendFileSync(${JSON.stringify(kc)}, JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), job: process.env.KUN_JOB }) + "\\n");
+if (process.env.KUN_JOB === "support:kb") console.log(JSON.stringify({ symptom: "teacher cannot sign in", keywords: ["login", "دخول", "password"], answerAr: "افتح صفحة الدخول", answerEn: "Open the login page", guideSlug: "login" }));
+else console.log("Open the login page and reset the password from the school admin.");
+`, { mode: 0o755 });
+  const kcalls = () => (fs.existsSync(kc) ? fs.readFileSync(kc, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : []);
   const state = path.join(home, ".claude/state/support"), cache = path.join(home, ".cache/support/alabidae");
   fs.mkdirSync(state, { recursive: true }); fs.mkdirSync(path.join(cache, "cases"), { recursive: true });
   const draft = path.join(cache, "draft.txt"); fs.writeFileSync(draft, "reply text\n");
@@ -35,7 +45,7 @@ console.log(JSON.stringify({ symptom: "teacher cannot sign in", keywords: ["logi
   const run = (...args) => spawnSync("node", [LOOP, ...args], { encoding: "utf8", timeout: 60000, env: { ...process.env, SUPPORT_INBOX_FIXTURE: fixture, HOME: home, KUN_DIR: kun, HOGWARTS_DIR: hog, PATH: bin + path.delimiter + process.env.PATH } });
   const stub = () => (fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : []);
   const cases = () => JSON.parse(fs.readFileSync(path.join(state, "cases.json"), "utf8")).cases;
-  return { bin, run, stub, cases, draft, reply, patches, state, cache };
+  return { bin, run, stub, cases, draft, reply, patches, state, cache, kcalls, home };
 }
 
 test("kb stage: kbAuto applies the entry (kb add --apply) without live", () => {
@@ -145,4 +155,30 @@ test("WhatsApp ingest is unchanged: a seeded login question becomes a tier-2 cas
   assert.ok(c, r.stdout);
   assert.equal(c.stage, "diagnose"); assert.equal(c.tier, 2); assert.equal(c.topic, "login"); assert.equal(c.waitingOn, "agent");
   assert.match(r.stdout, /dry-run work order/);
+});
+
+const fenced = (call, home) => {
+  const a = call.argv, at = (f) => a[a.indexOf(f) + 1];
+  return at("--tools") === "Read,Grep,Glob" && a.includes("--strict-mcp-config") && at("--disallowedTools").includes("Read(//**/.env*)") &&
+    !at("--allowedTools").split(",").some((r) => r === "Read") && call.cwd.endsWith(path.join(".cache/support/.lane-cwd")) && fs.realpathSync(call.cwd).startsWith(fs.realpathSync(home));
+};
+
+test("kb stage under kbAuto runs on haiku inside the untrusted-text fence, not on hermes", () => {
+  const e = env({ kbAuto: true });
+  assert.equal(e.run("run", "kb", ID).status, 0);
+  const [call] = e.kcalls();
+  assert.ok(call, "kun-claude.sh was called");
+  assert.ok(fenced(call, e.home), JSON.stringify(call));
+  assert.equal(e.cases()[0].lane, "haiku");
+});
+
+test("draft stage under intake runs fenced on haiku and writes a private draft; without intake haiku is never called", () => {
+  const on = env({ intake: true, door: "chatbot", stage: "draft" });
+  assert.equal(on.run("run", "draft", ID).status, 0);
+  assert.ok(fenced(on.kcalls()[0], on.home));
+  const c = on.cases()[0];
+  assert.equal(c.stage, "send"); assert.ok(c.draftPath && fs.readFileSync(c.draftPath, "utf8").includes("login page"));
+  const off = env({ intake: false, door: "chatbot", stage: "draft" });
+  off.run("run", "draft", ID); // an explicit run may still use the free lane, as before; it never reaches haiku
+  assert.equal(off.kcalls().length, 0);
 });

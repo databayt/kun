@@ -40,7 +40,7 @@ import {
   HOME, HERE, school, privateDir, readMessages, groupAsks, realAsks, topicOf, ASK_CHATS, voiceText,
   STATE_DIR, HOGWARTS, STAGES, LANES, DEFAULT_LANE, ENGINE_LANE, SLA_MIN, normLane, readJson, writeJson, engine,
   isLive, laneFor, setEngineLane, scrubBatch, runLane, hasArabic, matchGuide, TOPIC_GUIDE, guideBySlug, draftPrompt, kbPrompt,
-  parseJsonObject, guides, fold, supportCfg, supportFlag, writePrivateJson,
+  parseJsonObject, guides, fold, supportCfg, supportFlag, writePrivateJson, UNTRUSTED_ARGS, LANE_SANDBOX,
 } from "./lib.mjs";
 
 const CASES = path.join(STATE_DIR, "cases.json");
@@ -121,9 +121,14 @@ async function runStage(c, meta, { explicit = false } = {}) {
   const pf = outboxFile(c.school, c.id + "-" + st + "-prompt.md");
   fs.writeFileSync(pf, "<!-- lane: " + lane + " -->\n" + prompt + "\n");
   c.lane = lane;
-  const allowed = free(lane) ? isLive() || explicit : isLive();
+  // Abdout's decisions (2026-12-05) open two stages without live: a reply DRAFT (private, still waits for send) under
+  // intake, and the KB entry (scrubbed, then applied) under kbAuto. Opened that way they run on haiku inside the
+  // untrusted-text fence, never on a free/hermes lane (hermes runs --yolo). diagnose/fix/review stay on live alone.
+  const byDecision = !isLive() && ((st === "draft" && supportFlag("intake")) || (st === "kb" && supportFlag("kbAuto")));
+  if (byDecision) { lane = "haiku"; c.lane = lane; }
+  const allowed = byDecision || (free(lane) ? isLive() || explicit : isLive());
   if (!allowed) { log("  " + c.id + " " + st + ": dry-run - would run on " + lane + " (prompt " + pf + ")"); return false; }
-  let res = runLane(lane, prompt, { stage: st, maxTurns: st === "fix" ? 30 : st === "diagnose" ? 15 : 3 });
+  let res = runLane(lane, prompt, { stage: st, maxTurns: st === "fix" ? 30 : st === "diagnose" ? 15 : 3, ...(byDecision ? { args: UNTRUSTED_ARGS, cwd: LANE_SANDBOX } : {}) });
   if (!res.ok && free(lane)) {
     log("  " + c.id + " " + st + ": " + lane + " failed (" + res.error + ")");
     if (isLive()) { lane = "haiku"; c.lane = lane; res = runLane("haiku", prompt, { stage: st }); }
