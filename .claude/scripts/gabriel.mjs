@@ -907,6 +907,14 @@ function planNew(flags, ask) {
   console.log(`\nparent ${pref} · ${parent.url}`);
 }
 
+// The step runs on its lane's model, not as the department's lead (every lead pins opus), so the
+// department's own rules travel in the task text instead.
+export function deptRules(dept, root = KUN) {
+  if (!dept || !/^[a-z][a-z0-9-]*$/.test(dept)) return "";
+  const rules = readJSON(path.join(root, "departments", dept, "pack.json"), {})?.constraints;
+  return Array.isArray(rules) && rules.length ? `\n\nThe ${dept} department's rules:\n${rules.map((r) => `- ${r}`).join("\n")}` : "";
+}
+
 function planNext(flags, parentArg) {
   const pol = policy();
   const p = parseRef(parentArg, pol.repo);
@@ -922,7 +930,7 @@ function planNext(flags, parentArg) {
   if (dry) return console.log("(dry: nothing run)");
   if (!repoDir(R)) return console.log(`${R} is not cloned on this machine`);
   const f = pick.formula && loadFormulas().get(pick.formula);
-  const task = `${pick.title}\n\nThis is ${pick.ref} (step ${pick.step} of ${pref}).${f ? ` Follow the formula ${pick.formula}: ${f.file}.` : ""} The acceptance is in the issue body: read it with \`gh issue view ${pick.ref.split("#")[1]} --repo databayt/${R}\`. When the work is green and pushed, say what evidence proves it.`;
+  const task = `${pick.title}\n\nThis is ${pick.ref} (step ${pick.step} of ${pref}).${f ? ` Follow the formula ${pick.formula}: ${f.file}.` : ""} The acceptance is in the issue body: read it with \`gh issue view ${pick.ref.split("#")[1]} --repo databayt/${R}\`. When the work is green and pushed, say what evidence proves it.${deptRules(pick.dept)}`;
   const n = Number(pick.ref.split("#")[1]);
   be.act("label", n, "in-progress", R);
   let r;

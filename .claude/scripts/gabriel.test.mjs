@@ -8,7 +8,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { copywriting: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -284,4 +284,13 @@ test("plan sweep: only parents whose every step is closed and which are still op
     { state: "closed", body: "no block" },
   ];
   assert.deepEqual(stuckParents(iss, (ref) => ref !== "kun#7"), ["kun#8"]);
+});
+
+test("plan next: a step carries its department's rules; an unknown or odd name carries none", () => {
+  const r = deptRules("tech");
+  assert.match(r, /^\n\nThe tech department's rules:\n- /);
+  assert.match(r, /main/);
+  assert.equal(deptRules("nope"), "");
+  assert.equal(deptRules("../x"), "");
+  assert.equal(deptRules(null), "");
 });
