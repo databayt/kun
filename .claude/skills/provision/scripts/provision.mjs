@@ -101,9 +101,14 @@ function run(file, args, { timeoutMs, cwd, onStderrLine } = {}) {
 }
 
 async function probe(step) {
-  const base = process.env.PROVISION_PROBE_CMD || `bash ${join(ROOT, ".claude/scripts/kun-ready")}`;
+  const script = process.env.PROVISION_PROBE_CMD ||
+    join(ROOT, ".claude/scripts/kun-ready");
+  const probeName = step.check?.probe || step.id;
   const timeoutS = step.check?.timeoutS || 30;
-  const r = await run("bash", ["-c", `${base} "$1"`, "_", step.check?.probe || step.id], { timeoutMs: timeoutS * 1000 });
+  const r = await run("bash", [script, probeName], {
+    cwd: ROOT,
+    timeoutMs: timeoutS * 1000,
+  });
   const detail = redact(r.timedOut ? `timeout after ${timeoutS}s` : r.out.trim() || r.err.trim());
   if (r.timedOut) return { status: "fail", detail };
   if (r.code === 0) return { status: "pass", detail };
