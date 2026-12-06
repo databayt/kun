@@ -11,6 +11,7 @@ _No facts yet._
 
 ### Decisions — `/Users/abdout/kun/.claude/memory/decisions`
 
+- 2026-12-05 — **Seek charges 199 SAR per opportunity listing; plans publish free** — `/Users/abdout/kun/.claude/memory/decisions/2026-12-05-seek-listing-price.md`
 - 2026-12-03 — **Seek charges 299 SAR per role, Starter 799, Growth 1,999 a month, through Moyasar** — `/Users/abdout/kun/.claude/memory/decisions/2026-12-03-seek-pricing-moyasar.md`
 - 2026-12-02 — **Sales: one human yes per wave** — `/Users/abdout/kun/.claude/memory/decisions/2026-12-02-sales-wave-yes.md`
 - 2026-12-02 — **Commission: 30% of collected first-year revenue, flat** — `/Users/abdout/kun/.claude/memory/decisions/2026-12-02-commission-30-flat.md`
