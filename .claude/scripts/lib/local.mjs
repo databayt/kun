@@ -118,14 +118,15 @@ export async function localDecide(input, opts = {}) {
 }
 
 export const SPLIT_LANES = ["lookup", "research", "build", "mechanical"];
-export async function localSplit({ ask, repo, depts, max = 8 }, opts = {}) {
+// Pure: one ask -> the messages and the schema of the split call. The server (src/lib/machine/front.ts) builds the same request.
+export function splitRequest({ ask, depts, max = 8 }) {
   const step = {
     type: "object",
     properties: {
       title: { type: "string", minLength: 4, maxLength: 120 },
       dept: { enum: depts.map((d) => d.name) },
       lane: { enum: SPLIT_LANES },
-      depends_on: { type: "array", items: { type: "integer", minimum: 1, maximum: max }, maxItems: max },
+      depends_on: { type: "array", description: "Step numbers. The first step is 1, never 0.", items: { type: "integer", minimum: 1, maximum: max }, maxItems: max },
       acceptance: { type: "string", minLength: 4, maxLength: 160 },
     },
     required: ["title", "dept", "lane", "depends_on", "acceptance"],
@@ -140,9 +141,17 @@ export async function localSplit({ ask, repo, depts, max = 8 }, opts = {}) {
     "lane: lookup = find something. research = read and compare. build = make or change something. mechanical = a simple repeated edit.",
     "depends_on: numbers of earlier steps whose result this step needs. Empty when it can start now.",
   ].join("\n\n");
-  const r = await localJSON([{ role: "system", content: sys }, { role: "user", content: `Request:\n"""\n${String(ask).slice(0, 4000)}\n"""` }], schema, { maxTokens: 1200, timeout: LOCAL.splitTimeout, ...opts });
+  return { messages: [{ role: "system", content: sys }, { role: "user", content: `Request:\n"""\n${String(ask).slice(0, 4000)}\n"""` }], schema };
+}
+
+// Pure: the model's object -> raw steps for gabriel's validateSteps.
+export const checkSplit = (value, { repo }) => (value?.steps || []).map((s) => ({ ...s, repo }));
+
+export async function localSplit({ ask, repo, depts, max = 8 }, opts = {}) {
+  const { messages, schema } = splitRequest({ ask, depts, max });
+  const r = await localJSON(messages, schema, { maxTokens: 1200, timeout: LOCAL.splitTimeout, ...opts });
   if (!r.ok) return r;
-  return { ok: true, steps: (r.value?.steps || []).map((s) => ({ ...s, repo })), ms: r.ms };
+  return { ok: true, steps: checkSplit(r.value, { repo }), ms: r.ms };
 }
 
 // ── tool mode ──────────────────────────────────────────────────────────────
@@ -207,7 +216,8 @@ const digits = (s) => String(s).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩
 // Pure: numbers the brief states that the person never wrote.
 export const inventedNumbers = (text, brief) => { const had = new Set(digits(text)); return [...new Set(digits(brief))].filter((n) => !had.has(n)); };
 
-export async function localBrief({ text, dept = null }, opts = {}) {
+// Pure: rough words -> the messages and the schema of the brief call.
+export function briefRequest({ text, dept = null }) {
   const schema = {
     type: "object",
     properties: {
@@ -223,9 +233,19 @@ export async function localBrief({ text, dept = null }, opts = {}) {
     "task: what is wanted, in one clear sentence. details: every fact, name, number, date, limit and wish in the message, one per line. missing: what the worker must still ask, at most four, or empty.",
     "Use only what the message says. Never add a fact, a number, a name or a feature. What you do not know goes in missing.",
   ].join("\n\n");
-  const r = await localJSON([{ role: "system", content: sys }, { role: "user", content: `Message:\n"""\n${String(text).slice(0, 6000)}\n"""` }], schema, { maxTokens: 700, ...opts });
-  if (!r.ok) return r;
-  const v = r.value || {};
+  return { messages: [{ role: "system", content: sys }, { role: "user", content: `Message:\n"""\n${String(text).slice(0, 6000)}\n"""` }], schema };
+}
+
+// Pure: the model's object -> { ok: true, brief }, or { ok: false, error, value } when it states a number the person never wrote.
+export function checkBrief(value, text) {
+  const v = value || {};
   const invented = inventedNumbers(text, [v.task, ...(v.details || [])].join("\n"));
-  return invented.length ? { ok: false, error: `invented ${invented.join(", ")}`, value: v, ms: r.ms } : { ok: true, brief: v, ms: r.ms };
+  return invented.length ? { ok: false, error: `invented ${invented.join(", ")}`, value: v } : { ok: true, brief: v };
+}
+
+export async function localBrief({ text, dept = null }, opts = {}) {
+  const { messages, schema } = briefRequest({ text, dept });
+  const r = await localJSON(messages, schema, { maxTokens: 700, ...opts });
+  if (!r.ok) return r;
+  return { ...checkBrief(r.value, text), ms: r.ms };
 }

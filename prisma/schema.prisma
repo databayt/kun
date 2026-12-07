@@ -774,3 +774,12 @@ model MachineRequest {
   @@index([login, type, workspace, status])
   @@index([status])
 }
+
+/// The chat front layer's spend (src/lib/machine/front-store.ts). One row per UTC month for the whole team (`month:YYYY-MM`: microUsd spent or reserved, `closed` once the API reports the credits gone) and one per login per UTC day (`day:YYYY-MM-DD:<login>`: calls). Money is integer micro-dollars. Never holds message text.
+model FrontSpend {
+  key       String   @id
+  microUsd  Int      @default(0)
+  calls     Int      @default(0)
+  closed    Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
