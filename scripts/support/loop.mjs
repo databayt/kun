@@ -17,6 +17,8 @@
 //                                      `send <id> --go --expect <hash>` sends exactly that text through send.mjs (the replyChat only), confirms the row, sets sentAt/sentRow, case -> kb.
 //                                      sent "unknown" parks the case on a human and refuses another --go until `send <id> --clear-unknown`.
 //                                      `send <id> --approve --expect <hash>` = a person's yes to exactly that text; `outgoing` sends it once the Mac is free. `send <id> --cancel` takes it back.
+//   loop.mjs propose <caseId>          an open model picks a playbook, a read-only probe checks it, and a proved fix waits for Apply in the app (propose.mjs).
+//                                      ingest does it for up to 3 new WhatsApp cases when $support.propose is true; caught-up cases are left alone.
 //   loop.mjs outgoing                  sends at most ONE approved reply (the app runs it every minute). Not free yet = stays approved; over 2 h old, changed or unknown = back to a person.
 //   loop.mjs check "<text>" [school]   scrub gate on a text (the roster check)
 //   loop.mjs status [--json]
@@ -52,6 +54,7 @@ import {
   parseJsonObject, guides, fold, supportCfg, supportFlag, writePrivateJson, stateDir, WA_DB,
 } from "./lib.mjs";
 import { maskText, unmask, unknownTags, hasTags } from "./mask.mjs";
+import { propose as runPropose } from "./propose.mjs";
 
 const CASES = path.join(STATE_DIR, "cases.json");
 const META = path.join(STATE_DIR, "cases-meta.json"); // extras the shared cases.json interface has no field for
@@ -260,6 +263,28 @@ const inGap = (sname) => {
   return !hasFlag("reset") && !!t && Date.now() - t > GAP_MS;
 };
 
+// Tags and fixed words only end up in the meta: what was picked, what the probe found, which fix waits.
+async function proposeOne(c, m) {
+  const raw = loadRaw(c);
+  if (!raw?.text) { m.proposed = { at: iso(), held: "no text" }; return m.proposed; }
+  try { const r = await runPropose(c.school, c, raw, { meta: m }); m.proposed = { at: iso(), playbook: r.playbook, finding: r.finding, verb: r.fix?.verb || null, shadow: r.shadow, ...(r.held ? { held: r.held } : {}) }; }
+  catch (e) { m.proposed = { at: iso(), held: "error: " + String(e.message || e).split("\n")[0].slice(0, 100) }; }
+  log("  " + c.id + " propose: " + (m.proposed.held || m.proposed.playbook + (m.proposed.finding ? " / " + m.proposed.finding : "") + (m.proposed.verb ? " -> " + m.proposed.verb + " waits for Apply" : "")));
+  return m.proposed;
+}
+async function proposeNew(store, meta, names) {
+  if (!supportFlag("propose") || !supportFlag("open")) return;
+  const fresh = store.cases.filter((c) => names.includes(c.school) && !c.door && !["ingest", "kb", "done"].includes(c.stage) && !meta[c.id]?.catchUp && !meta[c.id]?.proposed && Date.now() - new Date(c.openedAt) < GAP_MS);
+  for (const c of fresh.slice(0, 3)) await proposeOne(c, (meta[c.id] ||= {}));
+}
+async function propose() {
+  const store = load(), c = store.cases.find((x) => x.id === argv[1]);
+  if (!c) { console.error("no such case: " + argv[1]); process.exit(2); }
+  const p = await proposeOne(c, {});
+  const meta = loadMeta(); (meta[c.id] ||= {}).proposed = p; save(load(), meta);
+  out({ case: c.id, ...p });
+}
+
 async function ingest() {
   const lock = takeLock();
   if (!lock.ok) { log("ingest: another run holds the lock (since " + lock.since + ") - skipping"); return; }
@@ -381,7 +406,7 @@ async function ingestRun() {
     writeJson(voiceQ, queue);
   }
   if (catchAny) log("catch-up: " + caught + " case(s) recorded from " + caughtMsgs + " message(s); nothing posted, placed, run, drafted or sent - a person decides");
-  else if (!hasFlag("no-advance")) await advance(store, meta);
+  else if (!hasFlag("no-advance")) { await advance(store, meta); await proposeNew(store, meta, names); }
   save(store, meta);
   health.whatsapp.lastMessageAt = lastMsgTs ? iso(new Date(lastMsgTs * 1000)) : null;
   writeJson(healthFile(), health);
@@ -883,8 +908,8 @@ function scorecard() {
 }
 
 const TRIAL_CMDS = ["pull", "close", "mark", "kbdraft", "scorecard"];
-const USAGE = "usage: loop.mjs <ingest|inbox|read|classify|sla|promote|digest|ledger|bench|run|pin|send|outgoing|check|status|" + TRIAL_CMDS.join("|") + "> [args]";
-const table = { ingest, inbox, read, classify, sla, promote, digest, ledger, bench, run, pin, send, outgoing, check, status, pull, close, mark, kbdraft, scorecard };
+const USAGE = "usage: loop.mjs <ingest|inbox|read|classify|sla|promote|digest|ledger|bench|run|pin|propose|send|outgoing|check|status|" + TRIAL_CMDS.join("|") + "> [args]";
+const table = { ingest, inbox, read, classify, sla, promote, digest, ledger, bench, run, pin, propose, send, outgoing, check, status, pull, close, mark, kbdraft, scorecard };
 if (!table[cmd]) { console.error(USAGE); process.exit(2); }
 try { await table[cmd](); } catch (e) {
   if (TRIAL_CMDS.includes(cmd)) { out({ ok: false, error: String(e.message || e).split("\n")[0] }); process.exit(1); }
