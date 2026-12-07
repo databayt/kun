@@ -16,6 +16,8 @@
 //                                      whatsapp door: a PREVIEW by default (send.mjs --check, nothing on screen) = JSON {preview, text, chatTitle, check, hash};
 //                                      `send <id> --go --expect <hash>` sends exactly that text through send.mjs (the replyChat only), confirms the row, sets sentAt/sentRow, case -> kb.
 //                                      sent "unknown" parks the case on a human and refuses another --go until `send <id> --clear-unknown`.
+//                                      `send <id> --approve --expect <hash>` = a person's yes to exactly that text; `outgoing` sends it once the Mac is free. `send <id> --cancel` takes it back.
+//   loop.mjs outgoing                  sends at most ONE approved reply (the app runs it every minute). Not free yet = stays approved; over 2 h old, changed or unknown = back to a person.
 //   loop.mjs check "<text>" [school]   scrub gate on a text (the roster check)
 //   loop.mjs status [--json]
 // Trial (Ali runs Al-Ibda from Kun; every command prints exactly ONE JSON line on stdout, also on failure):
@@ -35,6 +37,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { runInbox, patchReply, inboxBase as inboxBaseUrl } from "./inbox.mjs";
 import { runRead } from "./read.mjs";
 import { runClassify } from "./classify.mjs";
@@ -490,6 +493,13 @@ function sendWhatsApp(c, m, store, meta, cfg) {
     out({ cleared: true, case: c.id });
     if (!hasFlag("go")) return;
   }
+  if (hasFlag("cancel")) { delete m.approved; m.note = "approval taken back"; c.waitingOn = "human"; c.updatedAt = iso(); save(store, meta); out({ cancelled: true, case: c.id }); return; }
+  if (hasFlag("approve")) {
+    if (m.sendUnknown) refuse("an earlier send ended unknown (" + m.sendUnknown.reason + "): look at the group first");
+    if (flagVal("expect") !== hash) refuse("the draft changed since the preview (hash mismatch): run the preview again");
+    m.approved = { hash, at: iso() }; m.note = "approved: goes out when the Mac is free"; c.updatedAt = iso(); save(store, meta);
+    out({ approved: true, case: c.id, hash, expiresAt: iso(new Date(Date.now() + APPROVAL_MS)) }); return;
+  }
   if (!hasFlag("go")) { // preview: read-only checks, nothing on screen
     const { chatTitle, ...check } = runSender(c.school, c.draftPath, ["--check", "--case", c.id], true);
     if (!hasFlag("dry-run")) { m.sendRequestedAt = iso(); m.sendRequested = true; c.updatedAt = iso(); save(store, meta); } // a hand-sent reply is still picked up by the next ingest
@@ -520,6 +530,29 @@ function sendWhatsApp(c, m, store, meta, cfg) {
     c.waitingOn = "human";
   } else m.note = "send refused: " + r.reason + (r.detail ? " - " + r.detail : "");
   save(store, meta); out({ go: true, case: c.id, ...r }); process.exit(1);
+}
+// A person approves while sitting at the Mac, and send.mjs needs the Mac free for two minutes: the approval waits here in between.
+const APPROVAL_MS = 2 * 3600 * 1000;
+function outgoing() {
+  const store = load(), meta = loadMeta(), done = (o) => out({ outgoing: true, ...o });
+  let expired = 0;
+  for (const [id, m] of Object.entries(meta)) {
+    if (!m.approved) continue;
+    const c = store.cases.find((x) => x.id === id);
+    if (c && c.stage === "send" && Date.now() - new Date(m.approved.at) <= APPROVAL_MS) continue;
+    delete m.approved; expired++;
+    if (c && c.stage === "send") { m.note = "approved but not sent within 2 hours: read it again before sending"; c.waitingOn = "human"; c.updatedAt = iso(); }
+  }
+  if (expired) save(store, meta);
+  const c = store.cases.filter((x) => meta[x.id]?.approved).sort((a, b) => (meta[a.id].approved.at < meta[b.id].approved.at ? -1 : 1))[0];
+  if (!c) return done({ waiting: 0, expired });
+  const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "send", c.id, "--go", "--expect", meta[c.id].approved.hash], { encoding: "utf8", timeout: 180000 });
+  let j = {}; try { j = JSON.parse((r.stdout || "").trim().split("\n").pop() || "{}"); } catch { /* refused before the sender ran */ }
+  const s2 = load(), m2 = loadMeta(), m = (m2[c.id] ||= {});
+  if (j.sent === false) { m.note = "approved: waiting for the Mac (" + j.reason + ")"; } // nothing was posted: try again next minute
+  else delete m.approved; // sent, unknown, or refused (changed draft): never again by itself
+  save(s2, m2);
+  done({ case: c.id, sent: j.sent ?? false, reason: j.reason || (r.status ? "refused" : null), expired });
 }
 // report / chatbot doors: the human's `send` delivers the approved draft in-app through the hogwarts inbox. No chat to watch afterwards.
 async function deliver(c, m, store, meta) {
@@ -838,8 +871,8 @@ function scorecard() {
 }
 
 const TRIAL_CMDS = ["pull", "close", "mark", "kbdraft", "scorecard"];
-const USAGE = "usage: loop.mjs <ingest|inbox|read|classify|sla|promote|digest|ledger|bench|run|pin|send|check|status|" + TRIAL_CMDS.join("|") + "> [args]";
-const table = { ingest, inbox, read, classify, sla, promote, digest, ledger, bench, run, pin, send, check, status, pull, close, mark, kbdraft, scorecard };
+const USAGE = "usage: loop.mjs <ingest|inbox|read|classify|sla|promote|digest|ledger|bench|run|pin|send|outgoing|check|status|" + TRIAL_CMDS.join("|") + "> [args]";
+const table = { ingest, inbox, read, classify, sla, promote, digest, ledger, bench, run, pin, send, outgoing, check, status, pull, close, mark, kbdraft, scorecard };
 if (!table[cmd]) { console.error(USAGE); process.exit(2); }
 try { await table[cmd](); } catch (e) {
   if (TRIAL_CMDS.includes(cmd)) { out({ ok: false, error: String(e.message || e).split("\n")[0] }); process.exit(1); }

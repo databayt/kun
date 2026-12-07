@@ -247,6 +247,34 @@ test("the loop dies in the middle of a send: the next --go is refused, nothing i
   assert.equal(r.status, 2); assert.match(r.stderr, /ended unknown \(in-flight\)/); assert.equal(s.goCalls().length, 0);
 });
 
+test("approve, then outgoing: waits while the Mac is busy, sends once when it is free, and only the approved text", () => {
+  const e = env({ door: "whatsapp", stage: "send" }), h = sha("reply text");
+  const s = fakeSender(e, { check: CHECK_OK, go: { ok: false, sent: false, reason: "user-active", detail: "idle 3 s" } });
+  assert.equal(e.run("send", ID, "--approve", "--expect", "nope").status, 2);
+  const last = (r) => JSON.parse(r.stdout.trim().split("\n").pop());
+  assert.equal(last(e.run("outgoing")).waiting, 0); assert.equal(s.goCalls().length, 0, "nothing goes out without an approval");
+  assert.equal(last(e.run("send", ID, "--approve", "--expect", h)).approved, true); assert.equal(s.goCalls().length, 0);
+  assert.equal(last(e.run("outgoing")).reason, "user-active"); assert.ok(e.meta()[ID].approved); assert.equal(e.cases()[0].stage, "send");
+  s.set({ check: CHECK_OK, go: { ok: true, sent: true, row: 9, chat: 6, at: "2026-12-07T10:00:00.000Z" } });
+  assert.equal(last(e.run("outgoing")).sent, true); assert.equal(e.cases()[0].stage, "kb"); assert.equal(e.meta()[ID].approved, undefined);
+  e.run("outgoing"); assert.equal(s.goCalls().length, 2, "never a second message");
+});
+
+test("outgoing: an old approval, a changed draft, a cancelled one and an unknown send never go out again by themselves", () => {
+  const h = sha("reply text"), ok = { check: CHECK_OK, go: { ok: true, sent: true, row: 9, chat: 6 } };
+  const patch = (e, f) => { const p = path.join(e.state, "cases-meta.json"), m = JSON.parse(fs.readFileSync(p, "utf8")); f(m[ID]); fs.writeFileSync(p, JSON.stringify(m)); };
+  let e = env({ door: "whatsapp", stage: "send" }), s = fakeSender(e, ok);
+  e.run("send", ID, "--approve", "--expect", h); patch(e, (m) => (m.approved.at = new Date(Date.now() - 3 * 3600e3).toISOString())); e.run("outgoing");
+  assert.equal(s.goCalls().length, 0); assert.match(e.meta()[ID].note, /not sent within 2 hours/); assert.equal(e.cases()[0].waitingOn, "human");
+  e = env({ door: "whatsapp", stage: "send" }); s = fakeSender(e, ok);
+  e.run("send", ID, "--approve", "--expect", h); fs.writeFileSync(e.cases()[0].draftPath, "another text"); e.run("outgoing");
+  assert.equal(s.goCalls().length, 0); assert.equal(e.meta()[ID].approved, undefined);
+  e = env({ door: "whatsapp", stage: "send" }); s = fakeSender(e, ok);
+  e.run("send", ID, "--approve", "--expect", h); e.run("send", ID, "--cancel"); e.run("outgoing"); assert.equal(s.goCalls().length, 0);
+  e = env({ door: "whatsapp", stage: "send" }); s = fakeSender(e, { check: CHECK_OK, go: { ok: false, sent: "unknown", reason: "row-not-confirmed" } });
+  e.run("send", ID, "--approve", "--expect", h); e.run("outgoing"); e.run("outgoing"); assert.equal(s.goCalls().length, 1); assert.equal(e.cases()[0].waitingOn, "human");
+});
+
 test("ingest --no-inbox leaves an inbox-door case (raw file, no msgs) alone instead of crashing", () => {
   const e = env({ door: "report", stage: "ingest" });
   const r = e.run("ingest", "--no-inbox", "--no-advance", "--school", "alabidae");
