@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, chmodSync, existsSync, readFileSync, mkdirSync, realpathSync } from "node:fs";
+import { mkdtempSync, writeFileSync, chmodSync, existsSync, readFileSync, mkdirSync, realpathSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { forbidden, stepMeta, runnable, select } from "./provision.mjs";
+import { forbidden, healLineEndings, stepMeta, runnable, select } from "./provision.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, "provision.mjs");
@@ -445,4 +445,40 @@ test("the onboarding script runs from a clone path with a space, with its flags"
   const steps = runSpaced(root, ["--complete"]);
   assert.equal(readFileSync(join(root, "marker"), "utf8").trim(), "--quiet --agents=none");
   assert.equal(st(steps, "tool").at(-1), "pass");
+});
+
+test("a clone checked out as CRLF before .gitattributes is healed to LF, and nothing looks changed to git", () => {
+  const root = mkdtempSync(join(realpathSync(tmpdir()), "prov-eol-"));
+  const git = (...a) => {
+    const r = spawnSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false", "-c", "core.hooksPath=/dev/null", ...a], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout;
+  };
+  const w = (p, c) => { mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), c); };
+  git("init", "-q");
+  w(".claude/a b.sh", "#!/bin/bash\necho مرحبا\n");
+  w(".claude/edited.sh", "one\n");
+  w(".claude/x.png", "\x89PNG\0\r\n");
+  git("add", "-A");
+  git("commit", "-q", "-m", "before");
+  // the old checkout: git itself writes CRLF and remembers those sizes
+  for (const f of ["a b.sh", "edited.sh"]) unlinkSync(join(root, ".claude", f));
+  git("-c", "core.autocrlf=true", "checkout", "--", ".claude");
+  assert.equal(readFileSync(join(root, ".claude/a b.sh"), "utf8"), "#!/bin/bash\r\necho مرحبا\r\n");
+  // then the pull that brings .gitattributes, and an edit the person made
+  w(".gitattributes", "* text=auto eol=lf\n*.png binary\n");
+  git("add", ".gitattributes");
+  git("commit", "-q", "-m", "attributes");
+  w(".claude/edited.sh", "one\r\nmine\r\n");
+  // a locked index: nothing is left half done
+  writeFileSync(join(root, ".git/index.lock"), "");
+  assert.equal(healLineEndings(root), 0);
+  assert.match(readFileSync(join(root, ".claude/a b.sh"), "utf8"), /\r\n/);
+  unlinkSync(join(root, ".git/index.lock"));
+  assert.equal(healLineEndings(root), 2);
+  assert.equal(readFileSync(join(root, ".claude/a b.sh"), "utf8"), "#!/bin/bash\necho مرحبا\n");
+  assert.equal(readFileSync(join(root, ".claude/edited.sh"), "utf8"), "one\nmine\n");
+  assert.equal(readFileSync(join(root, ".claude/x.png"), "utf8"), "\x89PNG\0\r\n");
+  assert.equal(git("status", "--short").trim(), "M .claude/edited.sh");
+  assert.equal(healLineEndings(root), 0);
 });
