@@ -7,61 +7,56 @@ lane: work
 effort: medium
 ---
 
-# School support runbook (any model, any lane)
+# School support: pick a playbook, run its commands
 
-> **New pipeline — development. Never sends, never writes prod. Today's pipeline is `alabidae-support`:** a request
-> to read or answer Al-Ibda's WhatsApp groups for real goes there, not here, until Abdout approves the autopilot.
+`$ARGUMENTS` = the school (default `alabidae`; config `scripts/support/schools/<school>.json`) and optionally a case.
+Paths are relative to the kun repo. It is PUBLIC: never put message text, names, phones, PINs or credentialed URLs in it.
+Scripts check and fix; a playbook says which script and which words. Do not write SQL. Do not write long replies.
 
-Argument: `$ARGUMENTS` — the school (default `alabidae`). Config: `scripts/support/schools/<school>.json`
-(`schoolId`, `chats`, `replyChat`, `readOnlyChats`). Tools: `scripts/support/` (see its README). Paths below are
-relative to the kun repo (`/Users/abdout/kun`). The kun repo is PUBLIC: never put message text, names, phone
-numbers, PINs or URLs with credentials into it.
+## The loop (5 steps)
 
-Read first: `~/.claude/projects/-Users-abdout-kun/memory/MEMORY.md`, then the school's history
-(`project_alabidae_onboarding.md` — read its last 15 lines), `feedback_alabidae_one_channel.md`,
-`feedback_hogwarts_production_window.md`, `feedback_check_signins_before_reissue.md`,
-`feedback_whatsapp_desktop_collision.md`.
+1. **Read** the case. Names are already tags such as `[STUDENT_1]`; use the tags only, never the real name.
+2. **Pick one playbook** from the table. No match → `unknown`.
+3. **Check:** run the playbook's one `probe.mjs` command. It prints one JSON line with a `finding` word.
+4. **Read the result** in the playbook (`finding` → action). If a fix is named, run its `fix.mjs` command as a DRY RUN and show it: the counts and the `hash`.
+5. **Reply:** the playbook's `## Reply` text with the tags filled in, saved as a draft. A person taps Send (and Apply).
 
-## Hard rules (a weaker model must not bend these)
+Automatic replies are PLANNED and OFF. Until a person turns them on, nothing is sent and nothing is applied by you.
 
-1. **Read freely; write only on Abdout's word.** A prod write needs him to type `apply`; a WhatsApp send needs `send`. Until then: draft to `~/.cache/support/<school>/replies-<MMDD>/<topic>.txt` and show him.
-2. **One channel.** Replies go ONLY to the school's `replyChat` (alabidae: chat 6, «مدرسة الابداع»). Every chat in `readOnlyChats` (alabidae: parents 191, teachers 140, owner 118) is read-only. No DMs, ever — not to parents, teachers or د. سمية.
-3. **No deploys, restarts, schema changes or heavy reads during the school day** (first class → 21:00 Khartoum, Sat–Wed). Code fixes wait for a Claude session.
-4. **Never re-issue a PIN that works** (check `login_attempts` first). Never print a PIN in chat; it lives in `~/.cache/support/<school>/pins/`.
-5. **Backup before every prod write** (the scripts write it to `~/.cache/support/<school>/backups/`), one transaction, check row counts.
-6. Run `date` before saying what time it is. School time = CAT (UTC+2), same as this Mac.
-7. Production data stays read-only unless `q.sh -w` is used after `apply`. The database URL is never printed or stored in a file: `SUPPORT_DATABASE_URL` or Keychain `cf-hogwarts-DATABASE_URL`.
+## Playbooks (`.claude/skills/school-support/playbooks/<id>.md`)
 
-## The per-case loop
+| id                        | Say it when                               | probe             | fix                       |
+| ------------------------- | ----------------------------------------- | ----------------- | ------------------------- |
+| `empty-timetable`         | a student has no classes shown            | student-placement | place-student             |
+| `sign-in`                 | cannot sign in, PIN or code does not work | sign-in           | first-login (teachers)    |
+| `two-grades-one-room`     | two sections in one live room             | shared-rooms      | none                      |
+| `not-recorded`            | «لم تُسجَّل هذه الحصة»                       | class-session     | none                      |
+| `teacher-new-or-replaced` | a new teacher, or one replacing another   | teacher-classes   | first-login, move-classes |
+| `make-admin`              | make a teacher an admin                   | teacher-classes   | set-role                  |
+| `mic-camera`              | microphone or camera blocked or red       | device            | none (auto)               |
+| `install-app`             | the app link, install warnings            | device            | none (auto)               |
+| `unknown`                 | anything else                             | none              | none                      |
 
-1. **Read** — `scripts/support/wa-read.sh <school> <chat> "YYYY-MM-DD HH:MM"` (chat = admin | teachers | parents | owner or a number). Voice notes are transcribed inline; "not downloaded" = ask Abdout to open that chat once. Empty output = the time is wrong: `date`, widen the window; never report "no messages" without a wider try.
-2. **Diagnose** — `scripts/support/q.sh [-s <school>] -c "<sql>"` (read-only; the school id is `:'school'`). First check the help: grep `~/hogwarts/content/docs-ar/support/*.mdx` and `~/hogwarts/src/components/chatbot/support-index.json`, and `kb.mjs list`.
-   - Person: `students` / `teachers` (givenName, surname, userId) → `"User"` (username = 6-digit login code).
-   - Sign-in: `login_attempts` (email column holds what was typed, incl. the code).
-   - Class: `live_class_sessions`, `live_class_participants` (joinedAt, leftAt, reconnectCount, client, platform), `live_class_events` (track_published = mic/camera on, client_trace = network/visibility).
-   - Device: `user_activity` (lastClient, lastPlatform, lastAppVersion; lastAppAt null = never used the app).
-   - Timetable: `timetables` (dayOfWeek 0=Sun … 6=Sat, periodId, sectionId, subjectId, teacherId) + `subject_teachers`.
-3. **Fix** (only after `apply`, backup first):
-   - New teacher's first login: `cd ~/hogwarts && node /Users/abdout/kun/scripts/support/issue-login.mjs <school> <teacherId>` (dry run) → add `apply`. Refuses anyone who already has a login.
-   - Move classes to a teacher: `scripts/support/example-move-classes-1125.mjs <school> --from … --to … --sections …` (dry run prints counts + backup; `apply --expect N/M/K`).
-   - Android: app link `cdn.databayt.org/balqalam/app/<subdomain>/<subdomain>.apk`; web `<subdomain>.balqalam.com`.
-4. **Reply draft** — Arabic, short, human, addressed to the group, no PINs, steps the person can do. Save to `~/.cache/support/<school>/replies-<MMDD>/<topic>.txt`; show Abdout.
-5. **Send** (after `send`; only to `replyChat`): Mac unlocked and Abdout idle ≥ 120 s (`ioreg -c IOHIDSystem | awk '/HIDIdleTime/{print int($NF/1e9); exit}'`) — otherwise hand him the text. Open the chat, screenshot, LOOK: header must be the reply chat and the composer empty; then the send script, which prints the sent row — no row = not sent. Never re-send blind.
-6. **Knowledge base** — once the answer is confirmed, `node scripts/support/kb.mjs add …` (scrubbed: no names, phones, PINs; live at once). `kb.mjs list | retire | promoted` manage it. kb.mjs runs the hogwarts script and passes the exit code through.
-7. **Ledger** — `node scripts/support/ledger.mjs <school> [--since YYYY-MM-DD] [--db]` refreshes `~/.claude/state/support-ledger.json` (asks, first-reply latency, who solved: us / school / none; no names or text).
+`probe.mjs <school> <probe> --case <caseId> --who "[TAG]"` is read-only. `fix.mjs <school> <verb> --case <caseId> … [apply --expect <hash>]` is a dry run until a person says `apply`.
+Detail of both: `scripts/support/README.md`. Tags come from `~/.cache/support/<school>/masks/<caseId>.json` (this Mac only).
 
-## The loop (automation)
+## Hard rules (never bend)
 
-`scripts/support/loop.mjs` runs steps 1, 2 (triage), 4 and 6 unattended as six `support:*` jobs (ingest, sla, promote, digest, ledger, bench). It is a dry run until `engine.json → jobs.$support.live` is true, never sends (`loop.mjs send <case>` only prints the steps and marks the case send-requested), and posts nothing to GitHub that fails the scrub gate. A case waiting at stage `send` is yours: read its draft, then step 5. `loop.mjs status` lists cases; `pin` fixes a stage to a lane. The trial (the head of support runs a school from Kun; `jobs.$support.trial`, off until Abdout flips it) adds `loop.mjs pull | close | mark | kbdraft | scorecard` — each prints one JSON line; posting needs `$support.live` OR `$support.trial` and always passes the scrub gate. "Diagnose with agent" in the app starts this skill with: `school-support alabidae case <caseId>: read the case, diagnose read-only, draft the reply. Never send, never write prod.` Docs: `content/docs/support.mdx` (the department) and `content/docs/support-loop.mdx` (the machinery).
+1. **Read freely; change production and send replies only on a person's yes.** `apply` and `send` are theirs. You draft.
+2. **One reply chat.** Replies go ONLY to the school's `replyChat` (alabidae: chat 6, «مدرسة الابداع»). Every chat in `readOnlyChats` is read-only. No DMs, ever.
+3. **Production window.** No deploys, restarts or writes during the school day: before 21:00 school time on Sat–Wed. `fix.mjs` refuses; do not work around it. Run `date` before saying what time it is (CAT, UTC+2).
+4. **Never re-issue a PIN that works.** `sign-in` shows `works-recently` / `signed-in-before` → do not. Never print a PIN; it lives in `~/.cache/support/<school>/pins/`.
+5. **Backup, one transaction, exact counts:** `fix.mjs apply` does all three. Backups: `~/.cache/support/<school>/backups/`.
+6. **Unsure or `unknown` → stop and ask.** Ask for the exact error text or a screenshot; hand to a person. Never guess a fix.
+7. Database URL: never printed, never in a file (`SUPPORT_DATABASE_URL(_RO)` or Keychain `cf-hogwarts-DATABASE_URL(_RO)`).
 
-## Ledger (databayt/kun#214)
+## Which skill
 
-One issue per case, keyed `support-<caseid>`, `--dept support` (`--type ops`, `bug` when the cause is a product fault),
-`--rate 1`, `--for <the support person's kun login>`. The loop files it with those labels (`loop.mjs`); a case worked by
-hand opens it the same way through `scripts/issues/ensure.mjs` (idempotent by key). The evidence goes on it as comments:
-the diagnosis (scrubbed), the reply draft path, the KB entry id, the backup path of any prod write, the first-reply time.
-No names, phones, PINs or message text: the scrub gate applies to every comment. Closing is the lead's accept loop.
+`school-support` = the new pipeline: playbooks, scripts, the Kun app desk, other schools. `alabidae-support` = today's real Al-Ibda replies (WhatsApp read and send by hand) and the fallback until the app has proven itself.
+Reading and sending by hand, the knowledge base and the loop jobs: `scripts/support/README.md`, `wa-read.sh`, `kb.mjs`, `loop.mjs`; docs `content/docs/support.mdx` and `support-loop.mdx`.
 
-## Write back
+## Ledger and write-back
 
-Append one dated line per outcome to the school's memory (`project_<school>_onboarding.md`): what changed, ids, backup file, what is still open. No PINs. Then snapshot memory (local git, never pushed): `git -C ~/.claude/projects/-Users-abdout-kun/memory add -A && git -C ~/.claude/projects/-Users-abdout-kun/memory commit -qm "<what you learned>"`.
+- One issue per case, key `support-<caseid>`, via `scripts/issues/ensure.mjs --dept support --type ops --rate 1` (the loop does it). Comments: the probe finding, the draft path, the backup file name, the first-reply time. No names, phones, PINs or message text.
+- A solved case becomes help text: `kb.mjs add …` (scrubbed), and the guide in `~/hogwarts/content/docs-ar/support/` + `node scripts/build-support-index.mjs`.
+- Append one dated line to the school's memory (`project_<school>_onboarding.md`): what changed, backup name, what is open. No PINs. Then snapshot memory (local git, never pushed).
