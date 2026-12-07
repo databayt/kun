@@ -11,7 +11,7 @@ import {
   realpathSync, renameSync, rmSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 
@@ -169,7 +169,10 @@ function evalOp(ctx, op) {
 }
 
 function backup(ctx, agent, path) {
-  const rel = path.startsWith(ctx.home) ? relative(ctx.home, path) : path.replace(/^\/+/, "_abs_/");
+  // relative(), not startsWith: on Windows the same home may be written with "/" or "\\". Outside the home
+  // the drive's ":" goes too, since it cannot be in a folder name.
+  const inHome = relative(ctx.home, path);
+  const rel = inHome.startsWith("..") || isAbsolute(inHome) ? join("_abs_", path.replace(/^([A-Za-z]):/, "$1").replace(/^[\\/]+/, "")) : inHome;
   const dest = join(ctx.state, "backup", agent, ctx.stamp, rel);
   mkdirSync(dirname(dest), { recursive: true });
   const st = lex(path);

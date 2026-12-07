@@ -487,8 +487,12 @@ if [ ! -d "$CODEBASE_DIR" ]; then
     info "clone failed — run manually: git clone git@github.com:databayt/codebase.git ~/codebase"
 fi
 
+# Both installers below are for Mac and Linux: on Windows they exit 1, which would end this script (set -e).
+# There the readiness steps install the CLIs (win.claude.cli).
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) ON_WINDOWS=1 ;; *) ON_WINDOWS="" ;; esac
+
 # Claude CLI (install if missing)
-if ! command -v claude &> /dev/null; then
+if [ -z "$ON_WINDOWS" ] && ! command -v claude &> /dev/null; then
     say ""
     say "${Y}Installing Claude Code CLI...${NC}"
     curl -fsSL https://claude.ai/install.sh | sh
@@ -496,7 +500,7 @@ if ! command -v claude &> /dev/null; then
 fi
 
 # Antigravity CLI — secondary agent (install if missing)
-if ! command -v agy &> /dev/null; then
+if [ -z "$ON_WINDOWS" ] && ! command -v agy &> /dev/null; then
     say ""
     say "${Y}Installing Antigravity CLI (secondary agent)...${NC}"
     curl -fsSL https://antigravity.google/cli/install.sh | bash
