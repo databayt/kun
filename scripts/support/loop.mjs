@@ -11,9 +11,11 @@
 //   loop.mjs sla | promote | digest | ledger | bench [bench.mjs flags]
 //   loop.mjs run <stage> <caseId>      run one stage runner now (a free lane may run in dry-run; paid lanes need live)
 //   loop.mjs pin <stage> <lane|clear>  pin a stage to a lane (bench.json + engine.json → jobs.$lanes)
-//   loop.mjs send <caseId> [--dry-run]   the human's yes. whatsapp door: prints the exact send steps, marks the case send-requested (never sends).
-//                                      report / chatbot door: re-checks the draft (scrub + checkDraft), PATCHes it to the hogwarts inbox (reply + status done),
+//   loop.mjs send <caseId> [--dry-run]   the human's yes. report / chatbot door: re-checks the draft (scrub + checkDraft), PATCHes it to the hogwarts inbox (reply + status done),
 //                                      records deliveredVia (thread|notification|already|none), case -> kb. failed / no token: stays at send, exit 1. --dry-run prints the PATCH body only.
+//                                      whatsapp door: a PREVIEW by default (send.mjs --check, nothing on screen) = JSON {preview, text, chatTitle, check, hash};
+//                                      `send <id> --go --expect <hash>` sends exactly that text through send.mjs (the replyChat only), confirms the row, sets sentAt/sentRow, case -> kb.
+//                                      sent "unknown" parks the case on a human and refuses another --go until `send <id> --clear-unknown`.
 //   loop.mjs check "<text>" [school]   scrub gate on a text (the roster check)
 //   loop.mjs status [--json]
 // Trial (Ali runs Al-Ibda from Kun; every command prints exactly ONE JSON line on stdout, also on failure):
@@ -32,6 +34,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { runInbox, patchReply, inboxBase as inboxBaseUrl } from "./inbox.mjs";
 import { runRead } from "./read.mjs";
 import { runClassify } from "./classify.mjs";
@@ -466,15 +469,57 @@ async function send() {
   const cfg = school(c.school);
   const m = (meta[id] ||= {});
   if (c.door === "report" || c.door === "chatbot") return deliver(c, m, store, meta);
-  m.sendRequestedAt = iso(); m.sendRequested = true; c.updatedAt = iso();
-  save(store, meta);
-  log("send-requested: " + id + " (this tool never sends)\n");
-  log("Draft:      " + c.draftPath + "\nReply chat: " + cfg.replyChat + " (" + c.school + " admin group - the ONLY chat to post in)\n");
-  log("Do, in order (SKILL.md step 5):");
-  log("  1. Read the draft:   cat '" + c.draftPath + "'");
-  log("  2. Idle check (>=120): ioreg -c IOHIDSystem | awk '/HIDIdleTime/{print int($NF/1e9); exit}'");
-  log("  3. Tell Claude:      send " + id + "   (opens chat " + cfg.replyChat + ", screenshots, checks the header and an empty composer, sends, prints the sent row)");
-  log("Once the reply shows in the group, the next ingest moves the case to the kb stage.");
+  return sendWhatsApp(c, m, store, meta, cfg);
+}
+// whatsapp door. The text is the draft file, trimmed; hash = sha256 of exactly that. send.mjs does every check and the press; this decides nothing about the screen.
+const sendBin = () => process.env.SUPPORT_SEND_BIN || path.join(HERE, "send.mjs");
+function runSender(sname, file, extra, check) {
+  const r = spawnSync(process.execPath, [sendBin(), sname, "--file", file, ...extra], { encoding: "utf8", timeout: 120000 });
+  try { return JSON.parse((r.stdout || "").trim().split("\n").filter(Boolean).pop() || ""); }
+  catch { return { ok: false, sent: check ? false : "unknown", reason: "no-result", detail: "send.mjs gave no result (exit " + r.status + ")" }; } // after a --go, no answer = unknown, never a retry
+}
+function sendWhatsApp(c, m, store, meta, cfg) {
+  const refuse = (why) => { console.error(c.id + ": refused - " + why + " (nothing sent)"); process.exit(2); };
+  let text = "";
+  try { text = fs.readFileSync(c.draftPath, "utf8").trim(); } catch { /* handled below */ }
+  if (!text) refuse("draft is missing or empty: " + c.draftPath);
+  const hash = createHash("sha256").update(text).digest("hex");
+  if (hasFlag("clear-unknown")) {
+    if (!m.sendUnknown) refuse("no unknown send to clear");
+    delete m.sendUnknown; m.note = "unknown send cleared by a person"; c.updatedAt = iso(); save(store, meta);
+    out({ cleared: true, case: c.id });
+    if (!hasFlag("go")) return;
+  }
+  if (!hasFlag("go")) { // preview: read-only checks, nothing on screen
+    const { chatTitle, ...check } = runSender(c.school, c.draftPath, ["--check", "--case", c.id], true);
+    if (!hasFlag("dry-run")) { m.sendRequestedAt = iso(); m.sendRequested = true; c.updatedAt = iso(); save(store, meta); } // a hand-sent reply is still picked up by the next ingest
+    out({ preview: true, case: c.id, chat: cfg.replyChat, text, chatTitle: chatTitle ?? null, check, hash });
+    return;
+  }
+  if (m.sendUnknown) refuse("an earlier send ended unknown (" + m.sendUnknown.reason + "): look at the group, then run send " + c.id + " --clear-unknown");
+  const expect = flagVal("expect");
+  if (!expect) refuse("--go needs --expect <hash> from the preview");
+  if (expect !== hash) refuse("the draft changed since the preview (hash mismatch): run the preview again");
+  const snap = path.join(privateDir(c.school, "outbox"), c.id + "-send.txt");
+  fs.writeFileSync(snap, text, { mode: 0o600 });
+  // Marked before the press: if this process dies mid-send, the next --go is refused instead of posting twice.
+  m.sendUnknown = { at: iso(), reason: "in-flight", detail: "a send started and never reported back", row: null }; save(store, meta);
+  const r = runSender(c.school, snap, ["--case", c.id], false);
+  store = load(); meta = loadMeta(); // the send takes seconds; an ingest may have saved meanwhile
+  c = store.cases.find((x) => x.id === c.id) || c; m = (meta[c.id] ||= {}); delete m.sendUnknown;
+  c.updatedAt = iso();
+  if (r.ok && r.sent === true) {
+    const raw = loadRaw(c); if (raw) writePrivateJson(rawPath(c), { ...raw, reply: text, scrubbedReply: null });
+    m.sentAt = r.at || iso(); m.sentRow = r.row; m.sendRequested = true; m.sendRequestedAt = m.sendRequestedAt || m.sentAt; c.deliveredVia = "whatsapp";
+    c.stage = "kb"; c.waitingOn = "agent"; c.lane = laneFor("kb");
+    save(store, meta); out({ go: true, case: c.id, ...r }); return;
+  }
+  if (r.sent === "unknown") {
+    m.sendUnknown = { at: iso(), reason: r.reason, detail: r.detail, row: r.row ?? null };
+    m.note = "send ended unknown (" + r.reason + "): look at the group by hand; do not resend; then send " + c.id + " --clear-unknown";
+    c.waitingOn = "human";
+  } else m.note = "send refused: " + r.reason + (r.detail ? " - " + r.detail : "");
+  save(store, meta); out({ go: true, case: c.id, ...r }); process.exit(1);
 }
 // report / chatbot doors: the human's `send` delivers the approved draft in-app through the hogwarts inbox. No chat to watch afterwards.
 async function deliver(c, m, store, meta) {

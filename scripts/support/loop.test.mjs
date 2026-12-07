@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 const LOOP = new URL("./loop.mjs", import.meta.url).pathname;
 const ID = "alabidae-20261205-001";
@@ -166,12 +167,84 @@ test("send --dry-run prints the PATCH body and changes nothing", () => {
   assert.equal(e.patches().length, 0); assert.equal(e.cases()[0].stage, "send");
 });
 
-test("send on a whatsapp case still waits in the send stage for the reply to appear in the group", () => {
+// A fake send.mjs: logs its argv (and the text file it was given) to a file, answers from a JSON file. No screen, no WhatsApp.
+function fakeSender(e, answer) {
+  const f = path.join(e.root, "fake-send.cjs"), ans = path.join(e.root, "fake-send.json"), lg = path.join(e.root, "fake-send.log");
+  fs.writeFileSync(ans, JSON.stringify(answer));
+  fs.writeFileSync(f, `const fs = require("fs"); const a = process.argv.slice(2); const file = a[a.indexOf("--file") + 1];
+fs.appendFileSync(${JSON.stringify(lg)}, JSON.stringify({ argv: a, text: fs.readFileSync(file, "utf8") }) + "\\n");
+const ans = JSON.parse(fs.readFileSync(${JSON.stringify(ans)}, "utf8")); console.log(JSON.stringify(a.includes("--check") ? ans.check : ans.go));`);
+  e.xenv.SUPPORT_SEND_BIN = f;
+  return { calls: () => (fs.existsSync(lg) ? fs.readFileSync(lg, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : []), goCalls: function () { return this.calls().filter((c) => !c.argv.includes("--check")); }, set: (x) => fs.writeFileSync(ans, JSON.stringify(x)) };
+}
+const CHECK_OK = { ok: true, sent: false, check: true, chat: 6, chatTitle: "Room Alpha", willOpen: false, checks: { text: true } };
+const sha = (t) => createHash("sha256").update(t).digest("hex");
+
+test("send on a whatsapp case is a preview: JSON with text, chat title, check and hash; only --check runs, the case stays at send", () => {
   const e = env({ door: "whatsapp", stage: "send" });
+  const fs_ = fakeSender(e, { check: CHECK_OK });
   const r = e.run("send", ID);
   assert.equal(r.status, 0, r.stderr);
+  const j = JSON.parse(r.stdout.trim().split("\n").pop());
+  assert.equal(j.preview, true); assert.equal(j.text, "reply text"); assert.equal(j.chatTitle, "Room Alpha"); assert.equal(j.check.ok, true); assert.equal(j.hash, sha("reply text"));
+  assert.equal(fs_.goCalls().length, 0); assert.equal(fs_.calls().length, 1); assert.ok(fs_.calls()[0].argv.includes("--check"));
   assert.equal(e.cases()[0].stage, "send");
-  assert.match(r.stdout, /Once the reply shows in the group/);
+});
+
+test("send --go --expect <hash> sends exactly the hashed text, records sentAt/sentRow and moves the case to kb", () => {
+  const e = env({ door: "whatsapp", stage: "send" });
+  const s = fakeSender(e, { check: CHECK_OK, go: { ok: true, sent: true, row: 777, chat: 6, at: "2026-12-07T10:00:00.000Z" } });
+  const r = e.run("send", ID, "--go", "--expect", sha("reply text"));
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(s.goCalls().length, 1); assert.equal(s.goCalls()[0].text, "reply text"); assert.ok(s.goCalls()[0].argv.includes(ID));
+  const [c] = e.cases(); assert.equal(c.stage, "kb"); assert.equal(c.waitingOn, "agent");
+  const m = e.meta()[ID]; assert.equal(m.sentRow, 777); assert.equal(m.sentAt, "2026-12-07T10:00:00.000Z");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(e.cache, "cases", ID + ".json"), "utf8")).reply, "reply text");
+});
+
+test("send --go refuses without --expect and on a hash mismatch (draft changed): nothing sent, case unchanged", () => {
+  const e = env({ door: "whatsapp", stage: "send" });
+  const s = fakeSender(e, { check: CHECK_OK, go: { ok: true, sent: true, row: 1, chat: 6, at: "x" } });
+  let r = e.run("send", ID, "--go"); assert.equal(r.status, 2); assert.match(r.stderr, /--expect/);
+  r = e.run("send", ID, "--go", "--expect", sha("an older draft")); assert.equal(r.status, 2); assert.match(r.stderr, /hash mismatch/);
+  assert.equal(s.calls().length, 0); assert.equal(e.cases()[0].stage, "send");
+});
+
+test("send --go answered unknown: waits on a human with a note, a second --go is refused until --clear-unknown", () => {
+  const e = env({ door: "whatsapp", stage: "send" });
+  const s = fakeSender(e, { check: CHECK_OK, go: { ok: false, sent: "unknown", reason: "row-not-confirmed", detail: "no matching row appeared", chat: 6 } });
+  const h = sha("reply text");
+  let r = e.run("send", ID, "--go", "--expect", h); assert.equal(r.status, 1);
+  let [c] = e.cases(); assert.equal(c.stage, "send"); assert.equal(c.waitingOn, "human");
+  assert.match(e.meta()[ID].note, /unknown.*do not resend.*--clear-unknown/); assert.equal(e.meta()[ID].sendUnknown.reason, "row-not-confirmed");
+  r = e.run("send", ID, "--go", "--expect", h); assert.equal(r.status, 2); assert.match(r.stderr, /--clear-unknown/); assert.equal(s.goCalls().length, 1);
+  s.set({ check: CHECK_OK, go: { ok: true, sent: true, row: 9, chat: 6, at: "2026-12-07T11:00:00.000Z" } });
+  r = e.run("send", ID, "--clear-unknown", "--go", "--expect", h); assert.equal(r.status, 0, r.stderr);
+  assert.equal(s.goCalls().length, 2); assert.equal(e.cases()[0].stage, "kb"); assert.equal(e.meta()[ID].sentRow, 9);
+});
+
+test("send --go refused by the sender (sent false): stays at send with the reason as the note, exit 1; a sender that says nothing = unknown", () => {
+  const e = env({ door: "whatsapp", stage: "send" });
+  const s = fakeSender(e, { check: CHECK_OK, go: { ok: false, sent: false, reason: "user-active", detail: "idle 30 s, need 120", chat: 6 } });
+  const h = sha("reply text");
+  let r = e.run("send", ID, "--go", "--expect", h); assert.equal(r.status, 1);
+  assert.equal(e.cases()[0].stage, "send"); assert.match(e.meta()[ID].note, /user-active/); assert.equal(e.meta()[ID].sendUnknown, undefined);
+  s.set({ check: CHECK_OK, go: "not json at all" });
+  fs.writeFileSync(e.xenv.SUPPORT_SEND_BIN, `console.log("boom");`);
+  r = e.run("send", ID, "--go", "--expect", h); assert.equal(r.status, 1);
+  assert.equal(e.meta()[ID].sendUnknown.reason, "no-result"); assert.equal(e.cases()[0].waitingOn, "human");
+});
+
+test("the loop dies in the middle of a send: the next --go is refused, nothing is posted twice", () => {
+  const e = env({ door: "whatsapp", stage: "send" });
+  const s = fakeSender(e, { check: CHECK_OK, go: { ok: true, sent: true, row: 1, chat: 6 } }), h = sha("reply text");
+  const good = fs.readFileSync(e.xenv.SUPPORT_SEND_BIN, "utf8");
+  fs.writeFileSync(e.xenv.SUPPORT_SEND_BIN, `process.kill(process.ppid, "SIGKILL");`);
+  e.run("send", ID, "--go", "--expect", h);
+  assert.equal(e.meta()[ID].sendUnknown.reason, "in-flight");
+  fs.writeFileSync(e.xenv.SUPPORT_SEND_BIN, good);
+  const r = e.run("send", ID, "--go", "--expect", h);
+  assert.equal(r.status, 2); assert.match(r.stderr, /ended unknown \(in-flight\)/); assert.equal(s.goCalls().length, 0);
 });
 
 test("ingest --no-inbox leaves an inbox-door case (raw file, no msgs) alone instead of crashing", () => {
