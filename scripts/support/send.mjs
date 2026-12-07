@@ -112,7 +112,7 @@ case "submit":
   guard let c = composer() else { out(["ok": false, "error": "no-composer"]) }
   NSRunningApplication(processIdentifier: pid)?.activate(options: [.activateIgnoringOtherApps]); usleep(400000)
   _ = AXUIElementSetAttributeValue(c, "AXFocused" as CFString, true as CFTypeRef)
-  if let b = find(win, { ident($0).contains("SendButton") }) { out(["ok": AXUIElementPerformAction(b, "AXPress" as CFString) == .success, "via": "button"]) }
+  // Only Return sends (seen 2026-12-07): AXPress on ChatBar_SendButton reports success and does nothing, and a scripted click opens "Schedule message".
   key(36); out(["ok": true, "via": "return"])
 default: out(["ok": false, "error": "usage"])
 }
