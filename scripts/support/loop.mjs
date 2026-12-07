@@ -481,6 +481,9 @@ function runSender(sname, file, extra, check) {
   try { return JSON.parse((r.stdout || "").trim().split("\n").filter(Boolean).pop() || ""); }
   catch { return { ok: false, sent: check ? false : "unknown", reason: "no-result", detail: "send.mjs gave no result (exit " + r.status + ")" }; } // after a --go, no answer = unknown, never a retry
 }
+// One file per case and text, created before the press and removed only when nothing was posted. cases-meta.json alone is not enough:
+// an ingest that started earlier may save its old copy over it and bring a sent reply back as approved.
+const pressFile = (id, hash) => path.join(stateDir(), "pressed", id + "-" + hash.slice(0, 16) + ".json");
 function sendWhatsApp(c, m, store, meta, cfg) {
   const refuse = (why) => { console.error(c.id + ": refused - " + why + " (nothing sent)"); process.exit(2); };
   let text = "";
@@ -489,6 +492,7 @@ function sendWhatsApp(c, m, store, meta, cfg) {
   const hash = createHash("sha256").update(text).digest("hex");
   if (hasFlag("clear-unknown")) {
     if (!m.sendUnknown) refuse("no unknown send to clear");
+    fs.rmSync(pressFile(c.id, hash), { force: true });
     delete m.sendUnknown; m.note = "unknown send cleared by a person"; c.updatedAt = iso(); save(store, meta);
     out({ cleared: true, case: c.id });
     if (!hasFlag("go")) return;
@@ -512,12 +516,20 @@ function sendWhatsApp(c, m, store, meta, cfg) {
   if (expect !== hash) refuse("the draft changed since the preview (hash mismatch): run the preview again");
   const snap = path.join(privateDir(c.school, "outbox"), c.id + "-send.txt");
   fs.writeFileSync(snap, text, { mode: 0o600 });
+  fs.mkdirSync(path.dirname(pressFile(c.id, hash)), { recursive: true });
+  try { fs.writeFileSync(pressFile(c.id, hash), JSON.stringify({ at: iso() }), { flag: "wx" }); }
+  catch (e) {
+    if (e.code !== "EEXIST") throw e;
+    m.sendUnknown = { at: iso(), reason: "already-pressed", detail: "this text was already sent or tried for this case", row: null }; delete m.approved; c.waitingOn = "human"; save(store, meta);
+    refuse("this exact text was already sent or tried for this case: look at the group first");
+  }
   // Marked before the press: if this process dies mid-send, the next --go is refused instead of posting twice.
   m.sendUnknown = { at: iso(), reason: "in-flight", detail: "a send started and never reported back", row: null }; save(store, meta);
   const r = runSender(c.school, snap, ["--case", c.id], false);
   store = load(); meta = loadMeta(); // the send takes seconds; an ingest may have saved meanwhile
   c = store.cases.find((x) => x.id === c.id) || c; m = (meta[c.id] ||= {}); delete m.sendUnknown;
   c.updatedAt = iso();
+  if (r.sent === false) fs.rmSync(pressFile(c.id, hash), { force: true }); // nothing was posted: it may be tried again
   if (r.ok && r.sent === true) {
     const raw = loadRaw(c); if (raw) writePrivateJson(rawPath(c), { ...raw, reply: text, scrubbedReply: null });
     m.sentAt = r.at || iso(); m.sentRow = r.row; m.sendRequested = true; m.sendRequestedAt = m.sendRequestedAt || m.sentAt; c.deliveredVia = "whatsapp";

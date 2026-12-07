@@ -260,6 +260,17 @@ test("approve, then outgoing: waits while the Mac is busy, sends once when it is
   e.run("outgoing"); assert.equal(s.goCalls().length, 2, "never a second message");
 });
 
+test("an older copy of the state saved over a finished send cannot post the reply twice", () => {
+  const e = env({ door: "whatsapp", stage: "send" }), h = sha("reply text");
+  const s = fakeSender(e, { check: CHECK_OK, go: { ok: true, sent: true, row: 9, chat: 6 } });
+  e.run("send", ID, "--approve", "--expect", h);
+  const files = ["cases.json", "cases-meta.json"].map((f) => path.join(e.state, f)), old = files.map((f) => fs.readFileSync(f, "utf8"));
+  e.run("outgoing"); assert.equal(s.goCalls().length, 1);
+  files.forEach((f, i) => fs.writeFileSync(f, old[i])); // what a slow ingest does
+  e.run("outgoing"); e.run("outgoing");
+  assert.equal(s.goCalls().length, 1); assert.equal(e.meta()[ID].sendUnknown.reason, "already-pressed"); assert.equal(e.cases()[0].waitingOn, "human");
+});
+
 test("outgoing: an old approval, a changed draft, a cancelled one and an unknown send never go out again by themselves", () => {
   const h = sha("reply text"), ok = { check: CHECK_OK, go: { ok: true, sent: true, row: 9, chat: 6 } };
   const patch = (e, f) => { const p = path.join(e.state, "cases-meta.json"), m = JSON.parse(fs.readFileSync(p, "utf8")); f(m[ID]); fs.writeFileSync(p, JSON.stringify(m)); };
