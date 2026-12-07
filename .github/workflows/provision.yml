@@ -12,6 +12,7 @@ on:
       - ".claude/skills/provision/**"
       - ".agents/skills/provision/**"
       - ".claude/scripts/kun-ready"
+      - ".claude/scripts/setup.sh"
       - ".claude/scripts/lib/**"
       - ".claude/scripts/compile/**"
       - ".claude/scripts/mirror-agents.mjs"
