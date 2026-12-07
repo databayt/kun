@@ -74,6 +74,7 @@ jobs:
           node --test .claude/scripts/readiness-catalog.test.mjs
 
       - name: Readiness checks pass from a clone with a space in its path
+        if: ${{ !cancelled() }}
         run: |
           export PATH="/c/Program Files/Git/bin:/c/Program Files/Git/usr/bin:$PATH"
           t="$(cygpath -m "$RUNNER_TEMP")/kun-throwaway"
@@ -99,9 +100,11 @@ jobs:
           ' "$t/out.ndjson"
 
       - name: The agents mirror matches after a CRLF-setting checkout
+        if: ${{ !cancelled() }}
         run: node .claude/scripts/mirror-agents.mjs --check
 
       - name: Compile for Claude into a throwaway home
+        if: ${{ !cancelled() }}
         run: |
           export PATH="/c/Program Files/Git/bin:/c/Program Files/Git/usr/bin:$PATH"
           t="$(cygpath -m "$RUNNER_TEMP")/kun-compile"

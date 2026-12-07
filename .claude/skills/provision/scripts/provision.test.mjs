@@ -13,7 +13,8 @@ const FIXTURE = join(HERE, "../fixtures/readiness.json");
 
 // fake kun-ready: passes a probe when file $T/<probe>.ok exists; "win"/"skipme" skip
 function setup(okProbes = []) {
-  const d = mkdtempSync(join(tmpdir(), "prov-"));
+  // "/" on Windows too: the fixtures put this path into shell commands, where a backslash is an escape
+  const d = mkdtempSync(join(tmpdir(), "prov-")).replaceAll("\\", "/");
   const fake = join(d, "fake-ready");
   writeFileSync(fake, `#!/bin/bash\n[ "$1" = skipme ] && { echo skipped; exit 2; }\n[ -f "${d}/$1.ok" ] && { echo "ok $1"; exit 0; }\necho "missing $1"; exit 1\n`);
   chmodSync(fake, 0o755);
