@@ -1,0 +1,37 @@
+{
+  "$comment": "Kept aside on 2026-12-07. Only the winner of the bake-off runs these, once (kun#298). Never tune against them.",
+  "routing": [
+    ["the export button does nothing after the last update, check the code", "tech"],
+    ["upgrade react in the marketing repo", "tech"],
+    ["add an index so the attendance query is faster", "tech"],
+    ["call list for the private schools we met last month", "sales"],
+    ["what discount can we give a school with 900 students", "sales"],
+    ["remind the school in Omdurman about its second instalment", "sales"],
+    ["a teacher says the sound is gone in her live class", "support"],
+    ["the principal wants to know how to reset a student's PIN", "support"],
+    ["can we afford a second office next year", "business"],
+    ["set this week's priorities for the team", "business"],
+    ["three headline ideas for the parents' newsletter", "marketing"],
+    ["reply to the comments under our last linkedin post", "marketing"],
+    ["trim the first ten seconds and add music to the clip", "video"],
+    ["a vertical video that shows how to pay the fees", "video"],
+    ["resize the logo for the app store", "image"],
+    ["an infographic of the school day", "image"],
+    ["read the new paper on arabic speech recognition and sum it up", "rnd"],
+    ["المعلمة لا تسمع الصوت في الحصة", "support"],
+    ["كم خصم نعطي لمدرسة فيها 900 طالب", "sales"],
+    ["قص أول عشر ثوان من المقطع وأضف موسيقى", "video"]
+  ],
+  "split": [
+    ["write the release note and fix the typo on the settings page", ["marketing", "tech"]],
+    ["shoot the new dashboard and cut it into a 20 second video", ["image", "video"]],
+    ["find five competitors in Egypt and draft a proposal that beats them", ["rnd", "sales"]],
+    ["answer the school about the missing grades and repair the report query", ["support", "tech"]],
+    ["decide the holiday schedule and announce it on our page", ["business", "marketing"]],
+    ["make a brochure picture and send me the list of schools to give it to", ["image", "sales"]],
+    ["record the teacher guide, then have support add it to the knowledge base", ["video", "support"]],
+    ["test two payment providers and add the better one to the checkout", ["rnd", "tech"]],
+    ["a poster, a short film and a post for teachers' day", ["image", "video", "marketing"]],
+    ["التقني يصلح صفحة الرسوم والدعم يرد على الأهالي", ["tech", "support"]]
+  ]
+}
