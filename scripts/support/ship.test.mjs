@@ -19,6 +19,7 @@ function env(cases) {
   fs.writeFileSync(path.join(bin, "npx"), `#!/usr/bin/env node
 const t = JSON.parse(require("fs").readFileSync(0, "utf8")).texts; console.log(JSON.stringify({ ok: true, results: t.map(() => ({ ok: true, hits: [] })) }));
 `, { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, "sqlite3"), "#!/bin/sh\necho '[]'\n", { mode: 0o755 }); // WhatsApp store: no messages (a failed read now fails ingest)
   const state = path.join(home, ".claude/state/support"), cache = path.join(home, ".cache/support/alabidae");
   fs.mkdirSync(state, { recursive: true }); fs.mkdirSync(path.join(cache, "cases"), { recursive: true });
   fs.writeFileSync(path.join(state, "cases.json"), JSON.stringify({ cases: cases.map((c, n) => ({ id: mk(n + 1), school: "alabidae", title: "[login] t", topic: "login", stage: "diagnose", lane: "claude", tier: 2, openedAt: "2026-12-05T10:00:00.000Z", slaDueAt: "x", waitingOn: "agent", door: "report", updatedAt: "x", ...c })) }));

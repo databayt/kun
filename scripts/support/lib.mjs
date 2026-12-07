@@ -137,17 +137,19 @@ export const realAsks = (asks) => asks.filter((a) => a.msgs.some((m) => m.voice 
 import { spawnSync } from "node:child_process";
 export const KUN_DIR = process.env.KUN_DIR || path.resolve(HERE, "../..");
 export const ENGINE_PATH = path.join(KUN_DIR, ".claude/engine.json");
-export const STATE_DIR = path.join(HOME, ".claude/state/support");
+// SUPPORT_STATE_DIR (tests only) moves the state tree; read at call time by stateDir(), once at import by STATE_DIR.
+export const stateDir = () => process.env.SUPPORT_STATE_DIR || path.join(HOME, ".claude/state/support");
+export const STATE_DIR = stateDir();
 export const HOGWARTS = process.env.HOGWARTS_DIR || path.join(HOME, "hogwarts");
 export const STAGES = ["ingest", "triage", "diagnose", "draft", "fix", "review", "send", "kb"];
 export const BENCH_STAGES = ["triage", "draft", "kb", "diagnose", "fix", "review"];
-export const LANES = ["script", "server", "hermes", "free", "haiku", "claude", "human"];
+export const LANES = ["script", "server", "open", "hermes", "free", "haiku", "claude", "human"];
 // What a stage starts on (the Phase 7 table). engine.json → jobs.$lanes "support:<stage>" is the live copy.
-export const DEFAULT_LANE = { ingest: "script", triage: "script", draft: "hermes", kb: "hermes", diagnose: "claude", fix: "claude", review: "claude", send: "human" };
-export const ENGINE_LANE = { triage: "script", draft: "hermes", kb: "hermes", diagnose: "claude", fix: "build", review: "judge" };
+export const DEFAULT_LANE = { ingest: "script", triage: "script", draft: "open", kb: "open", diagnose: "claude", fix: "claude", review: "claude", send: "human" };
+export const ENGINE_LANE = { triage: "script", draft: "open", kb: "open", diagnose: "claude", fix: "build", review: "judge" };
 // Tier SLAs in minutes: tier0 the bot answers (1 min), tier1 a drafted reply (30 min), tier2 diagnosis on prod (4 h), tier3 a code fix (2 days).
 export const SLA_MIN = { 0: 1, 1: 30, 2: 240, 3: 2880 };
-export const LANE_COST = ["script", "hermes", "free", "haiku", "claude"]; // cheapest first
+export const LANE_COST = ["script", "open", "hermes", "free", "haiku", "claude"]; // cheapest first
 
 export const normLane = (v) => ({ build: "claude", judge: "claude", captain: "claude", mechanical: "haiku", lookup: "haiku" }[v] || v);
 export function readJson(f, d) { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } }
@@ -165,7 +167,7 @@ export const supportFlag = (name) => supportCfg()[name] === true;
 
 // The lane that holds a stage: a pin (bench.json) beats engine.json → jobs.$lanes, which beats the default.
 export function laneFor(stage) {
-  const pin = readJson(path.join(STATE_DIR, "bench.json"), {}).stages?.[stage]?.pinned;
+  const pin = readJson(path.join(stateDir(), "bench.json"), {}).stages?.[stage]?.pinned;
   if (pin) return normLane(pin);
   const v = engine().jobs?.$lanes?.["support:" + stage];
   return normLane(v || DEFAULT_LANE[stage] || "claude");
@@ -213,13 +215,26 @@ export const UNTRUSTED_ARGS = ["--tools", "Read,Grep,Glob", "--strict-mcp-config
   "--allowedTools", [path.join(HOME, ".cache/support"), path.join(HOME, "hogwarts/src")].flatMap((d) => ["Read", "Grep", "Glob"].map((t) => t + "(" + abs(d) + "/**)")).join(","),
   "--disallowedTools", ["Read(//**/.env*)", "Read(//**/*.pem)", "Read(//**/*.key)", "Grep(//**/.env*)", "Read(" + abs(path.join(HOME, ".ssh")) + "/**)"].join(",")];
 
-// Run a prompt on a lane. hermes = hermes -z; free/haiku/claude = kun-claude.sh (the one door: ledger, caps, parks).
-// free/hermes are $0 and only ever get scrubbed text; haiku/claude spend the Max pool — callers gate them.
+// Run a prompt on a lane. open = one tool-less HTTP call to the free pool (open.mjs, run as a child so this stays synchronous);
+// hermes = hermes -z; free/haiku/claude = kun-claude.sh (the one door: ledger, caps, parks).
+// open/free/hermes are $0 and only ever get masked or scrubbed text; haiku/claude spend the Max pool — callers gate them.
 export function runLane(lane, prompt, o = {}) {
   const stage = o.stage || "adhoc";
   if (process.env.LOOP_FORCE_FAIL === lane) return { ok: false, lane, error: "forced failure (LOOP_FORCE_FAIL=" + lane + ")" };
   const t = o.timeout || 300000;
   let r;
+  if (lane === "open") {
+    if (!supportFlag("open")) return { ok: false, lane, error: "open models are off (jobs.$support.open)" }; // the one door: loop, bench and any later caller
+    const a = [path.join(HERE, "open.mjs"), "--stage", stage];
+    if (o.maxTokens) a.push("--max-tokens", String(o.maxTokens));
+    if (o.models?.length) a.push("--models", o.models.join(","));
+    r = spawnSync(process.execPath, a, { input: prompt, encoding: "utf8", timeout: t + 15000, maxBuffer: 1 << 25, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, KUN_OPEN_TIMEOUT: String(t) } });
+    const line = (r.stdout || "").trim().split("\n").filter(Boolean).pop() || "";
+    try {
+      const j = JSON.parse(line);
+      return j.ok ? { ok: true, lane, text: String(j.text || "").trim(), model: j.model, ms: j.ms } : { ok: false, lane, error: j.error || "open lane failed", tried: j.tried };
+    } catch { return { ok: false, lane, error: "open lane gave no result (exit " + r.status + (r.error ? " " + r.error.code : "") + ")" }; }
+  }
   if (lane === "hermes") r = spawnSync("hermes", ["-z", prompt, "--yolo"], { encoding: "utf8", timeout: t, maxBuffer: 1 << 25, stdio: ["ignore", "pipe", "pipe"] });
   else if (["free", "haiku", "claude"].includes(lane)) {
     const L = lane === "free" ? "free" : lane === "haiku" ? "mechanical" : stage === "review" ? "judge" : "build";
@@ -232,6 +247,13 @@ export function runLane(lane, prompt, o = {}) {
   return { ok: true, lane, text: out };
 }
 
+// Cut at n chars without leaving half a mask tag ("[STUDE") at the end.
+export function safeCut(s, n) {
+  s = String(s || "");
+  if (s.length <= n) return s;
+  const cut = s.slice(0, n), open = cut.lastIndexOf("[");
+  return open >= 0 && cut.indexOf("]", open) < 0 ? cut.slice(0, open) : cut;
+}
 export const hasArabic = (s) => /[\u0600-\u06FF]/.test(s);
 export const hasLatin = (s) => /[A-Za-z]{3}/.test(s);
 export const fold = (s) => s.toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
@@ -263,9 +285,9 @@ export function draftPrompt({ text, topic, guide }) {
   return [
     "You write ONE reply for a school's WhatsApp support group, for a human to review before it is sent.",
     "Rules: reply in " + (ar ? "Arabic (simple, warm, Sudanese-friendly)" : "English") + "; at most 500 characters; plain WhatsApp text, no markdown, no headings;",
-    "address the group briefly; give 1-3 concrete steps the person can do; never write a name, phone number, PIN or login code;",
+    "address the group briefly; give 1-3 concrete steps the person can do; never write a name, phone number, PIN or login code (a tag like [STUDENT_1] is allowed only when you must refer to that person; copy it exactly);",
     "if the guide below does not cover it, say we are checking and ask for the exact error text or a screenshot.",
-    "", "Question (scrubbed): \"\"\"" + text.slice(0, 500) + "\"\"\"", "Topic: " + topic,
+    "", "Question (names masked): \"\"\"" + safeCut(text, 500) + "\"\"\"", "Topic: " + topic,
     guide ? "Guide (public help text), " + guide.slug + ":\n" + (ar ? guide.answer?.ar : guide.answer?.en || guide.answer?.ar || "").slice(0, 900) : "Guide: none matched.",
     "", "Output the message text only.",
   ].join("\n");
@@ -274,14 +296,14 @@ export function kbPrompt({ text, reply, topic }) {
   return [
     "A school support question was solved. Write ONE reusable knowledge-base entry, as a single JSON object and nothing else.",
     'Shape: {"symptom": "<=200 chars, what the person sees, English", "keywords": ["3-8 short phrases people type, Arabic and English"], "answerAr": "<=500 chars Arabic steps", "answerEn": "<=500 chars English steps", "guideSlug": "<one of: ' + guides().map((g) => g.slug).join("|") + '>"}',
-    "No names, phone numbers, PINs or codes. Generic wording only.", "",
-    "Question (scrubbed): \"\"\"" + text.slice(0, 500) + "\"\"\"", "Topic: " + topic,
-    reply ? "Reply that solved it (scrubbed): \"\"\"" + reply.slice(0, 600) + "\"\"\"" : "",
+    "No names, phone numbers, PINs, codes or [TAGS] like [STUDENT_1]. Generic wording only.", "",
+    "Question (names masked): \"\"\"" + safeCut(text, 500) + "\"\"\"", "Topic: " + topic,
+    reply ? "Reply that solved it (names masked): \"\"\"" + safeCut(reply, 600) + "\"\"\"" : "",
   ].join("\n");
 }
 export const TRIAGE_TOPICS = ["login", "live-class", "mic-camera", "app", "accounts", "timetable", "attendance-grades", "fees", "other"];
 export function triagePrompt({ text }) {
-  return ["Classify this school support question into exactly one topic: " + TRIAGE_TOPICS.join(", ") + ".", "Question (scrubbed): \"\"\"" + text.slice(0, 500) + "\"\"\"", "Output the single topic word only."].join("\n");
+  return ["Classify this school support question into exactly one topic: " + TRIAGE_TOPICS.join(", ") + ".", "Question (scrubbed): \"\"\"" + safeCut(text, 500) + "\"\"\"", "Output the single topic word only."].join("\n");
 }
 export function parseJsonObject(s) {
   const m = /\{[\s\S]*\}/.exec(s || ""); if (!m) return null;

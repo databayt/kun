@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // loop.mjs — the support loop (Phase 7). One entry point for the six launchd jobs and the Kun app.
-//   loop.mjs ingest [--school s] [--since 48h|ISO] [--reset] [--seed "text"] [--no-advance]
+//   loop.mjs ingest [--school s] [--since 48h|ISO] [--reset] [--seed "text"] [--no-advance] [--catch-up]
+//        writes <state>/health.json (WhatsApp + inbox, with the reason); a failed WhatsApp or inbox read exits 1 after everything else is saved and the
+//        cursor stays put. One run at a time (<state>/ingest.lock, stale after 15 min). --catch-up, or a cursor older than 24 h: new asks become cases
+//        (meta.catchUp, stage triage, waiting on a human) and nothing is posted, placed, run, drafted or sent.
 //   loop.mjs read [--school s] [--case id] [--dry-run]   media -> text (whisper, haiku on screenshots); ingest runs it after inbox (--no-read skips)
 //   loop.mjs classify [--school s] [--case id] [--dry-run]   inbox cases at ingest -> guide | change (keyword triage first, then haiku when $support.intake or live); ingest runs it after read (--no-classify skips)
 //   loop.mjs inbox [--school s] [--dry-run]   pull the hogwarts support inbox (report / chatbot / whatsapp doors) into cases.json; ingest runs it first
@@ -40,8 +43,9 @@ import {
   HOME, HERE, school, privateDir, readMessages, groupAsks, realAsks, topicOf, ASK_CHATS, voiceText,
   STATE_DIR, HOGWARTS, STAGES, LANES, DEFAULT_LANE, ENGINE_LANE, SLA_MIN, normLane, readJson, writeJson, engine,
   isLive, laneFor, setEngineLane, scrubBatch, runLane, hasArabic, matchGuide, TOPIC_GUIDE, guideBySlug, draftPrompt, kbPrompt,
-  parseJsonObject, guides, fold, supportCfg, supportFlag, writePrivateJson, UNTRUSTED_ARGS, LANE_SANDBOX,
+  parseJsonObject, guides, fold, supportCfg, supportFlag, writePrivateJson, stateDir, WA_DB,
 } from "./lib.mjs";
+import { maskText, unmask, unknownTags, hasTags } from "./mask.mjs";
 
 const CASES = path.join(STATE_DIR, "cases.json");
 const META = path.join(STATE_DIR, "cases-meta.json"); // extras the shared cases.json interface has no field for
@@ -92,12 +96,13 @@ function handoff(c, from, to, note, meta) {
 }
 
 // ── stage runners ────────────────────────────────────────────────────────────────────────────
-function stagePrompt(stage, c, raw, lane) {
+// masked = { text, reply } on the open lane: the model sees tags, never a name.
+function stagePrompt(stage, c, raw, lane, masked) {
   const free = lane === "hermes" || lane === "free";
-  const text = free ? raw.scrubbedText || "" : raw.text || "";
+  const text = masked ? masked.text : free ? raw.scrubbedText || "" : raw.text || "";
   const g = guideBySlug(c._guide || raw.triage?.guideSlug);
   if (stage === "draft") return draftPrompt({ text, topic: c.topic, guide: g });
-  if (stage === "kb") return kbPrompt({ text, topic: c.topic, reply: free ? raw.scrubbedReply : raw.reply });
+  if (stage === "kb") return kbPrompt({ text, topic: c.topic, reply: masked ? masked.reply : free ? raw.scrubbedReply : raw.reply });
   const rawRef = "Read the raw case at " + rawPath(c) + " (Mac-local; never paste it into GitHub).";
   const base = ["Case " + c.id + " (" + c.school + ", topic " + c.topic + ", tier " + c.tier + ", issue " + (c.url || "none yet") + ").", rawRef,
     "Follow .claude/skills/school-support/SKILL.md: read-only on production, no sends, no PINs in any output."];
@@ -110,53 +115,74 @@ function checkDraft(text, raw) {
   if (hasArabic(raw.text || "") !== hasArabic(text) && hasArabic(raw.text || "")) return "language does not match the question";
   return null;
 }
+const OPEN_STAGES = ["draft", "kb"];
+// A case that cannot go on without a person: a clear note, no silent switch to a paid model.
+const holdForHuman = (c, meta, note) => { meta.note = note; c.waitingOn = "human"; log("  " + c.id + " " + c.stage + ": " + note); return false; };
 async function runStage(c, meta, { explicit = false } = {}) {
   const st = c.stage;
   const raw = loadRaw(c);
   if (!raw) { meta.blocked = "raw case file missing"; return false; }
-  let lane = laneFor(st);
-  const free = (l) => l === "hermes" || l === "free";
-  if (free(lane) && !raw.scrubbedText) { log("  " + c.id + " " + st + ": no scrubbed text -> claude"); lane = "claude"; }
-  const prompt = stagePrompt(st, c, raw, lane);
-  const pf = outboxFile(c.school, c.id + "-" + st + "-prompt.md");
-  fs.writeFileSync(pf, "<!-- lane: " + lane + " -->\n" + prompt + "\n");
+  const lane = laneFor(st);
+  const open = lane === "open", free = lane === "hermes" || lane === "free";
+  if (open && !OPEN_STAGES.includes(st)) return holdForHuman(c, meta, "the open lane runs only draft and kb, not " + st);
   c.lane = lane;
-  // Abdout's decisions (2026-12-05) open two stages without live: a reply DRAFT (private, still waits for send) under
-  // intake, and the KB entry (scrubbed, then applied) under kbAuto. Opened that way they run on haiku inside the
-  // untrusted-text fence, never on a free/hermes lane (hermes runs --yolo). diagnose/fix/review stay on live alone.
-  const byDecision = !isLive() && ((st === "draft" && supportFlag("intake")) || (st === "kb" && supportFlag("kbAuto")));
-  if (byDecision) { lane = "haiku"; c.lane = lane; }
-  const allowed = byDecision || (free(lane) ? isLive() || explicit : isLive());
-  if (!allowed) { log("  " + c.id + " " + st + ": dry-run - would run on " + lane + " (prompt " + pf + ")"); return false; }
-  let res = runLane(lane, prompt, { stage: st, maxTurns: st === "fix" ? 30 : st === "diagnose" ? 15 : 3, ...(byDecision ? { args: UNTRUSTED_ARGS, cwd: LANE_SANDBOX } : {}) });
-  if (!res.ok && free(lane)) {
-    log("  " + c.id + " " + st + ": " + lane + " failed (" + res.error + ")");
-    if (isLive()) { lane = "haiku"; c.lane = lane; res = runLane("haiku", prompt, { stage: st }); }
-    else { log("  dry-run: would retry once on haiku"); meta.note = lane + " failed; retry on haiku owed"; return false; }
+  // Abdout's decisions (2026-12-05) open two stages without live: a reply DRAFT (private, still waits for send) under intake, and the
+  // KB entry (checked, then applied) under kbAuto. They run on the open lane, on masked text, with no tools. diagnose/fix/review stay on live alone.
+  const byDecision = open && !isLive() && ((st === "draft" && supportFlag("intake")) || (st === "kb" && supportFlag("kbAuto")));
+  const allowed = open ? isLive() || explicit || byDecision : free ? isLive() || explicit : isLive();
+  if (!allowed) {
+    if (!open) fs.writeFileSync(outboxFile(c.school, c.id + "-" + st + "-prompt.md"), "<!-- lane: " + lane + " -->\n" + stagePrompt(st, c, raw, lane) + "\n");
+    log("  " + c.id + " " + st + ": dry-run - would run on " + lane);
+    return false;
   }
-  if (!res.ok) { meta.note = st + " failed on " + lane + ": " + res.error; log("  " + c.id + " " + st + ": " + meta.note); return false; }
+  if (open && supportCfg().open !== true) return holdForHuman(c, meta, "open models are off (jobs.$support.open) - nothing was sent to a model");
+  if (free && !raw.scrubbedText) return holdForHuman(c, meta, "no scrubbed text for the " + lane + " lane - a person decides (no paid fallback)");
+  let masked = null;
+  if (open) {
+    const mk = await maskText(c.school, c.id, st === "kb" ? [raw.text || "", raw.reply || ""] : [raw.text || ""], { senders: [raw.sender].filter(Boolean) });
+    if (!mk.ok) return holdForHuman(c, meta, "masking failed (" + mk.error + ") - nothing was sent to a model");
+    masked = { text: mk.texts[0], reply: mk.texts[1] || "", map: mk.map };
+  }
+  const prompt = stagePrompt(st, c, raw, lane, masked);
+  const pf = outboxFile(c.school, c.id + "-" + st + "-prompt.md"); // on the open lane this holds the masked prompt only
+  fs.writeFileSync(pf, "<!-- lane: " + lane + " -->\n" + prompt + "\n");
+  const res = await runLane(lane, prompt, { stage: st, maxTurns: st === "fix" ? 30 : st === "diagnose" ? 15 : 3 });
+  if (!res.ok) { c.waitingOn = open || free ? "human" : c.waitingOn; meta.note = st + " failed on " + lane + ": " + res.error; log("  " + c.id + " " + st + ": " + meta.note); return false; }
+  if (res.model) meta.openModel = res.model;
   const out = res.text.trim();
+  const sid = school(c.school).schoolId;
   if (st === "draft") {
-    const bad = checkDraft(out, raw);
-    const sc = scrubBatch(school(c.school).schoolId, [out]);
-    if (bad || !sc.results[0].ok) { meta.note = "draft rejected: " + (bad || "scrub " + sc.results[0].hits.map((h) => h.kind).join(",")); c.waitingOn = "human"; log("  " + c.id + ": " + meta.note); return false; }
+    let text = out;
+    if (open) {
+      const unk = unknownTags(out, masked.map);
+      if (unk.length) return holdForHuman(c, meta, "draft rejected: tag not in the case map (" + unk.join(" ") + ")");
+      text = unmask(out, masked.map);
+    }
+    const bad = checkDraft(text, raw);
+    // The masked answer must be clean. The unmasked private draft may carry a name only on the WhatsApp door (never sent by this code).
+    const sc = scrubBatch(sid, open ? [out, text] : [out]);
+    const whatsapp = !c.door || c.door === "whatsapp";
+    const leak = (open ? sc.results[1].hits : []).filter((h) => !(whatsapp && h.kind === "name"));
+    const dirty = !sc.results[0].ok ? sc.results[0].hits : leak;
+    if (bad || dirty.length) return holdForHuman(c, meta, "draft rejected: " + (bad || "scrub " + dirty.map((h) => h.kind).join(",")));
     const dir = privateDir(c.school, "replies-" + localDay().slice(5).replace("-", ""));
     c.draftPath = path.join(dir, c.id + ".txt");
-    fs.writeFileSync(c.draftPath, out + "\n");
-    raw.reply = out; raw.scrubbedReply = out; writeJson(rawPath(c), raw);
+    fs.writeFileSync(c.draftPath, text + "\n", { mode: 0o600 });
+    raw.reply = text; raw.scrubbedReply = (open ? sc.results[1].ok : sc.results[0].ok) ? text : null; writeJson(rawPath(c), raw);
   } else if (st === "kb") {
+    if (open && hasTags(out)) return holdForHuman(c, meta, "kb entry rejected (a mask tag is in the entry)"); // a KB entry is never unmasked
     const e = parseJsonObject(out);
     const ok = e && e.symptom && e.answerAr && e.answerEn && Array.isArray(e.keywords) && e.keywords.length && guideBySlug(e.guideSlug);
-    const sc = ok && scrubBatch(school(c.school).schoolId, [e.symptom, e.answerAr, e.answerEn, ...e.keywords]);
-    if (!ok || !sc.ok) { meta.note = "kb entry rejected (" + (!ok ? "shape" : "scrub") + ")"; c.waitingOn = "human"; return false; }
+    const sc = ok && scrubBatch(sid, [e.symptom, e.answerAr, e.answerEn, ...e.keywords]);
+    if (!ok || !sc.ok) return holdForHuman(c, meta, "kb entry rejected (" + (!ok ? "shape" : "scrub") + ")");
     const apply = isLive() || supportFlag("kbAuto"); // the scrub check above stays mandatory
     const f = outboxFile(c.school, c.id + "-kb-entry.json");
     writeJson(f, { ...e, source: "case " + c.id, createdBy: "support-loop" });
-    const r = spawnSync("node", [path.join(HERE, "kb.mjs"), "add", "--file", f, "--roster-school", school(c.school).schoolId, ...(apply ? ["--apply"] : [])], { encoding: "utf8", timeout: 180000 });
+    const r = spawnSync("node", [path.join(HERE, "kb.mjs"), "add", "--file", f, "--roster-school", sid, ...(apply ? ["--apply"] : [])], { encoding: "utf8", timeout: 180000 });
     meta.note = "kb add " + (apply ? "applied" : "dry run") + " exit " + r.status;
   } else fs.writeFileSync(outboxFile(c.school, c.id + "-" + st + ".md"), out + "\n");
   const to = nextStage(c);
-  handoff(c, st, to, "Stage " + st + " done on lane " + lane + (c.draftPath && st === "draft" ? ". A reply draft is waiting for the human gate." : "."), meta);
+  handoff(c, st, to, "Stage " + st + " done on lane " + lane + (res.model ? " (" + res.model + ")" : "") + (c.draftPath && st === "draft" ? ". A reply draft is waiting for the human gate." : "."), meta);
   c.stage = to;
   c.waitingOn = to === "send" ? "human" : "agent";
   if (to === "done") c.waitingOn = "human";
@@ -169,7 +195,7 @@ async function advance(store, meta, { explicitId = null } = {}) {
   for (const c of store.cases) {
     if (n >= MAX_STAGE_RUNS) break;
     const m = (meta[c.id] ||= {});
-    if (c.waitingOn !== "agent" || m.blocked || !["draft", "diagnose", "fix", "review", "kb"].includes(c.stage)) continue;
+    if (c.waitingOn !== "agent" || m.blocked || m.catchUp || !["draft", "diagnose", "fix", "review", "kb"].includes(c.stage)) continue;
     n++;
     await runStage(c, m);
     c.updatedAt = iso();
@@ -192,24 +218,85 @@ async function classify() {
   const r = await runClassify({ dryRun: hasFlag("dry-run"), school: flagVal("school"), caseId: flagVal("case"), log });
   log("classify: " + JSON.stringify({ candidates: r.candidates, guide: r.guide, change: r.change, failed: r.failed, skipped: r.skipped, patched: r.patched, ...(r.dryRun ? { dryRun: true } : {}) }));
 }
+// ── health, lock, catch-up ───────────────────────────────────────────────────────────────────
+// health.json says whether the loop can read its sources. It never holds message text, only a reason.
+const LOCK_STALE_MS = 15 * 60 * 1000, GAP_MS = 24 * 3600 * 1000;
+const healthFile = () => path.join(stateDir(), "health.json");
+const lockFile = () => path.join(stateDir(), "ingest.lock");
+function takeLock() {
+  fs.mkdirSync(stateDir(), { recursive: true });
+  for (let n = 0; n < 2; n++) {
+    try { const fd = fs.openSync(lockFile(), "wx"); fs.writeSync(fd, JSON.stringify({ pid: process.pid, at: iso() })); fs.closeSync(fd); return { ok: true }; }
+    catch (e) {
+      if (e.code !== "EEXIST") throw e;
+      const held = readJson(lockFile(), null);
+      const since = held?.at ? new Date(held.at).getTime() : (() => { try { return fs.statSync(lockFile()).mtimeMs; } catch { return 0; } })();
+      if (Date.now() - since < LOCK_STALE_MS) return { ok: false, since: new Date(since).toISOString() };
+      fs.rmSync(lockFile(), { force: true }); // stale: the run that took it is long gone
+    }
+  }
+  return { ok: false, since: "?" };
+}
+const dropLock = () => { if (readJson(lockFile(), {}).pid === process.pid) fs.rmSync(lockFile(), { force: true }); };
+// Why a WhatsApp read failed, from sqlite's own words: no-access (macOS privacy), missing (no WhatsApp store) or error.
+function waReason(e) {
+  const t = String(e.stderr || "") + " " + String(e.message || "");
+  if (/authorization denied|not authorized|operation not permitted|permission denied/i.test(t)) return "no-access";
+  if (/unable to open|cannot open/i.test(t)) { try { fs.statSync(WA_DB); return "no-access"; } catch (x) { return x.code === "ENOENT" ? "missing" : "no-access"; } }
+  return "error";
+}
+const cursorFile = (sname) => path.join(privateDir(sname, "."), "cursor.json");
+// A gap: the last successful read (okAt, else the newest message it took in) is over 24 h old, or --catch-up.
+const inGap = (sname) => {
+  if (hasFlag("catch-up")) return true;
+  const cur = readJson(cursorFile(sname), {});
+  const t = cur.okAt ? new Date(cur.okAt).getTime() : cur.lastTs ? cur.lastTs * 1000 : 0;
+  return !hasFlag("reset") && !!t && Date.now() - t > GAP_MS;
+};
+
 async function ingest() {
-  if (!hasFlag("no-inbox")) { try { await inbox(); } catch (e) { log("inbox: skipped (" + String(e.message).split("\n")[0] + ")"); } }
+  const lock = takeLock();
+  if (!lock.ok) { log("ingest: another run holds the lock (since " + lock.since + ") - skipping"); return; }
+  try { await ingestRun(); } finally { dropLock(); }
+}
+async function ingestRun() {
+  const names = flagVal("school") ? [flagVal("school")] : schoolNames();
+  const catchAny = names.some(inGap);
+  const health = { whatsapp: { ok: true, reason: null, at: iso(), lastMessageAt: null }, inbox: { ok: true, reason: null, detail: "ok", at: iso() } };
+  if (hasFlag("no-inbox") || supportCfg().inbox === false) health.inbox = { ok: true, reason: "off", detail: hasFlag("no-inbox") ? "skipped by --no-inbox" : "jobs.$support.inbox is false", at: iso() };
+  else {
+    try { await inbox(); } catch (e) {
+      const msg = String(e.message || e).split("\n")[0].slice(0, 200);
+      log("inbox: skipped (" + msg + ")");
+      health.inbox = { ok: false, reason: /HTTP \d+/.test(msg) ? "http" : "error", detail: msg, at: iso() };
+    }
+  }
   if (!hasFlag("no-inbox") && !hasFlag("no-read")) { try { await read(); } catch (e) { log("read: skipped (" + String(e.message).split("\n")[0] + ")"); } }
-  if (!hasFlag("no-inbox") && !hasFlag("no-classify")) { try { await classify(); } catch (e) { log("classify: skipped (" + String(e.message).split("\n")[0] + ")"); } }
+  if (!hasFlag("no-inbox") && !hasFlag("no-classify")) {
+    if (catchAny) log("classify: skipped (catch-up: nothing is placed or posted)");
+    else { try { await classify(); } catch (e) { log("classify: skipped (" + String(e.message).split("\n")[0] + ")"); } }
+  }
   if (!hasFlag("no-ship")) { try { await ship(); } catch (e) { log("ship: skipped (" + String(e.message).split("\n")[0] + ")"); } }
   const live = canPost();
   const store = load(), meta = loadMeta();
   const want = flagVal("school");
   const seed = flagVal("seed");
-  let created = 0, resolved = 0;
-  for (const sname of want ? [want] : schoolNames()) {
+  let created = 0, resolved = 0, caught = 0, caughtMsgs = 0, lastMsgTs = 0;
+  for (const sname of names) {
     const cfg = school(sname);
-    const curF = path.join(privateDir(sname, "."), "cursor.json");
+    const curF = cursorFile(sname);
     const cur = hasFlag("reset") ? {} : readJson(curF, {});
+    const catchUp = inGap(sname);
     const seen = new Set(cur.seen || []);
     const sinceTs = cur.lastTs ? cur.lastTs - 3600 : Math.floor(Date.now() / 1000) - parseWindow(flagVal("since"));
-    let msgs = [];
-    try { msgs = readMessages(cfg, { sinceTs }); } catch (e) { log(sname + ": cannot read WhatsApp (" + String(e.message).split("\n")[0] + ")"); }
+    let msgs = [], readFailed = null;
+    try { msgs = readMessages(cfg, { sinceTs }); } catch (e) {
+      readFailed = waReason(e);
+      log(sname + ": cannot read WhatsApp (" + readFailed + ") - the cursor stays where it was");
+      if (health.whatsapp.ok) health.whatsapp = { ...health.whatsapp, ok: false, reason: readFailed };
+    }
+    lastMsgTs = Math.max(lastMsgTs, ...msgs.map((m) => m.ts), cur.lastTs || 0);
+    if (catchUp) caughtMsgs += msgs.length;
     if (seed) msgs.push({ id: -(Date.now() % 1e9), chat: cfg.chats.admin, ts: Math.floor(Date.now() / 1000), me: 0, type: 0, sender: "seed", text: seed, alias: "admin", voice: false, voiceCached: false });
     const { asks, byChat } = groupAsks(msgs, ASK_CHATS);
     const fresh = realAsks(asks).filter((a) => !a.msgs.some((m) => seen.has(m.id)));
@@ -237,9 +324,11 @@ async function ingest() {
       if (ans) raw.reply = ans.text;
       if (voicePending) for (const m of a.msgs) if (m.voice && !m.voiceCached && !queue.some((q) => q.id === m.id)) queue.push({ id: m.id, chat: a.alias, case: id, queuedAt: iso() });
       const topic = topicOf(text, a.msgs.some((m) => m.voice));
+      const gapCase = catchUp && !(seed && a.sender === "seed"); // an explicit --seed is a person acting, not a replay
       const c = { id, school: sname, issue: null, url: null, title: "", topic: topic === "voice" ? "other" : topic, stage: "ingest", lane: "script", tier: 1, openedAt: iso(new Date(a.start * 1000)), slaDueAt: iso(), waitingOn: "agent", draftPath: null, updatedAt: iso() };
       store.cases.push(c);
-      meta[id] = { answeredBy: raw.answeredBy, source: seed && a.sender === "seed" ? "seed" : "whatsapp" };
+      meta[id] = { answeredBy: raw.answeredBy, source: seed && a.sender === "seed" ? "seed" : "whatsapp", ...(gapCase ? { catchUp: true } : {}) };
+      if (gapCase) caught++;
       todo.push({ c, raw, resolve: false });
       for (const m of a.msgs) seen.add(m.id);
       created++;
@@ -253,7 +342,7 @@ async function ingest() {
     // 3. scrub + triage + work orders, one scrub batch per school
     const prep = todo.map(({ c, raw }) => {
       const tri = triage(raw.text || "", c.topic);
-      const wo = tri.tier >= 2 && raw.answeredBy !== "us" ? issueFor({ ...c, tier: tri.tier, stage: stageAfterTriage(tri.tier), lane: laneFor(stageAfterTriage(tri.tier)), slaDueAt: slaDue(tri.tier) }, raw, tri) : null;
+      const wo = tri.tier >= 2 && raw.answeredBy !== "us" && !meta[c.id]?.catchUp ? issueFor({ ...c, tier: tri.tier, stage: stageAfterTriage(tri.tier), lane: laneFor(stageAfterTriage(tri.tier)), slaDueAt: slaDue(tri.tier) }, raw, tri) : null;
       return { c, raw, tri, wo };
     });
     const texts = prep.flatMap((p) => [snippet(p.raw.text || "", 600) || "-", ...(p.wo ? [p.wo.title, p.wo.body] : []), ...(p.raw.reply ? [p.raw.reply] : [])]);
@@ -272,6 +361,7 @@ async function ingest() {
       c.title = "[" + c.topic + "] " + (raw.scrubbedText ? snippet(raw.scrubbedText, 80) : "question in the " + raw.chat + " group");
       if (raw.voicePending) { c.stage = "ingest"; c.waitingOn = "agent"; m.note = "waiting on a voice transcript (queued, never run in this job)"; }
       else if (raw.answeredBy) { c.stage = "done"; c.waitingOn = "human"; c.lane = "human"; c.tier = tri.tier; c.slaDueAt = c.openedAt; m.note = "already answered by " + raw.answeredBy; }
+      else if (m.catchUp) { c.stage = "triage"; c.lane = "human"; c.waitingOn = "human"; c.tier = tri.tier; m.note = "caught up after a gap"; } // no route, no work order, no clock
       else applyRoute(c, tri);
       c.updatedAt = iso();
       writeJson(rawPath(c), raw);
@@ -281,12 +371,19 @@ async function ingest() {
       }
       if (c.stage !== "ingest" && !m.blocked) log("  " + c.id + " [" + c.topic + "] tier " + c.tier + " -> " + c.stage + " on " + c.lane + (tri.covered ? " (covered by " + tri.guideSlug + ")" : ""));
     }
-    writeJson(curF, { lastTs: Math.max(cur.lastTs || 0, ...msgs.map((m) => m.ts), 0) || cur.lastTs || Math.floor(Date.now() / 1000), seen: [...seen].slice(-3000), at: iso() });
+    if (!readFailed) writeJson(curF, { lastTs: Math.max(cur.lastTs || 0, ...msgs.map((m) => m.ts), 0) || cur.lastTs || Math.floor(Date.now() / 1000), seen: [...seen].slice(-3000), at: iso(), okAt: iso() }); // a failed read never moves the cursor
     writeJson(voiceQ, queue);
   }
-  if (!hasFlag("no-advance")) await advance(store, meta);
+  if (catchAny) log("catch-up: " + caught + " case(s) recorded from " + caughtMsgs + " message(s); nothing posted, placed, run, drafted or sent - a person decides");
+  else if (!hasFlag("no-advance")) await advance(store, meta);
   save(store, meta);
+  health.whatsapp.lastMessageAt = lastMsgTs ? iso(new Date(lastMsgTs * 1000)) : null;
+  writeJson(healthFile(), health);
   log("ingest: " + created + " new case(s), " + resolved + " voice resolved, " + store.cases.length + " total, posting=" + live + " -> " + CASES);
+  if (!health.whatsapp.ok || !health.inbox.ok) {
+    log("ingest: FAILED - " + [!health.whatsapp.ok && "whatsapp " + health.whatsapp.reason, !health.inbox.ok && "inbox " + health.inbox.reason].filter(Boolean).join(", ") + " (see " + healthFile() + ")");
+    process.exitCode = 1;
+  }
 }
 
 // ── sla ──────────────────────────────────────────────────────────────────────────────────────
@@ -294,7 +391,7 @@ function sla() {
   const store = load(), meta = loadMeta();
   let bumped = 0, risk = 0;
   for (const c of store.cases) {
-    if (c.stage === "done" || Date.now() <= new Date(c.slaDueAt)) continue;
+    if (c.stage === "done" || Date.now() <= new Date(c.slaDueAt) || meta[c.id]?.catchUp) continue; // a caught-up case waits for a person, no clock
     const m = (meta[c.id] ||= {});
     m.slaMisses = (m.slaMisses || 0) + 1; m.atRisk = true; risk++;
     if (c.waitingOn === "agent" && c.tier < 3) {
