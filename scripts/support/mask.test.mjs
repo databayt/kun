@@ -45,7 +45,7 @@ test("a one-letter prefix stays outside the tag; «على» is not «علي»", 
   assert.equal(r.texts[0], "ل[STUDENT_1] ول[STUDENT_2] وب[STUDENT_3]");
   assert.equal(r.map.tags["[STUDENT_1]"].value, "محمد ادم");
   const s = await mask("سلم على علي كمال وعلى الحائط");
-  assert.equal(s.texts[0], "سلم على [STUDENT_1] وعلى الحائط");
+  assert.equal(s.texts[0], "سلم على [STUDENT_1] وعلى …");
 });
 
 test("Arabic folds match (ة ه, أ ا, tashkeel) while the original text around the tag is preserved exactly", async () => {
@@ -67,7 +67,7 @@ test("a name on two rosters (student and teacher) takes the more specific kind a
 test("Arabic-Indic digits: phones, codes and PINs are masked; years, times and versions are kept", async () => {
   const r = await mask("رقمي ٠٩١٢٣٤٥٦٧٨ والكود ١٢٣٤٥٦ والرمز 4821 mail: a.b@x.org");
   assert.equal(r.ok, true);
-  assert.equal(r.texts[0], "رقمي [PHONE_1] والكود [CODE_1] والرمز [CODE_2] mail: [EMAIL_1]");
+  assert.equal(r.texts[0], "… [PHONE_1] … [CODE_1] والرمز [CODE_2] …: [EMAIL_1]");
   assert.equal(r.map.tags["[PHONE_1]"].value, "٠٩١٢٣٤٥٦٧٨");
   const keep = await mask("في 2026 الساعة 10:30 والنسخة 1.2.3456 والصف 8 و ٢٠٢٥");
   assert.equal(keep.texts[0], "في 2026 الساعة 10:30 والنسخة 1.2.3456 والصف 8 و ٢٠٢٥");
@@ -87,6 +87,11 @@ test("a name that is not on the roster is masked after a marker word", async () 
   assert.equal(mixed.texts[0], "الطالب [STUDENT_1] [PERSON_1] في الصف"); // a roster name inside the run, then one more word
   const none = await mask("الطالب في الصف الثالث");
   assert.equal(none.texts[0], "الطالب في الصف الثالث");
+});
+
+test("only known words leave: a name nothing points at, a Latin name and an everyday word that is also a name are removed", async () => {
+  const r = await mask("السلام عليكم المشكلة عند الزبرقان والمنصة ما بتفتح مع سليم و Karim");
+  assert.doesNotMatch(r.texts[0], /زبرقان|سليم|Karim/); assert.match(r.texts[0], /السلام عليكم المشكلة عند … والمنصة/);
 });
 
 test("an unknown word beside a roster name is masked with it; everyday words are not", async () => {
@@ -113,7 +118,7 @@ test("tags are stable inside a case, across calls, and the map is private (0600)
   const b = await maskText("alabidae", id, ["مازن الطيب كتب 0912345678", "زياد؟ ابني زياد ثم ابنتي هند ثم ابني ريان"], { people, scrub });
   assert.equal(a.texts[0], "[STUDENT_1] و ابني [PERSON_1]");
   assert.equal(b.texts[0], "[STUDENT_1] كتب [PHONE_1]"); // same person, same tag, a shorter surface form
-  assert.match(b.texts[1], /^زياد؟ ابني \[PERSON_1\]/); // the same unlisted name keeps its tag
+  assert.match(b.texts[1], /^…؟ ابني \[PERSON_1\]/); // the same unlisted name keeps its tag; with nothing beside it, it is removed
   const f = mapFile("alabidae", id);
   assert.equal(fs.statSync(f).mode & 0o777, 0o600);
   const m = JSON.parse(fs.readFileSync(f, "utf8"));

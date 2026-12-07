@@ -111,7 +111,8 @@ const DOTTED = new Set(["ا", "د"]); // «أ.» «د.»: only with the dot, or 
 const STOP = new Set(("في من على الى الي عن مع ما لا لم لن قد كان كانت هذا هذه ذلك تلك هو هي هم انا نحن انت ان انه انها لكن او ثم حتى بعد قبل عند عندنا عنده غير كل بعض اليوم امس غدا الان دائما ايضا جدا ليس ليست يوجد مش مو ده دي دا شنو ليه كيف وين متى هل لماذا فى الذي التي الصف الفصل المدرسه الحصه الحصة حصه ولا او الي بس لسه ليس يقدر تقدر ما عايز عايزه اريد نريد المطلوب المستخدم المرحله ال ب ل و ف ك " +
   "is are the and in of to has have can cant cannot was with for on at not no a an it this that he she they his her their my our please hello hi").split(/\s+/));
 // Everyday words, so that only an UNKNOWN word beside a name is taken for the rest of that name (a family name the roster does not hold).
-// The help guides' own words are added at run time. A word missing here costs a masked word, never a leak.
+// words-ar.txt (everyday words several people used, read by hand, names taken out) and the help guides' own words are added at run time.
+// Only these words may leave this Mac (onlyKnown): a word missing here costs a removed word, never a leak.
 const EVERYDAY = ("دخل دخلت داخل داخله داخلين يدخل تدخل ادخل ندخل قادر قادره قادرين يقدر تقدر حضر حضرت حاضر حاضره غايب غائب غائبه غياب موجود موجوده مضاف مضافه اضافه اضافت اضيف يضيف تضيف ضيف ضيفوا " +
   "الاول الاولى اولى اول الثاني الثانيه ثاني تاني تانيه الثالث الثالثه ثالث ثالثه الرابع رابع رابعه الخامس خامس خامسه السادس سادس سادسه الابتدائي ابتدائي المتوسط متوسط متوسطه الثانوي ثانوي الروضه روضه علمي ادبي " +
   "صف فصل فصله صفه قروب القروب جدول الجدول جدوله جدولها حصص الحصص حصته حصتها درس الدرس ماده مادة الماده رياضيات عربي انجليزي علوم فيزياء كيمياء احياء تقنيه دراسات اسلاميه جغرافيا تاريخ حاسوب " +
@@ -120,14 +121,29 @@ const EVERYDAY = ("دخل دخلت داخل داخله داخلين يدخل ت�
   "قال قالت قالوا بيقول بتقول بقول رسل رسلت ارسل كتب اكتب يكتب طلع طلعت ظهر ظهرت يظهر تظهر ظاهر فتح يفتح تفتح بيفتح بتفتح نزل نزلت حمل حملت جرب جربت حاول حاولت شغال شغاله شغالين وقف قطع بيقطع بتقطع انقطع " +
   "السلام عليكم ورحمه وبركاته سلام وعليكم شكرا جزاك خير لوسمحت سمحت ممكن ارجو الرجاء نرجو المرجو يا ي ام ابو اخو اخت ولي امر اولياء الامور مشرف مشرفه مهندس باشمهندس استاذ استاذه استاذنا دكتور دكتوره مس " +
   "ديل دول ناس كلهم كلو تمام تم حل الحل سبب واحد واحده اتنين ثلاثه اربعه خمسه سته سبعه مره مرات يوم ساعه دقيقه دقائق زمن وقت").split(/\s+/);
+// Everyday words that are also given names: never known, whatever list they come from.
+const ALSO_NAMES = new Set("اسماء الازرق ايه تبيان جميل جميله خالص راشد رياض سامي سجود سلطان سليم سماح سمير سنار صباح عارف عارفه عاليه كامله مباركه مشكور مني مهند هدي هلا هنا وهج يقين منه الكامل شير امل نور وعد بيان ايمان اسلام دعاء احسان رحمه حنان منال امال احلام هبه نعمه فرح سلام كريم امين صادق ناصر فاتح كامل طاهر صالح".split(/\s+/));
+const LATIN = "app apk android iphone ios chrome safari google play protect store link pdf jpg png video zoom whatsapp email login password pin code error update install mic camera screen share class teacher student admin ok yes no";
 let _known;
 const knownWords = () => {
   if (_known) return _known;
-  _known = new Set(EVERYDAY.map((w) => foldTok(w).f));
+  _known = new Set([...EVERYDAY, ...LATIN.split(" ")].map((w) => foldTok(w).f));
+  try { for (const w of fs.readFileSync(new URL("./words-ar.txt", import.meta.url), "utf8").split("\n")) if (w) _known.add(foldTok(w).f); } catch { /* no list: more words are removed */ }
   const eat = (v) => { if (typeof v === "string") for (const w of foldWords(v)) _known.add(w); else if (v && typeof v === "object") Object.values(v).forEach(eat); };
   try { for (const g of guides()) eat([g.title, g.keywords, g.answer]); } catch { /* no guides here: more words are masked */ }
+  for (const w of ALSO_NAMES) _known.delete(w);
   return _known;
 };
+// The last step before a model: every word that is not on the known list becomes «…». Tags and numbers under four digits stay.
+export function onlyKnown(text) {
+  const known = knownWords();
+  const ok = (w) => !ALSO_NAMES.has(w) && (known.has(w) || STOP.has(w) || MARKERS.has(w));
+  return String(text || "").split(/(\[(?:STUDENT|TEACHER|GUARDIAN|PERSON|PHONE|EMAIL|CODE)_\d+\])/).map((part, i) => i % 2 ? part : part.replace(TOKEN, (t) => {
+    const f = foldTok(t).f;
+    if (f.length < 2 || /^[وبلفك]{2}$/.test(f) || /^\p{N}+$/u.test(f)) return t; // one letter (أ.) or the prefix before a tag (ول) names nobody
+    return ok(f) || (PREFIX.test(f) && f.length >= 5 && !ALSO_NAMES.has(f.slice(1)) && ok(f.slice(1))) ? t : "…";
+  })).join("").replace(/…(?:[\s.،,…]*…)+/g, "…");
+}
 // A list of people or a registration form is not a question: it never goes to a model.
 const FORM = /تاريخ\s+الميلاد|الرقم\s+الوطني|رقم\s+(?:الجواز|الهويه|الهوية)|date\s+of\s+birth|passport/i;
 const MAX_PEOPLE = 3;
@@ -306,7 +322,7 @@ export async function maskText(schoolName, caseId, texts, opts = {}) {
       res += text.slice(pos, sp.s) + tagFor(sp, text.slice(sp.s, sp.e));
       pos = sp.e;
     }
-    out.push(res + text.slice(pos));
+    out.push(onlyKnown(res + text.slice(pos)));
   }
   writePrivateJson(mapFile(schoolName, caseId), map);
 
