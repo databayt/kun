@@ -325,9 +325,14 @@ async function execute(args, catalog, out) {
     const failing = steps.filter((s) => ["foundation", "agents", "repos"].includes(s.stage) && res.get(s.id)?.status === "fail" && s.fix?.kind === "auto");
     if (!failing.length) return;
     const missing = AGENT_LANES.filter((l) => failing.some((s) => s.stage === "agents" && (s.id.includes(l) || s.check?.probe?.includes(l))));
-    const cmd = process.env.PROVISION_ONBOARD_CMD || `bash ${join(ROOT, ".claude/scripts/onboarding-mac.sh")} --quiet --agents=${missing.join(",") || "none"}`;
-    if (args.dry) { emit({ type: "progress", phase: 0, of: 8, label: `dry-run: ${cmd}` }); return; }
-    await run("bash", ["-lc", cmd], {
+    // The test hook is a shell command; the real script goes as its own argument, so a space or a
+    // backslash in the clone path is never parsed by a shell.
+    const script = join(ROOT, ".claude/scripts/onboarding-mac.sh");
+    const flags = ["--quiet", `--agents=${missing.join(",") || "none"}`];
+    const hook = process.env.PROVISION_ONBOARD_CMD;
+    const label = hook || `bash ${script} ${flags.join(" ")}`;
+    if (args.dry) { emit({ type: "progress", phase: 0, of: 8, label: `dry-run: ${label}` }); return; }
+    await run("bash", hook ? ["-lc", hook] : ["-l", script, ...flags], {
       timeoutMs: FIX_TIMEOUT_MS,
       onStderrLine: (l) => {
         const m = /^PROGRESS:(\d+)\/(\d+):(.*)$/.exec(l);

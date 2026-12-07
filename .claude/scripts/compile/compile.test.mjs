@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { run } from "./index.mjs";
-import { parseFrontmatter, makeCtx, MEMORY_POINTER, stripBlock, blockMarkers } from "./lib.mjs";
+import { parseFrontmatter, makeCtx, MEMORY_POINTER, stripBlock, blockMarkers, loadMcp, walk } from "./lib.mjs";
 import { mergeCodexConfig, mcpToml, agentToml, mcpHeader } from "./codex.mjs";
 import { mcpEntry, mergeOpencode, agentKey } from "./opencode.mjs";
 import { agyMcp } from "./agy.mjs";
@@ -233,4 +233,17 @@ test("seats: --check flags a stale applied marker, not a matching or missing one
   assert.equal(rc, 1);
   assert.ok(lines.join("\n").includes("seat config out of date: re-apply in Machine"));
   delete process.env.KUN_SEAT_CACHE;
+});
+
+test("loadMcp: a Windows home (backslashes, a space) lands in the JSON as the same string", () => {
+  const f = fixture();
+  writeFileSync(join(f.kun, ".claude/mcp.json"), JSON.stringify({ mcpServers: { fs: { command: "node", args: ["/Users/abdout/kun/x.js"] } } }));
+  const home = "C:\\Users\\Test User";
+  const [s] = loadMcp({ kun: f.kun, home });
+  assert.deepEqual(s.args, [`${home}/kun/x.js`]);
+});
+
+test("walk: relative paths use \"/\" and nest", () => {
+  const f = fixture();
+  assert.ok(walk(join(f.kun, ".claude/skills")).includes("quick/scripts/a.sh"));
 });

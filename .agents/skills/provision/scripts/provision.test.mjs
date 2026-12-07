@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, chmodSync, existsSync, readFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, writeFileSync, chmodSync, existsSync, readFileSync, mkdirSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -406,4 +406,42 @@ test("a silent step that still fails after its fix falls back to the person's ki
   assert.equal(last.kind, "page");
   assert.equal(last.task, "github-device");
   assert.ok(done.human.includes("ssh"));
+});
+
+// A laptop's clone path can hold a space (C:\Users\Test User\kun). These run the real provision.mjs from a
+// copy in such a folder, with no PROVISION_PROBE_CMD / PROVISION_ONBOARD_CMD, so the default paths are used.
+function spacedRoot() {
+  // realpath: provision.mjs only runs as main when argv[1] equals its resolved URL, and /var is a symlink on macOS
+  const root = join(mkdtempSync(join(realpathSync(tmpdir()), "prov sp-")), "my kun");
+  const w = (p, c, mode) => { mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), c, { mode }); };
+  w(".claude/skills/provision/scripts/provision.mjs", readFileSync(SCRIPT, "utf8"));
+  // passes the "tool" probe once the marker exists
+  w(".claude/scripts/kun-ready", `#!/bin/bash\nm="$(dirname "$0")/../../marker"\n[ -f "$m" ] && { echo "ok $1"; exit 0; }\necho "missing $1"; exit 1\n`, 0o755);
+  // stands in for onboarding-mac.sh: leaves the marker and the flags it was given
+  w(".claude/scripts/onboarding-mac.sh", `#!/bin/bash\necho "$*" > "$(dirname "$0")/../../marker"\n`, 0o755);
+  w(".claude/machine/readiness.json", JSON.stringify({
+    version: "t", stages: ["foundation"],
+    steps: [{ id: "tool", stage: "foundation", title: { ar: "أداة", en: "Tool" }, os: ["darwin"], departments: [], roles: [], after: [], human: false, check: { probe: "tool", timeoutS: 10 }, fix: { kind: "auto", cmd: "true" } }],
+  }));
+  return root;
+}
+function runSpaced(root, argv) {
+  const state = mkdtempSync(join(tmpdir(), "prov-st-"));
+  const env = { ...process.env, PROVISION_STATE_DIR: state, RUNS_LEDGER: join(state, "runs.jsonl"), PROVISION_PLATFORM: "darwin" };
+  delete env.PROVISION_PROBE_CMD; delete env.PROVISION_ONBOARD_CMD;
+  const r = spawnSync("node", [join(root, ".claude/skills/provision/scripts/provision.mjs"), "--json", ...argv], { encoding: "utf8", env });
+  return r.stdout.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((e) => e.type === "step");
+}
+
+test("the probe runs kun-ready from a clone path with a space", () => {
+  const root = spacedRoot();
+  writeFileSync(join(root, "marker"), "");
+  assert.equal(st(runSpaced(root, ["--check"]), "tool").at(-1), "pass");
+});
+
+test("the onboarding script runs from a clone path with a space, with its flags", () => {
+  const root = spacedRoot();
+  const steps = runSpaced(root, ["--complete"]);
+  assert.equal(readFileSync(join(root, "marker"), "utf8").trim(), "--quiet --agents=none");
+  assert.equal(st(steps, "tool").at(-1), "pass");
 });

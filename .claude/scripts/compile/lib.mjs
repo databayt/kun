@@ -11,7 +11,7 @@ import {
   realpathSync, renameSync, rmSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 
@@ -79,10 +79,10 @@ export function loadSkills(ctx) {
     return { id: n, dir: join(dir, n), description: data.description || data.when_to_use || "", data };
   });
 }
-/** Files (relative paths) under dir, sorted, skipping junk. */
+/** Files (relative paths, always "/" — callers split on it) under dir, sorted, skipping junk. */
 export function walk(dir) {
   const out = [];
-  const go = (d) => { for (const n of readdirSync(d)) { if (SKIP.has(n) || n.endsWith(".pyc")) continue; const p = join(d, n); statSync(p).isDirectory() ? go(p) : out.push(relative(dir, p)); } };
+  const go = (d) => { for (const n of readdirSync(d)) { if (SKIP.has(n) || n.endsWith(".pyc")) continue; const p = join(d, n); statSync(p).isDirectory() ? go(p) : out.push(relative(dir, p).split(sep).join("/")); } };
   if (existsSync(dir)) go(dir);
   return out.sort();
 }
@@ -90,7 +90,8 @@ export function walk(dir) {
 export function loadMcp(ctx, { includeSkipped = false } = {}) {
   const raw = read(join(ctx.kun, ".claude/mcp.json"));
   if (!raw) return [];
-  const data = JSON.parse(raw.split("/Users/abdout").join(ctx.home));
+  // The home goes into JSON text, so a Windows home (C:\Users\Test) needs its backslashes and quotes escaped.
+  const data = JSON.parse(raw.split("/Users/abdout").join(JSON.stringify(ctx.home).slice(1, -1)));
   const out = [];
   for (const [name, s] of Object.entries(data.mcpServers || {})) {
     if (!s || typeof s !== "object") continue;

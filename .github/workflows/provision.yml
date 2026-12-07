@@ -1,0 +1,113 @@
+name: Provision on Windows
+
+# A teammate's Windows 11 laptop: Git for Windows, Git Bash, a clone under a user name that may hold a
+# space, and core.autocrlf=true (the Git for Windows default). The Machine app runs `node provision.mjs`,
+# which runs `bash kun-ready <probe>`. Nothing here can run on the owner's Mac, so it runs here.
+# Every step uses a throwaway HOME and state folder; gh stays signed out and no secret is read.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".claude/skills/provision/**"
+      - ".agents/skills/provision/**"
+      - ".claude/scripts/kun-ready"
+      - ".claude/scripts/lib/**"
+      - ".claude/scripts/compile/**"
+      - ".claude/scripts/mirror-agents.mjs"
+      - ".claude/scripts/readiness-catalog.test.mjs"
+      - ".claude/machine/readiness.json"
+      - ".gitattributes"
+      - ".github/workflows/provision.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provision-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: Test User/kun
+    steps:
+      # Before the checkout, so the clone gets CRLF-converting settings like a laptop's.
+      - name: Git for Windows defaults
+        working-directory: .
+        run: git config --global core.autocrlf true
+
+      - uses: actions/checkout@v4
+        with:
+          path: Test User/kun
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: The checkout is LF, as .gitattributes says
+        run: |
+          git config core.autocrlf
+          bad="$(git ls-files --eol | grep -E 'w/(crlf|mixed)' || true)"
+          if [ -n "$bad" ]; then echo "files checked out with CRLF:"; echo "$bad" | head -20; exit 1; fi
+          head -c 20 .claude/scripts/kun-ready | od -c | head -2
+
+      - name: Tools the readiness checks look for
+        run: |
+          command -v jq >/dev/null || choco install jq -y --no-progress
+          # Git Bash first, never WSL's System32\bash.exe, for this shell and for the node children.
+          export PATH="/c/Program Files/Git/bin:/c/Program Files/Git/usr/bin:$PATH"
+          which -a bash
+          [ "$(command -v bash)" = "/c/Program Files/Git/bin/bash" ] || { echo "not Git Bash first"; exit 1; }
+          bash --version | head -1
+          jq --version | od -c | tail -3
+
+      - name: Provision, compile and catalog tests
+        run: |
+          export PATH="/c/Program Files/Git/bin:/c/Program Files/Git/usr/bin:$PATH"
+          node --test .claude/skills/provision/scripts/provision.test.mjs
+          node --test .claude/scripts/compile/compile.test.mjs
+          node --test .claude/scripts/readiness-catalog.test.mjs
+
+      - name: Readiness checks pass from a clone with a space in its path
+        run: |
+          export PATH="/c/Program Files/Git/bin:/c/Program Files/Git/usr/bin:$PATH"
+          t="$(cygpath -m "$RUNNER_TEMP")/kun-throwaway"
+          mkdir -p "$t/home" "$t/state"
+          export HOME="$t/home" PROVISION_STATE_DIR="$t/state" RUNS_LEDGER="$t/state/runs.jsonl"
+          # The throwaway HOME also has no installer state: repos-dir falls back to it.
+          echo "repos dir: $(bash .claude/scripts/kun-ready --repos-dir)"
+          node .claude/skills/provision/scripts/provision.mjs --check --json > "$t/out.ndjson" 2>&1 || true
+          cat "$t/out.ndjson"
+          bash .claude/scripts/kun-ready --all >> "$t/out.ndjson" 2>&1 || true
+          if grep -n -e "No such file" -e $'\r\': command not found' "$t/out.ndjson"; then
+            echo "a script broke on a path or a line ending"; exit 1
+          fi
+          node -e '
+            const ev = require("fs").readFileSync(process.argv[1], "utf8").split(/\r?\n/).filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
+            const last = (id) => ev.filter((e) => e.type === "step" && e.id === id).at(-1)?.status;
+            let bad = 0;
+            for (const id of ["win.git", "win.node", "win.jq", "win.gh.installed"]) {
+              console.log(id, last(id));
+              if (last(id) !== "pass") bad++;
+            }
+            if (bad) { console.error("FAIL: " + bad + " readiness step(s) did not pass"); process.exit(1); }
+          ' "$t/out.ndjson"
+
+      - name: The agents mirror matches after a CRLF-setting checkout
+        run: node .claude/scripts/mirror-agents.mjs --check
+
+      - name: Compile for Claude into a throwaway home
+        run: |
+          export PATH="/c/Program Files/Git/bin:/c/Program Files/Git/usr/bin:$PATH"
+          t="$(cygpath -m "$RUNNER_TEMP")/kun-compile"
+          mkdir -p "$t/home"
+          export HOME="$t/home" KUN_COMPILE_HOME="$t/home"
+          node .claude/scripts/compile/index.mjs --only claude
+          # A first write lets setup.sh install files the plan was drawn before; the second converges.
+          node .claude/scripts/compile/index.mjs --only claude --quiet
+          node .claude/scripts/compile/index.mjs --only claude --check

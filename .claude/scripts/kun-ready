@@ -39,6 +39,11 @@ case "$(uname -s)" in Darwin) OS_KEY=mac ;; Linux) OS_KEY=linux ;; *) OS_KEY=win
 [ -f "$SCRIPT_DIR/lib/agents.sh" ] && . "$SCRIPT_DIR/lib/agents.sh"
 
 has() { command -v "$1" >/dev/null 2>&1; }
+# Native jq on Windows ends every line with CRLF, which would ride into a path or a [ = ] test. Strip it there only;
+# pipefail keeps jq's own exit status, which `jq -e` callers read.
+if [ "$OS_KEY" = windows ] && has jq; then
+    jq() ( set -o pipefail; command jq "$@" | tr -d '\r' )
+fi
 ok()   { echo "$*"; return 0; }
 bad()  { echo "$*"; return 1; }
 skip() { echo "${*:-not applicable}"; return 2; }
@@ -57,10 +62,16 @@ detect_role() {
 
 repos_dir() {
     local f d=""
-    if [ "$OS_KEY" = mac ]; then f="$HOME/Library/Application Support/Databayt/installer-state.json"
-    else f="${XDG_CONFIG_HOME:-$HOME/.config}/databayt/installer-state.json"; fi
+    case "$OS_KEY" in
+        mac) f="$HOME/Library/Application Support/Databayt/installer-state.json" ;;
+        linux) f="${XDG_CONFIG_HOME:-$HOME/.config}/databayt/installer-state.json" ;;
+        # where the Machine app and installer.ps1 write it; %APPDATA% is a Windows path, bash needs the /c/... form
+        *) f="${APPDATA:-$HOME/AppData/Roaming}/Databayt/installer-state.json"; has cygpath && f="$(cygpath -u "$f")" ;;
+    esac
     if [ -f "$f" ] && has jq; then d="$(jq -r '.reposDir // empty' "$f" 2>/dev/null)"; fi
     d="${d/#\~/$HOME}"
+    # its reposDir is a Windows path (C:\Users\...); bash tests the converted one
+    [ "$OS_KEY" = windows ] && [ -n "$d" ] && has cygpath && d="$(cygpath -u "$d")"
     echo "${d:-$HOME}"
 }
 repo_path() { echo "$(repos_dir)/$1"; }
