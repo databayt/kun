@@ -31,8 +31,27 @@ export const MACHINE_PROFILES = [
     ]
   },
   {
+    "login": "abobaker",
+    "github": "abobaker",
+    "name": "Abobaker",
+    "os": "windows",
+    "department": "business",
+    "departments": [
+      "business"
+    ],
+    "repos": [
+      "kun",
+      "hogwarts"
+    ],
+    "catalog": "profile",
+    "engine": false,
+    "leadOf": [
+      "business"
+    ]
+  },
+  {
     "login": "aseel",
-    "github": "aseel",
+    "github": "ali-aseil",
     "name": "Ali Aseel",
     "os": "windows",
     "department": "sales",
@@ -52,6 +71,48 @@ export const MACHINE_PROFILES = [
       "sales",
       "support"
     ]
+  },
+  {
+    "login": "huwaida",
+    "github": "huwaida",
+    "name": "هويدا",
+    "os": "windows",
+    "department": "sales",
+    "departments": [
+      "sales",
+      "marketing",
+      "video",
+      "image",
+      "business"
+    ],
+    "repos": [
+      "kun",
+      "hogwarts"
+    ],
+    "catalog": "profile",
+    "engine": false,
+    "leadOf": [
+      "business",
+      "relations",
+      "coordination"
+    ]
+  },
+  {
+    "login": "ibrahim",
+    "github": "ibrahim",
+    "name": "Ibrahim",
+    "os": "windows",
+    "department": "tech",
+    "departments": [
+      "tech"
+    ],
+    "repos": [
+      "kun",
+      "hogwarts"
+    ],
+    "catalog": "profile",
+    "engine": false,
+    "leadOf": []
   },
   {
     "login": "moed",
@@ -77,6 +138,72 @@ export const MACHINE_PROFILES = [
       "video",
       "copywriting",
       "voiceover"
+    ]
+  },
+  {
+    "login": "moutaz",
+    "github": "moutaz",
+    "name": "Moutaz",
+    "os": "windows",
+    "department": "tech",
+    "departments": [
+      "tech",
+      "sales",
+      "business"
+    ],
+    "repos": [
+      "kun",
+      "hogwarts"
+    ],
+    "catalog": "profile",
+    "engine": false,
+    "leadOf": [
+      "business"
+    ]
+  },
+  {
+    "login": "samia",
+    "github": "samia",
+    "name": "Samia",
+    "os": "windows",
+    "department": "rnd",
+    "departments": [
+      "rnd",
+      "video",
+      "image"
+    ],
+    "repos": [
+      "kun",
+      "hogwarts"
+    ],
+    "catalog": "profile",
+    "engine": false,
+    "leadOf": [
+      "rnd",
+      "copywriting",
+      "translation",
+      "voiceover"
+    ]
+  },
+  {
+    "login": "sedon",
+    "github": "osmanseedon",
+    "name": "Sedon",
+    "os": "windows",
+    "department": "tech",
+    "departments": [
+      "tech",
+      "support",
+      "image"
+    ],
+    "repos": [
+      "kun",
+      "hogwarts"
+    ],
+    "catalog": "profile",
+    "engine": false,
+    "leadOf": [
+      "image"
     ]
   }
 ] as const;

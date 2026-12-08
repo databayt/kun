@@ -1,0 +1,31 @@
+{
+  "login": "sedon",
+  "github": "osmanseedon",
+  "name": "Sedon",
+  "os": "windows",
+  "driver": "claude",
+  "department": "tech",
+  "departments": [
+    "tech",
+    "support",
+    "image"
+  ],
+  "repos": [
+    "kun",
+    "hogwarts"
+  ],
+  "access": {
+    "code": "read",
+    "workspace": "write",
+    "catalog": "profile",
+    "engine": false
+  },
+  "secrets": [],
+  "hidden": [
+    "skill:funnel",
+    "skill:social",
+    "skill:measure",
+    "skill:record",
+    "skill:edit"
+  ]
+}

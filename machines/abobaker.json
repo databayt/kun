@@ -1,0 +1,28 @@
+{
+  "login": "abobaker",
+  "name": "Abobaker",
+  "os": "windows",
+  "driver": "claude",
+  "department": "business",
+  "departments": [
+    "business"
+  ],
+  "repos": [
+    "kun",
+    "hogwarts"
+  ],
+  "access": {
+    "code": "read",
+    "workspace": "write",
+    "catalog": "profile",
+    "engine": false
+  },
+  "secrets": [],
+  "hidden": [
+    "skill:funnel",
+    "skill:social",
+    "skill:measure",
+    "skill:record",
+    "skill:edit"
+  ]
+}
