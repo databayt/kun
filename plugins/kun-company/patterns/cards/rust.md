@@ -50,6 +50,10 @@ src/lib/<shared>/mod.rs                 # non-feature shared Rust, same home as 
   with `Builder::new("<folder>")` — the name must equal the folder, build.rs checks it. `build.rs` finds its `#[tauri::command]`s and declares them via
   `tauri_build::InlinedPlugin::commands` with `DefaultPermissionRule::AllowAllCommands`, so TS calls
   `invoke("plugin:<feature>|<command>")` and the capability grants `<feature>:default`.
+- **Commands are private.** They live in `actions.rs` as plain `fn` / `async fn`, behind
+  `pub(super) fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static` with the
+  `generate_handler![…]` list; `plugin()` calls `.invoke_handler(actions::handler())`. Any `pub` on a
+  command makes Tauri export a crate-wide macro, and two features with a `list` collide.
 - **Least privilege by origin.** The UI is a bundled static export, so the generated capability is
   local-only: it applies to window `main` and no remote URL. No web page, kun's included, gets IPC.
 - **Types flow Rust → TS.** `#[derive(TS)] #[ts(export, export_to = "<feature>/types.ts")]`;
