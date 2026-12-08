@@ -17,7 +17,7 @@ The screen is `/root/`. The catalog and repos features add their own actions on 
 | **Screen** | `/root/` (and `/root/?dir=.claude`, `?dir=repos` to open a root), drawn by `src/components/catalog/finder.tsx` |
 | **Pure part** | `config.ts` has `formatSize` and the copy; there is no `pure.ts` |
 | **Async face** | `actions.ts`: `roots`, `list`, `read`, `reveal`, `join` |
-| **Rust part** | `rust.rs` (plugin `files`) |
+| **Rust part** | `mod.rs` (plugin `files`) |
 | **Commands** | `plugin:files\|roots`, `list`, `read`, `reveal` |
 | **Reads** | Directory entries and file bytes under the three roots |
 | **Writes** | Nothing. `reveal` only asks the OS file manager to show a path |
@@ -90,6 +90,6 @@ Errors are sentences: `refused: <path> is outside ~/.claude and the repos folder
 | Preview and Markdown | `src/components/files/preview.tsx`, `markdown.tsx` |
 | Copy and size text | `src/components/files/config.ts` |
 | IPC wrappers | `src/components/files/actions.ts` |
-| Plugin and sandbox | `src/components/files/mod.rs`, `rust_test.rs` |
+| Plugin and sandbox | `src/components/files/mod.rs`, `mod_test.rs` |
 | Generated types | `src/components/files/types.ts` |
 | The Root screen | `src/components/catalog/finder.tsx` |

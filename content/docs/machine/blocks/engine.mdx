@@ -13,9 +13,9 @@ description: "The Engine screen and plugin: where the kun checkout is, how far b
 | --- | --- |
 | **Folder** | `src/components/engine/` |
 | **Screen** | `/engine/` (page `src/app/[lang]/engine/page.tsx`, view `content.tsx`). A child of Settings, shown only when the machine's profile allows the engine, and only inside the app |
-| **Pure part** | Inside `rust.rs`, unit-tested: `strip_ansi`, `parse_behind`, `summarize_pull`, `parse_head`, `clip_tail` |
+| **Pure part** | Inside `mod.rs`, unit-tested: `strip_ansi`, `parse_behind`, `summarize_pull`, `parse_head`, `clip_tail` |
 | **Async face** | `actions.ts`: `engineStatus`, `engineUpdate`, `engineHealth`, `engineState` |
-| **Rust part** | Plugin `engine`: `rust.rs`, tests in `rust_test.rs` |
+| **Rust part** | Plugin `engine`: `mod.rs`, tests in `mod_test.rs` |
 | **Commands** | `plugin:engine\|status`, `update`, `health`, `state` |
 | **Reads** | Git in `~/kun` (`log`, `rev-parse`, `status`, `fetch`, `rev-list`), `kun/.claude/scripts/health.sh` (`health.ps1` on Windows), `~/.claude/state/aware.md` |
 | **Writes** | Only through `git pull --ff-only` in the checkout |

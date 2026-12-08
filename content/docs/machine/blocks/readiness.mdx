@@ -15,7 +15,7 @@ description: "How the app loads kun's step catalogue, runs the check and fix scr
 | **Screen** | Setup lives inside Settings: `/settings/` in the app (`overview.tsx`), `/setup/?stage=<id>` (`stage.tsx`), `/setup/?stage=<id>&step=<id>` (`step.tsx`). Routing: `route.tsx` |
 | **Pure part** | `level.ts` (words and dot colours of the gate), `guide-pure.ts` (the step guide's small Markdown), `config.ts` (words). Rust: `catalog.rs`, `model.rs`, `heal.rs`, `uninstall.rs`, `agents.rs` |
 | **Async face** | `actions.ts` (IPC wrappers; every write throws outside the app) and `use-readiness.ts` (the one hook behind the three screens) |
-| **Rust part** | `rust.rs` (plugin `readiness`) with `run.rs`, `fix.rs`, `catalog.rs`, `heal.rs`, `uninstall.rs`, `agents.rs`, `model.rs`; tests `rust_test.rs` |
+| **Rust part** | `mod.rs` (plugin `readiness`) with `run.rs`, `fix.rs`, `catalog.rs`, `heal.rs`, `uninstall.rs`, `agents.rs`, `model.rs`; tests `mod_test.rs` |
 | **Commands** | `plugin:readiness\|readiness_state`, `readiness_run`, `readiness_cancel`, `readiness_fix`, `readiness_ack`, `readiness_uninstall`, `readiness_uninstall_terminal`, `heal_with_agent`, `readiness_agents_tools`, `readiness_doctor`, `readiness_doctor_fix` |
 | **Reads** | `<kun>/.claude/machine/readiness.json` (the catalogue); `~/.claude/state/readiness.json` (the state); `~/.kun/machine/doctor-run.json`, `heal-attempts.json`, `acks.json` |
 | **Writes** | Those last three files; the runner itself writes the state file |
@@ -190,5 +190,5 @@ Errors are plain strings: no catalogue, damaged catalogue, bad id, unknown step,
 | Screens | `overview.tsx`, `stage.tsx`, `step.tsx`, `guide.tsx`, `parts.tsx`, `route.tsx` |
 | Launch gate | `src/components/readiness/launch.tsx` |
 | Gate words | `src/components/readiness/level.ts`, test `level.test.ts` |
-| Tests | `rust_test.rs`, `guide-pure.test.ts`, `level.test.ts` |
+| Tests | `mod_test.rs`, `guide-pure.test.ts`, `level.test.ts` |
 | kun side | `kun/.claude/machine/readiness.json`, `kun/.claude/skills/provision/scripts/provision.mjs` |

@@ -15,7 +15,7 @@ description: "Real shells and agent launchers in the app, held by Rust so they k
 | **Screen** | `/<lang>/terminal/` (`src/app/[lang]/terminal/page.tsx`). `?open=<lane>&context=<path>` opens a tab on an agent that reads a carried-over conversation |
 | **Pure part** | `pure.ts`: `freshPart`, which part of a live chunk is new. The rest of the pure rules are Rust (`plan`, `shell_quote`, `Registry`, `Ring`) |
 | **Async face** | `actions.ts`: one wrapper per command, plus `decode`, `onTerminalSessions`, `onTerminalData`, `onTerminalExit` |
-| **Rust part** | `rust.rs` (plugin `terminal`), tests in `rust_test.rs`; `capability.json` grants no extra permissions |
+| **Rust part** | `mod.rs` (plugin `terminal`), tests in `mod_test.rs`; `capability.json` grants no extra permissions |
 | **Commands** | `plugin:terminal\|terminal_lanes`, `terminal_save_context`, `terminal_list`, `terminal_open`, `terminal_attach`, `terminal_write`, `terminal_resize`, `terminal_close`, `terminal_close_others`, `terminal_rename`, `terminal_set_active`, `terminal_fullscreen` |
 | **Events** | `terminal://sessions`, `terminal://data/<id>`, `terminal://exit/<id>` |
 | **Reads** | `kun/.claude/machine/launchers.json` (through the launchers block), the person's PATH, `~/.kun/machine/handoff/` |
@@ -57,7 +57,7 @@ sequenceDiagram
 
 ### What a session runs
 
-`plan` in `rust.rs` turns a lane into a command.
+`plan` in `mod.rs` turns a lane into a command.
 
 | Lane | What starts |
 | --- | --- |

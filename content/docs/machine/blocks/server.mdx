@@ -16,7 +16,7 @@ description: "The Server mode section in Settings — one switch, a dark-screen 
 | **Pure part** | `pure.ts`: the four times, the switch's state, the status line, the runner switch's view |
 | **Copy** | `config.ts`: every string, Arabic and English |
 | **Async face** | `actions.ts`: `serverStatus`, `serverChoose`, `serverApply`, `serverRollback`, `runnerStatus`, `runnerSet` |
-| **Rust part** | `rust.rs` (plugin `server`), tests in `rust_test.rs` |
+| **Rust part** | `mod.rs` (plugin `server`), tests in `mod_test.rs` |
 | **Commands** | `plugin:server\|server_status`, `server_choose`, `server_apply`, `server_rollback`, `runner_status`, `runner_set` |
 | **Reads** | kun's script for this system, `kun/.claude/scripts/dispatch/install.mjs status --json`, `~/.kun/machine/settings.json` |
 | **Writes** | The `server` part of `~/.kun/machine/settings.json`; the system's power settings, only through kun's script |
