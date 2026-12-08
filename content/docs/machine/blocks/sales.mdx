@@ -27,7 +27,7 @@ The hogwarts checkout is `$HOGWARTS_DIR`, else `~/hogwarts`.
 
 ## The first interaction
 
-1. The person picks the Sales department on the home page. For hogwarts the gear opens on **Funnel**: six steps (Ready, Shortlist, Messaged, Talking, On trial, Paying) with a true count each, the schools of a step one tap away, **Review** on the step that waits, then the math to one paying school. **Waves** holds every wave still to approve or to finish sending: its schools, its messages and Approve. **Follow up** lists the schools a person works, with how late their next step is. Funding is in the Business department. The tab row is the navigation; the panel has no title.
+1. The person picks the Sales department on the home page. For hogwarts the gear opens on **Waves**: every wave still to approve or to finish sending, with Approve, the video beside the message the school gets, and the shortlist below (three schools, then **Read more**). A wave reaches Sudanese schools only, in Sudan and abroad. **Funnel** has six steps (Ready, Shortlist, Messaged, Talking, On trial, Paying) with a true count each, the schools of a step one tap away, **Review** on the step that waits, then the math to one paying school. **Follow up** lists the schools a person works, with how late their next step is. Funding is in the Business department. The tab row is the navigation; the panel has no title.
 2. The panel reads the loop's files once, then again every 60 seconds and after each action. While it loads it says so; if the read failed, it says that.
 3. School names are not in the files, only ids. The panel asks the CRM for the names of the ids on screen, in memory only. If the CRM cannot answer, one line above the list says why, and rows show "unnamed", never a record id. The lookup is tried again on the next reload.
 4. Each row is a school with what to do next and why. The person presses the WhatsApp icon: the app renders the school's wave message, reads its phone from the CRM at that click, and opens `https://wa.me/<digits>` with the text filled in. The number is never shown or kept.
@@ -40,7 +40,7 @@ flowchart TD
     A(["Gear tab sales-view"]):::you
     A --> B["sales_state<br/>reads four local files"]
     A --> C["sales_names / sales_pipeline<br/>Twenty, live"]:::model
-    B --> D["Funnel, Waves, Follow up"]
+    B --> D["Waves, Funnel, Follow up"]
     C --> D
     D --> E["WhatsApp icon"]
     E --> F["render.ts: the school's next text"]:::model
