@@ -19,7 +19,7 @@ description: "Runs a prompt through the agent CLI the person is already signed i
 | **Commands** | `plugin:driver\|drivers` |
 | **Reads** | the CLIs' own stdout; the machine's search folders |
 | **Writes** | nothing of its own. The CLIs write their own transcripts |
-| **Called by** | `src/components/chat/rust.rs` (`ask`, `refine`, the fallback ladder), `src/components/readiness/rust.rs` (the heal run), `src/components/chat/composer-target.tsx` (`drivers()`); `search_dirs`, `run_path` and `find_binary` are also used by brain, route, tasks, sales, support, terminal and production |
+| **Called by** | `src/components/chat/rust.rs` (`ask`, `refine`, the fallback ladder), `src/components/readiness/mod.rs` (the heal run), `src/components/chat/composer-target.tsx` (`drivers()`); `search_dirs`, `run_path` and `find_binary` are also used by brain, route, tasks, sales, support, terminal and production |
 
 ## The first interaction
 
