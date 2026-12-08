@@ -1,4 +1,4 @@
-// POST /api/machine/sales/crm/add {repo,sub,name,phone?,city?} → {ok:true,id} | {ok:false,reason:"duplicate",matches}; hogwarts and kun leads only.
+// POST /api/machine/sales/crm/add {repo,sub,name,phone?,city?,confirm?} → {ok:true,id} | {ok:false,reason:"duplicate" (same phone) | "similar" (name; confirm passes it),matches}; hogwarts and kun leads only.
 import { isResponse, json } from "@/lib/machine/auth";
 import { crmConfig, addRecord, addSchema } from "@/lib/machine/crm";
 import { crmAuth, crmFailure, crmResult } from "@/lib/machine/crm-route";

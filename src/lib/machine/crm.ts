@@ -300,14 +300,19 @@ export const nameTokens = (name: string): string[] =>
     .map((w) => w.replace(/^ال/, ""))
     .filter((w) => w.length > 1 && !NOISE.has(w));
 
-/** The same business: two significant words agree (sd-upsert's rule), or the significant words are the same set. */
+/**
+ * Maybe the same business: at least two significant words agree and they are most of both names, or the words are the same set.
+ * sd-upsert's two-word rule alone matches 2,176 of the 3,902 schools with another one ("secondary", "girls"), so it only fits a
+ * merge that a person checks. A name match is a question here, never a refusal (`similar`, passed with confirm).
+ */
 export function sameName(a: string, b: string): boolean {
   const ta = new Set(nameTokens(a));
   const tb = new Set(nameTokens(b));
   if (!ta.size || !tb.size)
     return foldArabic(a) !== "" && foldArabic(a) === foldArabic(b);
   const shared = [...tb].filter((t) => ta.has(t)).length;
-  return shared >= 2 || (shared === ta.size && shared === tb.size);
+  const all = ta.size + tb.size - shared;
+  return (shared >= 2 && shared / all >= 0.6) || shared === all;
 }
 
 export const digitsOf = (v: unknown): string =>
@@ -597,6 +602,8 @@ export const addSchema = z.object({
     .max(60)
     .refine((n) => !badChar.test(n))
     .optional(),
+  /** The person saw the records with a similar name and says this is another one. Never passes a phone match. */
+  confirm: z.boolean().optional(),
 });
 export type AddInput = z.infer<typeof addSchema>;
 
@@ -649,12 +656,12 @@ export interface Match {
   stage: string;
 }
 
-/** Existing rows that are this phone (digits first), else this business (folded name). Pure. */
+/** Existing rows with this phone (`duplicate`), else with a similar name (`similar`). Pure. */
 export function findDuplicates(
   rows: Record<string, unknown>[],
   name: string,
   digits: string,
-): Match[] {
+): { reason: "duplicate" | "similar"; matches: Match[] } {
   const toMatch = (r: Record<string, unknown>): Match => ({
     id: String(r.id),
     name: scrub(r.name),
@@ -663,12 +670,19 @@ export function findDuplicates(
   const live = rows.filter((r) => typeof r.id === "string");
   if (digits) {
     const byPhone = live.filter((r) => samePhone(digits, recordPhone(r)));
-    if (byPhone.length) return byPhone.slice(0, MAX_MATCHES).map(toMatch);
+    if (byPhone.length)
+      return {
+        reason: "duplicate",
+        matches: byPhone.slice(0, MAX_MATCHES).map(toMatch),
+      };
   }
-  return live
-    .filter((r) => typeof r.name === "string" && sameName(name, r.name))
-    .slice(0, MAX_MATCHES)
-    .map(toMatch);
+  return {
+    reason: "similar",
+    matches: live
+      .filter((r) => typeof r.name === "string" && sameName(name, r.name))
+      .slice(0, MAX_MATCHES)
+      .map(toMatch),
+  };
 }
 
 /** Every row of the object (a page is 200; at most MAX_SCAN_PAGES): the phone cannot be searched server side, it is stored as typed. */
@@ -694,10 +708,10 @@ async function scanRows(
 
 export type AddResult =
   | { ok: true; id: string }
-  | { ok: false; reason: "duplicate"; matches: Match[] }
+  | { ok: false; reason: "duplicate" | "similar"; matches: Match[] }
   | { ok: false; reason: "not_allowed" };
 
-/** Adds a lead (Hogwarts and Kun only), after a duplicate check by phone digits, then by folded name. */
+/** Adds a lead (Hogwarts and Kun only), after a check by phone digits (a match is refused), then by name (a match asks for confirm). */
 export async function addRecord(
   cfg: TwentyConfig,
   input: AddInput,
@@ -708,12 +722,16 @@ export async function addRecord(
     return { ok: false, reason: "not_allowed" };
   const a = adapterFor(input.repo, input.sub);
   const digits = intlDigits(input.phone);
-  const matches = findDuplicates(
+  const found = findDuplicates(
     await scanRows(cfg, a, fetchFn),
     input.name,
     digits,
   );
-  if (matches.length) return { ok: false, reason: "duplicate", matches };
+  if (
+    found.matches.length &&
+    (found.reason === "duplicate" || input.confirm !== true)
+  )
+    return { ok: false, ...found };
   const city = input.city?.trim() || "";
   const body: Record<string, unknown> =
     input.repo === "hogwarts"

@@ -134,14 +134,16 @@ describe("duplicates", () => {
     expect(sameName("مدرسة النور الأهلية", "مدرسه نور الاهليه")).toBe(true);
     expect(sameName("مدرسة النور", "مدرسة الأمل")).toBe(false);
     expect(sameName("Al Noor International School", "alnoor school")).toBe(false);
+    // Two category words in common do not make two schools one.
+    expect(sameName("ثانوية الأمل للبنات بنات", "ثانوية الزهراء النموذجية بنات")).toBe(false);
   });
   it("phone wins before name", () => {
     const rows = [
       { id: A, name: "Other", stage: "COLD", schoolPhone: "+249 91 234 5678" },
       { id: B, name: "مدرسة النور الأهلية", stage: "COLD" },
     ];
-    expect(findDuplicates(rows, "مدرسه نور الاهليه", "249912345678").map((m) => m.id)).toEqual([A]);
-    expect(findDuplicates(rows, "مدرسه نور الاهليه", "").map((m) => m.id)).toEqual([B]);
+    expect(findDuplicates(rows, "مدرسه نور الاهليه", "249912345678")).toMatchObject({ reason: "duplicate", matches: [{ id: A }] });
+    expect(findDuplicates(rows, "مدرسه نور الاهليه", "")).toMatchObject({ reason: "similar", matches: [{ id: B }] });
   });
   it("addRecord refuses with the matches, writes nothing", async () => {
     const t = twenty({ "GET companies": { data: { companies: [{ id: A, name: "Existing", stage: "WARM", schoolPhone: "0912345678" }] } } });
@@ -150,7 +152,14 @@ describe("duplicates", () => {
     expect(t.calls.some((c) => c.method !== "GET")).toBe(false);
     const t2 = twenty({ "GET companies": { data: { companies: [{ id: B, name: "مدرسة النور الأهلية", stage: "COLD" }] } } });
     const r2 = await addRecord(cfg, { repo: "hogwarts", sub: "leads", name: "نور الأهلية مدرسه" }, "ali", t2.f);
-    expect(r2).toMatchObject({ ok: false, reason: "duplicate" });
+    expect(r2).toMatchObject({ ok: false, reason: "similar", matches: [{ id: B }] });
+    expect(t2.calls.some((c) => c.method !== "GET")).toBe(false);
+  });
+  it("confirm passes a similar name, never the same phone", async () => {
+    const t = twenty({ "GET companies": { data: { companies: [{ id: B, name: "مدرسة النور الأهلية", stage: "COLD", schoolPhone: "0912345678" }] } }, "POST companies": { data: { createCompany: { id: A } } } });
+    const add = { repo: "hogwarts" as const, sub: "leads" as const, name: "نور الأهلية مدرسه", confirm: true };
+    expect(await addRecord(cfg, { ...add, phone: "+249 91 234 5678" }, "ali", t.f)).toMatchObject({ ok: false, reason: "duplicate" });
+    expect(await addRecord(cfg, add, "ali", t.f)).toEqual({ ok: true, id: A });
   });
 });
 
