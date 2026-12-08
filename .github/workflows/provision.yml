@@ -11,8 +11,11 @@ on:
     paths:
       - ".claude/skills/provision/**"
       - ".agents/skills/provision/**"
+      - ".claude/skills/**"
+      - ".agents/skills/**"
       - ".claude/scripts/kun-ready"
       - ".claude/scripts/setup.sh"
+      - ".claude/scripts/health.sh"
       - ".claude/scripts/lib/**"
       - ".claude/scripts/compile/**"
       - ".claude/scripts/mirror-agents.mjs"
@@ -72,6 +75,7 @@ jobs:
           export PATH="/c/Program Files/Git/bin:/c/Program Files/Git/usr/bin:$PATH"
           node --test .claude/skills/provision/scripts/provision.test.mjs
           node --test .claude/scripts/compile/compile.test.mjs
+          node --test .claude/scripts/lib/setup-json.test.mjs
           node --test .claude/scripts/readiness-catalog.test.mjs
 
       - name: Readiness checks pass from a clone with a space in its path
@@ -115,3 +119,33 @@ jobs:
           # A first write lets setup.sh install files the plan was drawn before; the second converges.
           node .claude/scripts/compile/index.mjs --only claude --quiet
           node .claude/scripts/compile/index.mjs --only claude --check
+
+      # A laptop with Node and Git Bash but no python3 (or the Microsoft Store alias that exits 9009).
+      # setup.sh must merge settings.json, write the manifest and report valid JSON without it, and must
+      # never replace a person's own keys. It runs here through the compile step, as on a teammate's machine.
+      - name: Setup without python3 keeps the person's own settings
+        if: ${{ !cancelled() }}
+        run: |
+          export PATH="/c/Program Files/Git/bin:/c/Program Files/Git/usr/bin:$PATH"
+          t="$(cygpath -m "$RUNNER_TEMP")/kun-nopy"
+          mkdir -p "$t/home/.claude" "$t/stub"
+          printf '#!/bin/sh\nexit 9009\n' > "$t/stub/python3"
+          chmod +x "$t/stub/python3"
+          export PATH="$(cygpath -u "$t/stub"):$PATH"
+          python3 -c 'print(1)' && { echo "python3 is not hidden"; exit 1; } || true
+          echo '{"personalKey":"mine","model":"opus"}' > "$t/home/.claude/settings.json"
+          export HOME="$t/home" KUN_COMPILE_HOME="$t/home"
+          node .claude/scripts/compile/index.mjs --only claude 2>&1 | tee "$t/out.txt" || true
+          bash .claude/scripts/health.sh >> "$t/out.txt" 2>&1 || true
+          node -e '
+            const fs = require("fs");
+            const [home, out] = process.argv.slice(1);
+            const s = JSON.parse(fs.readFileSync(home + "/.claude/settings.json", "utf8").replace(/^\uFEFF/, ""));
+            let bad = 0;
+            const need = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) bad++; };
+            need(s.personalKey === "mine" && s.model === "opus", "personal settings.json keys survived");
+            need(Object.keys(s).length > 2, "engine settings were merged in");
+            need(fs.existsSync(home + "/.claude/.kun-manifest.json"), "manifest written");
+            need(!/invalid JSON/.test(fs.readFileSync(out, "utf8")), "no \"invalid JSON\" in the output");
+            if (bad) process.exit(1);
+          ' "$t/home" "$t/out.txt"

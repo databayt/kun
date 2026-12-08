@@ -19,6 +19,15 @@ ERRORS=0
 WARNINGS=0
 CHECKS=""
 
+# JSON validity runs in Node (lib/setup-json.mjs, beside this script in the repo and in ~/.claude/scripts);
+# python3 only when node is missing. A laptop without python3 would otherwise report valid JSON as invalid.
+SETUP_JSON="$(cd "$(dirname "$0")" && pwd)/lib/setup-json.mjs"
+json_valid() {
+    if command -v node >/dev/null 2>&1 && [ -f "$SETUP_JSON" ]; then node "$SETUP_JSON" valid "$1" 2>/dev/null
+    else python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$1" 2>/dev/null
+    fi
+}
+
 check() {
     local status="$1" name="$2" detail="$3"
     JSON_ROWS="${JSON_ROWS}${status}"$'\x1f'"${name}"$'\x1f'"${detail}"$'\n'
@@ -54,11 +63,11 @@ fi
 
 # ── JSON validity ────────────────────────────────────────────────
 if [ -f "$CLAUDE_DIR/settings.json" ]; then
-    python3 -c "import json; json.load(open('$CLAUDE_DIR/settings.json'))" 2>/dev/null && \
+    json_valid "$CLAUDE_DIR/settings.json" && \
         check pass "settings.json" "valid JSON" || check fail "settings.json" "invalid JSON"
 fi
 if [ -f "$CLAUDE_DIR/mcp.json" ]; then
-    python3 -c "import json; json.load(open('$CLAUDE_DIR/mcp.json'))" 2>/dev/null && \
+    json_valid "$CLAUDE_DIR/mcp.json" && \
         check pass "mcp.json" "valid JSON" || check fail "mcp.json" "invalid JSON"
 fi
 
@@ -327,11 +336,11 @@ fi
 # ── JSON output (--json): same checks, machine-readable ──────────
 if [ "$JSON_OUT" = 1 ]; then
     VERDICT="green"; [ $WARNINGS -gt 0 ] && VERDICT="warn"; [ $ERRORS -gt 0 ] && VERDICT="red"
-    printf '%s' "$JSON_ROWS" | python3 -c '
-import sys, json
-rows = [l.split("\x1f") for l in sys.stdin.read().split("\n") if l]
-checks = [{"status": r[0], "name": r[1], "detail": r[2] if len(r) > 2 else ""} for r in rows]
-print(json.dumps({"verdict": sys.argv[1], "errors": int(sys.argv[2]), "warnings": int(sys.argv[3]), "checks": checks}, ensure_ascii=False))
+    printf '%s' "$JSON_ROWS" | node -e '
+const [verdict, errors, warnings] = process.argv.slice(1);
+const checks = require("fs").readFileSync(0, "utf8").split("\n").filter(Boolean).map((l) => l.split("\x1f"))
+  .map(([status, name, detail = ""]) => ({ status, name, detail }));
+console.log(JSON.stringify({ verdict, errors: Number(errors), warnings: Number(warnings), checks }));
 ' "$VERDICT" "$ERRORS" "$WARNINGS"
     exit 0
 fi

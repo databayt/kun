@@ -30,6 +30,19 @@ fail() { echo -e "  ${R}✗${NC} $1"; ERRORS=$((ERRORS + 1)); }
 info() { [ "$QUIET" = 1 ] || echo -e "  ${D}·${NC} $1"; }
 say()  { [ "$QUIET" = 1 ] || echo -e "$1"; }
 
+# JSON work (uninstall, disabled items, manifest, settings merge, validity) runs in Node, so a laptop
+# without python3 (or with the Microsoft Store alias that fails) is not silently half-installed.
+SETUP_JSON="$KUN_DIR/.claude/scripts/lib/setup-json.mjs"
+HAVE_NODE=0
+command -v node >/dev/null 2>&1 && [ -f "$SETUP_JSON" ] && HAVE_NODE=1
+sj() { node "$SETUP_JSON" "$@"; }
+# json_valid <file>: the helper, python3 only when node is missing
+json_valid() {
+    if [ "$HAVE_NODE" = 1 ]; then sj valid "$1" 2>/dev/null
+    else python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$1" 2>/dev/null
+    fi
+}
+
 # ── Uninstall — remove exactly what the manifest lists, nothing else ──
 # Runs before any install work. Skills, agents, workflows and rules the engine shipped are
 # removed from ~/.claude, then the manifest. Personal items, settings.json, hooks, scripts,
@@ -40,37 +53,7 @@ if [ "$UNINSTALL" = 1 ]; then
         echo "Nothing to uninstall — no $MANIFEST (the engine was not installed by setup.sh here)."
         exit 0
     fi
-    UN_OUT=$(python3 - "$CLAUDE_DIR" "$MANIFEST" <<'PYEOF'
-import json, os, re, shutil, sys
-
-claude, manifest_path = sys.argv[1], sys.argv[2]
-try:
-    with open(manifest_path) as f:
-        m = json.load(f)
-except Exception:
-    print("ERR unreadable manifest")
-    sys.exit(0)
-
-targets = {"skills": True, "agents": False, "workflows": False, "rules": False}
-safe = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]*$")
-removed = []
-for key, is_dir in targets.items():
-    for name in m.get(key, []) or []:
-        if not isinstance(name, str) or not safe.match(name):
-            continue
-        target = os.path.join(claude, key, name)
-        if is_dir and os.path.isdir(target) and not os.path.islink(target):
-            shutil.rmtree(target)
-            removed.append(f"{key}/{name}")
-        elif not is_dir and os.path.isfile(target):
-            os.remove(target)
-            removed.append(f"{key}/{name}")
-os.remove(manifest_path)
-print(len(removed))
-for r in removed:
-    print(r)
-PYEOF
-    ) || UN_OUT="ERR python failed"
+    UN_OUT=$(sj uninstall "$CLAUDE_DIR" "$MANIFEST") || UN_OUT="ERR uninstall helper failed (needs node)"
     case "$UN_OUT" in
         ERR*) echo -e "${R}Uninstall stopped:${NC} ${UN_OUT#ERR }" >&2; exit 1 ;;
     esac
@@ -239,37 +222,7 @@ fi
 KUN_HOME="${KUN_HOME:-$HOME/.kun}"
 DISABLED_FILE="$KUN_HOME/machine/disabled.json"
 if [ -f "$DISABLED_FILE" ]; then
-    SKIP_COUNT=$(python3 - "$DISABLED_FILE" "$CLAUDE_DIR" <<'PYEOF' 2>/dev/null || echo 0
-import json, os, re, shutil, sys
-
-path, claude = sys.argv[1], sys.argv[2]
-try:
-    with open(path) as f:
-        data = json.load(f)
-    ids = list((data.get("disabled") or {}).keys()) + list(data.get("removed") or [])
-except Exception:
-    print(0)
-    sys.exit(0)
-
-dirs = {"skill": ("skills", "{}", True), "agent": ("agents", "{}.md", False), "rule": ("rules", "{}.md", False)}
-count = 0
-for ident in ids:
-    if not isinstance(ident, str) or ":" not in ident:
-        continue
-    kind, name = ident.split(":", 1)
-    if kind not in dirs or not re.fullmatch(r"[a-z0-9-]+", name):
-        continue
-    sub, pattern, is_dir = dirs[kind]
-    target = os.path.join(claude, sub, pattern.format(name))
-    if is_dir and os.path.isdir(target) and not os.path.islink(target):
-        shutil.rmtree(target)
-        count += 1
-    elif not is_dir and os.path.isfile(target):
-        os.remove(target)
-        count += 1
-print(count)
-PYEOF
-    )
+    SKIP_COUNT=$(sj disabled "$DISABLED_FILE" "$CLAUDE_DIR" 2>/dev/null || echo 0)
     [ "${SKIP_COUNT:-0}" -gt 0 ] 2>/dev/null && info "control room: kept $SKIP_COUNT disabled/removed item(s) out of ~/.claude"
 fi
 
@@ -279,62 +232,7 @@ fi
 # left the kun source gets pruned. Personal (non-manifest) items are never
 # touched, and the first run (no manifest yet) prunes nothing.
 MANIFEST="$CLAUDE_DIR/.kun-manifest.json"
-PRUNE_OUT=$(python3 - "$KUN_DIR" "$CLAUDE_DIR" "$MANIFEST" <<'PYEOF'
-import json, os, shutil, sys, time
-
-kun, claude, manifest_path = sys.argv[1], sys.argv[2], sys.argv[3]
-
-def names(path, kind):
-    if not os.path.isdir(path):
-        return []
-    if kind == "dir":
-        return sorted(d for d in os.listdir(path) if os.path.isdir(os.path.join(path, d)))
-    return sorted(f for f in os.listdir(path) if f.endswith(kind))
-
-src = {
-    "skills":    names(os.path.join(kun, ".claude/skills"), "dir"),
-    "agents":    names(os.path.join(kun, ".claude/agents"), ".md"),
-    "workflows": names(os.path.join(kun, ".claude/workflows"), ".js"),
-    "rules":     names(os.path.join(kun, ".claude/rules-global"), ".md"),
-}
-
-pruned = []
-if os.path.isfile(manifest_path):
-    try:
-        with open(manifest_path) as f:
-            old = json.load(f)
-    except Exception:
-        old = {}
-    targets = {
-        "skills":    (os.path.join(claude, "skills"), True),
-        "agents":    (os.path.join(claude, "agents"), False),
-        "workflows": (os.path.join(claude, "workflows"), False),
-        "rules":     (os.path.join(claude, "rules"), False),
-    }
-    for key, (base, is_dir) in targets.items():
-        for name in old.get(key, []):
-            if name in src[key]:
-                continue  # still shipped by the engine
-            target = os.path.join(base, name)
-            if is_dir and os.path.isdir(target):
-                shutil.rmtree(target)
-                pruned.append(f"{key}/{name}")
-            elif not is_dir and os.path.isfile(target):
-                os.remove(target)
-                pruned.append(f"{key}/{name}")
-
-new = {"schema": 1, "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **src}
-tmp = manifest_path + ".tmp"
-with open(tmp, "w") as f:
-    json.dump(new, f, indent=2)
-    f.write("\n")
-os.replace(tmp, manifest_path)
-
-print(len(pruned))
-for p in pruned:
-    print(p)
-PYEOF
-) || PRUNE_OUT="0"
+PRUNE_OUT=$(sj prune "$KUN_DIR" "$CLAUDE_DIR" "$MANIFEST") || PRUNE_OUT="0"
 PRUNE_COUNT=$(echo "$PRUNE_OUT" | head -1)
 if [ "${PRUNE_COUNT:-0}" -gt 0 ] 2>/dev/null; then
     info "pruned $PRUNE_COUNT stale engine item(s): $(echo "$PRUNE_OUT" | tail -n +2 | tr '\n' ' ')"
@@ -358,28 +256,23 @@ case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*)
         [ -f "$KUN_DIR/.claude/settings-windows.json" ] && SRC_SETTINGS="$KUN_DIR/.claude/settings-windows.json" ;;
 esac
-python3 - "$SRC_SETTINGS" "$CLAUDE_DIR/settings.json" <<'PYEOF' || cp "$SRC_SETTINGS" "$CLAUDE_DIR/settings.json"
-import json, os, sys
-src_path, dst_path = sys.argv[1], sys.argv[2]
-with open(src_path) as f:
-    merged = json.load(f)
-if os.path.isfile(dst_path):
-    try:
-        with open(dst_path) as f:
-            old = json.load(f)
-        for key, value in old.items():
-            if key not in merged:
-                merged[key] = value  # personal key — preserve
-    except Exception:
-        pass  # unreadable old settings — engine copy wins wholesale
-tmp = dst_path + ".tmp"
-with open(tmp, "w") as f:
-    json.dump(merged, f, indent=2)
-    f.write("\n")
-os.replace(tmp, dst_path)
-PYEOF
+# Never copy over an existing settings.json: without node, or if the merge fails, a missing file is
+# copied and an existing one is left as it is (with a warning). An existing file that cannot be parsed
+# is kept as settings.json.bak-<date> beside the engine copy.
+SETTINGS_OUT=""; SETTINGS_KEPT=0
+if [ "$HAVE_NODE" = 1 ] && SETTINGS_OUT=$(sj merge "$SRC_SETTINGS" "$CLAUDE_DIR/settings.json"); then
+    case "$SETTINGS_OUT" in
+        backup\ *) echo -e "  ${Y}!${NC} settings.json was unreadable — kept as ${SETTINGS_OUT#backup }; engine settings written" >&2 ;;
+    esac
+elif [ ! -e "$CLAUDE_DIR/settings.json" ]; then
+    cp "$SRC_SETTINGS" "$CLAUDE_DIR/settings.json"
+    [ "$HAVE_NODE" = 1 ] || echo -e "  ${Y}!${NC} node not found — settings.json copied from the engine" >&2
+else
+    echo -e "  ${Y}!${NC} settings.json NOT updated (needs node; install Node.js and re-run) — your file is untouched" >&2
+    SETTINGS_KEPT=1
+fi
 chmod 600 "$CLAUDE_DIR/settings.json" 2>/dev/null || true
-info "settings (engine keys refreshed, personal keys preserved)"
+[ "$SETTINGS_KEPT" = 1 ] || info "settings (engine keys refreshed, personal keys preserved)"
 
 # Full MCP fleet — copy AND register. Both are needed, for different reasons.
 #
@@ -533,17 +426,17 @@ ERRORS=0
 
 # JSON validity
 if [ -f "$CLAUDE_DIR/settings.json" ]; then
-    python3 -c "import json; json.load(open('$CLAUDE_DIR/settings.json'))" 2>/dev/null && \
+    json_valid "$CLAUDE_DIR/settings.json" && \
         pass "settings.json valid JSON" || fail "settings.json invalid JSON"
 fi
 if [ -f "$CLAUDE_DIR/mcp.json" ]; then
-    python3 -c "import json; json.load(open('$CLAUDE_DIR/mcp.json'))" 2>/dev/null && \
+    json_valid "$CLAUDE_DIR/mcp.json" && \
         pass "mcp.json valid JSON" || fail "mcp.json invalid JSON"
 fi
 
 # Antigravity bridge (~/.gemini — secondary agent reuses the kun config)
 if [ -f "$HOME/.gemini/config/mcp_config.json" ]; then
-    python3 -c "import json; json.load(open('$HOME/.gemini/config/mcp_config.json'))" 2>/dev/null && \
+    json_valid "$HOME/.gemini/config/mcp_config.json" && \
         pass "antigravity mcp_config.json valid JSON" || fail "antigravity mcp_config.json invalid JSON"
 else
     info "antigravity mcp_config.json missing (run antigravity-sync.sh)"
