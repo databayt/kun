@@ -677,12 +677,12 @@ export const schools: School[] = [
       {
         name: "rust",
         effect:
-          "Rust 1.90 — thiserror, clippy pedantic, feature-colocated rust.rs",
+          "Rust 1.90 — thiserror, clippy pedantic, feature-colocated mod.rs",
         order: [f("rust"), f("typescript"), f("architecture"), w("rust")],
         steps: [
           "edition 2024, exact tauri pins",
           "unwrap denied outside tests",
-          "rust.rs beside content.tsx",
+          "mod.rs beside content.tsx",
           "clippy -D warnings",
         ],
         connects: ["tauri", "machine", "typescript"],
