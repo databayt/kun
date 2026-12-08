@@ -10,6 +10,7 @@ import { detectSocialLocale } from "@/lib/social-locale";
 import { deliverPost, type ChannelOutcome } from "@/lib/social-publish";
 import { sendReview } from "@/lib/social-review";
 import { createApprovalToken } from "@/lib/social-token";
+import { parseUnknownMark } from "@/lib/social-reap";
 import { listRenderedBriefs } from "@/lib/social-media-brief";
 import { db } from "@/lib/db";
 import {
@@ -1433,34 +1434,127 @@ export interface QueuedVariantsResult {
   error?: string;
 }
 
-export async function listQueued(): Promise<QueuedVariantsResult> {  try {
-    const rows = await db.socialVariant.findMany({
-      where: { status: { in: ["scheduled", "published"] } },
-      orderBy: { createdAt: "desc" },
-      take: 40,
-      select: {
-        id: true,
-        channel: true,
-        status: true,
-        text: true,
-        mediaUrls: true,
-        scheduledFor: true,
-        publishedAt: true,
-        createdAt: true,
-        piece: { select: { brand: true } },
-      },
-    });
+// Scheduled rows are never cut by the published cap: each kind has its own
+// query, so a long published history cannot push a waiting post out of view.
+const SCHEDULED_CAP = 500;
+const PUBLISHED_CAP = 40;
+const FAILED_WINDOW_MS = 30 * 24 * 3600_000;
 
-    const variants: QueuedVariant[] = rows.map((row) => {
-      const scheduled = row.status === "scheduled";
+const QUEUE_SELECT = {
+  id: true,
+  channel: true,
+  status: true,
+  text: true,
+  mediaUrls: true,
+  scheduledFor: true,
+  publishedAt: true,
+  createdAt: true,
+  updatedAt: true,
+  result: true,
+  externalId: true,
+  piece: { select: { brand: true } },
+} as const;
+
+/** A row's result says the send got no answer: it may already be on the Page. */
+function isUnknownResult(result: string | null | undefined): boolean {
+  return (
+    parseUnknownMark(result) !== null ||
+    (result ?? "").startsWith(UNKNOWN_RESULT_PREFIX)
+  );
+}
+
+/** The last error as a person reads it: the machine mark's timestamp is dropped. */
+function readableError(result: string | null | undefined): string | null {
+  if (!result || result === "ok") return null;
+  const text =
+    parseUnknownMark(result) !== null
+      ? result.slice(result.indexOf(" — ") + 3)
+      : result;
+  return text.slice(0, 300);
+}
+
+/** The app's full queue row (`?all=1`). */
+export interface QueueRow {
+  id: string;
+  kind: "scheduled" | "sending" | "published" | "failed";
+  brand: string;
+  channel: string;
+  text: string;
+  mediaUrls: string[];
+  when: string;
+  error: string | null;
+  url: string | null;
+  /** True when no change is allowed: sending, published, or an unknown outcome. */
+  locked: boolean;
+}
+
+export interface QueueRowsResult {
+  ok: boolean;
+  variants?: QueueRow[];
+  error?: string;
+}
+
+type QueueDbRow = {
+  id: string;
+  channel: string;
+  status: string;
+  text: string;
+  mediaUrls: string[];
+  scheduledFor: Date | null;
+  publishedAt: Date | null;
+  createdAt: Date;
+  result: string | null;
+  externalId: string | null;
+  piece: { brand: string };
+};
+
+async function readQueueRows(all: boolean): Promise<QueueDbRow[][]> {
+  const since = new Date(Date.now() - FAILED_WINDOW_MS);
+  return Promise.all([
+    db.socialVariant.findMany({
+      where: { status: "scheduled" },
+      orderBy: { scheduledFor: "asc" },
+      take: SCHEDULED_CAP,
+      select: QUEUE_SELECT,
+    }),
+    db.socialVariant.findMany({
+      where: { status: "published" },
+      orderBy: { createdAt: "desc" },
+      take: PUBLISHED_CAP,
+      select: QUEUE_SELECT,
+    }),
+    ...(all
+      ? [
+          db.socialVariant.findMany({
+            where: { status: "publishing" },
+            orderBy: { createdAt: "asc" },
+            take: 100,
+            select: QUEUE_SELECT,
+          }),
+          db.socialVariant.findMany({
+            where: { status: "failed", updatedAt: { gte: since } },
+            orderBy: { updatedAt: "desc" },
+            take: 100,
+            select: QUEUE_SELECT,
+          }),
+        ]
+      : []),
+  ]);
+}
+
+export async function listQueued(): Promise<QueuedVariantsResult> {
+  try {
+    const [scheduled, published] = await readQueueRows(false);
+    const variants: QueuedVariant[] = [...scheduled, ...published].map((row) => {
+      const isScheduled = row.status === "scheduled";
       return {
         id: row.id,
-        kind: scheduled ? ("scheduled" as const) : ("published" as const),
+        kind: isScheduled ? ("scheduled" as const) : ("published" as const),
         brand: row.piece.brand,
         channel: row.channel,
         text: row.text,
         mediaUrls: row.mediaUrls,
-        when: (scheduled
+        when: (isScheduled
           ? (row.scheduledFor ?? row.createdAt)
           : (row.publishedAt ?? row.createdAt)
         ).toISOString(),
@@ -1476,6 +1570,48 @@ export async function listQueued(): Promise<QueuedVariantsResult> {  try {
     });
 
     return { ok: true, variants };
+  } catch (err: unknown) {
+    return internalFail(err, "Could not read the queue.");
+  }
+}
+
+/** Everything the app shows: waiting, sending, failed (30 days), and the newest published. */
+export async function listQueueRows(): Promise<QueueRowsResult> {
+  try {
+    const [scheduled, published, sending, failed] = await readQueueRows(true);
+    const rows: QueueRow[] = [];
+    const push = (kind: QueueRow["kind"], list: QueueDbRow[]): void => {
+      for (const row of list) {
+        const at =
+          kind === "published"
+            ? (row.publishedAt ?? row.createdAt)
+            : (row.scheduledFor ?? row.createdAt);
+        rows.push({
+          id: row.id,
+          kind,
+          brand: row.piece.brand,
+          channel: row.channel,
+          text: row.text,
+          mediaUrls: row.mediaUrls,
+          when: at.toISOString(),
+          // A scheduled row that was tried before carries why it is retrying.
+          error: kind === "failed" || kind === "scheduled" ? readableError(row.result) : null,
+          url:
+            kind === "published" && row.channel === "facebook" && row.externalId
+              ? `https://www.facebook.com/${row.externalId}`
+              : null,
+          locked:
+            kind === "sending" ||
+            kind === "published" ||
+            isUnknownResult(row.result),
+        });
+      }
+    };
+    push("scheduled", scheduled);
+    push("sending", sending);
+    push("failed", failed);
+    push("published", published);
+    return { ok: true, variants: rows };
   } catch (err: unknown) {
     return internalFail(err, "Could not read the queue.");
   }
@@ -1770,7 +1906,15 @@ export async function measureLedger(): Promise<{
 
 export interface SocialConfigResult {
   ok: boolean;
-  products: { id: string; label: { en: string; ar: string } }[];
+  products: {
+    id: string;
+    label: { en: string; ar: string };
+    /** Absolute https URLs, or null where the brand has no such artwork. */
+    logo: string | null;
+    avatar: string | null;
+    logoInvertsOnDark: boolean;
+    pageName: string | null;
+  }[];
   channels: {
     id: string;
     label: { en: string; ar: string };
@@ -1778,6 +1922,11 @@ export interface SocialConfigResult {
     /** Products that can publish on it: the channel wired AND the brand's own destination set. */
     products: string[];
   }[];
+}
+
+/** A brand file as the app can fetch it: the registry stores site-relative paths. */
+function brandAsset(path: string | undefined): string | null {
+  return path ? `https://kun.databayt.org${path}` : null;
 }
 
 /** Brands and distribution channels, with what is actually wired. */
@@ -1788,6 +1937,10 @@ export function socialConfig(): SocialConfigResult {
     products: products.map((p) => ({
       id: p.id,
       label: { en: p.label, ar: p.labelAr },
+      logo: brandAsset(p.logo),
+      avatar: brandAsset(p.avatar),
+      logoInvertsOnDark: p.logoInvertsOnDark === true,
+      pageName: p.pageName ?? null,
     })),
     channels: CHANNELS.filter((c) => c.kind === "distribution").map((c) => ({
       id: c.id,
@@ -1798,4 +1951,297 @@ export function socialConfig(): SocialConfigResult {
         .map((p) => p.id),
     })),
   };
+}
+
+// ——— The app's control of the queue: move, edit, unschedule, remove ———
+//
+// Nothing here ever delivers a post. Every write is conditional on the status
+// (and on the unknown-outcome lock) in its WHERE, because the drain claims
+// `scheduled -> publishing` on its own clock: the database arbitrates, never a
+// read made earlier. A row the drain took first simply matches nothing.
+//
+// Attempts are never reset. A moved or edited row keeps what the drain already
+// spent, so the 3-attempt ceiling still bounds the retries however often a
+// person nudges it. Starting over takes a human approving again, which makes a
+// new variant.
+
+const QUEUE_CHANGED = "The queue changed. Reload it and try again.";
+const MIN_LEAD_MS = 2 * 60_000;
+
+/** Thrown inside a transaction to roll it back with a sentence for the person. */
+class QueueRefusal extends Error {}
+
+/** In a WHERE: not a row whose send got no answer (it may be on the Page). */
+const NOT_UNKNOWN = {
+  OR: [
+    { result: null },
+    { NOT: { result: { startsWith: UNKNOWN_RESULT_PREFIX } } },
+  ],
+};
+
+const isoDate = z
+  .string()
+  .trim()
+  .refine((v) => !Number.isNaN(new Date(v).getTime()), "That date could not be read.");
+
+const queueText = z
+  .string()
+  .trim()
+  .min(1, "Post content cannot be empty.")
+  .max(4000, "Post is too long (max 4000 characters).");
+
+const moveItem = z
+  .object({
+    kind: z.enum(["scheduled", "draft"]),
+    id: z.string().min(1, "Missing id."),
+    // Null only for a draft that has no date yet.
+    from: isoDate.nullable(),
+    at: isoDate,
+  })
+  .refine((i) => i.kind === "draft" || i.from !== null, "A scheduled post needs its current time.");
+
+const queueOpSchema = z.discriminatedUnion("op", [
+  z.object({
+    op: z.literal("move"),
+    items: z
+      .array(moveItem)
+      .min(1, "Pick at least one post.")
+      .max(50, "Move at most 50 posts at once.")
+      .refine((items) => new Set(items.map((i) => i.id)).size === items.length, "The same post is listed twice."),
+  }),
+  z.object({
+    op: z.literal("edit"),
+    kind: z.enum(["scheduled", "draft"]),
+    id: z.string().min(1, "Missing id."),
+    text: queueText,
+    lang: z.enum(["ar", "en"]).optional(),
+  }),
+  z.object({ op: z.literal("unschedule"), id: z.string().min(1, "Missing id.") }),
+  z.object({ op: z.literal("remove"), id: z.string().min(1, "Missing id.") }),
+]);
+
+export interface QueueChangeResult {
+  ok: boolean;
+  error?: string;
+  /** How many rows changed. */
+  count?: number;
+  /** Unschedule: where the post went. */
+  draft?: "returned" | "created" | "already-waiting" | "none";
+}
+
+export async function changeQueue(
+  input: unknown,
+  actor: SocialActor,
+): Promise<QueueChangeResult> {
+  const parsed = queueOpSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
+  const who = actor.login ?? "contributor";
+  const op = parsed.data;
+  try {
+    switch (op.op) {
+      case "move":
+        return await moveQueued(op.items);
+      case "edit":
+        return await editQueued(op);
+      case "unschedule":
+        return await unscheduleQueued(op.id, who);
+      case "remove":
+        return await removeQueued(op.id, who);
+    }
+  } catch (err: unknown) {
+    if (err instanceof QueueRefusal) return { ok: false, error: err.message };
+    return internalFail(err, "Could not change the queue.");
+  }
+}
+
+async function moveQueued(
+  items: z.infer<typeof moveItem>[],
+): Promise<QueueChangeResult> {
+  const times = items.map((i) => new Date(i.at).getTime());
+  if (times.some((t) => t < Date.now() + MIN_LEAD_MS)) {
+    return { ok: false, error: "Pick a time at least 2 minutes from now." };
+  }
+  await db.$transaction(async (tx) => {
+    const variantIds = items.filter((i) => i.kind === "scheduled").map((i) => i.id);
+    const draftIds = items.filter((i) => i.kind === "draft").map((i) => i.id);
+    const [variants, drafts] = await Promise.all([
+      variantIds.length
+        ? tx.socialVariant.findMany({
+            where: { id: { in: variantIds } },
+            select: { id: true, piece: { select: { brand: true } } },
+          })
+        : [],
+      draftIds.length
+        ? tx.socialDraftRequest.findMany({
+            where: { id: { in: draftIds } },
+            select: { id: true, brand: true },
+          })
+        : [],
+    ]);
+    if (variants.length !== variantIds.length || drafts.length !== draftIds.length) {
+      throw new QueueRefusal(QUEUE_CHANGED);
+    }
+    const brands = new Set([
+      ...variants.map((v) => v.piece.brand),
+      ...drafts.map((d) => d.brand),
+    ]);
+    if (brands.size > 1) {
+      throw new QueueRefusal("Posts of different brands cannot be moved together.");
+    }
+    for (const item of items) {
+      const at = new Date(item.at);
+      const from = item.from === null ? null : new Date(item.from);
+      const moved =
+        item.kind === "scheduled"
+          ? await tx.socialVariant.updateMany({
+              where: { id: item.id, status: "scheduled", scheduledFor: from, ...NOT_UNKNOWN },
+              data: { scheduledFor: at },
+            })
+          : // A draft only gets a planned time. Moving never approves it.
+            await tx.socialDraftRequest.updateMany({
+              where: { id: item.id, status: "answered", plannedFor: from },
+              data: { plannedFor: at },
+            });
+      // One stale row undoes the whole batch: a half-moved day is worse than none.
+      if (moved.count === 0) throw new QueueRefusal(QUEUE_CHANGED);
+    }
+  });
+  return { ok: true, count: items.length };
+}
+
+async function editQueued(
+  op: Extract<z.infer<typeof queueOpSchema>, { op: "edit" }>,
+): Promise<QueueChangeResult> {
+  if (op.kind === "scheduled") {
+    const done = await db.socialVariant.updateMany({
+      where: { id: op.id, status: "scheduled", ...NOT_UNKNOWN },
+      data: { text: op.text },
+    });
+    if (done.count === 0) throw new QueueRefusal(await whyRefused(op.id));
+    return { ok: true, count: 1 };
+  }
+  if (!op.lang) return { ok: false, error: "Say which language this text is." };
+  const done = await db.socialDraftRequest.updateMany({
+    where: { id: op.id, status: "answered" },
+    data: op.lang === "ar" ? { ar: op.text } : { en: op.text },
+  });
+  if (done.count === 0) throw new QueueRefusal(QUEUE_CHANGED);
+  return { ok: true, count: 1 };
+}
+
+/** After a refused write: the sentence for a locked row, else "reload". Read only for the message. */
+async function whyRefused(variantId: string): Promise<string> {
+  const row = await db.socialVariant.findUnique({
+    where: { id: variantId },
+    select: { status: true, result: true },
+  });
+  if (row && isUnknownResult(row.result)) {
+    return "This post may already be on the Page, so it cannot be changed. Check the Page first.";
+  }
+  if (row && (row.status === "publishing" || row.status === "published")) {
+    return "This post is already going out, so it cannot be changed.";
+  }
+  return QUEUE_CHANGED;
+}
+
+async function removeQueued(id: string, who: string): Promise<QueueChangeResult> {
+  const done = await db.socialVariant.updateMany({
+    where: { id, status: "scheduled", ...NOT_UNKNOWN },
+    data: { status: "rejected", result: `removed by ${who}` },
+  });
+  if (done.count === 0) throw new QueueRefusal(await whyRefused(id));
+  // The draft it came from stays consumed: removing is a decision, not a return.
+  return { ok: true, count: 1 };
+}
+
+async function unscheduleQueued(id: string, who: string): Promise<QueueChangeResult> {
+  return db.$transaction(async (tx) => {
+    const row = await tx.socialVariant.findUnique({
+      where: { id },
+      select: {
+        status: true,
+        channel: true,
+        text: true,
+        mediaUrls: true,
+        scheduledFor: true,
+        piece: {
+          select: {
+            brand: true,
+            variants: { select: { id: true, status: true, result: true } },
+          },
+        },
+      },
+    });
+    if (!row || (row.status !== "scheduled" && row.status !== "failed")) {
+      throw new QueueRefusal(QUEUE_CHANGED);
+    }
+    // Conditional on the status read above and on the lock, both in the WHERE.
+    const moved = await tx.socialVariant.updateMany({
+      where: { id, status: row.status, ...NOT_UNKNOWN },
+      data: { status: "rejected", result: `back to waiting by ${who}` },
+    });
+    if (moved.count === 0) throw new QueueRefusal(await whyRefused(id));
+
+    // Approving sends to every channel of the post, so a draft may come back
+    // only when no other channel of this piece has gone out or still will: a
+    // sibling that is scheduled, sending, published or of unknown outcome
+    // would get the post a second time. Then the post is just taken off.
+    const elsewhere = row.piece.variants.some(
+      (v) =>
+        v.id !== id &&
+        (["scheduled", "publishing", "published"].includes(v.status) ||
+          (v.status === "failed" && isUnknownResult(v.result))),
+    );
+    if (elsewhere) return { ok: true, count: 1, draft: "none" as const };
+
+    const wanted = normText(row.text);
+    const matches = (r: { ar: string | null; en: string | null }): boolean =>
+      (r.ar !== null && normText(r.ar) === wanted) ||
+      (r.en !== null && normText(r.en) === wanted);
+    const sameBrand = (status: "answered" | "consumed") =>
+      tx.socialDraftRequest.findMany({
+        where: { brand: row.piece.brand, status },
+        orderBy: { createdAt: "desc" },
+        take: 300,
+        select: { id: true, ar: true, en: true },
+      });
+
+    // Already waiting with this very text (someone returned it earlier): done.
+    if ((await sameBrand("answered")).some(matches)) {
+      return { ok: true, count: 1, draft: "already-waiting" as const };
+    }
+    // Several consumed drafts can carry the same text; the newest is the one
+    // this post was most likely approved from. Only one comes back.
+    for (const draft of (await sameBrand("consumed")).filter(matches)) {
+      const back = await tx.socialDraftRequest.updateMany({
+        where: { id: draft.id, status: "consumed" },
+        data: {
+          status: "answered",
+          plannedFor: row.scheduledFor,
+          note: `back to waiting by ${who}`,
+        },
+      });
+      if (back.count > 0) return { ok: true, count: 1, draft: "returned" as const };
+    }
+
+    // Edited since approval, or no draft matches: make a new waiting one.
+    const lang = detectSocialLocale(row.text);
+    await tx.socialDraftRequest.create({
+      data: {
+        brand: row.piece.brand,
+        brief: "Back to waiting from the queue.",
+        requestedBy: who,
+        status: "answered",
+        ...(lang === "ar" ? { ar: row.text } : { en: row.text }),
+        mediaUrls: row.mediaUrls,
+        plannedFor: row.scheduledFor,
+        channel: row.channel,
+        answeredAt: new Date(),
+        note: `back to waiting by ${who}`,
+      },
+    });
+    return { ok: true, count: 1, draft: "created" as const };
+  });
 }
