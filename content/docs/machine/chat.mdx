@@ -79,6 +79,43 @@ A command starts the message. Type `/` for the list, and go on typing to filter 
 | `/status` | What is ready, and why the rest is not |
 | `/new`, `/help` | A new chat; the list |
 
+### Skills and formulas
+
+The same `/` menu goes on with your department's **formulas** (ready prompts with blanks to fill), then its own skills, then the rest. Write what you want after the name: `/check`, `/draft a post about exam results`. You see the skills installed on your computer, minus the ones your profile hides.
+
+| For | Commands |
+| --- | --- |
+| Build a feature | `/feature` `/idea` `/spec` `/plan` `/tasks` `/schema` `/code` `/wire` `/saas` |
+| Interface | `/atom` `/block` `/template` `/clone` `/pattern` `/shadcn` `/codebase` `/motion` `/blur` `/skeleton` `/pwa` |
+| Check and fix | `/check` `/build` `/test` `/fix` `/qa` `/handover` `/report` `/performance` `/security` |
+| Ship and watch | `/quick` `/ship` `/deploy` `/release` `/watch` `/monitor` `/incident` `/cloudflare` `/domains` |
+| Issues and docs | `/issue` `/docs` `/convert` `/md` `/textbook` |
+| Social and copy | `/social` `/calendar` `/draft` `/approve` `/publish` `/measure` `/facebook` `/airbnb-copy` |
+| Pictures and video | `/higgs` `/carousel` `/shoot` `/record` `/edit` `/produce` `/screenshot` |
+| Sales and schools | `/scrape` `/funnel` `/pricing` `/proposal` `/school-support` |
+| Decide and plan the week | `/captain` `/canon` `/decide` `/premortem` `/weekly` `/team` |
+| Work and income | `/jobs` `/seek` |
+| Accounts and errands | `/auth` `/behalf` `/credentials` `/onboard-errand` `/provision` |
+| Departments | `/tech` `/marketing` `/sales` `/support` `/business` `/rnd` |
+| Places | `/hogwarts` `/mkan` `/kun` `/catalog` |
+| Other agents and long work | `/seat` `/long` |
+| The engine | `/health` `/sync` `/bench` `/learn` `/analyze` `/economy` `/costs` `/package` `/profile` `/repos` `/reverse` `/dev` `/mcp-doctor` `/crawl-anthropic` |
+
+`/image`, `/video` and `/blender` are also skill names. In the chat the command above wins.
+
+What each skill does, and the words that start it without a slash, are in [Keywords](/docs/keywords).
+
+### In the terminal
+
+| Command | What it does |
+| --- | --- |
+| `kun ask <name> "<question>"` | Asks a web chat model, or a role such as `role:research` |
+| `kun ask --result <id>` | Reads an answer that was still on its way |
+| `kun bus targets` | Who an agent can call now. `kun bus` works only inside a run the app started |
+| `kun bus ask <target> "<request>"` | Calls another agent or makes a picture |
+| `kun bus result <id>` | Reads that answer later |
+| `kun bus post "<title>" "<text>"` | Puts a message in the chat that started the run |
+
 ## Reference with @
 
 Type `@` and the menu opens. Go on typing to filter, **Enter** or **Tab** to pick. A name with spaces goes in quotes: `@"~/My files/plan.pdf"`.
@@ -102,7 +139,7 @@ A tagged folder is opened to Claude for the rest of the chat. Your whole home fo
 The lists show the agents and models that can answer now. One that is signed out, at its limit or restricted is hidden, and comes back when it works.
 
 - `/status` lists the hidden ones with the reason.
-- If your saved choice is not ready, the chat uses Kun and says so. The choice returns by itself.
+- If your saved choice is not ready, the chat uses Kun, with no message. The choice returns by itself.
 - If a run fails on a sign-in or a limit, **Use Kun** beside Retry sends the same message to Kun.
 - A web chat model is signed in on the **Brainstorm** page. Pictures use the Chrome that Kun draws in, with its own sign-in ([Web seats](/docs/machine/web#sign-in-once)).
 
