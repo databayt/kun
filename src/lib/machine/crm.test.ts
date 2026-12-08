@@ -89,6 +89,12 @@ describe("list", () => {
     expect(out.canOwn).toBe(false);
     expect(out.members).toEqual([]);
   });
+  it("a tenant named by a phone number is titled by the need, and search covers the need", async () => {
+    const t = twenty({ "GET tenants": { data: { tenants: [{ id: A, name: "+250 788 123 456", stage: "NEW", needSummary: "2 bedrooms, Remera", source: "WHATSAPP", lastMessageAt: "2026-12-06T08:00:00Z" }] } } });
+    const out = await listCrm(cfg, "mkan", "leads", "remera", t.f);
+    expect(out.records[0]).toMatchObject({ name: "2 bedrooms, Remera", line: "whatsapp · 2026-12-06" });
+    expect(t.calls[0].path).toContain('or(name[ilike]:"%remera%",needSummary[ilike]:"%remera%")');
+  });
   it("hogwarts: two calls (records, members), owner names, search spans all stages", async () => {
     const t = twenty({
       "GET companies": { data: { companies: [{ id: A, name: "Al Noor", stage: "WARM", accountOwnerId: B, address: { addressCity: "Khartoum" }, schoolPhone: "+249912345678" }] } },
@@ -239,6 +245,11 @@ describe("note and phone", () => {
       "GET tenants/": { data: { tenant: { phone: { primaryPhoneNumber: "788123456", primaryPhoneCallingCode: "+250" } } } },
     });
     expect(await crmPhone(cfg, "mkan", "deals", A, t.f)).toBe("250788123456");
+    // STOP: the number of a tenant who opted out is never handed out, from the tenant or from its deal.
+    const stopped = { phone: { primaryPhoneNumber: "788123456", primaryPhoneCallingCode: "+250" }, optOut: true };
+    const o = twenty({ "GET deals/": { data: { deal: { id: A, name: "K1", tenantId: B } } }, "GET tenants/": { data: { tenant: stopped } } });
+    expect(await crmPhone(cfg, "mkan", "deals", A, o.f)).toBe("");
+    expect(await crmPhone(cfg, "mkan", "leads", A, o.f)).toBe("");
     const h = twenty({ "GET companies/": { data: { company: { schoolPhone: "+249 91 234 5678" } } } });
     expect(await crmPhone(cfg, "hogwarts", "leads", A, h.f)).toBe("249912345678");
   });

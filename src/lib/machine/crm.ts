@@ -381,11 +381,31 @@ function lineOf(
     );
   if (repo === "kun")
     return short(
-      scrub([text(r.city), text(r.auditFinding)].filter(Boolean).join(" · ")),
+      scrub(
+        // The finding is a code (NO_WEBSITE): words on the screen.
+        [text(r.city), text(r.auditFinding).toLowerCase().replace(/_/g, " ")]
+          .filter(Boolean)
+          .join(" · "),
+      ),
     );
+  // A tenant's title is already the need (titleOf): the line says where they came from and when they last wrote.
   return sub === "leads"
-    ? short(scrub(text(r.needSummary)))
+    ? [scrub(text(r.source)).toLowerCase(), text(r.lastMessageAt).slice(0, 10)]
+        .filter(Boolean)
+        .join(" · ")
     : short(scrub(text(r.meetingPoint)));
+}
+
+/** What a row is called. Mkan names a tenant by the phone number, which is scrubbed: the need stands in ("" = the app's own word). */
+function titleOf(
+  repo: CrmRepo,
+  sub: CrmSub,
+  r: Record<string, unknown>,
+): string {
+  const name = scrub(r.name);
+  return name || !(repo === "mkan" && sub === "leads")
+    ? name
+    : short(scrub(text(r.needSummary)));
 }
 
 export function toRecord(
@@ -401,7 +421,7 @@ export function toRecord(
       : "";
   return {
     id: r.id,
-    name: scrub(r.name),
+    name: titleOf(repo, sub, r),
     stage: typeof r.stage === "string" ? r.stage.toUpperCase() : "",
     ownerId,
     owner: members.get(ownerId) ?? "",
@@ -437,7 +457,9 @@ export async function listCrm(
   const term = escapeQuery(q);
   // A search looks through every stage; no search shows the sub's own stages.
   const filter = term
-    ? `name[ilike]:"%${term}%"`
+    ? repo === "mkan" && sub === "leads"
+      ? `or(name[ilike]:"%${term}%",needSummary[ilike]:"%${term}%")`
+      : `name[ilike]:"%${term}%"`
     : `stage[in]:[${a.stages.subs[sub].map((s) => `"${s}"`).join(",")}]`;
   const path = `${a.path}?limit=${MAX_RECORDS + 1}&depth=0&order_by=${encodeURIComponent("updatedAt[DescNullsLast]")}&filter=${encodeURIComponent(filter)}`;
   const [raw, members] = await Promise.all([
@@ -486,6 +508,8 @@ export async function crmPhone(
     )) as { data?: Record<string, unknown> }
   )?.data?.[a.one] as Record<string, unknown> | undefined;
   if (!rec) throw new CrmError("not_found", 404);
+  // A tenant who sent STOP is never handed out for a message.
+  if (rec.optOut === true) return "";
   const own = recordPhone(rec);
   if (own || !(repo === "mkan" && sub !== "leads")) return own;
   const tenantId = text(rec.tenantId);
@@ -499,7 +523,7 @@ export async function crmPhone(
       fetchFn,
     )) as { data?: { tenant?: Record<string, unknown> } }
   )?.data?.tenant;
-  return t ? recordPhone(t) : "";
+  return t && t.optOut !== true ? recordPhone(t) : "";
 }
 
 // ---------------------------------------------------------------------------------------------
