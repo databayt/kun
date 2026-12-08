@@ -2,7 +2,7 @@
 // Same contract as gemini.mjs: { id, kinds, run, fix, fetch } -> { id, status: 'ok'|'failed'|'limited', ... }.
 // DOM facts (checked 2026-12-02 on the logged-out page; the signed-in half is from the page's known structure and
 // has NOT been run live because the vault Chrome is not signed in to ChatGPT yet — see content/docs/media-seats.mdx):
-//   composer  = textbox "Chat with ChatGPT" / #prompt-textarea (ProseMirror), send = button "Send prompt"|"Send message"
+//   composer  = textbox "Ask ChatGPT" (was "Chat with ChatGPT" / #prompt-textarea) (ProseMirror), send = button "Send" (was "Send prompt"|"Send message")
 //   attach    = button "Add files and more" -> menu "Add photos & files"; a hidden input[type=file] sits behind it
 //   login     = banner buttons "Log in" / "Sign up for free" (no profile button)
 //   result    = <img alt="Generated image ..."> inside the assistant turn; the full file is the img src, same-origin
@@ -31,7 +31,7 @@ const SHAPE = {
 };
 export const shapeWords = (ratio) => (ratio ? `${SHAPE[ratio] || ratio} aspect ratio` : '');
 
-const composer = (page) => page.getByRole('textbox', { name: /Chat with ChatGPT|Message ChatGPT|Ask anything/i }).or(page.locator('#prompt-textarea')).first();
+const composer = (page) => page.getByRole('textbox', { name: /Chat with ChatGPT|Message ChatGPT|Ask ChatGPT|Ask anything/i }).or(page.locator('#prompt-textarea')).first();
 const generated = (page) => page.locator('img[alt*="Generated image" i]');
 const stopButton = (page) => page.getByRole('button', { name: /^Stop (streaming|generating|response)/i });
 
@@ -101,7 +101,7 @@ async function sendAndWait(page, text, before) {
   const box = composer(page);
   await box.click();
   await box.fill(text);
-  const send = page.getByRole('button', { name: /^Send (prompt|message)$/ }).or(page.locator('[data-testid="send-button"]')).first();
+  const send = page.getByRole('button', { name: /^Send( prompt| message)?$/ }).or(page.locator('[data-testid="send-button"]')).first();
   for (let i = 0; i < 40 && !(await send.isEnabled().catch(() => false)); i++) await wait(250);
   if (await send.isEnabled().catch(() => false)) await send.click();
   else await box.press('Enter');

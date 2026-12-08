@@ -73,7 +73,7 @@
   }
   // ---- ChatGPT (chatgpt.com) — selectors verified 2026-11-24 (logged-out DOM) + known logged-in testids ----
   const composer = () => first(['#prompt-textarea', 'div.ProseMirror[contenteditable="true"]', 'textarea[name="prompt-textarea"]', 'textarea[placeholder*="Ask" i]', 'textarea'].filter(Boolean));
-  const sendBtn = () => first(['[data-testid="send-button"]', 'button[aria-label="Send prompt"]', 'button[aria-label="Send message"]']);
+  const sendBtn = () => first(['[data-testid="send-button"]', 'button[aria-label="Send prompt"]', 'button[aria-label="Send message"]', 'button[aria-label="Send"]']);
   const stopBtn = () => first(['[data-testid="stop-button"]', 'button[aria-label="Stop streaming"]', 'button[aria-label="Stop generating"]']);
   // two DOMs seen on 2026-11-24: the classic [data-message-author-role] and the newer <li data-message-role> transcript (the logged-out page serves it)
   const turns = () => $$('[data-message-author-role], li[data-message-role]');
