@@ -15,7 +15,7 @@ description: "The video line's panel above the chat box — films, the 14 stages
 | **Screen** | The settings panel above the chat composer, opened by the composer's gear when the department is `video` or its settings document is a ledger. `src/components/gear/content.tsx` draws `ProductionStrip`; the chat draws `PlanCard` |
 | **Pure part** | `pure.ts` (films, stages, lights, gates, scenes, brand, formulas, settings), `settings-pure.ts` (the panel as data, the fallback) |
 | **Async face** | `actions.ts`: `listFilms`, `filmData`, `brandOf`, `thumbOf`, `filesExist`, `lockStage`, `savePlan` |
-| **Rust part** | `rust.rs` (plugin `production`), tests in `rust_test.rs` |
+| **Rust part** | `mod.rs` (plugin `production`), tests in `mod_test.rs` |
 | **Commands** | `plugin:production\|production_list`, `production_status`, `production_brand`, `production_thumb`, `production_exist`, `production_lock`, `production_save_plan` |
 | **Reads** | kun's `produce.mjs` (`list --json`, `status <id> --json`), the film's `shot-list.json` and `asset-manifest.json`, `kun/content/media/brand-kit.json`, the station's settings and compose (through the pack block), `localStorage` for saved picks |
 | **Writes** | The film's ledger (through `produce lock`); `~/.kun/machine/video/specs/<id>-<stage>-<ms>.json`; `~/.kun/machine/video/plans/<ms>.json` |
@@ -130,7 +130,7 @@ Every call is a program and an argument list. The script path must pass `safe_ar
 | Settings as data and tests | `src/components/production/settings-pure.ts`, `src/components/production/settings.test.ts` |
 | Strings | `src/components/production/config.ts` |
 | IPC face | `src/components/production/actions.ts` |
-| Plugin and tests | `src/components/production/rust.rs`, `src/components/production/rust_test.rs` |
+| Plugin and tests | `src/components/production/mod.rs`, `src/components/production/mod_test.rs` |
 | Where the strip is mounted | `src/components/gear/content.tsx` |
 | Generic settings parsing | `src/components/gear/pure.ts` |
 | Station settings and compose | `src/components/pack/actions.ts` |

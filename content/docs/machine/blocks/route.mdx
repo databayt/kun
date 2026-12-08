@@ -13,9 +13,9 @@ description: "Asks kun's router where a piece of text would go, so the app can s
 | --- | --- |
 | **Folder** | `src/components/route/` |
 | **Screen** | none |
-| **Pure part** | in `rust.rs`: `clean_text`, `preview_args`, `parse_preview` (tested in `rust_test.rs`) |
+| **Pure part** | in `mod.rs`: `clean_text`, `preview_args`, `parse_preview` (tested in `mod_test.rs`) |
 | **Async face** | `actions.ts`: `routePreview(text, department, repo)` |
-| **Rust part** | `rust.rs` (plugin `route`) |
+| **Rust part** | `mod.rs` (plugin `route`) |
 | **Commands** | `plugin:route\|route_preview` |
 | **Reads** | kun's `.claude/scripts/resolve.mjs`, run with `node` |
 | **Writes** | nothing |
@@ -83,8 +83,8 @@ There is no shell. The arguments are `--json <text> --dept <dept>` and, when a r
 
 | Part | Path |
 | --- | --- |
-| Router call, parser, command | `src/components/route/rust.rs` |
-| Tests | `src/components/route/rust_test.rs` |
+| Router call, parser, command | `src/components/route/mod.rs` |
+| Tests | `src/components/route/mod_test.rs` |
 | IPC wrapper | `src/components/route/actions.ts` |
 | Generated type | `src/components/route/types.ts` |
 | Composer use | `src/components/chat/content.tsx` (`probe`) |

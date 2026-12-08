@@ -80,7 +80,7 @@ Nothing here calls a model, and nothing here is the gate deciding. The composer 
 | Autocorrect | When a word is finished (space or punctuation), it is fixed in place: the learned dictionary first, then Arabic folding to a known term, then a small edit toward a name (repo, block, teammate, hotword). An everyday term such as a skill name is reached only by a swapped pair («deplyo» → deploy), so "chart" stays "chart". Backspace right after a fix restores the word, and the pair is written to the ledger as a `reject` and never learned | `gate/spell.ts` (`fixLast`), `chat/composer.tsx` |
 | Ghost text | 150 ms after the last key, the gate's pool completes the line under the caret; with no pool match, a known term (skill, repo, block) completes the word after 3 letters. Tab accepts | `gate/pool-pure.ts`, `gate/spell.ts` (`completeTerm`) |
 | Detect | Repos, blocks, skills, subs and departments named in the text are underlined. A repo or block other than the selected one offers a one-tap "focus here"; nothing switches by itself. Detected words also re-rank the options | `gate/spell.ts` (`detectTerms`) |
-| Chips | 250 ms after the last key (3 words or more), the station's formula match, else kun's route preview, else a skill the text names. Tab fills a formula chip | `chat/content.tsx` (`probe`), `route/rust.rs` |
+| Chips | 250 ms after the last key (3 words or more), the station's formula match, else kun's route preview, else a skill the text names. Tab fills a formula chip | `chat/content.tsx` (`probe`), `route/mod.rs` |
 | Options | At most three, scored (below) | `chat/score.ts` |
 
 ### How the three options are scored
@@ -339,7 +339,7 @@ The live row is not a fair measure yet. Ten of the 12 rows are smoke tests ("In 
 | Structured task and categories | `src/components/gate/task.ts`, `kun/departments/_shared/categories.json` |
 | The run and the ladder | `src/components/chat/rust.rs` (`ask`, `ladder`) |
 | Route flags | `src/components/pack/rust.rs` (`route_flags_for`, `with_override`) |
-| Route preview | `src/components/route/rust.rs` |
+| Route preview | `src/components/route/mod.rs` |
 | Hotwords | `src/components/voice/hotwords.rs` |
 | Hook and router | `kun/.claude/hooks/block-context.sh`, `kun/.claude/scripts/resolve.mjs` |
 | Learning | `kun/.claude/scripts/learn-prompts.mjs`, `kun/.claude/scripts/improve.mjs` |

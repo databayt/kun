@@ -17,7 +17,7 @@ The page is `/meeting/?uid=<event uid>&t=<title>`. It has no place in the sideba
 | **Screen** | `/meeting/?uid=<event uid>&t=<title>` |
 | **Pure part** | `pure.ts`: the meeting place text, guest-link helpers, the new event id, the grid size, the join error words. Tested by `pure.test.ts` |
 | **Async face** | `actions.ts`: `meetJoin`, `meetLink`, and `withGuestLink` |
-| **Rust part** | `rust.rs` (plugin `meeting`) |
+| **Rust part** | `mod.rs` (plugin `meeting`) |
 | **Commands** | `plugin:meeting\|join`, `link` |
 | **Reads** | `POST /api/machine/meet` and `POST /api/machine/meet/link` on kun, with the machine token |
 | **Writes** | Nothing on disk. The media goes from the webview straight to LiveKit through `livekit-client` |
@@ -92,5 +92,5 @@ Errors reach the page as strings: "meetings are not set up on kun yet", "the eve
 | Room screen | `src/components/meeting/content.tsx` |
 | Copy-link button | `src/components/meeting/copylink.tsx` |
 | Pure rules and tests | `src/components/meeting/pure.ts`, `pure.test.ts` |
-| Plugin | `src/components/meeting/rust.rs`, `rust_test.rs` |
+| Plugin | `src/components/meeting/mod.rs`, `mod_test.rs` |
 | Ticket and link, server | `kun/src/app/api/machine/meet/`, `kun/src/lib/machine/livekit.ts` |

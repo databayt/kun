@@ -15,7 +15,7 @@ description: "The file pickers and the repository media library a person attache
 | **Screen** | None. The library dialog is `src/components/chat/media-picker.tsx`, which nothing imports yet |
 | **Pure part** | `kinds.ts`: the file extensions per kind of pick |
 | **Async face** | `actions.ts`: `mediaLibrary`, `pickLocalFiles`, `pickLocalFolder` |
-| **Rust part** | `rust.rs` (plugin `media`) |
+| **Rust part** | `mod.rs` (plugin `media`) |
 | **Commands** | `plugin:media\|media_library` |
 | **Capability** | `capability.json`: `dialog:allow-open` for the picker |
 | **Reads** | The first `media-manifest.json` under `<repo>/src`; `https://cdn.databayt.org/video/index.json` |
@@ -100,7 +100,7 @@ The picked paths are plain strings; what reads them is the feature that asked.
 | --- | --- |
 | IPC and pickers | `src/components/media/actions.ts` |
 | Extensions | `src/components/media/kinds.ts` |
-| Plugin | `src/components/media/rust.rs`, `rust_test.rs` |
+| Plugin | `src/components/media/mod.rs`, `mod_test.rs` |
 | Capability | `src/components/media/capability.json` |
 | Generated types | `src/components/media/types.ts` |
 | The picker dialog | `src/components/chat/media-picker.tsx` |

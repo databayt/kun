@@ -15,9 +15,9 @@ See [Machine profile](/docs/machine/blocks/profile) for the login and what a dep
 | --- | --- |
 | **Folder** | `src/components/settings/` |
 | **Screen** | `/settings/` and `/settings/?view=general` (page `src/app/[lang]/settings/page.tsx`) |
-| **Pure part** | `validation.ts` (zod schema, mirrors the Rust rules) and the `validated`, `normalized`, `effective`, `authorized_for` methods in `rust.rs` |
+| **Pure part** | `validation.ts` (zod schema, mirrors the Rust rules) and the `validated`, `normalized`, `effective`, `authorized_for` methods in `mod.rs` |
 | **Async face** | `actions.ts`: `loadSettings()`, `saveSettings()`, `detectDrivers()` |
-| **Rust part** | `rust.rs` (plugin `settings`), tests in `rust_test.rs` |
+| **Rust part** | `mod.rs` (plugin `settings`), tests in `mod_test.rs` |
 | **Commands** | `plugin:settings\|load_settings`, `plugin:settings\|save`, `plugin:settings\|detect` |
 | **Reads** | `~/.kun/machine/settings.json`; the profile (`<kun>/machines/<login>.json`) |
 | **Writes** | `~/.kun/machine/settings.json`, atomically |
@@ -129,8 +129,8 @@ Outside the app `loadSettings` and `detectDrivers` return null and an empty list
 
 | Part | Path |
 | --- | --- |
-| Settings struct, validation, commands | `src/components/settings/rust.rs` |
-| Tests | `src/components/settings/rust_test.rs` |
+| Settings struct, validation, commands | `src/components/settings/mod.rs` |
+| Tests | `src/components/settings/mod_test.rs` |
 | Generated types | `src/components/settings/types.ts` |
 | Route (general, overview or cards) | `src/components/settings/route.tsx` |
 | General page | `src/components/settings/content.tsx` |

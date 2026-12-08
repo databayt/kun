@@ -15,7 +15,7 @@ description: "The Root screen: kun's skills, agents, rules, hooks and department
 | **Screen** | `/root/` with `?dir=` and `?item=` (page `src/app/[lang]/root/page.tsx`, router `route.tsx`) |
 | **Pure part** | `config.ts` (every string, Arabic and English), `href.ts` (ids to folders and links) |
 | **Async face** | `actions.ts`: `list`, `install`, `uninstall`, `tree`, `disable`, `enable`, `canInstall` |
-| **Rust part** | Plugin `catalog`: `rust.rs`, tests in `rust_test.rs` |
+| **Rust part** | Plugin `catalog`: `mod.rs`, tests in `mod_test.rs` |
 | **Commands** | `plugin:catalog\|list`, `install`, `uninstall`, `tree`, `disable`, `enable` |
 | **Reads** | `kun/public/r/kun/index.json` (the registry), the kun checkout (file sources), `~/.claude`, `~/.kun/machine/installed.json`, `~/.kun/machine/disabled.json`, the machine profile |
 | **Writes** | Files under `~/.claude` (atomic), `installed.json`, `disabled.json`, `~/.kun/machine/disabled/` |
@@ -166,5 +166,5 @@ Errors are plain strings, for example `registry not found at <path> -- run pnpm 
 | Tree state | `use-tree.ts` |
 | Strings and links | `config.ts`, `href.ts` |
 | TS face and types | `actions.ts`, `types.ts` |
-| Rust | `src/components/catalog/rust.rs`, `rust_test.rs`, `fixtures/index.json` |
+| Rust | `src/components/catalog/mod.rs`, `mod_test.rs`, `fixtures/index.json` |
 | Folder list for the sidebar | `src/components/shell/nav.ts` (`CLAUDE_DIRS`, `AGENT_DIRS`) |

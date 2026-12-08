@@ -13,9 +13,9 @@ description: "Push-to-talk speech to text that stays on the computer, and spoken
 | --- | --- |
 | **Folder** | `src/components/voice/` |
 | **Screen** | the microphone button inside the chat composer (`VoiceButton`); no page of its own |
-| **Pure part** | `speech.ts` (what a spoken reply says), `audio.rs` (PCM), `hotwords.rs` (the word list). Tested in `speech.test.ts` and `rust_test.rs` |
+| **Pure part** | `speech.ts` (what a spoken reply says), `audio.rs` (PCM), `hotwords.rs` (the word list). Tested in `speech.test.ts` and `mod_test.rs` |
 | **Async face** | `actions.ts`: status, model download, `transcribe`, `speak`, `speakReply`, `stopSpeaking`, engine get and set, and `startRecording` |
-| **Rust part** | `rust.rs` (plugin `voice`), `audio.rs`, `model.rs`, `engine.rs`, `hotwords.rs`, `tts.rs` |
+| **Rust part** | `mod.rs` (plugin `voice`), `audio.rs`, `model.rs`, `engine.rs`, `hotwords.rs`, `tts.rs` |
 | **Commands** | `plugin:voice\|voice_status`, `download_model`, `transcribe`, `speak`, `stop_speaking`, `voice_engine`, `set_voice_engine` |
 | **Reads** | `~/.kun/machine/models/`, `~/.kun/gate-vocab.json`, `~/.kun/machine/voice.json`, `KUN_VOICE_ENGINE` |
 | **Writes** | `~/.kun/machine/models/` (a downloaded model), `~/.kun/machine/voice.json` |
@@ -158,7 +158,7 @@ Error texts are bilingual where a person reads them ("the recording is too short
 
 | Part | Path |
 | --- | --- |
-| Commands, errors, language hint, transcript cleaning | `src/components/voice/rust.rs` |
+| Commands, errors, language hint, transcript cleaning | `src/components/voice/mod.rs` |
 | PCM decode, resample, silence, padding | `src/components/voice/audio.rs` |
 | Models, download, checks | `src/components/voice/model.rs` |
 | Whisper, VibeVoice, fallback, config | `src/components/voice/engine.rs` |
@@ -167,4 +167,4 @@ Error texts are bilingual where a person reads them ("the recording is too short
 | Worker contract | `src/components/voice/VIBEVOICE.md` |
 | IPC and recording | `src/components/voice/actions.ts` |
 | Microphone button | `src/components/voice/content.tsx` |
-| Tests | `src/components/voice/rust_test.rs`, `src/components/voice/speech.test.ts` |
+| Tests | `src/components/voice/mod_test.rs`, `src/components/voice/speech.test.ts` |

@@ -17,7 +17,7 @@ The page is `/calendar/`. It is one of the four sections behind the office door:
 | **Screen** | `/calendar/?view=week&d=2026-12-20&box=hi` (all three optional) |
 | **Pure part** | `pure.ts`: day arithmetic, time zones, the overlap layout, the form and the draft, the agenda. Tested by `pure.test.ts` |
 | **Async face** | `actions.ts`: one wrapper per command |
-| **Rust part** | `rust.rs` (plugin `calendar`), `service.rs`, `ics.rs`, `wire.rs`, `model.rs` |
+| **Rust part** | `mod.rs` (plugin `calendar`), `service.rs`, `ics.rs`, `wire.rs`, `model.rs` |
 | **Commands** | `plugin:calendar\|calendars`, `events`, `event`, `create`, `update`, `remove`, `rsvp`, `invite` |
 | **Reads** | `https://dav.privateemail.com/dav.php/calendars/<address>/`; the mailbox password from the credential store (`mail/<address>`) |
 | **Writes** | Events on that server; nothing on disk |
@@ -120,6 +120,6 @@ Error codes: `bad_password`, `unreachable`, `not_connected`, `bad_address`, `inv
 | Invitation card | `src/components/calendar/invite.tsx` |
 | Agenda (unused) | `src/components/calendar/agenda.tsx` |
 | Pure rules and tests | `src/components/calendar/pure.ts`, `pure.test.ts` |
-| Plugin and service | `src/components/calendar/rust.rs`, `service.rs`, `wire.rs`, `ics.rs` |
+| Plugin and service | `src/components/calendar/mod.rs`, `service.rs`, `wire.rs`, `ics.rs` |
 | Types and constants | `src/components/calendar/model.rs`, `types.ts`, `config.ts` |
-| Rust tests | `src/components/calendar/rust_test.rs` |
+| Rust tests | `src/components/calendar/mod_test.rs` |

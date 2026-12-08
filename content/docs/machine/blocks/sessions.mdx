@@ -15,7 +15,7 @@ description: "The list of chats this computer has started, so the person can reo
 | **Screen** | `/sessions/` (the list), and the recent-chats popover in the menu footer |
 | **Pure part** | `group.ts`: `groupSessions` (day heads) |
 | **Async face** | `actions.ts`: `listSessions`, `getSession`, `renameSession`, `removeSession` |
-| **Rust part** | `rust.rs` (plugin `sessions`), tests in `rust_test.rs` |
+| **Rust part** | `mod.rs` (plugin `sessions`), tests in `mod_test.rs` |
 | **Commands** | `plugin:sessions\|list`, `get`, `rename`, `remove` |
 | **Reads** | `~/.kun/machine/sessions.json` |
 | **Writes** | the same file, by temp file and rename |
@@ -83,7 +83,7 @@ flowchart TD
 | `plugin:sessions\|rename` | `id`, `title` | `Session` | Title rules above. No screen calls it today |
 | `plugin:sessions\|remove` | `id` | nothing | `no such session` when unknown |
 
-`Session` is `id`, `title`, `department`, `repo` (null for all repos and for rows written before the field existed), `driver`, `created_at`, `updated_at` (seconds). The type is generated from `rust.rs` by ts-rs into `types.ts`.
+`Session` is `id`, `title`, `department`, `repo` (null for all repos and for rows written before the field existed), `driver`, `created_at`, `updated_at` (seconds). The type is generated from `mod.rs` by ts-rs into `types.ts`.
 
 `touch` is a Rust function, not a command: only the chat run calls it.
 
@@ -104,8 +104,8 @@ flowchart TD
 
 | Part | Path |
 | --- | --- |
-| List, store, commands | `src/components/sessions/rust.rs` |
-| Rust tests | `src/components/sessions/rust_test.rs` |
+| List, store, commands | `src/components/sessions/mod.rs` |
+| Rust tests | `src/components/sessions/mod_test.rs` |
 | IPC wrappers | `src/components/sessions/actions.ts` |
 | Day grouping | `src/components/sessions/group.ts` |
 | Screen | `src/components/sessions/content.tsx` |

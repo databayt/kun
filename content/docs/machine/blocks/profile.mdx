@@ -15,9 +15,9 @@ See [Settings](/docs/machine/blocks/settings) for where the login is chosen.
 | --- | --- |
 | **Folder** | `src/components/profile/` |
 | **Screen** | None of its own. The menu, the sidebar, the chat, Settings and the plugins filter all read it |
-| **Pure part** | `resolve_in` in `rust.rs` (no I/O beyond reading the files it is given), the validators, and the secret functions that take a `SecretStore` |
+| **Pure part** | `resolve_in` in `mod.rs` (no I/O beyond reading the files it is given), the validators, and the secret functions that take a `SecretStore` |
 | **Async face** | `actions.ts`: `getProfile()`, `setSecret()`, `hasSecret()` |
-| **Rust part** | `rust.rs` (plugin `profile`), tests in `rust_test.rs` |
+| **Rust part** | `mod.rs` (plugin `profile`), tests in `mod_test.rs` |
 | **Commands** | `plugin:profile\|profile`, `plugin:profile\|set_secret`, `plugin:profile\|has_secret` |
 | **Reads** | `<kun>/machines/<login>.json`; `<kun>/departments/<d>/pack.json`; `<kun>/.claude/skills/<name>/SKILL.md`; `<kun>/public/r/kun/home.json` and `repos.json`; `~/.kun/machine/settings.json` (the login) |
 | **Writes** | The OS credential store, service `org.databayt.kun.machine` |
@@ -121,8 +121,8 @@ Errors are plain strings: `login must be lowercase letters, digits and -`, `prof
 
 | Part | Path |
 | --- | --- |
-| Everything | `src/components/profile/rust.rs` |
-| Tests (profile, secrets, hidden ids, default department, Keychain parser) | `src/components/profile/rust_test.rs` |
+| Everything | `src/components/profile/mod.rs` |
+| Tests (profile, secrets, hidden ids, default department, Keychain parser) | `src/components/profile/mod_test.rs` |
 | Generated types | `src/components/profile/types.ts` |
 | IPC wrappers | `src/components/profile/actions.ts` |
 | Caller that sets a key | `src/components/brain/content.tsx` |

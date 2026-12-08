@@ -17,7 +17,7 @@ The page is `/notes/`. It is one of the sections behind the office door ([Office
 | **Screen** | `/notes/` (the tiles) and `/notes/?f=<path>` (one editor) |
 | **Pure part** | `pure.ts`: split front matter, sort, label, date, address. Tested by `pure.test.ts` |
 | **Async face** | `actions.ts`; `use-notes.ts` is the list hook and the `notes:changed` listener |
-| **Rust part** | `rust.rs` (plugin `notes`), `store.rs` (the folder), `sync.rs` (the sync), `model.rs` |
+| **Rust part** | `mod.rs` (plugin `notes`), `store.rs` (the folder), `sync.rs` (the sync), `model.rs` |
 | **Commands** | `plugin:notes\|dir`, `list`, `read`, `write`, `create`, `remove`, `linked`, `sync` |
 | **Event** | `notes:changed` with a `SyncReport` |
 | **Reads** | `Documents/Kun/notes` (home when there is no Documents), `GET /api/machine/notes` |
@@ -113,8 +113,8 @@ Errors reach the page as plain strings; the page shows them as sent. Kun endpoin
 | Tile | `src/components/notes/tile.tsx` |
 | List hook | `src/components/notes/use-notes.ts` |
 | Pure rules and tests | `src/components/notes/pure.ts`, `pure.test.ts` |
-| Plugin and loop | `src/components/notes/rust.rs` |
+| Plugin and loop | `src/components/notes/mod.rs` |
 | Folder rules | `src/components/notes/store.rs` |
 | Sync | `src/components/notes/sync.rs` |
-| Rust tests | `src/components/notes/rust_test.rs` |
+| Rust tests | `src/components/notes/mod_test.rs` |
 | Server | `kun/src/app/api/machine/notes/` |

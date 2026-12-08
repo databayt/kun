@@ -18,7 +18,7 @@ For why issues are the ledger, see [Work on main](/docs/machine/github-workflow)
 | **Pure part** | `pure.ts`: `parseSummary`, `mine`, `teamRows`, `pointsText`. Tested by `pure.test.ts` with `node --test` |
 | **View** | `content.tsx`: `PointsTable` (figures and table). Strings in `config.ts`, Arabic and English |
 | **Async face** | `actions.ts`: `pointsSummary()`, null outside the app and on any failure |
-| **Rust part** | `rust.rs` (plugin `points`) |
+| **Rust part** | `mod.rs` (plugin `points`) |
 | **Commands** | `plugin:points\|points_summary` |
 | **Reads** | `kun/.claude/scripts/ledger.mjs summary --json`, which asks GitHub through `gh` for the issues people closed |
 | **Writes** | Nothing |
@@ -90,11 +90,11 @@ Reads `kun/.claude/scripts/ledger.mjs`. It has no endpoint of kun's and writes n
 
 | Part | Path |
 | --- | --- |
-| Plugin and command | `src/components/points/rust.rs` |
+| Plugin and command | `src/components/points/mod.rs` |
 | Pure helpers | `src/components/points/pure.ts`, `pure.test.ts` |
 | Table | `src/components/points/content.tsx` |
 | TS face | `src/components/points/actions.ts` |
 | Words | `src/components/points/config.ts` |
-| Rust tests | `src/components/points/rust_test.rs` |
+| Rust tests | `src/components/points/mod_test.rs` |
 | Ledger script | `kun/.claude/scripts/ledger.mjs` |
 | Shown in | `src/components/wallet/content.tsx` |

@@ -15,7 +15,7 @@ description: "The Configuration screen and the guarded writes behind it: departm
 | **Screen** | `/config/` (page `src/app/[lang]/config/page.tsx`, view `content.tsx`). Inside the app only; in a browser it shows an "open in Machine" prompt |
 | **Pure part** | The rules are Rust: `settings.rs` (which keys), `mcp.rs` (server names, list parsing, call arguments), `guard.rs` (the guarded write) |
 | **Async face** | `actions.ts`: `configLoad`, `setNotify`, `setSetting`, `removeSetting`, `mcpList`, `mcpRemove`, `mcpAdd`, `loadSecrets` |
-| **Rust part** | Plugin `config`: `rust.rs`, `guard.rs`, `settings.rs`, `mcp.rs`, `model.rs` (types and errors); tests in `rust_test.rs` |
+| **Rust part** | Plugin `config`: `mod.rs`, `guard.rs`, `settings.rs`, `mcp.rs`, `model.rs` (types and errors); tests in `mod_test.rs` |
 | **Commands** | `plugin:config\|config_load`, `config_set_notify`, `config_set_setting`, `config_remove_setting`, `config_mcp_list`, `config_mcp_remove`, `config_mcp_add`, `config_load_secrets` |
 | **Reads** | `~/.claude/settings.json`, `<kun>/.claude/settings.json` (the template), `~/.claude/.kun-notify`, whether `~/.claude/.env` exists, `~/.claude.json`, `<kun>/.claude/mcp.json`, `claude mcp list` |
 | **Writes** | `~/.claude/settings.json`, `~/.claude/.kun-notify`, `~/.claude.json` (through `claude mcp`), backups in `~/.claude/state/backups/` |
@@ -32,7 +32,7 @@ description: "The Configuration screen and the guarded writes behind it: departm
 
 ### Guarded writes
 
-Every write follows the same steps (`rust.rs` and `guard.rs`):
+Every write follows the same steps (`mod.rs` and `guard.rs`):
 
 ```mermaid
 flowchart TD
@@ -120,7 +120,7 @@ The list is parsed line by line: `name: command - status`. A name must pass `val
 | Part | Path |
 | --- | --- |
 | Screen | `src/components/config/content.tsx` |
-| Commands and the MCP calls | `src/components/config/rust.rs` |
+| Commands and the MCP calls | `src/components/config/mod.rs` |
 | The guarded write | `src/components/config/guard.rs` |
 | Editable keys | `src/components/config/settings.rs` |
 | MCP parsing and arguments | `src/components/config/mcp.rs` |

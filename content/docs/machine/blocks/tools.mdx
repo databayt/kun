@@ -13,13 +13,13 @@ description: "A read-only probe of the production tools installed on this comput
 | --- | --- |
 | **Folder** | `src/components/tools/` |
 | **Screen** | None of its own. `ToolsPanel` is a small list drawn where a page chooses to place it |
-| **Pure part** | In `rust.rs`, unit-tested: `key_present`, `first_line`, `locate` |
+| **Pure part** | In `mod.rs`, unit-tested: `key_present`, `first_line`, `locate` |
 | **Async face** | `actions.ts`: `tools()`. In a plain browser it returns an empty list |
-| **Rust part** | Plugin `tools`: `rust.rs`, tests in `rust_test.rs` |
+| **Rust part** | Plugin `tools`: `mod.rs`, tests in `mod_test.rs` |
 | **Commands** | `plugin:tools\|tools` |
 | **Reads** | The search folders for each binary, the app bundles under `/Applications`, the environment (presence of two key names only) |
 | **Writes** | Nothing |
-| **Called by** | Rust: `src/components/pool/rust.rs` (`tools::find` for Whisper, FFmpeg and Blender). TS: `ToolsPanel` in `content.tsx` has no importer in the app today |
+| **Called by** | Rust: `src/components/pool/mod.rs` (`tools::find` for Whisper, FFmpeg and Blender). TS: `ToolsPanel` in `content.tsx` has no importer in the app today |
 
 ## The first interaction
 
@@ -89,8 +89,8 @@ In Rust, `tools::find(id)` returns the path of one of the eight by id, or none.
 
 | Part | Path |
 | --- | --- |
-| Probe, finder, specs | `src/components/tools/rust.rs` |
+| Probe, finder, specs | `src/components/tools/mod.rs` |
 | TS face and types | `src/components/tools/actions.ts`, `types.ts` |
 | The panel | `src/components/tools/content.tsx` |
-| Tests | `src/components/tools/rust_test.rs` |
+| Tests | `src/components/tools/mod_test.rs` |
 | The apps view of the same programs | [Apps](/docs/machine/blocks/apps) (`tool.blender`, `tool.whisper-cli`, and the rest), checked by readiness |

@@ -13,9 +13,9 @@ description: "Which model runs the agent, the free routes behind it, the fallbac
 | --- | --- |
 | **Folder** | `src/components/brain/` |
 | **Screen** | `/model/` (Settings, Model) with the Providers screen swapped in under it |
-| **Pure part** | in `rust.rs`: `route_env`, `merge_env`, `edit_env`, `ready_fallbacks`. In `pool.rs`: `health`, `usable`. In `providers.rs`: `build_view`. Tested in `rust_test.rs` and `supervise_test.rs` |
+| **Pure part** | in `mod.rs`: `route_env`, `merge_env`, `edit_env`, `ready_fallbacks`. In `pool.rs`: `health`, `usable`. In `providers.rs`: `build_view`. Tested in `mod_test.rs` and `supervise_test.rs` |
 | **Async face** | `actions.ts`, `config.ts` (all the page's words, Arabic and English) |
-| **Rust part** | `rust.rs` (plugin `brain`), `pool.rs` (the ledger), `providers.rs` (kun's scripts), `supervise.rs` (the proxy process) |
+| **Rust part** | `mod.rs` (plugin `brain`), `pool.rs` (the ledger), `providers.rs` (kun's scripts), `supervise.rs` (the proxy process) |
 | **Commands** | `plugin:brain\|brain_status`, `brain_apply`, `brain_fallback_state`, `brain_mint_key`, `providers_status`, `providers_save`, `providers_test`, `providers_open`, `providers_setup` |
 | **Reads** | `~/.kun/machine/settings.json` (route, model policy, fallback), `~/.claude/state/harvest.json`, `<kun>/.claude/machine/providers.json`, the credential store |
 | **Writes** | `~/.kun/machine/settings.json` (the route), `~/.fcc/.env` (mode 0600), `~/.claude/state/brain-<proxy>.log`, the credential store (a pasted key) |
@@ -158,15 +158,15 @@ Outside the app, reads return null and writes throw. The `prepare` function the 
 
 | Part | Path |
 | --- | --- |
-| Routes, env, status, fallback state, commands | `src/components/brain/rust.rs` |
+| Routes, env, status, fallback state, commands | `src/components/brain/mod.rs` |
 | Pool ledger, catalog, health | `src/components/brain/pool.rs` |
 | Providers view and kun script runner | `src/components/brain/providers.rs` |
 | Proxy start, adopt, stop | `src/components/brain/supervise.rs` |
-| Tests | `src/components/brain/rust_test.rs`, `src/components/brain/supervise_test.rs` |
+| Tests | `src/components/brain/mod_test.rs`, `src/components/brain/supervise_test.rs` |
 | IPC wrappers | `src/components/brain/actions.ts` |
 | Words | `src/components/brain/config.ts` |
 | Model page | `src/components/brain/content.tsx` |
 | Providers screen | `src/components/brain/providers.tsx` |
 | Fallback ladder strip | `src/components/signin/content.tsx` (`Ladder`) |
 | Fallback in a run | `src/components/chat/rust.rs` (`ask`, `ladder`, `climb`, `fallback_stop`, `policy_model`) |
-| Policy types | `src/components/settings/rust.rs` (`ModelPolicy`, `FallbackPolicy`) |
+| Policy types | `src/components/settings/mod.rs` (`ModelPolicy`, `FallbackPolicy`) |

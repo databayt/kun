@@ -17,7 +17,7 @@ The page is `/contacts/?box=hi`. It sits behind the office door ([Office](/docs/
 | **Screen** | `/contacts/?box=hi` (`?box=` follows the same rule as Messages: the department's own mailbox by default) |
 | **Pure part** | `pure.ts`: the token under the caret, replace a token, filter and sort, error words. Tested by `pure.test.ts` |
 | **Async face** | `actions.ts` |
-| **Rust part** | `rust.rs` (plugin `contacts`), `service.rs`, `wire.rs`, `model.rs` |
+| **Rust part** | `mod.rs` (plugin `contacts`), `service.rs`, `wire.rs`, `model.rs` |
 | **Commands** | `plugin:contacts\|list`, `search`, `add`, `remove` |
 | **Reads** | `https://dav.privateemail.com/dav.php/addressbooks/<address>/`; the credential store (`mail/<address>`) |
 | **Writes** | New vCards and removals on that server; an in-memory cache |
@@ -94,6 +94,6 @@ A `Contact` holds `uid`, `name`, `emails`, `org`, `book` and `mailbox`. Error co
 | Screen | `src/components/contacts/content.tsx` |
 | Autocomplete input | `src/components/contacts/suggest.tsx` |
 | Pure rules and tests | `src/components/contacts/pure.ts`, `pure.test.ts` |
-| Plugin, service, wire | `src/components/contacts/rust.rs`, `service.rs`, `wire.rs` |
+| Plugin, service, wire | `src/components/contacts/mod.rs`, `service.rs`, `wire.rs` |
 | Types and constants | `src/components/contacts/model.rs`, `types.ts`, `config.ts` |
-| Rust tests | `src/components/contacts/rust_test.rs` |
+| Rust tests | `src/components/contacts/mod_test.rs` |

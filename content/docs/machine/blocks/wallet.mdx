@@ -18,7 +18,7 @@ See [Work on main](/docs/machine/github-workflow) for why issues are the ledger.
 | **Pure part** | `pure.ts`: contribution parsing, the grid, the score, the share, the hash chain. Tested by `pure.test.ts` |
 | **View** | `content.tsx` (page and sections), `graph.tsx` (the contribution graph) |
 | **Async face** | `actions.ts`: `contributions(year)` returns `{ ok, data }` or `{ ok: false, error }` |
-| **Rust part** | `rust.rs` (plugin `wallet`) |
+| **Rust part** | `mod.rs` (plugin `wallet`) |
 | **Commands** | `plugin:wallet\|contributions` |
 | **Reads** | `gh api graphql` (the signed-in person's contribution calendar), `plugin:points\|points_summary`, the profile login |
 | **Writes** | Nothing |
@@ -125,6 +125,6 @@ Reads: GitHub GraphQL through the signed-in `gh`; the summary of `plugin:points|
 | Graph | `src/components/wallet/graph.tsx` |
 | Weights, pool, words | `src/components/wallet/config.ts` |
 | Pure helpers and tests | `src/components/wallet/pure.ts`, `pure.test.ts` |
-| GitHub read | `src/components/wallet/rust.rs`, `rust_test.rs` |
+| GitHub read | `src/components/wallet/mod.rs`, `mod_test.rs` |
 | TS face | `src/components/wallet/actions.ts` |
 | Points | `src/components/points/` |

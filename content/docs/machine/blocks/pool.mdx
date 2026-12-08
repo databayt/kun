@@ -17,7 +17,7 @@ This is not the page called [Pool](/docs/machine/pool). That page describes the 
 | **Screen** | None. The [machines block](/docs/machine/blocks/machines) shows jobs, the donor line and the share panel |
 | **Pure part** | `params.rs`: job validation and every command line. `donor.rs` holds the eligibility rules (`gate`, `job_fits`) |
 | **Async face** | `actions.ts`: `poolJobs`, `poolSubmit`, `poolCancel`, `poolDownload`, `poolStatus` |
-| **Rust part** | `rust.rs` (plugin `pool`), `donor.rs`, `params.rs`, `model.rs` |
+| **Rust part** | `mod.rs` (plugin `pool`), `donor.rs`, `params.rs`, `model.rs` |
 | **Commands** | `plugin:pool\|pool_jobs`, `pool_submit`, `pool_cancel`, `pool_download`, `pool_status` |
 | **Reads** | `/api/machine/pool`, the share opt-in in settings, the readiness gate, power and idle readings, installed tools and whisper models |
 | **Writes** | `~/Kun/pool/<jobId>/` while a job runs (deleted after), `~/Downloads/kun-pool/<jobId>/` on download, kun's job rows |
@@ -166,12 +166,12 @@ Types are generated into `src/components/pool/types.ts`.
 
 | Part | Path |
 | --- | --- |
-| Plugin, commands, donor loop | `src/components/pool/rust.rs` |
+| Plugin, commands, donor loop | `src/components/pool/mod.rs` |
 | Rules, claim, run, deliver | `src/components/pool/donor.rs` |
 | Templates and validation | `src/components/pool/params.rs` |
 | Wire shapes | `src/components/pool/model.rs`, `types.ts` |
 | TS face | `src/components/pool/actions.ts` |
-| Tests | `src/components/pool/rust_test.rs` |
+| Tests | `src/components/pool/mod_test.rs` |
 | Page that uses it | `src/components/machines/` |
 | File picking and PUT | `src/components/tasks/upload.rs` |
 | Contract | `src/lib/contract.ts` |

@@ -17,7 +17,7 @@ The page is `/messages/`. The calendar and the contacts reuse the same login: se
 | **Screen** | `/messages/?box=hi&folder=Archive` (the mailbox and the folder live in the address; `INBOX` is the default) |
 | **Pure part** | `pure.ts`: default mailbox, error words, reply draft, threading, folder helpers, the reader document. Tested by `pure.test.ts` |
 | **Async face** | `actions.ts`: one wrapper per command; `unread.ts` and `use-folders.ts` are hooks over it |
-| **Rust part** | `rust.rs` (plugin `mail`), `service.rs`, `imap.rs`, `smtp.rs`, `parse.rs`, `clean.rs`, `search.rs`, `files.rs`, `watch.rs`, `model.rs` |
+| **Rust part** | `mod.rs` (plugin `mail`), `service.rs`, `imap.rs`, `smtp.rs`, `parse.rs`, `clean.rs`, `search.rs`, `files.rs`, `watch.rs`, `model.rs` |
 | **Commands** | `plugin:mail\|accounts`, `connect`, `disconnect`, `folders`, `list`, `read`, `set_seen`, `move_to`, `delete`, `download`, `attach_pick`, `send`, `unread` |
 | **Event** | `mail:new` with `{ address }` |
 | **Reads** | The mail server over IMAP (`mail.privateemail.com:993`); the OS credential store, account `mail/<address>` |
@@ -144,9 +144,9 @@ Reads: the mail server, the credential store. Writes: the mail server, the crede
 | Screen | `src/components/mail/content.tsx`, `list.tsx`, `reader.tsx`, `composer.tsx` |
 | Pure rules and tests | `src/components/mail/pure.ts`, `pure.test.ts` |
 | Copy and constants | `src/components/mail/config.ts` |
-| Plugin, service, wires | `src/components/mail/rust.rs`, `service.rs`, `imap.rs`, `smtp.rs` |
+| Plugin, service, wires | `src/components/mail/mod.rs`, `service.rs`, `imap.rs`, `smtp.rs` |
 | Parsing and cleaning | `src/components/mail/parse.rs`, `clean.rs` |
 | Search, files, watcher | `src/components/mail/search.rs`, `files.rs`, `watch.rs` |
-| Rust tests | `src/components/mail/rust_test.rs` |
+| Rust tests | `src/components/mail/mod_test.rs` |
 | Generated types | `src/components/mail/types.ts` (from `model.rs` by ts-rs) |
 | Door and dot | `src/components/menu/tools.tsx` |
