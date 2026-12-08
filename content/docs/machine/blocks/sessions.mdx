@@ -19,7 +19,7 @@ description: "The list of chats this computer has started, so the person can reo
 | **Commands** | `plugin:sessions\|list`, `get`, `rename`, `remove` |
 | **Reads** | `~/.kun/machine/sessions.json` |
 | **Writes** | the same file, by temp file and rename |
-| **Called by** | `src/components/chat/rust.rs` (`sessions::touch`), `src/components/chat/content.tsx` (`getSession`), `src/components/menu/footer.tsx` (`listSessions`) |
+| **Called by** | `src/components/chat/mod.rs` (`sessions::touch`), `src/components/chat/content.tsx` (`getSession`), `src/components/menu/footer.tsx` (`listSessions`) |
 
 ## The first interaction
 
@@ -28,7 +28,7 @@ The person never creates a session. It appears on its own.
 | Step | Person | App |
 | --- | --- | --- |
 | 1 | Sends the first message in a chat | The agent starts and reports its session id in a `started` event |
-| 2 | Waits | `deliver` in `chat/rust.rs` calls `sessions::touch` with the id, the title, the department, the repo and the agent. A new row is written |
+| 2 | Waits | `deliver` in `chat/mod.rs` calls `sessions::touch` with the id, the title, the department, the repo and the agent. A new row is written |
 | 3 | Sends a second message | The id comes back in `started` or `done`; `touch` finds the row and only bumps `updated_at` |
 | 4 | Opens the menu footer | The five newest sessions are listed, newest first |
 | 5 | Opens Sessions | Every session is listed under Today, Yesterday, Previous 7 days and Older |
@@ -110,4 +110,4 @@ flowchart TD
 | Day grouping | `src/components/sessions/group.ts` |
 | Screen | `src/components/sessions/content.tsx` |
 | Generated type | `src/components/sessions/types.ts` |
-| Recorder | `src/components/chat/rust.rs` (`deliver`) |
+| Recorder | `src/components/chat/mod.rs` (`deliver`) |

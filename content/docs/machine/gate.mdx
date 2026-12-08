@@ -17,7 +17,7 @@ Station 2 of [the orderchain](/docs/machine/order): it comes after [the doors](/
 | **Pure part** | `pure.ts`: correct, score, route, enhance, the ledger line. No React, no IPC, tested with `node --test` |
 | **Pool part** | `pool-pure.ts`: the one ranking for ghost text and the empty-box suggestions |
 | **Async face** | `actions.ts`: `prepare()`, the one call the chat makes, plus the IPC wrappers |
-| **Rust part** | `rust.rs` (plugin `gate`), `ledger.rs`, `vocab.rs`, `pool.rs`, `redact.rs`, `sync.rs` |
+| **Rust part** | `mod.rs` (plugin `gate`), `ledger.rs`, `vocab.rs`, `pool.rs`, `redact.rs`, `sync.rs` |
 | **Commands** | `plugin:gate\|vocab`, `packs`, `record`, `finish`, `pool` |
 | **Reads** | `~/.kun/gate-vocab.json`, `kun/departments/<d>/pack.json` |
 | **Writes** | `~/.kun/machine/prompts.jsonl`, then kun's `MachinePrompt` table, redacted |
@@ -180,7 +180,7 @@ In `full` mode, when the gate picked a department other than the selected one, t
 
 ## The run
 
-`chat::ask` in `src/components/chat/rust.rs` takes over. In order:
+`chat::ask` in `src/components/chat/mod.rs` takes over. In order:
 
 1. **Data class.** It is read from kun's files, never from the webview: a private task is private, else the formula's own class, else the pack's `data`. Today business, sales, support and tech are `private`; marketing and video are `own`; image and rnd declare none, which reads as `own`.
 2. **Route flags.** `pack::route_flags_for` turns the route into `--model`, `--effort` and `--agent`. A model chip or a formula's own pick overrides them for this run. **Settings → Model** can pin opus or sonnet; Fable is never used.
@@ -333,12 +333,12 @@ The live row is not a fair measure yet. Ten of the 12 rows are smoke tests ("In 
 | Chat and the send | `src/components/chat/content.tsx` |
 | Composer | `src/components/chat/composer.tsx` |
 | Keyword folding | `src/components/chat/keywords.ts` |
-| Refine | `src/components/chat/refine.ts`, `chat/rust.rs` (`refine`) |
-| Front layer | `src/components/front/` (`flow.ts`, `rust.rs`); in kun, `src/lib/machine/front.ts` |
+| Refine | `src/components/chat/refine.ts`, `chat/mod.rs` (`refine`) |
+| Front layer | `src/components/front/` (`flow.ts`, `mod.rs`); in kun, `src/lib/machine/front.ts` |
 | The gate | `src/components/gate/` |
 | Structured task and categories | `src/components/gate/task.ts`, `kun/departments/_shared/categories.json` |
-| The run and the ladder | `src/components/chat/rust.rs` (`ask`, `ladder`) |
-| Route flags | `src/components/pack/rust.rs` (`route_flags_for`, `with_override`) |
+| The run and the ladder | `src/components/chat/mod.rs` (`ask`, `ladder`) |
+| Route flags | `src/components/pack/mod.rs` (`route_flags_for`, `with_override`) |
 | Route preview | `src/components/route/mod.rs` |
 | Hotwords | `src/components/voice/hotwords.rs` |
 | Hook and router | `kun/.claude/hooks/block-context.sh`, `kun/.claude/scripts/resolve.mjs` |

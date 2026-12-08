@@ -13,13 +13,13 @@ description: "Runs a prompt through the agent CLI the person is already signed i
 | --- | --- |
 | **Folder** | `src/components/driver/` |
 | **Screen** | none |
-| **Pure part** | in `rust.rs`: `args_for`, `parse_line`, `hermes_events`, `classify_unavailable`, `classify_failure`, `validate_extras`. Tested against the captured streams in `fixtures/` |
+| **Pure part** | in `mod.rs`: `args_for`, `parse_line`, `hermes_events`, `classify_unavailable`, `classify_failure`, `validate_extras`. Tested against the captured streams in `fixtures/` |
 | **Async face** | `actions.ts`: `drivers()` |
-| **Rust part** | `rust.rs` (plugin `driver`), tests in `rust_test.rs` |
+| **Rust part** | `mod.rs` (plugin `driver`), tests in `mod_test.rs` |
 | **Commands** | `plugin:driver\|drivers` |
 | **Reads** | the CLIs' own stdout; the machine's search folders |
 | **Writes** | nothing of its own. The CLIs write their own transcripts |
-| **Called by** | `src/components/chat/rust.rs` (`ask`, `refine`, the fallback ladder), `src/components/readiness/mod.rs` (the heal run), `src/components/chat/composer-target.tsx` (`drivers()`); `search_dirs`, `run_path` and `find_binary` are also used by brain, route, tasks, sales, support, terminal and production |
+| **Called by** | `src/components/chat/mod.rs` (`ask`, `refine`, the fallback ladder), `src/components/readiness/mod.rs` (the heal run), `src/components/chat/composer-target.tsx` (`drivers()`); `search_dirs`, `run_path` and `find_binary` are also used by brain, route, tasks, sales, support, terminal and production |
 
 ## The first interaction
 
@@ -132,8 +132,8 @@ Errors a run can return: not installed, job invalid, could not start, timed out 
 
 | Part | Path |
 | --- | --- |
-| Drivers, argv, parsers, runner, classifier | `src/components/driver/rust.rs` |
-| Tests | `src/components/driver/rust_test.rs` |
+| Drivers, argv, parsers, runner, classifier | `src/components/driver/mod.rs` |
+| Tests | `src/components/driver/mod_test.rs` |
 | Captured streams | `src/components/driver/fixtures/` (claude, codex, agy, hermes, opencode, and the unavailable cases) |
 | IPC wrapper | `src/components/driver/actions.ts` |
 | Generated types | `src/components/driver/types.ts` |

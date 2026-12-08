@@ -47,7 +47,7 @@ A console the person is meant to see does not use `hidden`. The doc comment name
 
 ### Where it is used
 
-About thirty call sites across the app wrap their commands, for example `repos/git.rs`, `tasks/commits.rs`, `tasks/ghissues.rs`, `route/mod.rs`, `driver/rust.rs`, `network/*.rs`, `readiness/run.rs`, `readiness/fix.rs`, `profile/mod.rs` (the macOS `security` calls), `voice/tts.rs` and `support/mod.rs`. Find them all with `grep -rn "quiet::hidden" src/components`.
+About thirty call sites across the app wrap their commands, for example `repos/git.rs`, `tasks/commits.rs`, `tasks/ghissues.rs`, `route/mod.rs`, `driver/mod.rs`, `network/*.rs`, `readiness/run.rs`, `readiness/fix.rs`, `profile/mod.rs` (the macOS `security` calls), `voice/tts.rs` and `support/mod.rs`. Find them all with `grep -rn "quiet::hidden" src/components`.
 
 ## Contract
 

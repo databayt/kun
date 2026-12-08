@@ -19,7 +19,7 @@ description: "Asks kun's router where a piece of text would go, so the app can s
 | **Commands** | `plugin:route\|route_preview` |
 | **Reads** | kun's `.claude/scripts/resolve.mjs`, run with `node` |
 | **Writes** | nothing |
-| **Called by** | `src/components/chat/content.tsx` (`probe`, the composer chip); `src/components/chat/rust.rs` (`ask`, `route::preview`) |
+| **Called by** | `src/components/chat/content.tsx` (`probe`, the composer chip); `src/components/chat/mod.rs` (`ask`, `route::preview`) |
 
 ## The first interaction
 
@@ -30,7 +30,7 @@ The person never opens Route. It runs in two places.
 | Typing a message of 3 words or more | At most a quiet formula, skill or tool chip. No route chip is ever drawn | 250 ms after the last key, `probe` asks the station and `routePreview` together. A sure formula match wins; else the route's skill, agent and tools make the chip; else a skill the text names. The route's `words` ride on any chip and get underlined |
 | Sending to an agent that has no kun hook | Nothing | `ask` calls `route::preview` once and puts the `preface` line in front of the prompt |
 
-The second case follows `wants_route_line` in `chat/rust.rs`: every agent except Claude gets the line from the app; Claude gets it only when kun's hook is not installed (both `~/.claude/hooks/block-context.sh` and `~/.claude/kun-index.json` must exist for the hook to count); a web seat never gets it, because a seat receives the person's words only.
+The second case follows `wants_route_line` in `chat/mod.rs`: every agent except Claude gets the line from the app; Claude gets it only when kun's hook is not installed (both `~/.claude/hooks/block-context.sh` and `~/.claude/kun-index.json` must exist for the hook to count); a web seat never gets it, because a seat receives the person's words only.
 
 ## How it works
 
@@ -88,6 +88,6 @@ There is no shell. The arguments are `--json <text> --dept <dept>` and, when a r
 | IPC wrapper | `src/components/route/actions.ts` |
 | Generated type | `src/components/route/types.ts` |
 | Composer use | `src/components/chat/content.tsx` (`probe`) |
-| Run use | `src/components/chat/rust.rs` (`ask`, `wants_route_line`) |
+| Run use | `src/components/chat/mod.rs` (`ask`, `wants_route_line`) |
 
 The gate asks the same router separately for the run's route line; see [The main gate](/docs/machine/gate).

@@ -860,7 +860,7 @@ Facebook run only after the publish gate.
 | Part | Role | Where it lives |
 | --- | --- | --- |
 | Machine (UI) | Home, the three options, the gear and its tabs, the sparkle button, the plan card, Accept, the stage discussions, silent route, the stream on screen | `~/machine/src/components/chat/` |
-| Machine (Rust) | `ask` and `refine` commands; `board`, `fill` and `match_text`, which run the station script; builds and starts each run | `~/machine/src/components/chat/rust.rs`, `~/machine/src/components/pack/station.rs` |
+| Machine (Rust) | `ask` and `refine` commands; `board`, `fill` and `match_text`, which run the station script; builds and starts each run | `~/machine/src/components/chat/mod.rs`, `~/machine/src/components/pack/station.rs` |
 | Station script | Chooses the three options, fills a formula, matches typed text, composes the tabs' picks, shows a stage. No model | `kun/.claude/scripts/station.mjs` |
 | Settings and stages | The tabs and their choices; the 14 stages and the tool ladder | `kun/departments/video/settings.json`, `stages.json` |
 | Formulas | The prompts written in advance, one file each | `kun/departments/video/formulas/` |

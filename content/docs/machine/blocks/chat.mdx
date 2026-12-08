@@ -15,7 +15,7 @@ description: "The home screen of the app. One box, one transcript, one run at a 
 | **Screen** | `/` (the home route). Query: `s` or `session` (resume a chat), `prompt` (a starter), `task` (a started task) |
 | **Pure part** | `ask-pure.ts`, `block-pure.ts`, `wizard-pure.ts`, `stage-pure.ts`, `accept.ts`, `keywords.ts`, `target-pure.ts`, `model-pure.ts`, `clamp-pure.ts`, `activity-pure.ts`, `repos.ts`, `options.ts`, `attach.ts`. Tested with `node --test` (`*.test.ts`) |
 | **Async face** | `actions.ts`: `ask`, `refine`, `stop`, `repoMenu` |
-| **Rust part** | `rust.rs` (plugin `chat`), `repo_menu.rs`, tests in `rust_test.rs` |
+| **Rust part** | `mod.rs` (plugin `chat`), `repo_menu.rs`, tests in `mod_test.rs` |
 | **Commands** | `plugin:chat\|ask`, `refine`, `stop`, `repo_menu` |
 | **Reads** | the profile and settings, the department pack from kun, `TASK.md` of a started task, `~/.claude/hooks/block-context.sh` and `~/.claude/kun-index.json` (hook check) |
 | **Writes** | the session record (through the Sessions block), `station-log.jsonl` (one `run` line), a plan file at Accept (through Production) |
@@ -225,9 +225,9 @@ Outside the app `ask` and `refine` throw "not in the machine app", `stop` return
 
 | Part | Path |
 | --- | --- |
-| Run, refine, stop, fallback ladder | `src/components/chat/rust.rs` |
+| Run, refine, stop, fallback ladder | `src/components/chat/mod.rs` |
 | Repo menu | `src/components/chat/repo_menu.rs` |
-| Rust tests | `src/components/chat/rust_test.rs` |
+| Rust tests | `src/components/chat/mod_test.rs` |
 | IPC wrappers | `src/components/chat/actions.ts` |
 | Route and query | `src/components/chat/route.tsx` |
 | The screen and all handlers | `src/components/chat/content.tsx` |

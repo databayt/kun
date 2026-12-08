@@ -35,7 +35,7 @@ src/components/driver/
 - Entry is `mod.rs`; siblings mirror the TypeScript names, each only when needed. Tests are `<file>_test.rs`. `config.rs` is not allowed in a feature named `config` (clippy `module_inception`).
 - 300 lines a file, Rust and TypeScript (tests, generated `types.ts` and fixtures exempt); `pnpm size` in machine enforces it. Folders stay flat (build.rs does not recurse); the folder is the route's name for a feature with a page, and the plugin name equals the folder (build.rs checks it).
 - React draws, Rust thinks: sorting, grouping, scoring, parsing and prompt building live in Rust and a command returns data ready to draw. TypeScript keeps keystroke/caret work, animation, URL state and Intl formatting.
-- No file is named after its language. Features not yet migrated keep `rust.rs`, which build.rs accepts during the migration; a feature never has both.
+- No file is named after its language. The build stops on a `rust.rs`.
 
 - Errors: `thiserror` enums in features (impl `Serialize` as the message), `anyhow` only in bins.
 - Async `tokio`, logs `tracing`; data `serde` + `rusqlite` locally, `sqlx` only for a Postgres server.

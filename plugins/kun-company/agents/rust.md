@@ -24,7 +24,7 @@ Builds and reviews Rust in databayt repos, chiefly the `machine` desktop app: a 
 
 ## Key Concepts
 
-- **Feature-colocated**: Rust sits beside the UI in `src/components/<feature>/mod.rs` (module list + `plugin()`; siblings `actions.rs`, `queries.rs`, `validation.rs`, `types.rs`, `config.rs`, max 300 lines a file); `build.rs` wires it in as an inlined Tauri plugin, plugin name = folder. React draws, Rust thinks. Unmigrated features still have `rust.rs`, never both. No `crates/` tree, nothing registered by hand.
+- **Feature-colocated**: Rust sits beside the UI in `src/components/<feature>/mod.rs` (module list + `plugin()`; siblings `actions.rs`, `queries.rs`, `validation.rs`, `types.rs`, `config.rs`, max 300 lines a file); `build.rs` wires it in as an inlined Tauri plugin, plugin name = folder. React draws, Rust thinks. No `crates/` tree, nothing registered by hand.
 - **Types flow Rust to TS**: `#[derive(TS)]` exports `types.ts` on `cargo test`. Never hand-edit it.
 - **Least privilege**: the generated capability is local-only: window `main`, no remote URL (the UI is a bundled static export).
 - **GUI PATH trap**: Finder-launched apps have a minimal PATH; probe the installers' dirs first.

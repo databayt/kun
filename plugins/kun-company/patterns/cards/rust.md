@@ -44,8 +44,7 @@ src/lib/<shared>/mod.rs                 # non-feature shared Rust, same home as 
 - **React draws, Rust thinks.** Sorting, grouping, scoring, parsing and prompt building live in
   Rust; a command returns data ready to draw. TypeScript keeps keystroke/caret work, animation,
   URL state and Intl formatting.
-- **No file named after its language.** Features not yet migrated keep `rust.rs`, which build.rs
-  accepts during the migration; a feature never has both.
+- **No file named after its language.** The build stops on a `rust.rs`.
 - **A feature is an inlined Tauri plugin.** `#[must_use] pub fn plugin<R: Runtime>() -> TauriPlugin<R>`
   with `Builder::new("<folder>")` — the name must equal the folder, build.rs checks it. `build.rs` finds its `#[tauri::command]`s and declares them via
   `tauri_build::InlinedPlugin::commands` with `DefaultPermissionRule::AllowAllCommands`, so TS calls

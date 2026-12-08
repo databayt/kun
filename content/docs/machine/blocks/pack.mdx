@@ -12,14 +12,14 @@ description: "How a department's pack.json becomes a working folder, a set of ro
 | | |
 | --- | --- |
 | **Folder** | `src/components/pack/` (no screen of its own) |
-| **Pure part** | None in TS. The parsing is Rust: `rust.rs` (pack, routes, lanes, formulas), `workspace.rs`, `link.rs` |
+| **Pure part** | None in TS. The parsing is Rust: `mod.rs` (pack, routes, lanes, formulas), `workspace.rs`, `link.rs` |
 | **Async face** | `actions.ts`: `packInfo`, `board`, `fill`, `questions`, `matchText`, `formulas`, `stationLog`, `stationSettings`, `stationCompose`, `stationStage`, `stationPlan`, `departments`, `syncRepos`, `health`, `healthFix` |
 | **Hook** | `health.tsx`: `useDeptHealth(dept)` and the health dialog |
-| **Rust part** | Plugin `pack`: `rust.rs`, `station.rs`, `health.rs`, `workspace.rs`, `link.rs`; tests in `rust_test.rs` and `station_test.rs` |
+| **Rust part** | Plugin `pack`: `mod.rs`, `station.rs`, `health.rs`, `workspace.rs`, `link.rs`; tests in `mod_test.rs` and `station_test.rs` |
 | **Commands** | `plugin:pack\|departments`, `info`, `prepare`, `sync_repos`, `health`, `health_fix`, `board`, `fill`, `questions`, `match_text`, `station_settings`, `station_compose`, `station_stage`, `station_plan`, `formulas`, `station_log` |
 | **Reads** | `kun/departments/<d>/pack.json`, `prompt.md`, `formulas/*.md`, `kun/departments/_shared/ask.md` and `company.md`, `kun/.claude/engine.json` (lanes), `kun/.claude/scripts/station.mjs` |
 | **Writes** | `~/.kun/machine/<d>/` or `~/Kun/<login>/` (the working folder), `~/.kun/machine/station-log.jsonl` |
-| **Called by** | `src/components/chat/content.tsx` and `context.tsx`, `src/components/chat/rust.rs` (`ask`), `src/components/tasks/mod.rs`, `src/components/route/mod.rs`, `src/components/gear/content.tsx`, `src/components/production/content.tsx`, `src/components/menu/home.tsx`, `src/components/config/content.tsx` |
+| **Called by** | `src/components/chat/content.tsx` and `context.tsx`, `src/components/chat/mod.rs` (`ask`), `src/components/tasks/mod.rs`, `src/components/route/mod.rs`, `src/components/gear/content.tsx`, `src/components/production/content.tsx`, `src/components/menu/home.tsx`, `src/components/config/content.tsx` |
 
 ## The first interaction
 
@@ -194,12 +194,12 @@ Reads and writes are in the table at the top. Kun endpoints are not used here.
 
 | Part | Path |
 | --- | --- |
-| Pack, routes, lanes, flags, formulas | `src/components/pack/rust.rs` |
+| Pack, routes, lanes, flags, formulas | `src/components/pack/mod.rs` |
 | Station verbs, board and log | `src/components/pack/station.rs` |
 | Profile workspace and `KNOWLEDGE.md` | `src/components/pack/workspace.rs` |
 | Skill links | `src/components/pack/link.rs` |
 | Health | `src/components/pack/health.rs`, `health.tsx` |
 | TS face and generated types | `src/components/pack/actions.ts`, `types.ts` |
-| Tests | `src/components/pack/rust_test.rs`, `station_test.rs` |
+| Tests | `src/components/pack/mod_test.rs`, `station_test.rs` |
 | The script | `kun/.claude/scripts/station.mjs` |
 | Packs | `kun/departments/<d>/` |

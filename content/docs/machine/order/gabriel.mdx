@@ -18,7 +18,7 @@ Station 4 of [the orderchain](/docs/machine/order). Before: [the prompt](/docs/m
 | **Guard** | `.claude/hooks/mandate-guard.sh` blocks a matching Bash command inside any run that has `KUN_MANDATE=1` |
 | **Issues** | `scripts/issues/ensure.mjs` (idempotent by key, `--parent` links a native sub-issue) |
 | **Front layer, server** | `src/lib/machine/front.ts`, `src/app/api/machine/front/route.ts`, the contract in `src/lib/machine/contract.ts` |
-| **Front layer, app** | `machine/src/components/front/`: `flow.ts` (the decision), `rust.rs` (the call) |
+| **Front layer, app** | `machine/src/components/front/`: `flow.ts` (the decision), `mod.rs` (the call) |
 | **In the app** | `machine/src/components/gabriel/`: `planWorthy`, the plan card, `gabriel plan --dry --json` and `--steps-file` |
 | **Writes** | A parent issue and one sub-issue per step, labelled `order-step`, `dept:`, `sub:`, `for:` and `needs-owner` where it applies |
 

@@ -17,7 +17,7 @@ Station 5 of [the orderchain](/docs/machine/order). Before: [Gabriel](/docs/mach
 | **Formulas** | `departments/<d>/formulas/*.md` (see [Prompt](/docs/machine/order/prompt)) |
 | **Lead** | `plugins/kun-company/agents/<d>.md`. Every lead pins `model: opus` |
 | **Skill** | `skills/<d>/SKILL.md`: the board, the formulas, the lead |
-| **Run (app)** | `machine/src/components/chat/rust.rs` `chat::ask` → `pack::route_flags_for` |
+| **Run (app)** | `machine/src/components/chat/mod.rs` `chat::ask` → `pack::route_flags_for` |
 | **Run (steps, queue)** | `.claude/scripts/gabriel.mjs` `runTask` → `bin/kun-claude.sh` |
 
 ## The eight departments
@@ -39,7 +39,7 @@ Every pack has the routes plan, do and quick. Video adds workflow. The default r
 
 ## Trace: how the lead runs, door by door
 
-**The Machine chat** (`chat::ask` in `machine/src/components/chat/rust.rs`):
+**The Machine chat** (`chat::ask` in `machine/src/components/chat/mod.rs`):
 
 1. The data class is read from kun's files, never from the webview.
 2. `route_flags_for` turns the route into `--model`, `--effort` and `--agent <lead>`. The quick route has no agent. A formula's own model, or Settings → Model, can override the model for one run. Fable is never used.
