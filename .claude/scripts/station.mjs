@@ -19,9 +19,17 @@
 //        (the settings menu as data: tabs, groups, options, current value per choice, the sentence, and `plus`, the
 //        rows of the chat box "+" menu. A department with no stages.json / ledger gets the same shape with project: null;
 //        a tab with `source` is passed through as {id, label, source} for the app to fill. No settings.json = {error, plus}.)
-//   node .claude/scripts/station.mjs compose --dept video [--repo r] [--project <film>] [--set <choice>=<value>]… --json
+//        A tab may carry `when: { subs?, repos?, blocks? }` (a missing list = no condition; blocks "any" = only when some
+//        block is picked; a list = only for those blocks) and the file a top-level `jobs` list. Without --all the answer
+//        holds only the tabs that fit the default sub (the pack sub with `"default": true`, if any), --repo and no block
+//        (--sub / --block override them); `when` and `jobs` are left out, and `open` falls to the first visible tab when its
+//        own is hidden. With --all every tab comes back, each with its `when` (null = always), plus `jobs`
+//        [{key, label, subs, repos, confirm}] for the app to filter itself. A department with no `when` is unchanged.
+//        The pack flag `"default": true` on one sub marks the sub the menu starts on (at most one per pack; lint).
+//   node .claude/scripts/station.mjs compose --dept video [--repo r] [--project <film>] [--set <choice>=<value>]… [--sub s] [--block b] --json
 //        (tab picks -> formula, route, record, formula slots, one sentence, keywords, tools; --set carries CHOICE keys;
-//        the first picked option on ANY tab that names a `formula` decides it, none = formula null)
+//        only choices that are given or sit on a tab that fits count; the first picked option that names a `formula` decides
+//        it, a given one before a defaulted one, none = formula null)
 //   node .claude/scripts/station.mjs stage <stage> --dept video --project <film> --json
 //        (one stage's locked spec: current decisions, the questions worth asking, a summary, spec and file links)
 //   node .claude/scripts/station.mjs lanes --dept video [--repo r] [--json]
@@ -970,6 +978,31 @@ export function lintPackExtras(pack, info = {}) {
   return errs
 }
 
+// ---- tab conditions (`when`) and jobs -------------------------------------------------------------------
+// A tab's `when` is { subs?: string[], repos?: string[], blocks?: "any" | string[] }; a missing list is no condition.
+// The pick is { sub, repo, block }: an unknown sub or repo (nothing picked) is not filtered on, while `blocks` always
+// needs a block (nothing picked = no block = the tab stays hidden).
+export const defaultSubOf = (pack) => asList(pack?.subs).find((x) => x?.default === true)?.name ?? null
+export function tabFits(when, pick = {}) {
+  if (!when) return true
+  if (Array.isArray(when.subs) && pick.sub && !when.subs.includes(pick.sub)) return false
+  if (Array.isArray(when.repos) && pick.repo && !when.repos.includes(pick.repo)) return false
+  if (when.blocks === "any" && !pick.block) return false
+  if (Array.isArray(when.blocks) && !when.blocks.includes(pick.block)) return false
+  return true
+}
+const whenOf = (t) => {
+  if (!t.when || typeof t.when !== "object") return null
+  const o = {}
+  if (Array.isArray(t.when.subs)) o.subs = [...t.when.subs]
+  if (Array.isArray(t.when.repos)) o.repos = [...t.when.repos]
+  if (t.when.blocks === "any" || Array.isArray(t.when.blocks)) o.blocks = t.when.blocks === "any" ? "any" : [...t.when.blocks]
+  return o
+}
+const jobsOf = (doc, L) => asList(doc.jobs).map((j) => ({ key: j.key, label: L(j.label), subs: Array.isArray(j.subs) ? [...j.subs] : null, repos: Array.isArray(j.repos) ? [...j.repos] : null, confirm: j.confirm ? L(j.confirm) : null }))
+// The tabs a menu shows for one pick, in file order: those with no `when`, or whose `when` fits.
+const fittingTabs = (doc, pack, input) => asList(doc.tabs).filter((t) => tabFits(t.when, { sub: input.sub || defaultSubOf(pack), repo: input.repo, block: input.block }))
+
 export function settings(ctx, dept, input = {}) {
   const raw = deptJson(dept, "settings.json")
   if (!raw) return { error: "no settings", plus: plusOf(dept) }
@@ -982,8 +1015,10 @@ export function settings(ctx, dept, input = {}) {
     if (!proj) return { error: `unknown film ${input.project}` }
   }
   const current = (key, choice) => readSpec(ctx, proj, choice.stage)?.decisions?.[key] ?? choice.default
-  const tabs = asList(doc.tabs).map((t) => {
-    const base = { id: t.id, label: L(t.label) }
+  // --all: every tab with its `when`, and the jobs; otherwise only the tabs that fit, bare
+  const all = input.all === true
+  const tabs = (all ? asList(doc.tabs) : fittingTabs(doc, pack, input)).map((t) => {
+    const base = { id: t.id, label: L(t.label), ...(all ? { when: whenOf(t) } : {}) }
     if (!t.keys) return { ...base, source: t.source ?? null }
     // A choice tab may also draw a source (Sales' Task tab: the chips, then the school's CRM record field).
     return {
@@ -1003,7 +1038,9 @@ export function settings(ctx, dept, input = {}) {
       }),
     }
   })
-  return { dept, lang: englishOnly(pack) ? "en" : null, project: proj?.id ?? null, tabs, sentence: L(doc.sentence), open: doc.open ?? null, plus: plusOf(dept) }
+  // `open` names a tab; when that tab is not shown the first shown tab opens
+  const open = doc.open == null ? null : tabs.some((t) => t.id === doc.open) ? doc.open : (tabs[0]?.id ?? null)
+  return { dept, lang: englishOnly(pack) ? "en" : null, project: proj?.id ?? null, tabs, sentence: L(doc.sentence), open, ...(all ? { jobs: jobsOf(doc, L) } : {}), plus: plusOf(dept) }
 }
 
 // ---- plan: what a formula will do, as data. No model, no network ------------------------------------------
@@ -1085,7 +1122,14 @@ export function compose(ctx, dept, input = {}) {
     const o = choices[k] ? asList(choices[k].options).find((x) => x.value === String(v) && eligible(k, x)) : null
     if (!o) unknown.push(`${k}=${v}`)
   }
-  for (const k of tabKeys(doc)) {
+  // Only a choice that is given, or sits on a tab that fits the pick (default sub, repo, block), counts. A department
+  // whose tabs have no `when` counts every tab key, as before. Order stays the tabs' order, given extras after.
+  // A default of a conditional tab (one with a `when`) counts only while the caller gave nothing: a lane's pick next to a
+  // picked block must not drag the pitch in by its default.
+  const fits = fittingTabs(doc, pack, input).filter((t) => !t.when || !Object.keys(given).length)
+  const counted = uniq([...fits.flatMap((t) => asList(t.keys)), ...Object.keys(given)].filter((k) => choices[k]))
+  const keyOrder = [...tabKeys(doc).filter((k) => counted.includes(k)), ...counted.filter((k) => !tabKeys(doc).includes(k))]
+  for (const k of keyOrder) {
     const c = choices[k]
     if (!c) continue
     const asked = given[k] === undefined ? null : asList(c.options).find((x) => x.value === String(given[k]) && eligible(k, x))
@@ -1097,7 +1141,8 @@ export function compose(ctx, dept, input = {}) {
   }
   const kindOpt = chosen.kind ?? null
   // the first picked option that names a formula decides it (Kind for Video; any tab in a department without a Kind)
-  const formulaOpt = Object.values(chosen).find((o) => o.formula) ?? null
+  // a picked one the caller gave decides before one that only came from a default
+  const formulaOpt = Object.entries(chosen).find(([k, o]) => given[k] !== undefined && o.formula)?.[1] ?? Object.values(chosen).find((o) => o.formula) ?? null
   // a picked film type also applies its defaults, unless the person picked that setting explicitly
   for (const [k, v] of Object.entries(kindOpt?.defaults ?? {})) {
     if (given[k] !== undefined || !choices[k]) continue
@@ -1223,6 +1268,44 @@ export function stage(ctx, dept, key, input = {}) {
 // Pure checks over the two data files. ctxInfo carries what they are checked against, so tests can pass small docs.
 //   lintSettings: { formulas: [{id, header}], vocab: Set, skills: Set, tools: Set|null, hasStages?: false when the department has no stages.json }
 //   lintStages:   { settings, lanes: Set, formulaIds: Set }
+// A tab's `when`: subs and repos are lists of known names (the pack's), blocks is "any" or a list of block names.
+export function lintWhen(when, info, e) {
+  if (!when || typeof when !== "object" || Array.isArray(when)) return e("must be an object or null")
+  for (const k of Object.keys(when)) if (!["subs", "repos", "blocks"].includes(k)) e(`"${k}" is not a condition (subs, repos, blocks)`)
+  const list = (k, known, what) => {
+    if (when[k] === undefined) return
+    if (!Array.isArray(when[k]) || !when[k].length || when[k].some((x) => typeof x !== "string" || !x.trim())) return e(`${k} must be a non-empty list of names`)
+    if (known) for (const x of when[k]) if (!known.has(x)) e(`${k}: "${x}" is not a ${what} of the pack (${[...known].join(", ") || "none"})`)
+  }
+  list("subs", info.subs, "sub-department")
+  list("repos", info.repos, "repo")
+  if (when.blocks !== undefined && when.blocks !== "any") {
+    if (!Array.isArray(when.blocks) || !when.blocks.length || when.blocks.some((x) => typeof x !== "string" || !x.trim())) e('blocks must be "any" or a non-empty list of block names')
+  }
+}
+// The `jobs` list: a label in en + ar, a unique key that is a job of engine.json or a hermes: job, subs/repos null or
+// known names, confirm null or {en, ar}. info.jobKeys null = engine.json unreadable: the key is then only a string.
+export function lintJobs(jobs, info, e) {
+  if (jobs === undefined) return
+  if (!Array.isArray(jobs)) return e("jobs must be an array")
+  const bil = (o) => o && typeof o.en === "string" && o.en.trim() && typeof o.ar === "string" && o.ar.trim()
+  const seen = new Set()
+  jobs.forEach((j, i) => {
+    const at = (m) => e(`jobs[${i}]${typeof j?.key === "string" ? ` ${j.key}` : ""}: ${m}`)
+    if (!j || typeof j !== "object" || Array.isArray(j)) return at("a job must be an object")
+    if (typeof j.key !== "string" || !j.key.trim()) return at("key missing")
+    if (seen.has(j.key)) at("duplicate key")
+    seen.add(j.key)
+    if (!bil(j.label)) at("label needs en and ar")
+    if (!j.key.startsWith("hermes:") && info.jobKeys && !info.jobKeys.has(j.key)) at("key is no job of engine.json (and not a hermes: job)")
+    for (const [k, known, what] of [["subs", info.subs, "sub-department"], ["repos", info.repos, "repo"]]) {
+      if (j[k] === undefined || j[k] === null) continue
+      if (!Array.isArray(j[k]) || !j[k].length || j[k].some((x) => typeof x !== "string")) at(`${k} must be null or a non-empty list`)
+      else if (known) for (const x of j[k]) if (!known.has(x)) at(`${k}: "${x}" is not a ${what} of the pack`)
+    }
+    if (j.confirm !== undefined && j.confirm !== null && !bil(j.confirm)) at("confirm must be null or {en, ar}")
+  })
+}
 export function lintSettings(doc, ctxInfo = {}) {
   const errors = []
   const e = (m) => errors.push(`settings.json: ${m}`)
@@ -1241,7 +1324,9 @@ export function lintSettings(doc, ctxInfo = {}) {
     if (!t.keys && !t.source) e(`tab ${t.id}: needs keys or source`)
     if (t.source !== undefined && !/^[a-z][a-z0-9-]*$/.test(String(t.source))) e(`tab ${t.id}: source "${t.source}" must be a lowercase id`)
     for (const k of asList(t.keys)) if (!choices[k]) e(`tab ${t.id}: key "${k}" is not a choice`)
+    if (t.when !== undefined && t.when !== null) lintWhen(t.when, ctxInfo, (m) => e(`tab ${t.id}: when ${m}`))
   }
+  lintJobs(doc?.jobs, ctxInfo, e)
   // the line (the `settings` slot phrase) belongs to a production formula; a department without one may leave it out
   if (doc?.line !== undefined && typeof doc.line?.slot !== "string") e("line.slot must be a string")
   for (const k of asList(doc?.line?.keys)) if (!choices[k]) e(`line.keys: "${k}" is not a choice`)
@@ -1450,7 +1535,10 @@ function lintData(dept) {
   const typesDoc = hasY ? readJson(yFile) : null
   if (hasY && !typesDoc) errors.push("types.json is not valid JSON")
   if (typesDoc) errors.push(...lintTypes(typesDoc, { formulas, settings: settingsDoc, stages: stagesDoc, lanes, skills, agents }))
-  if (settingsDoc) errors.push(...lintSettings(typesDoc ? withTypes(settingsDoc, dept, null) : settingsDoc, { formulas, vocab, skills, hasStages: !!stagesDoc, tools: stagesDoc ? new Set(Object.keys(stagesDoc.tools ?? {})) : null }))
+  const packDoc = loadPack(dept)
+  const engineJobs = readJson(path.join(ROOT, ".claude", "engine.json"))?.jobs
+  const jobKeys = engineJobs && typeof engineJobs === "object" ? new Set(Object.keys(engineJobs).filter((k) => !k.startsWith("$"))) : null
+  if (settingsDoc) errors.push(...lintSettings(typesDoc ? withTypes(settingsDoc, dept, null) : settingsDoc, { formulas, vocab, skills, hasStages: !!stagesDoc, tools: stagesDoc ? new Set(Object.keys(stagesDoc.tools ?? {})) : null, subs: new Set(asList(packDoc?.subs).map((x) => x.name)), repos: new Set(asList(packDoc?.repos)), jobKeys }))
   if (stagesDoc) errors.push(...lintStages(stagesDoc, { settings: settingsDoc, lanes, formulaIds: new Set(formulas.map((f) => f.id)) }))
   return errors
 }
@@ -1918,6 +2006,11 @@ export function lint(dept) {
   if (!formulas.length) errors.push(`${dept}: no formulas found`)
   for (const l of asList(pack.constraints)) if (typeof l !== "string" || !l.trim()) errors.push("pack.constraints must be non-empty strings")
   if (/^## Task/m.test(pack.formula?.en ?? "") === false) errors.push("pack.formula.en must be the frame (## Task first)")
+  // `default: true` marks the sub the settings menu starts on: a boolean, on at most one sub
+  const subList = asList(pack.subs)
+  for (const x of subList) if (x?.default !== undefined && typeof x.default !== "boolean") errors.push(`pack.subs ${x.name}: default must be true or false`)
+  const defaults = subList.filter((x) => x?.default === true).map((x) => x.name)
+  if (defaults.length > 1) errors.push(`pack.subs: only one sub may be "default": true (found ${defaults.join(", ")})`)
   const seen = new Set()
   for (const f of formulas) {
     const h = f.header
@@ -2709,7 +2802,7 @@ function runTests() {
     ok(lintSettings(x, info).length === 1, "tab key that is no choice")
   })
   // ---- plus rows, data class, departments without a production ledger ----
-  const withMini = (fn, { settings: withSettings = true, pack: packOver = {} } = {}) => {
+  const withMini = (fn, { settings: withSettings = true, pack: packOver = {}, doc: docOver = {} } = {}) => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "station-mini-"))
     const prev = DEPT_DIR
     const wr = (rel, text) => {
@@ -2738,6 +2831,7 @@ function runTests() {
         { value: "warm", label: { en: "Warm", ar: "دافئ" }, say: { en: "Make a thing warmly", ar: "دافئ" }, formula: "mini.a", sets: { who: "Ali" }, keywords: ["produce"], tools: ["Read"] },
         { value: "cold", label: { en: "Cold", ar: "بارد" }, say: { en: "cold", ar: "بارد" }, sets: { who: "Sam" } },
       ] } },
+      ...docOver,
     }
     try {
       wr("mini/pack.json", JSON.stringify(pack))
@@ -2859,6 +2953,124 @@ function runTests() {
       const c = compose(ctx, "mini", { set: { tone: "cold" } })
       eq([c.formula, c.route, c.record, c.set, c.sentence.en, c.keywords, c.tools, c.unknown], [null, null, null, { who: "Sam" }, "cold", [], [], []])
     })
+  })
+  // ---- tab conditions (`when`), --all, jobs and the default sub ----
+  const sh = (repo, extra = {}) => settings(mk("none"), "sales", { repo, ...extra })
+  const tabIds = (r) => r.tabs.map((x) => x.id)
+  t("settings (sales): the default sub is deals, so each repo gets only the tabs that fit it, bare of `when` and `jobs`", () => {
+    eq(tabIds(sh("hogwarts")), ["today", "board", "numbers", "jobs"])
+    eq(tabIds(sh("mkan")), ["board", "jobs"])
+    eq(tabIds(sh("kun")), ["board", "jobs"])
+    eq(tabIds(sh("hogwarts", { sub: "leads" })), ["wave", "schools", "jobs"])
+    eq(tabIds(sh("mkan", { sub: "leads" })), ["tenants", "jobs"])
+    eq(tabIds(sh("kun", { sub: "leads" })), ["businesses", "jobs"])
+    eq(tabIds(sh("hogwarts", { sub: "payments" })), ["due", "jobs"])
+    eq(tabIds(sh("mkan", { sub: "payments" })), ["money", "jobs"])
+    const r = sh("hogwarts")
+    ok(!("jobs" in r) && r.tabs.every((x) => !("when" in x)), "no when, no jobs without --all")
+    eq(Object.keys(r), ["dept", "lang", "project", "tabs", "sentence", "open", "plus"])
+  })
+  t("settings (sales): open falls to the first visible tab when its own is hidden", () => {
+    eq(sh("hogwarts").open, "today")
+    eq(sh("hogwarts", { sub: "leads" }).open, "wave")
+    eq(sh("mkan").open, "board")
+    eq(sh("hogwarts", { sub: "payments" }).open, "due")
+  })
+  t("settings (sales): blocks any shows Pitch only when a block is picked, and only for leads and deals", () => {
+    ok(!tabIds(sh("hogwarts")).includes("pitch"), "no block, no pitch")
+    eq(tabIds(sh("hogwarts", { block: "attendance" })), ["today", "board", "numbers", "pitch", "jobs"])
+    eq(tabIds(sh("hogwarts", { sub: "leads", block: "attendance" })), ["wave", "schools", "pitch", "jobs"])
+    eq(tabIds(sh("mkan", { block: "listing" })), ["board", "pitch", "jobs"])
+    ok(!tabIds(sh("hogwarts", { sub: "payments", block: "attendance" })).includes("pitch"), "payments has no pitch")
+    const g = sh("hogwarts", { block: "attendance" }).tabs.find((x) => x.id === "pitch").groups[0]
+    eq([g.key, g.default, g.options.map((o) => o.value)], ["pitch", "message", ["message", "demo"]])
+  })
+  t("settings --all (sales): every tab with its `when`, and the jobs with label, subs, repos and confirm", () => {
+    const r = sh("mkan", { all: true })
+    eq(tabIds(r), ["today", "wave", "schools", "tenants", "businesses", "board", "due", "money", "numbers", "pitch", "jobs"])
+    eq(r.tabs.find((x) => x.id === "pitch").when, { subs: ["leads", "deals"], blocks: "any" })
+    eq(r.tabs.find((x) => x.id === "money").when, { subs: ["payments"], repos: ["mkan", "kun"] })
+    eq(r.tabs.find((x) => x.id === "jobs").when, { repos: ["hogwarts", "mkan", "kun"] })
+    eq(r.open, "today")
+    eq(r.jobs.length, 11)
+    const w = r.jobs.find((j) => j.key === "sales-weekly")
+    eq([w.subs, w.repos, Object.keys(w.label), w.confirm !== null], [["leads"], ["hogwarts"], ["en", "ar"], true])
+    eq(r.jobs.find((j) => j.key === "funnel").confirm, null)
+    ok(r.jobs.every((j) => j.label.en && j.label.ar), "labels in both languages")
+  })
+  t("compose (sales): nothing counts without a tab that fits or a given pick; a given pick next to a block keeps pitch out", () => {
+    eq(compose(mk("none"), "sales", { repo: "hogwarts" }).formula, null)
+    const p = compose(mk("none"), "sales", { repo: "hogwarts", block: "attendance" })
+    eq([p.formula, p.picks, p.set.pitch_kind], ["sales.block.pitch", { pitch: "message" }, "message"])
+    eq(compose(mk("none"), "sales", { repo: "hogwarts", block: "attendance", set: { pitch: "demo" } }).set.pitch_kind, "demo")
+    const k = compose(mk("none"), "sales", { repo: "hogwarts", block: "attendance", set: { kind: "proposal" } })
+    eq([k.formula, k.picks], ["sales.proposal.write", { kind: "proposal" }], "pitch is not dragged in by its default")
+    eq(compose(mk("none"), "sales", { repo: "hogwarts", set: { kind: "proposal" } }).formula, "sales.proposal.write", "the lanes still compose")
+    eq(compose(mk("none"), "sales", { repo: "hogwarts", sub: "leads", block: "x" }).picks, { pitch: "message" })
+  })
+  t("tabFits: missing lists mean no condition; blocks any needs a block; a list needs one of its blocks", () => {
+    ok(tabFits(null, {}) && tabFits({}, { sub: "x", repo: "y", block: "z" }), "none")
+    ok(tabFits({ subs: ["a"] }, { sub: "a" }) && !tabFits({ subs: ["a"] }, { sub: "b" }), "subs")
+    ok(tabFits({ repos: ["r"] }, { repo: "r" }) && !tabFits({ repos: ["r"] }, { repo: "q" }), "repos")
+    ok(!tabFits({ blocks: "any" }, {}) && tabFits({ blocks: "any" }, { block: "b" }), "any")
+    ok(tabFits({ blocks: ["b"] }, { block: "b" }) && !tabFits({ blocks: ["b"] }, { block: "c" }) && !tabFits({ blocks: ["b"] }, {}), "list")
+    ok(tabFits({ subs: ["a"], repos: ["r"] }, {}), "an unpicked sub or repo is not filtered")
+  })
+  t("a department with no `when` is unchanged: --all adds when null and jobs [], the plain answer is as before", () =>
+    withMini(() => {
+      const r = settings(mk("none"), "mini", { all: true })
+      eq(r.tabs.map((x) => x.when), [null, null])
+      eq(r.jobs, [])
+      eq(Object.keys(settings(mk("none"), "mini", {})), ["dept", "lang", "project", "tabs", "sentence", "open", "plus"])
+    }))
+  t("the default sub: a pack's `default: true` picks the sub the menu filters on; none means no sub filter", () => {
+    const tabs = [
+      { id: "a", label: { en: "A", ar: "أ" }, source: "xa", when: { subs: ["one"] } },
+      { id: "b", label: { en: "B", ar: "ب" }, source: "xb", when: { subs: ["two"] } },
+      { id: "c", label: { en: "C", ar: "ج" }, source: "xc" },
+    ]
+    const subs = (d1, d2) => [{ name: "one", ...(d1 ? { default: true } : {}) }, { name: "two", ...(d2 ? { default: true } : {}) }]
+    const ids = (pack) => withMini(() => settings(mk("none"), "mini", { ...{} }).tabs.map((x) => x.id), { pack: { plus: undefined, subs: pack }, doc: { tabs, open: "b" } })
+    eq(ids(subs(true, false)), ["a", "c"])
+    eq(ids(subs(false, true)), ["b", "c"])
+    eq(ids(subs(false, false)), ["a", "b", "c"], "no default, no sub filter")
+    eq(withMini(() => settings(mk("none"), "mini", {}).open, { pack: { subs: subs(true, false) }, doc: { tabs, open: "b" } }), "a", "open b is hidden: the first visible tab")
+    eq(defaultSubOf({ subs: subs(false, true) }), "two")
+    eq(defaultSubOf({}), null)
+  })
+  t("lint: a second default sub, a non-boolean default, bad when and bad jobs are each caught", () => {
+    const tab = { id: "a", label: { en: "A", ar: "أ" }, source: "xa" }
+    const run = (pack, doc) => withMini(() => lint("mini"), { pack: { plus: undefined, ...pack }, doc: { tabs: [tab], ...doc } }).filter((m) => !/board formula with role/.test(m))
+    const subs = [{ name: "one", default: true }, { name: "two" }]
+    eq(run({ subs }, {}), [])
+    ok(run({ subs: [{ name: "one", default: true }, { name: "two", default: true }] }, {}).some((m) => /only one sub/.test(m)), "two defaults")
+    ok(run({ subs: [{ name: "one", default: "yes" }] }, {}).some((m) => /default must be true or false/.test(m)), "not a boolean")
+    const when = (w) => run({ subs, repos: ["r1"] }, { tabs: [{ ...tab, when: w }] })
+    eq(when({ subs: ["one"], repos: ["r1"], blocks: "any" }), [])
+    eq(when({ blocks: ["b1", "b2"] }), [])
+    ok(when({ subs: ["ghost"] }).some((m) => /not a sub-department/.test(m)), "unknown sub")
+    ok(when({ repos: ["ghost"] }).some((m) => /not a repo/.test(m)), "unknown repo")
+    ok(when({ blocks: "some" }).some((m) => /blocks must be/.test(m)), "blocks string")
+    ok(when({ blocks: [] }).some((m) => /blocks must be/.test(m)), "blocks empty")
+    ok(when({ subs: [] }).some((m) => /subs must be/.test(m)), "subs empty")
+    ok(when({ nope: 1 }).some((m) => /not a condition/.test(m)), "stray key")
+    ok(when("any").some((m) => /must be an object/.test(m)), "not an object")
+  })
+  t("lintJobs: label en+ar, unique key, a job of engine.json or a hermes: job, known subs and repos, confirm shape", () => {
+    const run = (jobs, info = { subs: new Set(["leads"]), repos: new Set(["hogwarts"]), jobKeys: new Set(["funnel"]) }) => { const errs = []; lintJobs(jobs, info, (m) => errs.push(m)); return errs }
+    const L = { en: "A", ar: "أ" }
+    eq(run([{ key: "funnel", label: L, subs: null, repos: ["hogwarts"], confirm: null }, { key: "hermes:any-job", label: L, subs: ["leads"], repos: null, confirm: L }]), [])
+    eq(run(undefined), [])
+    ok(run({}).length === 1, "not an array")
+    ok(run([{ key: "funnel", label: { en: "A" } }]).length === 1, "label needs ar")
+    ok(run([{ key: "funnel", label: L }, { key: "funnel", label: L }]).some((m) => /duplicate/.test(m)), "duplicate key")
+    ok(run([{ key: "ghost", label: L }]).some((m) => /no job of engine.json/.test(m)), "key not in engine.json")
+    ok(run([{ key: "funnel", label: L, subs: ["ghost"] }]).some((m) => /subs: "ghost"/.test(m)), "unknown sub")
+    ok(run([{ key: "funnel", label: L, repos: ["ghost"] }]).some((m) => /repos: "ghost"/.test(m)), "unknown repo")
+    ok(run([{ key: "funnel", label: L, repos: [] }]).length === 1, "empty list")
+    ok(run([{ key: "funnel", label: L, confirm: { en: "x" } }]).length === 1, "confirm needs ar")
+    ok(run([{ label: L }]).length === 1, "no key")
+    eq(run([{ key: "anything", label: L }], {}), [], "no engine.json known: a key is just a string")
   })
   t("lintSettings: no stages.json makes stage optional and an error when given; any lowercase source id passes", () => {
     const info = { formulas: miniFormulas, hasStages: false }
@@ -3165,8 +3377,8 @@ function main() {
     if (cmd === "fill") return out(a, fill(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set, project: a.project, ...focusArgs(a) }), (r) => r.prompt + (r.missing.length ? `\n\n(missing: ${r.missing.join(", ")})` : ""))
     if (cmd === "questions") return out(a, questions(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set, project: a.project }), (r) => r.questions.map((x) => `${x.slot} [${x.kind}] ${x.q.en} (current: ${x.current ?? "-"})`).join("\n"))
     if (cmd === "plan") return out(a, plan(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set }), (r) => (r.error ? r.error : r.steps.map((s, i) => `${i + 1}. ${s.text}`).join("\n")))
-    if (cmd === "settings") return out(a, settings(ctx, dept, { repo: a.repo, project: a.project }), (r) => (r.error ? r.error : r.tabs.map((t) => t.id).join(" · ")))
-    if (cmd === "compose") return out(a, compose(ctx, dept, { repo: a.repo, login: a.login, set: a.set, project: a.project }), (r) => (r.error ? r.error : `${r.formula ?? "no formula"}\n${r.sentence.en}`))
+    if (cmd === "settings") return out(a, settings(ctx, dept, { repo: a.repo, project: a.project, sub: a.sub, block: a.block, all: a.all === true }), (r) => (r.error ? r.error : r.tabs.map((t) => t.id).join(" · ")))
+    if (cmd === "compose") return out(a, compose(ctx, dept, { repo: a.repo, login: a.login, set: a.set, project: a.project, sub: a.sub, block: a.block }), (r) => (r.error ? r.error : `${r.formula ?? "no formula"}\n${r.sentence.en}`))
     if (cmd === "stage") return out(a, stage(ctx, dept, a._[1], { repo: a.repo, project: a.project }), (r) => (r.error ? r.error : r.summary.join("\n")))
     if (cmd === "lanes") return out(a, { department: dept, repo: a.repo || null, lanes: lanesOf(dept, a.repo) }, (r) => r.lanes.map(laneLine).join("\n"))
     if (cmd === "match") return out(a, match(ctx, dept, a._.slice(1).join(" "), a.repo, { sub: a.sub, block: a.block }), (r) => `${r.id ?? "none"} (${r.confidence})${r.dept ? ` dept=${r.dept}` : ""}`)

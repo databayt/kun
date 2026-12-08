@@ -209,6 +209,7 @@ export const PURPOSES = {
   aware: 'Refreshes the live state in aware.md',
   'sales-daily': 'Sales department daily loop',
   'sales-weekly': 'Sales department weekly loop',
+  'sales-sync': 'Sales: pushes state, applies approvals and teammates\' job requests',
   'captain-weekly': 'Captain weekly plan',
   'chrome-vault': 'Session-vault Chrome on :9222',
   'remote-control': 'Remote-control server for devices',

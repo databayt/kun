@@ -51,10 +51,23 @@ flowchart TD
 
 | Part | Fields |
 | --- | --- |
-| Tab | `id`, `label`, `source` (null for a choice tab), `groups` |
+| Tab | `id`, `label`, `source` (null for a choice tab), `groups`, and with `--all` also `when` |
 | Group | `key`, `label`, `q` (a question), `stage`, `default`, `current`, `options` |
 | Option | `value`, `label`, `say`, `hint`, `when` (`new`, `film` or both) |
-| Document | `tabs`, `sentence`, `open` (the tab to show first) |
+| Document | `tabs`, `sentence`, `open` (the tab to show first), and with `--all` also `jobs` |
+
+### Tabs that depend on the pick
+
+A department may show different tabs for the sub-department, the repo and the block the person picked (Sales does). `station.mjs settings` answers in two forms:
+
+| Call | Answer |
+| --- | --- |
+| `settings --dept sales --repo mkan` | Only the tabs that fit the default sub (the pack sub marked `"default": true`, one per pack), the repo and no block. No `when`, no `jobs`. `open` falls to the first visible tab when its own is hidden |
+| `settings --dept sales --repo mkan --all` | Every tab, each with its `when`, and the top-level `jobs`, so the app filters as the person changes the sub or picks a block |
+
+`--sub` and `--block` also filter the plain form. A tab's `when` is `null` (always) or `{ subs?, repos?, blocks? }`. A missing list is no condition, `blocks: "any"` means only when a block is picked, and a list means only for those blocks. `jobs` is `[{ key, label, subs, repos, confirm }]`: the team jobs the Sales Jobs tab may run, pause or resume (`subs` and `repos` of `null` mean all, `confirm` is the question to ask first or `null`). A department whose tabs have no `when` answers as before.
+
+`compose` counts only the choices that are given or sit on a tab that fits, and a conditional tab's default (the Pitch tab) counts only while nothing else is given, so a lane's pick never drags the pitch in.
 
 `when` decides whether an option is offered: `new` with no film selected, `film` with one, no `when` always. The generic panel has no film, so it offers `new` and always options.
 

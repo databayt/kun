@@ -32,11 +32,12 @@ fs.writeFileSync(
   JSON.stringify({
     name: "mini",
     title: "Mini",
+    repos: ["hogwarts", "kun"],
     routes: [{ id: "plan" }],
     formula: { en: "## Task" },
     defaultRoute: "plan",
     subs: [
-      { name: "web", keywords: { en: ["web", "frontend"], ar: ["الويب"] } },
+      { name: "web", default: true, keywords: { en: ["web", "frontend"], ar: ["الويب"] } },
       { name: "mobile", keywords: { en: ["mobile", "android"], ar: ["الجوال", "أندرويد"] } },
     ],
     quickActions: [
@@ -44,6 +45,18 @@ fs.writeFileSync(
       { label_en: "Mobile quick", label_ar: "جوال", description_en: "d", description_ar: "د", prompt: "Mobile thing", subs: ["mobile"] },
       { label_en: "Web only", label_ar: "ويب", description_en: "d", description_ar: "د", prompt: "Web thing", subs: ["web"], route: "plan", icon: "Globe" },
     ],
+  }),
+)
+// the settings menu: tabs that fit the default sub (web), the repo and the block
+const tab = (id, when) => ({ id, label: { en: id, ar: id }, source: "src-" + id, ...(when ? { when } : {}) })
+fs.writeFileSync(
+  path.join(dir, "settings.json"),
+  JSON.stringify({
+    open: "mob",
+    tabs: [tab("mob", { subs: ["mobile"] }), tab("web", { subs: ["web"], repos: ["hogwarts"] }), tab("pick", { blocks: "any" }), tab("all")],
+    sentence: { en: "", ar: "" },
+    choices: {},
+    jobs: [{ key: "hermes:j1", label: { en: "J", ar: "ع" }, subs: null, repos: ["hogwarts"], confirm: null }],
   }),
 )
 const board = (input = {}) => st.board(ctx, "mini", { repo: "hogwarts", ...input })
@@ -171,4 +184,29 @@ test("lint: subs and blocks must be string lists and a sub must exist in the pac
   assert.equal(st.lintExtras({ subs: "web" }).length, 1)
   assert.equal(st.lintExtras({ blocks: [1] }).length, 1)
   assert.deepEqual(st.lintExtras({}), [])
+})
+
+test("settings: the default sub filters the tabs, open falls to the first visible one, and no when or jobs show", () => {
+  const r = st.settings(ctx, "mini", { repo: "hogwarts" })
+  assert.deepEqual(r.tabs.map((x) => x.id), ["web", "all"])
+  assert.equal(r.open, "web", "open mob is hidden, the first visible tab opens")
+  assert.ok(!("jobs" in r) && r.tabs.every((x) => !("when" in x)))
+  assert.deepEqual(st.settings(ctx, "mini", { repo: "kun" }).tabs.map((x) => x.id), ["all"])
+  assert.deepEqual(st.settings(ctx, "mini", { repo: "hogwarts", sub: "mobile" }).tabs.map((x) => x.id), ["mob", "all"])
+})
+
+test("settings: blocks any adds its tab only when a block is picked", () => {
+  assert.deepEqual(st.settings(ctx, "mini", { repo: "hogwarts", block: "b" }).tabs.map((x) => x.id), ["web", "pick", "all"])
+})
+
+test("settings --all: every tab with its when, and the jobs", () => {
+  const r = st.settings(ctx, "mini", { repo: "kun", all: true })
+  assert.deepEqual(r.tabs.map((x) => [x.id, x.when]), [["mob", { subs: ["mobile"] }], ["web", { subs: ["web"], repos: ["hogwarts"] }], ["pick", { blocks: "any" }], ["all", null]])
+  assert.equal(r.open, "mob")
+  assert.deepEqual(r.jobs, [{ key: "hermes:j1", label: { en: "J", ar: "ع" }, subs: null, repos: ["hogwarts"], confirm: null }])
+})
+
+test("lint: a mini department with a default sub, when and jobs passes the settings checks", () => {
+  const errs = st.lint("mini").filter((m) => /settings\.json|pack\.subs/.test(m))
+  assert.deepEqual(errs, [])
 })

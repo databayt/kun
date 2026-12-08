@@ -1095,6 +1095,7 @@ the command again.
 | `video.order.review` | Review of a version · مراجعة نسخة | do | next | — | issue | — | 2 | 0.6 |
 | `video.order.script` | Script writing · كتابة سكربت | do | next | — | issue | — | 3 | 0.6 |
 | `video.order.still` | Still, Nano Banana · صورة عبر نانو بنانا | do | next | — | issue | — | 4 | 0.6 |
+| `video.order.storyboard` | Storyboard writing · كتابة قصة مصورة | do | next | — | issue | — | 3 | 0.6 |
 | `video.order.voice` | Voiceover · تعليق صوتي | do | next | — | issue | — | 2 | 0.6 |
 | `video.reel.footage` | Reel from a video · ريلز من فيديو | do | start | — | none | yes | 2 | 0.4 |
 | `video.script.only` | Video script · سكربت فيديو | do | start | — | none | yes | 1 | 0.5 |
@@ -1116,11 +1117,28 @@ the command again.
 | `video.tools.check` | Tools check · فحص الأدوات | quick | start | — | none | yes | 1 | 0.3 |
 | `video.versions.fanout` | All versions at once · كل النسخ معاً | workflow | next | — | none | yes | 3 | 0.7 |
 
+### Business
+
+| Id | Label | Route | Role | Gate | Record | Board | Weight | Drive |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `business.company.brief` | What next? · ماذا بعد؟ | plan | next | — | none | yes | 1 | 0.8 |
+| `business.lane.plan` | New desk job · مهمة مكتب جديدة | plan | start | — | none | yes | 1 | 1 |
+| `business.order.pickup` | Start my business order · ابدأ طلب الأعمال | do | waiting | — | none | yes | 1 | 0.9 |
+
+### Image
+
+| Id | Label | Route | Role | Gate | Record | Board | Weight | Drive |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `image.lane.plan` | New image pack · حزمة صور جديدة | plan | start | — | none | yes | 1 | 1 |
+| `image.order.pickup` | Start my image order · ابدأ طلب الصور | do | waiting | — | none | yes | 1 | 0.9 |
+| `image.pack.review` | Review an image set · راجع مجموعة صور | plan | next | — | none | yes | 1 | 0.8 |
+
 ### Marketing
 
 | Id | Label | Route | Role | Gate | Record | Board | Weight | Drive |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `marketing.carousel.make` | Carousel · كاروسيل | do | next | — | none | yes | 3 | 0.6 |
+| `marketing.case.study` | Case study kit · قصة نجاح | do | start | — | none | yes | 3 | 0.9 |
 | `marketing.draft.approve` | Review the drafts · راجع المسودات | do | waiting | — | none | yes | 2 | 0.8 |
 | `marketing.draft.write` | Draft a post · اكتب منشوراً | do | next | — | none | yes | 2 | 0.7 |
 | `marketing.feature.post` | Post about a feature · منشور عن ميزة | do | start | — | none | yes | 2 | 0.7 |
@@ -1128,23 +1146,36 @@ the command again.
 | `marketing.page.connect` | Connect a Facebook Page · اربط صفحة فيسبوك | do | start | — | none | — | 2 | 0.3 |
 | `marketing.post.measure` | How did the posts do · أداء المنشورات | quick | next | — | none | yes | 1 | 0.5 |
 | `marketing.post.publish` | Publish the approved posts · انشر المعتمد | do | waiting | — | none | yes | 1 | 0.8 |
+| `marketing.share.kit` | Share kit for the team · حزمة مشاركة للفريق | do | next | — | none | yes | 2 | 0.8 |
 | `marketing.social.run` | A post, start to finish · منشور من البداية للنهاية | do | start | — | none | yes | 3 | 0.8 |
 | `marketing.week.plan` | This week's calendar · تقويم الأسبوع | plan | next | — | none | yes | 2 | 0.7 |
+
+### R&D
+
+| Id | Label | Route | Role | Gate | Record | Board | Weight | Drive |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `rnd.engine.sweep` | What is new? · ما الجديد؟ | plan | next | — | none | yes | 1 | 0.8 |
+| `rnd.lane.plan` | New research job · مهمة بحث جديدة | plan | start | — | none | yes | 1 | 1 |
+| `rnd.order.pickup` | Start my research order · ابدأ طلب البحث | do | waiting | — | none | yes | 1 | 0.9 |
 
 ### Sales
 
 | Id | Label | Route | Role | Gate | Record | Board | Weight | Drive |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `sales.block.pitch` | Pitch a block · اعرض بلوكاً | plan | start | — | none | — | 1 | 0.4 |
 | `sales.followup.today` | Who to follow up · من أتابع اليوم؟ | plan | next | — | none | yes | 2 | 1 |
+| `sales.funnel.why` | Why is it slow? · لماذا التباطؤ؟ | plan | next | — | none | — | 1 | 1 |
 | `sales.lead.qualify` | Qualify a reply · أهّل الرد | do | next | — | none | yes | 2 | 0.9 |
 | `sales.leads.find` | Find leads · عملاء جدد | plan | start | — | none | yes | 2 | 0.8 |
 | `sales.order.call` | Call or visit order · طلب اتصال أو زيارة | do | next | — | issue | — | 2 | 0.9 |
 | `sales.order.pickup` | Start my sales order · ابدأ طلب المبيعات | do | waiting | — | none | yes | 1 | 0.9 |
+| `sales.payment.collect` | Collect a payment · تحصيل دفعة | plan | next | — | none | yes | 4 | 1 |
 | `sales.proposal.write` | Write a proposal · اكتب عرضاً | do | start | — | none | yes | 4 | 0.85 |
 | `sales.quote.school` | Quote a school · عرض سعر لمدرسة | do | start | — | none | yes | 3 | 1 |
 | `sales.reply.log` | Log a reply · سجّل رداً | do | next | — | none | yes | 1 | 0.9 |
 | `sales.request.quote` | Quote a request · عرض سعر لطلب | do | start | — | none | yes | 4 | 1 |
 | `sales.sprint.close` | Close a sprint deal · أغلق صفقة الدورة | plan | next | — | none | yes | 3 | 1 |
+| `sales.wave.approve` | Approve the wave · اعتمد الموجة | plan | next | — | none | — | 1 | 1 |
 
 ### Support
 
@@ -1156,9 +1187,22 @@ the command again.
 | `support.domain.check` | Domain health · صحة النطاقات | quick | start | — | none | yes | 1 | 0.4 |
 | `support.group.read` | Read the school groups · اقرأ مجموعات المدرسة | do | next | — | none | yes | 2 | 0.8 |
 | `support.incident.open` | Open an incident · افتح حادثة | do | start | — | none | — | 3 | 0.7 |
+| `support.intake.classify` | Classify an intake case · صنّف حالة واردة | do | next | — | none | — | 2 | 0.8 |
 | `support.kb.record` | Record the answer · سجّل الإجابة في قاعدة المعرفة | do | next | — | none | yes | 2 | 0.6 |
 | `support.ledger.log` | Log the case · سجّل الحالة في الدفتر | do | next | — | none | — | 1 | 0.5 |
 | `support.loop.run` | Run the support loop · شغّل حلقة الدعم | do | start | — | none | yes | 3 | 0.9 |
 | `support.order.pickup` | Start my work order · ابدأ طلب العمل | do | waiting | — | none | yes | 1 | 0.8 |
 | `support.report.decide` | Take or reject the reports · اقبل أو ارفض البلاغات | plan | waiting | — | none | yes | 2 | 0.7 |
+
+### Technology
+
+| Id | Label | Route | Role | Gate | Record | Board | Weight | Drive |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `tech.lane.plan` | New engineering job · مهمة هندسية جديدة | plan | start | — | none | yes | 1 | 1 |
+| `tech.mobile.fix` | Fix the mobile app · أصلح تطبيق الجوال | plan | start | — | none | yes | 1 | 0.7 |
+| `tech.mobile.release` | Prepare an app release · جهّز إصدار التطبيق | plan | next | — | none | yes | 1 | 0.5 |
+| `tech.order.pickup` | Start my tech order · ابدأ طلب التقنية | do | waiting | — | none | yes | 1 | 0.9 |
+| `tech.repo.check` | Is it green? · هل هو سليم؟ | plan | next | — | none | yes | 1 | 0.8 |
+| `tech.web.build` | Build a page · ابنِ صفحة | plan | start | — | none | yes | 1 | 0.7 |
+| `tech.web.fix` | Fix a broken page · أصلح صفحة معطلة | plan | start | — | none | yes | 1 | 0.7 |
 {/* station:matrix:end */}

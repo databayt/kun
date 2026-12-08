@@ -1,5 +1,5 @@
 {
-  "$comment": "The Sales department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one. Four tabs, drawn by the Machine app inside the home page gear (Sales has no sidebar page): Today (who to act on now, with the wave waiting for its yes or being sent by hand), Pipeline (the open schools by stage), Numbers (the funnel, money first, then each opener's reply rate) and Task (what the chat should do: kind, product, market, stage, channel, plus the school's CRM record). Funding lives in the Business department.",
+  "$comment": "The Sales department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one. Each tab carries a `when` (subs, repos, blocks) and the Machine app shows only the tabs that fit the picked sub, repo and block: Leads (Wave, Schools/Tenants/Businesses per repo), Deals (the default sub: Today, Board, Numbers), Payments (Due, or the Board for Mkan and Kun), a Pitch tab once a block is picked, and Jobs everywhere. `station.mjs settings --all` returns every tab with its `when` and the `jobs` list; without it only the tabs that fit the default sub, the repo and no block. `open` is the tab shown first; when it is hidden the first visible tab opens. `jobs` lists the team jobs the Machine app may run, pause or resume (the key is a job of engine.json or a hermes: job; `confirm` makes the app ask first). The old Task tab is gone; its choices (kind, product, market, stage, channel) stay below because the lanes in types.json read them (lanes, compose --set kind=...), but no tab draws them, so a default compose never counts them. Funding lives in the Business department.",
   "dept": "sales",
   "open": "today",
   "tabs": [
@@ -9,15 +9,130 @@
         "en": "Today",
         "ar": "اليوم"
       },
-      "source": "sales-today"
+      "source": "sales-today",
+      "when": {
+        "subs": [
+          "deals"
+        ],
+        "repos": [
+          "hogwarts"
+        ]
+      }
     },
     {
-      "id": "pipeline",
+      "id": "wave",
       "label": {
-        "en": "Pipeline",
-        "ar": "المسار"
+        "en": "Wave",
+        "ar": "الموجة"
       },
-      "source": "sales-pipeline"
+      "source": "sales-wave",
+      "when": {
+        "subs": [
+          "leads"
+        ],
+        "repos": [
+          "hogwarts"
+        ]
+      }
+    },
+    {
+      "id": "schools",
+      "label": {
+        "en": "Schools",
+        "ar": "المدارس"
+      },
+      "source": "crm-board",
+      "when": {
+        "subs": [
+          "leads"
+        ],
+        "repos": [
+          "hogwarts"
+        ]
+      }
+    },
+    {
+      "id": "tenants",
+      "label": {
+        "en": "Tenants",
+        "ar": "المستأجرون"
+      },
+      "source": "crm-board",
+      "when": {
+        "subs": [
+          "leads"
+        ],
+        "repos": [
+          "mkan"
+        ]
+      }
+    },
+    {
+      "id": "businesses",
+      "label": {
+        "en": "Businesses",
+        "ar": "الشركات"
+      },
+      "source": "crm-board",
+      "when": {
+        "subs": [
+          "leads"
+        ],
+        "repos": [
+          "kun"
+        ]
+      }
+    },
+    {
+      "id": "board",
+      "label": {
+        "en": "Board",
+        "ar": "اللوحة"
+      },
+      "source": "crm-board",
+      "when": {
+        "subs": [
+          "deals"
+        ],
+        "repos": [
+          "hogwarts",
+          "mkan",
+          "kun"
+        ]
+      }
+    },
+    {
+      "id": "due",
+      "label": {
+        "en": "Due",
+        "ar": "المستحق"
+      },
+      "source": "sales-due",
+      "when": {
+        "subs": [
+          "payments"
+        ],
+        "repos": [
+          "hogwarts"
+        ]
+      }
+    },
+    {
+      "id": "money",
+      "label": {
+        "en": "Board",
+        "ar": "اللوحة"
+      },
+      "source": "crm-board",
+      "when": {
+        "subs": [
+          "payments"
+        ],
+        "repos": [
+          "mkan",
+          "kun"
+        ]
+      }
     },
     {
       "id": "numbers",
@@ -25,27 +140,52 @@
         "en": "Numbers",
         "ar": "الأرقام"
       },
-      "source": "sales-funnel"
+      "source": "sales-funnel",
+      "when": {
+        "subs": [
+          "deals"
+        ],
+        "repos": [
+          "hogwarts"
+        ]
+      }
     },
     {
-      "id": "task",
+      "id": "pitch",
       "label": {
-        "en": "Task",
-        "ar": "المهمة"
+        "en": "Pitch",
+        "ar": "العرض"
       },
       "keys": [
-        "kind",
-        "product",
-        "market",
-        "stage",
-        "channel"
+        "pitch"
       ],
-      "source": "crm"
+      "when": {
+        "subs": [
+          "leads",
+          "deals"
+        ],
+        "blocks": "any"
+      }
+    },
+    {
+      "id": "jobs",
+      "label": {
+        "en": "Jobs",
+        "ar": "المهام"
+      },
+      "source": "sales-jobs",
+      "when": {
+        "repos": [
+          "hogwarts",
+          "mkan",
+          "kun"
+        ]
+      }
     }
   ],
   "sentence": {
-    "en": "{kind} · {product} · {market} · {stage} · {channel}",
-    "ar": "{kind} · {product} · {market} · {stage} · {channel}"
+    "en": "{kind} · {product} · {market} · {stage} · {channel} · {pitch}",
+    "ar": "{kind} · {product} · {market} · {stage} · {channel} · {pitch}"
   },
   "choices": {
     "kind": {
@@ -417,6 +557,203 @@
           }
         }
       ]
+    },
+    "pitch": {
+      "label": {
+        "en": "Pitch",
+        "ar": "العرض"
+      },
+      "q": {
+        "en": "How should the picked block be pitched?",
+        "ar": "كيف نعرض البلوك المختار؟"
+      },
+      "default": "message",
+      "options": [
+        {
+          "value": "message",
+          "label": {
+            "en": "Message",
+            "ar": "رسالة"
+          },
+          "say": {
+            "en": "Pitch the block as a WhatsApp message",
+            "ar": "اعرض البلوك في رسالة واتساب"
+          },
+          "hint": {
+            "en": "A short WhatsApp draft about the picked block. Nothing is sent.",
+            "ar": "مسودة واتساب قصيرة عن البلوك المختار. لا يُرسل شيء."
+          },
+          "formula": "sales.block.pitch",
+          "sets": {
+            "pitch_kind": "message"
+          }
+        },
+        {
+          "value": "demo",
+          "label": {
+            "en": "Demo points",
+            "ar": "نقاط العرض"
+          },
+          "say": {
+            "en": "Pitch the block as demo points",
+            "ar": "اعرض البلوك في نقاط للعرض الحي"
+          },
+          "hint": {
+            "en": "The points to show live, from the block's real code. Nothing is sent.",
+            "ar": "نقاط تُعرض مباشرة من كود البلوك الفعلي. لا يُرسل شيء."
+          },
+          "formula": "sales.block.pitch",
+          "sets": {
+            "pitch_kind": "demo"
+          }
+        }
+      ]
     }
-  }
+  },
+  "jobs": [
+    {
+      "key": "funnel",
+      "label": {
+        "en": "Replies",
+        "ar": "الردود"
+      },
+      "subs": null,
+      "repos": [
+        "hogwarts"
+      ],
+      "confirm": null
+    },
+    {
+      "key": "sales-daily",
+      "label": {
+        "en": "Today list",
+        "ar": "قائمة اليوم"
+      },
+      "subs": null,
+      "repos": [
+        "hogwarts"
+      ],
+      "confirm": null
+    },
+    {
+      "key": "sales-weekly",
+      "label": {
+        "en": "Next wave",
+        "ar": "الموجة القادمة"
+      },
+      "subs": [
+        "leads"
+      ],
+      "repos": [
+        "hogwarts"
+      ],
+      "confirm": {
+        "en": "This files a public issue with the wave proposal. Go on?",
+        "ar": "سيفتح هذا مسألة عامة بمقترح الموجة. هل نتابع؟"
+      }
+    },
+    {
+      "key": "hermes:hogwarts-crm-activity",
+      "label": {
+        "en": "CRM activity",
+        "ar": "نشاط العملاء"
+      },
+      "subs": null,
+      "repos": [
+        "hogwarts"
+      ],
+      "confirm": null
+    },
+    {
+      "key": "hermes:hogwarts-crm-digest",
+      "label": {
+        "en": "CRM digest",
+        "ar": "ملخص العملاء"
+      },
+      "subs": null,
+      "repos": [
+        "hogwarts"
+      ],
+      "confirm": null
+    },
+    {
+      "key": "mkan-crm-sync-up",
+      "label": {
+        "en": "Sync CRM",
+        "ar": "مزامنة العملاء"
+      },
+      "subs": null,
+      "repos": [
+        "mkan"
+      ],
+      "confirm": null
+    },
+    {
+      "key": "mkan-crm-hygiene",
+      "label": {
+        "en": "Clean CRM",
+        "ar": "تنظيف السجلات"
+      },
+      "subs": null,
+      "repos": [
+        "mkan"
+      ],
+      "confirm": null
+    },
+    {
+      "key": "hermes:mkan-demand-match",
+      "label": {
+        "en": "Match homes",
+        "ar": "مطابقة المنازل"
+      },
+      "subs": null,
+      "repos": [
+        "mkan"
+      ],
+      "confirm": {
+        "en": "This messages tenants who left a number. Go on?",
+        "ar": "سيراسل هذا المستأجرين الذين تركوا رقماً. هل نتابع؟"
+      }
+    },
+    {
+      "key": "hermes:mkan-agencies",
+      "label": {
+        "en": "Agencies",
+        "ar": "المكاتب العقارية"
+      },
+      "subs": [
+        "leads"
+      ],
+      "repos": [
+        "mkan"
+      ],
+      "confirm": null
+    },
+    {
+      "key": "jobs",
+      "label": {
+        "en": "Opportunities",
+        "ar": "الفرص"
+      },
+      "subs": null,
+      "repos": [
+        "kun"
+      ],
+      "confirm": null
+    },
+    {
+      "key": "sales-sync",
+      "label": {
+        "en": "Sync",
+        "ar": "مزامنة"
+      },
+      "subs": null,
+      "repos": [
+        "hogwarts",
+        "mkan",
+        "kun"
+      ],
+      "confirm": null
+    }
+  ]
 }

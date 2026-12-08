@@ -146,21 +146,34 @@
         "en": ["leads", "lead generation", "scrape", "enrich", "contact gap", "cold outreach"],
         "ar": ["العملاء المحتملون", "عملاء محتملين", "جمع العملاء"]
       },
-      "formulas": ["sales.leads.find", "sales.lead.qualify", "sales.reply.log", "sales.followup.today", "sales.funnel.why"],
+      "formulas": ["sales.leads.find", "sales.lead.qualify", "sales.reply.log", "sales.followup.today", "sales.funnel.why", "sales.wave.approve"],
       "items": ["skill:scrape", "skill:funnel", "agent:lead"],
       "repos": ["kun", "hogwarts", "mkan"],
       "lane": "crm"
     },
     {
       "name": "deals",
+      "default": true,
       "title": "Deals",
       "title_ar": "الصفقات",
       "keywords": {
         "en": ["deals", "negotiation", "closing", "close the deal"],
         "ar": ["الصفقات", "التفاوض", "إغلاق الصفقة"]
       },
-      "formulas": ["sales.quote.school", "sales.request.quote", "sales.proposal.write", "sales.payment.collect", "sales.sprint.close", "sales.wave.approve", "sales.order.call"],
+      "formulas": ["sales.quote.school", "sales.request.quote", "sales.proposal.write", "sales.sprint.close", "sales.order.call"],
       "items": ["skill:pricing", "skill:proposal", "agent:sales"],
+      "repos": ["hogwarts"]
+    },
+    {
+      "name": "payments",
+      "title": "Payments",
+      "title_ar": "التحصيل",
+      "keywords": {
+        "en": ["payments", "payment", "instalment", "installment", "collect", "overdue", "renewal"],
+        "ar": ["التحصيل", "الدفعات", "الأقساط", "المتأخرات", "التجديد"]
+      },
+      "formulas": ["sales.payment.collect"],
+      "items": ["skill:pricing", "agent:sales"],
       "repos": ["hogwarts"]
     }
   ],
@@ -332,7 +345,7 @@
     },
     {
       "kind": "source",
-      "id": "crm",
+      "id": "crm-board",
       "label": {
         "en": "CRM record",
         "ar": "سجل العميل"
