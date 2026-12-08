@@ -426,7 +426,10 @@ export function ReviewSpotlight({
     const previous = plannedAppliedRef.current.value;
     plannedAppliedRef.current = { id, value: next };
     setScheduleAt((cur) => (next ? next : cur && cur === previous ? "" : cur));
-  }, [reviewQueue.activeDraftId, reviewQueue.drafts]);
+    // The time only counts under Later. The box opens on "now" by default, and
+    // a planned post must not go out the moment someone approves it.
+    if (next) setDestination("schedule");
+  }, [reviewQueue.activeDraftId, reviewQueue.drafts, setDestination]);
 
   // A time whenever Later is on and none is set — the seed for both ways in.
   //
