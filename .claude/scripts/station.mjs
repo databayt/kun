@@ -1016,8 +1016,10 @@ export function settings(ctx, dept, input = {}) {
   }
   const current = (key, choice) => readSpec(ctx, proj, choice.stage)?.decisions?.[key] ?? choice.default
   // --all: every tab with its `when`, and the jobs; otherwise only the tabs that fit, bare
+  // `plain: true`: an app released before `--all` has no sub filter and asks without a sub; it keeps this tab whatever its `when.subs`
   const all = input.all === true
-  const tabs = (all ? asList(doc.tabs) : fittingTabs(doc, pack, input)).map((t) => {
+  const fits = fittingTabs(doc, pack, input)
+  const tabs = (all ? asList(doc.tabs) : asList(doc.tabs).filter((t) => fits.includes(t) || (t.plain === true && !input.sub))).map((t) => {
     const base = { id: t.id, label: L(t.label), ...(all ? { when: whenOf(t) } : {}) }
     if (!t.keys) return { ...base, source: t.source ?? null }
     // A choice tab may also draw a source (Sales' Task tab: the chips, then the school's CRM record field).
@@ -2984,6 +2986,11 @@ function runTests() {
     ok(!tabIds(sh("hogwarts", { sub: "payments", block: "attendance" })).includes("pitch"), "payments has no pitch")
     const g = sh("hogwarts", { block: "attendance" }).tabs.find((x) => x.id === "pitch").groups[0]
     eq([g.key, g.default, g.options.map((o) => o.value)], ["pitch", "message", ["message", "demo"]])
+  })
+  t("settings: a `plain` tab stays for an app that asks without a sub, and follows its `when` once a sub is given", () => {
+    const ids = (input) => settings(mk("none"), "marketing", { repo: "hogwarts", ...input }).tabs.map((x) => x.id)
+    ok(ids({}).includes("measure"), "asked without a sub")
+    ok(!ids({ sub: "copywriting" }).includes("measure"), "copywriting")
   })
   t("settings: every department follows the Sales menu: a default sub, at most six tabs per sub and repo, work before New, no choice tab with a `when`", () => {
     for (const dept of ["business", "image", "marketing", "rnd", "support", "tech", "video"]) {
