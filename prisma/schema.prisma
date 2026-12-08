@@ -278,6 +278,13 @@ model SocialDraftRequest {
   createdAt  DateTime  @default(now())
   answeredAt DateTime?
 
+  /// The day and time a content pack planned this post for (an instant; packs
+  /// are written in Africa/Khartoum, UTC+2). Null for an ad-hoc draft. Only a
+  /// hint: the review composer prefills its schedule input from it, and the
+  /// Calendar lists a dated draft that has no plan slot. Nothing is scheduled
+  /// by it — a person still approves.
+  plannedFor DateTime?
+
   /// The queue read: oldest pending first.
   @@index([status, createdAt])
   /// The thread read, and the review queue's latest-turn filter.

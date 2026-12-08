@@ -11,7 +11,9 @@ import {
   buildManifest,
   buildPlan,
   checkWa,
+  fillDates,
   importRows,
+  khartoumInstant,
   mediaKeys,
   normalize,
   parseCsv,
@@ -212,4 +214,55 @@ test("the manifest carries every platform, codes and cdn urls", () => {
   assert.equal(v.platforms.LinkedIn.text, "نص لينكدإن");
   assert.equal(v.platforms.Facebook.trackingCode, "T-V1-FB");
   assert.ok(v.media[0].url.startsWith("https://cdn.databayt.org/balqalam/"));
+});
+
+test("planned dates read as Africa/Khartoum (UTC+2)", () => {
+  assert.equal(khartoumInstant("2030-01-09", "20:30").toISOString(), "2030-01-09T18:30:00.000Z");
+  assert.equal(khartoumInstant("2030-01-09", "00:15").toISOString(), "2030-01-08T22:15:00.000Z");
+  assert.equal(khartoumInstant("2030-02-30", "20:30"), null);
+  assert.equal(khartoumInstant("2030-01-09", "24:00"), null);
+  assert.equal(khartoumInstant(undefined, "20:30"), null);
+});
+
+test("import writes plannedFor, and dates fills only answered rows still without it", async () => {
+  const plan = buildPlan(readPack(fixture().dir));
+  const rows = renderRows(plan, { wa: "966500000000", brand: "balqalam", requestedBy: "who@example.org", month: "m" });
+  assert.ok(rows.every((r) => r.plannedFor instanceof Date));
+  assert.equal(rows[0].plannedFor.toISOString(), khartoumInstant(rows[0].i.date, rows[0].i.time).toISOString());
+
+  const inserted = [];
+  const insertSql = async (strings, ...v) => {
+    if (strings.join("?").includes("SELECT")) return [];
+    inserted.push(v);
+    return [];
+  };
+  await importRows(rows, { sql: insertSql, log: () => {} });
+  // UTC text, never a Date: the driver would write it in this computer's local time.
+  assert.equal(inserted[0][10], rows[0].plannedFor.toISOString().slice(0, -1));
+
+  // dates: first row answered without a date, second consumed, third not imported
+  const [a, b] = plan.importable;
+  const store = [
+    { id: "r1", brief: `x [${a.fbCode}]`, status: "answered", plannedFor: null },
+    { id: "r2", brief: `x [${b.fbCode}]`, status: "consumed", plannedFor: null },
+  ];
+  const updates = [];
+  const sql = async (strings, ...v) => {
+    const text = strings.join("?");
+    if (text.includes("SELECT")) {
+      const code = v[1].replaceAll("%", "").replaceAll("[", "").replaceAll("]", "").replaceAll("\\", "");
+      return store.filter((r) => r.brief.includes(code));
+    }
+    updates.push({ text, v });
+    return [];
+  };
+  const dry = await fillDates(plan, { brand: "balqalam", sql, dry: true, log: () => {} });
+  assert.equal(updates.length, 0);
+  assert.deepEqual(dry, { filled: 1, unchanged: 0, skipped: 1, missing: 0 });
+  const real = await fillDates(plan, { brand: "balqalam", sql, log: () => {} });
+  assert.deepEqual(real, { filled: 1, unchanged: 0, skipped: 1, missing: 0 });
+  assert.equal(updates.length, 1);
+  assert.match(updates[0].text, /status" = 'answered'/);
+  assert.equal(updates[0].v[0], khartoumInstant(a.date, a.time).toISOString().slice(0, -1));
+  assert.equal(updates[0].v[1], "r1");
 });

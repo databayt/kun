@@ -32,6 +32,7 @@ import {
   inlineDraftEnabled,
 } from "@/lib/google-draft";
 import { checkCraft, craftFailures, type CraftFinding } from "@/lib/craft";
+import { datedDraftSlots } from "@/lib/social-planned";
 import { allowInlineDraft, getClientIp } from "@/lib/rate-limit";
 import { productMediaFor } from "@/lib/social-concept";
 import {
@@ -77,6 +78,8 @@ export interface PostResult {
   ok: boolean;
   error?: string;
   results?: ChannelOutcome[];
+  /** A video send got no answer: it may be live — look at the page. */
+  unknown?: boolean;
 }
 
 // Platforms fetch media themselves, so every entry has to be a public URL —
@@ -712,7 +715,10 @@ export async function recordPublishedPiece(
   mediaUrls: string[],
   outcomes: ChannelOutcome[],
 ): Promise<void> {
-  if (!outcomes.some((outcome) => outcome.ok)) return;
+  // An UNKNOWN outcome is recorded too, as an inert `failed` row (the drain
+  // only reads `scheduled`): it is the trace the "already sent" guard counts,
+  // so pressing Send a second time cannot post the same video again.
+  if (!outcomes.some((outcome) => outcome.ok || outcome.unknown)) return;
   try {
     await db.socialPiece.create({
       data: {
@@ -775,7 +781,122 @@ export async function createScheduledPiece(
   return piece.variants.length;
 }
 
-export async function publishDirect(input: unknown): Promise<PostResult> {
+// ——— A draft sent by an app that does not send its id (0.3.8) ———
+//
+// App 0.3.8 posts a reviewed draft through plain publish/schedule with the
+// edited text and no draft id, so the draft stayed `answered` and could be
+// sent again. The machine routes pass an actor; with one, the sent text is
+// matched to an `answered` draft of the same brand and that draft is claimed
+// before delivery, exactly as approve() claims it.
+
+const normText = (s: string): string => s.replace(/\r\n?/g, "\n").trim();
+
+const SENT_WINDOW_MS = 30 * 24 * 3600_000;
+
+/** Starts the `result` of a variant whose send got no answer. */
+export const UNKNOWN_RESULT_PREFIX = "unknown:";
+
+export const ALREADY_SENT = "This post was already sent or scheduled.";
+
+// The one claim, shared by approve() and the app path: `status: "answered"` in
+// the WHERE is the whole concurrency guarantee.
+async function claimDraft(id: string, note: string): Promise<boolean> {
+  const claimed = await db.socialDraftRequest.updateMany({
+    where: { id, status: "answered" },
+    data: { status: "consumed", note },
+  });
+  return claimed.count > 0;
+}
+
+async function releaseDraft(id: string, reason: string): Promise<void> {
+  await db.socialDraftRequest
+    .updateMany({
+      where: { id, status: "consumed" },
+      data: { status: "answered", note: `approve failed: ${reason}` },
+    })
+    .catch(() => {});
+}
+
+async function noteDraft(id: string, note: string): Promise<void> {
+  await db.socialDraftRequest
+    .updateMany({ where: { id, status: "consumed" }, data: { note } })
+    .catch(() => {});
+}
+
+type SentMatch =
+  | { kind: "none" }
+  | { kind: "claimed"; draftId: string }
+  | { kind: "refused"; error: string };
+
+/**
+ * Find the draft the app sent. `ar` and `en` are compared separately (the app
+ * puts exactly one of them in the composer, trimmed) after normalising line
+ * endings and outer whitespace only. Oldest answered match is claimed. If
+ * every match is lost to a race, or the matching draft is already consumed and
+ * the same text is scheduled / published (30 days) / of unknown outcome, the
+ * send is refused rather than repeated.
+ */
+export async function claimSentDraft(
+  product: string,
+  text: string,
+  who: string,
+  verb: "sent" | "scheduled",
+): Promise<SentMatch> {
+  const wanted = normText(text);
+  const matches = (r: { ar: string | null; en: string | null }): boolean =>
+    (r.ar !== null && normText(r.ar) === wanted) ||
+    (r.en !== null && normText(r.en) === wanted);
+
+  const answered = (
+    await db.socialDraftRequest.findMany({
+      where: { brand: product, status: "answered" },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, ar: true, en: true },
+    })
+  ).filter(matches);
+  for (const row of answered) {
+    if (await claimDraft(row.id, `${verb} from the app by ${who}`)) {
+      return { kind: "claimed", draftId: row.id };
+    }
+  }
+  // Every matching draft was taken between the read and the claim: someone
+  // else is sending it right now, and their variant may not exist yet.
+  if (answered.length > 0) return { kind: "refused", error: ALREADY_SENT };
+
+  const consumed = (
+    await db.socialDraftRequest.findMany({
+      where: { brand: product, status: "consumed" },
+      orderBy: { createdAt: "desc" },
+      take: 300,
+      select: { id: true, ar: true, en: true },
+    })
+  ).filter(matches);
+  if (consumed.length === 0) return { kind: "none" };
+
+  const since = new Date(Date.now() - SENT_WINDOW_MS);
+  const dup = await db.socialVariant.findFirst({
+    where: {
+      piece: { brand: product },
+      text: { in: [...new Set([text, wanted])] },
+      OR: [
+        { status: { in: ["scheduled", "publishing"] } },
+        { status: "published", publishedAt: { gte: since } },
+        {
+          status: "failed",
+          result: { startsWith: UNKNOWN_RESULT_PREFIX },
+          createdAt: { gte: since },
+        },
+      ],
+    },
+    select: { id: true },
+  });
+  return dup ? { kind: "refused", error: ALREADY_SENT } : { kind: "none" };
+}
+
+export async function publishDirect(
+  input: unknown,
+  actor?: SocialActor,
+): Promise<PostResult> {
   const parsed = publishSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -785,6 +906,19 @@ export async function publishDirect(input: unknown): Promise<PostResult> {
   }
 
   const { product, text, channels, mediaUrls } = parsed.data;
+
+  let draftId: string | undefined;
+  if (actor) {
+    const match = await claimSentDraft(
+      product,
+      text,
+      actor.login ?? "contributor",
+      "sent",
+    );
+    if (match.kind === "refused") return { ok: false, error: match.error };
+    if (match.kind === "claimed") draftId = match.draftId;
+  }
+
   const result = await deliverPost({
     product,
     text,
@@ -794,7 +928,31 @@ export async function publishDirect(input: unknown): Promise<PostResult> {
 
   await recordPublishedPiece(product, text, mediaUrls, result.results);
 
-  return result;
+  if (draftId) await settleDraft(draftId, result);
+  return unknownNotice(result);
+}
+
+/** The draft after a send: back to the queue on a TOTAL failure only; an unknown outcome keeps it consumed. */
+async function settleDraft(draftId: string, result: PostResult): Promise<void> {
+  const results = result.results ?? [];
+  if (results.some((outcome) => outcome.unknown)) {
+    await noteDraft(draftId, "send unknown: the video may be on the page — check it before sending again");
+  } else if (!results.some((outcome) => outcome.ok)) {
+    await releaseDraft(draftId, result.error ?? "unknown error");
+  }
+}
+
+/** The immediate path's wording for an unknown outcome. */
+function unknownNotice<T extends PostResult>(result: T): T {
+  if (result.ok || !result.results?.some((o) => o.unknown)) return result;
+  const said = result.error ?? "No answer from the platform";
+  return {
+    ...result,
+    unknown: true,
+    error: /check the page/.test(said)
+      ? said
+      : `${said} — it may have been posted, check the page before sending again.`,
+  };
 }
 
 const approveMetaSchema = z.object({
@@ -855,11 +1013,7 @@ export async function approve(
   // The claim. `status: "answered"` in the WHERE is the whole concurrency
   // guarantee — two reviewers approving the same draft race on one UPDATE and
   // exactly one wins (same pattern as the drain and the approval link).
-  const claimed = await db.socialDraftRequest.updateMany({
-    where: { id: meta.data.draftId, status: "answered" },
-    data: { status: "consumed", note: `approved by ${who}` },
-  });
-  if (claimed.count === 0) {
+  if (!(await claimDraft(meta.data.draftId, `approved by ${who}`))) {
     return {
       ok: false,
       error: "Already handled — someone else decided this draft.",
@@ -883,12 +1037,7 @@ export async function approve(
         err,
         "Could not schedule the post.",
       );
-      await db.socialDraftRequest
-        .updateMany({
-          where: { id: meta.data.draftId, status: "consumed" },
-          data: { status: "answered", note: `approve failed: ${failed.error}` },
-        })
-        .catch(() => {});
+      await releaseDraft(meta.data.draftId, failed.error ?? "unknown error");
       return failed;
     }
   }
@@ -904,20 +1053,11 @@ export async function approve(
   // Total failure: nothing reached any platform, so the draft goes back to
   // the queue with the reason. A PARTIAL failure stays consumed — the post is
   // public somewhere, and a re-approve would double-post the channels that
-  // landed (the recorded variants carry the per-channel truth).
-  if (!result.results.some((outcome) => outcome.ok)) {
-    await db.socialDraftRequest
-      .updateMany({
-        where: { id: meta.data.draftId, status: "consumed" },
-        data: {
-          status: "answered",
-          note: `approve failed: ${result.error ?? "unknown error"}`,
-        },
-      })
-      .catch(() => {});
-  }
+  // landed (the recorded variants carry the per-channel truth). An UNKNOWN
+  // outcome (a video that timed out) stays consumed too: it may be live.
+  await settleDraft(meta.data.draftId, result);
 
-  return result;
+  return unknownNotice(result);
 }
 
 const dismissSchema = z.object({
@@ -977,7 +1117,10 @@ export interface ScheduleResult {
 // The producer the drain has been waiting for. Writes variants straight to
 // `scheduled` — no approval link, because scheduling IS the approval: a
 // contributor picked the copy, the channels, and the moment.
-export async function schedule(input: unknown): Promise<ScheduleResult> {
+export async function schedule(
+  input: unknown,
+  actor?: SocialActor,
+): Promise<ScheduleResult> {
   const parsed = publishSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -1002,6 +1145,20 @@ export async function schedule(input: unknown): Promise<ScheduleResult> {
     return { ok: false, error: "That time is in the past." };
   }
 
+  // The app's draft leaves the queue BEFORE anything is written, like
+  // approve(); a time error above never consumes it.
+  let draftId: string | undefined;
+  if (actor) {
+    const match = await claimSentDraft(
+      product,
+      text,
+      actor.login ?? "contributor",
+      "scheduled",
+    );
+    if (match.kind === "refused") return { ok: false, error: match.error };
+    if (match.kind === "claimed") draftId = match.draftId;
+  }
+
   try {
     const count = await createScheduledPiece(
       product,
@@ -1012,7 +1169,12 @@ export async function schedule(input: unknown): Promise<ScheduleResult> {
     );
     return { ok: true, count, at: when.toISOString() };
   } catch (err: unknown) {
-    return internalFail(err, "Could not schedule the post.");
+    const failed = internalFail<ScheduleResult>(
+      err,
+      "Could not schedule the post.",
+    );
+    if (draftId) await releaseDraft(draftId, failed.error ?? "unknown error");
+    return failed;
   }
 }
 
@@ -1151,6 +1313,8 @@ export interface AnsweredDraft {
   slot: string | null;
   /** Feature id the post is about, when the ask recorded one. */
   feature: string | null;
+  /** ISO instant a content pack planned it for, or null. A hint only. */
+  plannedFor: string | null;
 }
 
 export interface AnsweredDraftsResult {
@@ -1182,6 +1346,7 @@ export const ANSWERED_SELECT = {
   answeredAt: true,
   slot: true,
   feature: true,
+  plannedFor: true,
 } as const;
 
 export function toAnsweredDraft(row: {
@@ -1198,9 +1363,11 @@ export function toAnsweredDraft(row: {
   answeredAt: Date | null;
   slot: string | null;
   feature: string | null;
+  plannedFor?: Date | null;
 }): AnsweredDraft {
   return {
     ...row,
+    plannedFor: row.plannedFor?.toISOString() ?? null,
     ar: row.ar ?? "",
     en: row.en ?? "",
     createdAt: row.createdAt.toISOString(),
@@ -1220,8 +1387,14 @@ export async function listAnswered(): Promise<AnsweredDraftsResult> {  try {
         status: "answered",
         OR: [{ slot: null }, { slot: { in: dueKeys } }],
       },
-      orderBy: { createdAt: "asc" },
-      take: 40,
+      // Dated drafts first, soonest first; the rest keep oldest-first. The cap
+      // is 120, not 40: one pack is a month of posts (30+ rows) and a brand
+      // or two can arrive together, and ad-hoc asks must not fall off the end.
+      orderBy: [
+        { plannedFor: { sort: "asc", nulls: "last" } },
+        { createdAt: "asc" },
+      ],
+      take: 120,
       select: ANSWERED_SELECT,
     });
     return { ok: true, drafts: rows.map(toAnsweredDraft) };
@@ -1466,13 +1639,68 @@ export async function calendarSlots(brand?: unknown): Promise<CalendarResult> {
           select: { id: true, slot: true, status: true },
         })
       : [];
-    return {
-      ok: true,
-      slots: joinSlots(
-        plan,
-        drafts.map((d) => ({ id: d.id, slot: d.slot as string, status: d.status })),
-      ),
+    const slots = joinSlots(
+      plan,
+      drafts.map((d) => ({ id: d.id, slot: d.slot as string, status: d.status })),
+    );
+
+    // Dated drafts without a slot: drafted before approval, queued once
+    // approved and scheduled, published after.
+    const dated =
+      (await db.socialDraftRequest.findMany({
+        where: {
+          brand: { in: brands },
+          slot: null,
+          plannedFor: { not: null },
+          status: { in: ["answered", "consumed"] },
+        },
+        orderBy: { plannedFor: "asc" },
+        select: {
+          id: true,
+          brand: true,
+          brief: true,
+          ar: true,
+          en: true,
+          feature: true,
+          plannedFor: true,
+          status: true,
+        },
+      })) ?? [];
+    const consumed = dated.filter((d) => d.status === "consumed");
+    const sent = consumed.length
+      ? ((await db.socialVariant.findMany({
+          where: {
+            piece: { brand: { in: brands } },
+            status: { in: ["scheduled", "publishing", "published"] },
+            text: {
+              in: consumed.flatMap((d) =>
+                [d.ar, d.en].flatMap((t) => (t ? [t.trim()] : [])),
+              ),
+            },
+          },
+          select: { status: true, text: true, piece: { select: { brand: true } } },
+        })) ?? [])
+      : [];
+    const stateOf = (d: (typeof dated)[number]): CalendarState => {
+      if (d.status === "answered") return "drafted";
+      const texts = [d.ar, d.en].flatMap((t) => (t ? [normText(t)] : []));
+      const mine = sent.filter(
+        (v) => v.piece.brand === d.brand && texts.includes(normText(v.text)),
+      );
+      if (mine.some((v) => v.status === "published")) return "published";
+      if (mine.length > 0) return "queued";
+      // Consumed but no variant carries its text (the copy was edited before
+      // sending): a past planned time reads as published, a future one as queued.
+      return d.plannedFor && d.plannedFor.getTime() <= Date.now()
+        ? "published"
+        : "queued";
     };
+    const extra = datedDraftSlots(
+      dated.flatMap((d) =>
+        d.plannedFor ? [{ ...d, plannedFor: d.plannedFor, state: stateOf(d) }] : [],
+      ),
+    );
+    return { ok: true, slots: [...slots, ...extra] };
   } catch (err: unknown) {
     return internalFail(err, "Could not read the calendar.");
   }

@@ -9,5 +9,5 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request): Promise<Response> {
   const auth = await socialAuth(request);
   if (isResponse(auth)) return auth;
-  return socialJson(await publishDirect(await rawBody(request)));
+  return socialJson(await publishDirect(await rawBody(request), { login: auth.login }));
 }

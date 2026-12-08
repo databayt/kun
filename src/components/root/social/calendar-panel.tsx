@@ -44,12 +44,25 @@ import {
   weeklyPickIndexes,
 } from "@/components/root/social/rotation";
 import { dueSlots, planFor } from "@/components/root/social/plan";
+import { datedDraftSlots } from "@/lib/social-planned";
 import { MonthPlan, type PlannedSlot } from "@/components/root/social/month-plan";
 
 /** A live draft turn that answers a plan slot. */
 export interface SlotDraft {
   id: string;
   slot: string;
+  status: string;
+}
+
+/** An imported draft with a planned day and no plan slot (plannedFor is an ISO instant). */
+export interface DatedDraft {
+  id: string;
+  brand: string;
+  brief: string;
+  ar: string | null;
+  en: string | null;
+  feature: string | null;
+  plannedFor: string;
   status: string;
 }
 
@@ -77,9 +90,11 @@ const STATE_RANK = ["consumed", "answered", "pending", "failed", "dismissed"];
 export function CalendarPanel({
   recent,
   slotDrafts,
+  datedDrafts = [],
 }: {
   recent: RecentAsk[];
   slotDrafts: SlotDraft[];
+  datedDrafts?: DatedDraft[];
 }) {
   const { lang, t, product } = useSocial();
   const router = useRouter();
@@ -97,11 +112,21 @@ export function CalendarPanel({
         best.set(d.slot, d);
       }
     }
-    return planFor(product).map((s) => {
+    const fromPlan: PlannedSlot[] = planFor(product).map((s) => {
       const d = best.get(s.key);
       return { ...s, draftId: d?.id ?? null, state: d?.status ?? null };
     });
-  }, [product, slotDrafts]);
+    // Dated drafts with no slot sit on the grid at their Khartoum day. A brand
+    // with no plan keeps its pillar list (the grid replaces it only when a
+    // plan exists), so they join only where the grid is already shown.
+    if (fromPlan.length === 0) return fromPlan;
+    const dated: PlannedSlot[] = datedDraftSlots(
+      datedDrafts
+        .filter((d) => d.brand === product)
+        .map((d) => ({ ...d, plannedFor: new Date(d.plannedFor), state: d.status })),
+    ).map((s) => ({ ...s, state: s.state }));
+    return [...fromPlan, ...dated].sort((a, b) => a.date.localeCompare(b.date));
+  }, [product, slotDrafts, datedDrafts]);
 
   const [queueing, setQueueing] = useState<string | null>(null);
   // Optimistic queue state for briefs asked from either surface — the server

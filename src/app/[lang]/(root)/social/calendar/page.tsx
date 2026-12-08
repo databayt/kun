@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { db } from "@/lib/db";
 import {
   CalendarPanel,
+  type DatedDraft,
   type RecentAsk,
   type SlotDraft,
 } from "@/components/root/social/calendar-panel";
@@ -15,7 +16,7 @@ import {
  */
 export default function SocialCalendarPage() {
   return (
-    <Suspense fallback={<CalendarPanel recent={[]} slotDrafts={[]} />}>
+    <Suspense fallback={<CalendarPanel recent={[]} slotDrafts={[]} datedDrafts={[]} />}>
       <CalendarContent />
     </Suspense>
   );
@@ -24,8 +25,9 @@ export default function SocialCalendarPage() {
 async function CalendarContent() {
   let recent: RecentAsk[] = [];
   let slotDrafts: SlotDraft[] = [];
+  let datedDrafts: DatedDraft[] = [];
   try {
-    const [rows, slotted] = await Promise.all([
+    const [rows, slotted, dated] = await Promise.all([
       db.socialDraftRequest.findMany({
         where: {
           createdAt: { gt: new Date(Date.now() - 14 * 24 * 60 * 60_000) },
@@ -40,7 +42,31 @@ async function CalendarContent() {
         orderBy: { createdAt: "asc" },
         select: { id: true, slot: true, status: true },
       }),
+      // Imported drafts that carry a planned day but no plan slot.
+      db.socialDraftRequest.findMany({
+        where: {
+          slot: null,
+          plannedFor: { not: null },
+          status: { in: ["answered", "consumed"] },
+        },
+        orderBy: { plannedFor: "asc" },
+        select: {
+          id: true,
+          brand: true,
+          brief: true,
+          ar: true,
+          en: true,
+          feature: true,
+          plannedFor: true,
+          status: true,
+        },
+      }),
     ]);
+    datedDrafts = dated.flatMap((row) =>
+      row.plannedFor
+        ? [{ ...row, plannedFor: row.plannedFor.toISOString() }]
+        : [],
+    );
     slotDrafts = slotted.map((row) => ({
       id: row.id,
       slot: row.slot as string,
@@ -56,5 +82,9 @@ async function CalendarContent() {
     // No DATABASE_URL (preview deployments) — the calendar still renders the
     // plan; only the queue chips go quiet.
   }
-  return <CalendarPanel recent={recent} slotDrafts={slotDrafts} />;
+  return <CalendarPanel
+      recent={recent}
+      slotDrafts={slotDrafts}
+      datedDrafts={datedDrafts}
+    />;
 }

@@ -13,6 +13,12 @@
 //   node scripts/social-pack.mjs upload <dir> [--dry]
 //   node scripts/social-pack.mjs import <dir> --wa <digits> [--dry] [--include-conditional]
 //   node scripts/social-pack.mjs verify <dir>
+//   node scripts/social-pack.mjs dates  <dir> [--dry]
+//
+// `dates` fills "plannedFor" on rows imported earlier (matched by the
+// `[<code>-FB]` token in `brief`), only while the row is still `answered`.
+// The column comes from migration 20261208120000_social_draft_planned_for,
+// which must be applied first. import writes it too.
 //
 // <dir> is the extracted top folder. The pack's own decisions (moved dates,
 // holds, conditions, requester, brand) live in an `overrides.json` kept in the
@@ -355,6 +361,25 @@ export function buildPlan(pack, { wa, includeConditional = false } = {}) {
   return { items, importable };
 }
 
+/** "2026-12-08" + "20:30" in Africa/Khartoum (UTC+2, no DST) -> a Date; null when either part is not valid. */
+export function khartoumInstant(date, time) {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date ?? "");
+  const t = /^(\d{1,2}):(\d{2})$/.exec(time ?? "");
+  if (!d || !t) return null;
+  const [y, mo, da, h, mi] = [d[1], d[2], d[3], t[1], t[2]].map(Number);
+  if (h > 23 || mi > 59) return null;
+  const wall = new Date(Date.UTC(y, mo - 1, da, h, mi));
+  if (wall.getUTCMonth() !== mo - 1 || wall.getUTCDate() !== da) return null;
+  return new Date(wall.getTime() - 2 * 3600_000);
+}
+
+/**
+ * A Date as the UTC text a `timestamp without time zone` column must get. The
+ * driver writes a raw Date in this computer's local time, the column drops the
+ * offset, and Prisma then reads it as UTC: two hours late from Khartoum.
+ */
+export const utcText = (d) => d.toISOString().replace("Z", "");
+
 export function buildBrief({ date, time, title, fbCode, reason, status }) {
   const head = `${date} (${weekdayAr(date)}) · ${title} · [${fbCode}]`;
   const tail = [`الموعد المخطّط: ${time} بتوقيت السودان (Africa/Khartoum). المنشور جاهز للمراجعة، لا جدولة ولا نشر قبل اعتماد شخص.`];
@@ -455,6 +480,8 @@ export function renderRows(plan, { wa, brand, requestedBy, month }) {
     const ar = i._post.sections.Facebook.replaceAll(WA_PLACEHOLDER, wa);
     if (/\{\{/.test(ar)) throw new Error(`${i.fbCode}: an unreplaced {{…}} placeholder remains`);
     if (tooLong(ar)) throw new Error(`${i.fbCode}: ${ar.length} chars after substitution, over ${MAX_TEXT}`);
+    const plannedFor = khartoumInstant(i.date, i.time);
+    if (!plannedFor) throw new Error(`${i.fbCode}: cannot read the planned date "${i.date}" "${i.time}"`);
     if (!i.attach.length) throw new Error(`${i.fbCode}: no media`);
     if (i.attach.length > MAX_MEDIA) throw new Error(`${i.fbCode}: ${i.attach.length} media, over ${MAX_MEDIA}`);
     return {
@@ -466,6 +493,7 @@ export function renderRows(plan, { wa, brand, requestedBy, month }) {
       brief: i.brief,
       mediaUrls: i.attach.map((m) => `${CDN}/${m.key}`),
       shape: i.shape,
+      plannedFor,
       note: `import ${month} pack · ${i.fbCode}`,
       craft: checkCraft({ ar, en: "", brand, channel: "facebook", allowedFrom: i.brief }),
     };
@@ -498,13 +526,56 @@ export async function importRows(rows, { sql, dry = false, log = console.log, no
     await sql`
       INSERT INTO "SocialDraftRequest"
         ("id", "brand", "brief", "requestedBy", "status", "ar", "en", "note",
-         "mediaUrls", "channel", "shape", "createdAt", "answeredAt")
+         "mediaUrls", "channel", "shape", "createdAt", "answeredAt", "plannedFor")
       VALUES (${newId()}, ${r.brand}, ${r.brief}, ${r.requestedBy}, 'answered', ${r.ar}, ${null},
-              ${r.note}, ${r.mediaUrls}, 'facebook', ${r.shape}, ${createdAt}, now())`;
+              ${r.note}, ${r.mediaUrls}, 'facebook', ${r.shape}, ${utcText(createdAt)}, now(), ${utcText(r.plannedFor)})`;
     queued++;
     log(`queued  ${tag}`);
   }
   return { queued, skipped };
+}
+
+// ── Dates ─────────────────────────────────────────────────────────────
+
+// Fill "plannedFor" on rows imported before the column existed. Matched on the
+// brand and the `[<code>-FB]` token; only a row still `answered` is touched,
+// and the UPDATE repeats that condition so an approval racing this cannot be
+// disturbed. Never creates, approves, schedules or publishes.
+export async function fillDates(plan, { brand, sql, dry = false, log = console.log } = {}) {
+  const counts = { filled: 0, unchanged: 0, skipped: 0, missing: 0 };
+  for (const i of plan.importable) {
+    const when = khartoumInstant(i.date, i.time);
+    const tag = `${i.date} ${i.time}  ${i.fbCode.padEnd(14)} ${i.title}`;
+    if (!when) throw new Error(`${i.fbCode}: cannot read the planned date "${i.date}" "${i.time}"`);
+    const token = `%[${likeEscape(i.fbCode)}]%`;
+    const rows = await sql`
+      SELECT "id", "status", to_char("plannedFor", 'YYYY-MM-DD"T"HH24:MI:SS.MS') AS "plannedFor" FROM "SocialDraftRequest"
+       WHERE "brand" = ${brand} AND "brief" LIKE ${token}`;
+    if (!rows.length) {
+      counts.missing++;
+      log(`not imported  ${tag}`);
+      continue;
+    }
+    for (const row of rows) {
+      if (row.status !== "answered") {
+        counts.skipped++;
+        log(`skip (${row.status})  ${tag}`);
+      } else if (row.plannedFor === utcText(when)) {
+        counts.unchanged++;
+        log(`unchanged  ${tag}`);
+      } else if (dry) {
+        counts.filled++;
+        log(`would set ${when.toISOString()}  ${tag}`);
+      } else {
+        await sql`
+          UPDATE "SocialDraftRequest" SET "plannedFor" = ${utcText(when)}
+           WHERE "id" = ${row.id} AND "status" = 'answered'`;
+        counts.filled++;
+        log(`set ${when.toISOString()}  ${tag}`);
+      }
+    }
+  }
+  return counts;
 }
 
 // ── Manifest (private, every platform) ────────────────────────────────
@@ -571,8 +642,8 @@ function printPlan(plan, json) {
 
 async function main(argv) {
   const [command, dirArg] = argv;
-  if (!["plan", "upload", "import", "verify"].includes(command) || !dirArg) {
-    console.error("Usage: social-pack.mjs plan|upload|import|verify <dir> [--json] [--dry] [--wa <digits>] [--include-conditional] [--overrides f] [--manifest f]");
+  if (!["plan", "upload", "import", "verify", "dates"].includes(command) || !dirArg) {
+    console.error("Usage: social-pack.mjs plan|upload|import|verify|dates <dir> [--json] [--dry] [--wa <digits>] [--include-conditional] [--overrides f] [--manifest f]");
     process.exit(1);
   }
   const here = dirname(fileURLToPath(import.meta.url));
@@ -616,6 +687,15 @@ async function main(argv) {
     const res = await verifyUrls(rows);
     for (const r of res) console.log(`${r.ok ? "ok  " : "BAD "} ${r.status} ${r.type} ${r.bytes}  ${r.url}`);
     if (res.some((r) => !r.ok)) process.exit(1);
+    return;
+  }
+
+  if (command === "dates") {
+    const { neon } = await import("@neondatabase/serverless");
+    const url = (process.env.DATABASE_URL ?? "").trim();
+    if (!url) throw new Error("DATABASE_URL is not set — check the central .env");
+    const c = await fillDates(plan, { brand: pack.ov.brand, sql: neon(url), dry });
+    console.log(`${dry ? "checked" : "done"}: ${c.filled} to set, ${c.unchanged} unchanged, ${c.skipped} not answered, ${c.missing} not imported`);
     return;
   }
 

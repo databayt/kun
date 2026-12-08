@@ -249,7 +249,17 @@ export async function sendFacebookVideo(
   text: string,
   videoUrl: string,
   product?: string,
-): Promise<{ ok: boolean; error?: string; externalId?: string }> {
+): Promise<{
+  ok: boolean;
+  error?: string;
+  externalId?: string;
+  /**
+   * True when the call timed out or the connection dropped: Facebook may have
+   * accepted the file, so the outcome is UNKNOWN — not a failure to retry. A
+   * Graph error reply (`!res.ok`) is a real answer and leaves this unset.
+   */
+  unknown?: boolean;
+}> {
   const { pageId, token } = await getFacebookConfig(product);
   if (!token || !pageId) {
     return { ok: false, error: notConfigured(product) };
@@ -277,9 +287,95 @@ export async function sendFacebookVideo(
     } | null;
     return { ok: true, externalId: body?.id };
   } catch (err: unknown) {
+    // No reply at all: the request may have landed. Never a plain failure.
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to send the video",
+      unknown: true,
+      error: `${UNKNOWN_VIDEO_PREFIX} ${
+        err instanceof Error ? err.message : "no answer from Facebook"
+      } — the video may have been posted, check the page`,
+    };
+  }
+}
+
+/** Starts the `error` of a video send whose outcome is unknown. */
+export const UNKNOWN_VIDEO_PREFIX = "unknown:";
+
+export type VideoLookup =
+  | { status: "found"; id: string }
+  | { status: "absent" }
+  | { status: "ambiguous"; reason: string }
+  | { status: "error"; reason: string };
+
+const norm = (s: string): string => s.replace(/\r\n?/g, "\n").trim();
+
+// Did a video with this description appear on the Page since `sinceMs`?
+// `GET /{page-id}/videos?fields=id,description,created_time` (the Page videos
+// edge, Page token; the docs show id/description/updated_time rows, and
+// created_time is a Video field). Conservative on purpose — the caller only
+// retries on `absent`:
+//  - one match -> found; two or more -> ambiguous
+//  - a video in the window with NO description may be ours still processing
+//    -> ambiguous
+//  - a full page whose oldest row is still inside the window may hide older
+//    rows -> ambiguous
+//  - any transport or Graph error -> error
+export async function findFacebookVideo(
+  text: string,
+  sinceMs: number,
+  product?: string,
+  timeoutMs = 8000,
+): Promise<VideoLookup> {
+  const { pageId, token } = await getFacebookConfig(product);
+  if (!token || !pageId) return { status: "error", reason: notConfigured(product) };
+  const LIMIT = 25;
+  try {
+    const url = new URL(
+      `https://graph.facebook.com/${GRAPH_VERSION}/${pageId}/videos`,
+    );
+    url.searchParams.set("fields", "id,description,created_time");
+    url.searchParams.set("limit", String(LIMIT));
+    url.searchParams.set("access_token", token);
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) return { status: "error", reason: await facebookError(res) };
+    const body = (await res.json().catch(() => null)) as {
+      data?: { id?: string; description?: string; created_time?: string }[];
+    } | null;
+    if (!body || !Array.isArray(body.data)) {
+      return { status: "error", reason: "unreadable answer from Facebook" };
+    }
+    // 60 s of slack: our clock against Facebook's.
+    const floor = sinceMs - 60_000;
+    const rows = body.data.map((v) => ({
+      id: v.id ?? "",
+      description: v.description,
+      at: v.created_time ? new Date(v.created_time).getTime() : NaN,
+    }));
+    if (rows.some((r) => Number.isNaN(r.at))) {
+      return { status: "ambiguous", reason: "a video has no readable time" };
+    }
+    const inWindow = rows.filter((r) => r.at >= floor);
+    const wanted = norm(text);
+    const matches = inWindow.filter(
+      (r) => r.description !== undefined && norm(r.description) === wanted,
+    );
+    if (matches.length === 1 && matches[0].id) {
+      return { status: "found", id: matches[0].id };
+    }
+    if (matches.length > 1) {
+      return { status: "ambiguous", reason: "several matching videos" };
+    }
+    if (inWindow.some((r) => !r.description)) {
+      return { status: "ambiguous", reason: "a new video has no description yet" };
+    }
+    if (rows.length >= LIMIT && rows.every((r) => r.at >= floor)) {
+      return { status: "ambiguous", reason: "the lookup page was full" };
+    }
+    return { status: "absent" };
+  } catch (err: unknown) {
+    return {
+      status: "error",
+      reason: err instanceof Error ? err.message : "lookup failed",
     };
   }
 }

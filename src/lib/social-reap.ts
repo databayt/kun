@@ -44,3 +44,64 @@ export function reapDecision(
   if (row.attempts >= maxAttempts) return { status: "failed" };
   return { status: "scheduled", scheduledFor: now };
 }
+
+// ——— A video whose send got no answer ———
+//
+// Facebook pulls the whole file before it replies, and the call gives up at
+// 25 s. A timeout or a dropped connection therefore does NOT mean the video
+// was not posted; only a Graph error REPLY does. Such a row (and a reaped
+// video row, whose function died mid-send) is not retried blind: the drain
+// looks on the Page for a video made since the attempt began whose description
+// equals the caption, and only a definite "absent" allows another send.
+
+/**
+ * How long after the attempt began before "not on the Page" counts as
+ * absent. Facebook accepts the upload, downloads `file_url` and encodes it
+ * before the video lists on the Page's videos edge; for a short clip that is
+ * minutes, and the 25 s window we waited is only the download. Ten minutes is
+ * a generous margin for the clips the packs carry, and still short of the
+ * drain's 25-minute second backoff, so the cost of waiting is one drain pass.
+ */
+export const VIDEO_SETTLE_MS = 10 * 60_000;
+
+const MARK = /^unknown: video sent at (\S+)/;
+
+/** The `result` of a video row awaiting its Page check; remembers when the attempt began. */
+export function unknownMark(startedAtMs: number, note: string): string {
+  return `unknown: video sent at ${new Date(startedAtMs).toISOString()} — ${note}`;
+}
+
+/** When the unclear attempt began, or null when the row carries no mark. */
+export function parseUnknownMark(result: string | null | undefined): number | null {
+  const m = MARK.exec(result ?? "");
+  const at = m ? new Date(m[1]).getTime() : NaN;
+  return Number.isNaN(at) ? null : at;
+}
+
+export type VideoCheckDecision =
+  | { action: "published"; id: string }
+  | { action: "retry" }
+  | { action: "wait"; until: Date }
+  | { action: "manual"; reason: string };
+
+export function videoCheckDecision(
+  lookup:
+    | { status: "found"; id: string }
+    | { status: "absent" }
+    | { status: "ambiguous"; reason: string }
+    | { status: "error"; reason: string },
+  startedAtMs: number,
+  nowMs: number,
+): VideoCheckDecision {
+  if (lookup.status === "found") return { action: "published", id: lookup.id };
+  if (lookup.status === "absent") {
+    const settled = startedAtMs + VIDEO_SETTLE_MS;
+    return nowMs >= settled
+      ? { action: "retry" }
+      : { action: "wait", until: new Date(settled) };
+  }
+  return {
+    action: "manual",
+    reason: `${lookup.status === "ambiguous" ? "unclear" : "lookup failed"} (${lookup.reason})`,
+  };
+}

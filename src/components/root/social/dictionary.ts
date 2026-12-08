@@ -169,6 +169,7 @@ export const SOCIAL_DICTIONARY = {
     // deliberate rather than missing.
     reviewHint: "Approvals and notices go to #social",
     scheduleLabel: "Schedule for",
+    scheduleSudanTime: "Sudan time",
     scheduledMsg: "Scheduled {count} channel(s) for {at}",
     scheduleHint:
       "Leave empty to publish now. Scheduled posts go out within ~15 minutes of the chosen time.",
@@ -685,6 +686,7 @@ export const SOCIAL_DICTIONARY = {
     comingSoon: "قريباً",
     reviewHint: "الاعتمادات والإشعارات تذهب إلى ‎#social",
     scheduleLabel: "جدولة في",
+    scheduleSudanTime: "بتوقيت السودان",
     scheduledMsg: "تمت جدولة {count} قناة في {at}",
     scheduleHint:
       "اتركه فارغاً للنشر الآن. المنشورات المجدولة تُنشر خلال ~15 دقيقة من الوقت المحدد.",

@@ -13,9 +13,11 @@ import {
 } from "@/components/root/social/config";
 import { productChannelWired } from "@/components/root/social/products";
 import {
+  findFacebookVideo,
   sendFacebookCarousel,
   sendFacebookPost,
   sendFacebookVideo,
+  type VideoLookup,
 } from "@/lib/facebook";
 import { sendInstagramPost } from "@/lib/instagram";
 import { sendSocialPost } from "@/lib/hermes";
@@ -40,6 +42,11 @@ export interface ChannelOutcome {
   ok: boolean;
   error?: string;
   /**
+   * The send got no answer (timeout, dropped connection): the post may be
+   * live. Not a failure to retry and not a success — see the video lookup.
+   */
+  unknown?: boolean;
+  /**
    * Platform-side post id, where the API returns one.
    *
    * Without it a published post cannot be found again — so it cannot be
@@ -57,6 +64,22 @@ export interface DeliverResult {
   error?: string;
   /** Per-channel truth. A partial failure is the common case worth surfacing. */
   results: ChannelOutcome[];
+  /** True when some channel's outcome is unknown (see ChannelOutcome.unknown). */
+  unknown?: boolean;
+}
+
+/** The caption Facebook receives for `text` — what its video description will equal. */
+export function facebookCaption(product: string, text: string): string {
+  return applyUtm(text, { channel: "facebook", brand: product });
+}
+
+/** Is this one video on the Page already? Same caption the send used. */
+export function lookupFacebookVideo(
+  product: string,
+  text: string,
+  sinceMs: number,
+): Promise<VideoLookup> {
+  return findFacebookVideo(facebookCaption(product, text), sinceMs, product);
 }
 
 function transportOf(id: ChannelId) {
@@ -235,6 +258,9 @@ export async function deliverPost({
       ok: Boolean(facebookOut?.ok),
       error: facebookOut?.error,
       externalId: facebookOut?.externalId,
+      ...(facebookOut && "unknown" in facebookOut && facebookOut.unknown
+        ? { unknown: true }
+        : {}),
     })),
     ...instagramChannels.map((channel) => ({
       channel,
@@ -267,6 +293,7 @@ export async function deliverPost({
       ok: false,
       error: failures.map((f) => `${f.channel}: ${f.error}`).join(" · "),
       results,
+      ...(failures.some((f) => f.unknown) ? { unknown: true } : {}),
     };
   }
   return { ok: true, results };

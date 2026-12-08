@@ -16,9 +16,16 @@ import {
   type ChannelId,
 } from "@/components/root/social/config";
 import { db } from "@/lib/db";
-import { resolveMediaUrls } from "@/lib/media-kind";
-import { deliverPost } from "@/lib/social-publish";
-import { REAP_AFTER_MS, reapDecision } from "@/lib/social-reap";
+import { resolveMediaUrls, splitMedia } from "@/lib/media-kind";
+import { deliverPost, lookupFacebookVideo } from "@/lib/social-publish";
+import {
+  REAP_AFTER_MS,
+  VIDEO_SETTLE_MS,
+  parseUnknownMark,
+  reapDecision,
+  unknownMark,
+  videoCheckDecision,
+} from "@/lib/social-reap";
 import { sendReview } from "@/lib/social-review";
 
 export const runtime = "nodejs";
@@ -37,6 +44,14 @@ const BATCH = 25;
 // Facebook photo call plus writes, so an item started at the buzzer still
 // finishes inside maxDuration. The budget, not BATCH, is the real bound.
 const BUDGET_MS = 30_000;
+// A Page check (8 s lookup) can be followed by a 25 s video resend, so a check
+// must START by BUDGET_MS - this: 20 s + 8 s + 25 s + writes stays under 60 s.
+const CHECK_RESERVE_MS = 10_000;
+
+const isFacebookVideo = (
+  channel: string,
+  urls: string[],
+): boolean => channel === "facebook" && splitMedia(urls).videos.length > 0;
 
 /** 5 min, then 25 — long enough for a transient platform outage to pass. */
 function backoffMs(attempts: number): number {
@@ -94,20 +109,43 @@ async function reapStuck(): Promise<DrainOutcome[]> {
       new Date(),
       MAX_ATTEMPTS,
     );
+    // A reaped VIDEO may have reached Facebook before the function died, so it
+    // is never put straight back to be re-sent: the drain lane returns it to
+    // the schedule carrying the attempt's start (the claim time = updatedAt),
+    // and the next pass looks on the Page first (attempts spent or not — the
+    // check also finds a video that did land). The approval lane has no such
+    // pass and a person could press the link again, so a video there fails
+    // with a note to look at the page.
+    const video = isFacebookVideo(
+      row.channel,
+      resolveMediaUrls(row.mediaUrls, row.mediaUrl),
+    );
+    const note = "reaped: the video may be on the page";
+    const data = video
+      ? decision.status === "pending"
+        ? {
+            status: "failed" as const,
+            result: `unknown: ${note} — look at the page before sending again`,
+          }
+        : {
+            status: "scheduled" as const,
+            scheduledFor: new Date(),
+            result: unknownMark(row.updatedAt.getTime(), note),
+          }
+      : decision.status === "failed"
+        ? { status: "failed" as const, result: "reaped: stuck in publishing" }
+        : decision.status === "pending"
+          ? { status: "pending" as const, result: "reaped: returned to pending" }
+          : {
+              status: "scheduled" as const,
+              scheduledFor: decision.scheduledFor,
+              result: "reaped: returned to schedule",
+            };
     // Conditional, like every transition here: the terminal write may have
     // landed between the read above and now.
     const claimed = await db.socialVariant.updateMany({
       where: { id: row.id, status: "publishing" },
-      data:
-        decision.status === "failed"
-          ? { status: "failed", result: "reaped: stuck in publishing" }
-          : decision.status === "pending"
-            ? { status: "pending", result: "reaped: returned to pending" }
-            : {
-                status: "scheduled",
-                scheduledFor: decision.scheduledFor,
-                result: "reaped: returned to schedule",
-              },
+      data,
     });
     if (claimed.count === 0) continue;
 
@@ -116,9 +154,9 @@ async function reapStuck(): Promise<DrainOutcome[]> {
       brand: row.piece.brand,
       channel: row.channel,
       status: "reaped",
-      detail: `→ ${decision.status}`,
+      detail: `→ ${data.status}`,
     });
-    if (decision.status === "failed") {
+    if (data.status === "failed") {
       await sendReview(
         `⚠️ Reaped a stuck publish after ${MAX_ATTEMPTS} attempts — ${row.piece.brand} → ${row.channel}.`,
         `social drain: ${row.piece.brand}`,
@@ -171,32 +209,117 @@ export async function GET(request: Request): Promise<Response> {
 
   for (const variant of due) {
     if (Date.now() - startedAt > BUDGET_MS) break;
-    processed += 1;
     const base = {
       variant: variant.id,
       brand: variant.piece.brand,
       channel: variant.channel,
     };
 
+    const urls = resolveMediaUrls(variant.mediaUrls, variant.mediaUrl);
+    // A video row left unclear by a timeout or a reap: look on the Page first.
+    const sentAt = isFacebookVideo(variant.channel, urls)
+      ? parseUnknownMark(variant.result)
+      : null;
+    if (sentAt !== null && Date.now() - startedAt > BUDGET_MS - CHECK_RESERVE_MS) {
+      continue; // not claimed, not counted: the next run takes it
+    }
+    processed += 1;
+
     // Claim before delivering. Two overlapping runs — a slow one and its
     // successor — both see the same row; the conditional update lets exactly
-    // one through, which is what stops a double post.
+    // one through, which is what stops a double post. A Page check does not
+    // spend an attempt: it is not a send.
     const claimed = await db.socialVariant.updateMany({
       where: { id: variant.id, status: "scheduled" },
-      data: { status: "publishing", attempts: { increment: 1 } },
+      data: {
+        status: "publishing",
+        ...(sentAt === null ? { attempts: { increment: 1 } } : {}),
+      },
     });
     if (claimed.count === 0) {
       results.push({ ...base, status: "lost-race" });
       continue;
     }
 
-    const attempts = variant.attempts + 1;
+    let attempts = variant.attempts + (sentAt === null ? 1 : 0);
+    if (sentAt !== null) {
+      const decision = videoCheckDecision(
+        await lookupFacebookVideo(variant.piece.brand, variant.text, sentAt),
+        sentAt,
+        Date.now(),
+      );
+      if (decision.action === "published") {
+        await db.socialVariant.update({
+          where: { id: variant.id },
+          data: {
+            status: "published",
+            publishedAt: new Date(),
+            result: "ok: found on the page after an unclear send",
+            externalId: decision.id,
+          },
+        });
+        results.push({ ...base, status: "published", detail: "found on the page" });
+        continue;
+      }
+      if (decision.action === "wait") {
+        await db.socialVariant.update({
+          where: { id: variant.id },
+          data: { status: "scheduled", scheduledFor: decision.until },
+        });
+        results.push({ ...base, status: "retrying", detail: "waiting for the video to list" });
+        continue;
+      }
+      if (decision.action === "manual" || attempts >= MAX_ATTEMPTS) {
+        const why =
+          decision.action === "manual"
+            ? decision.reason
+            : `not on the page after ${attempts} attempts`;
+        const error = `unknown: the video may be on the page — look there before sending again (${why})`;
+        await db.socialVariant.update({
+          where: { id: variant.id },
+          data: { status: "failed", result: error },
+        });
+        results.push({ ...base, status: "failed", detail: error });
+        await sendReview(
+          `⚠️ A video may or may not be on the page — ${variant.piece.brand} → ${variant.channel}. Look at the page; it was NOT resent. ${why}`,
+          `social drain: ${variant.piece.brand}`,
+        );
+        continue;
+      }
+      // Definitely absent after Facebook had time to list it: a real retry.
+      attempts += 1;
+      await db.socialVariant.update({
+        where: { id: variant.id },
+        data: { attempts: { increment: 1 } },
+      });
+    }
+
+    const attemptStart = Date.now();
     const result = await deliverPost({
       product: variant.piece.brand,
       text: variant.text,
       channels: [variant.channel as ChannelId],
-      mediaUrls: resolveMediaUrls(variant.mediaUrls, variant.mediaUrl),
+      mediaUrls: urls,
     });
+
+    // No answer from the video edge (timeout, dropped connection): Facebook
+    // may have taken the file, so this is not a retry. Back to the schedule
+    // with the attempt's start remembered; the Page check runs once the
+    // video has had VIDEO_SETTLE_MS to list. A Graph ERROR reply is not
+    // unknown and falls through to the ordinary retry below.
+    if (!result.ok && result.unknown) {
+      const error = result.error ?? "unknown outcome";
+      await db.socialVariant.update({
+        where: { id: variant.id },
+        data: {
+          status: "scheduled",
+          scheduledFor: new Date(attemptStart + VIDEO_SETTLE_MS),
+          result: unknownMark(attemptStart, error),
+        },
+      });
+      results.push({ ...base, status: "retrying", detail: error });
+      continue;
+    }
 
     if (result.ok) {
       await db.socialVariant.update({

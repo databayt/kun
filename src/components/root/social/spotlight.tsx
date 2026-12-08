@@ -104,6 +104,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { mediaKind } from "@/lib/media-kind";
+import { futurePlanned, khartoumClock } from "@/lib/social-planned";
 import {
   approveDraft,
   publishPostDirect,
@@ -405,6 +406,27 @@ export function ReviewSpotlight({
   // should survive the tab; a specific Tuesday evening is not, and restoring
   // one a week later would schedule into the past.
   const [scheduleAt, setScheduleAt] = React.useState("");
+
+  // A draft imported from a content pack carries the day and time it was
+  // planned for. Opening one fills the schedule input with it — only while the
+  // time is still ahead, and only once per draft, so a person's own edit is not
+  // overwritten when the queue refreshes. A value an earlier draft's plan put
+  // there is cleared when the next draft has none; one the person typed stays.
+  const plannedAppliedRef = React.useRef<{ id: string | null; value: string }>({
+    id: null,
+    value: "",
+  });
+  React.useEffect(() => {
+    const id = reviewQueue.activeDraftId;
+    if (plannedAppliedRef.current.id === id) return;
+    const draft = id ? reviewQueue.drafts.find((d) => d.id === id) : undefined;
+    if (id && !draft) return; // not loaded into the list yet — try again when it is
+    const planned = futurePlanned(draft?.plannedFor);
+    const next = planned ? toLocalInput(planned) : "";
+    const previous = plannedAppliedRef.current.value;
+    plannedAppliedRef.current = { id, value: next };
+    setScheduleAt((cur) => (next ? next : cur && cur === previous ? "" : cur));
+  }, [reviewQueue.activeDraftId, reviewQueue.drafts]);
 
   // A time whenever Later is on and none is set — the seed for both ways in.
   //
@@ -3488,6 +3510,11 @@ function ConfigChoices({
               "focus-visible:border-foreground/40 focus-visible:outline-none",
             )}
           />
+          {scheduleAt && !Number.isNaN(new Date(scheduleAt).getTime()) ? (
+            <span className="text-muted-foreground text-[11px] tabular-nums">
+              {t.scheduleSudanTime} {khartoumClock(new Date(scheduleAt))}
+            </span>
+          ) : null}
           {QUICK_TIMES.map((quick) => (
             <button
               key={quick.id}
