@@ -255,7 +255,8 @@ prune_caches() {
     local cfb="$HOME/.cache/cf-build" d
     if [ -d "$cfb" ]; then
         while IFS= read -r d; do
-            case "$(basename "$d")" in *env*) continue ;; esac
+            # pnpm10 is a tool, not a build copy: the sales jobs and hogwarts builds run through it.
+            case "$(basename "$d")" in *env* | pnpm10) continue ;; esac
             # -mtime is portable across BSD find, GNU find and bfs (-newermt "-N days" is
             # not: bfs rejects it, the empty answer read as idle, and fresh folders went).
             # Fail safe: if find errors, we cannot tell, so nothing is removed.
