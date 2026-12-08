@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/Users/abdout/.local/bin</string>
+	</dict>
+	<key>Label</key>
+	<string>com.databayt.team-loop</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>/Users/abdout/.claude/bin/job-run.sh</string>
+		<string>team-loop</string>
+		<string>--</string>
+		<string>/opt/homebrew/bin/node</string>
+		<string>/Users/abdout/kun/.claude/scripts/team-loop.mjs</string>
+		<string>tick</string>
+	</array>
+	<key>StandardErrorPath</key>
+	<string>/Users/abdout/.claude/logs/team-loop-launchd.err</string>
+	<key>StandardOutPath</key>
+	<string>/Users/abdout/.claude/logs/team-loop-launchd.out</string>
+	<key>StartInterval</key>
+	<integer>300</integer>
+	<key>WorkingDirectory</key>
+	<string>/Users/abdout/kun</string>
+</dict>
+</plist>

@@ -17,7 +17,7 @@
 // All data stays in ~/.claude/state/team/ — outside every git repo. Only this generic
 // script is committed. Pattern: mkan scripts/wa/chats.ts.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs"
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
@@ -68,6 +68,7 @@ function snapshot(state = STATE_DEFAULT, { own = false } = {}) {
     process.exit(1)
   }
   const dir = join(state, "snap-own")
+  process.once("exit", () => rmSync(dir, { recursive: true, force: true })) // every chat is in this copy: never leave it behind
   mkdirSync(dir, { recursive: true })
   for (const ext of ["", "-wal", "-shm"]) {
     const from = join(APP, "ChatStorage.sqlite" + ext)

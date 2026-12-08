@@ -34,12 +34,18 @@ Steps:
    milestone `Sprint <yyyy>-W<ww>` for the week (create if missing, the week's goal as its description), and
    the kun block with `repos`, `items` (from `departments/<d>/pack.json`) and `after=` for ordering. Never set
    `holder:` or `status:` labels, and never close one: machines and the department leads' accept loop own those. List the drafts in the
-   plan; create them only after Abdout's explicit "send", the same gate as step 9. At the Wednesday check and
+   plan; create them only after Abdout's explicit "send", the same gate as step 9. Tasks the team agrees in
+   the WhatsApp group already arrive this way through the `team` skill (clear tasks become sprint tasks and
+   issues by themselves, vague ones wait in its pending list): read that list before drafting, never duplicate.
+   At the Wednesday check and
    Friday review, read the sprint's issues (open, `status:in-progress`, `status:review`) as the progress truth;
    the department leads' accept loop closes the ones in review that pass (48h challenge window).
 8. Output concise summary for Slack posting
 9. **The team group gate («المدرسة 2.0», since 2026-11-08 — Abdout's rule: read everything, post nothing
    without his "send").**
+   - The `team` skill (`.claude/scripts/team-loop.mjs`) now runs this loop: it reads the group every 5 minutes,
+     files clear tasks, answers tags from templates and writes the 18:00 digest. Start from its digest and
+     `status`; everything it holds for Abdout still waits for his "send".
    - Read first: `node .claude/scripts/team-wa.mjs status`, then `read` (read-only snapshot of WhatsApp
      Desktop; data stays in `~/.claude/state/team/`, never in git). Summarise for Abdout: decisions,
      promises with owners and dates, blockers («عائق:»), objections to a Team page («اعتراض:»), questions

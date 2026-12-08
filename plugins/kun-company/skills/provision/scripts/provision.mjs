@@ -15,7 +15,7 @@
 // (exit 0 pass / 1 fail / 2 skip, one detail line). Test hooks: PROVISION_PROBE_CMD,
 // PROVISION_ONBOARD_CMD, PROVISION_STATE_DIR, PROVISION_PLATFORM, RUNS_LEDGER.
 
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, appendFileSync, existsSync, unlinkSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { join, dirname, resolve } from "node:path";
@@ -101,9 +101,14 @@ function run(file, args, { timeoutMs, cwd, onStderrLine } = {}) {
 }
 
 async function probe(step) {
-  const base = process.env.PROVISION_PROBE_CMD || `bash ${join(ROOT, ".claude/scripts/kun-ready")}`;
+  const script = process.env.PROVISION_PROBE_CMD ||
+    join(ROOT, ".claude/scripts/kun-ready");
+  const probeName = step.check?.probe || step.id;
   const timeoutS = step.check?.timeoutS || 30;
-  const r = await run("bash", ["-c", `${base} "$1"`, "_", step.check?.probe || step.id], { timeoutMs: timeoutS * 1000 });
+  const r = await run("bash", [script, probeName], {
+    cwd: ROOT,
+    timeoutMs: timeoutS * 1000,
+  });
   const detail = redact(r.timedOut ? `timeout after ${timeoutS}s` : r.out.trim() || r.err.trim());
   if (r.timedOut) return { status: "fail", detail };
   if (r.code === 0) return { status: "pass", detail };
@@ -320,9 +325,14 @@ async function execute(args, catalog, out) {
     const failing = steps.filter((s) => ["foundation", "agents", "repos"].includes(s.stage) && res.get(s.id)?.status === "fail" && s.fix?.kind === "auto");
     if (!failing.length) return;
     const missing = AGENT_LANES.filter((l) => failing.some((s) => s.stage === "agents" && (s.id.includes(l) || s.check?.probe?.includes(l))));
-    const cmd = process.env.PROVISION_ONBOARD_CMD || `bash ${join(ROOT, ".claude/scripts/onboarding-mac.sh")} --quiet --agents=${missing.join(",") || "none"}`;
-    if (args.dry) { emit({ type: "progress", phase: 0, of: 8, label: `dry-run: ${cmd}` }); return; }
-    await run("bash", ["-lc", cmd], {
+    // The test hook is a shell command; the real script goes as its own argument, so a space or a
+    // backslash in the clone path is never parsed by a shell.
+    const script = join(ROOT, ".claude/scripts/onboarding-mac.sh");
+    const flags = ["--quiet", `--agents=${missing.join(",") || "none"}`];
+    const hook = process.env.PROVISION_ONBOARD_CMD;
+    const label = hook || `bash ${script} ${flags.join(" ")}`;
+    if (args.dry) { emit({ type: "progress", phase: 0, of: 8, label: `dry-run: ${label}` }); return; }
+    await run("bash", hook ? ["-lc", hook] : ["-l", script, ...flags], {
       timeoutMs: FIX_TIMEOUT_MS,
       onStderrLine: (l) => {
         const m = /^PROGRESS:(\d+)\/(\d+):(.*)$/.exec(l);
@@ -470,6 +480,37 @@ async function execute(args, catalog, out) {
   return 0;
 }
 
+/**
+ * Rewrites CRLF to LF in the clone's own scripts and skills. A Windows clone made before .gitattributes was checked out
+ * as CRLF, and a pull only rewrites the files it changes, so bash would still meet `\r` in the rest. Only files git holds
+ * as LF and wants as LF: their content, a person's own edits included, is unchanged to git. Returns how many it rewrote.
+ */
+export function healLineEndings(root) {
+  const git = (args, input) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8", input, maxBuffer: 64 << 20, timeout: 30_000, windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
+  const healed = [];
+  try {
+    const rows = git(["ls-files", "--eol", "-z", "--", ".claude", ".agents"]).split("\0");
+    const paths = rows.map((r) => /^i\/lf\s+w\/(?:crlf|mixed)\s+attr\/[^\t]*eol=lf[^\t]*\t(.+)$/s.exec(r)?.[1]).filter(Boolean);
+    if (!paths.length) return 0;
+    const edited = new Set(git(["diff", "--name-only", "-z"]).split("\0"));
+    for (const p of paths) {
+      const f = join(root, p);
+      const old = readFileSync(f, "latin1"); // latin1: every other byte stays as it is
+      healed.push([f, old]);
+      writeFileSync(f, old.replaceAll("\r\n", "\n"), "latin1");
+    }
+    // git remembers each file's size and calls a smaller one modified, which would block the next pull: tell it the files
+    // it knew as unchanged still are. A person's own edits stay unstaged.
+    git(["update-index", "-z", "--stdin"], paths.filter((p) => !edited.has(p)).map((p) => p + "\0").join(""));
+    return healed.length;
+  } catch {
+    // Half done (a locked index, a file in use): put the files back, so the next run finds them and tries again.
+    for (const [f, old] of healed) try { writeFileSync(f, old, "latin1"); } catch {}
+    return 0;
+  }
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.platform === "win32" && !process.argv.includes("--dry-run")) healLineEndings(ROOT);
   main(process.argv.slice(2)).then((c) => process.exit(c), (e) => { console.error(redact(e.message)); process.exit(1); });
 }

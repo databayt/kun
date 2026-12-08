@@ -206,6 +206,8 @@ export const PURPOSES = {
   'mkan-mastering-reconcile': 'mkan mastering reconcile',
   'mkan-mastering-webhook': 'mkan mastering webhook server',
   'support:ingest': 'Support desk ingest from school WhatsApp groups',
+  'team-loop': 'Team WhatsApp group loop: read, file tasks, answer tags',
+  'team-digest': 'Team group digest at 18:00 Sudan time',
   aware: 'Refreshes the live state in aware.md',
   'sales-daily': 'Sales department daily loop',
   'sales-weekly': 'Sales department weekly loop',
