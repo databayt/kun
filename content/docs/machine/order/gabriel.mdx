@@ -5,7 +5,7 @@ description: "Station 4 of the order chain: when an ask is split into steps, how
 
 # Gabriel
 
-> Gabriel (`kun/.claude/scripts/gabriel.mjs`) carries work to whoever runs it. At this station it does two jobs. It **splits** an ask that spans several departments into at most 8 steps, each one lane and one piece of evidence. And it applies the **approval rule**: anything that publishes, deploys to production, spends, messages a person, deletes data or changes a model or billing waits for the owner's yes. Most asks are one department's work and pass this station untouched, going straight to [the department](/docs/machine/order/department).
+> Gabriel (`kun/.claude/scripts/gabriel.mjs`) carries work to whoever runs it. At this station it does two jobs, and a **front layer** reads the first message before either. It **splits** an ask that spans several departments into at most 8 steps, each one lane and one piece of evidence. And it applies the **approval rule**: anything that publishes, deploys to production, spends, messages a person, deletes data or changes a model or billing waits for the owner's yes. Most asks are one department's work and pass this station untouched, going straight to [the department](/docs/machine/order/department). The front layer is described in [its own section](#the-front-layer).
 
 Station 4 of [the order chain](/docs/machine/order). Before: [the prompt](/docs/machine/order/prompt). The full command reference is [Gabriel](/docs/gabriel). Paths are in kun unless they start with `machine/`.
 
@@ -17,14 +17,47 @@ Station 4 of [the order chain](/docs/machine/order). Before: [the prompt](/docs/
 | **Policy** | `.claude/engine.json` → `mandate` (`ask_patterns`, `blocked_commands`) and `lanes` (model × effort) |
 | **Guard** | `.claude/hooks/mandate-guard.sh` blocks a matching Bash command inside any run that has `KUN_MANDATE=1` |
 | **Issues** | `scripts/issues/ensure.mjs` (idempotent by key, `--parent` links a native sub-issue) |
+| **Front layer, server** | `src/lib/machine/front.ts`, `src/app/api/machine/front/route.ts`, the contract in `src/lib/machine/contract.ts` |
+| **Front layer, app** | `machine/src/components/front/`: `flow.ts` (the decision), `rust.rs` (the call) |
 | **In the app** | `machine/src/components/gabriel/`: `planWorthy`, the plan card, `gabriel plan --dry --json` and `--steps-file` |
 | **Writes** | A parent issue and one sub-issue per step, labelled `order-step`, `dept:`, `sub:`, `for:` and `needs-owner` where it applies |
+
+## The front layer
+
+Before any agent runs, a small model reads the first message. This is the front layer of Jibril. Today it is Claude Haiku 5.5 on kun's server, with the company key. The decision is [D-20261207-chat-front-layer-haiku](https://github.com/databayt/kun/blob/main/.claude/memory/decisions/2026-12-07-chat-front-layer-haiku.md).
+
+**State on 2026-12-08.** The server route `POST /api/machine/front` is live. The app side is on machine's `main` (213c59a) and is not in a released app yet. Until a release, the chat works as it did before.
+
+**When it runs.** The [gate](/docs/machine/gate) goes first and is free. The front layer is asked only when the gate left something open: no department, no formula, or a loose text. A message the gate placed clearly makes no call. A text that is already a filled formula, a text over 6,000 characters, and a chat whose target is a code agent or a chat seat make none either.
+
+**What it decides.** One of four things:
+
+| Decision | What happens |
+| --- | --- |
+| `answer` | Small talk and greetings only. The reply shows in the chat and no agent starts. Real work is never answered this way: if the gate placed anything or references are attached, the message runs on |
+| `delegate` | It names a department and a route (`quick`, `do` or `plan`). The department's own route with that meaning is used |
+| `split` | The existing "Split into steps" card opens. Nothing is opened as an issue until a person presses **Open as issues** |
+| `unsure` | The old path, unchanged |
+
+For a loose text it also writes a **brief**, asked for in the same wait. A usable brief replaces the Sonnet `refine` and keeps the person's own words at the end. If no brief comes back, `refine` runs as before.
+
+**What always stands.** The gate's own department and formula are never changed: the front layer fills only what the gate left open, and only with a department this person may use. A private department is never offered a split, because its steps become public issues. The front layer may read a private department's first message (decided 2026-12-07); the worker that does private work is unchanged and still runs on Claude with the person's own sign-in.
+
+**Failure is the old path.** Offline, a 12-second limit in the app, a reply that does not fit the schema, the cap reached, the daily limit, the setting off: each one sends the message on exactly as before, so a send is never lost. The server answers every expected failure with `200 { ok: false, reason }`.
+
+**The split card.** When a repository is chosen, the card asks Haiku for the steps. They pass the same `validateSteps` as the Opus planner's. Without a repository, or if Haiku's steps fail the check, the Opus planner runs as it always did.
+
+**Setting and cost.** Settings → General has one switch, on by default: "Quick read of my first message". The cost is paid only from the plan's included API credits: **$10 a month for the whole team**. The server stops at $9.50, and each login has 200 calls a day. Past either, the chat takes the old path. Kun's server never logs or stores the text or the reply; only the login, the job, counts, cost and the reason. Anthropic, which runs Haiku, keeps API text for up to 30 days.
+
+**Measured** on our own cases, Haiku at low effort: the right department when it picks, 87 of 88 (19 of 19 on the cases kept aside). It declined to answer what it could not know, 20 of 20. Median 1.5 seconds a decision in that test, and about 5 seconds from the Mac to the live server and back on 2026-12-08. The 42 test calls cost $0.0079, about $0.45 per 1,000 messages. These cases are no longer unseen for Haiku, because two faults were fixed after the first run.
+
+**Next, not built.** An optional on-device model (MiniCPM5-2B, about 1.6 GB) is being built, with the choices Haiku, This computer, Both and Off. It is not on `main`, and today the setting is a switch for Haiku only.
 
 ## When an ask is split
 
 | Door | Split when |
 | --- | --- |
-| Machine chat | The first message addresses two or more departments (each scoring ≥ 2 in the gate), or hands parts to several people ("have marketing … and sales …", "coordinate", «نسّق», «قسم … وقسم …»). That is `planWorthy` in `machine/src/components/gabriel/pure.ts`. The chat must also run in a department whose data class is `own`, because steps open as issues, mostly public. A private chat is never offered a plan |
+| Machine chat | The first message addresses two or more departments (each scoring ≥ 2 in the gate), or hands parts to several people ("have marketing … and sales …", "coordinate", «نسّق», «قسم … وقسم …»). That is `planWorthy` in `machine/src/components/gabriel/pure.ts`. The front layer can also decide `split` for a first message the gate left open. The chat must also run in a department whose data class is `own`, because steps open as issues, mostly public. A private chat is never offered a plan, whoever decided |
 | Terminal | Only when someone runs `gabriel plan "<ask>"` |
 | Issue door | Never. A `queue` issue runs as one task |
 
@@ -32,7 +65,7 @@ A one-department ask is never split. It goes to that department's lead as one pr
 
 ## Trace: an ask becomes a plan
 
-1. **Preview.** The app shows "Split into steps". Pressing it runs `gabriel plan --dry --json -- "<ask>"`.
+1. **Preview.** The app shows "Split into steps". Pressing it runs `gabriel plan --dry --json -- "<ask>"`. With a repository chosen, the app first asks [the front layer](#the-front-layer) for the steps and checks them with `--steps-file`; the steps below then come from Haiku and step 3 is skipped. If that fails, the dry run goes on as written here.
 2. **Repo.** Without `--repo`, `resolve.mjs` picks one from the words, else `kun`.
 3. **Decompose.** One call on the **judge** lane (opus, high), at most 3 turns and 300 s, run through `kun-claude.sh` as job `gabriel:plan`. The model gets the ask, the default repo, the departments, sub-departments and formula ids, and must reply with JSON only. The rules it is given: at most 8 steps, each one lane, 30 minutes or less, with one piece of evidence; parallel steps carry no `depends_on`; and no publish, deploy, spend, message or delete step unless the ask names it. If the judge lane is set to a Fable model, the call is refused, because Fable runs only in attended sessions.
 4. **Validate** (`validateSteps`, deterministic). Every step must have a title and an acceptance line, a known department or sub-department, a known formula if it names one, and a lane in `lookup | research | build | mechanical | free`. The judge lane is refused ("needs the owner's word"). The repo must be a valid name, the dependencies must exist, and the order must have no cycle. A step whose title or acceptance matches a mandate `ask_pattern` is marked `needs-owner` with the rule's name.
@@ -65,7 +98,7 @@ From `gabriel score --days 30` on 2026-12-05: 1 plan made (`gabriel:plan`, 1 run
 | | Blocker | State |
 | --- | --- | --- |
 | 1 | A finished plan stayed open until someone ran `plan status` on it | **Fixed** (kun db2a44d, #252): `plan sweep` on the maintain tick |
-| 2 | "Every plan costs an opus call, even a one-step one" | Not a real cost. The app offers a split only for asks spanning several departments, so one-step asks don't reach it |
+| 2 | "Every plan costs an opus call, even a one-step one" | Not a real cost. The app offers a split only for asks spanning several departments, so one-step asks don't reach it. With a repository chosen the steps now come from Haiku (once the app is released), and the Opus call is the fallback |
 | 3 | `plan next` runs one step per call, and nothing calls it on a schedule | By design. Running steps unattended is the owner's choice: a `night-ok` node or `kun-dispatch` does it. The sweep only closes |
 | 4 | What closes a step after `status:review` | See [Steps](/docs/machine/order/steps) |
 
@@ -76,4 +109,5 @@ node ~/kun/.claude/scripts/gabriel.mjs plan --dry -- "have marketing draft the l
 node ~/kun/.claude/scripts/gabriel.mjs plan sweep --dry
 node ~/kun/.claude/scripts/gabriel.mjs plan status kun#<parent>
 node --test ~/kun/.claude/scripts/gabriel.test.mjs
+cd ~/kun && pnpm vitest run src/lib/machine/front.test.ts   # the front layer, no key needed
 ```

@@ -5,7 +5,7 @@ description: "Seven stations take an ask from the door it came in through to an 
 
 # The order chain
 
-> Every ask passes seven stations. **Doors** take it in. The **gate** fixes typos, scores the eight department packs and picks a formula. The **prompt** fills that formula in Arabic or English. **Gabriel** splits it into steps and applies the approval rule. The **department** lead works it on its lane. The **steps** are GitHub sub-issues with evidence. The **ledger** accepts, scores and learns new words and misroutes, and feeds them back to the gate. Each page below traces one station in the code as it is, gives its numbers, and names what still blocks it.
+> Every ask passes seven stations. **Doors** take it in. The **gate** fixes typos, scores the eight department packs and picks a formula. The **prompt** fills that formula in Arabic or English. **Gabriel** splits it into steps and applies the approval rule; its front layer, a small Haiku model, first reads a first message the gate left open. The **department** lead works it on its lane. The **steps** are GitHub sub-issues with evidence. The **ledger** accepts, scores and learns new words and misroutes, and feeds them back to the gate. Each page below traces one station in the code as it is, gives its numbers, and names what still blocks it.
 
 Epic: [databayt/kun#249](https://github.com/databayt/kun/issues/249). The scorecard for the whole chain is `node ~/kun/.claude/scripts/gabriel.mjs score`.
 
@@ -27,7 +27,7 @@ flowchart LR
 | 1 | Doors | Five ways in, and what each records | [Doors](/docs/machine/order/doors) |
 | 2 | Gate | Correct, score, pick the department, sub, formula and repo | [The main gate](/docs/machine/gate) |
 | 3 | Prompt | Fill the formula, in Arabic or English, and name what is missing | [Prompt](/docs/machine/order/prompt) |
-| 4 | Gabriel | Split a multi-department ask into steps; hold what needs the owner's yes | [Gabriel](/docs/machine/order/gabriel) |
+| 4 | Gabriel | Read an open first message (front layer); split a multi-department ask into steps; hold what needs the owner's yes | [Gabriel](/docs/machine/order/gabriel) |
 | 5 | Department | The pack, its lead on its route and lane, the data class | [Department](/docs/machine/order/department) |
 | 6 | Steps | Every unit of work is a sub-issue with evidence; accept closes it | [Steps](/docs/machine/order/steps) |
 | 7 | Ledger | Accept, score, learn; learning feeds the gate each tick | [Ledger](/docs/machine/order/ledger) |

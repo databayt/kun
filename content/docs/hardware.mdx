@@ -52,6 +52,11 @@ open-weight tier, which tops out around 71–72 % on SWE-bench against 80–95 %
 models. The cloud keeps the frontier work; the box takes enrichment, classification,
 the coder model and anything that should not leave the building.
 
+A much smaller case is separate from the box. The Kun app's chat front layer can use a 2B
+model (about 1.6 GB) on a teammate's own computer. It is an optional download that is being
+built, and not on `main`. Today that front layer runs on Claude Haiku on kun's server, so
+nothing in this plan depends on it. See [the front layer](/docs/machine/order/gabriel#the-front-layer).
+
 ### Run MoE models with low active parameters — never dense 70B
 
 Decode speed is set by **memory bandwidth ÷ bytes read per token**, and a mixture-of-

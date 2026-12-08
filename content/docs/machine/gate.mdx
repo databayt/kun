@@ -5,7 +5,7 @@ description: "The silent pipeline every chat send goes through before it reaches
 
 # The main gate
 
-> The gate takes the words a person sends from the home chat and decides where they go. It corrects the words, scores the departments, picks a route, fills the department formula and writes a ledger line. Then `chat::ask` runs the department lead on Claude. The screen stays bare: routing is silent by default, and a closed one-line trace sits under each reply for whoever wants to see what ran. If any step fails, the person's own text goes as typed: the gate never costs a send.
+> The gate takes the words a person sends from the home chat and decides where they go. It corrects the words, scores the departments, picks a route, fills the department formula and writes a ledger line. Then `chat::ask` runs the department lead on Claude. The screen stays bare: routing is silent by default, and a closed one-line trace sits under each reply for whoever wants to see what ran. If any step fails, the person's own text goes as typed: the gate never costs a send. When the gate leaves something open, a small [front layer](/docs/machine/order/gabriel#the-front-layer) reads the first message before the run.
 
 Station 2 of [the order chain](/docs/machine/order): it comes after [the doors](/docs/machine/order/doors). See [The first interaction](/docs/machine/first) for the walk from launch to the first answer, and [Chat](/docs/machine/chat) for the doors around it. All paths on this page are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`.
 
@@ -37,6 +37,8 @@ The chat decides the gate mode in `sendRouted`. A send gets one of three treatme
 
 So the gate does its real work once per chat, on the first message. Every later turn stays in the department and route the first one picked.
 
+After the gate, a first message it left open (no department, no formula, or loose) goes to the [front layer](/docs/machine/order/gabriel#the-front-layer): Claude Haiku on kun's server. It can answer a greeting, place the department and route, open the split card, or say it is not sure. For a loose text it also writes the brief. The gate's own department and formula always stand, and a message the gate placed clearly makes no call.
+
 ## The waterfall
 
 Gold is the person, teal is local and deterministic, blue is a model call, green is a record.
@@ -54,7 +56,7 @@ flowchart TD
     H --> J["4 Route<br/>the pack's default, or do when the words ask to act"]
     I --> J
     J --> K{"Loose?<br/>under 3 words, or no detected department"}
-    K -- "yes" --> L["refine<br/>one fresh plan-mode Claude turn"]:::model
+    K -- "yes" --> L["brief from the front layer<br/>else refine: one fresh plan-mode Claude turn"]:::model
     K -- "no" --> M["5 Enhance<br/>fill the pack's five-heading formula"]
     L --> N["The refined brief<br/>already a formula"]
     M --> O["6 Record<br/>one line in prompts.jsonl"]:::rec
@@ -111,7 +113,7 @@ One context vector drives the options, the hotwords and the trace: department, r
 | 2 | Correct | Whole-word fixes from `vocab.dictionary`, matched with the keyword folding; the case of the word is kept | Deterministic |
 | 3 | Score | Points per department; pick or fall back to the selected one | Deterministic |
 | 4 | Route | The route inside the used department's pack, its agent and lane, the repo, up to 3 skills | Deterministic |
-| 5 | Enhance | Refine when loose, else fill the formula | Model only when loose |
+| 5 | Enhance | Brief or refine when loose, else fill the formula | Model only when loose (Haiku from the front layer, else sonnet) |
 | 6 | Record | One ledger line, then the run | Deterministic |
 
 ### Stage 2: correct
@@ -153,7 +155,7 @@ The pure gate decides only the route. The model, effort and agent flags, and the
 The text is **loose** when it has fewer than 3 words or no department was detected.
 
 - **Not loose:** `enhance()` fills the pack's five-heading formula: `Task`, `Context`, `References`, `Constraints`, `Deliverable` (Arabic headings when the app is in Arabic and the pack has an Arabic formula). Task is the corrected text. Context is the department, route and lane, repo and skills. Constraints are the pack's own. The prompt ends with "Restate this as the formula, then execute."
-- **Loose:** `refine` runs once first. It is a fresh plan-mode Claude turn on sonnet at medium effort, at most 240 seconds, with no session kept. It reads the department's `CLAUDE.md` and the pack's `gather` list read-only, then writes one English brief in the pack's formula headings. That brief is already a formula, so it goes as it is.
+- **Loose:** a brief comes first. When the [front layer](/docs/machine/order/gabriel#the-front-layer) is on, Haiku writes it in the same wait as its decision, keeps the person's own words, and it replaces `refine`. Otherwise, or if no usable brief comes back, `refine` runs once. It is a fresh plan-mode Claude turn on sonnet at medium effort, at most 240 seconds, with no session kept. It reads the department's `CLAUDE.md` and the pack's `gather` list read-only, then writes one English brief in the pack's formula headings. That brief is already a formula, so it goes as it is.
 - Refine is refused for a private department on a free route. Then, or on any failure, the unrefined text goes on.
 - Refine also ends with a `route:` line. The gate strips it and keeps its own route.
 
@@ -225,6 +227,7 @@ Every reply carries a closed, one-line summary, for example `tech › web · opu
 | Step | Comes from | What it shows |
 | --- | --- | --- |
 | Gate | the webview, at send | raw words → corrected (each fix), department scores, sub, formula, route, refine model and time |
+| Front | the [front layer](/docs/machine/order/gabriel#the-front-layer), at send | what it decided, what it applied (a department, a route, a brief), why it did not, and the wait in ms. Absent when it made no call |
 | Options | `chat/score.ts` `explain` | why the three options were offered |
 | Route | `route` event from `chat::ask` | driver, route, lane, model, effort, agent, permission, data class, the `Context:` line sent |
 | Model | `init` event (stream-json `system/init`) | the model that really answered, its tools and MCP servers |
@@ -296,6 +299,7 @@ The loop fixes real misroutes. "prompt pipeline" used to go to the crm lane beca
 | Pick threshold | score 2, margin 1 |
 | Loose | under 3 words, or no detected department |
 | Refine | sonnet, medium effort, 240 s, plan mode |
+| Front layer | Haiku 5.5, 12 s in the app, 200 calls a day per login, $10 a month for the team |
 | Route line from the app | 3 s, the first 2,000 characters |
 | Vocabulary and packs cache in the app | 30 s and 2 min |
 
@@ -317,7 +321,7 @@ The live row is not a fair measure yet. Ten of the 12 rows are smoke tests ("In 
 | | Blocker | State |
 | --- | --- | --- |
 | 1 | A pack keyword inside a longer pack keyword scored twice, which caused a tie or a wrong lean | **Fixed** (machine 8302c64, kun#250) |
-| 2 | Refine runs on sonnet at medium effort. The #249 decision (12-04) was Haiku only on loose asks | Open, proposed on kun#250. Refine also writes the brief and picks the route, so the switch needs a live check in the app before release |
+| 2 | Refine runs on sonnet at medium effort. The #249 decision (12-04) was Haiku only on loose asks | Partly answered: the front layer (12-07) writes a loose text's brief on Haiku. It is on machine `main` and not in a released app, so `refine` on sonnet still runs wherever it is off or fails |
 | 3 | The terminal door, which carries about 97% of asks, never reaches this gate | Open, proposed on kun#269 (see [Doors](/docs/machine/order/doors)) |
 | 4 | Few real first messages: the scorecard needs more live traffic before its formula and sub rates mean anything | Use |
 
@@ -330,6 +334,7 @@ The live row is not a fair measure yet. Ten of the 12 rows are smoke tests ("In 
 | Composer | `src/components/chat/composer.tsx` |
 | Keyword folding | `src/components/chat/keywords.ts` |
 | Refine | `src/components/chat/refine.ts`, `chat/rust.rs` (`refine`) |
+| Front layer | `src/components/front/` (`flow.ts`, `rust.rs`); in kun, `src/lib/machine/front.ts` |
 | The gate | `src/components/gate/` |
 | Structured task and categories | `src/components/gate/task.ts`, `kun/departments/_shared/categories.json` |
 | The run and the ladder | `src/components/chat/rust.rs` (`ask`, `ladder`) |

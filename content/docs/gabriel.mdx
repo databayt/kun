@@ -107,6 +107,8 @@ gabriel plan next <parent>      run the first open, unblocked child on its lane 
 gabriel plan status <parent>    each child: state, dept, lane, blocked-by, evidence; closes the parent when every child is closed
 ```
 
+In the Machine app, when a repository is chosen, the steps may come from the chat's Haiku front layer instead of this call. They are checked by the same validation through `--steps-file`; if they fail it, the judge-lane call runs. See [the front layer](/docs/machine/order/gabriel#the-front-layer).
+
 `--json` on `plan` and `plan status` prints one object on the last line of stdout instead of the text view, for the Machine app (kun#263). A dry plan carries the validated `steps`, their `order` and the `raw` input, so the app can open exactly what the person previewed with `--steps-file` instead of asking the model again. A refused plan prints `{"ok":false,"errors":[…]}` and exits 1.
 
 A finished step is commented with its evidence and labelled `status:review`; the accept loop closes it.

@@ -152,7 +152,7 @@ loads when no skill fit fell from 14.0% to 5.2%. Our repo and block routing stay
 
 ## Three routes and what each costs
 
-| | Local model ($0 cash) | Jev direct | Nothing now |
+| | Local model ($0 cash) | Jev direct | Nothing now (as of 2026-11-21) |
 | --- | --- | --- | --- |
 | Cash | $0 | under $1 a month at 10,000 decisions | $0 |
 | Build | a small `decide` module with tests | one thin API call | none |
@@ -164,6 +164,15 @@ The cash difference is about a dollar a month. The real cost on either route is 
 examples, which only someone who knows the cases can write. On 2026-11-21 the choice was
 **nothing now**: zero paying schools, no routing baseline, and a Mac at 16 GB with swap near
 full. `llama-server` is already installed if the local route is ever tried.
+
+**Update, 2026-12-07.** For one job the choice changed. The chat's front layer, which reads a
+first message, was tried on a local model and on Claude Haiku. On our own cases the 2B local
+model (MiniCPM5-2B) put a message in the right department 78 of 88 times and Haiku 87 of 88,
+and the kept-aside split cases reached the right departments 4 of 10 against 9 of 10.
+Haiku is now the default, on kun's server with a company key capped at $10 a month; the 2B is
+planned as an optional 1.6 GB download for people who want it, and is not built yet. See
+[the front layer](/docs/machine/order/gabriel#the-front-layer) and the decision
+`D-20261207-chat-front-layer-haiku`. Jev itself is unchanged: still a watch item, never called.
 
 ## What cannot be reverse engineered
 

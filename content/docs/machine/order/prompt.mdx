@@ -5,7 +5,7 @@ description: "Station 3 of the order chain: how the gate's pick becomes the prom
 
 # Prompt
 
-> The prompt station turns a picked department and formula into the text the department lead reads. Every prompt has the same five headings: **Task, Context, References, Constraints, Deliverable**. If the gate matched one of the department's formula files, that formula's own sections are filled. Otherwise the pack's generic formula is filled. A loose ask is first rewritten into a brief by `refine`. An Arabic ask gets Arabic headings and an instruction to answer in Arabic. The prompt always ends with "Restate this as the formula, then execute."
+> The prompt station turns a picked department and formula into the text the department lead reads. Every prompt has the same five headings: **Task, Context, References, Constraints, Deliverable**. If the gate matched one of the department's formula files, that formula's own sections are filled. Otherwise the pack's generic formula is filled. A loose ask is first rewritten into a brief, by the [front layer](/docs/machine/order/gabriel#the-front-layer) when it is on, else by `refine`. An Arabic ask gets Arabic headings and an instruction to answer in Arabic. The prompt always ends with "Restate this as the formula, then execute."
 
 Station 3 of [the order chain](/docs/machine/order). Before: [the gate](/docs/machine/gate). Paths are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`.
 
@@ -41,7 +41,7 @@ There are two ways a formula reaches the lead.
 
 **B. The gate fills it (`full` mode).**
 
-1. **Loose?** The text is loose when it has fewer than 3 words or no department. Then `refine` runs first: a plan-mode Claude turn on sonnet at medium effort, at most 240 s, no session kept. It reads the department's `CLAUDE.md` and the pack's `gather` list, and writes one brief in the pack formula's headings, ending with `route: <id>`. That brief goes on as the prompt. Refine is refused for a private department on a free route. Then, or on any failure, the plain text goes on.
+1. **Loose?** The text is loose when it has fewer than 3 words or no department. Then a brief is made first. With the [front layer](/docs/machine/order/gabriel#the-front-layer) on, Haiku writes it (task, details, what is missing) and the person's own words are kept at the end; it replaces `refine`. If it is off or fails, `refine` runs: a plan-mode Claude turn on sonnet at medium effort, at most 240 s, no session kept. It reads the department's `CLAUDE.md` and the pack's `gather` list, and writes one brief in the pack formula's headings, ending with `route: <id>`. That brief goes on as the prompt. Refine is refused for a private department on a free route. Then, or on any failure, the plain text goes on.
 2. **A matched formula** (`enhance` → `fill`):
    - **Task**: the person's corrected words. The formula's own Task line is replaced, because the gate has the words, not the slot values.
    - **Context**: the detected department, lane, repo (with a `Mentioned:` line if another repo was named), skills, then the formula's own Context lines, the task's assumptions and missing items, and one line naming the slots left unfilled: `- Not given: issue_url, login — ask if it matters, never guess`.
@@ -58,6 +58,7 @@ There are two ways a formula reaches the lead.
 | Generic path, app in Arabic | The pack's `formula.ar` headings and bodies, with Arabic labels |
 | Formula path, Arabic words or app in Arabic | The pack's Arabic headings, the formula's own bodies (written in English), Arabic labels, and a constraint `اكتب الرد بالعربية.` |
 | Refine | The brief is written in English. The reply language follows the person |
+| Front layer brief | A task line, details, open questions and the person's own words, with Arabic labels when the words or the app are Arabic. A brief that states a number the person never wrote is refused |
 
 All eight packs have an Arabic skeleton. The 90 formula files are English inside. Translating them is not needed while the lead is told which language to answer in.
 
@@ -83,7 +84,7 @@ All eight packs have an Arabic skeleton. The 90 formula files are English inside
 | 3 | Unfilled `{{slot}}`s reached the lead as bare `[slot]` with no instruction | **Fixed** (408e582): one "Not given" line in Context says to ask, not guess |
 | 4 | Nothing kept the formula shape | **Fixed**: a test fails on any formula without five headings |
 | 5 | tech has 3 formulas, and its web and mobile subs have none | Open. This is the department station's job (kun#249) |
-| 6 | Refine runs on sonnet, not Haiku as decided on 12-04 | Open, proposed on kun#250 |
+| 6 | Refine runs on sonnet, not Haiku as decided on 12-04 | Partly answered: the front layer writes a loose text's brief on Haiku (12-07). It is on machine `main`, not in a released app. `refine` stays as the fallback |
 
 ## Check it
 

@@ -103,7 +103,7 @@ The person's bubble always shows what they said. The agent is asked what the gat
 1. Correct the words from the learned dictionary.
 2. Score the departments; pick one at score 2 and margin 1, else keep the selected one.
 3. Pick the route: `plan` by default, `do` when the words say "now", "do it" or "نفذ".
-4. Refine with one Claude call if the text is under 3 words or no department was detected; else fill the department's five-heading formula.
+4. If the text is under 3 words or no department was detected, write a brief: the [front layer](/docs/machine/order/gabriel#the-front-layer) does it on Haiku when it is on, else one Claude call (`refine`). Otherwise fill the department's five-heading formula. The front layer may also answer a greeting or open the split card, and never changes a department or formula the gate placed.
 5. Write the ledger line.
 
 If the gate picked another department, the session is pinned to it for every later turn.

@@ -5,7 +5,7 @@ description: "Station 1 of the order chain: the five ways an ask comes in (chat,
 
 # Doors
 
-> A door is where an ask comes in. There are five: the Machine chat, the microphone in that chat, a Claude Code terminal, Slack or WhatsApp through Hermes, and a GitHub issue with the `queue` label. Every door ends in a Claude Code run on the Max plan. Only the chat and voice doors pass through [the main gate](/docs/machine/gate). The others route with lighter logic and record less. Most traffic comes through the terminal, not the app.
+> A door is where an ask comes in. There are five: the Machine chat, the microphone in that chat, a Claude Code terminal, Slack or WhatsApp through Hermes, and a GitHub issue with the `queue` label. Every door ends in a Claude Code run on the Max plan, except when the chat's [front layer](/docs/machine/order/gabriel#the-front-layer) answers a greeting or opens the split card. Only the chat and voice doors pass through [the main gate](/docs/machine/gate). The others route with lighter logic and record less. Most traffic comes through the terminal, not the app.
 
 Station 1 of [the order chain](/docs/machine/order). Next: [the gate](/docs/machine/gate). Paths are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`.
 
@@ -27,7 +27,7 @@ Station 1 of [the order chain](/docs/machine/order). Next: [the gate](/docs/mach
 2. **Formula match first.** On a new chat, `submitText` asks `matchText` for a formula that matches the words (`content.tsx:1031`). If one matches, the formula is filled into the box and nothing is sent yet. The person reads it and presses Enter again.
 3. **Gate mode.** `sendRouted` (`content.tsx:704`) sets the mode. A new chat's first message gets `full`. A reply, a filled formula or a work order gets `record`, which corrects and records but does not re-route. A task's run and a stage chat bypass the gate.
 4. **Delegation by name.** "ask Codex to …" or «اطلب من Codex …» on a first message moves the target to that agent. The gate still runs.
-5. **The gate.** `send` calls `prepare()` (`content.tsx:516` → `gate/actions.ts:145`). It loads the vocabulary, packs and categories, then calls `runGate` (`actions.ts:154`). From here it is the [gate](/docs/machine/gate) page.
+5. **The gate.** `send` calls `prepare()` (`content.tsx:516` → `gate/actions.ts:145`). It loads the vocabulary, packs and categories, then calls `runGate` (`actions.ts:154`). From here it is the [gate](/docs/machine/gate) page. If the gate leaves the first message open, `prepare()` then asks the [front layer](/docs/machine/order/gabriel#the-front-layer), which may answer it, open the split card, fill the department and route, or write a brief. It reads first messages only when the chat goes to Kun's own run, not to a code agent or a chat seat.
 
 6. **The run's own trace.** Under the reply, a closed line sums up what ran. Opened, it lists the gate, why the options were offered, the route (driver, lane, model, effort, agent, context sent), the model that answered with its tools, each tool call, any fallback rung and the usage. Details on the [gate](/docs/machine/gate#the-trace-under-each-reply) page.
 7. **Results from apps and tools.** A quick action that runs a tool, a social publish and a sales wave approval post their result back into the open chat as a result message with its own trace.
