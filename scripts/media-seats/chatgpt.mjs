@@ -33,7 +33,7 @@ export const shapeWords = (ratio) => (ratio ? `${SHAPE[ratio] || ratio} aspect r
 
 const composer = (page) => page.getByRole('textbox', { name: /Chat with ChatGPT|Message ChatGPT|Ask ChatGPT|Ask anything/i }).or(page.locator('#prompt-textarea')).first();
 const generated = (page) => page.locator('img[alt*="Generated image" i]');
-const stopButton = (page) => page.getByRole('button', { name: /^Stop (streaming|generating|response)/i });
+const stopButton = (page) => page.getByRole('button', { name: /^Stop( streaming| generating| response|$)/i });
 
 async function bodyText(page) {
   return page.locator('body').innerText().catch(() => '');

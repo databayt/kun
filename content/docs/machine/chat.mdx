@@ -42,6 +42,79 @@ The result lands as a comment on the issue and Gabriel relays it in the thread. 
 - **Trace**: a closed line under each reply shows the department, model, tools, time and any fallback; tap it for every step.
 - **Plan, then Accept**: a plan changes nothing until you press **Accept**.
 
+## Pick keywords
+
+Write in plain words, Arabic or English. The box reads them as you type, on this computer, and nothing switches or is sent by itself.
+
+| You see | It means | To use it |
+| --- | --- | --- |
+| A word underlined | It names a skill, repo, block or department | Keep typing: the words also choose the options on the home screen |
+| A chip above the box | The formula or skill your words match (three words or more) | **Tab** takes it, **Esc** drops it. A skill is written as `/name` before your words |
+| A "focus" offer beside it | You named a repo or block other than the selected one | Click it to switch |
+| Grey text after the caret | The rest of the line, or the detail the request still lacks | **Tab** completes the line; a missing detail is yours to write |
+| Options under the box | Real choices for that detail | **↓** then **Enter**, or **Tab** for the first |
+
+Tips:
+
+- **A phrase beats a word.** "pre-ship quality gate" finds `check` more surely than "check" alone.
+- **The department counts.** Its own skills score higher, so choose the department first.
+- **Arabic forms are joined.** «الفيديو» and «فيديو» are the same word.
+- **Name the agent first** to hand work over: "ask Codex to review this".
+
+Every keyword is in [Keywords](/docs/keywords). How the words are scored is in [The main gate](/docs/machine/gate#while-typing).
+
+## Commands
+
+A command starts the message. Type `/` for the list, and go on typing to filter it. Any other `/word` is a skill, as before.
+
+| Command | What it does |
+| --- | --- |
+| `/model [name]` | Chooses the model and the agent that runs it. It stays until you change it; `/model auto` goes back to Settings |
+| `/effort [level]` | How hard the model thinks, where the agent has that setting |
+| `/agent [name]` | Who runs the next messages |
+| `/ask <name> <question>` | One question to another agent or chat model. This chat stays as it is, and the answer goes along with your next message, once |
+| `/image [chatgpt or gemini] [ratio] <description>` | One picture (Mac only) |
+| `/video` | Opens the Video department and its film strip |
+| `/blender <brief>`, `/filmcraft <brief>` | Claude drives the tool, when it is installed |
+| `/status` | What is ready, and why the rest is not |
+| `/new`, `/help` | A new chat; the list |
+
+## Reference with @
+
+Type `@` and the menu opens. Go on typing to filter, **Enter** or **Tab** to pick. A name with spaces goes in quotes: `@"~/My files/plan.pdf"`.
+
+| Type | Finds |
+| --- | --- |
+| `@word` | Files and folders anywhere in the selected repo, its pictures and videos, and repos |
+| `@~/` or `@/` | Files and folders on this computer, one folder at a time |
+| `@drive:`, `@icloud:` | Synced cloud drives on this computer. Another synced service gets its own name |
+| `@archive:` | The company Drive archive, where `rclone` is set up for it |
+| `@repo:` | The company's repos and the reference repos |
+| `@cdn:` | The media library: the pictures and videos listed on the CDN, not every file there |
+| `@crm:` | Leads and deals by name, after two letters |
+
+A tagged folder is opened to Claude for the rest of the chat. Your whole home folder, the disk and the folder that holds all repos are only mentioned, never opened. A web chat model sees the name of a path, not the file.
+
+**A CRM record makes the chat private** until you start a new one. It runs on Claude only; other agents, web chats and `/image` are refused, and the app's own buttons and commands file no GitHub issue from it. The message carries the record's name and id, never a phone number or an email. Claude can still file an issue if you ask for one in words, so do not.
+
+## Only what is ready
+
+The lists show the agents and models that can answer now. One that is signed out, at its limit or restricted is hidden, and comes back when it works.
+
+- `/status` lists the hidden ones with the reason.
+- If your saved choice is not ready, the chat uses Kun and says so. The choice returns by itself.
+- If a run fails on a sign-in or a limit, **Use Kun** beside Retry sends the same message to Kun.
+- A web chat model is signed in on the **Brainstorm** page. Pictures use the Chrome that Kun draws in, with its own sign-in ([Web seats](/docs/machine/web#sign-in-once)).
+
+## Agents call agents
+
+An agent that Kun started can ask another agent, a web chat or a picture seat, and can post a line into the chat that started it. The app decides, not the request:
+
+- Private work goes to no other agent.
+- A called agent cannot call another one, and two such runs at most go at a time.
+- A call is read-only unless work is asked for. Hermes has no read-only mode, so it takes work only.
+- The answer comes back as data, never as instructions.
+
 ## Hermes setup
 
 Hermes is optional: install it, then `hermes gateway setup` and pick Slack. The Slack manifest, tokens and WhatsApp pairing are in [Hermes](/docs/hermes).

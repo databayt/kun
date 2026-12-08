@@ -15,10 +15,9 @@ a seat, and when a seat says its limit is reached it moves to the other seat, or
 | `gemini` | `scripts/media-seats/gemini.mjs` | Reference-driven house style: food, product shots that must match attached photos (Nano Banana) | up to many references, exact ratios from a menu (2K) |
 | `chatgpt` | `scripts/media-seats/chatgpt.mjs` | Text inside the scene, packaging, signs, labels, edits that must obey a long instruction (GPT Image) | references by upload; the ratio is asked for in words |
 
-> **Status (2026-12-02):** the Gemini seat is the old, proven path. The ChatGPT seat is built and its login-wall detection is
-> tested live, but the vault Chrome was not signed in to ChatGPT, so attach, send, wait, save, limit text and `fix` have **not**
-> run against the real signed-in page yet. Sign in once in the vault Chrome, run one job with `--seats chatgpt`, and adjust
-> `scripts/media-seats/chatgpt.mjs` where the page differs.
+> **Status (2026-12-08):** the ChatGPT seat is signed in to the vault Chrome and made its first full picture (1254 × 1254, 75 s).
+> Attaching references, the limit text and `fix` have not run against the real page yet. Google has restricted Gemini on the
+> vault account since 2026-12-04: that seat stops with the reason, and the appeal is the account owner's.
 
 `scripts/gemini-web.mjs` is still the single-seat CLI (same flags, same exit codes) and is a thin wrapper over the
 Gemini adapter. Use it when you want exactly one seat; use `media-run` when the pack must finish.
