@@ -9,7 +9,7 @@ effort: xhigh
 
 Run the captain's weekly review.
 
-Arguments: $ARGUMENTS (optional: "plan" for Sunday planning, "check" for Tuesday, "review" for Thursday, "team" to read the group, "send <nn>" to post an approved draft)
+Arguments: $ARGUMENTS (optional: "plan" for Sunday planning, "check" for Tuesday, "review" for Thursday, "team" to read the group)
 
 Default behavior (no args): Full weekly review.
 
@@ -34,12 +34,18 @@ Steps:
    milestone `Sprint <yyyy>-W<ww>` for the week (create if missing, the week's goal as its description), and
    the kun block with `repos`, `items` (from `departments/<d>/pack.json`) and `after=` for ordering. Never set
    `holder:` or `status:` labels, and never close one: machines and the department leads' accept loop own those. List the drafts in the
-   plan; create them only after Abdout's explicit "send", the same gate as step 9. At the Wednesday check and
+   plan; create them only after Abdout's explicit "send". Tasks the team agrees in
+   the WhatsApp group already arrive this way through the `team` skill (clear tasks become sprint tasks and
+   issues by themselves, vague ones wait in its pending list): read that list before drafting, never duplicate.
+   At the Wednesday check and
    Friday review, read the sprint's issues (open, `status:in-progress`, `status:review`) as the progress truth;
    the department leads' accept loop closes the ones in review that pass (48h challenge window).
 8. Output concise summary for Slack posting
-9. **The team group gate («المدرسة 2.0», since 2026-11-08 — Abdout's rule: read everything, post nothing
-   without his "send").**
+9. **The team group («المدرسة 2.0»). Since 2026-12-08 Kun does not post in the group at all.** It reads
+   and interprets; the team sees its work in the Kun app and in GitHub issues.
+   - The `team` skill (`.claude/scripts/team-loop.mjs`) now runs this loop: it reads the group every 5 minutes,
+     files clear tasks, records tagged questions for Abdout and writes the 18:00 digest. Start from its
+     digest and `status`; the questions in it are for Abdout to answer himself.
    - Read first: `node .claude/scripts/team-wa.mjs status`, then `read` (read-only snapshot of WhatsApp
      Desktop; data stays in `~/.claude/state/team/`, never in git). Summarise for Abdout: decisions,
      promises with owners and dates, blockers («عائق:»), objections to a Team page («اعتراض:»), questions
@@ -48,13 +54,10 @@ Steps:
      captain's argument protocol (steelman both sides, cite the canon, name the metric line) against the
      page's own "Argue with this page" section — it states what would change the rule. Draft the EN + AR
      edit to hogwarts `content/docs-{en,ar}/<page>.mdx`; apply and commit only after Abdout's yes, update the
-     page's "Reviewed" date, and tell the group what changed in the review post. A rejected objection gets
-     its one-line reason in the same post.
-   - Draft the Arabic post (plan / check / review / reply) in `~/.claude/state/team/outbox/<nn>-<slug>.md`,
-     first line «🧭 مكتب التشغيل». Short, one line per person, dates.
-   - Post only after Abdout says "send <nn>" for that draft: WhatsApp Web in the chrome-devtools Chrome,
-     open «المدرسة 2.0», paste the exact text, send, confirm it appears, mark the draft sent. Never post a
-     draft he has not approved, never edit an approved one silently, never message a school or a person
+     page's "Reviewed" date, and give Abdout what changed, to tell the group himself. A rejected objection gets
+     its one-line reason in the same note.
+   - Write the plan / check / review summary for Abdout, here or in Slack. Short, one line per person, dates.
+     Kun never sends it to the group; if Abdout wants it posted, he posts it. Never message a school or a person
      outside the group from this step.
 
 Reference: .claude/agents/business.md for weekly rhythm
