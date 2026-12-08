@@ -124,6 +124,17 @@
       ]
     },
     {
+      "id": "marketing.repo.wondelai-skills",
+      "kind": "repo",
+      "title": "wondelai/skills",
+      "url": "https://github.com/wondelai/skills",
+      "why": "Marketing books as agent skills (MIT). Read one for an idea; our own copy rules and offer win, and it is not installed.",
+      "tags": [
+        "copy",
+        "positioning"
+      ]
+    },
+    {
       "id": "marketing.talk.dunford",
       "kind": "talk",
       "title": "April Dunford: Positioning for Growth",

@@ -1124,10 +1124,10 @@
   "theme": "The whole school, and the offer",
   "kind": "persona",
   "pillar": "school-operations",
-  "feature": "billing",
-  "spotlight": "src/components/school-dashboard/billing/SPOTLIGHT.md",
+  "feature": "finance",
+  "spotlight": "src/components/school-dashboard/finance/SPOTLIGHT.md",
   "persona": "owner",
-  "angle": "Under a hundred students? Free, permanently.",
+  "angle": "The owner who is also the principal and the accountant: keep the notebook, run Balqalam beside it for the free month.",
   "slotGuide": "One persona's view of their own week, told from their side."
  },
  {
@@ -1166,7 +1166,7 @@
   "feature": "onboarding",
   "spotlight": "src/components/onboarding/SPOTLIGHT.md",
   "persona": "owner",
-  "angle": "The pilot: send the lists you already keep; three months free, then an annual contract.",
+  "angle": "The free month: send the lists you already keep; we set the school up with you in week one.",
   "slotGuide": "A short how-to: three steps or fewer, one process."
  }
 ]

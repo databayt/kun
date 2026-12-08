@@ -34,7 +34,7 @@ numbers rather than read stored ones.
    ```
    Otherwise read what is stored. The route runs six-hourly and skips posts under
    an hour old, so a just-published post legitimately has nothing yet.
-2. **Read the numbers** — `SocialMetric` joined to `SocialVariant` and
+2. **Read the numbers** (leave out test posts such as "hello world" or a pasted prompt, and say how many) — `SocialMetric` joined to `SocialVariant` and
    `SocialPiece`. It is a **time series**: take the latest row per variant _and_
    the delta from the previous one. The delta is usually the interesting number.
 3. **Name the channels with no lane.** `METRIC_CHANNEL_IDS` is Facebook only today.
@@ -82,13 +82,19 @@ numbers rather than read stored ones.
    merged. (Clicks backfill from PostHog into SocialMetric is a named
    follow-up, only if MCP-side reads prove insufficient.)
 
-6. **Judge the kill criteria** — and say plainly whether the data can yet support
+6. **Count what we are here for.** For Balqalam the signal is conversations started by owners and
+   principals, not reach. Take the count from the Page inbox or from whoever answers it; if nobody
+   counted, say "not counted", never 0. Put two numbers beside it: real posts published and drafts
+   still waiting for approval. No posts going out explains silence better than any copy does.
+
+7. **Judge the kill criteria** — and say plainly whether the data can yet support
    the judgement. Scope coverage is per-product: verified on the hogwarts Page
    token, unverified on mkan and databayt, and sijillee and moalimee have no Page.
 
 ## Exit gate
 
-A per-brand table of reach / views / engagement, each number carrying its
+Real posts published, drafts waiting and conversations started (or "not counted"); then a
+per-brand table of reach / views / engagement, each number carrying its
 `fetchedAt`; every channel without a metric lane named as such rather than shown
 as zero; and every `metricsGaveUp` variant listed with its classified cause and
 the specific remedy.

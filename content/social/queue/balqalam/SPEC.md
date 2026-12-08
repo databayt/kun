@@ -13,7 +13,9 @@ professional would be glad to start from.
 4. `/Users/abdout/kun/content/social/scenes.json` → `balqalam` — reader-week moments to open on.
 5. For each draft: the `SPOTLIGHT.md` named in your slot (under `/Users/abdout/hogwarts/`). It is
    the ONLY source of product facts. Read its README.md sibling only to resolve a doubt.
-6. Claims registry: `/Users/abdout/hogwarts/content/docs-en/marketing-brief.mdx`.
+6. Claims: `/Users/abdout/hogwarts/content/docs-en/marketing.mdx` ("Say, don't say"). The offer:
+   `/Users/abdout/hogwarts/src/components/saas-marketing/pricing/rates.ts` — the first month is free,
+   and there is no free plan and no pilot.
 
 ## Hard rules
 - **Arabic first.** Write the Arabic as original writing, then an English mirror that is NOT a

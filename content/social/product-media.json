@@ -8,7 +8,7 @@
     "kind": "image",
     "lang": "ar",
     "flow": "install-app",
-    "url": "https://cdn.databayt.org/hogwarts/ar/dashboard/install/iphone-16/dashboard.webp?v=eb0696e3",
+    "url": "https://cdn.databayt.org/hogwarts/ar/dashboard/install/iphone-16/dashboard.webp?v=19ce2225",
     "alt": {
      "ar": "المدرسة على الجوال",
      "en": "The school on a phone"
@@ -20,7 +20,31 @@
     "kind": "image",
     "lang": "en",
     "flow": "install-app",
-    "url": "https://cdn.databayt.org/hogwarts/en/dashboard/install/iphone-16/dashboard.webp?v=41523a2f",
+    "url": "https://cdn.databayt.org/hogwarts/en/dashboard/install/iphone-16/dashboard.webp?v=e3e0a74e",
+    "alt": {
+     "ar": "المدرسة على الجوال",
+     "en": "The school on a phone"
+    },
+    "order": 1
+   },
+   {
+    "id": "install-app/iphone-14-pwa/dashboard-ar",
+    "kind": "image",
+    "lang": "ar",
+    "flow": "install-app",
+    "url": "https://cdn.databayt.org/hogwarts/ar/dashboard/install/iphone-14-pwa/dashboard.webp?v=edd86789",
+    "alt": {
+     "ar": "المدرسة على الجوال",
+     "en": "The school on a phone"
+    },
+    "order": 1
+   },
+   {
+    "id": "install-app/iphone-14-pwa/dashboard-en",
+    "kind": "image",
+    "lang": "en",
+    "flow": "install-app",
+    "url": "https://cdn.databayt.org/hogwarts/en/dashboard/install/iphone-14-pwa/dashboard.webp?v=be48e48d",
     "alt": {
      "ar": "المدرسة على الجوال",
      "en": "The school on a phone"
@@ -880,7 +904,7 @@
     "kind": "image",
     "lang": "ar",
     "flow": "add-student",
-    "url": "https://cdn.databayt.org/hogwarts/ar/students/add/list.webp?v=26ca6c5b",
+    "url": "https://cdn.databayt.org/hogwarts/ar/students/add/list.webp?v=0b09dba8",
     "alt": {
      "ar": "قائمة الطلاب قبل الإضافة",
      "en": "The students list before adding"
@@ -892,7 +916,7 @@
     "kind": "image",
     "lang": "en",
     "flow": "add-student",
-    "url": "https://cdn.databayt.org/hogwarts/en/students/add/list.webp?v=ec7467de",
+    "url": "https://cdn.databayt.org/hogwarts/en/students/add/list.webp?v=67d1051a",
     "alt": {
      "ar": "قائمة الطلاب قبل الإضافة",
      "en": "The students list before adding"

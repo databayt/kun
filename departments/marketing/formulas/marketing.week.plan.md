@@ -99,8 +99,11 @@ Plan what brand {{brand}} publishes this week: the topic, the channel and the da
 ## Constraints
 - Use the calendar skill. It plans; it writes no copy, renders no media and publishes nothing.
 - A topic comes from something real: a feature that ships, a result, a question people ask. Never invent a number or a date.
+- Drafts already waiting for approval fill slots first. Plan a new draft only where none of them fits, and say how many wait.
+- Each Balqalam slot names the reader and the one doubt it answers (the table in content/docs/social/balqalam.mdx); do not answer the same doubt twice in a week.
+- One slot a week is a share kit: useful to the reader even if they never buy.
 - Fewer, better slots beat a full week.
 
 ## Deliverable
-- A table for the week: day, brand, channel, topic, and what it needs (copy, media, a check).
+- A table for the week: day, brand, channel, topic, the reader and the doubt it answers, and what it needs (copy, media, a check).
 - What slipped from last week, and the one question for the owner.

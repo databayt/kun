@@ -79,7 +79,10 @@ Read back how the latest posts of brand {{brand}} did on {{channel}}: reach, eng
 - Use the measure skill. Numbers only: write no copy and publish nothing.
 - Do not judge a post before the data is enough; say "too early" when it is.
 - Report only numbers the channel gave; never round up or guess.
+- Leave out test posts ("hello world", a pasted prompt) and say how many you left out.
+- Conversations with school decision-makers come first, reach second. If nobody counted them, write "not counted", never 0.
 
 ## Deliverable
+- One line first: real posts published, drafts still waiting, conversations started.
 - A table: post, reach, engagement, visits.
 - What to do more of and what to stop, only where the data supports it.

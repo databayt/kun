@@ -28,7 +28,7 @@ followers, likes or reach.
 - **Language:** **Arabic first.** Plain modern standard Arabic (rung 2); English is the mirror.
 - **Message:** your whole school in one place — admission, attendance, fees, results and family
   communication — in an Arabic system that starts from the data the school already has.
-- **Markets:** one Page, two tracks. **Sudan** is the proof track (the live pilot, the warm
+- **Markets:** one Page, two tracks. **Sudan** is the proof track (the first live school, the warm
   network); the **Gulf** (Saudi, UAE) is the cash track. Knowledge posts are written for any
   Arabic-speaking school; a post that talks price, payment or regulation names one country.
 
@@ -41,6 +41,23 @@ followers, likes or reach.
 | **Registrar / admissions** | No more retyping family data | Errors, lost follow-ups | The parent types it once |
 | **Finance lead** | Due, late and discounted fees at a glance | Lost receipts, scattered ledgers | Fees, invoices and receipts in one record |
 | **IT / procurement** | Isolation, export, roles, hosting | Unproven compliance promises | Precise answers, no invented certificates |
+
+### The doubts, and the true answer to each
+
+A school owner who does not write to us has a reason. One post answers one doubt, with something
+the reader can check. Answer it without repeating the fear back to them.
+
+| Doubt | True answer | What we can show |
+|-------|-------------|------------------|
+| "We have Excel, or paper" | Keep it for the month and run us beside it | The school's own Excel list, imported |
+| "Moving will disrupt the year" | We set the school up with you in week one | The import screen, the first timetable |
+| "It costs too much" | The first month is free; the price is public | The live pricing page, no number in the copy |
+| "Our internet is weak" | Try it on your own phone and your own network | A phone screen. Never "works offline" |
+| "Who owns our data?" | The school does, and can export it | The export button on the student list |
+| "Who else uses it?" | A school's story, once that school has said yes in writing | The approved [case study](/docs/social/case-study), or nothing |
+
+The answers come from the team's sales page (`hogwarts/content/docs-en/sales.mdx`). When a school
+raises a doubt that is not here, add it in the school's own words, without its name.
 
 Teachers and parents read the Page too; knowledge posts reach them, but every post is written to
 one persona and every ask points at the decision-maker.
@@ -61,7 +78,7 @@ one persona and every ask points at the decision-maker.
 | `school-operations` | 35% | The owner recognises the problem | Absence, fee chaos, admission season, one staff member holding everything |
 | `product-proof` | 30% | Show it works — real screens only | Screen captures, workflows, Arabic interfaces |
 | `learning-science` | 20% | Authority, a quality audience | Retrieval practice, spacing, feedback — evidence labelled |
-| `trust` | 15% | Remove fears, explain the offer | Data ownership, the pilot, a fair comparison |
+| `trust` | 15% | Remove fears, explain the offer | Data ownership, the free month, a fair comparison |
 
 ## Cadence and calendar — the editorial queue
 
@@ -104,17 +121,22 @@ it repeat unexamined.
 
 ## Claims
 
-The canonical registry is `hogwarts/content/docs-en/marketing-brief.mdx`. A draft that needs a
-number, result or feature not listed as allowed there is refused, not softened.
+The registry is `hogwarts/content/docs-en/marketing.mdx` ("Say, don't say").
+The offer lives in `hogwarts/src/components/saas-marketing/pricing/rates.ts` and nowhere
+else. A draft that needs a number, result or feature not allowed there is refused, not softened.
 
-**Allowed:** about 28 capability areas and about 60 features · Arabic is the default (2,247 Arabic
-strings) · King Fahad Schools, Khartoum, as the one live pilot — no results, no quotes without
-recorded approval · Free up to 100 students and 10 teachers · Excel import with Arabic headers ·
-opens in the browser and installs to the home screen · data exports as CSV or JSON · built for
-slow connections · the MENA-10 pilot: three months free, then an annual contract.
+**The offer:** the first month is free for a new school, and our team sets the school up with it.
+There is no free plan, no pilot and no discount. The price is on the pricing page and is not restated
+in a post. The free tier for 100 students and the three-month pilot ended on 2026-11-08; the craft
+gate refuses both (`retiredOffers` in `content/social/craft-rules.json`).
+
+**Allowed:** about 28 capability areas and about 60 features · Arabic is the default language ·
+Excel import with Arabic headers · opens in the browser and installs to the home screen · the
+student list exports as CSV · built for slow connections · the first month is free · a school's name
+only with its written yes.
 
 **Never:** the Hogwarts name or wordmark · hours or money saved, percentages, uptime · "paying
-customers" or any school count beyond the one pilot · offline · native or store app · advanced
+customers" or any school count · a free plan or pilot · offline · native or store app · advanced
 analytics · payment gateways by count · automatic submission to ADEK or any regulator ·
 compliance with PDPL, GDPR or FERPA · a student's face without written consent.
 

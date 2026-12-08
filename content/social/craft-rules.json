@@ -171,6 +171,19 @@
       }
     ]
   },
+  "retiredOffers": {
+    "$comment": "copy.mdx reject list: 'An offer that has ended.' Per brand, matched as substrings in both languages, and a brief cannot excuse it: briefs carried the old offer too. balqalam: the free tier, the three-month pilot and the 14-day trial ended on 2026-11-08 (D-20261108-pricing-one-month-trial); the live values are hogwarts src/components/saas-marketing/pricing/rates.ts. Change this list when the offer changes.",
+    "balqalam": [
+      { "term": "أشهر مجان", "use": "الشهر الأول مجانًا" },
+      { "term": "بلا موعد انتهاء", "use": "الشهر الأول مجانًا" },
+      { "term": "مجانًا للأبد", "use": "الشهر الأول مجانًا" },
+      { "term": "مجانًا إلى الأبد", "use": "الشهر الأول مجانًا" },
+      { "term": "months free", "use": "the first month is free" },
+      { "term": "free, permanently", "use": "the first month is free" },
+      { "term": "free forever", "use": "the first month is free" },
+      { "term": "MENA-10", "use": "the pilot ended; the first month is free" }
+    ]
+  },
   "engineeringAr": {
     "$comment": "copy.mdx reject list: 'Engineering vocabulary carried into Arabic.' These are the exact three it names, plus the two the 2026-08-05 failure actually shipped.",
     "terms": [

@@ -99,9 +99,11 @@ Turn the paying school {{school}} into a Balqalam case study kit for outreach to
 ## Constraints
 - Only facts the school would confirm: usage, start date, what changed for them. No invented quote, number or result.
 - No real names, faces or data of students or parents. Staff names only with their consent on record.
+- Tell it from the school's side: what its week was like, what it doubted, what it did, what it can do now. The school is the one who acts; Balqalam is the help.
+- Answer one doubt from the table in content/docs/social/balqalam.mdx. It must fail to make sense if the product is taken out.
 - The school must approve the wording before any of it is used. Mark every piece DRAFT until the owner records that yes.
 - It stops at a draft; approval and publishing are separate steps.
 
 ## Deliverable
 - The {{channel}} message (short, one call to action), the post, and the 5-slide outline, each Arabic first with the English mirror.
-- The source of every fact, and one question to the owner: send the wording to {{school}} for approval?
+- The source of every fact, and one question to the owner: send the wording to {{school}} for approval, with one question for it: "What almost stopped you from starting?"

@@ -1,33 +1,37 @@
 ---
 seq: 87
 slug: small-school-free
-feature: billing
-spotlight: src/components/school-dashboard/billing/SPOTLIGHT.md
+feature: finance
+spotlight: src/components/school-dashboard/finance/SPOTLIGHT.md
 pillar: school-operations
 persona: owner
 format: photo
-visual: "ar-pricing.png (the public Arabic pricing page) cropped to the Free card — not the billing screen, which is English-only and lists claims we cannot make."
-brief: "Persona post for owners of small schools in Sudan: Balqalam is free, permanently, for a school with up to 100 students and 10 teachers — the real product, not a trial; ends in a message to the page, never buy now."
+visual: "Calm scene: one desk doing three jobs — an open register, a phone, a receipt book — no people."
+brief: "Persona post for owners of small schools who are also the principal and the accountant: the school's records live in one person's head and notebook; keep the notebook and run Balqalam beside it for the first month, which is free. No price, no free plan; ends in a message to the page."
 ---
 
 ## ar
 
-المدرسة الصغيرة لا تحتاج ميزانية كبيرة لتترك الدفتر.
+حين تغيب يومًا عن مدرستك، من يعرف أي أسرة دفعت؟
 
-في مدرسة صغيرة في السودان، المالك هو المدير، وأحيانًا هو المحاسب أيضًا. أنت تعرف كل طالب باسمه، وتعرف أي أسرة تتأخر في القسط ولماذا. وأنت من يفتح الدفتر في الصباح، ويرد على الهاتف، ويؤجل الحسابات إلى آخر الأسبوع.
+في المدرسة الصغيرة، المالك هو المدير، وأحيانًا هو المحاسب أيضًا. أنت من يفتح الدفتر في الصباح، ويرد على الهاتف، ويؤجل الحسابات إلى آخر الأسبوع. تعرف كل طالب باسمه، وتعرف أي أسرة تتأخر في القسط ولماذا.
 
-والأنظمة التي عُرضت عليك بدت مصممة لمدارس أكبر، وبأسعار مدارس أكبر. فبقي الدفتر، لأنه لا يطلب اشتراكًا.
+هذه المعرفة هي قوة مدرستك. لكنها محفوظة في مكانين فقط: ذاكرتك، ودفتر على مكتبك.
 
-لهذا نقولها بوضوح: المدرسة التي تضم حتى 100 طالب و10 معلمين تستخدم بالقلم مجانًا، وبلا موعد انتهاء. ليست تجربة تنتهي بعد أيام، بل النظام الحقيقي نفسه.
+في بالقلم يُكتب القسط مرة واحدة، فيراه من تأذن له حتى وأنت خارج المدرسة.
 
-أرسلوا لنا عدد طلابكم ومعلميكم في رسالة على الصفحة، ونخبركم أين تقفون.
+لا تترك دفترك من أول يوم. أبقه على المكتب، وشغّل بالقلم إلى جانبه شهرًا كاملًا. الشهر الأول مجاني، وفريقنا يجهّز المدرسة معك.
+
+راسلونا على الصفحة، واكتبوا لنا أول شيء يتعطل حين تغيبون.
 
 ## en
 
-Small school, small budget — still no reason to stay on paper.
+Take one day off. Who at your school knows which families have paid?
 
-If you own a small school in Sudan, you probably know every student by name, and which family pays late, and why. You also open the register in the morning, answer the phone, and push the accounts to the weekend. The systems you've been shown looked built for bigger schools and priced for them.
+If you own a small school, you are probably the principal too, and some weeks the accountant. You know every student by name, and which family pays late, and why. That knowledge is the school's strength, and it lives in your head and one notebook.
 
-So, plainly: a school with up to 100 students and 10 teachers uses Balqalam free, permanently. Not a trial with a countdown — the real product.
+Balqalam keeps the payment where the people you choose can see it, even when you are away.
 
-Tell us your student and teacher numbers in a message to the page, and we'll tell you where you stand.
+Keep the notebook. Run Balqalam beside it for a month and compare. The first month is free, and our team sets the school up with you.
+
+Message the page and tell us what stops first when you are not there.

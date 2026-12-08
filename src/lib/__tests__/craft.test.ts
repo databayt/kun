@@ -400,6 +400,40 @@ describe("check 3 — specificity is per brand", () => {
   });
 });
 
+describe("an offer that has ended", () => {
+  const ENDED = "ثم ثلاثة أشهر مجانًا على النظام.";
+  const rulesOf = (input: Parameters<typeof checkCraft>[0]) => {
+    const app = checkCraft(input);
+    expect(checkMjs(input)).toEqual(app);
+    return app.map((f) => f.rule);
+  };
+
+  it("fails even when the brief carries it", () => {
+    expect(
+      rulesOf({
+        ar: `${GOOD_AR}\n${ENDED}`,
+        brand: "balqalam",
+        allowedFrom: ENDED,
+      }),
+    ).toContain("retired-offer");
+  });
+
+  it("fails in the English half alone", () => {
+    expect(
+      rulesOf({ ar: GOOD_AR, en: "Three months free.", brand: "balqalam" }),
+    ).toContain("retired-offer");
+  });
+
+  it("accepts the live offer, and leaves other brands alone", () => {
+    expect(
+      rulesOf({ ar: `${GOOD_AR}\nالشهر الأول مجانًا.`, brand: "balqalam" }),
+    ).not.toContain("retired-offer");
+    expect(
+      rulesOf({ ar: `${GOOD_AR}\n${ENDED}`, brand: "mkan" }),
+    ).not.toContain("retired-offer");
+  });
+});
+
 describe("formatCraft", () => {
   it("says clean when there is nothing to say", () => {
     expect(formatCraft([])).toBe("craft: clean");

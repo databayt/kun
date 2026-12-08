@@ -97,6 +97,8 @@ Make one WhatsApp share kit for brand {{brand}} about: {{topic}} — a short mes
 - Follow the draft skill (WhatsApp copy-out shape) and the higgs or carousel skill for the image brief.
 
 ## Constraints
+- Pass the forward test before writing (content/docs/social/copy.mdx): name the one person a teammate would send it to and what that person can use the same day, even if they never buy; and it cannot be retold without the product.
+- Start from a useful thing (a checklist, a message to copy, a question to ask), not from a feature.
 - Under 60 words, one link with UTM tags, one call to action.
 - No real names, faces or data of students or parents. No invented number, price or date.
 - Never post into a group we do not run (the Al-Ibda parents group is read-only). Each teammate decides where they forward.
@@ -104,4 +106,5 @@ Make one WhatsApp share kit for brand {{brand}} about: {{topic}} — a short mes
 
 ## Deliverable
 - The message (Arabic, then English), the image brief, and the UTM link.
+- The two forward-test answers, one line each.
 - A one-line note for the team on who to forward it to, and a question to the owner: approve for the team?

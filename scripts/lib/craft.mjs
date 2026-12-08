@@ -258,6 +258,21 @@ export function checkCraft(input) {
       );
     }
   }
+  // ── An offer that has ended ────────────────────────────────────
+  // Fails whatever the brief says: the old offer was in the briefs too.
+  const retired =
+    input.brand === "balqalam" ? rules.retiredOffers.balqalam : [];
+  for (const { term, use } of retired) {
+    if (ar.includes(term) || enLower.includes(term.toLowerCase())) {
+      add(
+        "retired-offer",
+        "untrue",
+        null,
+        "fail",
+        `"${term}" is an offer that has ended → ${use}`,
+      );
+    }
+  }
   for (const term of rules.engineeringAr.terms) {
     if (ar.includes(term)) {
       add(

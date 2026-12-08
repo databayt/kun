@@ -84,7 +84,9 @@ the work is whatever the team submitted from `/social`.
      in the library, then attach its URL.
    - **Neither** — a text-only draft is a valid full draft; say so rather than
      forcing a stock-looking image.
-10. **Run the moral gate** before handing off.
+10. **If it is meant to be forwarded** (WhatsApp, a tip, a case study), pass the forward test in
+    `copy.mdx` first.
+11. **Run the moral gate** before handing off.
 
 ## Queue mode — answering the Hub's agent window
 
