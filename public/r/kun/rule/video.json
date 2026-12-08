@@ -1,0 +1,17 @@
+{
+  "id": "rule:video",
+  "name": "video",
+  "type": "kun:rule",
+  "title": "Video — one door",
+  "description": "",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/rules-global/video.md",
+      "target": "rules/video.md",
+      "sha256": "b254ae0aa04c0b6cc7746557e301ecc7456b6a88083914e141a65b72dccb8840"
+    }
+  ],
+  "version": "c0897ef38bac512a53a987db461982c28edfa3b9a1fdaff58fcd132f42f0b55a"
+}

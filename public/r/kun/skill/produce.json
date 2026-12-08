@@ -19,12 +19,12 @@
     {
       "path": ".claude/skills/produce/schema/project.schema.json",
       "target": "skills/produce/schema/project.schema.json",
-      "sha256": "4af216e53914b1d697ab4aecb157bd56fac2c149e3a46b6ac7c445d576119b15"
+      "sha256": "54038047276120c20e3e5b5703c844702e7916fcd29d8712dc663f1211191f82"
     },
     {
       "path": ".claude/skills/produce/schema/shot-list.schema.json",
       "target": "skills/produce/schema/shot-list.schema.json",
-      "sha256": "3e5831e454d3cd2649c113d7a844efeee1524cd36bdde99a8a16ad5a43b42f57"
+      "sha256": "90447b237ae2148ca68716cb859734f87265d983288fe727b1c814cb0534ae64"
     },
     {
       "path": ".claude/skills/produce/scripts/piece.mjs",
@@ -34,18 +34,18 @@
     {
       "path": ".claude/skills/produce/scripts/produce.mjs",
       "target": "skills/produce/scripts/produce.mjs",
-      "sha256": "f2234c0e9161dc398a55e5f04882b0dcb5326afe8e48d6e60ab6a04a3c8d400b"
+      "sha256": "462aa43ca76c89858fb59e74fe600dcf998255df10a589237cfbf3223f19e55a"
     },
     {
       "path": ".claude/skills/produce/scripts/produce.test.mjs",
       "target": "skills/produce/scripts/produce.test.mjs",
-      "sha256": "e9b59382630bb7ac8a01d2cd73c8f9124db917e2ef33b2d5c8d21597215a1e7b"
+      "sha256": "117a030a637f77c1d8f3240e6daea297dd30969a8cad4e02e14e8c75cde39a55"
     },
     {
       "path": ".claude/skills/produce/SKILL.md",
       "target": "skills/produce/SKILL.md",
-      "sha256": "547337a0f4ba312e2cf13acbd98e729e7eaf64d277aa5ff2184d2262ca59d232"
+      "sha256": "8d2eae5a2fb90ae9322cb8eb2e21fecdb74ad3bdf93a92edd90b51321f2ea45f"
     }
   ],
-  "version": "5af05e5efab4d349f91a878d6cdd62acd572224347324210134a99bcd7f2e962"
+  "version": "8d1ce6f62353f82f4b93605e346021d2a5e837a1cdb109c7586a62735230119b"
 }

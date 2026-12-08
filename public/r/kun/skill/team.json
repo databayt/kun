@@ -1,0 +1,25 @@
+{
+  "id": "skill:team",
+  "name": "team",
+  "type": "kun:skill",
+  "title": "team",
+  "description": "The team WhatsApp group loop — read the group, file tasks, record questions. Never posts",
+  "keywords": [
+    "follow up with the team",
+    "read the group",
+    "team group",
+    "what did the team say",
+    "المدرسة 2.0",
+    "قروب الفريق",
+    "متابعة الفريق"
+  ],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/skills/team/SKILL.md",
+      "target": "skills/team/SKILL.md",
+      "sha256": "bdcc435ab7d79f14727206c534516cdb232a9df57ecf27540e827ba9e0a93478"
+    }
+  ],
+  "version": "897e6fe369d1f6c4e2d6bbec57c63ed2448d27d43d9e25c406a4d259e96c5fb4"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "machine:moutaz",
+  "name": "moutaz",
+  "type": "kun:machine",
+  "title": "Moutaz",
+  "description": "windows machine · tech, sales, business · code read",
+  "keywords": [],
+  "dependencies": [
+    "pack:tech",
+    "pack:sales",
+    "pack:business"
+  ],
+  "files": [
+    {
+      "path": "machines/moutaz.json",
+      "target": "machines/moutaz.json",
+      "sha256": "829b650dbb37b2900c594728db0cbb09b9c4e0299d848dfe88dd3607686d1410"
+    }
+  ],
+  "version": "a5786d59016de9de6571e5d486791541159e992c5f9aede5b7bb008ee1df97f2"
+}

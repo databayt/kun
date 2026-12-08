@@ -10,8 +10,8 @@
     {
       "path": ".claude/rules-global/browser.md",
       "target": "rules/browser.md",
-      "sha256": "9a7a6eeaff2aa97eb36a69ae624694ece739ba56295429e46535d190698774e8"
+      "sha256": "f6b92b5207bae9e8be0ecf5a38164a680298de25ddc551c1eb27c9dea50d29e9"
     }
   ],
-  "version": "474e0eb7c2fa6c770ff025d7a917e6b58cca490121b7e737fe015b2a9d36d05d"
+  "version": "508ff4e8319b2b2c1d5960fc10ad396f7cc8d2c84ef2b78acaa4370b55207d2a"
 }

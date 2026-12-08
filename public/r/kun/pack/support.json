@@ -12,13 +12,14 @@
     "skill:incident",
     "skill:domains",
     "skill:monitor",
+    "skill:school-support",
     "agent:support"
   ],
   "files": [
     {
       "path": "departments/support/pack.json",
       "target": "departments/support/pack.json",
-      "sha256": "a93a28d7544f31fee3e077cabf8483261e431ac5d36cb0c1e253acf0a360cf55"
+      "sha256": "00528b9ffc6432c4c491c467c9ec206a8bdba70e3aa82e653c6619e69760a022"
     },
     {
       "path": "departments/support/prompt.md",
@@ -26,5 +27,5 @@
       "sha256": "d5aa966be852b33e507c3ac04760192b30c86ffdd1229e5372ecfaedf5bdeb0c"
     }
   ],
-  "version": "f46f580b22486b37703c1b8e45daed842d999068c7005589a92e166aef1e6e93"
+  "version": "60c09d03c8ae2806c1c522752c03870ea36b147e7204892ee0c6ef2899fabdef"
 }

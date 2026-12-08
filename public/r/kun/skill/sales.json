@@ -12,8 +12,8 @@
     {
       "path": ".claude/skills/sales/SKILL.md",
       "target": "skills/sales/SKILL.md",
-      "sha256": "aa56397dc37ec982430eafe0fc2adfeddd74f017af01d0fc8e665ba4e5daf92e"
+      "sha256": "14653e960e3f43d659f7c329b8c153f19275dcf791c66649d32a48dacafaabd8"
     }
   ],
-  "version": "db94914e72e9fd1e19eade4e10d0071de5e0db9cec416e786eeee1f0b8519a22"
+  "version": "3e0032aee63f789165f9b7036384ea2d6e8aba2dd26d3896e2658451b5262c28"
 }

@@ -1,0 +1,31 @@
+{
+  "id": "skill:onboard-errand",
+  "name": "onboard-errand",
+  "type": "kun:skill",
+  "title": "onboard-errand",
+  "description": "The engine Mac's errand runner — does the onboarding requests a lead approved (GitHub org invite, CRM seat, Neon member, mailbox, Slack, gist)",
+  "keywords": [
+    "approved requests",
+    "crm seat for a teammate",
+    "github invite",
+    "invite a teammate",
+    "onboard errand",
+    "requests to Abdout",
+    "run the requests",
+    "طلبات الانضمام"
+  ],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/skills/onboard-errand/scripts/run.mjs",
+      "target": "skills/onboard-errand/scripts/run.mjs",
+      "sha256": "13b49d2199811185b0d83bced60bd09a29754a9448e7c1dd9c60515985dae3c7"
+    },
+    {
+      "path": ".claude/skills/onboard-errand/SKILL.md",
+      "target": "skills/onboard-errand/SKILL.md",
+      "sha256": "4cb484107d794948a37c98a2f9c9d5095f5cb0573d9a8044abba3cdabac5396a"
+    }
+  ],
+  "version": "f30d085afcddae72a8aa786455b5a596f6f9f0521f75ede3322305564ab5ce84"
+}

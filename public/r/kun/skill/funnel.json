@@ -26,8 +26,8 @@
     {
       "path": ".claude/skills/funnel/SKILL.md",
       "target": "skills/funnel/SKILL.md",
-      "sha256": "2d096f901db67bc2cdee376480a928d8c762107052a9869612f0bca2be231e47"
+      "sha256": "25231edb8b5fe14b9cac40ac70c146555d28c26f8c95fcb0e9207a4508b6d183"
     }
   ],
-  "version": "5b411503188e574c2bce17cec525789d38087768f64525209e1873c94bdf7524"
+  "version": "e1e03b6ff6c9e37eb0da835ed650aa6c4d2dc143d9ea4cda3130e55b27976c10"
 }

@@ -15,19 +15,24 @@
     "skill:shoot",
     "skill:blender",
     "skill:higgs",
+    "skill:carousel",
+    "skill:draft",
+    "skill:approve",
+    "skill:publish",
+    "skill:facebook",
     "agent:media-qa"
   ],
   "files": [
     {
       "path": "departments/video/pack.json",
       "target": "departments/video/pack.json",
-      "sha256": "799af6e28a50a9483a2033c71024daf5c486bdded5b9de05c8f37b1269ed9960"
+      "sha256": "203338a9daf4a0929590763ced40971718fd0dd735898657e86ee94765e13706"
     },
     {
       "path": "departments/video/prompt.md",
       "target": "departments/video/prompt.md",
-      "sha256": "11581c33852bb4a150a7e1f7f7d6b231ac616bb6f1a5d280a4d7b7ab6304262f"
+      "sha256": "982d40f7f358627ad3ca1e66ddb00338b9566e844cbeaa82987ba958a1bd69c0"
     }
   ],
-  "version": "e5f0d0acba2859621751303e0bfb3f996f185126aa58d4afe25c16fc4c361c73"
+  "version": "0b188ff54459536a5653c9131a7d57817eb55b30f677c90d037e9321cc6b6fb0"
 }

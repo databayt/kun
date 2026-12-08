@@ -20,13 +20,13 @@
     {
       "path": "departments/sales/pack.json",
       "target": "departments/sales/pack.json",
-      "sha256": "0d1f63055a9ef747b5c72cc66c021ade751ceb97058836d3354a0474a8da53bc"
+      "sha256": "39ffa607eb4ef872ba3685490542c362e5293bbf43a532653fb39c806aba2724"
     },
     {
       "path": "departments/sales/prompt.md",
       "target": "departments/sales/prompt.md",
-      "sha256": "849c8755b9cb8f4a5a4183bfe068beb0db73e5fe3c3c49a70770fdf4e0ebe5a6"
+      "sha256": "a2bd06e0f1af8ea81dd49695f095ecc50bfc06fc4970aeeb7d73398872ba82cf"
     }
   ],
-  "version": "86e75c7dbfb17533c9212d99c549281029d9f6863a0fccae68afdf387be90f5e"
+  "version": "48166e11b46088ba7c3421e2cfa9459976f57fa7b06cbf8acd0f84b1cfee5950"
 }

@@ -13,8 +13,8 @@
     {
       "path": ".claude/agents/rnd.md",
       "target": "agents/rnd.md",
-      "sha256": "6cc0a75ec29a7b000efef851e5063967db459c231ef4ffd335a60328be21c305"
+      "sha256": "d391b40d11a3fd39e7e631e4dbf71c07b538d11b24a1587766963c9110d082e4"
     }
   ],
-  "version": "46acf665c06f59562fb6e4a85c0fe7005f837cab920871225de16b4f27f6eef5"
+  "version": "3b6b5a3a96664d92cc8269d3663b5b66e5f6d69e32f51b743815939f673ce1c1"
 }

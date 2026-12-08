@@ -24,18 +24,23 @@
     {
       "path": ".claude/skills/provision/scripts/provision.mjs",
       "target": "skills/provision/scripts/provision.mjs",
-      "sha256": "29f183ae0bb913987f8b91c342b8907cd48aaf7bd4fd3128b779bd87c3a1d049"
+      "sha256": "623fcf4a036252ff37cf6944782783e5214f2c8e1f3b6176d591332c217d1fd8"
     },
     {
       "path": ".claude/skills/provision/scripts/provision.test.mjs",
       "target": "skills/provision/scripts/provision.test.mjs",
-      "sha256": "9de04dea1b86b994bb5f65e2a8e792708b9fc4a4449b242f9cf64c1629baff1c"
+      "sha256": "0ad1e0262671c8b0bc21089289ec0f06f7b0f40dd66752d5a7a4ab8835ed272b"
+    },
+    {
+      "path": ".claude/skills/provision/scripts/spawn-guard.test.mjs",
+      "target": "skills/provision/scripts/spawn-guard.test.mjs",
+      "sha256": "b335c780467b243dacf991b98540416993de2f3890bb2ec039ce93a7bd94d4d0"
     },
     {
       "path": ".claude/skills/provision/SKILL.md",
       "target": "skills/provision/SKILL.md",
-      "sha256": "f5cd60e31e44320ea0d7bed5491d058e336721450a8efa7a8744629acb1bdd20"
+      "sha256": "aca354c9b0a19d921f65730fbbac190359abe7e8c75ff82edc801cb73788edf2"
     }
   ],
-  "version": "dc3a435a36021eb4bdf39505ceccec62fa5ea477507244616a7a17197013bfb4"
+  "version": "2c1f5e9b05f32f0c72ae374f4633f458fd14373cc47bc53d40a9cf10331996b6"
 }

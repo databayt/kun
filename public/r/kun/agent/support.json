@@ -3,7 +3,7 @@
   "name": "support",
   "type": "kun:agent",
   "title": "support",
-  "description": "Customer success — onboarding, issue triage, knowledge base, SLAs",
+  "description": "Customer success — school support desk, issue triage, knowledge base, SLAs",
   "keywords": [
     "support"
   ],
@@ -12,8 +12,8 @@
     {
       "path": ".claude/agents/support.md",
       "target": "agents/support.md",
-      "sha256": "ee516275df5c7e09705a9d8db5067301383da43b17f40a00ed12ababff96a716"
+      "sha256": "142d429a89ec3deb2f19c59232907c04a1574bc60138bdd61a55c7ab00ade333"
     }
   ],
-  "version": "45acef5d72a76902c60b39dd1f17c06598cabcc3e0b268648504052a67d87d05"
+  "version": "6bb03485bfd351ae24ed1f18152bc1ace5b15fca6c87df0e71b9ab99a29a04f2"
 }

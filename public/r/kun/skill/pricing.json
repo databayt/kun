@@ -3,20 +3,22 @@
   "name": "pricing",
   "type": "kun:skill",
   "title": "pricing",
-  "description": "Calculate and compare pricing tiers for a databayt product",
+  "description": "Quote a school from the approved hogwarts price — minimum, total, instalments, currency",
   "keywords": [
-    "price the product",
+    "how much for N students",
+    "price for a school",
     "pricing",
-    "tier comparison",
-    "what should we charge"
+    "what should we charge",
+    "عرض سعر",
+    "كم السعر"
   ],
   "dependencies": [],
   "files": [
     {
       "path": ".claude/skills/pricing/SKILL.md",
       "target": "skills/pricing/SKILL.md",
-      "sha256": "f304912c0ec5d546c2fa848c7eaac44d019d9fb1e3c3dbdd36f0b8d3d8965895"
+      "sha256": "c7286c9bb837b61dc4b901a493335f0de901bd848fd06a33ea32abbb93768576"
     }
   ],
-  "version": "39db8c0c2eaaf3be055ae74243b243c59808b5996b0e4e214c9458124aa8ca06"
+  "version": "68532d6e8ad20f9e7068fe5443c1592d574d1a5c9d2f9a09b137315ff32d7d71"
 }

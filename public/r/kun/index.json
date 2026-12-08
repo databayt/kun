@@ -381,10 +381,10 @@
         {
           "path": ".claude/skills/business/SKILL.md",
           "target": "skills/business/SKILL.md",
-          "sha256": "8dcfb76a159745b074c851aa9e418199432c037e0c683acb8c45c4313f925892"
+          "sha256": "9afe6939fcd7f1c62fe869a241d0469705c12ceecad38d92b4d2f8ffc9fcd0d2"
         }
       ],
-      "version": "67bff88f50d5ea12b27c296db3268e628b9753f0f9afaa5e078dc2a3191be331"
+      "version": "f92cde8650e90c3e9ddc4df69402155a5cb313e0372834cbd52c698cc1110921"
     },
     {
       "id": "skill:calendar",
@@ -454,10 +454,10 @@
         {
           "path": ".claude/skills/captain/SKILL.md",
           "target": "skills/captain/SKILL.md",
-          "sha256": "f530d6d61667b8dc1edce4f031833ba2a021f07d9c4cb23a3d9f8fc76798fd01"
+          "sha256": "05fc2dd2d7cdcc59ace22ad755ce2528f006f9d208038f128a97911bd144b3de"
         }
       ],
-      "version": "57120fed12c3d8fd397f108e154b8f98e54d74ab02adeecf46d110610fc04277"
+      "version": "4d9fd3519c8fc2aa6f8bc9885a19c3b76e624c7134e93c41d144879ed82a6c9b"
     },
     {
       "id": "skill:carousel",
@@ -788,10 +788,10 @@
         {
           "path": ".claude/skills/deploy/SKILL.md",
           "target": "skills/deploy/SKILL.md",
-          "sha256": "9ff930a1e7c2f6532e3718437d7f4a3e830144531a6d00d0618fb904f0094e18"
+          "sha256": "9dc811028d458f77986fbe36b431017da07d71b80f23a4682d64f35e1516d49c"
         }
       ],
-      "version": "a999204c9532b437ffa5e437e916533b087ff9a4593885734215d47385b15179"
+      "version": "16e6aa963c8a7421ea138d6d7911cade46873c07a5c692511fcc4204becdc454"
     },
     {
       "id": "skill:dev",
@@ -899,10 +899,10 @@
         {
           "path": ".claude/skills/draft/SKILL.md",
           "target": "skills/draft/SKILL.md",
-          "sha256": "7d051fa1d2917d729f6f12bc2a49ad5f2fa246e3ab6e321251533f95e507c9f0"
+          "sha256": "d9496c100531cb49552da6f2707d51f6051f819b8c5efcc244fe4d0d43b74932"
         }
       ],
-      "version": "6ff5f6288de3ed85992089239f136d7572c1a45e8a6724fa90048e0cdbe4bff7"
+      "version": "aee1f0ca91cf6b7323c475bdcc45d0f524d277b008c8607e66729faccb042d0b"
     },
     {
       "id": "skill:economy",
@@ -1128,10 +1128,10 @@
         {
           "path": ".claude/skills/feature/SKILL.md",
           "target": "skills/feature/SKILL.md",
-          "sha256": "345748f6a7969543aff93ea412dafb9af75edea941993ed08989e9673c0cc94c"
+          "sha256": "a3ba26243f9158da12e98810441138c26b582b3aa4e2381ae848fe4833494d51"
         }
       ],
-      "version": "ed157a71ae434cf84c52646aec9ec715d0d82c2addf49cd10a5183d5399e5a62"
+      "version": "2ef82feee0b9464fa802bafd86c654d62065ebeb015ba2d2c81ae279f9a1d1c6"
     },
     {
       "id": "skill:fix",
@@ -1184,10 +1184,10 @@
         {
           "path": ".claude/skills/funnel/SKILL.md",
           "target": "skills/funnel/SKILL.md",
-          "sha256": "2d096f901db67bc2cdee376480a928d8c762107052a9869612f0bca2be231e47"
+          "sha256": "25231edb8b5fe14b9cac40ac70c146555d28c26f8c95fcb0e9207a4508b6d183"
         }
       ],
-      "version": "5b411503188e574c2bce17cec525789d38087768f64525209e1873c94bdf7524"
+      "version": "e1e03b6ff6c9e37eb0da835ed650aa6c4d2dc143d9ea4cda3130e55b27976c10"
     },
     {
       "id": "skill:handover",
@@ -1269,10 +1269,10 @@
         {
           "path": ".claude/skills/higgs/SKILL.md",
           "target": "skills/higgs/SKILL.md",
-          "sha256": "e60e468281d7fc10f3b92f79d6cd8b7b554ec83072bbcfd7cc2973de0b78fd8a"
+          "sha256": "84ad6686d67534168f2410562c437fa32181828cb706cc06da68ca0602022021"
         }
       ],
-      "version": "ca32424db8c5237593137dbee763e9f96cd4a1c93d6f62d057ea3d336df754e0"
+      "version": "28c7e94552d8405d091fdc444646ad2bfd7115b3a62265d6e724555301dc5125"
     },
     {
       "id": "skill:hogwarts",
@@ -1286,10 +1286,10 @@
         {
           "path": ".claude/skills/hogwarts/SKILL.md",
           "target": "skills/hogwarts/SKILL.md",
-          "sha256": "f924227be05fd05dc1957c692ac325afb300f18aa7144b1e03eb6e629509f2fa"
+          "sha256": "670ee83e7a480c439d715940f4a99ba0cdba39820673177ac9bc56c723176051"
         }
       ],
-      "version": "330986f35528a7c33f97db9b0472e6ff053c8474759834b4b1bf8f89cc5d4944"
+      "version": "25ea3dfeb60bfd894d2c100beb2938bb1dfbe46bf0924204a2112263784d1c82"
     },
     {
       "id": "skill:idea",
@@ -1305,10 +1305,10 @@
         {
           "path": ".claude/skills/idea/SKILL.md",
           "target": "skills/idea/SKILL.md",
-          "sha256": "dcec9efaaabdd3219604cd99a8e2fdb8f915d8a1f2924edf4f55fe1ea59be8eb"
+          "sha256": "978532f16d28c745df60d509a6763dccd592d680b5eb3c181bc1ed13cfdfcc01"
         }
       ],
-      "version": "6813531773a00bd32dfa39511dfcb42c75981503b6af9c350eaa9c6d2ecb38f2"
+      "version": "53633a4e85b8ccea738d22af62a2ec963da27d47543a183d3a477d66ce9af9f8"
     },
     {
       "id": "skill:image",
@@ -1324,10 +1324,10 @@
         {
           "path": ".claude/skills/image/SKILL.md",
           "target": "skills/image/SKILL.md",
-          "sha256": "6d8cd4db813fc84b0e69d75be8b8aaf57f91bead4c9173746dd197406657fe91"
+          "sha256": "b3e8c71459615578837ca976e7cfe22c0c272dd76b37c8328769c01a6dbe82f8"
         }
       ],
-      "version": "b731db7b5095a28fedb6ad471ca30600b7155118796a82bacaa342fc8c4ccb96"
+      "version": "61605172a72c8b71b7069cb1d732bca24ca23bede0debaeec4031f8439d7f513"
     },
     {
       "id": "skill:incident",
@@ -1347,10 +1347,10 @@
         {
           "path": ".claude/skills/incident/SKILL.md",
           "target": "skills/incident/SKILL.md",
-          "sha256": "0b09d151cd3d94b822886ca279b740c6816df368f23d71e50d332c839c87d945"
+          "sha256": "b7074408dc4c7a629116eabbe761a94f72693ae0fccfdfee70c18fe5be60307f"
         }
       ],
-      "version": "3dc5882835a50f186fa1a13f6c7d8803fb5529dacb47e35915192e1fd3382200"
+      "version": "ec316485bef3c36102ce1f409f11195959d04f5070b1e168830e9a6ecb157dca"
     },
     {
       "id": "skill:issue",
@@ -1368,10 +1368,10 @@
         {
           "path": ".claude/skills/issue/SKILL.md",
           "target": "skills/issue/SKILL.md",
-          "sha256": "0b29c2852248582b645297d3c29c9ef841a40a75e19726b565fb4e7553726d11"
+          "sha256": "6fc2619b11d5672b6181b91b8cd0cab1096f051f49deed5571bcfcd7c11ce2e2"
         }
       ],
-      "version": "85647e300a7cd383a3b833546a181fee1657ba6108b7cd3538630077e7e05f63"
+      "version": "872cffbbd584710b48d03fd88b305e03a5e0498b836a660c21daee18906ab2fe"
     },
     {
       "id": "skill:jobs",
@@ -1410,10 +1410,10 @@
         {
           "path": ".claude/skills/jobs/SKILL.md",
           "target": "skills/jobs/SKILL.md",
-          "sha256": "71b5c63b1f79737331691cdda27ddf15e25998358b9d5e8fe8f2dd26e08e4e3c"
+          "sha256": "532559fe5cbcf986fe0c94b7c3ff83bd92efc06bc9887537157a7a042b108525"
         }
       ],
-      "version": "06353f0fc2d03283fc2bf2429ad659445b2d8967cdf2e5353c5d2f88b92c1c14"
+      "version": "337c3f016d1ef145fc2a0b8cc9c746ce646cd4204d082f3cf25634b2ffcabd13"
     },
     {
       "id": "skill:kun",
@@ -1454,6 +1454,32 @@
       "version": "829eb2034f685bca56c86864fcc56f11ca51c1e2285225392758337952d9f66f"
     },
     {
+      "id": "skill:long",
+      "name": "long",
+      "type": "kun:skill",
+      "title": "long",
+      "description": "Long mode — a goal run step by step overnight, every step evidenced on a GitHub issue",
+      "keywords": [
+        "go long",
+        "keep working while I sleep",
+        "long cycle",
+        "long mode",
+        "night shift",
+        "run overnight",
+        "شغل طويل",
+        "طول الليل"
+      ],
+      "dependencies": [],
+      "files": [
+        {
+          "path": ".claude/skills/long/SKILL.md",
+          "target": "skills/long/SKILL.md",
+          "sha256": "1532ca76ed0bf95f6a8826d7234d4a52d999252a5a8f49505ea960961f931e8c"
+        }
+      ],
+      "version": "7a7fcf1143eb7d6c0b61b428a0e2765ca6d8f1c9610ac48cea074f06ab60755d"
+    },
+    {
       "id": "skill:marketing",
       "name": "marketing",
       "type": "kun:skill",
@@ -1467,10 +1493,10 @@
         {
           "path": ".claude/skills/marketing/SKILL.md",
           "target": "skills/marketing/SKILL.md",
-          "sha256": "ec1d6ae78b193d97c86a324e090fef266e8d841490632eb4172c15655aa3cd4f"
+          "sha256": "116fbd6020a7d5bbd86182e41abffabfa08a06285b3e427d70bc90922d75f541"
         }
       ],
-      "version": "79383d73af34856aa3942b615fbbaecc70d05d521fe929cd94d50e42ffa4c8a0"
+      "version": "dcc0f76192e2ab6c3cbe2d0b7b3596a0cf2b3ee0a0186fa8596bb6d15a785a36"
     },
     {
       "id": "skill:mcp-doctor",
@@ -1563,10 +1589,10 @@
         {
           "path": ".claude/skills/mkan/SKILL.md",
           "target": "skills/mkan/SKILL.md",
-          "sha256": "c97e0eec968e1f750a2b8b03b855f3486527dc978aa1ed71400413426a0119ca"
+          "sha256": "794209590f3ae00843aad5e4f702f0be771044d9061b89b2215b564e662c9ce2"
         }
       ],
-      "version": "df5c46d07e87418a4246437837e7c8ddb625e0f6fb4c98133bd9b0ddad7c9d13"
+      "version": "e07f4a95c4061ec59d047aa4e952522e8f806ae81c70a93f275883a0a392d726"
     },
     {
       "id": "skill:monitor",
@@ -1613,6 +1639,37 @@
         }
       ],
       "version": "bd3bfb6beb6c66cb402316afde8cfd10c8b775956e819a2a782f380b1d4f8183"
+    },
+    {
+      "id": "skill:onboard-errand",
+      "name": "onboard-errand",
+      "type": "kun:skill",
+      "title": "onboard-errand",
+      "description": "The engine Mac's errand runner — does the onboarding requests a lead approved (GitHub org invite, CRM seat, Neon member, mailbox, Slack, gist)",
+      "keywords": [
+        "approved requests",
+        "crm seat for a teammate",
+        "github invite",
+        "invite a teammate",
+        "onboard errand",
+        "requests to Abdout",
+        "run the requests",
+        "طلبات الانضمام"
+      ],
+      "dependencies": [],
+      "files": [
+        {
+          "path": ".claude/skills/onboard-errand/scripts/run.mjs",
+          "target": "skills/onboard-errand/scripts/run.mjs",
+          "sha256": "13b49d2199811185b0d83bced60bd09a29754a9448e7c1dd9c60515985dae3c7"
+        },
+        {
+          "path": ".claude/skills/onboard-errand/SKILL.md",
+          "target": "skills/onboard-errand/SKILL.md",
+          "sha256": "4cb484107d794948a37c98a2f9c9d5095f5cb0573d9a8044abba3cdabac5396a"
+        }
+      ],
+      "version": "f30d085afcddae72a8aa786455b5a596f6f9f0521f75ede3322305564ab5ce84"
     },
     {
       "id": "skill:package",
@@ -1732,22 +1789,24 @@
       "name": "pricing",
       "type": "kun:skill",
       "title": "pricing",
-      "description": "Calculate and compare pricing tiers for a databayt product",
+      "description": "Quote a school from the approved hogwarts price — minimum, total, instalments, currency",
       "keywords": [
-        "price the product",
+        "how much for N students",
+        "price for a school",
         "pricing",
-        "tier comparison",
-        "what should we charge"
+        "what should we charge",
+        "عرض سعر",
+        "كم السعر"
       ],
       "dependencies": [],
       "files": [
         {
           "path": ".claude/skills/pricing/SKILL.md",
           "target": "skills/pricing/SKILL.md",
-          "sha256": "f304912c0ec5d546c2fa848c7eaac44d019d9fb1e3c3dbdd36f0b8d3d8965895"
+          "sha256": "c7286c9bb837b61dc4b901a493335f0de901bd848fd06a33ea32abbb93768576"
         }
       ],
-      "version": "39db8c0c2eaaf3be055ae74243b243c59808b5996b0e4e214c9458124aa8ca06"
+      "version": "68532d6e8ad20f9e7068fe5443c1592d574d1a5c9d2f9a09b137315ff32d7d71"
     },
     {
       "id": "skill:produce",
@@ -1770,12 +1829,12 @@
         {
           "path": ".claude/skills/produce/schema/project.schema.json",
           "target": "skills/produce/schema/project.schema.json",
-          "sha256": "4af216e53914b1d697ab4aecb157bd56fac2c149e3a46b6ac7c445d576119b15"
+          "sha256": "54038047276120c20e3e5b5703c844702e7916fcd29d8712dc663f1211191f82"
         },
         {
           "path": ".claude/skills/produce/schema/shot-list.schema.json",
           "target": "skills/produce/schema/shot-list.schema.json",
-          "sha256": "3e5831e454d3cd2649c113d7a844efeee1524cd36bdde99a8a16ad5a43b42f57"
+          "sha256": "90447b237ae2148ca68716cb859734f87265d983288fe727b1c814cb0534ae64"
         },
         {
           "path": ".claude/skills/produce/scripts/piece.mjs",
@@ -1785,20 +1844,20 @@
         {
           "path": ".claude/skills/produce/scripts/produce.mjs",
           "target": "skills/produce/scripts/produce.mjs",
-          "sha256": "f2234c0e9161dc398a55e5f04882b0dcb5326afe8e48d6e60ab6a04a3c8d400b"
+          "sha256": "462aa43ca76c89858fb59e74fe600dcf998255df10a589237cfbf3223f19e55a"
         },
         {
           "path": ".claude/skills/produce/scripts/produce.test.mjs",
           "target": "skills/produce/scripts/produce.test.mjs",
-          "sha256": "e9b59382630bb7ac8a01d2cd73c8f9124db917e2ef33b2d5c8d21597215a1e7b"
+          "sha256": "117a030a637f77c1d8f3240e6daea297dd30969a8cad4e02e14e8c75cde39a55"
         },
         {
           "path": ".claude/skills/produce/SKILL.md",
           "target": "skills/produce/SKILL.md",
-          "sha256": "547337a0f4ba312e2cf13acbd98e729e7eaf64d277aa5ff2184d2262ca59d232"
+          "sha256": "8d2eae5a2fb90ae9322cb8eb2e21fecdb74ad3bdf93a92edd90b51321f2ea45f"
         }
       ],
-      "version": "5af05e5efab4d349f91a878d6cdd62acd572224347324210134a99bcd7f2e962"
+      "version": "8d1ce6f62353f82f4b93605e346021d2a5e837a1cdb109c7586a62735230119b"
     },
     {
       "id": "skill:profile",
@@ -1827,22 +1886,24 @@
       "name": "proposal",
       "type": "kun:skill",
       "title": "proposal",
-      "description": "Generate a client proposal via the revenue agent",
+      "description": "Write a school proposal from the approved price, ready for the /contract papers",
       "keywords": [
         "client proposal",
         "draft the offer",
         "proposal",
-        "send them a quote"
+        "send them a proposal",
+        "اكتب عرضا",
+        "عرض لمدرسة"
       ],
       "dependencies": [],
       "files": [
         {
           "path": ".claude/skills/proposal/SKILL.md",
           "target": "skills/proposal/SKILL.md",
-          "sha256": "156940093bec924c92f7e9d95ea479dbf732b1a449675d0c85e77f32867919e8"
+          "sha256": "c9bec41ccf92404edbefec20c992a395a11c0689c6489f0602165d1424d51219"
         }
       ],
-      "version": "1945ff3ffc82807dca40779eba661a7ed5c027118ca30ae4d3b9d35acdc57436"
+      "version": "5c24884dc41936ed55e51e1aa9a180e866ccc7db083576291d4ac861e6ed91df"
     },
     {
       "id": "skill:provision",
@@ -1870,20 +1931,25 @@
         {
           "path": ".claude/skills/provision/scripts/provision.mjs",
           "target": "skills/provision/scripts/provision.mjs",
-          "sha256": "29f183ae0bb913987f8b91c342b8907cd48aaf7bd4fd3128b779bd87c3a1d049"
+          "sha256": "623fcf4a036252ff37cf6944782783e5214f2c8e1f3b6176d591332c217d1fd8"
         },
         {
           "path": ".claude/skills/provision/scripts/provision.test.mjs",
           "target": "skills/provision/scripts/provision.test.mjs",
-          "sha256": "9de04dea1b86b994bb5f65e2a8e792708b9fc4a4449b242f9cf64c1629baff1c"
+          "sha256": "0ad1e0262671c8b0bc21089289ec0f06f7b0f40dd66752d5a7a4ab8835ed272b"
+        },
+        {
+          "path": ".claude/skills/provision/scripts/spawn-guard.test.mjs",
+          "target": "skills/provision/scripts/spawn-guard.test.mjs",
+          "sha256": "b335c780467b243dacf991b98540416993de2f3890bb2ec039ce93a7bd94d4d0"
         },
         {
           "path": ".claude/skills/provision/SKILL.md",
           "target": "skills/provision/SKILL.md",
-          "sha256": "f5cd60e31e44320ea0d7bed5491d058e336721450a8efa7a8744629acb1bdd20"
+          "sha256": "aca354c9b0a19d921f65730fbbac190359abe7e8c75ff82edc801cb73788edf2"
         }
       ],
-      "version": "dc3a435a36021eb4bdf39505ceccec62fa5ea477507244616a7a17197013bfb4"
+      "version": "2c1f5e9b05f32f0c72ae374f4633f458fd14373cc47bc53d40a9cf10331996b6"
     },
     {
       "id": "skill:publish",
@@ -1908,10 +1974,10 @@
         {
           "path": ".claude/skills/publish/SKILL.md",
           "target": "skills/publish/SKILL.md",
-          "sha256": "089786675c61d87eb2e82b8618048c81cc48744e849e10da14b28b992dcd736f"
+          "sha256": "9252218e950511ac8fcf7e8248934b6f45db87cb5fef24fa1d60b23fcb55d4f9"
         }
       ],
-      "version": "e196d884b61d2ad64168000c7b7859441a204936708d9af2b26e697ab300ff7c"
+      "version": "064c1a241549768a07906d6851a286f051c6febf132aebdb5b71314f56b6efda"
     },
     {
       "id": "skill:pwa",
@@ -1964,10 +2030,10 @@
         {
           "path": ".claude/skills/qa/SKILL.md",
           "target": "skills/qa/SKILL.md",
-          "sha256": "1719227d371dc571a4cb393a058b12551ad7d8e4c656cdb790c47556b8e29882"
+          "sha256": "f997036a3a1589d479b86c75142f14a33da79dc4c77d7f0e6d6b450e071bc3e7"
         }
       ],
-      "version": "613739e013b2f059640c8b8ea1f841b153c5fa0dbc5e6a1e2b7c7efd7033e39c"
+      "version": "b966621e13141a831fb9c849aee03aea8b815ee7b3c0d901ab74a9a8a92dd4ba"
     },
     {
       "id": "skill:quick",
@@ -2036,10 +2102,10 @@
         {
           "path": ".claude/skills/release/SKILL.md",
           "target": "skills/release/SKILL.md",
-          "sha256": "c4d9420c1409a3c732c2ade8f1355b47f34e59b391cdd47604f7e998ae99263d"
+          "sha256": "c494a96e7c87c468202b43f99d8d1b4748a63d75b42c3431e663a6b0078696c8"
         }
       ],
-      "version": "2d62590e758e417132006203f0e8c9c68d75218f25bcc3defb476f2a064a0311"
+      "version": "6e000b8e5845e27d895d994248deecc0dc5ef8e66f3ccb9443188d4f5c53ae87"
     },
     {
       "id": "skill:report",
@@ -2069,10 +2135,10 @@
         {
           "path": ".claude/skills/report/SKILL.md",
           "target": "skills/report/SKILL.md",
-          "sha256": "7f28953a41cd60f8054964a175f1db5ee166565eb50a6f57b687a8590097ff48"
+          "sha256": "a676937f2dc2073b141fdfd7767539d17a79bac931bf76f79049d41e14433fc9"
         }
       ],
-      "version": "030b090654fee7bd76bfbfd8bec05846fa50773aa2be70a31ed6eed58b260dce"
+      "version": "3ad57fff362e4e7b0a7feecfa39f1f9a7bde415f83377e1265da81c05122b825"
     },
     {
       "id": "skill:repos",
@@ -2138,10 +2204,10 @@
         {
           "path": ".claude/skills/rnd/SKILL.md",
           "target": "skills/rnd/SKILL.md",
-          "sha256": "2ad0ff62ac4f4e5c9dedceb3719d8cd8764238d395d701afe1e3f7baeef2f2c7"
+          "sha256": "3dffe131445f5cf11aa2d4859202a013f12a688247f5666a2c3580e078315f6e"
         }
       ],
-      "version": "f7c1bd595f58f9279654d078f8704c65b445233872b699039bfe3ac3e235357c"
+      "version": "caaaa5ad8b8058addbcb76e6d9fbce38b1fd53dbd09eab62ddf528437b50bce1"
     },
     {
       "id": "skill:saas",
@@ -2179,10 +2245,10 @@
         {
           "path": ".claude/skills/sales/SKILL.md",
           "target": "skills/sales/SKILL.md",
-          "sha256": "aa56397dc37ec982430eafe0fc2adfeddd74f017af01d0fc8e665ba4e5daf92e"
+          "sha256": "14653e960e3f43d659f7c329b8c153f19275dcf791c66649d32a48dacafaabd8"
         }
       ],
-      "version": "db94914e72e9fd1e19eade4e10d0071de5e0db9cec416e786eeee1f0b8519a22"
+      "version": "3e0032aee63f789165f9b7036384ea2d6e8aba2dd26d3896e2658451b5262c28"
     },
     {
       "id": "skill:schema",
@@ -2206,6 +2272,76 @@
         }
       ],
       "version": "7119080049b429392fd651ebc9bcf90194c0dd04c7d1375055a62e2bd30e6a85"
+    },
+    {
+      "id": "skill:school-support",
+      "name": "school-support",
+      "type": "kun:skill",
+      "title": "school-support",
+      "description": "School technical support from WhatsApp — read the groups and voice notes, diagnose on prod, draft the reply, record the answer in the knowledge base, log it in the ledger",
+      "keywords": [
+        "school support",
+        "support desk",
+        "support ledger",
+        "support loop",
+        "support scorecard",
+        "support trial",
+        "دعم المدرسة"
+      ],
+      "dependencies": [],
+      "files": [
+        {
+          "path": ".claude/skills/school-support/playbooks/empty-timetable.md",
+          "target": "skills/school-support/playbooks/empty-timetable.md",
+          "sha256": "6e158dc5d81f6aa9d8aec0d21254d797bdbe2cd0c04aef5e66bcca069d7e8964"
+        },
+        {
+          "path": ".claude/skills/school-support/playbooks/install-app.md",
+          "target": "skills/school-support/playbooks/install-app.md",
+          "sha256": "daa2b252e86028e5604aa8d4beda74a4e80b04c14271d6e5a4db1ca82b648c4a"
+        },
+        {
+          "path": ".claude/skills/school-support/playbooks/make-admin.md",
+          "target": "skills/school-support/playbooks/make-admin.md",
+          "sha256": "3c7b2f9d31caa6dd07703227c4ebe95590184dae8cc96bff8d16f593ce8dd25e"
+        },
+        {
+          "path": ".claude/skills/school-support/playbooks/mic-camera.md",
+          "target": "skills/school-support/playbooks/mic-camera.md",
+          "sha256": "6628832dc7e66b0dfb6a69481d145db18be29d8e700f905d72b988b7837c5a1b"
+        },
+        {
+          "path": ".claude/skills/school-support/playbooks/not-recorded.md",
+          "target": "skills/school-support/playbooks/not-recorded.md",
+          "sha256": "b916a3f6da6116dfe28a82b7c8d33f2700f5d70dfe8e2a4f9d641845e704f8d3"
+        },
+        {
+          "path": ".claude/skills/school-support/playbooks/sign-in.md",
+          "target": "skills/school-support/playbooks/sign-in.md",
+          "sha256": "ac0926471258d8503059ea5aeda77adc7aa4b2c885b05f94835dbf96104f1044"
+        },
+        {
+          "path": ".claude/skills/school-support/playbooks/teacher-new-or-replaced.md",
+          "target": "skills/school-support/playbooks/teacher-new-or-replaced.md",
+          "sha256": "caf33390934ea8fe0e2791f8c43995d4dc6a14128c444dafeea11c0d5d1c8f26"
+        },
+        {
+          "path": ".claude/skills/school-support/playbooks/two-grades-one-room.md",
+          "target": "skills/school-support/playbooks/two-grades-one-room.md",
+          "sha256": "3faa02af89618f583ae723c3045b5611da7e136ec16c40a3bd107b33b4506127"
+        },
+        {
+          "path": ".claude/skills/school-support/playbooks/unknown.md",
+          "target": "skills/school-support/playbooks/unknown.md",
+          "sha256": "2c66e285e9c65cf219d31d1603aa56397f80e1ea745e422e1ad40f0da95a85ee"
+        },
+        {
+          "path": ".claude/skills/school-support/SKILL.md",
+          "target": "skills/school-support/SKILL.md",
+          "sha256": "297520df7d30db735d6b813061b3a704726c6da50c09c564d4a1cf43126ea9b2"
+        }
+      ],
+      "version": "bddc4fb5c40ed92ac5473fa660d8d9a43a855265248214c2f7147880d3d952a2"
     },
     {
       "id": "skill:scrape",
@@ -2246,10 +2382,10 @@
         {
           "path": ".claude/skills/scrape/SKILL.md",
           "target": "skills/scrape/SKILL.md",
-          "sha256": "f578827ce075b23287b3db3f304581b75d497240526598da2520761f4a69c207"
+          "sha256": "0a5d437fecfff172b0206ceea23fcab8f4796e382b9905d6bdb7688d1098b848"
         }
       ],
-      "version": "353abf1105a41f26f0751c177a4f0f11ef3b83d2904506ec2d51dba75f79983b"
+      "version": "26dd9c0e6e88cb27061d303ca7258f389fd5433b6a1a6b6b752d6e898bcd10ae"
     },
     {
       "id": "skill:screenshot",
@@ -2272,6 +2408,29 @@
         }
       ],
       "version": "81b596190e61aea8e78f71ea39fb18100f6a9867eba429ce8283e63857a072e7"
+    },
+    {
+      "id": "skill:seat",
+      "name": "seat",
+      "type": "kun:skill",
+      "title": "seat",
+      "description": "Ask a web chat seat (ChatGPT, Perplexity, DeepSeek, Gemini…) and continue with its answer",
+      "keywords": [
+        "ask DeepSeek",
+        "brainstorm with ChatGPT",
+        "research with Perplexity",
+        "second opinion from",
+        "عصف ذهني"
+      ],
+      "dependencies": [],
+      "files": [
+        {
+          "path": ".claude/skills/seat/SKILL.md",
+          "target": "skills/seat/SKILL.md",
+          "sha256": "1a1997825f5851c97ff813e26751378e6b12d3212dc2c07ff9927a74a3893145"
+        }
+      ],
+      "version": "d0a73c6f95490d36f455206b6b39e19746283fed1082485237f7cf1958769592"
     },
     {
       "id": "skill:security",
@@ -3019,10 +3178,10 @@
         {
           "path": ".claude/skills/spec/SKILL.md",
           "target": "skills/spec/SKILL.md",
-          "sha256": "4cc2b8d74763f56621b2a64662ea2210155be235409e9b22fb56a0abf40187b9"
+          "sha256": "5d0d193fb32655e2bc616be1585b49873e1cd7a0869a5f9c06dab40260909780"
         }
       ],
-      "version": "fd8e546cca5371ecda46271c233a2d60cd7054b7df12f24f9ebebbbc564f523e"
+      "version": "49aac4eb38e2c47ef5a0f611916ec0e0598a770cb79294eacb8d80978fa289de"
     },
     {
       "id": "skill:support",
@@ -3038,10 +3197,10 @@
         {
           "path": ".claude/skills/support/SKILL.md",
           "target": "skills/support/SKILL.md",
-          "sha256": "46bfb3d34517608cee78c125762dd5515481f2c4c74e04536fa10fe1586e0db5"
+          "sha256": "55a7791eae8a89fd0b09c96d85b0e4de66e8d2dd2f23f5adfb08d8a38d90df87"
         }
       ],
-      "version": "9d9e3c0f9798a50c63b4c97f66cc921c10892566e7ee89fbd4d2fce8cc0eedcd"
+      "version": "8e0c64b004f0a3c6d3fc4ea97f5f8ae58a88945545ae72eff7c52a43c7c70bb9"
     },
     {
       "id": "skill:sync",
@@ -3094,6 +3253,31 @@
       "version": "bb3e156b5300cd8bd1287d160cdaf8be7c63a2046943eb6a4a8d2f51c2ef7d09"
     },
     {
+      "id": "skill:team",
+      "name": "team",
+      "type": "kun:skill",
+      "title": "team",
+      "description": "The team WhatsApp group loop — read the group, file tasks, record questions. Never posts",
+      "keywords": [
+        "follow up with the team",
+        "read the group",
+        "team group",
+        "what did the team say",
+        "المدرسة 2.0",
+        "قروب الفريق",
+        "متابعة الفريق"
+      ],
+      "dependencies": [],
+      "files": [
+        {
+          "path": ".claude/skills/team/SKILL.md",
+          "target": "skills/team/SKILL.md",
+          "sha256": "bdcc435ab7d79f14727206c534516cdb232a9df57ecf27540e827ba9e0a93478"
+        }
+      ],
+      "version": "897e6fe369d1f6c4e2d6bbec57c63ed2448d27d43d9e25c406a4d259e96c5fb4"
+    },
+    {
       "id": "skill:tech",
       "name": "tech",
       "type": "kun:skill",
@@ -3107,10 +3291,10 @@
         {
           "path": ".claude/skills/tech/SKILL.md",
           "target": "skills/tech/SKILL.md",
-          "sha256": "0a1ee35fdede12e28d71ddc47586dc33c5d3547ad18b210a8444a5a61754492c"
+          "sha256": "e14917f7981d20ee89fa71af5fc0ef466a594fb25a0087c0b6f12a37f62234d2"
         }
       ],
-      "version": "d7e47c6fd83a16e36a6b4b04b249dd1c69c888195b915b582ab1d863312c27a1"
+      "version": "8c5642ec6a08c9e090b78c713f5557391e898630262c46e451e8d8f98f26c217"
     },
     {
       "id": "skill:template",
@@ -3254,10 +3438,10 @@
         {
           "path": ".claude/skills/video/SKILL.md",
           "target": "skills/video/SKILL.md",
-          "sha256": "e43df07c1af047655a01227ec30e94a887d05ca8754fa6c330cf38a382c7ee07"
+          "sha256": "b490788c6e7c5d45ad9fd25939d6cfd3c436d0b2e52cd2ea215b2390f636e384"
         }
       ],
-      "version": "4f00677e73362d96bbbf2f335efc9ca060509dfc941c9e2b83b845765e4a5104"
+      "version": "ac4a1a5555d8687f927a282dfa5b83a55e965020652366ada392e637997d1a6f"
     },
     {
       "id": "skill:watch",
@@ -3277,10 +3461,10 @@
         {
           "path": ".claude/skills/watch/SKILL.md",
           "target": "skills/watch/SKILL.md",
-          "sha256": "a1542ef4cf064828db89f9d4484f6150ef0bf49c15a2ebd46071f2730e189e5e"
+          "sha256": "ee25ac0c5fff22555dd1386d8ef27befa4b30033de572c4ff7a9251164ebc15b"
         }
       ],
-      "version": "8a7edfdee5a2815c0aa4f358410e804560bbc570a499d94f38b18b976a0f662b"
+      "version": "f5d827f65096090276934fa0d9df3410da163f03470d8a7753ed1975be616e80"
     },
     {
       "id": "skill:weekly",
@@ -3299,10 +3483,10 @@
         {
           "path": ".claude/skills/weekly/SKILL.md",
           "target": "skills/weekly/SKILL.md",
-          "sha256": "283ff57de664b4f4106de84f058a8d41a00d7637b051e5c01446e8f769fd3475"
+          "sha256": "77c367b292f74655642b434908770e3f3b53c2d54276049e74f06ac8ea2abd33"
         }
       ],
-      "version": "78b3a832002594a7c614241e8b2286ec8db279cc873c20eeeadadf51a53310cb"
+      "version": "fe0eebae96cb95c974a0d3b7dbf77c6260ae9b112dd705ecf6c14ff08a9fc6fb"
     },
     {
       "id": "skill:wire",
@@ -3518,10 +3702,10 @@
         {
           "path": ".claude/agents/business.md",
           "target": "agents/business.md",
-          "sha256": "82374909b04faddf937de0615bdb7e4123c46e03e6d3df652e23ad67156d26bd"
+          "sha256": "0cae5b7aac1d116f4359a416a51515fab1c5d18a33b4d64602a55bbc048a954b"
         }
       ],
-      "version": "59aaa01b98a659c029f2544f3b5c3114458195109682a3ac09a848ada22e9b39"
+      "version": "acecd0d876ab24dcbbb9e4b3f697bb9d9c8c3cdaee83f66a1005a3cb858a23a1"
     },
     {
       "id": "agent:catalog",
@@ -3784,10 +3968,10 @@
         {
           "path": ".claude/agents/image.md",
           "target": "agents/image.md",
-          "sha256": "f71eefc072da2f1531a953871523144bbf29d8bb2e631a63faae5f1f8a4c151f"
+          "sha256": "f172c36ea64d0e18a790fd8c1021f3f6dd11e7f1ed4873f87ddefed5e013a1b5"
         }
       ],
-      "version": "da7a2503135a3cb5d50f9179cd7a55f2669a0499cda9b1e462d187836e1edda8"
+      "version": "c808d8dfcf0fb75e5b347d1334711ea378efabe4f3361adcb8d47edae6fbd365"
     },
     {
       "id": "agent:internationalization",
@@ -3904,10 +4088,10 @@
         {
           "path": ".claude/agents/marketing.md",
           "target": "agents/marketing.md",
-          "sha256": "7de2e37839632ec170dd6aa103c80e1711d01a80ef9df71fdadbaa6115440b19"
+          "sha256": "0bbb29e7748c483c8472df376a55511bf15d4f75e1c67486d38088ccd09d26de"
         }
       ],
-      "version": "860544d0cd98c19b4610e385baa8e7eaa910f8acbc0533b4c7efc0104cec74af"
+      "version": "99782e36fc793ae2cff8905c34ac0fbb5b3731f1c1e60fa6f3af4fbce3f8ad36"
     },
     {
       "id": "agent:media-qa",
@@ -4353,10 +4537,10 @@
         {
           "path": ".claude/agents/rnd.md",
           "target": "agents/rnd.md",
-          "sha256": "6cc0a75ec29a7b000efef851e5063967db459c231ef4ffd335a60328be21c305"
+          "sha256": "d391b40d11a3fd39e7e631e4dbf71c07b538d11b24a1587766963c9110d082e4"
         }
       ],
-      "version": "46acf665c06f59562fb6e4a85c0fe7005f837cab920871225de16b4f27f6eef5"
+      "version": "3b6b5a3a96664d92cc8269d3663b5b66e5f6d69e32f51b743815939f673ce1c1"
     },
     {
       "id": "agent:rust",
@@ -4394,10 +4578,10 @@
         {
           "path": ".claude/agents/sales.md",
           "target": "agents/sales.md",
-          "sha256": "13cf5d6bdca293c2ffe61035b9001c50da2abfe127d62f972aeb587b87695886"
+          "sha256": "65aa4a1e20523327224f26a556372c9d7de99fcfb7fde68c39ce3ffc22014c0e"
         }
       ],
-      "version": "c72c86751542dde3fed6d3f67bccde16e17c5ae42d767b27c51c3aac8095f740"
+      "version": "8b0ff0a65e87d867ce4f1eaf81b9b2eb5ee6d22b963c443785b6d7679400fc19"
     },
     {
       "id": "agent:semantic",
@@ -4533,7 +4717,7 @@
       "name": "support",
       "type": "kun:agent",
       "title": "support",
-      "description": "Customer success — onboarding, issue triage, knowledge base, SLAs",
+      "description": "Customer success — school support desk, issue triage, knowledge base, SLAs",
       "keywords": [
         "support"
       ],
@@ -4542,10 +4726,10 @@
         {
           "path": ".claude/agents/support.md",
           "target": "agents/support.md",
-          "sha256": "ee516275df5c7e09705a9d8db5067301383da43b17f40a00ed12ababff96a716"
+          "sha256": "142d429a89ec3deb2f19c59232907c04a1574bc60138bdd61a55c7ab00ade333"
         }
       ],
-      "version": "45acef5d72a76902c60b39dd1f17c06598cabcc3e0b268648504052a67d87d05"
+      "version": "6bb03485bfd351ae24ed1f18152bc1ace5b15fca6c87df0e71b9ab99a29a04f2"
     },
     {
       "id": "agent:tailwind",
@@ -4588,10 +4772,10 @@
         {
           "path": ".claude/agents/tech.md",
           "target": "agents/tech.md",
-          "sha256": "70c3570d1ac9a209cf1963f1c9bbb4f373fe1dc68d39e70e984955c33cf96e38"
+          "sha256": "6d6f0ddafef82cdd414a596f4eb18a786f18e29d4f1b60bcfd4c02df53328ded"
         }
       ],
-      "version": "cab95e17f7ab48a5274f01bc185255c1b9728f75ec1b339d43cc6beec605eb79"
+      "version": "3109375330fcd5606d5bb92099944f8663d542a859adf978b27d1f41dab04b61"
     },
     {
       "id": "agent:template",
@@ -4717,10 +4901,10 @@
         {
           "path": ".claude/agents/video.md",
           "target": "agents/video.md",
-          "sha256": "4bc60983dcdab440fbbe7eed351b46564064115d13d0c7133d8b35e0ced511f7"
+          "sha256": "93cfadefc562698a875010213fc207249c38824b430963c86e7571c1e795d13f"
         }
       ],
-      "version": "0c45bb00cf480631ceb0dc033832d79080ff30cf105d45f0027238c66cc09343"
+      "version": "5fb7c0e2f80a7cb8eb5d5c415cb456cd780f3c31ec06cc3a1ec50d533052fbdd"
     },
     {
       "id": "rule:block-protocol",
@@ -4734,10 +4918,10 @@
         {
           "path": ".claude/rules-global/block-protocol.md",
           "target": "rules/block-protocol.md",
-          "sha256": "9bd5b026c845bf8044f1623fc94ee91bfd346333f9b0ab8a8b3f1481d8875fee"
+          "sha256": "29fc8007bc1d52a737380c4dabb3b723a4e66149da357fb880c0df0b87ec0f4e"
         }
       ],
-      "version": "2cdc92707136677eb5af1b6ce778c3585678724e8330cd2d148f4e124854344b"
+      "version": "80c60940f56dfec077737a9877fabcc156d2331e3f2c84100104f67140991bb2"
     },
     {
       "id": "rule:browser",
@@ -4751,10 +4935,10 @@
         {
           "path": ".claude/rules-global/browser.md",
           "target": "rules/browser.md",
-          "sha256": "9a7a6eeaff2aa97eb36a69ae624694ece739ba56295429e46535d190698774e8"
+          "sha256": "f6b92b5207bae9e8be0ecf5a38164a680298de25ddc551c1eb27c9dea50d29e9"
         }
       ],
-      "version": "474e0eb7c2fa6c770ff025d7a917e6b58cca490121b7e737fe015b2a9d36d05d"
+      "version": "508ff4e8319b2b2c1d5960fc10ad396f7cc8d2c84ef2b78acaa4370b55207d2a"
     },
     {
       "id": "rule:cowork-bridge",
@@ -4802,10 +4986,10 @@
         {
           "path": ".claude/rules-global/github-workflow.md",
           "target": "rules/github-workflow.md",
-          "sha256": "4c6ddae854b319f4ed4a6bcf27bac6688e168de2cd1f76ed51c9caac3b3ed1ff"
+          "sha256": "278ad4c5815f6f0fda81e8397ab84684199de86bd0dd06726db5d89688240f13"
         }
       ],
-      "version": "cda385ae54510c43e205760c0489145c1700c27071d2e0de8a3cf4305fa9931b"
+      "version": "f783db3a298d1d25602c7071476ae7e1300f1a03c9979b18719eff64bf76ef90"
     },
     {
       "id": "rule:patterns",
@@ -4840,6 +5024,23 @@
         }
       ],
       "version": "75aea4931df9cd292e9a1d98e4ade8d7097625e101f4404c6287a44ae2884768"
+    },
+    {
+      "id": "rule:video",
+      "name": "video",
+      "type": "kun:rule",
+      "title": "Video — one door",
+      "description": "",
+      "keywords": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": ".claude/rules-global/video.md",
+          "target": "rules/video.md",
+          "sha256": "b254ae0aa04c0b6cc7746557e301ecc7456b6a88083914e141a65b72dccb8840"
+        }
+      ],
+      "version": "c0897ef38bac512a53a987db461982c28edfa3b9a1fdaff58fcd132f42f0b55a"
     },
     {
       "id": "hook:block-context",
@@ -4997,6 +5198,23 @@
         }
       ],
       "version": "3a62bf01f8135705e091dbba96211631b1b862c71525c18893ab5acdc6195066"
+    },
+    {
+      "id": "hook:issue-gate",
+      "name": "issue-gate",
+      "type": "kun:hook",
+      "title": "issue-gate",
+      "description": "issue-gate.sh — PreToolUse(Bash): no issue, no commit (databayt/kun#214). No escape.",
+      "keywords": [],
+      "dependencies": [],
+      "files": [
+        {
+          "path": ".claude/hooks/issue-gate.sh",
+          "target": "hooks/issue-gate.sh",
+          "sha256": "a12e759bc91a5c9a9da5b9c52d9fe0d52524be6a1febfe132db52719da38d367"
+        }
+      ],
+      "version": "c6c198d8dc74bce3e85733a46e2dd35aa2ab5c1d7a43f65a7f7b2fca053fc55d"
     },
     {
       "id": "hook:mandate-guard",
@@ -5198,7 +5416,7 @@
         {
           "path": "departments/business/pack.json",
           "target": "departments/business/pack.json",
-          "sha256": "ee351abc01e11da769ff88d13979af1606a516a7873efaaf7efe2081c3dcae0b"
+          "sha256": "8183351de8931e717c1e06a543913e919ad6f7d450f59c88bdeb2cc1b2518aba"
         },
         {
           "path": "departments/business/prompt.md",
@@ -5206,7 +5424,7 @@
           "sha256": "68c79a429623b9eb907faafd8266c627549bbfaff0ccb14c96916b82a5d021ed"
         }
       ],
-      "version": "6eda91d786e2cc9c6b1fdf3014e0c0dd33fc99db60f0569fc7e8854f223a7e07"
+      "version": "264a33cc9a2a4ecf07b2adf3778ec364756b75ad6e83de1f599f34f4b1d53d5b"
     },
     {
       "id": "pack:image",
@@ -5227,7 +5445,7 @@
         {
           "path": "departments/image/pack.json",
           "target": "departments/image/pack.json",
-          "sha256": "0ce1bb6f5037b6eb25f63d5387f1912fc22956978904fc5aa7bceb8db1e66914"
+          "sha256": "a743ddaa67ebaac14abca85b8e26fa3b1d094784335ea3e298850122feef12f2"
         },
         {
           "path": "departments/image/prompt.md",
@@ -5235,7 +5453,7 @@
           "sha256": "c54502030c4d08ca17036e8093f888fe3f2fe1142e7f484fa6a32615ad5b1f67"
         }
       ],
-      "version": "28a4cad607dbcf38e4e2346dda85c4568d9bd0e37ec9376b0ecf90b7142eedc2"
+      "version": "1650b386fe98c430a9ead00f475456650044578164ef0479f1db723a410b491a"
     },
     {
       "id": "pack:marketing",
@@ -5259,15 +5477,15 @@
         {
           "path": "departments/marketing/pack.json",
           "target": "departments/marketing/pack.json",
-          "sha256": "85a02fdb56729108d272a0a51014f259d876ed10aaef5ea3b83776751a0e4fa6"
+          "sha256": "a30451283a9737fee8ab4e7e84ab09686a1a05dc9839a3a0d789885d130f7123"
         },
         {
           "path": "departments/marketing/prompt.md",
           "target": "departments/marketing/prompt.md",
-          "sha256": "14024ec25b79d596841f7518bd2d69e3293f625dc0e67b3f7c37c9d93a4b6141"
+          "sha256": "c7d4276944b2c9b639513ac7ed44b96337c852b8e87f7f1c3ce79da21031dc95"
         }
       ],
-      "version": "0a2025ab6edaf02748db6ed4750e9400751e2fd461eadaa4c308a7beec5dedb6"
+      "version": "eb5039c2cf1e988d60d7a20f55e0b11d53d1a4648254830d12a5b6252a38bff1"
     },
     {
       "id": "pack:rnd",
@@ -5290,7 +5508,7 @@
         {
           "path": "departments/rnd/pack.json",
           "target": "departments/rnd/pack.json",
-          "sha256": "13c2db5f841600e0ec51ee0110e249a17e18fa18ae7f0558d4a4ec4c0c91020f"
+          "sha256": "f3e75ffc13b49ec35b721e681d9be06c9748fd03e0604ba348987e64bec2a56a"
         },
         {
           "path": "departments/rnd/prompt.md",
@@ -5298,7 +5516,7 @@
           "sha256": "3c199fa7704f3bcea32ed87afab09fcab7023a3974c0a7de8276f27fca375731"
         }
       ],
-      "version": "4e74a10159e194f9bacc05ab91a8241b07935356e1281e4301b61a7a3c122c64"
+      "version": "aef33644614b6d8d5055b69e85155ce88f3d654b55bb832e4d3f2315f9547f03"
     },
     {
       "id": "pack:sales",
@@ -5322,15 +5540,15 @@
         {
           "path": "departments/sales/pack.json",
           "target": "departments/sales/pack.json",
-          "sha256": "0d1f63055a9ef747b5c72cc66c021ade751ceb97058836d3354a0474a8da53bc"
+          "sha256": "39ffa607eb4ef872ba3685490542c362e5293bbf43a532653fb39c806aba2724"
         },
         {
           "path": "departments/sales/prompt.md",
           "target": "departments/sales/prompt.md",
-          "sha256": "849c8755b9cb8f4a5a4183bfe068beb0db73e5fe3c3c49a70770fdf4e0ebe5a6"
+          "sha256": "a2bd06e0f1af8ea81dd49695f095ecc50bfc06fc4970aeeb7d73398872ba82cf"
         }
       ],
-      "version": "86e75c7dbfb17533c9212d99c549281029d9f6863a0fccae68afdf387be90f5e"
+      "version": "48166e11b46088ba7c3421e2cfa9459976f57fa7b06cbf8acd0f84b1cfee5950"
     },
     {
       "id": "pack:support",
@@ -5346,13 +5564,14 @@
         "skill:incident",
         "skill:domains",
         "skill:monitor",
+        "skill:school-support",
         "agent:support"
       ],
       "files": [
         {
           "path": "departments/support/pack.json",
           "target": "departments/support/pack.json",
-          "sha256": "a93a28d7544f31fee3e077cabf8483261e431ac5d36cb0c1e253acf0a360cf55"
+          "sha256": "00528b9ffc6432c4c491c467c9ec206a8bdba70e3aa82e653c6619e69760a022"
         },
         {
           "path": "departments/support/prompt.md",
@@ -5360,7 +5579,7 @@
           "sha256": "d5aa966be852b33e507c3ac04760192b30c86ffdd1229e5372ecfaedf5bdeb0c"
         }
       ],
-      "version": "f46f580b22486b37703c1b8e45daed842d999068c7005589a92e166aef1e6e93"
+      "version": "60c09d03c8ae2806c1c522752c03870ea36b147e7204892ee0c6ef2899fabdef"
     },
     {
       "id": "pack:tech",
@@ -5386,7 +5605,7 @@
         {
           "path": "departments/tech/pack.json",
           "target": "departments/tech/pack.json",
-          "sha256": "051557b2c22dbc7c23b191dea746c8b36a2424d78ed62f9a37636a21205e9d91"
+          "sha256": "d7a1e57c8a19cc49f29e7dd5454d77a7c276318363e11a3c15254d29d0ad27a3"
         },
         {
           "path": "departments/tech/prompt.md",
@@ -5394,7 +5613,7 @@
           "sha256": "197a67f7db572240337a680111456da8d3126f20771d7e234c623bed96c0901a"
         }
       ],
-      "version": "1ef9a525512f9c318e83c5a930f4fc918b2b9b04aa9523a8dc2724fa14b2040f"
+      "version": "a2f8a0d5cf935e915c67a951f68e263814e2cde257001b9e6172db5daed4643a"
     },
     {
       "id": "pack:video",
@@ -5413,21 +5632,26 @@
         "skill:shoot",
         "skill:blender",
         "skill:higgs",
+        "skill:carousel",
+        "skill:draft",
+        "skill:approve",
+        "skill:publish",
+        "skill:facebook",
         "agent:media-qa"
       ],
       "files": [
         {
           "path": "departments/video/pack.json",
           "target": "departments/video/pack.json",
-          "sha256": "799af6e28a50a9483a2033c71024daf5c486bdded5b9de05c8f37b1269ed9960"
+          "sha256": "203338a9daf4a0929590763ced40971718fd0dd735898657e86ee94765e13706"
         },
         {
           "path": "departments/video/prompt.md",
           "target": "departments/video/prompt.md",
-          "sha256": "11581c33852bb4a150a7e1f7f7d6b231ac616bb6f1a5d280a4d7b7ab6304262f"
+          "sha256": "982d40f7f358627ad3ca1e66ddb00338b9566e844cbeaa82987ba958a1bd69c0"
         }
       ],
-      "version": "e5f0d0acba2859621751303e0bfb3f996f185126aa58d4afe25c16fc4c361c73"
+      "version": "0b188ff54459536a5653c9131a7d57817eb55b30f677c90d037e9321cc6b6fb0"
     },
     {
       "id": "machine:abdout",
@@ -5450,10 +5674,92 @@
         {
           "path": "machines/abdout.json",
           "target": "machines/abdout.json",
-          "sha256": "2838d4a31beb73d7a674bff929d475505b2e0f13141319b22dd782654923eb25"
+          "sha256": "02ea7616e763ddbf5efacb8303031d02ed0d4925f5d92d3ae6fc01f05d0cb0a3"
         }
       ],
-      "version": "7c11ff21d39ef7c07a47386abb9110be3c6121690c862cbbc3f440f7b3f850d1"
+      "version": "76b4b70c111b3c557ceb297b3eaeee8812da467f68e87a12637febaaadef0cbc"
+    },
+    {
+      "id": "machine:abobaker",
+      "name": "abobaker",
+      "type": "kun:machine",
+      "title": "Abobaker",
+      "description": "windows machine · business · code read",
+      "keywords": [],
+      "dependencies": [
+        "pack:business"
+      ],
+      "files": [
+        {
+          "path": "machines/abobaker.json",
+          "target": "machines/abobaker.json",
+          "sha256": "c928e66f34cfad03ab4f80b74223e7ffb202d3f1a1ce8b0da739c1095c7bcf24"
+        }
+      ],
+      "version": "f78aebe402ba1614536b3aa5d07512a21d6a50c5d63a4992bea562bb76a045cb"
+    },
+    {
+      "id": "machine:aseel",
+      "name": "aseel",
+      "type": "kun:machine",
+      "title": "Ali Aseel",
+      "description": "windows machine · sales, business, support · code read",
+      "keywords": [],
+      "dependencies": [
+        "pack:sales",
+        "pack:business",
+        "pack:support"
+      ],
+      "files": [
+        {
+          "path": "machines/aseel.json",
+          "target": "machines/aseel.json",
+          "sha256": "3ed6e474d0f3222990bddf2f40bf050af8bd5fb39573a4fe65240b5d61de52b7"
+        }
+      ],
+      "version": "4d6ec6f879ec64dce9b2f1d979ae3052d6a114ef2ceb7e7740638e6c5c85f489"
+    },
+    {
+      "id": "machine:huwaida",
+      "name": "huwaida",
+      "type": "kun:machine",
+      "title": "هويدا",
+      "description": "windows machine · sales, marketing, video, image, business · code read",
+      "keywords": [],
+      "dependencies": [
+        "pack:sales",
+        "pack:marketing",
+        "pack:video",
+        "pack:image",
+        "pack:business"
+      ],
+      "files": [
+        {
+          "path": "machines/huwaida.json",
+          "target": "machines/huwaida.json",
+          "sha256": "16463791695f3c54c0388f5dff6f5532eb7e9c2ccce979bf52d053a166f3b6f7"
+        }
+      ],
+      "version": "e7cfb1caf77d676771495d37a7f6ca6e2035104c053797169824b6a786ab4e4b"
+    },
+    {
+      "id": "machine:ibrahim",
+      "name": "ibrahim",
+      "type": "kun:machine",
+      "title": "Ibrahim",
+      "description": "windows machine · tech · code read",
+      "keywords": [],
+      "dependencies": [
+        "pack:tech"
+      ],
+      "files": [
+        {
+          "path": "machines/ibrahim.json",
+          "target": "machines/ibrahim.json",
+          "sha256": "85a2d82a350d7b1157345eef9ebf138c53b0fcb7bdb6e816b0d7fa08771d4023"
+        }
+      ],
+      "version": "925e52a9426b8f8618899d5b9b4d7bd45b82bc62ab8e24870c6701658cb1cebf"
     },
     {
       "id": "machine:moed",
@@ -5476,6 +5782,69 @@
         }
       ],
       "version": "7456e058accfc06edf1908c3c70d8a7bbf8147b0fc3389b9371ed3680a5a7e25"
+    },
+    {
+      "id": "machine:moutaz",
+      "name": "moutaz",
+      "type": "kun:machine",
+      "title": "Moutaz",
+      "description": "windows machine · tech, sales, business · code read",
+      "keywords": [],
+      "dependencies": [
+        "pack:tech",
+        "pack:sales",
+        "pack:business"
+      ],
+      "files": [
+        {
+          "path": "machines/moutaz.json",
+          "target": "machines/moutaz.json",
+          "sha256": "829b650dbb37b2900c594728db0cbb09b9c4e0299d848dfe88dd3607686d1410"
+        }
+      ],
+      "version": "a5786d59016de9de6571e5d486791541159e992c5f9aede5b7bb008ee1df97f2"
+    },
+    {
+      "id": "machine:samia",
+      "name": "samia",
+      "type": "kun:machine",
+      "title": "Samia",
+      "description": "windows machine · rnd, video, image · code read",
+      "keywords": [],
+      "dependencies": [
+        "pack:rnd",
+        "pack:video",
+        "pack:image"
+      ],
+      "files": [
+        {
+          "path": "machines/samia.json",
+          "target": "machines/samia.json",
+          "sha256": "deac27e887c4c16bdeb510e7aaf5201fbbb1f9f16b97459a4be0072ddf329d19"
+        }
+      ],
+      "version": "74e10974ba5b03c3fcbcff6e3950a2ce5aed3288883073923888951453ebf161"
+    },
+    {
+      "id": "machine:sedon",
+      "name": "sedon",
+      "type": "kun:machine",
+      "title": "Sedon",
+      "description": "windows machine · tech, support, image · code read",
+      "keywords": [],
+      "dependencies": [
+        "pack:tech",
+        "pack:support",
+        "pack:image"
+      ],
+      "files": [
+        {
+          "path": "machines/sedon.json",
+          "target": "machines/sedon.json",
+          "sha256": "8fe231c058d020914e4c0c4b7a6a119049eca107aa350ee7e15429495c627f1c"
+        }
+      ],
+      "version": "a2772b99962f4cfca5f571a86d0a92ee5e399987fb95905cf97d7c495559526f"
     }
   ]
 }

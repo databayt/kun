@@ -12,8 +12,8 @@
     {
       "path": ".claude/agents/sales.md",
       "target": "agents/sales.md",
-      "sha256": "13cf5d6bdca293c2ffe61035b9001c50da2abfe127d62f972aeb587b87695886"
+      "sha256": "65aa4a1e20523327224f26a556372c9d7de99fcfb7fde68c39ce3ffc22014c0e"
     }
   ],
-  "version": "c72c86751542dde3fed6d3f67bccde16e17c5ae42d767b27c51c3aac8095f740"
+  "version": "8b0ff0a65e87d867ce4f1eaf81b9b2eb5ee6d22b963c443785b6d7679400fc19"
 }

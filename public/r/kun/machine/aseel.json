@@ -1,0 +1,21 @@
+{
+  "id": "machine:aseel",
+  "name": "aseel",
+  "type": "kun:machine",
+  "title": "Ali Aseel",
+  "description": "windows machine · sales, business, support · code read",
+  "keywords": [],
+  "dependencies": [
+    "pack:sales",
+    "pack:business",
+    "pack:support"
+  ],
+  "files": [
+    {
+      "path": "machines/aseel.json",
+      "target": "machines/aseel.json",
+      "sha256": "3ed6e474d0f3222990bddf2f40bf050af8bd5fb39573a4fe65240b5d61de52b7"
+    }
+  ],
+  "version": "4d6ec6f879ec64dce9b2f1d979ae3052d6a114ef2ceb7e7740638e6c5c85f489"
+}

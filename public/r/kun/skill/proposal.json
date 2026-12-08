@@ -3,20 +3,22 @@
   "name": "proposal",
   "type": "kun:skill",
   "title": "proposal",
-  "description": "Generate a client proposal via the revenue agent",
+  "description": "Write a school proposal from the approved price, ready for the /contract papers",
   "keywords": [
     "client proposal",
     "draft the offer",
     "proposal",
-    "send them a quote"
+    "send them a proposal",
+    "اكتب عرضا",
+    "عرض لمدرسة"
   ],
   "dependencies": [],
   "files": [
     {
       "path": ".claude/skills/proposal/SKILL.md",
       "target": "skills/proposal/SKILL.md",
-      "sha256": "156940093bec924c92f7e9d95ea479dbf732b1a449675d0c85e77f32867919e8"
+      "sha256": "c9bec41ccf92404edbefec20c992a395a11c0689c6489f0602165d1424d51219"
     }
   ],
-  "version": "1945ff3ffc82807dca40779eba661a7ed5c027118ca30ae4d3b9d35acdc57436"
+  "version": "5c24884dc41936ed55e51e1aa9a180e866ccc7db083576291d4ac861e6ed91df"
 }

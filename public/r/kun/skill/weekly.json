@@ -15,8 +15,8 @@
     {
       "path": ".claude/skills/weekly/SKILL.md",
       "target": "skills/weekly/SKILL.md",
-      "sha256": "283ff57de664b4f4106de84f058a8d41a00d7637b051e5c01446e8f769fd3475"
+      "sha256": "77c367b292f74655642b434908770e3f3b53c2d54276049e74f06ac8ea2abd33"
     }
   ],
-  "version": "78b3a832002594a7c614241e8b2286ec8db279cc873c20eeeadadf51a53310cb"
+  "version": "fe0eebae96cb95c974a0d3b7dbf77c6260ae9b112dd705ecf6c14ff08a9fc6fb"
 }

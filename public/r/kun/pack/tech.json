@@ -22,7 +22,7 @@
     {
       "path": "departments/tech/pack.json",
       "target": "departments/tech/pack.json",
-      "sha256": "051557b2c22dbc7c23b191dea746c8b36a2424d78ed62f9a37636a21205e9d91"
+      "sha256": "d7a1e57c8a19cc49f29e7dd5454d77a7c276318363e11a3c15254d29d0ad27a3"
     },
     {
       "path": "departments/tech/prompt.md",
@@ -30,5 +30,5 @@
       "sha256": "197a67f7db572240337a680111456da8d3126f20771d7e234c623bed96c0901a"
     }
   ],
-  "version": "1ef9a525512f9c318e83c5a930f4fc918b2b9b04aa9523a8dc2724fa14b2040f"
+  "version": "a2f8a0d5cf935e915c67a951f68e263814e2cde257001b9e6172db5daed4643a"
 }

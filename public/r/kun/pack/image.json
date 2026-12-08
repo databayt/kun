@@ -17,7 +17,7 @@
     {
       "path": "departments/image/pack.json",
       "target": "departments/image/pack.json",
-      "sha256": "0ce1bb6f5037b6eb25f63d5387f1912fc22956978904fc5aa7bceb8db1e66914"
+      "sha256": "a743ddaa67ebaac14abca85b8e26fa3b1d094784335ea3e298850122feef12f2"
     },
     {
       "path": "departments/image/prompt.md",
@@ -25,5 +25,5 @@
       "sha256": "c54502030c4d08ca17036e8093f888fe3f2fe1142e7f484fa6a32615ad5b1f67"
     }
   ],
-  "version": "28a4cad607dbcf38e4e2346dda85c4568d9bd0e37ec9376b0ecf90b7142eedc2"
+  "version": "1650b386fe98c430a9ead00f475456650044578164ef0479f1db723a410b491a"
 }

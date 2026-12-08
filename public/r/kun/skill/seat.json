@@ -1,0 +1,23 @@
+{
+  "id": "skill:seat",
+  "name": "seat",
+  "type": "kun:skill",
+  "title": "seat",
+  "description": "Ask a web chat seat (ChatGPT, Perplexity, DeepSeek, Gemini…) and continue with its answer",
+  "keywords": [
+    "ask DeepSeek",
+    "brainstorm with ChatGPT",
+    "research with Perplexity",
+    "second opinion from",
+    "عصف ذهني"
+  ],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/skills/seat/SKILL.md",
+      "target": "skills/seat/SKILL.md",
+      "sha256": "1a1997825f5851c97ff813e26751378e6b12d3212dc2c07ff9927a74a3893145"
+    }
+  ],
+  "version": "d0a73c6f95490d36f455206b6b39e19746283fed1082485237f7cf1958769592"
+}

@@ -37,8 +37,8 @@
     {
       "path": ".claude/skills/scrape/SKILL.md",
       "target": "skills/scrape/SKILL.md",
-      "sha256": "f578827ce075b23287b3db3f304581b75d497240526598da2520761f4a69c207"
+      "sha256": "0a5d437fecfff172b0206ceea23fcab8f4796e382b9905d6bdb7688d1098b848"
     }
   ],
-  "version": "353abf1105a41f26f0751c177a4f0f11ef3b83d2904506ec2d51dba75f79983b"
+  "version": "26dd9c0e6e88cb27061d303ca7258f389fd5433b6a1a6b6b752d6e898bcd10ae"
 }

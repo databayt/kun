@@ -1,25 +1,23 @@
 #!/usr/bin/env node
-// team-loop.mjs — the loop over the team's WhatsApp group («المدرسة 2.0»): read, classify, act, answer when tagged.
+// team-loop.mjs — the loop over the team's WhatsApp group («المدرسة 2.0»): read, classify, act. It never writes to the group.
 //
 //   node .claude/scripts/team-loop.mjs tick [--dry-run] [--since YYYY-MM-DD]
 //       new messages -> scrub -> ONE tool-less model call that only classifies -> this script validates the JSON
 //       and does the actions. No new messages = exit 0 without a model call. The first run without --since
-//       starts at the newest message and answers nothing old. A failed run never moves the cursor.
-//   node .claude/scripts/team-loop.mjs digest [--dry-run]     the private end-of-day digest + one follow-up draft
+//       starts at the newest message. A failed run never moves the cursor.
+//   node .claude/scripts/team-loop.mjs digest [--dry-run]     the private end-of-day digest
 //   node .claude/scripts/team-loop.mjs status                 switches, cursor, counts (never message text)
 //   node .claude/scripts/team-loop.mjs approve <key|all>      promote pending tasks the owner said yes to
-//   node .claude/scripts/team-loop.mjs send <nn> --yes        post an outbox draft the owner approved (attended session)
-//   node .claude/scripts/team-loop.mjs pause | resume         replies off / on by a state file
 //   node .claude/scripts/team-loop.mjs --help
 //
-// The gates (Abdout, 2026-12-08): a message in the group can never run anything. The model has no tools and
-// returns JSON; the SCRIPT creates issues, comments, answers tags and writes digests, and checks every field the
-// model returns (owner is a roster login, messageId is in the batch, matchIssue was one of the offered issues).
-// A tag is decided by CODE, not by the model. Replies are built from templates over real data, never free model text.
-// Switches: engine.json jobs.$team = { read, issues, reply }. issues:false = every task waits in pending.json;
-// reply:false (or the pause file) = every answer is written as an outbox draft instead of sent.
+// The gates (Abdout, 2026-12-08): a message in the group can never run anything, and Kun never posts there.
+// People see their work in the Kun app and in GitHub issues. The model has no tools and returns JSON; the SCRIPT
+// creates issues and comments and writes the digest, and checks every field the model returns (owner is a roster
+// login, messageId is in the batch, matchIssue was one of the offered issues). A tag is decided by CODE, not by the
+// model. A tagged message that is not a task or a done report is a question: it is recorded for the owner, no reply.
+// Switches: engine.json jobs.$team = { read, issues }. issues:false = every task waits in pending.json.
 // State lives in ~/.claude/state/team/ (TEAM_STATE_DIR overrides) and never in git: loop.json, promises.jsonl,
-// decisions.jsonl, pending.json, replies.jsonl, events.jsonl, outbox/, digest-YYYY-MM-DD.md.
+// decisions.jsonl, pending.json, questions.jsonl, events.jsonl, digest-YYYY-MM-DD.md.
 // Source of messages: team-wa.mjs loadMessages({ sinceId?, since?, stateDir? }). Node built-ins only.
 
 import crypto from "node:crypto"
@@ -38,13 +36,8 @@ const TZ = "Africa/Khartoum"
 const BATCH = 50 // new messages per model call
 const CONTEXT = 40 // earlier messages shown for context
 const ISSUES_PER_DAY = 8
-const REPLIES_PER_DAY = 20
-const REPLY_MAX_AGE_MS = 6 * 3600_000
-const REPLY_MAX_CHARS = 900
 export const KUN_MARK = "🧭"
-export const HOLD = "🧭 كن: وصلت، وحوّلتها لعثمان."
 export const INTENTS = ["my_tasks", "sprint_status", "issue_status", "find_doc", "publishing_status", "add_task", "mark_done"]
-const PUBLIC_REPOS = ["kun", "hogwarts", "mkan", "souq", "marketing", "codebase", "space", "shifa", "food"]
 // where a public task lives, by department (a mention of mkan wins). Reported as the rule.
 const DEPT_REPO = { tech: "kun", business: "kun", rnd: "kun", sales: "hogwarts", marketing: "hogwarts", video: "hogwarts", image: "hogwarts", support: "hogwarts" }
 
@@ -102,12 +95,12 @@ const P = (ctx, f) => path.join(ctx.stateDir, f)
 
 function loadLoop(ctx) {
   const s = readJson(P(ctx, "loop.json"), {})
-  return { lastId: s.lastId ?? null, repliesToday: s.repliesToday ?? { day: "", count: 0 }, createdToday: s.createdToday ?? { day: "", count: 0 }, keys: s.keys ?? {}, sentIds: s.sentIds ?? [], inflight: s.inflight ?? null }
+  return { lastId: s.lastId ?? null, createdToday: s.createdToday ?? { day: "", count: 0 }, keys: s.keys ?? {}, inflight: s.inflight ?? null }
 }
 function saveLoop(ctx, st) {
   const keys = Object.entries(st.keys)
   if (keys.length > 3000) st.keys = Object.fromEntries(keys.slice(-2000))
-  writeJson(P(ctx, "loop.json"), { ...st, sentIds: st.sentIds.slice(-500) })
+  writeJson(P(ctx, "loop.json"), st)
 }
 const bump = (counter, day) => (counter.day === day ? counter.count : 0)
 
@@ -165,12 +158,11 @@ export function startsWithTag(text) {
   const t = normalize(text).replace(/^[\s*_~>"'«»()[\]\-–—.،,:؛!؟?…]+/u, "")
   return TAG_RE.test(t)
 }
-// reply to a message Kun sent: its id is in replies.jsonl / loop.json, or the parent's text begins «🧭 كن».
-export function isTag(msg, { byId = new Map(), kunIds = new Set() } = {}) {
+// A reply to a message Kun posted earlier: the parent's text begins with the compass mark.
+export function isTag(msg, { byId = new Map() } = {}) {
   if (isKunOwn(msg.text ?? msg.caption ?? "")) return false
   if (startsWithTag(msg.text ?? "")) return true
   if (msg.replyTo != null && msg.replyTo !== "") {
-    if (kunIds.has(String(msg.replyTo))) return true
     const parent = byId.get(String(msg.replyTo))
     if (parent && isKunOwn(parent.text ?? "")) return true
     if (msg.replyToText && isKunOwn(msg.replyToText)) return true
@@ -194,24 +186,6 @@ export function isPrivateText(text, extraWords = []) {
   if (GENERIC_PRIVATE.test(t)) return true
   const extra = wordRe(extraWords.filter((w) => typeof w === "string" && w.trim().length >= 3))
   return !!(extra && extra.test(t))
-}
-
-// ── send checks ────────────────────────────────────────────────────────────
-const ALLOWED_DIGITS = [/\b[a-z0-9-]+#\d{1,5}\b/gi, /\d{4}-\d{2}-\d{2}/g, /\b\d{1,2}[:/.]\d{1,2}\b/g]
-// -> null when fine, else one short reason (never the value).
-export function refuseSend(text, jid) {
-  if (!/^\d+@g\.us$/.test(String(jid ?? ""))) return "the group id is not a group jid"
-  if (!String(text ?? "").startsWith("🧭 كن")) return "the text does not start with «🧭 كن»"
-  if (text.length > REPLY_MAX_CHARS) return "longer than " + REPLY_MAX_CHARS + " characters"
-  if (/\{\{|\}\}/.test(text)) return "an unfilled {{ }} placeholder"
-  let rest = text
-  for (const re of ALLOWED_DIGITS) rest = rest.replace(re, " ")
-  if (/\d{4,}/.test(toLatinDigits(rest))) return "digits that look like a PIN or a phone number"
-  if (/\+\s?\d/.test(rest)) return "a phone-like number"
-  const why = refusePublic({ title: "", body: text })
-  if (why && !/commission|عمولة/i.test(why)) return "looks like a secret or contact detail"
-  if (scrub(text).secret) return "looks like a secret"
-  return null
 }
 
 // ── the model: no tools, JSON only ─────────────────────────────────────────
@@ -394,46 +368,6 @@ export function validate(raw, v) {
   return out
 }
 
-// ── templates for answers: real data, short Sudanese-friendly Arabic ───────
-const short = (s, n = 60) => (oneLine(s).length > n ? oneLine(s).slice(0, n - 1) + "…" : oneLine(s))
-export function templates(data) {
-  const { sprint, loginOf, openIssue, pack } = data
-  const pub = (sprint?.tasks ?? []).filter((t) => !t.private)
-  const open = (t) => t.state !== "closed"
-  return {
-    my_tasks() {
-      if (!loginOf) return null
-      const mine = pub.filter((t) => t.owner === loginOf && open(t)).slice(0, 5)
-      const hidden = (sprint?.tasks ?? []).filter((t) => t.private && t.owner === loginOf && open(t)).length
-      if (!mine.length && !hidden) return `🧭 كن: ما عندك مهام مفتوحة في السبرنت ${sprint?.number ?? ""}.`.replace(" .", ".")
-      const lines = mine.map((t, i) => `${i + 1}) ${short(t.title)}${t.issue ? " (" + t.issue + ")" : ""}${t.due ? " — " + t.due : ""}`)
-      return `🧭 كن: مهامك المفتوحة${lines.length ? ":\n" + lines.join("\n") : ""}${hidden ? `\nوعندك ${hidden} مهمة خاصة، اسأل عثمان.` : ""}`
-    },
-    sprint_status() {
-      if (!sprint) return null
-      const all = pub.length
-      const done = pub.filter((t) => t.state === "closed").length
-      const hidden = (sprint.tasks ?? []).length - all
-      return `🧭 كن: سبرنت ${sprint.number} (${sprint.start} إلى ${sprint.end}): ${done} من ${all} مهمة خلصت${hidden ? `، ومعاها ${hidden} مهام خاصة` : ""}.`
-    },
-    issue_status() {
-      if (!openIssue) return null
-      const st = openIssue.state === "closed" ? "مقفولة" : openIssue.review ? "في المراجعة" : openIssue.progress ? "شغالة" : "مفتوحة"
-      return `🧭 كن: ${openIssue.ref}: ${st}${openIssue.owner ? "، المسؤول " + openIssue.owner : ""}.`
-    },
-    find_doc() {
-      if (!pack?.length) return null
-      return `🧭 كن: لقيت في الحزمة: ${pack.slice(0, 5).join("، ")}.`
-    },
-    publishing_status() {
-      const mk = pub.filter((t) => ["marketing", "video", "image"].includes(t.dept))
-      if (!mk.length && !pack?.total) return null
-      const done = mk.filter((t) => t.state === "closed").length
-      return `🧭 كن: المحتوى في السبرنت: ${done} من ${mk.length} خلصت${pack?.total ? `، وفي حزمة الشهر ${pack.total} ملف` : ""}. تفاصيل النشر عند عثمان.`
-    },
-  }
-}
-
 // ── context: everything with a side effect goes through here (tests stub it) ─
 export function makeContext(o = {}) {
   const root = o.root || ROOT
@@ -447,7 +381,7 @@ export function makeContext(o = {}) {
     stateDir,
     now: () => Date.now(),
     dryRun: false,
-    flags: () => ({ read: true, issues: false, reply: false, ...(engine.jobs?.$team ?? {}) }),
+    flags: () => ({ read: true, issues: false, ...(engine.jobs?.$team ?? {}) }),
     roster: (team.people ?? []).map((p) => ({ login: p.login, departments: p.departments ?? [], github: p.github ?? null })),
     depts: team.departments ?? [],
     subs,
@@ -466,7 +400,6 @@ export function makeContext(o = {}) {
     gh: realGh(),
     mirrorOne: (doc, sprint, task, mctx, create) => runMirror({ doc, sprint: { ...sprint, tasks: [task] }, gh: makeGh(), ctx: mctx, create }),
     ensurePrivate: (task, repo, sprint) => realEnsurePrivate(root, task, repo, sprint),
-    send: async (jid, text) => realSend(jid, text),
     notify: (text) => {
       const lib = path.join(HOME, ".claude", "scripts", "lib", "notify.sh")
       if (fs.existsSync(lib)) spawnSync("bash", ["-c", '. "$1"; kun_notify me "Kun team" "$2"', "_", lib, text], { encoding: "utf8", timeout: 20000 })
@@ -528,72 +461,6 @@ function realGh() {
       ghRun(["issue", "edit", n, "--repo", "databayt/" + repo, "--add-label", label])
     },
   }
-}
-// `hermes send --to whatsapp:<jid> --json --file -`. Only an explicit JSON success counts; anything else is "unknown".
-function realSend(jid, text) {
-  const r = spawnSync("hermes", ["send", "--to", "whatsapp:" + jid, "--json", "--file", "-"], { input: text, encoding: "utf8", timeout: 90_000 })
-  let j = null
-  try {
-    j = JSON.parse((r.stdout || "").trim().split("\n").filter(Boolean).pop() || "")
-  } catch {
-    /* unknown */
-  }
-  const ok = r.status === 0 && j && (j.ok === true || j.success === true) && !j.error
-  return { ok: !!ok, messageId: ok ? String(j.message_id ?? j.messageId ?? j.id ?? "") || null : null }
-}
-
-// ── outbox ─────────────────────────────────────────────────────────────────
-export function writeOutbox(ctx, key, { slug, note, body }) {
-  const st = loadLoop(ctx)
-  if (st.keys["outbox:" + key]) return st.keys["outbox:" + key].file
-  const dir = P(ctx, "outbox")
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
-  const nums = fs.readdirSync(dir).map((f) => parseInt(f, 10)).filter(Number.isFinite)
-  const nn = String((nums.length ? Math.max(...nums) : 0) + 1).padStart(2, "0")
-  const file = `${nn}-${slug}.md`
-  fs.writeFileSync(path.join(dir, file), `<!-- team-loop draft ${new Date(ctx.now()).toISOString()}: ${oneLine(note)} -->\n${body}\n`, { mode: 0o600 })
-  st.keys["outbox:" + key] = { file, at: ctx.now() }
-  saveLoop(ctx, st)
-  return file
-}
-const outboxBody = (text) => text.split("\n").filter((l) => !/^<!--.*-->\s*$/.test(l)).join("\n").trim()
-
-// ── delivering a reply ─────────────────────────────────────────────────────
-// The intent is written BEFORE the send, so a crash never double-sends. Any uncertain result is "unknown", never retried.
-export async function deliver(ctx, { id, text, at }) {
-  const rows = readJsonl(P(ctx, "replies.jsonl")).filter((r) => String(r.id) === String(id))
-  if (rows.some((r) => ["intent", "sent", "unknown", "refused", "stale"].includes(r.state))) return { state: "skipped" }
-  const log = (state, extra = {}) => appendJsonl(P(ctx, "replies.jsonl"), { id: String(id), state, at: ctx.now(), ...extra })
-  const flags = ctx.flags()
-  const paused = fs.existsSync(P(ctx, "paused"))
-  if (!flags.reply || paused) {
-    log("held", { text, reason: paused ? "paused" : "reply switch off" })
-    writeOutbox(ctx, "reply:" + id, { slug: "reply-" + sha(id, 6), note: "held reply (" + (paused ? "paused" : "reply switch off") + ")", body: text })
-    return { state: "held" }
-  }
-  if (at && ctx.now() - toMs(at) > REPLY_MAX_AGE_MS) { log("stale", { text }); return { state: "stale" } }
-  const jid = ctx.config().jid
-  const why = refuseSend(text, jid)
-  if (why) { log("refused", { text, reason: why }); return { state: "refused", reason: why } }
-  const st = loadLoop(ctx)
-  const day = dayOf(ctx.now())
-  if (bump(st.repliesToday, day) >= REPLIES_PER_DAY) { log("refused", { text, reason: "20 replies today" }); return { state: "refused", reason: "daily limit" } }
-  log("intent", { text })
-  st.repliesToday = { day, count: bump(st.repliesToday, day) + 1 }
-  saveLoop(ctx, st)
-  let res
-  try {
-    res = await ctx.send(jid, text)
-  } catch {
-    res = { ok: false }
-  }
-  log(res?.ok ? "sent" : "unknown", { messageId: res?.messageId ?? null })
-  if (res?.ok && res.messageId) {
-    const s2 = loadLoop(ctx)
-    s2.sentIds.push(String(res.messageId))
-    saveLoop(ctx, s2)
-  }
-  return { state: res?.ok ? "sent" : "unknown" }
 }
 
 // ── tasks ──────────────────────────────────────────────────────────────────
@@ -779,73 +646,26 @@ function applyLogs(ctx, st, v, byId, summary) {
   }
 }
 
-// ── tags ───────────────────────────────────────────────────────────────────
-function packFiles(ctx, query) {
-  const dir = path.join(ctx.stateDir, "media")
-  const names = []
-  const walk = (d, depth) => {
-    let ents = []
-    try {
-      ents = fs.readdirSync(d, { withFileTypes: true })
-    } catch {
-      return
-    }
-    for (const e of ents) {
-      if (e.name.startsWith(".")) continue
-      if (e.isDirectory()) depth < 2 && /^pack/i.test(path.basename(d) === "media" ? e.name : path.basename(d)) ? walk(path.join(d, e.name), depth + 1) : path.basename(d) === "media" && /^pack/i.test(e.name) && walk(path.join(d, e.name), depth + 1)
-      else if (path.basename(d) !== "media") names.push(e.name)
-    }
-  }
-  walk(dir, 0)
-  const q = String(query ?? "").toLowerCase().split(/\s+/).filter((w) => w.length >= 2)
-  const hits = q.length ? names.filter((n) => q.some((w) => n.toLowerCase().includes(w))) : []
-  return Object.assign(hits, { total: names.length })
-}
+// ── tags: a question is recorded for the owner, never answered ─────────────
+// The digest covers the 24 hours before it, not the calendar day: what is said after 18:00 belongs to the next one.
+const lastDay = (ctx, t) => t != null && ctx.now() - t < 24 * 3600_000
+const questionsOf = (ctx) => readJsonl(P(ctx, "questions.jsonl")).filter((q) => lastDay(ctx, q.seen))
 
-async function answerTags(ctx, v, byId, summary, outcomes, news) {
-  const doc = loadSprints(ctx.root)
-  const sprint = currentSprint(doc, dayOf(ctx.now()))
-  const extra = ctx.privateWords()
+// A tagged message that became a task or a done report followed that path. Any other tagged message is a question:
+// one private row per message id, scrubbed text, no reply to anyone.
+function recordQuestions(ctx, v, outcomes, news, summary) {
+  const seen = new Set(readJsonl(P(ctx, "questions.jsonl")).map((q) => String(q.id)))
   const byTag = new Map(v.tags.map((t) => [t.messageId, t]))
-  const tagMsgs = news.filter((m) => summary._tagIds.has(String(m.id)))
-  for (const m of tagMsgs) {
+  for (const m of news) {
     const id = String(m.id)
-    const tag = byTag.get(id)
-    const text = [m.text, m.caption].filter(Boolean).join(" ")
-    const intent = tag?.intent ?? "other"
-    let reply = null
-    // anything about prices, clients, contracts or people is the owner's, whatever the model labelled it
-    const privateAsk = isPrivateText(text, extra) && !["add_task", "mark_done"].includes(intent)
-    if (tag && INTENTS.includes(intent) && !privateAsk) {
-      const out = outcomes.get(id)
-      const loginOf = ctx.roster.some((p) => p.login === m.login) ? m.login : m.isMe ? "abdout" : null
-      if (intent === "add_task") {
-        reply = !out ? null : out.kind === "pending" ? "🧭 كن: سجّلتها وتنتظر موافقة عثمان." : out.private ? "🧭 كن: سجّلت المهمة." : `🧭 كن: سجّلت المهمة (${out.owner}): ${short(out.title, 70)}${out.ref ? " — " + out.ref : ""}`
-      } else if (intent === "mark_done") {
-        reply = !out || out.kind !== "done" ? null : out.private ? "🧭 كن: تمام، سجّلتها." : `🧭 كن: تمام، ${out.ref} صارت في المراجعة.`
-      } else {
-        let openIssue = null
-        let pack = null
-        if (intent === "issue_status") {
-          const ref = /^([a-z0-9-]+)#(\d+)$/.exec(tag.args.issue ?? "") ? tag.args.issue : null
-          const priv = ctx.sprintCtx().privateRepo
-          if (ref && PUBLIC_REPOS.includes(ref.split("#")[0]) && ref.split("#")[0] !== priv) {
-            const info = ctx.gh.issue(ref)
-            if (info) openIssue = { ref, state: info.state, owner: info.owner, review: info.labels.includes("status:review"), progress: info.labels.includes("status:in-progress") }
-          }
-        }
-        if (intent === "find_doc" || intent === "publishing_status") pack = packFiles(ctx, tag.args.query)
-        reply = templates({ sprint, loginOf: intent === "my_tasks" ? (tag.args.login && ctx.roster.some((p) => p.login === tag.args.login) && m.isMe ? tag.args.login : loginOf) : null, openIssue, pack })[intent]?.() ?? null
-      }
-    }
-    const answered = !!reply
-    const text2 = reply ?? HOLD
-    summary.tags.push({ messageId: id, intent, answer: answered ? "template" : "holding" })
-    if (ctx.dryRun) continue
-    if (!answered) writeOutbox(ctx, "tag:" + id, { slug: "tag-" + sha(id, 6), note: `held tag ${id} (${intent})`, body: `<!-- question (scrubbed, private): ${oneLine(scrub(text).text).slice(0, 400)} -->\n🧭 كن: (اكتب الرد هنا)` })
-    const r = await deliver(ctx, { id, text: text2, at: m.at })
-    summary.tags[summary.tags.length - 1].delivery = r.state
-    appendJsonl(P(ctx, "events.jsonl"), { at: ctx.now(), kind: answered ? "reply" : "held-tag", day: dayOf(ctx.now()) })
+    if (!summary._tagIds.has(id)) continue
+    if (outcomes.has(id) || v.tasks.some((t) => t.messageId === id) || v.done.some((d) => d.messageId === id)) continue
+    const intent = byTag.get(id)?.intent ?? "other"
+    summary.tags.push({ messageId: id, intent, action: seen.has(id) ? "already-recorded" : "question" })
+    if (ctx.dryRun || seen.has(id)) continue
+    const text = oneLine(scrub([m.text, m.caption].filter(Boolean).join(" ")).text).slice(0, 400)
+    appendJsonl(P(ctx, "questions.jsonl"), { id, at: toMs(m.at), seen: ctx.now(), login: m.isMe ? m.login || "abdout" : m.login || "member", intent, text })
+    seen.add(id)
   }
 }
 
@@ -892,7 +712,6 @@ export async function runTick(ctx, { since = null } = {}) {
     if (!news.length) return { ...summary, note: "no new messages" }
     const all = await ctx.loadMessages({})
     const byIdAll = new Map(all.map((m) => [String(m.id), m]))
-    const kunIds = new Set([...st.sentIds, ...readJsonl(P(ctx, "replies.jsonl")).map((r) => r.messageId).filter(Boolean)].map(String))
     const logins = ctx.roster.map((p) => p.login)
     const issues = ctx.gh.openIssues()
     const doc = loadSprints(ctx.root)
@@ -912,7 +731,7 @@ export async function runTick(ctx, { since = null } = {}) {
     for (const batch of batches) {
       const pos = all.findIndex((m) => String(m.id) === String(batch[0].id))
       const context = pos > 0 ? all.slice(Math.max(0, pos - CONTEXT), pos) : []
-      const tagIds = new Set(batch.filter((m) => isTag(m, { byId: byIdAll, kunIds })).map((m) => String(m.id)))
+      const tagIds = new Set(batch.filter((m) => isTag(m, { byId: byIdAll })).map((m) => String(m.id)))
       summary._tagIds = new Set([...summary._tagIds, ...tagIds])
       for (const m of batch) if (!isKunOwn(m.text ?? "") && scrub([m.text, m.caption].filter(Boolean).join(" ")).secret) {
         summary.secrets++
@@ -933,7 +752,7 @@ export async function runTick(ctx, { since = null } = {}) {
       applyLogs(ctx, st, v, byId, summary)
       await applyTasks(ctx, st, v, byId, flags, summary, outcomes)
       await applyDone(ctx, st, v, flags, summary, outcomes)
-      await answerTags(ctx, v, byId, summary, outcomes, batch)
+      recordQuestions(ctx, v, outcomes, batch, summary)
       if (!ctx.dryRun) {
         const s2 = loadLoop(ctx)
         s2.lastId = maxId([...batch, ...(s2.lastId ? [{ id: s2.lastId }] : [])])
@@ -980,16 +799,16 @@ export async function runApprove(ctx, which) {
 export async function runDigest(ctx) {
   const now = ctx.now()
   const day = dayOf(now)
-  const events = readJsonl(P(ctx, "events.jsonl")).filter((e) => e.day === day)
+  const events = readJsonl(P(ctx, "events.jsonl")).filter((e) => lastDay(ctx, e.at))
   const count = (k) => events.filter((e) => e.kind === k).length
   const promises = readJsonl(P(ctx, "promises.jsonl"))
   const open = promises.filter((p) => p.state === "open")
   const late = open.filter((p) => p.due && p.due < day)
-  const promisedToday = promises.filter((p) => p.at && dayOf(p.at) === day)
+  const promisedToday = promises.filter((p) => lastDay(ctx, p.at))
   const pending = readJson(P(ctx, "pending.json"), []).filter((p) => p.state === "waiting")
-  const questions = pending.filter((p) => !p.clear)
-  const heldTags = count("held-tag")
-  const decisionsToday = readJsonl(P(ctx, "decisions.jsonl")).filter((d) => d.at && dayOf(d.at) === day)
+  const unclear = pending.filter((p) => !p.clear)
+  const asked = questionsOf(ctx)
+  const decisionsToday = readJsonl(P(ctx, "decisions.jsonl")).filter((d) => lastDay(ctx, d.at))
   const sprint = currentSprint(loadSprints(ctx.root), day)
   const lines = [
     `# Team digest ${day}`,
@@ -1010,8 +829,8 @@ export async function runDigest(ctx) {
     `- reported delivered and moved to review: ${count("done")}`,
     "",
     "## Questions for you",
-    `- tags held for you: ${heldTags} (drafts in outbox/)`,
-    ...questions.map((p) => `- unclear task for ${p.owner}: ${p.private ? "(private)" : p.title_en} [${p.key}]`),
+    ...(asked.length ? asked.map((q) => `- ${hhmm(q.at)} ${q.login} (${q.intent}): ${q.text}`) : ["- none"]),
+    ...unclear.map((p) => `- unclear task for ${p.owner}: ${p.private ? "(private)" : p.title_en} [${p.key}]`),
     "",
     "## Pending tasks (waiting for your yes: `team-loop.mjs approve <key|all>`)",
     ...(pending.length ? pending.map((p) => `- ${p.key} · ${p.owner} · ${p.dept} · ${p.private ? "private" : p.title_en} · ${p.reason}`) : ["- none"]),
@@ -1020,65 +839,27 @@ export async function runDigest(ctx) {
     "",
   ]
   const file = P(ctx, `digest-${day}.md`)
-  const draft = late.length || pending.length ? followUpDraft(late) : null
   if (!ctx.dryRun) {
     fs.mkdirSync(ctx.stateDir, { recursive: true, mode: 0o700 })
     fs.writeFileSync(file, lines.join("\n"), { mode: 0o600 })
-    if (draft) writeOutbox(ctx, "followup:" + day, { slug: "followup-" + day, note: "follow-up draft for " + day, body: draft })
-    ctx.notify(`Team digest ${day}: ${count("task")} new, ${late.length} late, ${pending.length} pending, ${heldTags} for you.`)
+    ctx.notify(`Team digest ${day}: ${count("task")} new, ${late.length} late, ${pending.length} pending, ${asked.length} questions.`)
   }
-  return { day, file, new: count("task"), late: late.length, pending: pending.length, held: heldTags, draft: !!draft, dryRun: ctx.dryRun }
-}
-function followUpDraft(late) {
-  const by = new Map()
-  for (const p of late) by.set(p.owner, (by.get(p.owner) ?? 0) + 1)
-  const rows = [...by].map(([who, n]) => `- ${who}: ${n} متأخرة`)
-  return ["🧭 كن: متابعة اليوم", ...(rows.length ? rows : ["- ما في متأخرات، تمام"]), "نراجع الباقي في القروب."].join("\n")
+  return { day, file, new: count("task"), late: late.length, pending: pending.length, questions: asked.length, dryRun: ctx.dryRun }
 }
 
-// ── status, send, pause ────────────────────────────────────────────────────
+// ── status ─────────────────────────────────────────────────────────────────
 export function runStatus(ctx) {
   const st = loadLoop(ctx)
   const day = dayOf(ctx.now())
   const pend = readJson(P(ctx, "pending.json"), [])
   return {
     switches: ctx.flags(),
-    paused: fs.existsSync(P(ctx, "paused")),
     cursor: st.lastId,
-    repliesToday: bump(st.repliesToday, day),
     issuesToday: bump(st.createdToday, day),
     pending: pend.filter((p) => p.state === "waiting").length,
-    outbox: fs.existsSync(P(ctx, "outbox")) ? fs.readdirSync(P(ctx, "outbox")).length : 0,
+    questionsToday: questionsOf(ctx).length,
     promisesOpen: readJsonl(P(ctx, "promises.jsonl")).filter((p) => p.state === "open").length,
   }
-}
-export async function runSend(ctx, nn, { yes }) {
-  const dir = P(ctx, "outbox")
-  const file = fs.existsSync(dir) ? fs.readdirSync(dir).find((f) => f.startsWith(String(nn).padStart(2, "0") + "-")) : null
-  if (!file) return { ok: false, reason: "no outbox draft " + nn }
-  const body = outboxBody(fs.readFileSync(path.join(dir, file), "utf8"))
-  if (/اكتب الرد هنا/.test(body)) return { ok: false, reason: "the draft is still the empty template: edit it first", file }
-  const jid = ctx.config().jid
-  const why = refuseSend(body, jid)
-  if (why) return { ok: false, reason: why, file }
-  if (!yes) return { ok: false, reason: "needs --yes (an attended session, after the owner's «send»)", file, preview: body }
-  const id = "outbox:" + String(nn).padStart(2, "0")
-  const prior = readJsonl(P(ctx, "replies.jsonl")).filter((r) => r.id === id)
-  if (prior.some((r) => ["intent", "sent", "unknown"].includes(r.state))) return { ok: false, reason: "this draft was already sent or is unknown: never retried", file }
-  appendJsonl(P(ctx, "replies.jsonl"), { id, state: "intent", at: ctx.now(), text: body })
-  let res
-  try {
-    res = await ctx.send(jid, body)
-  } catch {
-    res = { ok: false }
-  }
-  appendJsonl(P(ctx, "replies.jsonl"), { id, state: res?.ok ? "sent" : "unknown", at: ctx.now(), messageId: res?.messageId ?? null })
-  if (res?.ok && res.messageId) {
-    const st = loadLoop(ctx)
-    st.sentIds.push(String(res.messageId))
-    saveLoop(ctx, st)
-  }
-  return { ok: !!res?.ok, state: res?.ok ? "sent" : "unknown", file }
 }
 
 // ── cli ────────────────────────────────────────────────────────────────────
@@ -1106,14 +887,7 @@ async function main() {
     }
     if (cmd === "status") return out(runStatus(ctx))
     if (cmd === "approve") return out(await runApprove(ctx, argv[1] || ""))
-    if (cmd === "send") {
-      const r = await runSend(ctx, argv[1], { yes: has("--yes") })
-      out(r)
-      return void process.exit(r.ok ? 0 : 2)
-    }
-    if (cmd === "pause") return void (fs.mkdirSync(ctx.stateDir, { recursive: true }), fs.writeFileSync(P(ctx, "paused"), new Date().toISOString() + "\n"), console.log("replies paused"))
-    if (cmd === "resume") return void (fs.rmSync(P(ctx, "paused"), { force: true }), console.log("replies resume (still gated by jobs.$team.reply)"))
-    console.error(fs.readFileSync(SELF, "utf8").split("\n").slice(1, 14).join("\n").replace(/^\/\/ ?/gm, ""))
+    console.error(fs.readFileSync(SELF, "utf8").split("\n").slice(1, 11).join("\n").replace(/^\/\/ ?/gm, ""))
     process.exit(cmd ? 2 : 0)
   } catch (e) {
     if (e instanceof Deferred) {

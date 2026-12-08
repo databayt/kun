@@ -19,8 +19,8 @@
     {
       "path": ".claude/skills/deploy/SKILL.md",
       "target": "skills/deploy/SKILL.md",
-      "sha256": "9ff930a1e7c2f6532e3718437d7f4a3e830144531a6d00d0618fb904f0094e18"
+      "sha256": "9dc811028d458f77986fbe36b431017da07d71b80f23a4682d64f35e1516d49c"
     }
   ],
-  "version": "a999204c9532b437ffa5e437e916533b087ff9a4593885734215d47385b15179"
+  "version": "16e6aa963c8a7421ea138d6d7911cade46873c07a5c692511fcc4204becdc454"
 }

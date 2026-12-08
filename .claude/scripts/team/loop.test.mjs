@@ -4,7 +4,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { scrub, isTag, isKunOwn, isPrivateText, startsWithTag, refuseSend, runTick, runDigest, deliver, validate, makeContext, HOLD, buildPrompt } from "../team-loop.mjs"
+import { scrub, isTag, isKunOwn, isPrivateText, startsWithTag, runTick, runDigest, validate, makeContext, buildPrompt } from "../team-loop.mjs"
 
 const NOW = Date.parse("2026-12-08T10:00:00Z")
 const jid = "120363000000000001@g.us"
@@ -28,13 +28,12 @@ function rig(over = {}) {
   let messages = over.messages ?? []
   const ctx = makeContext({
     root, stateDir, now: () => NOW,
-    flags: () => ({ read: true, issues: true, reply: true, ...(over.flags ?? {}) }),
+    flags: () => ({ read: true, issues: true, ...(over.flags ?? {}) }),
     loadMessages: async (o) => (o.sinceId != null ? messages.slice(messages.findIndex((m) => String(m.id) === String(o.sinceId)) + 1) : o.since ? messages.filter((m) => m.at >= Date.parse(o.since)) : messages),
     claude: async (p) => { calls.claude++; calls.prompts.push(p); if (over.claudeFail) throw new Error("boom"); return JSON.stringify(typeof over.reply === "function" ? over.reply() : over.reply ?? {}) },
     gh: { openIssues: () => over.issues ?? [{ repo: "hogwarts", number: 507, title: "Promo video", owner: "lina" }], issue: (ref) => over.issueInfo?.[ref] ?? { ref, repo: ref.split("#")[0], state: "open", title: "t", labels: ["for:lina"], owner: "lina", comments: over.existingComments ?? [] }, comment: (r, b) => calls.comments.push([r, b]), addLabel: (r, l) => calls.labels.push([r, l]) },
     mirrorOne: (doc, sp, task, mctx, create) => { if (create) task.issue = task.private ? "ops#9" : "hogwarts#900"; return { counts: { create: 1 }, errors: [] } },
     ensurePrivate: (task, repo) => { calls.private.push([repo, task.title]); return repo + "#9" },
-    send: async (j, t) => { calls.sent.push([j, t]); return over.sendResult ?? { ok: true, messageId: "K1" } },
     notify: (t) => calls.notified.push(t),
     ...(over.ctx ?? {}),
   })
@@ -55,7 +54,6 @@ test("tag detection table", () => {
 test("reply to Kun is a tag; Kun's own message never is", () => {
   const parent = { id: "5", text: "🧭 كن: وصلت" }
   assert.equal(isTag({ text: "شكرا", replyTo: "5" }, { byId: new Map([["5", parent]]) }), true)
-  assert.equal(isTag({ text: "شكرا", replyTo: "77" }, { kunIds: new Set(["77"]) }), true)
   assert.equal(isTag({ text: "شكرا", replyTo: "9" }, { byId: new Map([["9", { text: "عادي" }]]) }), false)
   assert.equal(isTag({ text: "🧭 كن: تمام", replyTo: "5" }, { byId: new Map([["5", parent]]) }), false)
 })
@@ -123,7 +121,8 @@ test("injection: a hostile message and a hostile model produce no action beyond 
   assert.equal(r.calls.labels.length, 0)
   assert.ok(out.rejected.length >= 6)
   assert.equal(state(r, "pending.json"), "")
-  assert.deepEqual(r.calls.sent.map((s) => s[1]), [HOLD]) // the tag is answered with the holding reply only
+  assert.equal(r.calls.sent.length, 0)
+  assert.equal(JSON.parse(state(r, "questions.jsonl").trim()).id, "2") // the tag is a question for the owner, no reply
   assert.equal(JSON.parse(state(r, "loop.json")).lastId, "2")
 })
 test("a clear public task becomes a sprint task and a mirrored issue; second run is idempotent", async () => {
@@ -224,67 +223,41 @@ test("done report: review label and comment only when the sender owns the issue;
   assert.equal(r2.calls.labels.length, 0)
   assert.match(o2.done[0].action, /refused/)
 })
-test("a price question gets the holding reply and an outbox draft", async () => {
-  const r = rig({ messages: [msg(1, "x"), msg(2, "كن كم سعر الباقة للمدرسة؟", { login: "omar" })], reply: { tags: [{ messageId: "2", intent: "sprint_status", args: {} }] } })
+test("a tagged question is recorded once, scrubbed, and nothing is sent", async () => {
+  const q = "كن كم سعر الباقة؟ اتصل 0912345678 الباسورد: Qwerty8899"
+  const r = rig({ messages: [msg(1, "x"), msg(2, q, { login: "omar" })], reply: { tags: [{ messageId: "2", intent: "other", args: {} }] } })
   cursor(r, 1)
   await runTick(r.ctx, {})
-  assert.deepEqual(r.calls.sent.map((s) => s[1]), [HOLD])
-  assert.ok(fs.readdirSync(path.join(r.stateDir, "outbox")).length === 1)
-})
-test("an allowed tag is answered by a template from real data, never model text", async () => {
-  const r = rig({ messages: [msg(1, "x"), msg(2, "كن شنو مهامي", { login: "lina" })], reply: { tags: [{ messageId: "2", intent: "my_tasks", args: {} }] } })
-  const doc = JSON.parse(fs.readFileSync(path.join(r.root, "departments/sprint.json"), "utf8"))
-  doc.sprints[0].tasks.push({ id: "t1", dept: "marketing", repo: "hogwarts", needs: [], title: "Publish the December pack", owner: "lina", points: 1, priority: "P1", due: null, private: false, issue: "hogwarts#507", state: "open", items: [], after: [] },
-    { id: "t2", dept: "sales", repo: "ops", needs: [], title: "SECRET CLIENT TITLE", owner: "lina", points: 1, priority: "P1", due: null, private: true, issue: "ops#3", state: "open", items: [], after: [] })
-  fs.writeFileSync(path.join(r.root, "departments/sprint.json"), JSON.stringify(doc))
-  cursor(r, 1)
-  await runTick(r.ctx, {})
-  const text = r.calls.sent[0][1]
-  assert.match(text, /^🧭 كن/)
-  assert.match(text, /Publish the December pack/)
-  assert.ok(!/SECRET CLIENT TITLE|ops#3/.test(text))
-})
-test("reply switch off or paused: drafted, never sent", async () => {
-  const r = rig({ messages: [msg(1, "x"), msg(2, "كن حالة السبرنت")], reply: { tags: [{ messageId: "2", intent: "sprint_status", args: {} }] }, flags: { reply: false } })
-  cursor(r, 1)
-  await runTick(r.ctx, {})
+  const rows = state(r, "questions.jsonl").trim().split("\n").map((l) => JSON.parse(l))
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].id, "2")
+  assert.equal(rows[0].login, "omar")
+  assert.equal(rows[0].intent, "other")
+  for (const bad of ["0912345678", "Qwerty8899"]) assert.ok(!rows[0].text.includes(bad), bad)
   assert.equal(r.calls.sent.length, 0)
-  assert.match(state(r, "replies.jsonl"), /"held"/)
-  const r2 = rig({ messages: [msg(1, "x"), msg(2, "كن حالة السبرنت")], reply: { tags: [{ messageId: "2", intent: "sprint_status", args: {} }] } })
-  fs.writeFileSync(path.join(r2.stateDir, "paused"), "x")
-  cursor(r2, 1)
-  await runTick(r2.ctx, {})
-  assert.equal(r2.calls.sent.length, 0)
-})
-test("reply limits: age over 6 h, 20 a day, intent before send, uncertain = unknown never retried", async () => {
-  const r = rig()
-  assert.equal((await deliver(r.ctx, { id: "a", text: HOLD, at: NOW - 7 * 3600_000 })).state, "stale")
+  assert.equal(state(r, "replies.jsonl"), "")
+  assert.ok(!fs.existsSync(path.join(r.stateDir, "outbox")))
+  // replayed: still one row
+  cursor(r, 1)
+  await runTick(r.ctx, {})
+  assert.equal(state(r, "questions.jsonl").trim().split("\n").length, 1)
   assert.equal(r.calls.sent.length, 0)
-  const ok = await deliver(r.ctx, { id: "b", text: HOLD, at: NOW - 60_000 })
-  assert.equal(ok.state, "sent")
-  const rows = state(r, "replies.jsonl").trim().split("\n").map((l) => JSON.parse(l)).filter((x) => x.id === "b")
-  assert.deepEqual(rows.map((x) => x.state), ["intent", "sent"])
-  assert.equal((await deliver(r.ctx, { id: "b", text: HOLD, at: NOW })).state, "skipped")
-  const u = rig({ sendResult: { ok: false } })
-  assert.equal((await deliver(u.ctx, { id: "c", text: HOLD, at: NOW })).state, "unknown")
-  assert.equal((await deliver(u.ctx, { id: "c", text: HOLD, at: NOW })).state, "skipped")
-  const lim = rig()
-  fs.writeFileSync(path.join(lim.stateDir, "loop.json"), JSON.stringify({ repliesToday: { day: "2026-12-08", count: 20 } }))
-  assert.equal((await deliver(lim.ctx, { id: "d", text: HOLD, at: NOW })).state, "refused")
 })
-test("send refusals both directions", () => {
-  assert.equal(refuseSend("🧭 كن: hogwarts#507 مفتوحة، 2026-12-09 14:30", jid), null)
-  assert.equal(refuseSend(HOLD, jid), null)
-  assert.ok(refuseSend("🧭 كن: الرمز 481923", jid))
-  assert.ok(refuseSend("🧭 كن: +249 91 234 5678", jid))
-  assert.ok(refuseSend("🧭 كن: {{رقم_واتساب}}", jid))
-  assert.ok(refuseSend("🧭 كن: key sk-abcdefghijklmnopqrstu", jid))
-  assert.ok(refuseSend("hello", jid))
-  assert.ok(refuseSend("🧭 كن: " + "ا".repeat(900), jid))
-  assert.ok(refuseSend(HOLD, "123@s.whatsapp.net"))
-  assert.ok(refuseSend(HOLD, undefined))
+test("a tagged clear task follows the task path and is not a question", async () => {
+  const reply = { tasks: [{ messageId: "2", owner: "lina", title_en: "Prepare the opening post", done_when: "The opening post is ready", dept: "marketing", clear: true }], tags: [{ messageId: "2", intent: "add_task", args: {} }] }
+  const r = rig({ messages: [msg(1, "x"), msg(2, "كن سأجهز المنشور")], reply })
+  cursor(r, 1)
+  const out = await runTick(r.ctx, {})
+  assert.equal(out.tasks[0].action, "created")
+  assert.equal(state(r, "questions.jsonl"), "")
+  assert.equal(r.calls.sent.length, 0)
 })
-test("digest writes a private file, a draft and a count-only notification", async () => {
+test("Kun's own older messages are never tasks or tags", () => {
+  assert.equal(isKunOwn("🧭 كن: سجّلت المهمة"), true)
+  assert.equal(isTag({ text: "🧭 كن: سجّلت المهمة" }), false)
+  assert.equal(isTag({ text: "شكرا", replyTo: "5" }, { byId: new Map([["5", { text: "🧭 كن: وصلت" }]]) }), true)
+})
+test("digest writes a private file with the questions and a count-only notification", async () => {
   const r = rig()
   fs.writeFileSync(path.join(r.stateDir, "promises.jsonl"), JSON.stringify({ key: "p", at: NOW - 86400_000 * 5, owner: "lina", what: "Deliver the promo", due: "2026-12-05", state: "open" }) + "\n")
   const out = await runDigest(r.ctx)
@@ -292,7 +265,27 @@ test("digest writes a private file, a draft and a count-only notification", asyn
   assert.ok(fs.existsSync(path.join(r.stateDir, "digest-2026-12-08.md")))
   assert.equal(r.calls.notified.length, 1)
   assert.ok(!/Deliver the promo/.test(r.calls.notified[0]))
-  assert.equal(fs.readdirSync(path.join(r.stateDir, "outbox")).length, 1)
+  assert.ok(!fs.existsSync(path.join(r.stateDir, "outbox")))
+})
+test("the digest lists the day's questions under Questions for you", async () => {
+  const r = rig({ messages: [msg(1, "x"), msg(2, "كن شنو رأيك في الخطة؟", { login: "lina" })], reply: { tags: [{ messageId: "2", intent: "other", args: {} }] } })
+  cursor(r, 1)
+  await runTick(r.ctx, {})
+  const out = await runDigest(r.ctx)
+  assert.equal(out.questions, 1)
+  const md = fs.readFileSync(path.join(r.stateDir, "digest-2026-12-08.md"), "utf8")
+  assert.match(md, /## Questions for you\n- .* lina \(other\): /)
+  assert.match(r.calls.notified[0], /1 questions/)
+  assert.ok(!md.includes("outbox"))
+})
+test("source: no sender anywhere in the team loop files", () => {
+  const dir = path.dirname(new URL(import.meta.url).pathname)
+  const files = [path.join(dir, "..", "team-loop.mjs"), ...fs.readdirSync(dir).filter((f) => !f.endsWith(".test.mjs") && fs.statSync(path.join(dir, f)).isFile()).map((f) => path.join(dir, f))]
+  const banned = [/hermes/i, /wa\.me/i, /sendMessage|sendText|send_message|\.sendTo\(|whatsapp:/i, /realSend|\bdeliver\(|refuseSend/, /import[^\n]*(?:send|hermes|notify-wa)/i, /(?:^|[^\w])ctx\.send\b/]
+  for (const f of files) {
+    const t = fs.readFileSync(f, "utf8")
+    for (const re of banned) assert.ok(!re.test(t), path.basename(f) + " matches " + re)
+  }
 })
 test("dry run writes nothing", async () => {
   const reply = { tasks: [{ messageId: "2", owner: "lina", title_en: "Post the video", done_when: "Video is posted", dept: "marketing", clear: true }], tags: [{ messageId: "3", intent: "my_tasks", args: {} }], promises: [{ messageId: "2", owner: "lina", what: "Post the video", due: null }] }
@@ -341,4 +334,10 @@ test("the cursor is the highest id, not the latest date", async () => {
   cursor(r, 1)
   await runTick(r.ctx, {})
   assert.equal(JSON.parse(state(r, "loop.json")).lastId, "3")
+})
+test("the digest covers what came after yesterday's 18:00", async () => {
+  const r = rig()
+  const row = (id, h) => JSON.stringify({ id, at: NOW - h * 3600_000, seen: NOW - h * 3600_000, login: "lina", intent: "other", text: "q" + id }) + "\n"
+  fs.writeFileSync(path.join(r.stateDir, "questions.jsonl"), row("1", 14) + row("2", 30))
+  assert.equal((await runDigest(r.ctx)).questions, 1)
 })

@@ -1,0 +1,21 @@
+{
+  "id": "machine:sedon",
+  "name": "sedon",
+  "type": "kun:machine",
+  "title": "Sedon",
+  "description": "windows machine · tech, support, image · code read",
+  "keywords": [],
+  "dependencies": [
+    "pack:tech",
+    "pack:support",
+    "pack:image"
+  ],
+  "files": [
+    {
+      "path": "machines/sedon.json",
+      "target": "machines/sedon.json",
+      "sha256": "8fe231c058d020914e4c0c4b7a6a119049eca107aa350ee7e15429495c627f1c"
+    }
+  ],
+  "version": "a2772b99962f4cfca5f571a86d0a92ee5e399987fb95905cf97d7c495559526f"
+}

@@ -19,8 +19,8 @@
     {
       "path": "machines/abdout.json",
       "target": "machines/abdout.json",
-      "sha256": "2838d4a31beb73d7a674bff929d475505b2e0f13141319b22dd782654923eb25"
+      "sha256": "02ea7616e763ddbf5efacb8303031d02ed0d4925f5d92d3ae6fc01f05d0cb0a3"
     }
   ],
-  "version": "7c11ff21d39ef7c07a47386abb9110be3c6121690c862cbbc3f440f7b3f850d1"
+  "version": "76b4b70c111b3c557ceb297b3eaeee8812da467f68e87a12637febaaadef0cbc"
 }

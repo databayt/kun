@@ -1,0 +1,26 @@
+{
+  "id": "skill:long",
+  "name": "long",
+  "type": "kun:skill",
+  "title": "long",
+  "description": "Long mode — a goal run step by step overnight, every step evidenced on a GitHub issue",
+  "keywords": [
+    "go long",
+    "keep working while I sleep",
+    "long cycle",
+    "long mode",
+    "night shift",
+    "run overnight",
+    "شغل طويل",
+    "طول الليل"
+  ],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/skills/long/SKILL.md",
+      "target": "skills/long/SKILL.md",
+      "sha256": "1532ca76ed0bf95f6a8826d7234d4a52d999252a5a8f49505ea960961f931e8c"
+    }
+  ],
+  "version": "7a7fcf1143eb7d6c0b61b428a0e2765ca6d8f1c9610ac48cea074f06ab60755d"
+}

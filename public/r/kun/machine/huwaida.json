@@ -1,0 +1,23 @@
+{
+  "id": "machine:huwaida",
+  "name": "huwaida",
+  "type": "kun:machine",
+  "title": "هويدا",
+  "description": "windows machine · sales, marketing, video, image, business · code read",
+  "keywords": [],
+  "dependencies": [
+    "pack:sales",
+    "pack:marketing",
+    "pack:video",
+    "pack:image",
+    "pack:business"
+  ],
+  "files": [
+    {
+      "path": "machines/huwaida.json",
+      "target": "machines/huwaida.json",
+      "sha256": "16463791695f3c54c0388f5dff6f5532eb7e9c2ccce979bf52d053a166f3b6f7"
+    }
+  ],
+  "version": "e7cfb1caf77d676771495d37a7f6ca6e2035104c053797169824b6a786ab4e4b"
+}

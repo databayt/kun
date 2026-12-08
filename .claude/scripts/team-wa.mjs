@@ -8,8 +8,7 @@
 //                                              new messages → transcript + inbox, cursor moves
 //   node team-wa.mjs members                   who is in the group (names; phones masked)
 //
-// The gate (CEO desk, 2026-11-08): this script only READS. Nothing is ever posted from here;
-// a post goes out only after Abdout says "send" for that exact draft (captain skill).
+// This script only READS, and since 2026-12-08 Kun never posts in the group at all.
 // WhatsApp keeps its database open, so we read a snapshot copy. Preferred: the copy KunTeamReader.app
 // (team/wa-copy.swift) keeps in snap/ when its snap/health.json is ok and under 15 minutes old — it
 // holds the team group only. Otherwise this script takes its own snapshot into snap-own/ (the two

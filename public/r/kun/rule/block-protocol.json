@@ -10,8 +10,8 @@
     {
       "path": ".claude/rules-global/block-protocol.md",
       "target": "rules/block-protocol.md",
-      "sha256": "9bd5b026c845bf8044f1623fc94ee91bfd346333f9b0ab8a8b3f1481d8875fee"
+      "sha256": "29fc8007bc1d52a737380c4dabb3b723a4e66149da357fb880c0df0b87ec0f4e"
     }
   ],
-  "version": "2cdc92707136677eb5af1b6ce778c3585678724e8330cd2d148f4e124854344b"
+  "version": "80c60940f56dfec077737a9877fabcc156d2331e3f2c84100104f67140991bb2"
 }

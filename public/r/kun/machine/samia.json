@@ -1,0 +1,21 @@
+{
+  "id": "machine:samia",
+  "name": "samia",
+  "type": "kun:machine",
+  "title": "Samia",
+  "description": "windows machine · rnd, video, image · code read",
+  "keywords": [],
+  "dependencies": [
+    "pack:rnd",
+    "pack:video",
+    "pack:image"
+  ],
+  "files": [
+    {
+      "path": "machines/samia.json",
+      "target": "machines/samia.json",
+      "sha256": "deac27e887c4c16bdeb510e7aaf5201fbbb1f9f16b97459a4be0072ddf329d19"
+    }
+  ],
+  "version": "74e10974ba5b03c3fcbcff6e3950a2ce5aed3288883073923888951453ebf161"
+}

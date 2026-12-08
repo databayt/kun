@@ -1,0 +1,17 @@
+{
+  "id": "hook:issue-gate",
+  "name": "issue-gate",
+  "type": "kun:hook",
+  "title": "issue-gate",
+  "description": "issue-gate.sh — PreToolUse(Bash): no issue, no commit (databayt/kun#214). No escape.",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/hooks/issue-gate.sh",
+      "target": "hooks/issue-gate.sh",
+      "sha256": "a12e759bc91a5c9a9da5b9c52d9fe0d52524be6a1febfe132db52719da38d367"
+    }
+  ],
+  "version": "c6c198d8dc74bce3e85733a46e2dd35aa2ab5c1d7a43f65a7f7b2fca053fc55d"
+}

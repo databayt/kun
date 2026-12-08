@@ -16,8 +16,8 @@
     {
       "path": ".claude/skills/captain/SKILL.md",
       "target": "skills/captain/SKILL.md",
-      "sha256": "f530d6d61667b8dc1edce4f031833ba2a021f07d9c4cb23a3d9f8fc76798fd01"
+      "sha256": "05fc2dd2d7cdcc59ace22ad755ce2528f006f9d208038f128a97911bd144b3de"
     }
   ],
-  "version": "57120fed12c3d8fd397f108e154b8f98e54d74ab02adeecf46d110610fc04277"
+  "version": "4d9fd3519c8fc2aa6f8bc9885a19c3b76e624c7134e93c41d144879ed82a6c9b"
 }

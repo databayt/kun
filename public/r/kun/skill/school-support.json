@@ -1,0 +1,70 @@
+{
+  "id": "skill:school-support",
+  "name": "school-support",
+  "type": "kun:skill",
+  "title": "school-support",
+  "description": "School technical support from WhatsApp — read the groups and voice notes, diagnose on prod, draft the reply, record the answer in the knowledge base, log it in the ledger",
+  "keywords": [
+    "school support",
+    "support desk",
+    "support ledger",
+    "support loop",
+    "support scorecard",
+    "support trial",
+    "دعم المدرسة"
+  ],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/skills/school-support/playbooks/empty-timetable.md",
+      "target": "skills/school-support/playbooks/empty-timetable.md",
+      "sha256": "6e158dc5d81f6aa9d8aec0d21254d797bdbe2cd0c04aef5e66bcca069d7e8964"
+    },
+    {
+      "path": ".claude/skills/school-support/playbooks/install-app.md",
+      "target": "skills/school-support/playbooks/install-app.md",
+      "sha256": "daa2b252e86028e5604aa8d4beda74a4e80b04c14271d6e5a4db1ca82b648c4a"
+    },
+    {
+      "path": ".claude/skills/school-support/playbooks/make-admin.md",
+      "target": "skills/school-support/playbooks/make-admin.md",
+      "sha256": "3c7b2f9d31caa6dd07703227c4ebe95590184dae8cc96bff8d16f593ce8dd25e"
+    },
+    {
+      "path": ".claude/skills/school-support/playbooks/mic-camera.md",
+      "target": "skills/school-support/playbooks/mic-camera.md",
+      "sha256": "6628832dc7e66b0dfb6a69481d145db18be29d8e700f905d72b988b7837c5a1b"
+    },
+    {
+      "path": ".claude/skills/school-support/playbooks/not-recorded.md",
+      "target": "skills/school-support/playbooks/not-recorded.md",
+      "sha256": "b916a3f6da6116dfe28a82b7c8d33f2700f5d70dfe8e2a4f9d641845e704f8d3"
+    },
+    {
+      "path": ".claude/skills/school-support/playbooks/sign-in.md",
+      "target": "skills/school-support/playbooks/sign-in.md",
+      "sha256": "ac0926471258d8503059ea5aeda77adc7aa4b2c885b05f94835dbf96104f1044"
+    },
+    {
+      "path": ".claude/skills/school-support/playbooks/teacher-new-or-replaced.md",
+      "target": "skills/school-support/playbooks/teacher-new-or-replaced.md",
+      "sha256": "caf33390934ea8fe0e2791f8c43995d4dc6a14128c444dafeea11c0d5d1c8f26"
+    },
+    {
+      "path": ".claude/skills/school-support/playbooks/two-grades-one-room.md",
+      "target": "skills/school-support/playbooks/two-grades-one-room.md",
+      "sha256": "3faa02af89618f583ae723c3045b5611da7e136ec16c40a3bd107b33b4506127"
+    },
+    {
+      "path": ".claude/skills/school-support/playbooks/unknown.md",
+      "target": "skills/school-support/playbooks/unknown.md",
+      "sha256": "2c66e285e9c65cf219d31d1603aa56397f80e1ea745e422e1ad40f0da95a85ee"
+    },
+    {
+      "path": ".claude/skills/school-support/SKILL.md",
+      "target": "skills/school-support/SKILL.md",
+      "sha256": "297520df7d30db735d6b813061b3a704726c6da50c09c564d4a1cf43126ea9b2"
+    }
+  ],
+  "version": "bddc4fb5c40ed92ac5473fa660d8d9a43a855265248214c2f7147880d3d952a2"
+}

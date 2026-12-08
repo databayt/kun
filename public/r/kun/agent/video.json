@@ -12,8 +12,8 @@
     {
       "path": ".claude/agents/video.md",
       "target": "agents/video.md",
-      "sha256": "4bc60983dcdab440fbbe7eed351b46564064115d13d0c7133d8b35e0ced511f7"
+      "sha256": "93cfadefc562698a875010213fc207249c38824b430963c86e7571c1e795d13f"
     }
   ],
-  "version": "0c45bb00cf480631ceb0dc033832d79080ff30cf105d45f0027238c66cc09343"
+  "version": "5fb7c0e2f80a7cb8eb5d5c415cb456cd780f3c31ec06cc3a1ec50d533052fbdd"
 }

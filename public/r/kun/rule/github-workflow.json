@@ -10,8 +10,8 @@
     {
       "path": ".claude/rules-global/github-workflow.md",
       "target": "rules/github-workflow.md",
-      "sha256": "4c6ddae854b319f4ed4a6bcf27bac6688e168de2cd1f76ed51c9caac3b3ed1ff"
+      "sha256": "278ad4c5815f6f0fda81e8397ab84684199de86bd0dd06726db5d89688240f13"
     }
   ],
-  "version": "cda385ae54510c43e205760c0489145c1700c27071d2e0de8a3cf4305fa9931b"
+  "version": "f783db3a298d1d25602c7071476ae7e1300f1a03c9979b18719eff64bf76ef90"
 }

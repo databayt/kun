@@ -1,0 +1,19 @@
+{
+  "id": "machine:abobaker",
+  "name": "abobaker",
+  "type": "kun:machine",
+  "title": "Abobaker",
+  "description": "windows machine · business · code read",
+  "keywords": [],
+  "dependencies": [
+    "pack:business"
+  ],
+  "files": [
+    {
+      "path": "machines/abobaker.json",
+      "target": "machines/abobaker.json",
+      "sha256": "c928e66f34cfad03ab4f80b74223e7ffb202d3f1a1ce8b0da739c1095c7bcf24"
+    }
+  ],
+  "version": "f78aebe402ba1614536b3aa5d07512a21d6a50c5d63a4992bea562bb76a045cb"
+}
