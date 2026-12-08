@@ -266,3 +266,79 @@ test("import writes plannedFor, and dates fills only answered rows still without
   assert.equal(updates[0].v[0], khartoumInstant(a.date, a.time).toISOString().slice(0, -1));
   assert.equal(updates[0].v[1], "r1");
 });
+
+function englishFixture(over = {}) {
+  const root = mkdtempSync(join(tmpdir(), "pack-en-"));
+  const dir = join(root, "x", "top");
+  const mk = (name, files, { code, title, date, warn = "" }) => {
+    const f = join(dir, "1- Posts", name);
+    mkdirSync(f, { recursive: true });
+    for (const n of files) writeFileSync(join(f, n), n);
+    writeFileSync(
+      join(f, "Copy.txt"),
+      `${title}\nTuesday ${date} · 20:30 Sudan time (CAT)\nFormat: x\nPlatforms: Facebook, LinkedIn\nTracking code: ${code}\nAudience: y\n${warn}\nSources:\n- A source: one\n\n===== Facebook =====\nFirst line\n\nWrite to {{WHATSAPP_NUMBER}}\n\n===== LinkedIn =====\nText\n`,
+    );
+  };
+  mk("01 - 01 Jan - Film", ["Film.mp4", "Video cover.jpg"], { code: "EN-T-V1", title: "Film", date: "2030-01-01" });
+  mk("02 - 03 Jan - Slides", ["Slide 02.png", "Slide 01.png", "LinkedIn version.pdf"], { code: "EN-T-C1", title: "Slides", date: "2030-01-03" });
+  mk("03 - 04 Jan - Held", ["Design.png"], { code: "EN-T-H1", title: "Held", date: "2030-01-04", warn: "\n⚠️ Do not post until:\n- Someone agrees\n" });
+  const head = ["Date", "Platform", "Copy", "Media", "Tracking code"];
+  const rows = [
+    ["2030-01-01", "Facebook", "First line\n\nWrite to {{WHATSAPP_NUMBER}}", "v1-sample-en.mp4", "EN-T-V1-FB"],
+    ["2030-01-03", "Facebook", "First line\n\nWrite to {{WHATSAPP_NUMBER}}", "2 slides", "EN-T-C1-FB"],
+  ];
+  writeFileSync(join(dir, "2- Schedule.csv"), [head, ...rows].map((r) => r.map(q).join(",")).join("\n"));
+  writeFileSync(
+    join(root, "overrides.json"),
+    JSON.stringify({ pack: "t-en", brand: "balqalam", month: "2030-01", lang: "en", undated: true, posts: { "EN-T-H1": { hold: "consent", ...over } } }),
+  );
+  return dir;
+}
+
+test("an English pack is read with its own names and filed under sd-en", () => {
+  const { items, importable } = buildPlan(readPack(englishFixture()));
+  assert.deepEqual(importable.map((i) => i.fbCode), ["EN-T-V1-FB", "EN-T-C1-FB"]);
+  assert.deepEqual(importable.flatMap((i) => i.notes), []);
+  assert.deepEqual(items[0].media.map((m) => [m.role, m.key]), [
+    ["video", "balqalam/video/reel/sample/sd-en/fb-9x16.mp4"],
+    ["cover", "balqalam/video/reel/sample/sd-en/fb-9x16-cover.jpg"],
+  ]);
+  assert.deepEqual(items[1].attach.map((m) => m.name), ["Slide 01.png", "Slide 02.png"]);
+  assert.deepEqual(items[2].conditions, ["Someone agrees"]);
+});
+
+test("an undated English row has en text, no ar, no date, and dates leaves it alone", async () => {
+  const plan = buildPlan(readPack(englishFixture()));
+  const rows = renderRows(plan, { wa: "966500000000", brand: "balqalam", requestedBy: "who@example.org", month: "m" });
+  const inserted = [];
+  const sql = async (strings, ...v) => {
+    if (!strings.join("?").includes("SELECT")) inserted.push(v);
+    return [];
+  };
+  await importRows(rows, { sql, log: () => {} });
+  assert.equal(inserted.length, 2);
+  for (const v of inserted) {
+    assert.equal(v[4], null);
+    assert.equal(v[5], "First line\n\nWrite to 966500000000");
+    assert.equal(v[10], null);
+    assert.doesNotMatch(v[2], /2030|20:30/);
+  }
+  const never = async () => assert.fail("dates must not touch an undated pack");
+  assert.equal((await fillDates(plan, { brand: "balqalam", sql: never, log: () => {} })).filled, 0);
+});
+
+test("a held post goes to the CDN only when overrides say upload, and never to the queue", () => {
+  const keys = (over) => {
+    const plan = buildPlan(readPack(englishFixture(over)));
+    assert.ok(!plan.importable.some((i) => i.code === "EN-T-H1"));
+    return uploadAll(plan, { dry: true, s3: { head: () => null }, log: () => {} }).map((r) => r.key);
+  };
+  assert.ok(!keys({}).some((k) => k.includes("en-t-h1")));
+  assert.ok(keys({ upload: true }).includes("balqalam/social/2030-01/en-t-h1/01.png"));
+});
+
+test("an unknown lang is refused", () => {
+  const dir = englishFixture();
+  writeFileSync(join(dir, "overrides.json"), JSON.stringify({ lang: "fr" }));
+  assert.throws(() => readPack(dir), /must be ar or en/);
+});

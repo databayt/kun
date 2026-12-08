@@ -30,6 +30,11 @@
 //     "posts": { "<header tracking code>": { "date": "YYYY-MM-DD",
 //                                           "hold": "why", "conditional": "why" } } }
 //
+// Optional: "lang": "en" reads an English pack (Copy.txt, English headers) and
+// files the text in `en` with `ar` empty; the default is "ar". "undated": true
+// files every row without a planned day. "upload": true on a held post puts its
+// files on the CDN while the post stays out of the queue.
+//
 // A post with a ⚠️ block that overrides do not classify is NOT imported
 // (fail closed). A key in `posts` that matches no post is an error.
 //
@@ -54,6 +59,7 @@ import { checkCraft, formatCraft } from "./lib/craft.mjs";
 export const BUCKET = "databayt-cdn";
 export const CDN = "https://cdn.databayt.org";
 export const WA_PLACEHOLDER = "{{رقم_واتساب}}";
+export const WA_PLACEHOLDER_EN = "{{WHATSAPP_NUMBER}}";
 export const MAX_TEXT = 4000; // publishSchema in src/lib/social-core.ts
 export const MAX_MEDIA = 10; // publishSchema
 const CACHE = "public, max-age=31536000, immutable";
@@ -126,7 +132,35 @@ const H = {
   warn: "تنبيهات",
 };
 
-// One post's النصوص.txt -> header, conditions, per-platform sections.
+// What differs between an Arabic and an English pack. `csv` maps the English
+// column names onto H, so everything after the read is language-blind.
+const LANGS = {
+  ar: { texts: "النصوص.txt", cover: "غلاف", wa: WA_PLACEHOLDER, csv: null },
+  en: {
+    texts: "Copy.txt",
+    cover: "Video cover",
+    wa: WA_PLACEHOLDER_EN,
+    csv: {
+      Date: H.date,
+      Platform: H.platform,
+      Title: H.title,
+      Copy: H.text,
+      Media: H.media,
+      "WhatsApp link": H.wa,
+      "Tracking code": H.code,
+      "Time (Sudan)": H.time,
+      Flags: H.warn,
+    },
+  },
+};
+
+function langOf(ov) {
+  const lang = ov.lang ?? "ar";
+  if (!Object.hasOwn(LANGS, lang)) throw new Error(`overrides.json: "lang" must be ar or en, got "${lang}"`);
+  return lang;
+}
+
+// One post's النصوص.txt (Copy.txt in an English pack) -> header, conditions, per-platform sections.
 export function parseTexts(raw) {
   const lines = normalize(raw).split("\n");
   const sectionAt = lines
@@ -165,10 +199,10 @@ export function parseTexts(raw) {
     title,
     date: when?.[1] ?? null,
     time: when?.[2] ?? null,
-    format: meta["الصيغة"] ?? null,
-    platforms: (meta["المنصات"] ?? "").split(/[،,]/).map((x) => x.trim()).filter(Boolean),
-    code: meta["رمز التتبع"] ?? null,
-    audience: meta["الجمهور"] ?? null,
+    format: meta["الصيغة"] ?? meta.Format ?? null,
+    platforms: (meta["المنصات"] ?? meta.Platforms ?? "").split(/[،,]/).map((x) => x.trim()).filter(Boolean),
+    code: meta["رمز التتبع"] ?? meta["Tracking code"] ?? null,
+    audience: meta["الجمهور"] ?? meta.Audience ?? null,
     conditions,
     sections,
   };
@@ -200,24 +234,29 @@ export function readPack(dirArg, { overridesPath } = {}) {
   const dir = resolve(dirArg);
   const ovPath = findOverrides(dir, overridesPath);
   const ov = JSON.parse(readFileSync(ovPath, "utf8"));
+  const lang = langOf(ov);
+  const L = LANGS[lang];
   const entries = readdirSync(dir, { withFileTypes: true });
   const postsDir = entries.find((e) => e.isDirectory() && /^1-/.test(e.name));
   if (!postsDir) throw new Error(`no "1-…" posts folder in ${dir}`);
   const csvFile = entries.find((e) => e.isFile() && /^2-.*\.csv$/i.test(e.name));
-  const csv = csvFile ? parseCsv(readFileSync(join(dir, csvFile.name), "utf8")) : [];
+  const rawCsv = csvFile ? parseCsv(readFileSync(join(dir, csvFile.name), "utf8")) : [];
+  const csv = L.csv
+    ? rawCsv.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [L.csv[k] ?? k, v])))
+    : rawCsv;
 
   const month = ov.month ?? null;
   const posts = [];
   for (const e of readdirSync(join(dir, postsDir.name), { withFileTypes: true })) {
     if (!e.isDirectory() || !/^\d+\s*-/.test(e.name)) continue;
     const folder = join(dir, postsDir.name, e.name);
-    const tf = join(folder, "النصوص.txt");
-    if (!existsSync(tf)) throw new Error(`${e.name}: no النصوص.txt`);
+    const tf = join(folder, L.texts);
+    if (!existsSync(tf)) throw new Error(`${e.name}: no ${L.texts}`);
     const t = parseTexts(readFileSync(tf, "utf8"));
     if (!t.code || !t.date) throw new Error(`${e.name}: header lacks a tracking code or a date`);
-    const files = readdirSync(folder).filter((f) => f !== "النصوص.txt" && !f.startsWith("."));
+    const files = readdirSync(folder).filter((f) => f !== L.texts && !f.startsWith("."));
     const isImg = (f) => /\.(png|jpe?g)$/i.test(f);
-    const cover = files.find((f) => isImg(f) && f.startsWith("غلاف"));
+    const cover = files.find((f) => isImg(f) && f.startsWith(L.cover));
     const images = files
       .filter((f) => isImg(f) && f !== cover)
       .sort((a, b) => num(a) - num(b) || a.localeCompare(b));
@@ -229,6 +268,7 @@ export function readPack(dirArg, { overridesPath } = {}) {
       order: Number(/^\d+/.exec(e.name)[0]),
       folderName: e.name,
       folder,
+      lang,
       ...t,
       files: { cover, images, videos, pdfs },
       csvRows: rows,
@@ -245,11 +285,11 @@ export function readPack(dirArg, { overridesPath } = {}) {
   return { dir, ovPath, ov, month: month ?? posts[0]?.date?.slice(0, 7), posts, overrides };
 }
 
-// Deterministic, ASCII keys. Videos: balqalam/video/reel/<subject>/sd-ar/fb-9x16.mp4;
+// Deterministic, ASCII keys. Videos: balqalam/video/reel/<subject>/sd-<lang>/fb-9x16.mp4;
 // stills: balqalam/social/<month>/<slug>/NN.<ext>.
 export function allowedKey(key) {
   if (key.startsWith("balqalam/promo/")) return false;
-  return /^balqalam\/(video\/reel\/[a-z0-9-]+\/sd-ar|social\/\d{4}-\d{2}\/[a-z0-9-]+)\/[a-z0-9._-]+$/.test(key);
+  return /^balqalam\/(video\/reel\/[a-z0-9-]+\/sd-(?:ar|en)|social\/\d{4}-\d{2}\/[a-z0-9-]+)\/[a-z0-9._-]+$/.test(key);
 }
 
 function mustKey(key) {
@@ -259,7 +299,9 @@ function mustKey(key) {
 
 export function subjectOf(post) {
   const m = (post.fbRow?.[H.media] ?? "").split("|").map((s) => s.trim()).find((s) => /\.mp4$/i.test(s));
-  const base = m ? basename(m, ".mp4").replace(/^v\d+-/, "") : "";
+  let base = m ? basename(m, ".mp4").replace(/^v\d+-/, "") : "";
+  // The language is already in the folder: natija-en -> natija/sd-en.
+  if (post.lang === "en") base = base.replace(/-en$/, "");
   return /^[a-z0-9-]+$/.test(base) ? base : post.code.toLowerCase();
 }
 
@@ -273,7 +315,7 @@ export function mediaKeys(post, month) {
   };
   if (f.videos.length) {
     if (f.videos.length > 1) throw new Error(`${post.folderName}: more than one video`);
-    const base = `balqalam/video/reel/${subjectOf(post)}/sd-ar`;
+    const base = `balqalam/video/reel/${subjectOf(post)}/sd-${post.lang ?? "ar"}`;
     add(f.videos[0], `${base}/fb-9x16.mp4`, "video");
     if (f.cover) add(f.cover, `${base}/fb-9x16-cover${extname(f.cover).toLowerCase()}`, "cover");
   }
@@ -290,6 +332,9 @@ const tooLong = (s) => s.length > MAX_TEXT;
 
 // Everything `plan`, `upload` and `import` agree on.
 export function buildPlan(pack, { wa, includeConditional = false } = {}) {
+  const lang = langOf(pack.ov);
+  const token = LANGS[lang].wa;
+  const undated = pack.ov.undated === true;
   const items = pack.posts.map((p) => {
     const o = pack.overrides[p.code] ?? {};
     const date = o.date ?? p.date;
@@ -315,20 +360,21 @@ export function buildPlan(pack, { wa, includeConditional = false } = {}) {
     const notes = [];
     if (fbText != null) {
       const csvText = p.fbRow ? trimOuter(normalize(p.fbRow[H.text] ?? "")) : null;
-      if (csvText != null && csvText !== fbText) notes.push("Facebook text differs between النصوص.txt and the CSV");
+      if (csvText != null && csvText !== fbText) notes.push("Facebook text differs between " + LANGS[lang].texts + " and the CSV");
       if (!p.fbRow) notes.push("no Facebook row in the CSV");
-      const probe = fbText.replaceAll(WA_PLACEHOLDER, wa ?? "000000000000");
+      const probe = fbText.replaceAll(token, wa ?? "000000000000");
       if (tooLong(probe)) notes.push(`text is ${probe.length} chars, over ${MAX_TEXT}`);
       if (/\{\{/.test(probe)) notes.push("an unreplaced {{…}} placeholder");
       if (attach.length > MAX_MEDIA) notes.push(`${attach.length} media, over ${MAX_MEDIA}`);
       if (!attach.length) notes.push("no media");
     }
-    const brief = buildBrief({ date, time, title: p.title, fbCode, reason, status });
+    const brief = buildBrief({ date, time, title: p.title, fbCode, reason, status, undated });
     const craft = fbText == null
       ? []
       : checkCraft({
-          ar: fbText.replaceAll(WA_PLACEHOLDER, wa ?? "000000000000"),
+          ar: "",
           en: "",
+          [lang]: fbText.replaceAll(token, wa ?? "000000000000"),
           brand: pack.ov.brand,
           channel: "facebook",
           allowedFrom: brief,
@@ -342,6 +388,8 @@ export function buildPlan(pack, { wa, includeConditional = false } = {}) {
       originalDate: p.date,
       date,
       time,
+      ...(undated ? { undated } : {}),
+      ...(o.upload === true ? { uploadHeld: true } : {}),
       status,
       reason,
       conditions: p.conditions,
@@ -380,9 +428,13 @@ export function khartoumInstant(date, time) {
  */
 export const utcText = (d) => d.toISOString().replace("Z", "");
 
-export function buildBrief({ date, time, title, fbCode, reason, status }) {
-  const head = `${date} (${weekdayAr(date)}) · ${title} · [${fbCode}]`;
-  const tail = [`الموعد المخطّط: ${time} بتوقيت السودان (Africa/Khartoum). المنشور جاهز للمراجعة، لا جدولة ولا نشر قبل اعتماد شخص.`];
+export function buildBrief({ date, time, title, fbCode, reason, status, undated = false }) {
+  const head = undated
+    ? `${title} · [${fbCode}]`
+    : `${date} (${weekdayAr(date)}) · ${title} · [${fbCode}]`;
+  const tail = [undated
+    ? "بلا موعد: يختار المراجع اليوم والساعة عند الاعتماد. المنشور جاهز للمراجعة، لا جدولة ولا نشر قبل اعتماد شخص."
+    : `الموعد المخطّط: ${time} بتوقيت السودان (Africa/Khartoum). المنشور جاهز للمراجعة، لا جدولة ولا نشر قبل اعتماد شخص.`];
   if (status === "conditional" && reason) tail.push(`⚠️ شرط قبل النشر: ${reason}`);
   return `${head}\n${tail.join("\n")}`;
 }
@@ -417,12 +469,15 @@ export function awsS3() {
   };
 }
 
-// Plan the upload of every non-held post's media: skip identical, stop on different.
+// A held post's files stay off the (public) CDN unless overrides say otherwise.
+const uploads = (i) => i.status !== "held" || i.uploadHeld === true;
+
+// Plan the upload of every post's media that may go up: skip identical, stop on different.
 export function uploadAll(plan, { dry = false, s3, log = console.log } = {}) {
   const files = [];
   const seen = new Set();
   for (const i of plan.items) {
-    if (i.status === "held") continue;
+    if (!uploads(i)) continue;
     for (const m of i.media) if (!seen.has(m.key)) (seen.add(m.key), files.push(m));
   }
   const rows = [];
@@ -469,7 +524,7 @@ export const asWarnings = (findings) =>
   formatCraft(findings.map((f) => ({ ...f, severity: "warn", rule: f.severity === "fail" ? `${f.rule} (rule says fail)` : f.rule })));
 
 export function checkWa(wa) {
-  if (!wa) throw new Error("import needs --wa <digits> (international format, no +): {{رقم_واتساب}} is never filled by guess");
+  if (!wa) throw new Error("import needs --wa <digits> (international format, no +): the WhatsApp placeholder is never filled by guess");
   if (!/^\d{8,15}$/.test(wa)) throw new Error(`--wa must be 8-15 digits, got "${wa}"`);
   return wa;
 }
@@ -477,25 +532,26 @@ export function checkWa(wa) {
 export function renderRows(plan, { wa, brand, requestedBy, month }) {
   checkWa(wa);
   return plan.importable.map((i) => {
-    const ar = i._post.sections.Facebook.replaceAll(WA_PLACEHOLDER, wa);
-    if (/\{\{/.test(ar)) throw new Error(`${i.fbCode}: an unreplaced {{…}} placeholder remains`);
-    if (tooLong(ar)) throw new Error(`${i.fbCode}: ${ar.length} chars after substitution, over ${MAX_TEXT}`);
-    const plannedFor = khartoumInstant(i.date, i.time);
-    if (!plannedFor) throw new Error(`${i.fbCode}: cannot read the planned date "${i.date}" "${i.time}"`);
+    const lang = i._post.lang ?? "ar";
+    const text = i._post.sections.Facebook.replaceAll(LANGS[lang].wa, wa);
+    if (/\{\{/.test(text)) throw new Error(`${i.fbCode}: an unreplaced {{…}} placeholder remains`);
+    if (tooLong(text)) throw new Error(`${i.fbCode}: ${text.length} chars after substitution, over ${MAX_TEXT}`);
+    const plannedFor = i.undated ? null : khartoumInstant(i.date, i.time);
+    if (!plannedFor && !i.undated) throw new Error(`${i.fbCode}: cannot read the planned date "${i.date}" "${i.time}"`);
     if (!i.attach.length) throw new Error(`${i.fbCode}: no media`);
     if (i.attach.length > MAX_MEDIA) throw new Error(`${i.fbCode}: ${i.attach.length} media, over ${MAX_MEDIA}`);
     return {
       i,
       brand,
       requestedBy,
-      ar,
-      en: null,
+      ar: lang === "ar" ? text : null,
+      en: lang === "en" ? text : null,
       brief: i.brief,
       mediaUrls: i.attach.map((m) => `${CDN}/${m.key}`),
       shape: i.shape,
       plannedFor,
       note: `import ${month} pack · ${i.fbCode}`,
-      craft: checkCraft({ ar, en: "", brand, channel: "facebook", allowedFrom: i.brief }),
+      craft: checkCraft({ ar: "", en: "", [lang]: text, brand, channel: "facebook", allowedFrom: i.brief }),
     };
   });
 }
@@ -509,7 +565,7 @@ export async function importRows(rows, { sql, dry = false, log = console.log, no
     const have = await sql`
       SELECT "id" FROM "SocialDraftRequest"
        WHERE "brand" = ${r.brand} AND "brief" LIKE ${token}`;
-    const tag = `${r.i.date}  ${r.i.fbCode.padEnd(14)} ${r.i.title}  media=${r.mediaUrls.length}`;
+    const tag = `${r.i.undated ? "(no date) " : r.i.date}  ${r.i.fbCode.padEnd(14)} ${r.i.title}  media=${r.mediaUrls.length}`;
     if (have.length) {
       skipped++;
       log(`skip (already queued)  ${tag}`);
@@ -517,7 +573,7 @@ export async function importRows(rows, { sql, dry = false, log = console.log, no
     }
     if (dry) {
       queued++;
-      log(`would queue  ${tag}  ar=${r.ar.length} chars`);
+      log(`would queue  ${tag}  ${r.en == null ? "ar" : "en"}=${(r.en ?? r.ar).length} chars`);
       continue;
     }
     // createdAt carries the order: /social lists answered drafts oldest first,
@@ -527,8 +583,8 @@ export async function importRows(rows, { sql, dry = false, log = console.log, no
       INSERT INTO "SocialDraftRequest"
         ("id", "brand", "brief", "requestedBy", "status", "ar", "en", "note",
          "mediaUrls", "channel", "shape", "createdAt", "answeredAt", "plannedFor")
-      VALUES (${newId()}, ${r.brand}, ${r.brief}, ${r.requestedBy}, 'answered', ${r.ar}, ${null},
-              ${r.note}, ${r.mediaUrls}, 'facebook', ${r.shape}, ${utcText(createdAt)}, now(), ${utcText(r.plannedFor)})`;
+      VALUES (${newId()}, ${r.brand}, ${r.brief}, ${r.requestedBy}, 'answered', ${r.ar}, ${r.en},
+              ${r.note}, ${r.mediaUrls}, 'facebook', ${r.shape}, ${utcText(createdAt)}, now(), ${r.plannedFor ? utcText(r.plannedFor) : null})`;
     queued++;
     log(`queued  ${tag}`);
   }
@@ -544,6 +600,7 @@ export async function importRows(rows, { sql, dry = false, log = console.log, no
 export async function fillDates(plan, { brand, sql, dry = false, log = console.log } = {}) {
   const counts = { filled: 0, unchanged: 0, skipped: 0, missing: 0 };
   for (const i of plan.importable) {
+    if (i.undated) continue;
     const when = khartoumInstant(i.date, i.time);
     const tag = `${i.date} ${i.time}  ${i.fbCode.padEnd(14)} ${i.title}`;
     if (!when) throw new Error(`${i.fbCode}: cannot read the planned date "${i.date}" "${i.time}"`);
@@ -600,7 +657,7 @@ export function buildManifest(plan, pack, uploaded = []) {
         role: m.role,
         key: m.key,
         url: `${CDN}/${m.key}`,
-        uploaded: i.status !== "held" && urlOf.has(m.key),
+        uploaded: uploads(i) && urlOf.has(m.key),
       })),
       platforms: Object.fromEntries(
         Object.entries(i._post.sections).map(([name, text]) => {
@@ -632,7 +689,7 @@ function printPlan(plan, json) {
   }
   for (const i of plan.items.filter((x) => x.hasFacebook)) {
     const imp = plan.importable.includes(i) ? "IMPORT" : i.status === "held" ? "HELD" : i.status.toUpperCase();
-    const move = i.date === i.originalDate ? i.date : `${i.date} (was ${i.originalDate})`;
+    const move = i.undated ? `no date (pack says ${i.originalDate})` : i.date === i.originalDate ? i.date : `${i.date} (was ${i.originalDate})`;
     const cond = i.reason ? `  ⚠️ ${i.reason}` : "";
     const warn = i.craft.length ? `  craft: ${[...new Set(i.craft.map((f) => f.rule))].join(",")}` : "";
     const notes = i.notes.length ? `  !! ${i.notes.join("; ")}` : "";
