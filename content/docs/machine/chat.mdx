@@ -132,6 +132,19 @@ What each skill does, and the words that start it without a slash, are in [Keywo
 | `kun bus result <id>` | Reads that answer later |
 | `kun bus post "<title>" "<text>"` | Puts a message in the chat that started the run |
 
+## The next message in grey
+
+When a reply ends, the empty box shows in grey what you would probably type next: "commit and push", "yes, write it". It comes a few seconds after the reply, in the language you write in. When nothing is obvious, the box stays as it was.
+
+| Key | Does |
+| --- | --- |
+| **Tab** or **→** (**←** for Arabic) | Puts it in the box. Nothing is sent until you press **Enter** |
+| Type the same words | The rest stays grey, and **Tab** finishes it |
+| Type anything else | It goes away |
+| **Esc** | Closes it |
+
+A small Claude Haiku turn reads the last few messages, whichever agent answered, and what you often send in that department. It has no tools and saves no session. It is skipped after a failed or stopped reply, while Kun is asking you something, on a free model, and in a chat that holds a CRM record. If you leave five in a row unused, it comes less often until you use one.
+
 ## Reference with @
 
 Type `@` and the menu opens. Go on typing to filter, **Enter** or **Tab** to pick. A name with spaces goes in quotes: `@"~/My files/plan.pdf"`.
