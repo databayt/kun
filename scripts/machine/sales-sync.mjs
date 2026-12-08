@@ -73,16 +73,29 @@ function readObject(path) {
   }
 }
 
-/** The newest proposal: by createdAt, then file name (as sales/rust.rs does). */
-function newestWave() {
+/** The schools of a wave ledger whose first message went out (as sales/rust.rs `sent_ids`; a queued card is not a message). */
+function sentIds(wave) {
+  const rows = readObject(join(data, "waves", `${wave}.json`))?.rows;
+  return new Set(
+    (Array.isArray(rows) ? rows : [])
+      .filter((r) => r?.status === "sent" || (Array.isArray(r?.events) && r.events.some((e) => e?.kind === "sent" || e?.kind === "touch")))
+      .map((r) => r.companyId),
+  );
+}
+
+/** Every proposal, oldest first (by createdAt, then file name, as sales/rust.rs does), each row marked sent or not. */
+function allWaves() {
   const dir = join(data, "waves");
-  if (!existsSync(dir)) return null;
-  const found = readdirSync(dir)
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
     .filter((f) => f.endsWith(".proposal.json"))
     .map((f) => ({ f, v: readObject(join(dir, f)) }))
     .filter((x) => x.v && validWave(x.v.wave))
-    .sort((a, b) => `${a.v.createdAt ?? ""}${a.f}`.localeCompare(`${b.v.createdAt ?? ""}${b.f}`));
-  return found.length ? found[found.length - 1].v : null;
+    .sort((a, b) => `${a.v.createdAt ?? ""}${a.f}`.localeCompare(`${b.v.createdAt ?? ""}${b.f}`))
+    .map(({ v }) => {
+      const sent = sentIds(v.wave);
+      return { ...v, rows: (Array.isArray(v.rows) ? v.rows : []).map((r) => ({ ...r, sent: sent.has(r?.companyId) })) };
+    });
 }
 
 /** The newest funding wave proposal (jobs/funding/waves/fN.proposal.json, local to the Mac), or null. */
@@ -98,9 +111,12 @@ function newestFundingWave() {
 }
 
 function readState() {
+  const waves = allWaves();
   return {
     today: readObject(join(home, ".claude/state/sales/today.json")),
-    wave: newestWave(),
+    // `wave` (the newest) stays for an app older than `waves`.
+    wave: waves.at(-1) ?? null,
+    waves: { list: waves },
     metrics: readObject(join(data, "sales-metrics.json")),
     variants: readObject(join(hogwarts, "scripts/funnel/templates/variants.json")),
     funding: newestFundingWave(),

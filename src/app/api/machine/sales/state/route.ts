@@ -1,4 +1,4 @@
-// POST /api/machine/sales/state — the Mac pushes {today, wave, metrics, variants} (each a JSON object or null); engine rights only.
+// POST /api/machine/sales/state — the Mac pushes {today, wave, waves, metrics, variants} (each a JSON object or null); engine rights only.
 // GET  — the stored state {today, wave, metrics, variants, pushedAt, pushedBy, pending: Approval[]}; any machine with the sales department.
 import { isResponse, json } from "@/lib/machine/auth";
 import { getState, makeState, pendingApprovals, putState, stateSchema, stateTooBig } from "@/lib/machine/sales";

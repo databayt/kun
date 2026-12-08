@@ -19,14 +19,14 @@ minimum, four instalments of 25%).
 | **Wave proposal** | The weekly job picks recipients and the exact bodies and files one issue: "Wave N proposal — approve?". | loop | `pnpm crm:funnel-weekly` → `next-wave.ts --propose` | recipients, caps, body hash | the proposal issue exists |
 | **One yes** | A person reviews recipients and bodies and approves. | person | Machine home, Sales selected, gear → Wave, or `next-wave.ts --approve <wave> --by <login>` | wave approved (who, when, hash) | a recorded yes; a changed body voids it |
 | **Touch 1–2** | Delivered automatically, inside the ramp caps. | loop | `tick.ts` (sends only approved waves whose body hash matches) | reached → delivered | delivered |
-| **Reply** | Any reply stops the clock and goes to a person. | person | inbox sync, Today list | delivered → replied, reply time | a human answers |
+| **Reply** | Any reply stops the clock and goes to a person. | person | inbox sync, Follow up list | delivered → replied, reply time | a human answers |
 | **Qualify** | Student count, market, decision maker, segment. | person | `/funnel`, `gates.ts` | replied → qualified | the gate state in the CRM |
 | **Tenant / trial** | The school gets a tenant and a one-month trial. | person | hogwarts provisioning | qualified → tenant → trial | a tenant exists, then a live trial |
 | **Quote** | A quote from the approved price, then the proposal. | person | `/pricing`, `/proposal` | trial → quoted, quoted SAR | a sent quote |
 | **Paid** | First instalment collected. | person | `sales.payment.collect` | quoted → paid, collected SAR | money received |
 | **Dormant / re-entry** | Four touches with no reply: DORMANT for 90 days, then eligible for a new wave. Touches 3+ are drafted for a person, never sent by the loop. | loop (clock) · person (touch 3+) | `gates.ts`, `queue.ts` | dormant count, re-entries | the 90 days elapse |
 
-Warm schools are worked by people and tracked on Today. The loop never messages them, and the first wave is
+Warm schools are worked by people and tracked on Follow up. The loop never messages them, and the first wave is
 the cold queue.
 
 ## The weekly rhythm
@@ -79,9 +79,9 @@ the standard template set; until then it is a counted experiment. The Thursday p
 ## Sales in Machine
 
 On the home page, with **Sales** as the selected department, the gear beside the chat box opens the sales
-views as its first tabs (no sidebar page): **Today** (who needs a person now), **Wave** (the proposal and one Approve button), **Funnel** (the
-stage counts and the bottleneck), **Templates** (the standard set and the variants), **Pipeline** (the open
-schools by stage), then the request choices (kind, product, market, stage, channel, record). Tracked in [machine#20](https://github.com/databayt/machine/issues/20). The same
+views: **Funnel** (the six steps with true counts and the math to one paying school), **Waves** (every open wave, its
+schools and messages, one Approve button each, then each school sent by hand), **Follow up** (who needs a person),
+**Board** (the CRM by stage) and **Jobs**. Tracked in [machine#20](https://github.com/databayt/machine/issues/20). The same
 actions are words: _"approve the wave"_, _"why is it slow"_, _"who to follow up"_.
 
 ## Funding

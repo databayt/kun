@@ -61,6 +61,8 @@ const doc = z.record(z.string(), z.unknown()).nullable();
 export const stateSchema = z.object({
   today: doc,
   wave: doc,
+  /** Every wave as `{list}`, oldest first; optional so a Mac that does not push it yet still validates. */
+  waves: doc.optional(),
   metrics: doc,
   variants: doc,
   /** The newest funding wave proposal (kun#280); optional so a Mac that does not push it yet still validates. */

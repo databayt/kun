@@ -27,8 +27,8 @@ The hogwarts checkout is `$HOGWARTS_DIR`, else `~/hogwarts`.
 
 ## The first interaction
 
-1. The person picks the Sales department on the home page. The gear's tab row shows four tabs. **Today** lists who to act on now, with the wave above them: approve it there, and once it is approved send each school by hand. **Pipeline** groups the open schools by stage, in plain words. **Numbers** shows the funnel, money first, then each opener's reply rate. **Task** holds the choices for the chat (kind, product, market, stage, channel) and the school's CRM record. Funding is in the Business department. The tab row is the navigation; the panel has no title.
-2. **Today** opens. The panel reads the loop's files once, then again every 60 seconds and after each action. While it loads it says so; if the read failed, it says that.
+1. The person picks the Sales department on the home page. For hogwarts the gear opens on **Funnel**: six steps (Ready, Shortlist, Messaged, Talking, On trial, Paying) with a true count each, the schools of a step one tap away, **Review** on the step that waits, then the math to one paying school. **Waves** holds every wave still to approve or to finish sending: its schools, its messages and Approve. **Follow up** lists the schools a person works, with how late their next step is. Funding is in the Business department. The tab row is the navigation; the panel has no title.
+2. The panel reads the loop's files once, then again every 60 seconds and after each action. While it loads it says so; if the read failed, it says that.
 3. School names are not in the files, only ids. The panel asks the CRM for the names of the ids on screen, in memory only. If the CRM cannot answer, one line above the list says why, and rows show "unnamed", never a record id. The lookup is tried again on the next reload.
 4. Each row is a school with what to do next and why. The person presses the WhatsApp icon: the app renders the school's wave message, reads its phone from the CRM at that click, and opens `https://wa.me/<digits>` with the text filled in. The number is never shown or kept.
 5. The icon becomes **Mark sent**. When the person has sent the message in WhatsApp, they press it, and the app logs "sent" against that wave and touch.
@@ -40,7 +40,7 @@ flowchart TD
     A(["Gear tab sales-view"]):::you
     A --> B["sales_state<br/>reads four local files"]
     A --> C["sales_names / sales_pipeline<br/>Twenty, live"]:::model
-    B --> D["Today (with the wave), Numbers"]
+    B --> D["Funnel, Waves, Follow up"]
     C --> D
     D --> E["WhatsApp icon"]
     E --> F["render.ts: the school's next text"]:::model
@@ -61,20 +61,20 @@ flowchart TD
 | View | Shows | Source |
 | --- | --- | --- |
 | `today` | One compact row per school: name, stage word and what to do, why on hover, and the hands. A `draft` row also has a draft viewer with Copy | `today.json` |
-| `wave` | The newest wave: its number, lane, size, the message preview (three lines folded, blanks like `{school}` shown as tags), the schools and their segment, and **Approve** or "approved by" | the newest `*.proposal.json`, `variants.json` |
-| `funnel` | Cash first (collected, quoted, pipeline, in SAR), one line per stage with a bar, its count and the share that moved on (the interval on hover), the top bottleneck with its lever, and the velocity between stages in median days | `sales-metrics.json` |
+| `wave` | Every open wave, a pill each: its size, lane, the messages (folded past the greeting), the schools with their market, **Approve**, and once approved WhatsApp and Mark sent per school with "3 of 10 sent" | every `*.proposal.json`, the wave's ledger for what was sent, `variants.json` |
+| `funnel` | The line: a count and a share per step. A share with `~` is an assumption until 10 schools entered the step. Then messages per sale, what messaging every reachable school should bring, and where the open schools came from (waves, website chat, people) | `sales-metrics.json` → `line` (hogwarts `src/lib/funnel/line.ts`) |
 | `templates` | Each message variant's sends, replies and reply rate with its interval | `sales-metrics.json` |
 | `pipeline` | Open companies grouped by stage in ladder order, with the hands on each. Read from the CRM itself, so it needs the key | Twenty |
 
 The ladder order is PROSPECT, SHORTLISTED, CONTACTED, WARM, DISCOVERY, DEMO, TRIAL, PILOT, NEGOTIATION, PAID, DORMANT; a stage not listed sorts after, by name.
 
-### Today's order and kinds
+### Follow up: order and kinds
 
 A row has one of five kinds: `reply`, `stall`, `payment`, `warm`, `draft`. A row of another kind, or without a valid company id, is dropped. Rows sort by priority (highest first), then by kind in the order reply, payment, stall, draft, warm, then by company id, so the list never jumps.
 
 ### Reading the loop's files
 
-Every read is tolerant. A missing or broken file is an empty answer, never a panic; a file over 8 MiB is ignored. A wave row without a valid company id is dropped. The newest wave is the one with the latest `createdAt`, then the latest file name. A variant body may be a string or a list of lines. A conversion keeps its rate, low and high, and the number it stands on. A percentage under 10% shows one decimal.
+Every read is tolerant. A missing or broken file is an empty answer, never a panic; a file over 8 MiB is ignored. A wave row without a valid company id is dropped. Waves are read oldest first, by `createdAt`, then file name. A queued card is not a sent message. A variant body may be a string or a list of lines. A conversion keeps its rate, low and high, and the number it stands on. A percentage under 10% shows one decimal.
 
 ### The hands
 
@@ -106,7 +106,7 @@ Names are fetched with a server-side filter `id[in]:[...]`, at most 50 ids per f
 
 | Command | Takes | Returns | Notes |
 | --- | --- | --- | --- |
-| `plugin:sales\|sales_state` | none | `SalesState` (`today`, `wave`, `metrics`) | Never fails; empty on any problem |
+| `plugin:sales\|sales_state` | none | `SalesState` (`today`, `waves`, `metrics`) | Never fails; empty on any problem |
 | `plugin:sales\|sales_names` | `ids` | `Company[]` | Rejects with the reason (no key, CRM unreachable, CRM status) |
 | `plugin:sales\|sales_pipeline` | none | `Company[]` | Open stages only |
 | `plugin:sales\|sales_open_whatsapp` | `companyId` | `Opened` | Opens the browser or the WhatsApp app |
