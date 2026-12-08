@@ -335,7 +335,7 @@
         "name": "Sijillee",
         "url": null,
         "local": null,
-        "description": "Sijillee — new product; repo not yet in the org. CRM workspace live at sijillee.crm.databayt.org; public catalog: databayt.org/en",
+        "description": "Sijillee — new product; repo not yet in the org. No CRM workspace since 2026-12-08; public catalog: databayt.org/en",
         "stack": [
           "Next.js 16",
           "React 19",
@@ -345,7 +345,7 @@
         "purpose": [
           "pre-launch"
         ],
-        "crm": "https://sijillee.crm.databayt.org",
+        "crm": null,
         "agent": null,
         "priority": 3,
         "status": "pre-launch",
