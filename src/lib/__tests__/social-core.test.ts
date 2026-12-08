@@ -3,22 +3,27 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const pieceCreate = vi.fn();
 const draftCreate = vi.fn();
 const draftFind = vi.fn();
+const draftUpdate = vi.fn();
+const deliver = vi.fn();
 vi.mock("@/lib/db", () => ({
   db: {
     socialPiece: { create: (a: unknown) => pieceCreate(a) },
     socialDraftRequest: {
       create: (a: unknown) => draftCreate(a),
       findMany: (a: unknown) => draftFind(a),
+      updateMany: (a: unknown) => draftUpdate(a),
       findUnique: vi.fn(async () => null),
     },
   },
 }));
-vi.mock("@/lib/social-publish", () => ({ deliverPost: vi.fn(async () => ({ ok: true, results: [] })) }));
+vi.mock("@/lib/social-publish", () => ({ deliverPost: (a: unknown) => deliver(a) }));
 vi.mock("@/lib/google-draft", () => ({ CRAFT_REFUSED_PREFIX: "craft-refused:", inlineDraftEnabled: () => false, draftWithGeminiFree: vi.fn() }));
 vi.mock("@/lib/social-review", () => ({ sendReview: vi.fn(async () => ({ ok: true, via: "test" })) }));
 
 import {
+  approve,
   calendarSlots,
+  dismiss,
   joinSlots,
   publishDirect,
   requestDraft,
@@ -35,6 +40,9 @@ beforeEach(() => {
   pieceCreate.mockReset();
   draftCreate.mockReset();
   draftFind.mockReset();
+  draftUpdate.mockReset();
+  deliver.mockReset();
+  deliver.mockResolvedValue({ ok: true, results: [] });
 });
 
 describe("publishSchema through the core", () => {
@@ -129,5 +137,95 @@ describe("calendar, measure, config", () => {
     expect(fb?.products).toContain("balqalam");
     expect(c.channels.find((x) => x.id === "slack")).toBeUndefined();
     expect(c.products.find((p) => p.id === "balqalam")?.label.ar).toBe("بالقلم");
+  });
+});
+
+describe("approve", () => {
+  const base = { draftId: "d1", product: "balqalam", text: "hello", channels: ["facebook"] };
+  const claimWon = () => draftUpdate.mockResolvedValue({ count: 1 });
+  const claimData = () => draftUpdate.mock.calls[0][0];
+
+  it("refuses a second approval and never delivers", async () => {
+    draftUpdate.mockResolvedValue({ count: 0 });
+    const r = await approve({ ...base, mode: "now" }, { login: "ali" });
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/already handled/i);
+    expect(claimData().where).toEqual({ id: "d1", status: "answered" });
+    expect(deliver).not.toHaveBeenCalled();
+  });
+  it("claims answered -> consumed with the actor login, falling back to contributor", async () => {
+    claimWon();
+    deliver.mockResolvedValue({ ok: true, results: [{ channel: "facebook", ok: true }] });
+    pieceCreate.mockResolvedValue({});
+    await approve({ ...base, mode: "now" }, { login: "ali" });
+    expect(claimData().data).toEqual({ status: "consumed", note: "approved by ali" });
+    draftUpdate.mockClear();
+    await approve({ ...base, mode: "now" }, { login: undefined });
+    expect(claimData().data.note).toBe("approved by contributor");
+  });
+  it("a total failure puts the draft back to answered", async () => {
+    claimWon();
+    deliver.mockResolvedValue({ ok: false, error: "fb down", results: [{ channel: "facebook", ok: false, error: "fb down" }] });
+    const r = await approve({ ...base, mode: "now" }, { login: "ali" });
+    expect(r.ok).toBe(false);
+    expect(draftUpdate).toHaveBeenCalledTimes(2);
+    expect(draftUpdate.mock.calls[1][0]).toEqual({
+      where: { id: "d1", status: "consumed" },
+      data: { status: "answered", note: "approve failed: fb down" },
+    });
+  });
+  it("a partial send leaves the draft consumed", async () => {
+    claimWon();
+    pieceCreate.mockResolvedValue({});
+    deliver.mockResolvedValue({
+      ok: false,
+      error: "one failed",
+      results: [{ channel: "facebook", ok: true }, { channel: "instagram", ok: false, error: "x" }],
+    });
+    await approve({ ...base, channels: ["facebook"], mode: "now" }, { login: "ali" });
+    expect(draftUpdate).toHaveBeenCalledTimes(1);
+  });
+  it("a missing, unreadable or past date does not claim the draft", async () => {
+    const sched = { ...base, mode: "schedule" };
+    expect((await approve(sched, { login: "ali" })).error).toMatch(/date and time/i);
+    expect((await approve({ ...sched, scheduledFor: "not-a-date" }, { login: "ali" })).ok).toBe(false);
+    const past = await approve({ ...sched, scheduledFor: "2020-01-01T00:00:00Z" }, { login: "ali" });
+    expect(past.ok).toBe(false);
+    expect(draftUpdate).not.toHaveBeenCalled();
+    expect(pieceCreate).not.toHaveBeenCalled();
+  });
+  it("a good schedule writes the piece and returns count and at", async () => {
+    claimWon();
+    pieceCreate.mockResolvedValue({ variants: [{}] });
+    const at = future();
+    const r = await approve({ ...base, mode: "schedule", scheduledFor: at }, { login: "ali" });
+    expect(r).toEqual({ ok: true, count: 1, at: new Date(at).toISOString() });
+    expect(pieceCreate.mock.calls[0][0].data.variants.create[0]).toMatchObject({ status: "scheduled" });
+    expect(deliver).not.toHaveBeenCalled();
+  });
+  it("a failed schedule write returns the draft to answered and is a 500", async () => {
+    claimWon();
+    pieceCreate.mockRejectedValue(new Error("db down"));
+    const r = await approve({ ...base, mode: "schedule", scheduledFor: future() }, { login: "ali" });
+    expect(r).toEqual({ ok: false, error: "db down" });
+    expect(socialStatus(r)).toBe(500);
+    expect(draftUpdate.mock.calls[1][0].data).toEqual({ status: "answered", note: "approve failed: db down" });
+  });
+});
+
+describe("dismiss", () => {
+  it("stores the reason and the login", async () => {
+    draftUpdate.mockResolvedValue({ count: 1 });
+    const r = await dismiss({ draftId: "d1", reason: "hook", note: " too flat " }, { login: "ali" });
+    expect(r).toEqual({ ok: true });
+    const call = draftUpdate.mock.calls[0][0];
+    expect(call.where).toEqual({ id: "d1", status: "answered" });
+    expect(call.data).toMatchObject({ status: "dismissed", note: "dismissed by ali: too flat", dismissReason: "hook" });
+  });
+  it("refuses a draft already handled", async () => {
+    draftUpdate.mockResolvedValue({ count: 0 });
+    const r = await dismiss({ draftId: "d1" }, { login: "ali" });
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/already handled/i);
   });
 });

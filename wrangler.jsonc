@@ -48,8 +48,9 @@
   // OpenNext calls back into its own Worker when revalidating.
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "kun" }],
   // vercel.json's single cron (UTC) -> /api/social/cron, dispatched by cf/worker.js (cf/crons.json).
-  // The 15-min drain, 6-h metrics and twice-daily canary stay on GitHub Actions.
+  // The 15-min social drain (/api/social/drain) runs from here too; the GitHub Actions drain is now a backup.
+  // The 6-h metrics and twice-daily canary stay on GitHub Actions.
   // Omitting this key would NOT remove the existing schedule — keep it explicit.
-  "triggers": { "crons": ["0 6 * * *"] },
+  "triggers": { "crons": ["0 6 * * *", "*/15 * * * *"] },
   "routes": [{ "pattern": "kun.databayt.org/*", "zone_name": "databayt.org" }]
 }

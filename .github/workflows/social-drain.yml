@@ -2,6 +2,9 @@ name: Social drain
 
 # Publishes variants whose scheduledFor has passed.
 #
+# Backup since 2026-12: the Worker's own Cloudflare cron (cf/crons.json, every
+# 15 minutes) is now the primary driver. This job stays as a second caller.
+#
 # Here rather than in vercel.json because a drain needs to run every few
 # minutes and Vercel cron frequency is a plan-tier limit — kun is on Hobby and
 # already spends its cron slot on the 06:00 drafting run. Actions is free at

@@ -162,7 +162,7 @@ The chain the whole system is built around, and where each stage actually lives:
 
 Scheduling is real now. The review queue's approve-mode setting (or the composer's date-time
 field) decides the moment, `approveDraft`/`schedulePost` writes one `scheduled` variant per
-channel, and the drain (GitHub Actions, every ~15 minutes) claims and publishes each one when
+channel, and the drain (a Cloudflare cron every 15 minutes, GitHub Actions as backup) claims and publishes each one when
 its moment passes — three bounded attempts with backoff, and a reaper that recovers any row a
 killed function left stuck in `publishing`.
 
@@ -186,7 +186,7 @@ carry the 12-hour approval TTL.
 | Path | Schedule | Auth | Does |
 |------|----------|------|------|
 | `/api/social/cron` | `0 6 * * *` — Vercel Cron (`vercel.json`) | `Bearer CRON_SECRET`, timing-safe compare | One draft per opted-in product → review message with signed link. **Never publishes.** |
-| `/api/social/drain` | `*/15 * * * *` — GitHub Actions (`social-drain.yml`) | same bearer | Publishes `scheduled` variants whose time has passed; reaps rows stuck in `publishing`. |
+| `/api/social/drain` | `*/15 * * * *` — Cloudflare cron (`cf/crons.json`); GitHub Actions (`social-drain.yml`) as backup | same bearer | Publishes `scheduled` variants whose time has passed; reaps rows stuck in `publishing`. |
 | `/api/social/metrics` | `0 */6 * * *` — GitHub Actions (`social-metrics.yml`) | same bearer | Reads reach/engagement back into `SocialMetric`; failure policy is terminal-per-kind, transport-only retries. |
 | `scripts/weekly-digest.sh` | Fri 09:00 local — launchd (`com.databayt.social-digest`) | none — runs on the Mac, outbound only | The Friday digest: planned vs shipped, Facebook numbers, dismissal lessons, lane health → Hermes → Slack `#social` (Telegram review chat fallback). Deterministic, zero tokens. |
 

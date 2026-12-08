@@ -1,6 +1,7 @@
 {
-  "_note": "From vercel.json crons. Keyed by cron expression (UTC) → route paths called through the OpenNext handler with the CRON_SECRET bearer (cf/worker.js). The 15-min drain, 6-h metrics and twice-daily canary stay on GitHub Actions (.github/workflows) and reach the Worker over HTTPS.",
+  "_note": "From vercel.json crons. Keyed by cron expression (UTC) → route paths called through the OpenNext handler with the CRON_SECRET bearer (cf/worker.js). The 15-min social drain runs here too; the GitHub Actions drain (social-drain.yml) is now a backup. The 6-h metrics and twice-daily canary stay on GitHub Actions (.github/workflows) and reach the Worker over HTTPS.",
   "schedules": {
-    "0 6 * * *": ["/api/social/cron"]
+    "0 6 * * *": ["/api/social/cron"],
+    "*/15 * * * *": ["/api/social/drain"]
   }
 }

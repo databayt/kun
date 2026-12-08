@@ -109,6 +109,7 @@ Cloudflare crons are watch-only, because changing one means a deploy. The superv
 | `gh:databayt/codebase/claude-specialized-tasks.yml` | gh | codebase | Mon 09:00 UTC + daily 02:00 UTC | Specialized Development Tasks |
 | `gh:databayt/food/prod-smoke.yml` | gh | food | hourly :17 | prod-smoke |
 | `cf:kun/api/social/cron` | cf | kun | daily 06:00 UTC | Social |
+| `cf:kun/api/social/drain` | cf | kun | every 15 min | Drain |
 | `cf:hogwarts/api/cron/live-class-no-show` | cf | hogwarts | every 5 min + every 15 min | Live class no show |
 | `cf:hogwarts/api/cron/readiness-digest` | cf | hogwarts | hourly :05 | Readiness digest |
 | `cf:hogwarts/api/cron/publish-announcements` | cf | hogwarts | every 15 min | Publish announcements |

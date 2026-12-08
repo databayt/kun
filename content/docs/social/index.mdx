@@ -599,7 +599,7 @@ full draft queues for a human on `/social/publish`.
 | **Draft** | `draft` skill — **Claude, natively** — the agent window on `/social/draft`, or **the composer itself** on `/social/publish` | Arabic-first bilingual copy against [Brand & Voice](/docs/brand), **plus the media half**. Three askers, one queue: all of them file a `SocialDraftRequest`, the inline Gemini lane answers in ~11s where it can, and a Claude Code session on the Max pool answers the rest — the API lane of D-20260730 has no funded key, so drafting stays on the subscription. Contributor-gated |
 | **Media** | `media` keyword → `/higgs` (text-free) · `/carousel` (text-bearing) | **Pick before you generate**: `library.json` by brand + type, or the brief's `(library: id)` hint. New renders register in the library, then attach to the draft (`social-drafts.mjs attach`, or the showroom's **Attach**) |
 | **Approve** | `approve` skill → human (Abdout / Ali / Samia) | The gate — the **review queue** on `/social/publish` is the primary lane; a signed 12h link covers a remote approver. See [Autonomy ladder](#autonomy-ladder) |
-| **Schedule** | `SocialVariant.scheduledFor` + `/api/social/drain` | The review queue's approve-mode setting: publish right away, or schedule and delegate to the drain, which publishes due variants every ~15 minutes from GitHub Actions. No keyword of its own — it is `publish`'s second verb ("schedule it for tomorrow") |
+| **Schedule** | `SocialVariant.scheduledFor` + `/api/social/drain` | The review queue's approve-mode setting: publish right away, or schedule and delegate to the drain, which publishes due variants, driven by a Cloudflare cron every 15 minutes (GitHub Actions is the backup). No keyword of its own — it is `publish`'s second verb ("schedule it for tomorrow") |
 | **Publish** | `publish` skill → **egress layer** — Telegram + Facebook direct APIs · Hermes-transport channels via the [gateway](/docs/hermes) · WhatsApp as a copy-out block | Egress only — dumb relays, never the LLM. Media routes by shape: text · one photo · 2–10 album/carousel · one video; mixed kinds are refused by name |
 | **Measure** | `measure` skill → `/api/social/metrics` → `SocialMetric` | Facebook reach + engagement, six-hourly. UTM tags are applied but not yet consumed — no PostHog in the app |
 
@@ -816,7 +816,7 @@ The Social Hub at [`/social`](/social) is multi-product (Phase 3, 2026-07-23):
   approved through both lanes.
 - **Scheduling and the drain** — the review queue's approve-mode setting (publish right away, or
   schedule) decides what Approve does; scheduled variants land as `scheduled` and
-  `/api/social/drain` publishes them from GitHub Actions every ~15 minutes, claiming each row
+  `/api/social/drain` publishes them, called by a Cloudflare cron every 15 minutes (GitHub Actions as backup), claiming each row
   before delivering so two overlapping runs cannot double-post. Its channel filter is an
   allow-list, so a transport added later waits visibly in the queue rather than being attempted
   and silently lost.

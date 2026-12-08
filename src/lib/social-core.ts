@@ -25,7 +25,7 @@ import {
   PRODUCT_IDS,
   productChannelWired,
 } from "@/components/root/social/products";
-import { DRAFT_MODEL_IDS } from "@/components/root/social/knobs";
+import { DISMISS_REASON_IDS, DRAFT_MODEL_IDS } from "@/components/root/social/knobs";
 import {
   CRAFT_REFUSED_PREFIX,
   draftWithGeminiFree,
@@ -795,6 +795,174 @@ export async function publishDirect(input: unknown): Promise<PostResult> {
   await recordPublishedPiece(product, text, mediaUrls, result.results);
 
   return result;
+}
+
+const approveMetaSchema = z.object({
+  draftId: z.string().min(1, "Missing draft id."),
+  // The settings choice: deliver now, or write `scheduled` variants for the
+  // ~15-minute cron drain to deliver.
+  mode: z.enum(["now", "schedule"]),
+});
+
+export interface ApproveResult extends PostResult {
+  /** Schedule mode: how many channel variants were queued. */
+  count?: number;
+  /** Schedule mode: when they will publish, ISO. */
+  at?: string;
+}
+
+export async function approve(
+  input: unknown,
+  actor: SocialActor,
+): Promise<ApproveResult> {
+  const who = actor.login ?? "contributor";
+
+  const meta = approveMetaSchema.safeParse(input);
+  if (!meta.success) {
+    return {
+      ok: false,
+      error: meta.error.issues[0]?.message ?? "Invalid input.",
+    };
+  }
+  // The publish payload (product, edited text, channels, media) validates
+  // through the same schema every other write gate uses — an approved draft
+  // gets no laxer a contract than a hand-typed post.
+  const parsed = publishSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid input.",
+    };
+  }
+  const { product, text, channels, mediaUrls, scheduledFor } = parsed.data;
+
+  // Schedule-mode time errors are caught BEFORE the claim below — a typo in
+  // the date must not consume the draft.
+  let when: Date | null = null;
+  if (meta.data.mode === "schedule") {
+    if (!scheduledFor) {
+      return { ok: false, error: "Pick a date and time first." };
+    }
+    when = new Date(scheduledFor);
+    if (Number.isNaN(when.getTime())) {
+      return { ok: false, error: "That date could not be read." };
+    }
+    if (when.getTime() < Date.now() - 60_000) {
+      return { ok: false, error: "That time is in the past." };
+    }
+  }
+
+  // The claim. `status: "answered"` in the WHERE is the whole concurrency
+  // guarantee — two reviewers approving the same draft race on one UPDATE and
+  // exactly one wins (same pattern as the drain and the approval link).
+  const claimed = await db.socialDraftRequest.updateMany({
+    where: { id: meta.data.draftId, status: "answered" },
+    data: { status: "consumed", note: `approved by ${who}` },
+  });
+  if (claimed.count === 0) {
+    return {
+      ok: false,
+      error: "Already handled — someone else decided this draft.",
+    };
+  }
+
+  if (when) {
+    try {
+      const count = await createScheduledPiece(
+        product,
+        text,
+        channels,
+        mediaUrls,
+        when,
+      );
+      return { ok: true, count, at: when.toISOString() };
+    } catch (err: unknown) {
+      // Nothing was published — hand the draft back so approval can be
+      // retried once the write path recovers.
+      const failed = internalFail<ApproveResult>(
+        err,
+        "Could not schedule the post.",
+      );
+      await db.socialDraftRequest
+        .updateMany({
+          where: { id: meta.data.draftId, status: "consumed" },
+          data: { status: "answered", note: `approve failed: ${failed.error}` },
+        })
+        .catch(() => {});
+      return failed;
+    }
+  }
+
+  const result = await deliverPost({
+    product,
+    text,
+    channels: [...channels],
+    mediaUrls,
+  });
+  await recordPublishedPiece(product, text, mediaUrls, result.results);
+
+  // Total failure: nothing reached any platform, so the draft goes back to
+  // the queue with the reason. A PARTIAL failure stays consumed — the post is
+  // public somewhere, and a re-approve would double-post the channels that
+  // landed (the recorded variants carry the per-channel truth).
+  if (!result.results.some((outcome) => outcome.ok)) {
+    await db.socialDraftRequest
+      .updateMany({
+        where: { id: meta.data.draftId, status: "consumed" },
+        data: {
+          status: "answered",
+          note: `approve failed: ${result.error ?? "unknown error"}`,
+        },
+      })
+      .catch(() => {});
+  }
+
+  return result;
+}
+
+const dismissSchema = z.object({
+  draftId: z.string().min(1, "Missing draft id."),
+  note: z.string().trim().max(500).optional(),
+  // The failed check, as a stable id. This is the ONE signal that travels back
+  // to the writing side: copy.mdx claims the pipeline's feedback loop is
+  // "dismiss reasons on the review queue", and until this column existed that
+  // claim was true only in intent — the reason was concatenated into `note`,
+  // where nothing could group it by brand or count it over a month.
+  reason: z.enum(DISMISS_REASON_IDS).optional(),
+});
+
+export async function dismiss(
+  input: unknown,
+  actor: SocialActor,
+): Promise<{ ok: boolean; error?: string }> {
+  const who = actor.login ?? "contributor";
+
+  const parsed = dismissSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid input.",
+    };
+  }
+
+  const dismissed = await db.socialDraftRequest.updateMany({
+    where: { id: parsed.data.draftId, status: "answered" },
+    data: {
+      status: "dismissed",
+      // `note` stays the human sentence; `dismissReason` is the machine key.
+      // Both, not either: the note is what the next person reads, the reason is
+      // what the next drain counts.
+      note: `dismissed by ${who}${parsed.data.note ? `: ${parsed.data.note}` : ""}`,
+      dismissReason: parsed.data.reason,
+    },
+  });
+  if (dismissed.count === 0) {
+    return {
+      ok: false,
+      error: "Already handled — someone else decided this draft.",
+    };
+  }
+  return { ok: true };
 }
 
 export interface ScheduleResult {
