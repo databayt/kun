@@ -10,6 +10,12 @@
 // 2. POST /api/machine/sales/state    → ~/.claude/state/sales/today.json, the newest <hogwarts>/scripts/crm/.data/waves/*.proposal.json,
 //    .data/sales-metrics.json, scripts/funnel/templates/variants.json, and the newest jobs/funding/waves/*.proposal.json as `funding` (a missing or broken file is sent as null).
 //    Approvals run first, so the state pushed already shows them.
+// 3. Team jobs (kun#299), after the approvals: GET /api/machine/sales/jobs?pending=1 → requests {id, key, verb, by, at}. Each is
+//    re-checked here (key in departments/sales/settings.json `jobs`, verb run|pause|resume, younger than 1 hour; the rest are dropped),
+//    DELETEd FIRST (a crash must never run one twice), then `node .claude/scripts/jobs.mjs <verb> <key> --json` runs with no shell.
+//    sales-sync never runs itself from a request: that one is only cleared. Then PUT /api/machine/sales/jobs the states of the listed
+//    jobs (key, state, paused, last_ok, next, actions) from `jobs.mjs list --json`. A jobs route that is not deployed yet is one clear
+//    line, never a stop: the state push below still happens.
 // Token: KUN_MACHINE_TOKEN, else the keychain (service org.databayt.kun.machine, account <login>/KUN_MACHINE_TOKEN). Needs engine rights.
 // --dry-run reads, prints what it would send (sizes, waves) and writes nothing, anywhere.
 import { execFileSync, spawnSync } from "node:child_process";
@@ -31,6 +37,19 @@ const hogwarts = (process.env.HOGWARTS_DIR || "").trim() || join(home, "hogwarts
 const data = join(hogwarts, "scripts/crm/.data");
 const MAX_FILE = 8 * 1024 * 1024;
 const validWave = (s) => typeof s === "string" && /^[A-Za-z0-9._-]{1,64}$/.test(s) && !s.startsWith(".") && !s.includes("..");
+const kunDir = join(import.meta.dirname, "../..");
+const jobsMjs = join(kunDir, ".claude/scripts/jobs.mjs");
+const VERBS = ["run", "pause", "resume"];
+const REQUEST_TTL_MS = 60 * 60 * 1000;
+/** The job keys teammates may request: settings.json `jobs`; a missing or broken list allows nothing. */
+function allowedJobs() {
+  try {
+    const list = JSON.parse(readFileSync(join(kunDir, "departments/sales/settings.json"), "utf8")).jobs;
+    return new Set((Array.isArray(list) ? list : []).map((j) => j?.key).filter((k) => typeof k === "string" && k));
+  } catch {
+    return new Set();
+  }
+}
 const validLogin = (s) => typeof s === "string" && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(s);
 
 function token() {
@@ -116,6 +135,77 @@ function approveLocally(wave, by) {
   return { ok: r.status === 0, line: line.slice(0, 300) };
 }
 
+/** jobs.mjs with no shell; the key is one argv entry, so it cannot become a command. */
+function jobsCli(args, timeout = 120_000) {
+  const r = spawnSync(process.execPath, [jobsMjs, ...args], { cwd: kunDir, encoding: "utf8", timeout, maxBuffer: 16 * 1024 * 1024 });
+  return { ok: r.status === 0, out: r.stdout || "", line: (r.stderr || r.stdout || r.error?.message || "no output").trim().split("\n").filter(Boolean).pop()?.slice(0, 300) || "no output" };
+}
+
+async function teamJobs() {
+  const allowed = allowedJobs();
+  if (!allowed.size) {
+    console.log("jobs: settings.json has no jobs list, nothing to do");
+    return;
+  }
+  let requests = [];
+  try {
+    requests = (await call("GET", "/api/machine/sales/jobs?pending=1")).requests ?? [];
+  } catch (e) {
+    console.error(`jobs: could not read requests (is the jobs route deployed?): ${e instanceof Error ? e.message.replace(/ -> (\d+) [\s\S]*/, " -> $1").slice(0, 120) : e}`);
+    process.exitCode = 1; // the state push still runs, but the run ledger must not read this as healthy
+    return;
+  }
+  const seen = new Set();
+  for (const r of [...requests].sort((a, b) => String(a.at).localeCompare(String(b.at)))) {
+    const age = Date.now() - Date.parse(r.at);
+    const ok = allowed.has(r.key) && VERBS.includes(r.verb) && typeof r.id === "string" && Number.isFinite(age) && age > -60_000 && age < REQUEST_TTL_MS;
+    const dup = seen.has(`${r.key}\u0000${r.verb}`);
+    seen.add(`${r.key}\u0000${r.verb}`);
+    const self = r.key === "sales-sync";
+    if (DRY) {
+      console.log(`dry-run: would ${!ok || dup || self ? "clear" : r.verb} ${String(r.key).slice(0, 60)} (${ok ? "ok" : "dropped"}${dup ? ", duplicate" : ""})`);
+      continue;
+    }
+    if (typeof r.id !== "string") continue;
+    // First the DELETE: when it fails the request stays and nothing runs, so no crash can run it twice.
+    try {
+      await call("DELETE", "/api/machine/sales/jobs", { id: r.id });
+    } catch (e) {
+      console.error(`jobs: could not clear ${r.id}, skipped: ${e instanceof Error ? e.message.replace(/ -> (\d+) [\s\S]*/, " -> $1").slice(0, 120) : e}`);
+      continue;
+    }
+    if (!ok || dup || self) {
+      console.log(`jobs: cleared ${String(r.key).slice(0, 60)} ${r.verb} (${self ? "never runs itself" : dup ? "duplicate" : "not allowed or expired"})`);
+      continue;
+    }
+    const res = jobsCli([r.verb, r.key, "--json"]);
+    console.log(`jobs: ${r.verb} ${r.key} by ${r.by} -> ${res.ok ? "ok" : `failed: ${res.line}`}`);
+  }
+  const list = jobsCli(["list", "--json"]);
+  let rows = [];
+  try {
+    rows = JSON.parse(list.out);
+  } catch {
+    console.error(`jobs: could not read the job list: ${list.line}`);
+    process.exitCode = 1;
+    return;
+  }
+  const states = (Array.isArray(rows) ? rows : [])
+    .filter((j) => allowed.has(j.key))
+    .map((j) => ({ key: j.key, state: j.state ?? "unknown", paused: !!j.paused, last_ok: j.last_ok ?? null, next: j.next ?? null, actions: Array.isArray(j.actions) ? j.actions : [] }));
+  if (DRY) {
+    console.log(`dry-run: would put ${states.length} job states`);
+    return;
+  }
+  try {
+    await call("PUT", "/api/machine/sales/jobs", { jobs: states });
+    console.log(`jobs: pushed ${states.length} states`);
+  } catch (e) {
+    process.exitCode = 1;
+    console.error(`jobs: could not push the states: ${e instanceof Error ? e.message.replace(/ -> (\d+) [\s\S]*/, " -> $1").slice(0, 120) : e}`);
+  }
+}
+
 async function main() {
   let applied = 0;
   let failed = 0;
@@ -142,6 +232,7 @@ async function main() {
     }
     await call("DELETE", "/api/machine/sales/approve", { wave: a.wave });
   }
+  await teamJobs();
   const state = readState();
   const summary = `today ${state.today?.rows?.length ?? "-"} rows, wave ${state.wave?.wave ?? "-"}, metrics ${state.metrics ? "yes" : "no"}, variants ${state.variants ? "yes" : "no"}, funding wave ${state.funding?.wave ?? "-"}, ${JSON.stringify(state).length} bytes`;
   if (DRY) {
