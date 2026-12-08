@@ -115,7 +115,7 @@ A finished step is commented with its evidence and labelled `status:review`; the
 
 ## Score
 
-`gabriel score [--days N] [--json]` is one scorecard for the order chain (epic kun#249, section 3), over the last N days (default 7). It reads three sources and spends no tokens:
+`gabriel score [--days N] [--json]` is one scorecard for the orderchain (epic kun#249, section 3), over the last N days (default 7). It reads three sources and spends no tokens:
 
 - **Gate** (`~/.kun/machine/prompts.jsonl`): messages, picked % (a department was chosen), formula-matched %, sub-matched %, refined and fallback %, outcome ok/fail/fallback (taken from the `finish` row of the same id), median ms, and counts by department.
 - **Runs** (`~/.claude/logs/runs.jsonl`): runs, fail rate, tokens and notional cost per lane, and any run whose `model_actual` is a Fable model.
