@@ -1845,7 +1845,7 @@ export function board(ctx, dept, input = {}) {
     res.sprint = {
       ...all.sprint,
       goal: { en: g.en ?? "", ar: g.ar ?? g.en ?? "" },
-      tasks: all.tasks.map((k) => ({ id: k.id, title: k.title, formula: k.formula ?? null, issue: k.issue ?? null, owner: k.owner ?? null, points: k.points ?? null, due: k.due ?? null, state: k.state ?? null })),
+      tasks: all.tasks.map((k) => ({ id: k.id, title: k.title, formula: k.formula ?? null, issue: k.issue ?? null, owner: k.owner ?? null, points: k.points ?? null, due: k.due ?? null, state: k.state ?? null, private: k.private === true })),
     }
   }
   if (input.all) {
@@ -2415,6 +2415,10 @@ function runTests() {
     eq(hasSprint(b, "sales.proposal.write"), "sprint: s2-01 kun#77")
     ok(b.options.find((o) => o.id === "sales.proposal.write").score >= 3, "weighted")
   })
+  t("board sprint: every task says whether it is private (the app keeps a private title out of a prompt)", () => {
+    const tasks = board(mk("sprint"), "sales", {}).sprint.tasks
+    ok(tasks.length > 0 && tasks.every((k) => typeof k.private === "boolean"), "a boolean on each")
+  })
   t("board sprint: a closed task, or another department's, does not turn it on", () => {
     const b = board(mk("sprint"), "sales", {})
     ok(!b.options.some((o) => o.id === "sales.lead.qualify" && hasSprint(b, o.id)), "closed task")
@@ -2439,7 +2443,7 @@ function runTests() {
     eq([s.number, s.title, s.start, s.end], [2, "Sprint 2", "2026-11-22", "2026-12-05"])
     eq(s.goal, { en: "First money.", ar: "أول دخل." })
     eq(s.tasks.map((k) => [k.id, k.state]), [["s2-01", "open"], ["s2-02", "closed"], ["s2-04", "open"]])
-    eq(Object.keys(s.tasks[0]), ["id", "title", "formula", "issue", "owner", "points", "due", "state"])
+    eq(Object.keys(s.tasks[0]), ["id", "title", "formula", "issue", "owner", "points", "due", "state", "private"])
   })
   t("board, sales with an open issue assigned to the login: waiting is the pickup", () => {
     const b = board(mk("sales-assigned"), "sales", { login: "ali" })
