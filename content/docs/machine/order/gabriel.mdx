@@ -26,7 +26,7 @@ Station 4 of [the order chain](/docs/machine/order). Before: [the prompt](/docs/
 
 Before any agent runs, a small model reads the first message. This is the front layer of Jibril. Today it is Claude Haiku 5.5 on kun's server, with the company key. The decision is [D-20261207-chat-front-layer-haiku](https://github.com/databayt/kun/blob/main/.claude/memory/decisions/2026-12-07-chat-front-layer-haiku.md).
 
-**State on 2026-12-08.** The server route `POST /api/machine/front` is live. The app side is on machine's `main` (213c59a) and is not in a released app yet. Until a release, the chat works as it did before.
+**State on 2026-12-08.** The server route `POST /api/machine/front` is live. The app side is on machine's `main` (213c59a for Haiku, 1b694ef for the on-device model) and is not in a released app yet. Until a release, the chat works as it did before.
 
 **When it runs.** The [gate](/docs/machine/gate) goes first and is free. The front layer is asked only when the gate left something open: no department, no formula, or a loose text. A message the gate placed clearly makes no call. A text that is already a filled formula, a text over 6,000 characters, and a chat whose target is a code agent or a chat seat make none either.
 
@@ -47,11 +47,22 @@ For a loose text it also writes a **brief**, asked for in the same wait. A usabl
 
 **The split card.** When a repository is chosen, the card asks Haiku for the steps. They pass the same `validateSteps` as the Opus planner's. Without a repository, or if Haiku's steps fail the check, the Opus planner runs as it always did.
 
-**Setting and cost.** Settings → General has one switch, on by default: "Quick read of my first message". The cost is paid only from the plan's included API credits: **$10 a month for the whole team**. The server stops at $9.50, and each login has 200 calls a day. Past either, the chat takes the old path. Kun's server never logs or stores the text or the reply; only the login, the job, counts, cost and the reason. Anthropic, which runs Haiku, keeps API text for up to 30 days.
+**Setting and cost.** Settings → General has one row, "Quick read of my first message", with four choices: Haiku (the default), This computer, Both and Off. Haiku's cost is paid only from the plan's included API credits: **$10 a month for the whole team**. The server stops at $9.50, and each login has 200 calls a day. Past either, the chat takes the old path. Kun's server never logs or stores the text or the reply; only the login, the job, counts, cost and the reason. Anthropic, which runs Haiku, keeps API text for up to 30 days.
 
-**Measured** on our own cases, Haiku at low effort: the right department when it picks, 87 of 88 (19 of 19 on the cases kept aside). It declined to answer what it could not know, 20 of 20. Median 1.5 seconds a decision in that test, and about 5 seconds from the Mac to the live server and back on 2026-12-08. The 42 test calls cost $0.0079, about $0.45 per 1,000 messages. These cases are no longer unseen for Haiku, because two faults were fixed after the first run.
+**Measured** on our own cases, Haiku at low effort: the right department when it picks, 87 of 88 (19 of 19 on the cases kept aside). It declined to answer what it could not know, 20 of 20. Median 1.5 seconds a decision in that test, and about 5 seconds from the Mac to the live server and back on 2026-12-08. The 42 test calls cost $0.0079. The planning estimate is $0.45 per 1,000 messages. These cases are no longer unseen for Haiku, because two faults were fixed after the first run.
 
-**Next, not built.** An optional on-device model (MiniCPM5-2B, about 1.6 GB) is being built, with the choices Haiku, This computer, Both and Off. It is not on `main`, and today the setting is a switch for Haiku only.
+**The model on this computer.** MiniCPM5-2B is an optional download of about 1.6 GB, with a small program (`llama-server`) that runs it. Nothing is downloaded until a person presses Download. Both files are checked, and a paused or dropped download continues where it stopped. The code is `machine/src/components/ondevice/`.
+
+| Choice | Who reads the first message |
+| --- | --- |
+| Haiku | Haiku only |
+| This computer | The 2B only. The text never goes to Haiku, and neither does the split. A loose text is still rewritten by `refine` on Claude |
+| Both | The 2B first. Haiku is asked when the 2B is unsure or fails, when the message looks like several jobs, and for the brief of a loose text |
+| Off | Nobody: the old path |
+
+The 2B only decides; it never writes a brief or a split. It picked the right department 78 of 88 times, and it noticed only 1 of 10 kept-aside messages that held several jobs. So code looks for several jobs first (`front/several.ts`): it caught 7 of 10 kept-aside messages and wrongly flagged 2 of 20 single ones. After the download the app times one decision. Over 15 seconds, or with less than about 3 GB of free memory, the 2B is not used on that computer. On an M4 Mac that was busy and low on battery, decisions took 9 to 19 seconds, the longest including the start.
+
+**Not proven yet (2026-12-08):** Windows and Linux, and the real download end to end.
 
 ## When an ask is split
 
