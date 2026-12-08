@@ -69,7 +69,7 @@ A command starts the message. Type `/` for the list, and go on typing to filter 
 
 | Command | What it does |
 | --- | --- |
-| `/model [name]` | Chooses the model and the agent that runs it. It stays until you change it; `/model auto` goes back to Settings |
+| `/model` | Opens the list of models (below). `/model opus` sets one at once; `/model auto` goes back to Settings |
 | `/effort [level]` | How hard the model thinks, where the agent has that setting |
 | `/agent [name]` | Who runs the next messages |
 | `/ask <name> <question>` | One question to another agent or chat model. This chat stays as it is, and the answer goes along with your next message, once |
@@ -78,6 +78,19 @@ A command starts the message. Type `/` for the list, and go on typing to filter 
 | `/blender <brief>`, `/filmcraft <brief>` | Claude drives the tool, when it is installed |
 | `/status` | What is ready, and why the rest is not |
 | `/new`, `/help` | A new chat; the list |
+
+### The model list
+
+`/model`, then **Enter**, opens a numbered list under the box, as in Claude Code. The tick marks the model in use.
+
+| Key | Does |
+| --- | --- |
+| **↑ ↓** | Move. **Enter** on "More models" opens the other agents' models |
+| **1** to **9** | Choose that row at once |
+| **← →** | Change the effort, where the agent has that setting |
+| **Enter** | Save it as your default for new chats |
+| **s** | Use it for this chat only |
+| **Esc** | Close, nothing changes |
 
 ### Skills and formulas
 
