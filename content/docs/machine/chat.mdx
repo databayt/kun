@@ -36,20 +36,23 @@ The result lands as a comment on the issue and Gabriel relays it in the thread. 
 ## Machine chat
 
 - **Voice**: press the microphone; a small speech model downloads once (about 142 MB) and runs on the CPU. Nothing leaves the computer.
-- **Home options**: the home screen offers at most three options, re-scored on every toggle (department, repo, sub-department, block, chat target, model, words in the box). An option fills the box, opens an app or runs a tool; nothing is sent by itself. Scoring in [Gate](/docs/machine/gate#how-the-three-options-are-scored).
+- **Home options**: the home screen offers at most three options, re-scored on every toggle (department, repo, sub-department, block, chat target, model, words in the box). A tap starts the option, opens an app or runs a tool; the pencil puts it in the box to edit. (Version 0.3.8 and older only fill the box.) Scoring in [Gate](/docs/machine/gate#how-the-three-options-are-scored).
+- **Questions first**: when a request still lacks a required detail, the chat asks for it with real choices before any agent starts. **Run** goes on, **Skip** runs it as it is, **Esc** keeps it in the chat with **Continue**.
+- **The New tab**: once every required detail is known, a ring fills for 5 seconds and the request starts. Any touch starts the 5 seconds again, and **Esc** stops it. The chat then asks at most three things you did not choose.
+- **Company context**: a new chat on Claude knows the sprint, your own task and who is online. A private task gives its number only. No other agent or web chat gets it.
 - **Typing and voice**: words are fixed as you finish them (backspace undoes, and is learned); dictation shows a grey live draft and a corrected final text.
-- **First message**: when the gate leaves it open, a small front layer on Haiku reads it before any agent runs. It answers a greeting, picks the department and route, opens "Split into steps", or writes a brief for a loose text. If it fails or is off, the message goes on as it always did. Settings → General chooses who reads it: Haiku, This computer, Both or Off. See [the front layer](/docs/machine/order/gabriel#the-front-layer).
+- **First message**: when the gate leaves it open, a small front layer on Haiku reads it before any agent runs. It answers a greeting, picks the department and route, opens "Split into steps", or writes a brief for a loose text. If Haiku cannot be reached, the 2B model on this computer decides instead, when it is installed. If both fail or it is off, the message goes on as it always did. Settings → General chooses who reads it: Haiku, This computer, Both or Off. See [the front layer](/docs/machine/order/gabriel#the-front-layer).
 - **Trace**: a closed line under each reply shows the department, model, tools, time and any fallback; tap it for every step.
 - **Plan, then Accept**: a plan changes nothing until you press **Accept**.
 
 ## Pick keywords
 
-Write in plain words, Arabic or English. The box reads them as you type, on this computer, and nothing switches or is sent by itself.
+Write in plain words, Arabic or English. The box reads them as you type, on this computer, and nothing is sent while you type.
 
 | You see | It means | To use it |
 | --- | --- | --- |
 | A word underlined | It names a skill, repo, block or department | Keep typing: the words also choose the options on the home screen |
-| A chip above the box | The formula or skill your words match (three words or more) | **Tab** takes it, **Esc** drops it. A skill is written as `/name` before your words |
+| A chip above the box | The formula or skill your words match (three words or more) | **Tab** starts the formula or takes the skill, **Esc** drops it. A skill is written as `/name` before your words |
 | A "focus" offer beside it | You named a repo or block other than the selected one | Click it to switch |
 | Grey text after the caret | The rest of the line, or the detail the request still lacks | **Tab** completes the line; a missing detail is yours to write |
 | Options under the box | Real choices for that detail | **↓** then **Enter**, or **Tab** for the first |

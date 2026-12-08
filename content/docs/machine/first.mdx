@@ -16,7 +16,7 @@ All paths are in the [machine repo](https://github.com/databayt/machine) unless 
 | 1 | Opens Kun | The launch check reads readiness | `readiness` (`launch.tsx`) |
 | 2 | Sees the home: a box, and at most three options | Loads the options and the pool | `chat`, `turn`, `gate` |
 | 3 | Types, or holds the microphone | Ghost text and chips; speech is transcribed on the computer | `chat` (composer), `gate` (pool), `voice` |
-| 4 | Presses Enter | A formula match fills the box, or the send goes | `chat` (`submitText`) |
+| 4 | Presses Enter | A formula match asks what is missing and runs, or the send goes | `chat` (`submitText`) |
 | 5 | Waits | The gate runs in `full` mode | `gate` |
 | 6 | Watches the answer stream | `chat::ask` runs the lead on Claude, or the fallback ladder | `chat` (Rust), `driver`, `brain` |
 | 7 | Reads the plan, presses Accept | The same session continues on the working route | `chat` (`accept`) |
@@ -75,7 +75,7 @@ Above the box are at most three options, in this order:
 2. **The pool:** prompts this department sends again and again (sent at least twice).
 3. **The board:** the department's departure board, or its quick actions.
 
-Tapping an option fills the box. It never sends.
+Tapping an option starts it, after asking for any required detail that is missing. The pencil puts it in the box instead. (Version 0.3.8 and older only fill the box.)
 
 ## 3. Typing or speaking
 
