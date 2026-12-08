@@ -4,10 +4,11 @@ import { db } from "@/lib/db";
 import { authenticate, isResponse, json, type MachineAuth } from "./auth";
 import { CrmError, canPush, canUseSales, type Store } from "./sales";
 
-/** The caller, or the Response to return: 401/429 from authenticate, 403 when sales (or engine rights) are missing. */
-export async function salesAuth(request: Request, opts: { engine?: boolean } = {}): Promise<MachineAuth | Response> {
+/** The caller, or the Response to return: 401/429 from authenticate, 403 when sales (or engine rights) are missing; `any` lets every signed-in profile through (the jobs route filters by department itself). */
+export async function salesAuth(request: Request, opts: { engine?: boolean; any?: boolean } = {}): Promise<MachineAuth | Response> {
   const auth = await authenticate(request);
   if (isResponse(auth)) return auth;
+  if (opts.any && !opts.engine) return auth;
   if (opts.engine ? !canPush(auth.profile) : !canUseSales(auth.profile)) return json({ error: "forbidden" }, 403);
   return auth;
 }

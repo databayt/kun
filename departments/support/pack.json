@@ -43,6 +43,7 @@
   "subs": [
     {
       "name": "desk",
+      "default": true,
       "title": "Support desk",
       "title_ar": "مكتب الدعم",
       "keywords": {

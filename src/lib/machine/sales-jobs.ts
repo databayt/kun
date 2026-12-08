@@ -1,8 +1,17 @@
-// Team jobs of Machine → Sales (kun#299): teammates ask to run, pause or resume a listed job; the Mac (scripts/machine/sales-sync.mjs)
+// Team jobs of Machine (kun#299): teammates ask to run, pause or resume a listed job; the Mac (scripts/machine/sales-sync.mjs)
 // reads the requests, runs them with jobs.mjs and pushes the jobs' states back. Logic only; the route is src/app/api/machine/sales/jobs/.
-// The allowed list is departments/sales/settings.json `jobs`: a key outside it is never accepted, and never run on the Mac either.
+// The allowed list is the union of every department's settings.json `jobs` (the Worker compiles the files in): a key outside it is
+// never accepted, and never run on the Mac either. A listing belongs to one department; a key may be listed by several, each with
+// its own repos and confirm. A person sees a job when ANY listing is in one of their departments and reaches one of their repos.
 import { z } from "zod";
-import settings from "../../../departments/sales/settings.json";
+import business from "../../../departments/business/settings.json";
+import image from "../../../departments/image/settings.json";
+import marketing from "../../../departments/marketing/settings.json";
+import rnd from "../../../departments/rnd/settings.json";
+import sales from "../../../departments/sales/settings.json";
+import support from "../../../departments/support/settings.json";
+import tech from "../../../departments/tech/settings.json";
+import video from "../../../departments/video/settings.json";
 import type { Profile } from "./profiles";
 import type { Bilingual } from "./crm";
 import type { Store } from "./sales";
@@ -16,8 +25,14 @@ export const REQUEST_TTL_MS = 60 * 60 * 1000;
 const MAX_JOBS = 100;
 const MAX_REQUESTS = 200;
 
+/** Every department's settings document, by department id. */
+export const DEPARTMENT_SETTINGS: Record<string, unknown> = { business, image, marketing, rnd, sales, support, tech, video };
+
+/** One listing of a job in one department's settings. */
 export interface JobDef {
   key: string;
+  /** The department whose settings.json lists it. */
+  department: string;
   /** Repos the job belongs to; null = every repo. */
   repos: string[] | null;
   confirm: Bilingual | null;
@@ -47,8 +62,8 @@ const bilingual = (v: unknown): Bilingual | null => {
     : null;
 };
 
-/** The jobs list from the settings document; a missing or malformed list means nothing is allowed. */
-export function jobsFromSettings(doc: unknown = settings): JobDef[] {
+/** The listings of one settings document, filed under `department`; a missing or malformed list means nothing is allowed. */
+export function jobsFromSettings(doc: unknown, department: string): JobDef[] {
   const list = (doc as { jobs?: unknown } | null)?.jobs;
   if (!Array.isArray(list)) return [];
   const out: JobDef[] = [];
@@ -62,6 +77,7 @@ export function jobsFromSettings(doc: unknown = settings): JobDef[] {
     )
       out.push({
         key: r.key,
+        department,
         repos: strList(r.repos),
         confirm: bilingual(r.confirm),
       });
@@ -69,14 +85,19 @@ export function jobsFromSettings(doc: unknown = settings): JobDef[] {
   return out;
 }
 
-/** The jobs this profile may see: sales department, and the job's repos intersect the profile's (no repos = any). */
-export function visibleJobs(
-  p: Profile,
-  defs: JobDef[] = jobsFromSettings(),
+/** The union of every department's listings (a key listed twice stays two entries). */
+export function allJobs(
+  docs: Record<string, unknown> = DEPARTMENT_SETTINGS,
 ): JobDef[] {
-  if (!p.departments.includes("sales")) return [];
+  return Object.entries(docs).flatMap(([d, doc]) => jobsFromSettings(doc, d));
+}
+
+/** The listings this profile may see: a department of theirs lists it, and its repos intersect the profile's (no repos = any). */
+export function visibleJobs(p: Profile, defs: JobDef[] = allJobs()): JobDef[] {
   return defs.filter(
-    (d) => !d.repos || d.repos.some((r) => p.repos.includes(r)),
+    (d) =>
+      (p.departments as string[]).includes(d.department) &&
+      (!d.repos || d.repos.some((r) => p.repos.includes(r))),
   );
 }
 
@@ -149,19 +170,21 @@ export type RequestResult =
   | { ok: false; reason: "confirm"; why: Bilingual }
   | { ok: false; reason: "unknown_job" };
 
-/** Records one request. The key must be in the list and visible to the caller; a `run` of a job with a confirm text needs confirm:true. */
+/** Records one request. The key must be listed in a department and repos visible to the caller; a `run` of a job with a confirm text needs confirm:true. */
 export async function requestJob(
   store: Store,
   p: Profile,
   by: string,
   input: RequestInput,
-  defs: JobDef[] = jobsFromSettings(),
+  defs: JobDef[] = allJobs(),
   now: Date = new Date(),
 ): Promise<RequestResult> {
-  const def = visibleJobs(p, defs).find((d) => d.key === input.key);
-  if (!def) return { ok: false, reason: "unknown_job" };
-  if (input.verb === "run" && def.confirm && input.confirm !== true)
-    return { ok: false, reason: "confirm", why: def.confirm };
+  const seen = visibleJobs(p, defs).filter((d) => d.key === input.key);
+  if (!seen.length) return { ok: false, reason: "unknown_job" };
+  // Any visible listing with a confirm text makes the run need it.
+  const confirm = seen.find((d) => d.confirm)?.confirm;
+  if (input.verb === "run" && confirm && input.confirm !== true)
+    return { ok: false, reason: "confirm", why: confirm };
   const pending = await pendingRequests(store, now);
   const have = pending.find(
     (r) => r.key === input.key && r.verb === input.verb,
@@ -211,7 +234,7 @@ export async function putJobStates(
   store: Store,
   jobs: JobState[],
   by: string,
-  defs: JobDef[] = jobsFromSettings(),
+  defs: JobDef[] = allJobs(),
   now: Date = new Date(),
 ): Promise<PushedJobs> {
   const allowed = new Set(defs.map((d) => d.key));
@@ -228,7 +251,7 @@ export async function putJobStates(
 export async function jobsView(
   store: Store,
   p: Profile,
-  defs: JobDef[] = jobsFromSettings(),
+  defs: JobDef[] = allJobs(),
   now: Date = new Date(),
 ): Promise<{
   jobs: JobState[];
@@ -253,7 +276,7 @@ export async function jobsView(
 /** What the Mac reads: every unexpired request whose key is still in the list. */
 export async function engineRequests(
   store: Store,
-  defs: JobDef[] = jobsFromSettings(),
+  defs: JobDef[] = allJobs(),
   now: Date = new Date(),
 ): Promise<JobRequest[]> {
   const keys = new Set(defs.map((d) => d.key));

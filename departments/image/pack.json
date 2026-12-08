@@ -102,6 +102,7 @@
   "subs": [
     {
       "name": "graphics",
+      "default": true,
       "title": "Graphic design",
       "title_ar": "التصميم الجرافيكي",
       "keywords": {

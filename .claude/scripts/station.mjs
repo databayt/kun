@@ -1297,7 +1297,7 @@ export function lintJobs(jobs, info, e) {
     if (seen.has(j.key)) at("duplicate key")
     seen.add(j.key)
     if (!bil(j.label)) at("label needs en and ar")
-    if (!j.key.startsWith("hermes:") && info.jobKeys && !info.jobKeys.has(j.key)) at("key is no job of engine.json (and not a hermes: job)")
+    if (!j.key.startsWith("hermes:") && !j.key.startsWith("gh:") && info.jobKeys && !info.jobKeys.has(j.key)) at("key is no job of engine.json (and not a hermes: or gh: job)")
     for (const [k, known, what] of [["subs", info.subs, "sub-department"], ["repos", info.repos, "repo"]]) {
       if (j[k] === undefined || j[k] === null) continue
       if (!Array.isArray(j[k]) || !j[k].length || j[k].some((x) => typeof x !== "string")) at(`${k} must be null or a non-empty list`)
@@ -2656,7 +2656,7 @@ function runTests() {
   // ---- settings, compose, stage, the new lint ----
   t("settings: tabs in file order, ar mirrors en, current is the default without a film", () => {
     const r = settings(mk("none"), "video", { repo: "hogwarts" })
-    eq(r.tabs.map((x) => x.id), ["film", "kind", "audience", "format", "style", "stages"])
+    eq(r.tabs.map((x) => x.id), ["film", "stages", "kind", "format", "style"])
     eq(r.tabs[0].source, "ledger")
     eq(r.project, null)
     for (const g of r.tabs.flatMap((x) => x.groups ?? [])) {
@@ -2664,7 +2664,7 @@ function runTests() {
       ok(g.label.ar === g.label.en && g.q.ar === g.q.en && g.options.every((o) => o.label.ar === o.label.en && o.say.ar === o.say.en), `${g.key} mirrors en`)
     }
     eq(r.sentence.ar, r.sentence.en)
-    eq(r.tabs[1].groups[0].options[0].when, "new")
+    eq(r.tabs[2].groups[0].options[0].when, "new")
     eq(r.tabs[3].groups[0].options[0].hint === null || typeof r.tabs[3].groups[0].options[0].hint === "object", true)
     // sales has a settings.json now, so it returns tabs; the no-settings shape is asserted on the mini department below
     ok(settings(mk("none"), "sales", {}).tabs.length > 0, "sales returns tabs")
@@ -2711,12 +2711,12 @@ function runTests() {
     ok(!b.prompt.includes('"new"') && !b.missing.includes("new"), "new is never a slot")
   })
   t("kind: generated from types.json per brand, then reel, script, versions", () => {
-    const kinds = (repo) => settings(mk("none"), "video", { repo }).tabs[1].groups[0].options.map((o) => o.value)
+    const kinds = (repo) => settings(mk("none"), "video", { repo }).tabs[2].groups[0].options.map((o) => o.value)
     eq(kinds("hogwarts").slice(0, 5), ["introduction", "spotlight", "tutorial", "support", "course"])
     eq(kinds("hogwarts").slice(-3), ["reel", "script", "versions"])
     ok(kinds("mkan").includes("listing") && !kinds("mkan").includes("feature"), "mkan has listing, not feature")
     ok(kinds("kun").includes("case-study"), "kun maps to the databayt brand")
-    eq(settings(mk("none"), "video", { repo: "hogwarts" }).tabs[1].groups[0].default, "introduction")
+    eq(settings(mk("none"), "video", { repo: "hogwarts" }).tabs[2].groups[0].default, "introduction")
   })
   t("compose: a film type sets film_type and applies its defaults unless picked", () => {
     const r = compose(mk("none"), "video", { repo: "hogwarts", set: { kind: "spotlight" } })
@@ -2753,7 +2753,7 @@ function runTests() {
   t("stage: more than four options is a summary line, not a question; unknown stage is an error", () => {
     const r = stage(mk("locked"), "video", "request", { project: "hogwarts-locked-v001" })
     ok(!r.questions.some((x) => x.key === "version"), "no version question")
-    ok(r.summary.some((l) => l.startsWith("Version:") && l.endsWith("(change it in the Audience tab)")), "summary line")
+    ok(r.summary.some((l) => l.startsWith("Version:") && l.endsWith("(change it in the New tab)")), "summary line")
     ok(r.questions.some((x) => x.key === "audience"), "audience is a question")
     eq([r.spec, r.spec_url], [null, null])
     ok(stage(mk("locked"), "video", "nope", { project: "hogwarts-locked-v001" }).error, "unknown stage")
@@ -2985,6 +2985,19 @@ function runTests() {
     const g = sh("hogwarts", { block: "attendance" }).tabs.find((x) => x.id === "pitch").groups[0]
     eq([g.key, g.default, g.options.map((o) => o.value)], ["pitch", "message", ["message", "demo"]])
   })
+  t("settings: every department follows the Sales menu: a default sub, at most six tabs per sub and repo, work before New, no choice tab with a `when`", () => {
+    for (const dept of ["business", "image", "marketing", "rnd", "support", "tech", "video"]) {
+      const pack = loadPack(dept)
+      const doc = deptJson(dept, "settings.json")
+      ok(defaultSubOf(pack), `${dept}: a default sub`)
+      ok(doc.tabs.every((x) => !x.keys || !x.when), `${dept}: a conditional choice tab would drop its slots from compose`)
+      for (const sub of pack.subs.map((x) => x.name)) for (const repo of pack.repos) {
+        const ids = settings(mk("none"), dept, { repo, sub }).tabs.map((x) => x.id)
+        ok(ids.length >= 2 && ids.length <= 6, `${dept}/${sub}/${repo}: ${ids.length} tabs`)
+        ok(ids.indexOf("kind") > 0, `${dept}/${sub}/${repo}: New comes after the work`)
+      }
+    }
+  })
   t("settings --all (sales): every tab with its `when`, and the jobs with label, subs, repos and confirm", () => {
     const r = sh("mkan", { all: true })
     eq(tabIds(r), ["funnel", "wave", "today", "schools", "tenants", "businesses", "board", "due", "money", "pitch", "jobs"])
@@ -3056,15 +3069,15 @@ function runTests() {
     ok(when({ nope: 1 }).some((m) => /not a condition/.test(m)), "stray key")
     ok(when("any").some((m) => /must be an object/.test(m)), "not an object")
   })
-  t("lintJobs: label en+ar, unique key, a job of engine.json or a hermes: job, known subs and repos, confirm shape", () => {
+  t("lintJobs: label en+ar, unique key, a job of engine.json or a hermes:/gh: job, known subs and repos, confirm shape", () => {
     const run = (jobs, info = { subs: new Set(["leads"]), repos: new Set(["hogwarts"]), jobKeys: new Set(["funnel"]) }) => { const errs = []; lintJobs(jobs, info, (m) => errs.push(m)); return errs }
     const L = { en: "A", ar: "أ" }
-    eq(run([{ key: "funnel", label: L, subs: null, repos: ["hogwarts"], confirm: null }, { key: "hermes:any-job", label: L, subs: ["leads"], repos: null, confirm: L }]), [])
+    eq(run([{ key: "funnel", label: L, subs: null, repos: ["hogwarts"], confirm: null }, { key: "hermes:any-job", label: L, subs: ["leads"], repos: null, confirm: L }, { key: "gh:databayt/kun/x.yml", label: L }]), [])
     eq(run(undefined), [])
     ok(run({}).length === 1, "not an array")
     ok(run([{ key: "funnel", label: { en: "A" } }]).length === 1, "label needs ar")
     ok(run([{ key: "funnel", label: L }, { key: "funnel", label: L }]).some((m) => /duplicate/.test(m)), "duplicate key")
-    ok(run([{ key: "ghost", label: L }]).some((m) => /no job of engine.json/.test(m)), "key not in engine.json")
+    ok(run([{ key: "ghost", label: L }]).some((m) => /no job of engine.json \(and not a hermes: or gh: job\)/.test(m)), "key not in engine.json")
     ok(run([{ key: "funnel", label: L, subs: ["ghost"] }]).some((m) => /subs: "ghost"/.test(m)), "unknown sub")
     ok(run([{ key: "funnel", label: L, repos: ["ghost"] }]).some((m) => /repos: "ghost"/.test(m)), "unknown repo")
     ok(run([{ key: "funnel", label: L, repos: [] }]).length === 1, "empty list")
@@ -3184,7 +3197,7 @@ function runTests() {
       fs.writeFileSync(path.join(DEPT_DIR, "mini", "settings.json"), JSON.stringify({ ...doc, open: "ghost" }))
       eq(lint("mini").filter((x) => /open/.test(x)).length, 1)
     })
-    eq(settings(mk("sales-none"), "support", {}).open, "desk")
+    eq(settings(mk("sales-none"), "support", {}).open, "waiting")
   })
   // ---- lanes: a department's types.json is a generic contract (formula, slot, any choice in defaults, recipe) ----
   const withLane = (fn) => {

@@ -17,22 +17,40 @@ The gear in the chat box opens the department's own menu. The plus button opens 
 node .claude/scripts/station.mjs settings --dept sales --json   # tabs, choices, open, plus
 ```
 
-| Department | Gear tabs                                   | Plus menu                                                                                 | Data    |
-| ---------- | ------------------------------------------- | ----------------------------------------------------------------------------------------- | ------- |
-| Video      | Film, Kind, Audience, Format, Style, Stages | Images, Videos, Audio, Documents, WhatsApp, Link, Reel from a video                       | own     |
-| Support    | Case, Reply, Gate, Desk                     | WhatsApp, Images, Documents, Link, Read the school groups, Send the waiting replies, Desk | private |
-| Sales      | Product, Market, Stage, Channel, Record     | Documents, Images, WhatsApp, Link, Quote a school, Quote a request, CRM record            | private |
-| Marketing  | Brand, Channel, Format, Voice               | Images, Videos, Documents, Link, Draft a post, Carousel                                   | own     |
+Every department's menu follows the Sales menu: the sub-department, the block and the tabs share one row, and at most six tabs show at once. The work comes first, every choice for a new piece of work sits on **New**, and **Jobs** is last. A tab with nothing to show for the repo is hidden.
+
+| Department | Opens on | Gear tabs |
+| --- | --- | --- |
+| Sales | Deals | By sub, repo and block: Funnel, Waves, Follow up, the CRM board, Jobs |
+| Tech | Web | Issues, New, Jobs |
+| Support | Support desk | Waiting, Open, Answers, Trial, New, Jobs. Incidents: Issues, New, Jobs |
+| Marketing | Copywriting | Calendar, Draft, Media, Publish, New, Jobs. Public relations has Measure in place of Media |
+| Video | Production | Films, Stages, New, Format, Style |
+| Image | Graphics | Issues, New |
+| Business | Vision | Issues, Funding (Vision only), New |
+| R&D | Research | Issues, New |
+
+- **Issues** lists the open GitHub issues of the department and repo, most urgent first. **Take** assigns a free one to you and **Continue** puts yours in the chat box. Open, Assign and Reply are in the row's menu.
+- **Jobs** runs, pauses and resumes the team jobs the department lists in `settings.json` → `jobs`. On a teammate's computer the request goes through kun and the engine Mac runs it. A person sees a job only when one of their departments lists it for one of their repos.
+
+| Department | Plus menu | Data |
+| --- | --- | --- |
+| Video | Images, Videos, Audio, Documents, WhatsApp, Link, Reel from a video | own |
+| Support | WhatsApp, Images, Documents, Link, Read the school groups, Send the waiting replies, Desk | private |
+| Sales | Documents, Images, WhatsApp, Link, Quote a school, Quote a request, CRM record | private |
+| Marketing | Images, Videos, Documents, Link, Draft a post, Carousel | own |
 
 **The gear.** The tabs are `departments/<dept>/settings.json`. A tab is a set of choices, or it names a `source` the app draws:
 
 | Source          | What the app draws                                                                                                         |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `ledger`        | The film strip: the films and the 14 stages (Video)                                                                        |
-| `support-panel` | The support desk: waiting replies, open cases, knowledge, lanes                                                            |
+| `support-panel` | The replies waiting for a person. The other desk views are `support-open`, `support-knowledge`, `support-trial` and `support-jobs` |
+| `dept-issues` | The Issues tab |
+| `team-jobs` | The Jobs tab |
 | `crm`           | One field for a CRM record id. It accepts `twenty:<type>:<id>` and nothing else: never a name, a phone number or a message |
 
-A source the app does not draw yet hides its tab. Today that is Support's School tab and Marketing's Week tab. `open` in the settings file names the tab the menu shows first; Support opens on its desk. The choices compose a request (`station.mjs compose`): its sentence shows above the box and the round button sends it. A department with no settings file has no gear.
+A source the app does not draw yet hides its tab. `open` in the settings file names the tab the menu shows first; Support opens on the waiting replies. The choices compose a request (`station.mjs compose`): its sentence shows above the box and the round button sends it. A department with no settings file has no gear.
 
 **The plus menu.** The rows are `plus` in the department's `pack.json`. A row attaches something, fills a formula into the box, or opens the gear on a source. A row the app has no handler for is hidden. A pack with no `plus` key gets the five attach rows the app always had.
 

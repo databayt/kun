@@ -131,6 +131,7 @@
   "subs": [
     {
       "name": "web",
+      "default": true,
       "title": "Web",
       "title_ar": "الويب",
       "keywords": {

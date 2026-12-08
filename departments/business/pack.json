@@ -41,6 +41,7 @@
   "subs": [
     {
       "name": "vision",
+      "default": true,
       "title": "Vision",
       "title_ar": "الرؤية",
       "keywords": {

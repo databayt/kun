@@ -1,98 +1,20 @@
 {
-  "$comment": "The Marketing department's settings menu as data (see departments/sales/settings.json and content/docs/station.mdx). No stages, so no choice names one. The first five tabs are the social pipeline (Calendar, Draft, Media, Publish, Measure), drawn by the Machine app inside the home page gear over /api/machine/social/*; it opens on Publish. The chip tabs follow. Voices follow the tone-by-audience list in content/docs/brand.mdx.",
+  "$comment": "The Marketing department's settings menu as data (see departments/sales/settings.json and content/docs/station.mdx). No stages, so no choice names one. The social pipeline (Calendar, Draft, Media, Publish, Measure), drawn by the Machine app inside the home page gear over /api/machine/social/*; it opens on Publish.  Voices follow the tone-by-audience list in content/docs/brand.mdx. The menu follows Sales: the sub and block selects and at most six tabs on one row, the real work first (`open`), every choice of a new request on the one New tab, Jobs last. New carries no `when`: a conditional choice tab counts in compose only while it is open.",
   "dept": "marketing",
   "open": "publish",
+  "jobs": [
+    {"key": "social-drafts", "label": {"en": "Write waiting drafts", "ar": "كتابة المسودات المنتظرة"}, "subs": null, "repos": null, "confirm": null},
+    {"key": "social-seed", "label": {"en": "This week's drafts", "ar": "مسودات هذا الأسبوع"}, "subs": null, "repos": null, "confirm": null},
+    {"key": "gh:databayt/kun/social-metrics.yml", "label": {"en": "Post numbers", "ar": "أرقام المنشورات"}, "subs": ["relations"], "repos": null, "confirm": null}
+  ],
   "tabs": [
-    {
-      "id": "calendar",
-      "label": {
-        "en": "Calendar",
-        "ar": "التقويم"
-      },
-      "source": "social-calendar"
-    },
-    {
-      "id": "draft",
-      "label": {
-        "en": "Draft",
-        "ar": "المسودة"
-      },
-      "source": "social-draft"
-    },
-    {
-      "id": "media",
-      "label": {
-        "en": "Media",
-        "ar": "الوسائط"
-      },
-      "source": "social-media"
-    },
-    {
-      "id": "publish",
-      "label": {
-        "en": "Publish",
-        "ar": "النشر"
-      },
-      "source": "social-publish"
-    },
-    {
-      "id": "measure",
-      "label": {
-        "en": "Measure",
-        "ar": "القياس"
-      },
-      "source": "social-measure"
-    },
-    {
-      "id": "kind",
-      "label": {
-        "en": "Kind",
-        "ar": "النوع"
-      },
-      "keys": [
-        "kind"
-      ]
-    },
-    {
-      "id": "brand",
-      "label": {
-        "en": "Brand",
-        "ar": "العلامة"
-      },
-      "keys": [
-        "brand"
-      ]
-    },
-    {
-      "id": "channel",
-      "label": {
-        "en": "Channel",
-        "ar": "القناة"
-      },
-      "keys": [
-        "channel"
-      ]
-    },
-    {
-      "id": "format",
-      "label": {
-        "en": "Format",
-        "ar": "الصيغة"
-      },
-      "keys": [
-        "format"
-      ]
-    },
-    {
-      "id": "voice",
-      "label": {
-        "en": "Voice",
-        "ar": "النبرة"
-      },
-      "keys": [
-        "voice"
-      ]
-    }
+    {"id": "calendar", "label": {"en": "Calendar", "ar": "التقويم"}, "source": "social-calendar", "when": {"subs": ["copywriting", "relations"]}},
+    {"id": "draft", "label": {"en": "Draft", "ar": "المسودة"}, "source": "social-draft"},
+    {"id": "media", "label": {"en": "Media", "ar": "الوسائط"}, "source": "social-media", "when": {"subs": ["copywriting"]}},
+    {"id": "publish", "label": {"en": "Publish", "ar": "النشر"}, "source": "social-publish"},
+    {"id": "measure", "label": {"en": "Measure", "ar": "القياس"}, "source": "social-measure", "when": {"subs": ["relations"]}},
+    {"id": "kind", "label": {"en": "New", "ar": "جديد"}, "keys": ["kind", "brand", "channel", "format", "voice"]},
+    {"id": "jobs", "label": {"en": "Jobs", "ar": "المهام"}, "source": "team-jobs"}
   ],
   "sentence": {
     "en": "{kind} · {brand} · {channel} · {format} · {voice}",

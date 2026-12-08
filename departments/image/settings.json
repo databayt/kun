@@ -1,37 +1,10 @@
 {
-  "$comment": "The image department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). `kind` is filled from types.json (the repo's lanes). No stages, so no choice names one.",
+  "$comment": "The image department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). `kind` is filled from types.json (the repo's lanes). No stages, so no choice names one. The menu follows Sales: the sub and block selects and at most six tabs on one row, the real work first (`open`), every choice of a new request on the one New tab, Jobs last. New carries no `when`: a conditional choice tab counts in compose only while it is open.",
   "dept": "image",
+  "open": "issues",
   "tabs": [
-    {
-      "id": "kind",
-      "label": {
-        "en": "Lane",
-        "ar": "المسار"
-      },
-      "keys": [
-        "kind"
-      ]
-    },
-    {
-      "id": "ratio",
-      "label": {
-        "en": "Ratio",
-        "ar": "النسبة"
-      },
-      "keys": [
-        "ratio"
-      ]
-    },
-    {
-      "id": "platform",
-      "label": {
-        "en": "Platform",
-        "ar": "المنصة"
-      },
-      "keys": [
-        "platform"
-      ]
-    }
+    {"id": "issues", "label": {"en": "Issues", "ar": "المسائل"}, "source": "dept-issues"},
+    {"id": "kind", "label": {"en": "New", "ar": "جديد"}, "keys": ["kind", "ratio", "platform"]}
   ],
   "sentence": {
     "en": "{kind} · {ratio} · {platform}",
@@ -40,8 +13,8 @@
   "choices": {
     "kind": {
       "label": {
-        "en": "Lane",
-        "ar": "المسار"
+        "en": "Kind",
+        "ar": "النوع"
       },
       "q": {
         "en": "What do you need?",

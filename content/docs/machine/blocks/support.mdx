@@ -14,7 +14,7 @@ For the department, see [Chat](/docs/machine/chat) and [Dispatch](/docs/machine/
 | | |
 | --- | --- |
 | **Folder** | `src/components/support/` |
-| **Screen** | `/support/` is the home (three flat rows). `?view=` opens one view: `open`, `waiting`, `knowledge`, `lanes`, `jobs`, `trial`. `&item=<caseId>` opens one case. The same six views also show as a tabbed panel (`SupportPanel`) in the chat box gear, for the tab whose source is `support-panel` |
+| **Screen** | `/support/` is the home (three flat rows). `?view=` opens one view: `open`, `waiting`, `knowledge`, `lanes`, `jobs`, `trial`. `&item=<caseId>` opens one case. In the chat box gear, `SupportPanel` draws one view per tab: waiting, open, knowledge, trial, and jobs with the lanes folded under it |
 | **Pure part** | `pure.ts`: stages, lanes, jobs, views, SLA clock, spans in two languages, case filters, the gate thresholds, the outcome parser. Tested by `pure.test.ts` with `node --test` |
 | **Async face** | `actions.ts` |
 | **Rust part** | `rust.rs` (plugin `support`) |

@@ -3,6 +3,7 @@ import {
   REQUEST_TTL_MS,
   clearRequest,
   engineRequests,
+  allJobs,
   jobsFromSettings,
   jobsView,
   pendingRequests,
@@ -17,10 +18,13 @@ import type { Store } from "./sales";
 
 const profile = (o: Partial<Profile> = {}): Profile => ({ login: "x", github: "x", name: "X", os: "", department: null, departments: ["sales"], repos: ["hogwarts"], catalog: "profile", ...o });
 const defs: JobDef[] = [
-  { key: "funnel", repos: ["hogwarts"], confirm: null },
-  { key: "mkan-crm-hygiene", repos: ["mkan"], confirm: null },
-  { key: "hermes:mkan-demand-match", repos: ["mkan"], confirm: { en: "msgs tenants", ar: "رسائل" } },
-  { key: "sales-sync", repos: ["hogwarts", "mkan", "kun"], confirm: null },
+  { key: "funnel", department: "sales", repos: ["hogwarts"], confirm: null },
+  { key: "mkan-crm-hygiene", department: "sales", repos: ["mkan"], confirm: null },
+  { key: "hermes:mkan-demand-match", department: "sales", repos: ["mkan"], confirm: { en: "msgs tenants", ar: "رسائل" } },
+  { key: "sales-sync", department: "sales", repos: ["hogwarts", "mkan", "kun"], confirm: null },
+  { key: "domains", department: "tech", repos: null, confirm: null },
+  { key: "gh:databayt/kun/ci.yml", department: "tech", repos: ["kun"], confirm: { en: "runs CI", ar: "تشغيل" } },
+  { key: "sales-sync", department: "tech", repos: ["kun"], confirm: { en: "sync from tech", ar: "مزامنة" } },
 ];
 const mapStore = (): Store & { m: Map<string, unknown> } => {
   const m = new Map<string, unknown>();
@@ -31,18 +35,34 @@ const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
 
 describe("the allowed list", () => {
   it("a missing or broken list allows nothing", () => {
-    expect(jobsFromSettings({})).toEqual([]);
-    expect(jobsFromSettings({ jobs: "x" })).toEqual([]);
-    expect(jobsFromSettings(null)).toEqual([]);
-    expect(jobsFromSettings({ jobs: [{ key: "a", repos: null }, { nokey: 1 }, { key: "a" }] }).map((j) => j.key)).toEqual(["a"]);
+    expect(jobsFromSettings({}, "sales")).toEqual([]);
+    expect(jobsFromSettings({ jobs: "x" }, "sales")).toEqual([]);
+    expect(jobsFromSettings(null, "sales")).toEqual([]);
+    expect(jobsFromSettings({ jobs: [{ key: "a", repos: null }, { nokey: 1 }, { key: "a" }] }, "sales").map((j) => j.key)).toEqual(["a"]);
   });
-  it("the shipped settings.json parses", () => {
-    expect(jobsFromSettings().every((j) => typeof j.key === "string")).toBe(true);
+  it("the shipped settings files parse, each listing filed under its department", () => {
+    const all = allJobs();
+    expect(all.every((j) => typeof j.key === "string" && typeof j.department === "string")).toBe(true);
+    expect(all.length).toBeLessThanOrEqual(100);
   });
-  it("only jobs whose repos intersect the profile's", () => {
+  it("the union keeps a key listed by two departments as two listings; a broken file costs only itself", () => {
+    const u = allJobs({ sales: { jobs: [{ key: "k", repos: ["a"] }] }, tech: { jobs: [{ key: "k", repos: null }] }, rnd: "broken", video: { jobs: 5 } });
+    expect(u.map((j) => `${j.department}:${j.key}`)).toEqual(["sales:k", "tech:k"]);
+  });
+  it("only jobs whose department is the profile's and whose repos intersect", () => {
     expect(visibleJobs(profile(), defs).map((j) => j.key)).toEqual(["funnel", "sales-sync"]);
     expect(visibleJobs(profile({ repos: ["mkan"] }), defs).length).toBe(3);
     expect(visibleJobs(profile({ departments: ["video"] }), defs)).toEqual([]);
+  });
+  it("a tech-only profile sees tech jobs and none of sales", () => {
+    const t = profile({ departments: ["tech"], repos: ["kun"] });
+    expect(visibleJobs(t, defs).map((j) => j.key)).toEqual(["domains", "gh:databayt/kun/ci.yml", "sales-sync"]);
+    expect(visibleJobs(t, defs).every((j) => j.department === "tech")).toBe(true);
+    expect(visibleJobs(profile({ departments: ["tech"], repos: ["mkan"] }), defs).map((j) => j.key)).toEqual(["domains"]);
+  });
+  it("a profile in both departments sees a key through either listing", () => {
+    const b = profile({ departments: ["sales", "tech"], repos: ["kun"] });
+    expect(visibleJobs(b, defs).filter((j) => j.key === "sales-sync").map((j) => j.department)).toEqual(["sales", "tech"]);
   });
 });
 
@@ -61,6 +81,28 @@ describe("requests", () => {
     expect(s.m.size).toBe(0);
     expect((await requestJob(s, p, "ali", { key: "hermes:mkan-demand-match", verb: "run", confirm: true }, defs, now)).ok).toBe(true);
     expect((await requestJob(s, p, "ali", { key: "hermes:mkan-demand-match", verb: "pause" }, defs, now)).ok).toBe(true);
+  });
+  it("a tech-only profile cannot request a sales job, and a sales profile cannot request a tech one", async () => {
+    const s = mapStore();
+    const t = profile({ departments: ["tech"], repos: ["hogwarts"] });
+    expect(await requestJob(s, t, "ali", { key: "funnel", verb: "run" }, defs, now)).toEqual({ ok: false, reason: "unknown_job" });
+    expect(await requestJob(s, profile(), "ali", { key: "domains", verb: "run" }, defs, now)).toEqual({ ok: false, reason: "unknown_job" });
+    expect(await requestJob(s, t, "ali", { key: "domains", verb: "run" }, defs, now)).toMatchObject({ ok: true });
+  });
+  it("a key in two departments: the confirm of any listing the caller sees is enforced", async () => {
+    const s = mapStore();
+    const sales = profile({ repos: ["kun"] });
+    expect((await requestJob(s, sales, "ali", { key: "sales-sync", verb: "run" }, defs, now)).ok).toBe(true);
+    const both = profile({ departments: ["sales", "tech"], repos: ["kun"] });
+    expect(await requestJob(mapStore(), both, "ali", { key: "sales-sync", verb: "run" }, defs, now)).toMatchObject({ ok: false, reason: "confirm", why: { en: "sync from tech" } });
+    expect((await requestJob(mapStore(), both, "ali", { key: "sales-sync", verb: "run", confirm: true }, defs, now)).ok).toBe(true);
+    const tech = profile({ departments: ["tech"], repos: ["kun"] });
+    expect(await requestJob(mapStore(), tech, "ali", { key: "gh:databayt/kun/ci.yml", verb: "run" }, defs, now)).toMatchObject({ reason: "confirm" });
+    expect((await requestJob(mapStore(), tech, "ali", { key: "gh:databayt/kun/ci.yml", verb: "pause" }, defs, now)).ok).toBe(true);
+  });
+  it("a repo outside the profile is unknown even in the right department", async () => {
+    const t = profile({ departments: ["tech"], repos: ["mkan"] });
+    expect(await requestJob(mapStore(), t, "ali", { key: "gh:databayt/kun/ci.yml", verb: "run", confirm: true }, defs, now)).toEqual({ ok: false, reason: "unknown_job" });
   });
   it("one pending request per key+verb", async () => {
     const s = mapStore();
@@ -115,5 +157,24 @@ describe("states", () => {
     expect(v.jobs.map((j) => j.key)).toEqual(["funnel"]);
     expect(v.jobs[0].lastOk).toBe("t");
     expect(v.pushedAt).toBe(now.toISOString());
+  });
+  it("a profile with no visible jobs gets empty lists, not an error", async () => {
+    const s = mapStore();
+    s.m.set("sales:job-requests", [{ id: "1", key: "funnel", verb: "run", by: "a", at: ago(1000) }]);
+    s.m.set("sales:jobs", { jobs: [{ key: "funnel", state: "ok", paused: false, lastOk: null, next: null, actions: [] }], pushedAt: "t", pushedBy: "mac" });
+    const v = await jobsView(s, profile({ departments: ["video"] }), defs, now);
+    expect(v.jobs).toEqual([]);
+    expect(v.pending).toEqual([]);
+  });
+  it("a tech profile sees tech states and requests only", async () => {
+    const s = mapStore();
+    s.m.set("sales:job-requests", [
+      { id: "1", key: "funnel", verb: "run", by: "a", at: ago(1000) },
+      { id: "2", key: "domains", verb: "run", by: "a", at: ago(1000) },
+    ]);
+    s.m.set("sales:jobs", { jobs: [{ key: "funnel", state: "ok" }, { key: "domains", state: "ok" }], pushedAt: "t", pushedBy: "mac" });
+    const v = await jobsView(s, profile({ departments: ["tech"], repos: ["kun"] }), defs, now);
+    expect(v.jobs.map((j) => j.key)).toEqual(["domains"]);
+    expect(v.pending.map((r) => r.id)).toEqual(["2"]);
   });
 });

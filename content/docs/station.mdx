@@ -203,25 +203,25 @@ The scores can be checked by hand. Continue production is 3 for `continue` plus 
 
 ## The settings menu
 
-The home screen has a **gear** in the chat box. It opens a menu of six tabs. The tabs read as one
-sentence, left to right: **Film · Kind · Audience · Format · Style · Stages**. Each tab answers one
-clause: which film, what kind, for whom, where it is shown, how it looks, and where the line stands.
+The home screen has a **gear** in the chat box. It opens the department's menu: the sub-department, the
+block and at most six tabs in one row. The tabs of every department are listed in
+[the control room](/docs/machine/control-room). Video's are **Films · Stages · New · Format · Style**: the
+films and where the line stands first, then the choices for a new one.
 
 | Tab | Clause | What it holds |
 | --- | --- | --- |
-| **Film** | Which film | A new film, or one card for each open film |
-| **Kind** | What | The repo's lanes from `types.json` (Hogwarts: introduction, spotlight, tutorial, support, course, academy, what's new, testimonial, promo; mkan has `listing`; databayt has `product` and `case-study`), then reel from a video, video script, all versions |
-| **Audience** | For whom | The audience and the version (market and language, such as `sd-ar`) |
+| **Films** | Which film | A new film, or one row for each open film |
+| **Stages** | The line | The 14 stages, each with its lock and its gate |
+| **New** | What and for whom | The audience and the version (market and language, such as `sd-ar`), and the kind: the repo's lanes from `types.json` (Hogwarts: introduction, spotlight, tutorial, support, course, academy, what's new, testimonial, promo; mkan has `listing`; databayt has `product` and `case-study`), then reel from a video, video script, all versions |
 | **Format** | Where | Platform, ratio, length, resolution, frame rate |
 | **Style** | How | The look, the voice, the captions, the music |
-| **Stages** | The line | The 14 stage cards, each with its lock and its gate |
 
 The menu is data, not code. It lives in `departments/<dept>/settings.json`, so a choice can change
-without a new app. A department that has this file gets the gear. Today Video, Sales, Support and Marketing each have one. Only Video has a Stages tab, because only Video has a production ledger.
+without a new app. A department that has this file gets the gear. Every department has one. Only Video has a Stages tab, because only Video has a production ledger.
 
 **The plus menu.** The + in the chat box opens a list of rows. `pack.json` → `plus` says which rows. Each row is one of three kinds: `attach` (a file or link to add), `action` (a formula to start) or `source` (a list the app fills, such as the CRM). With no `plus`, the box shows the five default attach rows.
 
-**The menu opens on a tab.** `settings.json` may name `"open"`, the id of the tab the menu shows first. `settings` returns it as `open`, and null when the file does not name one. `lint` fails when the id is not one of the tabs. Support opens on its desk.
+**The menu opens on a tab.** `settings.json` may name `"open"`, the id of the tab the menu shows first. `settings` returns it as `open`, and null when the file does not name one. `lint` fails when the id is not one of the tabs. Support opens on the waiting replies.
 
 **The data class.** `pack.json` → `data` is `private` or `own`. A formula may override it in its own header. `fill` and `board` both carry it. It tells the app whether a run may ever use a free model: private data never does.
 

@@ -108,6 +108,7 @@
   "subs": [
     {
       "name": "research",
+      "default": true,
       "title": "Research",
       "title_ar": "البحث",
       "keywords": {

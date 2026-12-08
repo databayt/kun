@@ -11,7 +11,7 @@
 //    .data/sales-metrics.json, scripts/funnel/templates/variants.json, and the newest jobs/funding/waves/*.proposal.json as `funding` (a missing or broken file is sent as null).
 //    Approvals run first, so the state pushed already shows them.
 // 3. Team jobs (kun#299), after the approvals: GET /api/machine/sales/jobs?pending=1 → requests {id, key, verb, by, at}. Each is
-//    re-checked here (key in departments/sales/settings.json `jobs`, verb run|pause|resume, younger than 1 hour; the rest are dropped),
+//    re-checked here (key in any department's settings.json `jobs`, verb run|pause|resume, younger than 1 hour; the rest are dropped),
 //    DELETEd FIRST (a crash must never run one twice), then `node .claude/scripts/jobs.mjs <verb> <key> --json` runs with no shell.
 //    sales-sync never runs itself from a request: that one is only cleared. Then PUT /api/machine/sales/jobs the states of the listed
 //    jobs (key, state, paused, last_ok, next, actions) from `jobs.mjs list --json`. A jobs route that is not deployed yet is one clear
@@ -41,14 +41,24 @@ const kunDir = join(import.meta.dirname, "../..");
 const jobsMjs = join(kunDir, ".claude/scripts/jobs.mjs");
 const VERBS = ["run", "pause", "resume"];
 const REQUEST_TTL_MS = 60 * 60 * 1000;
-/** The job keys teammates may request: settings.json `jobs`; a missing or broken list allows nothing. */
+/** The job keys teammates may request: the union of every department's settings.json `jobs`; one broken file allows nothing of its own and costs the others nothing. */
 function allowedJobs() {
+  const keys = new Set();
+  let dirs = [];
   try {
-    const list = JSON.parse(readFileSync(join(kunDir, "departments/sales/settings.json"), "utf8")).jobs;
-    return new Set((Array.isArray(list) ? list : []).map((j) => j?.key).filter((k) => typeof k === "string" && k));
+    dirs = readdirSync(join(kunDir, "departments"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
   } catch {
-    return new Set();
+    return keys;
   }
+  for (const d of dirs) {
+    try {
+      const list = JSON.parse(readFileSync(join(kunDir, "departments", d, "settings.json"), "utf8")).jobs;
+      for (const j of Array.isArray(list) ? list : []) if (typeof j?.key === "string" && j.key) keys.add(j.key);
+    } catch {
+      /* no settings.json, or a broken one */
+    }
+  }
+  return keys;
 }
 const validLogin = (s) => typeof s === "string" && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(s);
 
@@ -160,7 +170,7 @@ function jobsCli(args, timeout = 120_000) {
 async function teamJobs() {
   const allowed = allowedJobs();
   if (!allowed.size) {
-    console.log("jobs: settings.json has no jobs list, nothing to do");
+    console.log("jobs: no department settings.json has a jobs list, nothing to do");
     return;
   }
   let requests = [];

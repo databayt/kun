@@ -1,27 +1,15 @@
 {
-  "$comment": "The tech department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). `kind` is filled from types.json (the repo's lanes). No stages, so no choice names one.",
+  "$comment": "The tech department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). `kind` is filled from types.json (the repo's lanes). No stages, so no choice names one. The menu follows Sales: the sub and block selects and at most six tabs on one row, the real work first (`open`), every choice of a new request on the one New tab, Jobs last. New carries no `when`: a conditional choice tab counts in compose only while it is open.",
   "dept": "tech",
+  "open": "issues",
+  "jobs": [
+    {"key": "gh:databayt/hogwarts/codeql.yml", "label": {"en": "Security scan", "ar": "فحص الأمان"}, "subs": null, "repos": ["hogwarts"], "confirm": null},
+    {"key": "gh:databayt/kun/domains.yml", "label": {"en": "Domains and mail", "ar": "النطاقات والبريد"}, "subs": ["infra"], "repos": null, "confirm": {"en": "A failing domain opens a public issue. Go on?", "ar": "إن تعطل نطاق فستُفتح مسألة عامة. هل نتابع؟"}}
+  ],
   "tabs": [
-    {
-      "id": "kind",
-      "label": {
-        "en": "Lane",
-        "ar": "المسار"
-      },
-      "keys": [
-        "kind"
-      ]
-    },
-    {
-      "id": "env",
-      "label": {
-        "en": "Environment",
-        "ar": "البيئة"
-      },
-      "keys": [
-        "env"
-      ]
-    }
+    {"id": "issues", "label": {"en": "Issues", "ar": "المسائل"}, "source": "dept-issues"},
+    {"id": "kind", "label": {"en": "New", "ar": "جديد"}, "keys": ["kind", "env"]},
+    {"id": "jobs", "label": {"en": "Jobs", "ar": "المهام"}, "source": "team-jobs"}
   ],
   "sentence": {
     "en": "{kind} · {env}",
@@ -30,8 +18,8 @@
   "choices": {
     "kind": {
       "label": {
-        "en": "Lane",
-        "ar": "المسار"
+        "en": "Kind",
+        "ar": "النوع"
       },
       "q": {
         "en": "What do you need?",

@@ -58,14 +58,14 @@ flowchart TD
 
 ### Tabs that depend on the pick
 
-A department may show different tabs for the sub-department, the repo and the block the person picked (Sales does). `station.mjs settings` answers in two forms:
+A department may show different tabs for the sub-department, the repo and the block the person picked (Sales, Support, Marketing and Business do). `station.mjs settings` answers in two forms:
 
 | Call | Answer |
 | --- | --- |
 | `settings --dept sales --repo mkan` | Only the tabs that fit the default sub (the pack sub marked `"default": true`, one per pack), the repo and no block. No `when`, no `jobs`. `open` falls to the first visible tab when its own is hidden |
 | `settings --dept sales --repo mkan --all` | Every tab, each with its `when`, and the top-level `jobs`, so the app filters as the person changes the sub or picks a block |
 
-`--sub` and `--block` also filter the plain form. A tab's `when` is `null` (always) or `{ subs?, repos?, blocks? }`. A missing list is no condition, `blocks: "any"` means only when a block is picked, and a list means only for those blocks. `jobs` is `[{ key, label, subs, repos, confirm }]`: the team jobs the Sales Jobs tab may run, pause or resume (`subs` and `repos` of `null` mean all, `confirm` is the question to ask first or `null`). A department whose tabs have no `when` answers as before.
+`--sub` and `--block` also filter the plain form. A tab's `when` is `null` (always) or `{ subs?, repos?, blocks? }`. A missing list is no condition, `blocks: "any"` means only when a block is picked, and a list means only for those blocks. `jobs` is `[{ key, label, subs, repos, confirm }]`: the team jobs the Jobs tab may run, pause or resume (`subs` and `repos` of `null` mean all, `confirm` is the question to ask first or `null`). A department whose tabs have no `when` answers as before.
 
 `compose` counts only the choices that are given or sit on a tab that fits, and a conditional tab's default (the Pitch tab) counts only while nothing else is given, so a lane's pick never drags the pitch in.
 
@@ -78,7 +78,9 @@ A department may show different tabs for the sub-department, the repo and the bl
 | Source | Drawn as |
 | --- | --- |
 | none (a choice tab) | Groups of chips: a label, then one chip per option, one pressed |
-| `support-panel` | The support desk panel |
+| `dept-issues` | The open GitHub issues of the department and repo (`tasks/issues-view.tsx`) |
+| `team-jobs` | The team jobs listed in `settings.json`. The tab hides when none fits the sub and repo |
+| `support-panel`, `support-open`, `support-knowledge`, `support-trial`, `support-jobs` | One view each of the support desk. `support-panel` is the waiting replies; an app released before 2026-12-08 draws the whole desk there |
 | `crm` | One field for a CRM record id |
 | `sales-today`, `sales-wave`, `sales-funnel`, `sales-templates`, `sales-pipeline` | The matching Sales view |
 | `social-calendar`, `social-draft`, `social-media`, `social-publish`, `social-measure` | The matching Marketing view, over `/api/machine/social/*` |
@@ -126,9 +128,9 @@ The block reads `station.mjs settings` and `station.mjs compose` only through th
 
 | Limit | Value |
 | --- | --- |
-| Generic panel height | 50% of the viewport, at most 24 rem; a Sales view gets 70%, at most 36 rem; the support desk sizes itself |
+| Tab content height | 38% of the viewport, at most 20 rem, in every department; the first row stays in place |
 | CRM record id | `twenty:` + a type + an id of 8 or more hex characters and dashes |
-| Sources drawn | 7 (support desk, CRM, 5 Sales views) plus the Video ledger |
+| Sources drawn | The list in `GEAR_SOURCES`, plus the Video ledger |
 
 ## Where the code is
 
