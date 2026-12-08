@@ -59,9 +59,13 @@ describe("findFacebookVideo", () => {
     list([{ id: "9", description: "caption\r\n", created_time: at(1) }, { id: "8", description: "caption", created_time: at(-120) }]);
     expect(await findFacebookVideo("caption", since, "balqalam")).toEqual({ status: "found", id: "9" });
   });
-  it("absent: only older or different videos", async () => {
-    list([{ id: "8", description: "caption", created_time: at(-120) }, { id: "7", description: "other", created_time: at(2) }]);
+  it("absent: no video at all since the attempt", async () => {
+    list([{ id: "8", description: "caption", created_time: at(-120) }]);
     expect(await findFacebookVideo("caption", since, "balqalam")).toEqual({ status: "absent" });
+  });
+  it("ambiguous: a new video whose text does not match (Facebook may have changed ours)", async () => {
+    list([{ id: "7", description: "Caption ", created_time: at(2) }]);
+    expect((await findFacebookVideo("caption", since, "balqalam")).status).toBe("ambiguous");
   });
   it("ambiguous: a new video with no description yet", async () => {
     list([{ id: "9", created_time: at(1) }]);

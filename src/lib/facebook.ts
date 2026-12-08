@@ -315,10 +315,8 @@ const norm = (s: string): string => s.replace(/\r\n?/g, "\n").trim();
 // created_time is a Video field). Conservative on purpose — the caller only
 // retries on `absent`:
 //  - one match -> found; two or more -> ambiguous
-//  - a video in the window with NO description may be ours still processing
-//    -> ambiguous
-//  - a full page whose oldest row is still inside the window may hide older
-//    rows -> ambiguous
+//  - any other video in the window may be ours: Facebook may return the text
+//    changed, or not yet -> ambiguous. Only "no new video at all" is absent
 //  - any transport or Graph error -> error
 export async function findFacebookVideo(
   text: string,
@@ -365,11 +363,9 @@ export async function findFacebookVideo(
     if (matches.length > 1) {
       return { status: "ambiguous", reason: "several matching videos" };
     }
-    if (inWindow.some((r) => !r.description)) {
-      return { status: "ambiguous", reason: "a new video has no description yet" };
-    }
-    if (rows.length >= LIMIT && rows.every((r) => r.at >= floor)) {
-      return { status: "ambiguous", reason: "the lookup page was full" };
+    // Any other new video may be ours with its text changed or not yet listed.
+    if (inWindow.length > 0) {
+      return { status: "ambiguous", reason: "a new video is on the page and its text does not match" };
     }
     return { status: "absent" };
   } catch (err: unknown) {
