@@ -27,7 +27,8 @@ export type Bilingual = { en: string; ar: string };
 
 export const MAX_RECORDS = 50;
 export const MAX_QUERY = 60;
-const MAX_SCAN_PAGES = 10;
+/** 12,000 rows; hogwarts holds 3,902 (2026-12-08). Past it an add is refused, never let through half checked. */
+const MAX_SCAN_PAGES = 60;
 const MAX_MATCHES = 5;
 // eslint-disable-next-line no-control-regex
 const badChar = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/;
@@ -685,7 +686,7 @@ export function findDuplicates(
   };
 }
 
-/** Every row of the object (a page is 200; at most MAX_SCAN_PAGES): the phone cannot be searched server side, it is stored as typed. */
+/** Every row of the object (a page is 200), or an error when there are more than MAX_SCAN_PAGES: the phone cannot be searched server side, it is stored as typed. */
 async function scanRows(
   cfg: TwentyConfig,
   a: Adapter,
@@ -700,10 +701,10 @@ async function scanRows(
       pageInfo?: { hasNextPage?: boolean; endCursor?: string };
     };
     out.push(...rowsOf(raw, a.list));
-    if (!raw?.pageInfo?.hasNextPage || !raw.pageInfo.endCursor) break;
+    if (!raw?.pageInfo?.hasNextPage || !raw.pageInfo.endCursor) return out;
     cursor = raw.pageInfo.endCursor;
   }
-  return out;
+  throw new CrmError("crm_refused", 502);
 }
 
 export type AddResult =

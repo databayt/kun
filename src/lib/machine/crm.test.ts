@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   addRecord,
   addSchema,
@@ -154,6 +154,32 @@ describe("duplicates", () => {
     const r2 = await addRecord(cfg, { repo: "hogwarts", sub: "leads", name: "نور الأهلية مدرسه" }, "ali", t2.f);
     expect(r2).toMatchObject({ ok: false, reason: "similar", matches: [{ id: B }] });
     expect(t2.calls.some((c) => c.method !== "GET")).toBe(false);
+  });
+  it("a match on the twentieth page is still found, and a scan that cannot finish refuses", async () => {
+    const pages = (last: number) => {
+      let n = 0;
+      const posts: string[] = [];
+      const f = (async (url: string | URL | Request, init?: RequestInit) => {
+        if ((init?.method ?? "GET") !== "GET") posts.push(String(url));
+        n++;
+        const hit = n === last;
+        return new Response(JSON.stringify({ data: { companies: hit ? [{ id: A, name: "Existing", stage: "COLD", schoolPhone: "0912345678" }] : [] }, pageInfo: { hasNextPage: !hit, endCursor: `c${n}` } }), { status: 200 });
+      }) as typeof fetch;
+      return { f, posts };
+    };
+    const add = { repo: "hogwarts" as const, sub: "leads" as const, name: "Brand new", phone: "+249912345678" };
+    const p20 = pages(20);
+    expect(await addRecord(cfg, add, "ali", p20.f)).toMatchObject({ ok: false, reason: "duplicate" });
+    const endless = pages(0);
+    await expect(addRecord(cfg, add, "ali", endless.f)).rejects.toThrow();
+    expect([...p20.posts, ...endless.posts]).toEqual([]);
+  });
+  it("the route answers similar as data, not as an error", async () => {
+    vi.doMock("server-only", () => ({}));
+    const { crmResult } = await import("./crm-route");
+    const res = crmResult({ ok: false, reason: "similar" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: false, reason: "similar" });
   });
   it("confirm passes a similar name, never the same phone", async () => {
     const t = twenty({ "GET companies": { data: { companies: [{ id: B, name: "مدرسة النور الأهلية", stage: "COLD", schoolPhone: "0912345678" }] } }, "POST companies": { data: { createCompany: { id: A } } } });
