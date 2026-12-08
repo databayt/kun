@@ -1,5 +1,5 @@
 {
-  "$comment": "Task categories: the kind of work a request is, across every department. Read by the Machine app's gate (gate|categories). A department's own formula always wins; a category only adds its deliverable and acceptance lines when the department has no formula for the request, and names the information that, when missing, the agent must ask about or state as an assumption. Triggers are whole words or phrases, matched with the gate's folding (case, diacritics, alef forms, the Arabic article). Bump a category's version when its lines change: the ledger records category ids, the eval reads them. Lines describe the shape of the result only: who may publish, send, commit or execute is the route's and the pack's to say, never a category's.",
+  "$comment": "Task categories: the kind of work a request is, across every department. Read by the Machine app's gate (gate|categories). A department's own formula always wins; a category only adds its deliverable and acceptance lines when the department has no formula for the request, and names the information that, when missing, the agent must ask about or state as an assumption. Triggers are whole words or phrases, matched with the gate's folding (case, diacritics, alef forms, the Arabic article). Bump a category's version when its lines change: the ledger records category ids, the eval reads them. Lines describe the shape of the result only: who may publish, send, commit or execute is the route's and the pack's to say, never a category's. A requirement's optional `options` are ready answers the app offers while a person types; each one must contain a word of its `any`.",
   "version": 1,
   "fallback": "general",
   "categories": [
@@ -363,6 +363,10 @@
             "en": "who it is for (brand, audience or channel)",
             "ar": "لمن (العلامة أو الجمهور أو القناة)"
           },
+          "options": {
+            "en": ["for parents", "on Facebook", "on WhatsApp"],
+            "ar": ["لأولياء الأمور", "على فيسبوك", "على واتساب"]
+          },
           "any": {
             "en": [
               "for",
@@ -449,6 +453,10 @@
             "en": "when it runs and what starts it",
             "ar": "متى تعمل وما الذي يبدأها"
           },
+          "options": {
+            "en": ["every day", "every week", "after each deploy"],
+            "ar": ["كل يوم", "كل أسبوع", "بعد كل نشر"]
+          },
           "any": {
             "en": ["every", "daily", "weekly", "when", "after", "at", "on"],
             "ar": ["كل", "يوميا", "اسبوعيا", "عندما", "بعد", "الساعة"]
@@ -526,6 +534,10 @@
           "label": {
             "en": "who receives it",
             "ar": "من يستلمها"
+          },
+          "options": {
+            "en": ["to the school", "to the client", "to the team"],
+            "ar": ["إلى المدرسة", "إلى العميل", "إلى الفريق"]
           },
           "any": {
             "en": [
