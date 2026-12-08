@@ -10,6 +10,7 @@
     "intent": "take one post the whole way to the approval gate"
   },
   "route": "do",
+  "subs": ["social", "campaigns"],
   "gate": null,
   "slots": {
     "brand": {
@@ -34,7 +35,9 @@
         "Instagram",
         "LinkedIn",
         "TikTok",
-        "WhatsApp"
+        "WhatsApp",
+        "X",
+        "Snapchat"
       ],
       "default": "Facebook"
     },

@@ -1019,7 +1019,10 @@ export function settings(ctx, dept, input = {}) {
   // `plain: true`: an app released before `--all` has no sub filter and asks without a sub; it keeps this tab whatever its `when.subs`
   const all = input.all === true
   const fits = fittingTabs(doc, pack, input)
-  const tabs = (all ? asList(doc.tabs) : asList(doc.tabs).filter((t) => fits.includes(t) || (t.plain === true && !input.sub))).map((t) => {
+  // `legacy: true`: a tab only for that same old app (no sub, no --all): in no other answer, never under --all, and
+  // ignored when a sub is asked. The new app does not draw its source, so no sub of its own may show it.
+  const shown = all ? asList(doc.tabs).filter((t) => t.legacy !== true) : asList(doc.tabs).filter((t) => (t.legacy === true ? !input.sub : fits.includes(t) || (t.plain === true && !input.sub)))
+  const tabs = shown.map((t) => {
     const base = { id: t.id, label: L(t.label), ...(all ? { when: whenOf(t) } : {}) }
     if (!t.keys) return { ...base, source: t.source ?? null }
     // A choice tab may also draw a source (Sales' Task tab: the chips, then the school's CRM record field).
@@ -1035,7 +1038,8 @@ export function settings(ctx, dept, input = {}) {
           stage: c.stage,
           default: c.default,
           current: current(k, c),
-          options: asList(c.options).map((o) => ({ value: o.value, label: L(o.label), say: L(o.say), hint: L(o.hint), when: o.when ?? null })),
+          // `hidden: true`: an option kept so a saved pick still composes, never offered as a card or chip
+          options: asList(c.options).filter((o) => o.hidden !== true).map((o) => ({ value: o.value, label: L(o.label), say: L(o.say), hint: L(o.hint), when: o.when ?? null })),
         }
       }),
     }
@@ -1128,7 +1132,13 @@ export function compose(ctx, dept, input = {}) {
   // whose tabs have no `when` counts every tab key, as before. Order stays the tabs' order, given extras after.
   // A default of a conditional tab (one with a `when`) counts only while the caller gave nothing: a lane's pick next to a
   // picked block must not drag the pitch in by its default.
-  const fits = fittingTabs(doc, pack, input).filter((t) => !t.when || !Object.keys(given).length)
+  // Only a tab conditioned on a block is a default that must wait for an empty pick (Sales' Pitch); a tab conditioned on
+  // the sub or the repo (Marketing's Post and New) always counts when it fits. An app that asks without a sub (see `plain`
+  // in settings) also composes the plain tabs it was shown.
+  const tabList = asList(doc.tabs)
+  const fits = tabList
+    .filter((t) => fittingTabs(doc, pack, input).includes(t) || (t.plain === true && !input.sub))
+    .filter((t) => !t.when?.blocks || !Object.keys(given).length)
   const counted = uniq([...fits.flatMap((t) => asList(t.keys)), ...Object.keys(given)].filter((k) => choices[k]))
   const keyOrder = [...tabKeys(doc).filter((k) => counted.includes(k)), ...counted.filter((k) => !tabKeys(doc).includes(k))]
   for (const k of keyOrder) {
@@ -1326,6 +1336,8 @@ export function lintSettings(doc, ctxInfo = {}) {
     if (!t.keys && !t.source) e(`tab ${t.id}: needs keys or source`)
     if (t.source !== undefined && !/^[a-z][a-z0-9-]*$/.test(String(t.source))) e(`tab ${t.id}: source "${t.source}" must be a lowercase id`)
     for (const k of asList(t.keys)) if (!choices[k]) e(`tab ${t.id}: key "${k}" is not a choice`)
+    if (t.legacy !== undefined && t.legacy !== true) e(`tab ${t.id}: legacy must be true`)
+    if (t.legacy === true && (t.when || t.keys || t.plain)) e(`tab ${t.id}: a legacy tab has no when, keys or plain`)
     if (t.when !== undefined && t.when !== null) lintWhen(t.when, ctxInfo, (m) => e(`tab ${t.id}: when ${m}`))
   }
   lintJobs(doc?.jobs, ctxInfo, e)
@@ -1353,6 +1365,8 @@ export function lintSettings(doc, ctxInfo = {}) {
       if (!bil(o.label)) oa("label needs en and ar")
       if (!bil(o.say)) oa("say needs en and ar")
       if (o.when !== undefined && !["new", "film"].includes(o.when)) oa('when must be "new" or "film"')
+      if (o.hidden !== undefined && o.hidden !== true) oa("hidden must be true")
+      if (o.hidden === true && o.value === c.default) oa("the default cannot be hidden")
       if (o.formula !== undefined) {
         const f = byId.get(o.formula)
         if (!f) oa(`formula ${o.formula} is not a formula of this department`)
@@ -2995,17 +3009,51 @@ function runTests() {
     const ids = (input) => settings(mk("none"), "marketing", { repo: "hogwarts", ...input }).tabs.map((x) => x.id)
     ok(ids({}).includes("measure"), "asked without a sub")
     ok(!ids({ sub: "copywriting" }).includes("measure"), "copywriting")
+    ok(ids({ sub: "analytics" }).includes("measure"), "analytics")
   })
-  t("settings: every department follows the Sales menu: a default sub, at most six tabs per sub and repo, work before New, no choice tab with a `when`", () => {
+  t("settings (marketing): the tabs of each sub, and Publish (`legacy`) only for the released app", () => {
+    const ids = (input) => settings(mk("none"), "marketing", { repo: "hogwarts", ...input }).tabs.map((x) => x.id)
+    eq(ids({ sub: "social" }), ["queue", "post", "calendar", "media", "jobs"])
+    eq(ids({ sub: "copywriting" }), ["draft", "kind", "jobs"])
+    eq(ids({ sub: "campaigns" }), ["calendar", "kind", "jobs"])
+    eq(ids({ sub: "analytics" }), ["measure", "jobs"])
+    eq(ids({ sub: "translation" }), ["draft", "kind", "jobs"])
+    eq(ids({ sub: "relations" }), ["kind", "jobs"])
+    eq(ids({}), ["queue", "post", "calendar", "media", "draft", "publish", "measure", "kind", "jobs"], "the released app: no sub, no --all")
+    ok(!ids({ all: true }).includes("publish"), "never under --all")
+    ok(!ids({ sub: "social" }).includes("publish"), "never once a sub is asked")
+    eq(settings(mk("none"), "marketing", { repo: "hogwarts", sub: "social" }).open, "queue")
+  })
+  t("settings (marketing): the Post tab is a choice tab with a source; a hidden option composes but is never offered", () => {
+    const r = settings(mk("none"), "marketing", { repo: "hogwarts", sub: "social" })
+    const post = r.tabs.find((x) => x.id === "post")
+    eq([post.source, post.groups.map((g) => g.key)], ["social-post", ["brand", "channel", "format"]])
+    eq(post.groups[2].options.map((o) => o.value), ["text", "image", "gallery", "video", "imageOnly", "videoOnly", "carousel", "story", "reel"])
+    eq(post.groups[1].options.map((o) => o.value), ["Facebook", "Instagram", "LinkedIn", "TikTok", "WhatsApp", "X", "Snapchat"])
+    ok(!JSON.stringify(r).includes('"hidden"'), "the flag is not sent")
+    const c = compose(mk("none"), "marketing", { repo: "hogwarts", sub: "social", set: { brand: "Mkan", channel: "X", format: "reel" } })
+    eq([c.picks, c.set.format, c.unknown], [{ brand: "Mkan", channel: "X", format: "reel" }, "reel", []])
+    const old = compose(mk("none"), "marketing", { repo: "hogwarts", sub: "copywriting", set: { format: "post" } })
+    eq([old.picks.format, old.set.format, old.unknown], ["post", "post", []], "a saved `post` still composes")
+  })
+  t("compose (marketing): a conditional choice tab counts when it fits, given picks or not; a plain tab counts for an app with no sub", () => {
+    const m = (input) => compose(mk("none"), "marketing", { repo: "hogwarts", ...input })
+    eq(Object.keys(m({ sub: "social" }).picks), ["brand", "channel", "format"], "social: Post only")
+    eq(m({ sub: "social", set: { brand: "Mkan" } }).formula, null, "no New in social, no kind")
+    eq(m({ sub: "copywriting", set: { brand: "Mkan" } }).formula, "marketing.feature.post", "New still counts its defaults next to a given pick")
+    eq(m({ sub: "analytics" }).picks, {}, "analytics: nothing to pick")
+    eq(m({ set: { brand: "Mkan" } }).formula, "marketing.feature.post", "the released app (no sub) composes the New tab it was shown")
+  })
+  t("settings: every department follows the Sales menu: a default sub, at most six tabs per sub and repo, work before New, no choice tab conditioned on a block", () => {
     for (const dept of ["business", "image", "marketing", "rnd", "support", "tech", "video"]) {
       const pack = loadPack(dept)
       const doc = deptJson(dept, "settings.json")
       ok(defaultSubOf(pack), `${dept}: a default sub`)
-      ok(doc.tabs.every((x) => !x.keys || !x.when), `${dept}: a conditional choice tab would drop its slots from compose`)
+      ok(doc.tabs.every((x) => !x.keys || !x.when?.blocks), `${dept}: a choice tab conditioned on a block would drop its slots from compose`)
       for (const sub of pack.subs.map((x) => x.name)) for (const repo of pack.repos) {
         const ids = settings(mk("none"), dept, { repo, sub }).tabs.map((x) => x.id)
         ok(ids.length >= 2 && ids.length <= 6, `${dept}/${sub}/${repo}: ${ids.length} tabs`)
-        ok(ids.indexOf("kind") > 0, `${dept}/${sub}/${repo}: New comes after the work`)
+        ok(ids.indexOf("kind") > 0 || !ids.includes("kind") || ids.length === 2, `${dept}/${sub}/${repo}: New comes after the work (or the sub has none)`)
       }
     }
   })

@@ -42,7 +42,9 @@
         "Instagram",
         "LinkedIn",
         "TikTok",
-        "WhatsApp"
+        "WhatsApp",
+        "X",
+        "Snapchat"
       ],
       "default": "Facebook"
     },

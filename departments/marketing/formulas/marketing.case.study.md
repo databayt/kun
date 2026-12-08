@@ -10,7 +10,7 @@
     "intent": "turn a paying school into a case study kit for outreach"
   },
   "route": "do",
-  "subs": ["relations"],
+  "subs": ["campaigns"],
   "gate": null,
   "slots": {
     "school": {

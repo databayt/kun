@@ -10,6 +10,7 @@
     "intent": "plan what to publish this week and for which brand"
   },
   "route": "plan",
+  "subs": ["social"],
   "gate": null,
   "slots": {
     "brand": {

@@ -1,19 +1,21 @@
 {
-  "$comment": "The Marketing department's settings menu as data (see departments/sales/settings.json and content/docs/station.mdx). No stages, so no choice names one. The social pipeline (Calendar, Draft, Media, Publish, Measure), drawn by the Machine app inside the home page gear over /api/machine/social/*; it opens on Publish.  Voices follow the tone-by-audience list in content/docs/brand.mdx. The menu follows Sales: the sub and block selects and at most six tabs on one row, the real work first (`open`), every choice of a new request on the one New tab, Jobs last. New carries no `when`: a conditional choice tab counts in compose only while it is open.",
+  "$comment": "The Marketing department's settings menu as data (see departments/sales/settings.json and content/docs/station.mdx). No stages, so no choice names one. The social pipeline (Queue, Post, Calendar, Media, Drafts, Measure) is drawn by the Machine app inside the home page gear over /api/machine/social/*; it opens on Queue. Sub-departments, in order: social (default), copywriting, campaigns, analytics, translation, relations. Social has no New tab: its Post tab (source social-post) carries the same brand, channel and format choices, so a conditional choice tab here is conditioned on subs only, never blocks (compose counts it whenever it fits). `legacy: true` (Publish) is for the released app 0.3.8, which asks without a sub and without --all: it gets that tab and the `plain` ones (Drafts, Measure, New) and no other answer does. Voices follow the tone-by-audience list in content/docs/brand.mdx.",
   "dept": "marketing",
-  "open": "publish",
+  "open": "queue",
   "jobs": [
     {"key": "social-drafts", "label": {"en": "Write waiting drafts", "ar": "كتابة المسودات المنتظرة"}, "subs": null, "repos": null, "confirm": null},
     {"key": "social-seed", "label": {"en": "This week's drafts", "ar": "مسودات هذا الأسبوع"}, "subs": null, "repos": null, "confirm": null},
-    {"key": "gh:databayt/kun/social-metrics.yml", "label": {"en": "Post numbers", "ar": "أرقام المنشورات"}, "subs": ["relations"], "repos": null, "confirm": null}
+    {"key": "gh:databayt/kun/social-metrics.yml", "label": {"en": "Post numbers", "ar": "أرقام المنشورات"}, "subs": ["analytics"], "repos": null, "confirm": null}
   ],
   "tabs": [
-    {"id": "calendar", "label": {"en": "Calendar", "ar": "التقويم"}, "source": "social-calendar", "when": {"subs": ["copywriting", "relations"]}},
-    {"id": "draft", "label": {"en": "Draft", "ar": "المسودة"}, "source": "social-draft"},
-    {"id": "media", "label": {"en": "Media", "ar": "الوسائط"}, "source": "social-media", "when": {"subs": ["copywriting"]}},
-    {"id": "publish", "label": {"en": "Publish", "ar": "النشر"}, "source": "social-publish"},
-    {"id": "measure", "label": {"en": "Measure", "ar": "القياس"}, "source": "social-measure", "plain": true, "when": {"subs": ["relations"]}},
-    {"id": "kind", "label": {"en": "New", "ar": "جديد"}, "keys": ["kind", "brand", "channel", "format", "voice"]},
+    {"id": "queue", "label": {"en": "Queue", "ar": "الطابور"}, "source": "social-queue", "when": {"subs": ["social"]}},
+    {"id": "post", "label": {"en": "Post", "ar": "المنشور"}, "source": "social-post", "keys": ["brand", "channel", "format"], "when": {"subs": ["social"]}},
+    {"id": "calendar", "label": {"en": "Calendar", "ar": "التقويم"}, "source": "social-calendar", "when": {"subs": ["social", "campaigns"]}},
+    {"id": "media", "label": {"en": "Media", "ar": "الوسائط"}, "source": "social-media", "when": {"subs": ["social"]}},
+    {"id": "draft", "label": {"en": "Drafts", "ar": "المسودات"}, "source": "social-draft", "plain": true, "when": {"subs": ["copywriting", "translation"]}},
+    {"id": "publish", "label": {"en": "Publish", "ar": "النشر"}, "source": "social-publish", "legacy": true},
+    {"id": "measure", "label": {"en": "Measure", "ar": "القياس"}, "source": "social-measure", "plain": true, "when": {"subs": ["analytics"]}},
+    {"id": "kind", "label": {"en": "New", "ar": "جديد"}, "keys": ["kind", "brand", "channel", "format", "voice"], "plain": true, "when": {"subs": ["copywriting", "campaigns", "translation", "relations"]}},
     {"id": "jobs", "label": {"en": "Jobs", "ar": "المهام"}, "source": "team-jobs"}
   ],
   "sentence": {
@@ -201,6 +203,42 @@
           "sets": {
             "channel": "WhatsApp"
           }
+        },
+        {
+          "value": "X",
+          "label": {
+            "en": "X",
+            "ar": "إكس"
+          },
+          "say": {
+            "en": "X",
+            "ar": "إكس"
+          },
+          "hint": {
+            "en": "Each channel gets its own shape.",
+            "ar": "لكل قناة صيغتها الخاصة."
+          },
+          "sets": {
+            "channel": "X"
+          }
+        },
+        {
+          "value": "Snapchat",
+          "label": {
+            "en": "Snapchat",
+            "ar": "سناب شات"
+          },
+          "say": {
+            "en": "Snapchat",
+            "ar": "سناب شات"
+          },
+          "hint": {
+            "en": "Each channel gets its own shape.",
+            "ar": "لكل قناة صيغتها الخاصة."
+          },
+          "sets": {
+            "channel": "Snapchat"
+          }
         }
       ]
     },
@@ -213,24 +251,114 @@
         "en": "What shape is it?",
         "ar": "ما شكله؟"
       },
-      "default": "post",
+      "default": "image",
       "options": [
         {
-          "value": "post",
+          "value": "text",
           "label": {
-            "en": "Post",
-            "ar": "منشور"
+            "en": "Text only",
+            "ar": "نص فقط"
           },
           "say": {
-            "en": "Post",
-            "ar": "منشور"
+            "en": "Text only",
+            "ar": "نص فقط"
           },
           "hint": {
-            "en": "One piece of content.",
-            "ar": "قطعة محتوى واحدة."
+            "en": "Words alone, no media.",
+            "ar": "كلمات فقط دون وسائط."
           },
           "sets": {
-            "format": "post"
+            "format": "text-only post"
+          }
+        },
+        {
+          "value": "image",
+          "label": {
+            "en": "Text + image",
+            "ar": "نص وصورة"
+          },
+          "say": {
+            "en": "Text + image",
+            "ar": "نص وصورة"
+          },
+          "hint": {
+            "en": "Copy with one still.",
+            "ar": "نص مع صورة واحدة."
+          },
+          "sets": {
+            "format": "post with an image"
+          }
+        },
+        {
+          "value": "gallery",
+          "label": {
+            "en": "Text + images",
+            "ar": "نص وصور"
+          },
+          "say": {
+            "en": "Text + images",
+            "ar": "نص وصور"
+          },
+          "hint": {
+            "en": "Copy with several stills.",
+            "ar": "نص مع عدة صور."
+          },
+          "sets": {
+            "format": "post with several images"
+          }
+        },
+        {
+          "value": "video",
+          "label": {
+            "en": "Text + video",
+            "ar": "نص وفيديو"
+          },
+          "say": {
+            "en": "Text + video",
+            "ar": "نص وفيديو"
+          },
+          "hint": {
+            "en": "Copy with one video.",
+            "ar": "نص مع فيديو واحد."
+          },
+          "sets": {
+            "format": "post with a video"
+          }
+        },
+        {
+          "value": "imageOnly",
+          "label": {
+            "en": "Image only",
+            "ar": "صورة فقط"
+          },
+          "say": {
+            "en": "Image only",
+            "ar": "صورة فقط"
+          },
+          "hint": {
+            "en": "One still, no copy.",
+            "ar": "صورة واحدة دون نص."
+          },
+          "sets": {
+            "format": "image-only post"
+          }
+        },
+        {
+          "value": "videoOnly",
+          "label": {
+            "en": "Video only",
+            "ar": "فيديو فقط"
+          },
+          "say": {
+            "en": "Video only",
+            "ar": "فيديو فقط"
+          },
+          "hint": {
+            "en": "One video, no copy.",
+            "ar": "فيديو واحد دون نص."
+          },
+          "sets": {
+            "format": "video-only post"
           }
         },
         {
@@ -244,29 +372,11 @@
             "ar": "كاروسيل"
           },
           "hint": {
-            "en": "One piece of content.",
-            "ar": "قطعة محتوى واحدة."
+            "en": "Slides to swipe.",
+            "ar": "شرائح للتمرير."
           },
           "sets": {
             "format": "carousel"
-          }
-        },
-        {
-          "value": "reel",
-          "label": {
-            "en": "Reel",
-            "ar": "ريلز"
-          },
-          "say": {
-            "en": "Reel",
-            "ar": "ريلز"
-          },
-          "hint": {
-            "en": "One piece of content.",
-            "ar": "قطعة محتوى واحدة."
-          },
-          "sets": {
-            "format": "reel"
           }
         },
         {
@@ -280,11 +390,48 @@
             "ar": "ستوري"
           },
           "hint": {
-            "en": "One piece of content.",
-            "ar": "قطعة محتوى واحدة."
+            "en": "Tall, 9:16, short-lived.",
+            "ar": "عمودي 9:16 قصير العمر."
           },
           "sets": {
             "format": "story"
+          }
+        },
+        {
+          "value": "reel",
+          "label": {
+            "en": "Reel",
+            "ar": "ريل"
+          },
+          "say": {
+            "en": "Reel",
+            "ar": "ريل"
+          },
+          "hint": {
+            "en": "Tall, 9:16 video.",
+            "ar": "فيديو عمودي 9:16."
+          },
+          "sets": {
+            "format": "reel"
+          }
+        },
+        {
+          "value": "post",
+          "hidden": true,
+          "label": {
+            "en": "Post",
+            "ar": "منشور"
+          },
+          "say": {
+            "en": "Post",
+            "ar": "منشور"
+          },
+          "hint": {
+            "en": "A saved pick from before the nine post types.",
+            "ar": "اختيار محفوظ قبل أنواع المنشورات التسعة."
+          },
+          "sets": {
+            "format": "post"
           }
         }
       ]

@@ -10,7 +10,7 @@
     "intent": "make one forwardable message and image the team shares from their own WhatsApp"
   },
   "route": "do",
-  "subs": ["relations"],
+  "subs": ["campaigns"],
   "gate": null,
   "slots": {
     "brand": {

@@ -10,7 +10,7 @@
     "intent": "write a post for a brand and a channel"
   },
   "route": "do",
-  "subs": ["copywriting"],
+  "subs": ["copywriting", "translation"],
   "gate": null,
   "slots": {
     "brand": {
@@ -35,7 +35,9 @@
         "Instagram",
         "LinkedIn",
         "TikTok",
-        "WhatsApp"
+        "WhatsApp",
+        "X",
+        "Snapchat"
       ],
       "default": "Facebook"
     },
@@ -49,6 +51,12 @@
     "format": {
       "choice": [
         "post",
+        "text-only post",
+        "post with an image",
+        "post with several images",
+        "post with a video",
+        "image-only post",
+        "video-only post",
         "carousel",
         "reel",
         "story"

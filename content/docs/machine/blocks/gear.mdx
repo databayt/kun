@@ -67,7 +67,7 @@ A department may show different tabs for the sub-department, the repo and the bl
 
 `--sub` and `--block` also filter the plain form. A tab with `"plain": true` (Marketing's Measure) stays in the plain form when no `--sub` is given, for apps released before the sub select. A tab's `when` is `null` (always) or `{ subs?, repos?, blocks? }`. A missing list is no condition, `blocks: "any"` means only when a block is picked, and a list means only for those blocks. `jobs` is `[{ key, label, subs, repos, confirm }]`: the team jobs the Jobs tab may run, pause or resume (`subs` and `repos` of `null` mean all, `confirm` is the question to ask first or `null`). A department whose tabs have no `when` answers as before.
 
-`compose` counts only the choices that are given or sit on a tab that fits, and a conditional tab's default (the Pitch tab) counts only while nothing else is given, so a lane's pick never drags the pitch in.
+`compose` counts only the choices that are given or sit on a tab that fits, and the default of a tab conditioned on a block (the Pitch tab) counts only while nothing else is given, so a lane's pick never drags the pitch in. A choice tab conditioned only on the sub or the repo (Marketing's Post and New) counts whenever it fits. An app that asks without a sub also composes the `plain` tabs it was shown. A tab with `"legacy": true` (Marketing's Publish) is for that old app alone. An option with `"hidden": true` still composes (a saved pick) but is left out of the groups.
 
 `when` decides whether an option is offered: `new` with no film selected, `film` with one, no `when` always. The generic panel has no film, so it offers `new` and always options.
 
@@ -83,7 +83,9 @@ A department may show different tabs for the sub-department, the repo and the bl
 | `support-panel`, `support-open`, `support-knowledge`, `support-trial`, `support-jobs` | One view each of the support desk. `support-panel` is the waiting replies; an app released before 2026-12-08 draws the whole desk there |
 | `crm` | One field for a CRM record id |
 | `sales-today`, `sales-wave`, `sales-funnel`, `sales-templates`, `sales-pipeline` | The matching Sales view |
-| `social-calendar`, `social-draft`, `social-media`, `social-publish`, `social-measure` | The matching Marketing view, over `/api/machine/social/*` |
+| `social-queue`, `social-calendar`, `social-draft`, `social-media`, `social-measure` | The matching Marketing view, over `/api/machine/social/*` |
+| `social-post` | Marketing's Post tab: a choice tab (`brand`, `channel`, `format`) that the app draws with brand logos, platform icons and post type cards, writing the same choice keys |
+| `social-publish` | Only for the released app (0.3.8): the tab is `legacy`, never sent under `--all` or with a `--sub`, and the new app does not draw it |
 | `ledger` | Video's film strip, as the whole panel (not a tab) |
 
 The CRM field takes only `twenty:<type>:<id>` (a type of letters, an id of at least 8 hex characters and dashes). Anything else shows a notice and sends nothing: never a name, a phone number or a message. A valid id reaches the formula as the `crm` slot.
