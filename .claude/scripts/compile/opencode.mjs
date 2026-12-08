@@ -13,6 +13,7 @@ export function mcpEntry(s) {
   const e = { type: "local", command: [s.command, ...s.args], enabled: true };
   const env = {};
   for (const [k, v] of Object.entries(s.env || {})) env[k] = envRef(v) ? `{env:${envRef(v)}}` : v;
+  for (const k of s.passEnv || []) env[k] ??= `{env:${k}}`; // `$passEnv` in mcp.json: forwarded from opencode's own environment (empty when unset)
   if (Object.keys(env).length) e.environment = env;
   return e;
 }

@@ -12,8 +12,8 @@
  *
  * Door (Machine's file spool; the Machine side is built separately):
  *   dir   $KUN_DOOR_DIR || ~/.kun/machine/door
- *   alive {pid, at: epoch ms}, fresh while Date.now() - at < 30 s
- *   in/<id>.json   request {id, seat, prompt, created_at}, written as .tmp then renamed, mode 0600
+ *   alive {pid, at: epoch ms, bus?}, fresh while Date.now() - at < 30 s
+ *   in/<id>.json   request {id, seat, prompt, from?, created_at}, written as .tmp then renamed, mode 0600
  *   out/<id>.json  response {id, ok, text?, error?}; error "login:..." / "limit:..." = the seat said no (exit 75)
  *
  * CLI (what `kun ask` runs):
@@ -21,7 +21,7 @@
  *   node scripts/web/ask-lib.mjs result <id>
  * Exit: 0 answer · 1 error · 2 still pending (id printed) · 75 the seat said no.
  *
- * Env: WEB_STATE_DIR, KUN_DOOR_DIR, KUN_VAULT_CDP, RUNS_LEDGER, KUN_ENGINE_JSON (tests).
+ * Env: KUN_BUS_RUN (the run token the app gave this agent; sent as `from`), WEB_STATE_DIR, KUN_DOOR_DIR, KUN_VAULT_CDP, RUNS_LEDGER, KUN_ENGINE_JSON (tests).
  */
 
 import fs from 'fs';
@@ -130,20 +130,34 @@ export function wrapAnswer(seat, text) {
 
 // ---- door client ------------------------------------------------------------------------------------------------
 export const doorDir = () => process.env.KUN_DOOR_DIR || path.join(os.homedir(), '.kun/machine/door');
-export function doorAlive(dir = doorDir()) {
+// The door's alive file: {pid, at, bus?}. `fresh` = written in the last 30 s; `bus` = the bus version the app speaks (0 = none).
+export function doorInfo(dir = doorDir()) {
   try {
     const a = JSON.parse(fs.readFileSync(path.join(dir, 'alive'), 'utf8'));
-    return typeof a.at === 'number' && Date.now() - a.at < 30000;
-  } catch { return false; }
+    const fresh = typeof a.at === 'number' && Date.now() - a.at < 30000;
+    return { fresh, bus: fresh && Number.isInteger(a.bus) && a.bus > 0 ? a.bus : 0 };
+  } catch { return { fresh: false, bus: 0 }; }
 }
-export function doorRequest({ seat, prompt }, dir = doorDir()) {
+export const doorAlive = (dir = doorDir()) => doorInfo(dir).fresh;
+// The token the app gave this run (KUN_BUS_RUN). An unset variable can reach us as "", or as the literal "${KUN_BUS_RUN}" /
+// "{env:KUN_BUS_RUN}" when an agent's config references it and it was unset: all of those mean "no run behind us".
+export function busRun(env = process.env) {
+  const v = String(env.KUN_BUS_RUN ?? '').trim();
+  return v && !/[${}]/.test(v) ? v : '';
+}
+// Write one request file (tmp, then rename, mode 0600) and return its id. `from` is added only when given.
+export function doorWrite(body, dir = doorDir()) {
   const id = crypto.randomUUID();
   const inDir = path.join(dir, 'in');
   fs.mkdirSync(inDir, { recursive: true, mode: 0o700 });
   const f = path.join(inDir, `${id}.json`);
-  fs.writeFileSync(`${f}.tmp`, JSON.stringify({ id, seat, prompt, created_at: new Date().toISOString() }), { mode: 0o600 });
+  fs.writeFileSync(`${f}.tmp`, JSON.stringify({ id, ...body, created_at: new Date().toISOString() }), { mode: 0o600 });
   fs.renameSync(`${f}.tmp`, f);
   return id;
+}
+export function doorRequest({ seat, prompt }, dir = doorDir()) {
+  const from = busRun();
+  return doorWrite({ seat, prompt, ...(from ? { from } : {}) }, dir);
 }
 // One look at out/<id>.json: the response (and the file is deleted), or null when it is not there yet.
 export function doorTake(id, dir = doorDir()) {
@@ -155,7 +169,7 @@ export function doorTake(id, dir = doorDir()) {
   fs.rmSync(f, { force: true });
   return res;
 }
-async function doorPoll(id, waitMs, dir, pollMs) {
+export async function doorPoll(id, waitMs, dir, pollMs) {
   const t0 = Date.now();
   for (;;) {
     const r = doorTake(id, dir);
@@ -210,7 +224,8 @@ export async function ask({ seat, role, prompt, file, waitMs = 100000, fallback,
   try { ids = candidates({ seat, role }); } catch (e) { return { ok: false, error: e.message, parked: e instanceof Park }; }
 
   const door = doorAlive();
-  const fb = fallback || (!door && (await cdpUp()) ? vaultAsk : null);
+  // A run Kun Machine started asks through its door only: the app applies the private-data rule, the vault cannot.
+  const fb = fallback || (!door && !busRun() && (await cdpUp()) ? vaultAsk : null);
   if (!door && !fb) return { ok: false, error: NO_SEAT_PATH };
 
   const skipped = [];

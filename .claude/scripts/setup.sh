@@ -423,7 +423,7 @@ if [ -f "$KUN_DIR/.claude/mcp.json" ]; then
             # literal string "-", which is rejected: every fresh install printed
             # "skipped" for each server and registered none (fixed 2026-11-02).
             # A variable's value is not re-expanded, so literal ${VAR} survives.
-            spec=$(jq -c ".mcpServers.\"$name\" | del(.description, .\"\$skipRegistration\", .\"\$skipRegistration_why\")" "$CLAUDE_DIR/mcp.json")
+            spec=$(jq -c ".mcpServers.\"$name\" | del(.description, .\"\$skipRegistration\", .\"\$skipRegistration_why\", .\"\$passEnv\", .\"\$passEnv_why\")" "$CLAUDE_DIR/mcp.json")
             if [ -n "$spec" ] && claude mcp add-json -s user "$name" "$spec" >/dev/null 2>&1; then
                 MCP_NEW=$((MCP_NEW + 1))
             else

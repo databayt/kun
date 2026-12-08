@@ -144,7 +144,7 @@ test('account cache keeps features/applied across a status write', () => {
   assert.equal(b.via, 'vault');
 });
 
-test('mcp.mjs: initialize + tools/list answer with the three tools', async () => {
+test('mcp.mjs: initialize + tools/list answer with the seat tools and the four bus tools', async () => {
   const p = spawn(process.execPath, [path.join(HERE, 'mcp.mjs')], { stdio: ['pipe', 'pipe', 'inherit'], env: process.env });
   const lines = [];
   let buf = '';
@@ -159,7 +159,7 @@ test('mcp.mjs: initialize + tools/list answer with the three tools', async () =>
   assert.equal(lines.length, 3); // the notification got no reply
   assert.equal(lines[0].result.serverInfo.name, 'kun-seats');
   const names = lines[1].result.tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ['seat_ask', 'seat_result', 'seat_status']);
+  assert.deepEqual(names, ['bus_ask', 'bus_post', 'bus_result', 'bus_targets', 'seat_ask', 'seat_result', 'seat_status']);
   assert.match(lines[1].result.tools.find((t) => t.name === 'seat_ask').description, /public or own data only/i);
   assert.equal(JSON.parse(lines[2].result.content[0].text).door_alive, false);
 });

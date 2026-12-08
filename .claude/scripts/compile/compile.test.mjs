@@ -247,3 +247,27 @@ test("walk: relative paths use \"/\" and nest", () => {
   const f = fixture();
   assert.ok(walk(join(f.kun, ".claude/skills")).includes("quick/scripts/a.sh"));
 });
+
+test("kun-seats: $passEnv reaches codex (env_vars), opencode (environment) and hermes (--env), never a literal env entry", async () => {
+  const { mcpSeats } = await import("./hermes.mjs");
+  const { Plan } = await import("./lib.mjs");
+  const f = fixture();
+  writeFileSync(join(f.kun, ".claude/mcp.json"), JSON.stringify({ mcpServers: { "kun-seats": { command: "/Users/abdout/.claude/bin/kun", args: ["seats-mcp"], $passEnv: ["KUN_BUS_RUN", "bad name"] } } }));
+  const ctx = makeCtx({ kun: f.kun, home: f.home });
+  const s = loadMcp(ctx);
+  assert.deepEqual(s[0].passEnv, ["KUN_BUS_RUN"]);
+  assert.match(mcpToml(s), /\[mcp_servers\.kun-seats\]\ncommand = "[^"]+"\nargs = \["seats-mcp"\]\nenv_vars = \["KUN_BUS_RUN"\]\n/);
+  assert.deepEqual(mcpEntry(s[0]).environment, { KUN_BUS_RUN: "{env:KUN_BUS_RUN}" });
+  const p = new Plan("hermes");
+  mcpSeats(ctx, p);
+  const op = p.ops[0];
+  assert.deepEqual(op.args.slice(0, 3), ["mcp", "add", "kun-seats"]);
+  assert.deepEqual(op.args.slice(op.args.indexOf("--env"), op.args.indexOf("--env") + 2), ["--env", "KUN_BUS_RUN=${KUN_BUS_RUN}"]);
+  assert.equal(op.args.at(-1), "seats-mcp"); // --args is last
+  assert.equal(op.drift(), null); // no hermes config on this fixture: not set up, not drift
+  mkdirSync(join(f.home, ".hermes"), { recursive: true });
+  writeFileSync(join(f.home, ".hermes/config.yaml"), "mcp_servers:\n  other:\n    command: x\nmodel:\n  kun-seats: no\n");
+  assert.match(op.drift(), /not in config\.yaml/);
+  writeFileSync(join(f.home, ".hermes/config.yaml"), "mcp_servers:\n  other:\n    command: x\n  kun-seats:\n    command: y\nmodel: z\n");
+  assert.equal(op.drift(), null);
+});

@@ -99,7 +99,7 @@ export function loadMcp(ctx, { includeSkipped = false } = {}) {
     if (skip && !includeSkipped) continue;
     const remote = s.type === "http" || s.type === "sse" || s.url || s.serverUrl;
     if (remote) { const url = s.serverUrl || s.url; if (url) out.push({ name, kind: "remote", url, env: s.env, headers: s.headers, skip }); }
-    else if (s.command) out.push({ name, kind: "stdio", command: s.command, args: s.args || [], env: s.env, skip });
+    else if (s.command) out.push({ name, kind: "stdio", command: s.command, args: s.args || [], env: s.env, passEnv: Array.isArray(s.$passEnv) ? s.$passEnv.filter((n) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(n)) : [], skip });
   }
   return out;
 }

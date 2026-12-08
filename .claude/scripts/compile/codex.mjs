@@ -44,6 +44,8 @@ export function mcpToml(servers) {
     }
     const names = [], lit = [];
     for (const [k, v] of Object.entries(s.env || {})) (envRef(v) === k ? names : lit).push([k, v]);
+    // `$passEnv` in mcp.json: variables Codex must hand to the server (it strips every unlisted one, KUN_BUS_RUN included)
+    for (const k of s.passEnv || []) if (!names.some(([n]) => n === k)) names.push([k, `\${${k}}`]);
     if (names.length && s.kind === "stdio") out.push(`env_vars = [${names.map(([k]) => q(k)).join(", ")}]`);
     if (lit.length && s.kind === "stdio") { out.push(`[mcp_servers.${/^[A-Za-z0-9_-]+$/.test(s.name) ? s.name : q(s.name)}.env]`); for (const [k, v] of lit) out.push(`${k} = ${q(v)}`); }
     out.push("");

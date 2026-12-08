@@ -3,7 +3,9 @@
 #
 #   kun ask <seat|role:x> "<prompt>"      ask a web chat seat (ChatGPT, Perplexity, ...); prints the wrapped answer, exit 75 = the seat said no
 #   kun ask --result <id>                 fetch an answer that was still pending
-#   kun seats-mcp                         the kun-seats stdio MCP server (seat_ask, seat_result, seat_status)
+#   kun seats-mcp                         the kun-seats stdio MCP server (seat_ask, seat_result, seat_status, bus_targets, bus_ask, bus_result, bus_post)
+#   kun bus targets | ask <target> "<prompt>" [--mode work] [--ratio 16:9] [--wait s] | result <id> | post "<title>" "<body>"
+#                                         the chat bus (inside a run Kun Machine started): call another agent, make a picture, post to the chat
 #   kun compile --all                     turn the kun source into every agent's native config
 #   kun compile --only codex,opencode     just those (claude fcc codex opencode agy hermes)
 #   kun compile --check [--all]           drift report, writes nothing, exit 1 on drift
@@ -19,8 +21,9 @@ if [ -z "$ROOT" ]; then
 fi
 case "${1:-}" in
     ask) shift; exec node "$ROOT/scripts/web/ask-lib.mjs" ask "$@" ;;
+    bus) shift; exec node "$ROOT/scripts/bus/cli.mjs" "$@" ;;
     seats-mcp) shift; exec node "$ROOT/scripts/web/mcp.mjs" "$@" ;;
     compile) shift; exec node "$ROOT/.claude/scripts/compile/index.mjs" "$@" ;;
-    ""|-h|--help|help) sed -n 2,14p "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "kun: unknown command '$1' (try: kun compile --all | kun ask | kun seats-mcp)" >&2; exit 64 ;;
+    ""|-h|--help|help) sed -n 2,15p "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "kun: unknown command '$1' (try: kun compile --all | kun ask | kun bus | kun seats-mcp)" >&2; exit 64 ;;
 esac

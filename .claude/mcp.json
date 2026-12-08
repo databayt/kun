@@ -229,7 +229,9 @@
     "kun-seats": {
       "command": "/Users/abdout/.claude/bin/kun",
       "args": ["seats-mcp"],
-      "description": "Web chat seats (ChatGPT, Perplexity, DeepSeek, Gemini, GLM, Grok, Claude.ai) for text tasks: seat_ask, seat_result, seat_status. Public/own data only. Through Kun Machine's door when open, else the vault Chrome :9222."
+      "$passEnv": ["KUN_BUS_RUN"],
+      "$passEnv_why": "The run token Kun Machine gives every agent it starts; the bus tools send it as `from`. Codex and opencode strip unlisted variables, so kun compile lists it (codex env_vars, opencode environment). Claude Code inherits it; not an `env` entry on purpose: a literal ${KUN_BUS_RUN} there would override the real value or fail when unset.",
+      "description": "Web chat seats (ChatGPT, Perplexity, DeepSeek, Gemini, GLM, Grok, Claude.ai) for text tasks: seat_ask, seat_result, seat_status; and the chat bus inside a Kun Machine run: bus_targets, bus_ask (another agent or a picture), bus_result, bus_post. Seats: public/own data only. Through Kun Machine's door when open, else the vault Chrome :9222."
     },
     "hogwarts-support": {
       "command": "node",

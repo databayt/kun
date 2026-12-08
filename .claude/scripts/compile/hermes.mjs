@@ -3,7 +3,7 @@
 // config.yaml, auth.json, channels, platform tokens are never read for writing. Index runs hermes as a
 // dry-run unless `--only hermes --write`.
 import { join } from "node:path";
-import { MEMORY_POINTER, Plan, read, readManifest, target } from "./lib.mjs";
+import { MEMORY_POINTER, Plan, agentHome, loadMcp, read, readManifest, target } from "./lib.mjs";
 
 export const transforms = { "soul-md": 1, "cron-jobs-merge": 1 };
 
@@ -34,7 +34,29 @@ export function plan(ctx) {
     p.file(path, JSON.stringify(merged, null, 2) + "\n");
     p.meta = { jobs: ours.map((j) => j.name) };
   } else p.notice("hermes: .claude/hermes/jobs.json absent — cron untouched");
+  mcpSeats(ctx, p);
   p.notice("hermes: config.yaml (mcp/skills keys) is not written — it also holds credentials and channels; edit by hand");
   p.skipPrune = true;
   return p;
+}
+
+/**
+ * The kun-seats server (seats + the chat bus) in Hermes. Hermes keeps its servers in config.yaml, which kun never writes, so
+ * this is a `hermes mcp add` run: drift = no `kun-seats:` key under mcp_servers; the fix lets Hermes write its own config.
+ * Hermes starts a stdio server with a filtered environment (PATH, HOME, ... only), so KUN_BUS_RUN is passed as an explicit
+ * env entry "${KUN_BUS_RUN}", which Hermes fills in from its own environment when it loads the config (unset: the literal
+ * stays, and the bus client reads that as "no run behind this call").
+ */
+export function mcpSeats(ctx, p) {
+  const s = loadMcp(ctx).find((x) => x.name === "kun-seats" && x.kind === "stdio");
+  if (!s) return;
+  const cfg = join(agentHome(ctx, "hermes"), "config.yaml");
+  const env = (s.passEnv || []).flatMap((k) => ["--env", `${k}=\${${k}}`]);
+  p.run("mcp kun-seats (hermes config.yaml)", () => {
+    const text = read(cfg);
+    if (text == null) return null; // Hermes is not set up on this machine
+    const at = text.search(/^mcp_servers:/m);
+    const block = at < 0 ? "" : text.slice(at).split(/\n(?=\S)/)[0]; // the mcp_servers: key and its indented lines
+    return /^\s+kun-seats:/m.test(block) ? null : "kun-seats is not in config.yaml mcp_servers";
+  }, "hermes", ["mcp", "add", "kun-seats", "--command", s.command, ...env, "--args", ...s.args], { stdio: ["pipe", "inherit", "inherit"], input: "\n" });
 }
