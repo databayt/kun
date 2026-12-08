@@ -121,7 +121,11 @@ async function download(page, dest) {
 
 async function open(page, url) {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('textbox', { name: 'Enter a prompt for Gemini' }).waitFor({ timeout: 30000 });
+  const box = page.getByRole('textbox', { name: 'Enter a prompt for Gemini' });
+  // Google can close Gemini for an account: it then redirects to myaccount.google.com/restrictions. Stop, never retry.
+  await Promise.race([box.waitFor({ timeout: 30000 }), page.waitForURL(/myaccount\.google\.com\/restrictions/, { timeout: 30000 })]).catch(() => {});
+  if (/myaccount\.google\.com\/restrictions/.test(page.url())) throw new Stop('Google has restricted Gemini on this account (see myaccount.google.com, Review service restriction)');
+  await box.waitFor({ timeout: 1000 });
 }
 
 async function runJob(page, job, dir) {
