@@ -8,6 +8,7 @@
 //   kun/docs          <kun>/content/docs/**/*.mdx                                   scope public   (*.ar.mdx = ar)
 //   kun/memory        <kun>/.claude/memory/{facts/*.md, decisions/*.md, learnings.md, captain_journal.md}  scope team
 //   hogwarts/support  <hogwarts>/content/docs-{ar,en}/support/**/*.mdx              scope support  (lang from the folder)
+//   team/group        ~/.claude/state/team/knowledge/*.md (from the team group; private, never in git)  scope team
 //   hogwarts/blocks   <hogwarts>/src/components/**/README.md, depth <= 3            scope team
 // Text is Arabic-normalised here, before upload (same rules as src/lib/knowledge/normalize.ts) and cut at `##` headings,
 // ~1,500 characters a chunk. hash = sha256(body); the server only rewrites chunks whose hash changed, and a complete
@@ -20,6 +21,7 @@ import { appendFileSync, existsSync, readFileSync, readdirSync, statSync } from 
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { refusePublic } from "../.claude/scripts/lib/public-guard.mjs";
 
 const argv = process.argv.slice(2);
 const flag = (n) => argv.includes(`--${n}`);
@@ -193,9 +195,24 @@ function hogwartsBlocks() {
   );
 }
 
+// What the team decided in its group (the `team` skill writes these). A file with a phone number, an email or a key is
+// skipped whole: the page is wrong, not the line.
+function teamGroup() {
+  const root = join(process.env.TEAM_STATE_DIR || join(homedir(), ".claude/state/team"), "knowledge");
+  return walk(root, (n) => n.endsWith(".md")).flatMap((f) => {
+    const why = refusePublic({ body: readFileSync(f, "utf8") });
+    if (why) {
+      console.error(`knowledge-sync: skipped ${basename(f)}: ${why}`);
+      return [];
+    }
+    return chunksOf(f, { path: rel("team", root, f), url: null, lang: "en", scope: "team", titleFallback: basename(f, ".md") });
+  });
+}
+
 const SOURCES = [
   ["kun/docs", kunDocs],
   ["kun/memory", kunMemory],
+  ["team/group", teamGroup],
   ["hogwarts/support", hogwartsSupport],
   ["hogwarts/blocks", hogwartsBlocks],
 ];
