@@ -1,0 +1,36 @@
+---
+title: YouTube
+description: Planned. The YouTube Data API lane — company-owned channels, a Google Cloud app, OAuth, and the audit that keeps uploads private until it passes.
+---
+
+# YouTube
+
+📋 **Planned, 2026-12-09.** Not built. Written from YouTube's developer docs, not yet walked end to end.
+
+## What you get
+
+Upload a video to a brand channel, with title, description and thumbnail, through the YouTube
+Data API (`videos.insert`). YouTube is video only: a post with no video can't go here. Short
+vertical clips under 60 seconds appear as Shorts.
+
+## Ownership
+
+Each brand gets its own channel, created as a **brand account** under the company Google account,
+not under anyone's personal Google account. Managers are added from the channel's permissions
+settings, so no password is shared. See [Company accounts](/docs/social/accounts).
+
+## The gate
+
+A Google Cloud project with the YouTube Data API enabled, and an OAuth consent screen with the
+`youtube.upload` scope. **Until Google audits the app, every upload from it is locked to
+private.** The audit form asks for the use case and the app's privacy policy. Quota is free:
+10,000 units a day, and one upload costs about 1,600.
+
+## In kun
+
+- Adapter `src/lib/youtube.ts`, shaped like `src/lib/facebook.ts`.
+- The refresh token is stored per brand in the social credential store, not in an env variable.
+  It is connected once from `/api/social/connect/youtube`.
+- Channel id `youtube` in `CHANNELS`, wired per brand in `products.ts`.
+
+Tracked on [kun#313](https://github.com/databayt/kun/issues/313).

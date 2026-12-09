@@ -1,0 +1,91 @@
+---
+title: Company accounts
+description: Every brand account is held by Databayt LTD on a company address, with two-step login required and a second human able to recover it. The account map, the naming rule, and what is still missing.
+---
+
+# Company accounts
+
+**Last verified: 2026-12-09.**
+
+Our brand accounts began on one founder's personal profiles. On 2026-12-09 they moved under the
+company: Databayt LTD (registered in Rwanda, 2026-11-08), on company email addresses. This page
+is the public map. The private ledger, which records which address signs in to which account and
+where each secret is kept, is `~/.claude/accounts.json` on the engine Mac. Passwords, authenticator
+keys and recovery codes are stored only in the macOS Keychain.
+
+## The rules
+
+1. **The company signs in, not a person.** Each brand has its own address on `databayt.org`, an
+   alias that forwards to the company mailbox. Every account's sign-in, recovery email and
+   confirmation codes go to that address. Nobody's personal inbox can lock us out.
+2. **People are admins, not owners.** Meta and LinkedIn only let a personal profile be a page
+   admin, so the five admins (Abdout, Ali Aseel, Moed, Sedon, Huwaida) each join with their own
+   profile. On Meta, the company also holds a full-access member of its own, signed in through
+   the company Instagram, so the portfolio never depends on one person.
+3. **Two-step login is required** on the Meta portfolio for everyone, set on 2026-12-09. It is on
+   for each company account, with an authenticator app whose key is in the Keychain.
+4. **We never create a fake person.** A "company" Facebook profile breaks Meta's rules and gets
+   the business banned. Where a platform requires a human, a real admin joins.
+5. **We never get around a block.** If a platform refuses, suspends or challenges an account, we
+   stop, record it here, and appeal. We do not open a second account.
+
+## Naming
+
+The same handle on every platform:
+
+| Brand | Handle | Where it differs |
+|---|---|---|
+| Databayt | `databaytorg` | `databayt` is taken on YouTube and LinkedIn, and Instagram refused `databayt.org` |
+| Balqalam | `balqalam` | X: `balqalamcom` |
+| Mkan | `mkansd` | `mkan.sd` where dots are allowed (Instagram); TikTok stays `mkan.rw` |
+
+## The account map
+
+| Platform | Databayt | Balqalam | Mkan |
+|---|---|---|---|
+| Facebook Page | Databayt داتابيت (still in the old portfolio, claim pending) | Bilqalam بالقلم (rename to Balqalam pending) | Mkan مكان |
+| Instagram | [@databaytorg](https://instagram.com/databaytorg), created 12-09, not yet linked to the Page | to create | [@mkan.sd](https://instagram.com/mkan.sd), login email moving to the company |
+| LinkedIn | [/company/databaytorg](https://www.linkedin.com/company/databaytorg), renamed 12-09 from `databayt-auto` | showcase page to create | showcase page to create |
+| TikTok | to create | to create | [@mkan.rw](https://www.tiktok.com/@mkan.rw), switch to Business pending |
+| YouTube | to create | to create | to create |
+| X | to create | to create | to create |
+| GitHub | `databaytorg`, **suspended**, see below | — | — |
+
+All three Facebook Page tokens answered a live Graph read on 2026-12-09, so posting to Facebook
+needs no new sign-in.
+
+## The Meta portfolio
+
+- **Portfolio "Databayt"** holds the Bilqalam, Mkan and Hogwarts Pages and the Instagram accounts.
+- **Legal details are filled in** from the registration certificate: name, Kigali address, phone,
+  website and tax ID. Rwanda has no postcodes, and Meta requires one, so the postcode is `00000`.
+- **Business verification:** eligible, **not yet submitted**. Abdout confirms the details first,
+  then it is submitted with the certificate.
+- **The Databayt Page** is still in an older portfolio and has to be claimed into this one. See
+  [Ownership](/docs/social/ownership).
+
+## GitHub (the tech account)
+
+Engineering got its own company address and a GitHub account, `databaytorg`, which is meant to be
+an owner of the `databayt` organization.
+
+- github.com/signup refused the engine's browser ("Access is temporarily restricted", an anti-bot
+  check). Abdout created the account himself in Safari.
+- At its first sign-in GitHub **suspended the account for a Terms of Service violation**, before it
+  had done anything. The likely cause is the same automated-traffic flag on our network address.
+- **To appeal:** go to support.github.com/contact (no sign-in needed), choose the suspended-account
+  topic, and give the username and the company address. Say it is the company account of
+  Databayt LTD for its own organization.
+- **Once restored:** change the password, turn on two-step login, and invite the account as an
+  organization Owner. Sending the invite needs the `admin:org` scope on the engine's `gh` login.
+
+## Still owed
+
+- Business verification on Meta (waits for Abdout's confirmation).
+- Claim the Databayt Page, rename Bilqalam to Balqalam, and link each Instagram account to its Page.
+- Create the missing accounts in the map above. We add at most one per platform per day, so the
+  platforms don't lock us.
+- Invite the five admins, after confirming each person's address.
+- GitHub appeal.
+
+Progress is tracked on [kun#141](https://github.com/databayt/kun/issues/141).
