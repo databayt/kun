@@ -17,11 +17,16 @@ export const poolUrl = () => (process.env.KUN_POOL_URL || "http://127.0.0.1:2012
 const NOT_OPEN = /^(gemini|dva|auto)(\/|$)|claude|fable|opus|sonnet|haiku|gemini/i;
 export const isOpenModel = (id) => typeof id === "string" && id.length > 2 && !NOT_OPEN.test(id) && !/^(code|fast|vision|long|thrifty)$/.test(id);
 
-// Test override KUN_POOL_KEY; otherwise the pool key from the Keychain (same item as kun-free.sh), read on every call.
+// Test override KUN_POOL_KEY; otherwise the support key from the Keychain (OMNIROUTE_SUPPORT_KEY: its own capped share of the
+// Cloudflare allowance, so a coding burst cannot starve support), falling back to the pool key (same item as kun-free.sh) until the
+// support key is minted (node omni.mjs limits). Read on every call.
+const keychainGet = (account) => {
+  try { return execFileSync("security", ["find-generic-password", "-s", "org.databayt.kun.machine", "-a", account, "-w"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; }
+};
 export function poolKey() {
   const e = (process.env.KUN_POOL_KEY || "").trim();
   if (e) return e;
-  try { return execFileSync("security", ["find-generic-password", "-s", "org.databayt.kun.machine", "-a", "OMNIROUTE_API_KEY", "-w"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; }
+  return keychainGet("OMNIROUTE_SUPPORT_KEY") || keychainGet("OMNIROUTE_API_KEY");
 }
 
 const strip = (s) => String(s || "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
@@ -36,7 +41,7 @@ export async function runOpen(prompt, opts = {}) {
   const models = list.filter(isOpenModel);
   if (!models.length) return { ok: false, lane: "open", error: list.length ? "no open-weight model in the list (gemini, claude and combo ids are refused)" : "no open models listed (engine.json jobs.$support.openModels)", tried: [] };
   const key = opts.key ?? poolKey();
-  if (!key) return { ok: false, lane: "open", error: "no pool key (Keychain org.databayt.kun.machine / OMNIROUTE_API_KEY)", tried: [] };
+  if (!key) return { ok: false, lane: "open", error: "no pool key (Keychain org.databayt.kun.machine / OMNIROUTE_SUPPORT_KEY or OMNIROUTE_API_KEY)", tried: [] };
   const f = opts.fetch || globalThis.fetch, url = (opts.url || poolUrl()) + "/v1/chat/completions";
   const per = opts.timeout || 45000, end = Date.now() + (opts.deadline || 240000);
   const tried = [];

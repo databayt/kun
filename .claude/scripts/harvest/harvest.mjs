@@ -12,6 +12,16 @@
 // and the direct lanes' own checks (Nous via Hermes, opencode keyless, agy). A provider that
 // reports no quota gets `quota: null` — OmniRoute still skips it when it fails or 429s.
 //
+// Added to version 1 (additive; Machine reads leniently): per provider `models` [{id, d1, d7}]
+// (requests, served, refused, ttft_ms for 24 h and 7 d, from OmniRoute's log — usage.mjs), `dead`
+// [model ids that are gone], a `quota` filled from our own limits (limits.mjs), `cost_usd_today`,
+// `backstop` (harvest switched Cloudflare off until `until` — backstop.mjs); totals.cost_usd is
+// the Cloudflare bill estimate for the last 30 days, totals.cost_usd_today for today; top-level
+// `candidates` (new free models for a person, daily.mjs), `limits` (what the gateway holds).
+// pool_ready counts a source only with a live model and quota left; a source whose every role
+// model is dead is status "error" with the names in `note`. Env KUN_POOL_STOP_NEURONS injects the
+// backstop threshold (tests). Once a day the model list of each connected source is synced.
+//
 // Schema (version 1) — Machine depends on it:
 // { version, updated, gateway: { status: ok|down|missing, url },
 //   pool_ready: bool,                     // ≥1 connected, healthy, enabled free provider
@@ -27,8 +37,12 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { api, catalog, connect, connections, keychain, unlock } from "./omni.mjs";
+import { backstopStep } from "./backstop.mjs";
+import { dueDaily, fetchCandidates } from "./daily.mjs";
+import { applyLimits, limitsFor } from "./limits.mjs";
+import { nextUtcMidnight, report, usedToday } from "./usage.mjs";
 
-const STATE = join(homedir(), ".claude", "state", "harvest.json");
+const STATE = process.env.KUN_HARVEST_LEDGER || join(homedir(), ".claude", "state", "harvest.json");
 const args = new Set(process.argv.slice(2));
 
 function sh(cmd, argv, timeout = 8000) {
@@ -78,8 +92,18 @@ function quotaFrom(u) {
   return Object.values(out).some((v) => v !== undefined) ? out : null;
 }
 
+function readPrev() {
+  try {
+    return JSON.parse(readFileSync(STATE, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
 async function main() {
   const cat = catalog();
+  const prev = readPrev();
+  const now = Date.now();
   const gateway = gatewayStatus();
   let conns = [];
   let stats = [];
@@ -89,6 +113,13 @@ async function main() {
     stats = (await api("GET", "/api/provider-stats").catch(() => ({ providers: [] }))).providers || [];
     avail = (await api("GET", "/api/usage/availability").catch(() => ({ connections: [] }))).connections || [];
   }
+
+  const rep = await report(cat, { now });
+  let limits = { ok: false, error: "gateway down" };
+  if (gateway === "ok") limits = await applyLimits({ cat, conns }).catch((e) => ({ ok: false, error: String(e.message || e).slice(0, 200) }));
+  const daily = gateway === "ok" && dueDaily(prev.daily_at, now);
+  let candidates = prev.candidates || [];
+  if (daily) candidates = await fetchCandidates(cat);
 
   const providers = [];
   for (const p of cat.providers) {
@@ -118,7 +149,7 @@ async function main() {
         const u = await api("GET", `/api/usage/${encodeURIComponent(c.id)}`).catch(() => null);
         row.quota = row.quota || quotaFrom(u);
         if (u?.message) row.note = u.message;
-        const active = c.isActive ?? c.active ?? true;
+        let active = c.isActive ?? c.active ?? true;
         const until = c.rateLimitedUntil && Date.parse(c.rateLimitedUntil) > Date.now() ? c.rateLimitedUntil : null;
         if (until && /^4(04|10)/.test(String(c.errorCode || ""))) {
           // a dead MODEL locked the whole account — unlock and say which model to drop from roles
@@ -127,14 +158,67 @@ async function main() {
         } else if (until) {
           row.quota = { ...(row.quota || {}), remaining: 0, resets_at: until };
         }
+        // our own limit (limits.mjs) is the figure the gateway enforces: show it, not OmniRoute's guess
+        const lim = limitsFor(p, { local: "k", support: "k" });
+        if (lim && rep.ok) {
+          const d = lim.dimensions[0];
+          const used = usedToday(rep.usage, p.omniroute, d.unit, now);
+          const held = row.quota?.remaining === 0 ? row.quota : null;
+          row.quota = { used, limit: d.limit, remaining: Math.max(0, d.limit - used), unit: d.unit, resets_at: nextUtcMidnight(now), ...(held ? { remaining: 0, resets_at: held.resets_at } : {}) };
+        }
         row.status = !active ? "error" : blocked ? "exhausted" : row.quota?.remaining === 0 ? "exhausted" : "connected";
+        if (gateway === "ok" && daily) await api("POST", `/api/providers/${encodeURIComponent(c.id)}/sync-models`, {}).catch(() => {});
+
+        // the neuron backstop: switch Cloudflare off near the free allowance, back on after 00:00 UTC
+        const stop = Number(process.env.KUN_POOL_STOP_NEURONS) || p.limits?.stop_neurons;
+        if (p.neurons_per_m && stop && rep.cloudflare?.provider === p.omniroute) {
+          const step = backstopStep({ now, neurons: rep.cloudflare.neurons_today, stop, active, record: (prev.providers || []).find((r) => r.id === p.id)?.backstop || null });
+          let failed = false;
+          if (step.action) {
+            await api("PUT", `/api/providers/${encodeURIComponent(c.id)}`, { isActive: step.action === "on" }).catch((e) => {
+              failed = true;
+              row.note = `backstop could not switch ${step.action}: ${String(e.message || e).slice(0, 120)}`;
+            });
+          }
+          // a failed switch changes nothing: keep the old record (off failed → none, on failed → retry next run)
+          const record = failed ? (step.action === "on" ? (prev.providers || []).find((r) => r.id === p.id)?.backstop : null) : step.record;
+          if (step.action === "on" && !failed) {
+            active = true;
+            row.status = blocked ? "exhausted" : row.quota?.remaining === 0 ? "exhausted" : "connected";
+          }
+          if (step.action === "off" && !failed) active = false;
+          if (record) row.backstop = record;
+          if (record && !record.overridden && !active && !failed) {
+            row.status = "exhausted";
+            row.note = `switched off by harvest at ${record.switched_off_at} (${record.neurons} neurons) until ${record.until}`;
+          }
+          row.neurons_today = rep.cloudflare.neurons_today;
+          row.neurons_stop = stop;
+        }
+      }
+      if (rep.ok) {
+        // models with traffic in the last 7 days, plus the catalog's role models (zeros)
+        const mine = [...rep.models.values()].filter((m) => m.provider === p.omniroute);
+        const roles = new Set(Object.values(p.roles || {}).flat());
+        const zero = { requests: 0, served: 0, refused: 0, ttft_ms: null };
+        for (const id of roles) if (!mine.some((m) => m.model === id)) mine.push({ model: id, d1: zero, d7: zero });
+        row.models = mine.sort((a, b) => b.d7.requests - a.d7.requests || a.model.localeCompare(b.model)).map((m) => ({ id: m.model, d1: m.d1, d7: m.d7 }));
+        row.dead = rep.dead.filter((k) => k.startsWith(`${p.omniroute}/`)).map((k) => k.slice(p.omniroute.length + 1));
+        const live = [...roles].filter((m) => !row.dead.includes(m));
+        if (roles.size && !live.length && row.status !== "needs-key") {
+          row.status = "error";
+          row.note = `every role model is dead: ${[...roles].join(", ")}`;
+        }
+        row.live_models = live.length;
+        if (p.neurons_per_m && rep.cloudflare) row.cost_usd_today = rep.cloudflare.usd_today;
+        else row.cost_usd_today = 0;
       }
     }
     providers.push(row);
   }
 
   const free = (r) => r.enabled && ["keyless", "free", "free-capped"].includes(r.tier);
-  const pool_ready = providers.some((r) => free(r) && r.via === "omniroute" && r.status === "connected");
+  const pool_ready = providers.some((r) => free(r) && r.via === "omniroute" && r.status === "connected" && r.live_models !== 0 && r.quota?.remaining !== 0);
 
   const combos = {};
   const have = await api("GET", "/api/combos").catch(() => null);
@@ -148,9 +232,21 @@ async function main() {
   const totals = {
     requests: providers.reduce((n, r) => n + (r.requests || 0), 0),
     tokens: providers.reduce((n, r) => n + (r.tokens_in || 0) + (r.tokens_out || 0), 0),
-    cost_usd: 0,
+    cost_usd: rep.cloudflare?.usd_30d ?? null, // the Cloudflare estimate, last 30 days; null when the log is unreadable
+    cost_usd_today: rep.cloudflare?.usd_today ?? null,
   };
-  const state = { version: 1, updated: new Date().toISOString(), gateway: { status: gateway, url: cat.gateway.url }, pool_ready, providers, combos, totals };
+  const state = {
+    version: 1,
+    updated: new Date(now).toISOString(),
+    gateway: { status: gateway, url: cat.gateway.url },
+    pool_ready,
+    providers,
+    combos,
+    totals,
+    candidates,
+    daily_at: daily ? new Date(now).toISOString() : prev.daily_at || null,
+    limits,
+  };
   mkdirSync(join(homedir(), ".claude", "state"), { recursive: true });
   writeFileSync(STATE, JSON.stringify(state, null, 2) + "\n");
 

@@ -6,6 +6,8 @@
 #   lane models                   which model each lane is set to
 #   lane pool                     the token pool: each source's status, use and quota (harvest.mjs)
 #   lane --pool [combo] <f|o> …   run f or o on a pool combo (code default; fast, long…)
+#   lane test --model <provider/model> [f o]   the same task on ONE model through the pool (default lane f);
+#                                 stores {ok, seconds, at} in ~/.claude/state/pool-bench.json — combos.mjs ranks by it
 #
 # Interactive use is the shell launchers (c a o h f, from .claude/machine/launchers.json) or
 # Machine → Terminal. This is the scripted door. Lanes: c Claude Code (Max plan) · a Antigravity
@@ -21,7 +23,7 @@ TIMEOUT="${LANE_TIMEOUT:-300}"
 POOL=""
 if [ "${1:-}" = --pool ]; then
     shift; POOL=code
-    case "${1:-}" in code|fast|long|vision|thrifty) POOL="$1"; shift ;; esac
+    case "${1:-}" in code|fast|long|vision|thrifty|*/*) POOL="$1"; shift ;; esac
 fi
 
 run() { # run <lane> <prompt>
@@ -60,15 +62,25 @@ smoke() { # smoke <lane> → one row
     r=$(cd "$dir" && node test.js 2>/dev/null)
     [ "$r" = PASS ] || r="FAIL  ($(grep -m1 -iE 'error|not eligible|expired|limit' "$dir/out.txt" | cut -c1-90))"
     printf '%-2s %4ss  %s\n' "$l" "$e" "$r"
+    # a named model: keep the evidence for the class ranking (rank.mjs)
+    # (nothing is stored when the lane produced no output at all: that is a harness failure, not evidence)
+    if [ -n "${LANE_MODEL:-}" ] && [ -s "$dir/out.txt" ]; then
+        node "$HOME/kun/.claude/scripts/harvest/rank.mjs" record "$LANE_MODEL" "$([ "${r%% *}" = PASS ] && echo 1 || echo 0)" "$e" >/dev/null
+    fi
     rm -rf "$dir"
 }
 
 case "${1:-}" in
-    ""|-h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    ""|-h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     models) models ;;
     pool) node "$HOME/kun/.claude/scripts/harvest/harvest.mjs" ;;
     test)
         shift
+        if [ "${1:-}" = --model ]; then
+            [ -n "${2:-}" ] || { echo "usage: lane test --model <provider/model> [f o]" >&2; exit 64; }
+            POOL="$2"; export LANE_MODEL="$2"; shift 2
+            [ $# -gt 0 ] || set -- f
+        fi
         if [ -n "$POOL" ]; then set -- "${@:-f o}"; else set -- "${@:-c a o h f}"; fi
         [ $# -eq 1 ] && set -- $1
         echo "lane  time  result"

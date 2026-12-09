@@ -7,7 +7,8 @@
 //   node omni.mjs test <connectionId>      one upstream test
 //   node omni.mjs quota                    live quota per connection (json)
 //   node omni.mjs mint-key                 create the OmniRoute API key clients use → credential store OMNIROUTE_API_KEY
-//   node omni.mjs setup                    mint-key if missing + connect-all + combos (Machine's one fix); --harvest also refreshes the ledger
+//   node omni.mjs limits                  push each source's daily limit into the gateway (limits.mjs; also in setup and harvest)
+//   node omni.mjs setup                    mint-key if missing + connect-all + limits + combos (Machine's one fix); --harvest also refreshes the ledger
 //   node omni.mjs raw <METHOD> <path> [json-body]   any admin route, for debugging
 //
 // Auth: logs in with the dashboard password (Machine's credential store, OMNIROUTE_ADMIN_PASSWORD, written by
@@ -74,15 +75,26 @@ export async function unlock(connectionId) {
 // so it goes into its own table (model_context_overrides, source 'manual').
 export function contextOverrides(p) {
   const rows = Object.entries(p.context || {});
-  if (!rows.length || !p.omniroute) return;
-  const db = join(homedir(), ".omniroute", "storage.sqlite");
-  const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
-  const sql = rows
-    .map(([m, n]) => `INSERT OR REPLACE INTO model_context_overrides (provider, model_id, real_context, source) VALUES (${q(p.omniroute)}, ${q(m)}, ${Number(n)}, 'manual');`)
-    .join(" ");
+  if (!rows.length || !p.omniroute) return { ok: true, rows: 0 };
+  // node:sqlite (Node 22.5+), not the sqlite3 CLI, which Windows lacks. The gateway writes the same
+  // file, so wait for its lock; a failure is reported to the caller and stderr, never swallowed.
   try {
-    execFileSync("sqlite3", [db, sql], { stdio: "ignore", timeout: 10000 });
-  } catch {}
+    const sqlite = process.getBuiltinModule?.("node:sqlite");
+    if (!sqlite) throw new Error("node:sqlite needs Node 22.5 or newer");
+    const db = new sqlite.DatabaseSync(join(homedir(), ".omniroute", "storage.sqlite"), { timeout: 10000 });
+    try {
+      db.exec("PRAGMA busy_timeout = 10000");
+      const put = db.prepare("INSERT OR REPLACE INTO model_context_overrides (provider, model_id, real_context, source) VALUES (?, ?, ?, 'manual')");
+      for (const [m, n] of rows) put.run(p.omniroute, m, Number(n));
+    } finally {
+      db.close();
+    }
+    return { ok: true, rows: rows.length };
+  } catch (e) {
+    const error = String(e.message || e).slice(0, 200);
+    console.error(`omni: context windows for ${p.id} not written — ${error}`);
+    return { ok: false, error };
+  }
 }
 
 let cookie = "";
@@ -143,13 +155,16 @@ export async function connect(id) {
   }
   const existing = (await connections()).find?.((c) => c.name === body.name);
   if (existing) {
+    // A connection switched off (by a person, or by harvest's neuron backstop) stays off: a key
+    // refresh must not turn it back on. Only a person or the backstop's own expiry does that.
+    if ((existing.isActive ?? existing.active) === false) body.isActive = false;
     await api("PUT", `/api/providers/${encodeURIComponent(existing.id)}`, body);
-    contextOverrides(p);
-    return { id, status: "updated", connection: existing.id };
+    const context = contextOverrides(p);
+    return { id, status: "updated", connection: existing.id, ...(context.ok ? {} : { context_error: context.error }) };
   }
   const res = await api("POST", "/api/providers", body);
-  contextOverrides(p);
-  return { id, status: "added", connection: res?.connection?.id };
+  const context = contextOverrides(p);
+  return { id, status: "added", connection: res?.connection?.id, ...(context.ok ? {} : { context_error: context.error }) };
 }
 
 export function storeSecret(account, value) {
@@ -195,6 +210,8 @@ async function main() {
       return out(await api("POST", `/api/providers/${encodeURIComponent(a[0])}/test`, {}));
     case "quota":
       return out(await api("GET", "/api/quota"));
+    case "limits":
+      return out(await (await import("./limits.mjs")).applyLimits({ dry: a.includes("--dry-run") }));
     case "mint-key":
       return out(await mintKey({ force: a[0] === "--force" }));
     case "setup": {
@@ -208,6 +225,11 @@ async function main() {
         }
       }
       steps.providers = rows;
+      try {
+        steps.limits = await (await import("./limits.mjs")).applyLimits();
+      } catch (e) {
+        steps.limits = { error: String(e.message || e).slice(0, 200) };
+      }
       const here = dirname(fileURLToPath(import.meta.url));
       try {
         steps.combos = JSON.parse(execFileSync("node", [join(here, "combos.mjs")], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 120000 }));
