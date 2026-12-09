@@ -12,10 +12,10 @@ description: "How a department's pack.json becomes a working folder, a set of ro
 | | |
 | --- | --- |
 | **Folder** | `src/components/pack/` (no screen of its own) |
-| **Pure part** | None in TS. The parsing is Rust: `mod.rs` (pack, routes, lanes, formulas), `workspace.rs`, `link.rs` |
+| **Pure part** | None in TS. The parsing is Rust: `meta.rs` (pack), `routes.rs`, `lanes.rs`, `formulas.rs`, `workspace.rs`, `link.rs` |
 | **Async face** | `actions.ts`: `packInfo`, `board`, `fill`, `questions`, `matchText`, `formulas`, `stationLog`, `stationSettings`, `stationCompose`, `stationStage`, `stationPlan`, `departments`, `syncRepos`, `health`, `healthFix` |
 | **Hook** | `health.tsx`: `useDeptHealth(dept)` and the health dialog |
-| **Rust part** | Plugin `pack`: `mod.rs`, `station.rs`, `health.rs`, `workspace.rs`, `link.rs`; tests in `mod_test.rs` and `station_test.rs` |
+| **Rust part** | Plugin `pack`: `mod.rs`, commands in `actions.rs`, `station.rs` with its `station_*.rs` parts, `health.rs`, `workspace.rs`, `link.rs`; tests in `mod_test.rs` and `station_test.rs` |
 | **Commands** | `plugin:pack\|departments`, `info`, `prepare`, `sync_repos`, `health`, `health_fix`, `board`, `fill`, `questions`, `match_text`, `station_settings`, `station_compose`, `station_stage`, `station_plan`, `formulas`, `station_log` |
 | **Reads** | `kun/departments/<d>/pack.json`, `prompt.md`, `formulas/*.md`, `kun/departments/_shared/ask.md` and `company.md`, `kun/.claude/engine.json` (lanes), `kun/.claude/scripts/station.mjs` |
 | **Writes** | `~/.kun/machine/<d>/` or `~/Kun/<login>/` (the working folder), `~/.kun/machine/station-log.jsonl` |
@@ -194,7 +194,7 @@ Reads and writes are in the table at the top. Kun endpoints are not used here.
 
 | Part | Path |
 | --- | --- |
-| Pack, routes, lanes, flags, formulas | `src/components/pack/mod.rs` |
+| Pack, routes, lanes, flags, formulas | `src/components/pack/`: `meta.rs`, `routes.rs`, `lanes.rs`, `formulas.rs` |
 | Station verbs, board and log | `src/components/pack/station.rs` |
 | Profile workspace and `KNOWLEDGE.md` | `src/components/pack/workspace.rs` |
 | Skill links | `src/components/pack/link.rs` |
