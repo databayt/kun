@@ -57,14 +57,30 @@
       "roles": {
         "coding": [
           "nvidia/nemotron-3-ultra-550b-a55b",
-          "moonshotai/kimi-k2.5"
+          "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "minimaxai/minimax-m3.1-flash"
+        ],
+        "fast": [
+          "nvidia/nemotron-3.5-lightning-30b-a3b"
         ],
         "long": [
-          "nvidia/nemotron-3-ultra-550b-a55b"
+          "nvidia/nemotron-3-ultra-550b-a55b",
+          "nvidia/nemotron-3.5-super-vl-120b-a12b"
+        ],
+        "vision": [
+          "nvidia/nemotron-3.5-super-vl-120b-a12b"
         ]
       },
       "source": "sharbel way 1 — Nemotron 3 Ultra 550B; also feeds fcc (launcher n)",
-      "enabled": true
+      "enabled": true,
+      "context": {
+        "nvidia/nemotron-3-ultra-550b-a55b": 262144,
+        "nvidia/nemotron-3.5-super-vl-120b-a12b": 262144,
+        "minimaxai/minimax-m3.1-flash": 262144,
+        "nvidia/nemotron-3.5-lightning-30b-a3b": 262144
+      },
+      "bench": "2026-12-09 tool probe (direct): ultra 1.6s, lightning 1.3s, super-vl 1.9s, minimax-m3.1-flash 13s PASS; kimi-k3.1-pro 24s PASS (too slow, left out); glm-5.3-flash timed out; kimi-k2.5 gone. Context set conservatively to 256K: NIM's served window is not published.",
+      "account": "osmanabdout@hotmail.com, phone-verified 2026-12-09; key kun-pool expires 2027-12-09"
     },
     {
       "id": "openrouter",

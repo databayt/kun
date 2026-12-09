@@ -32,10 +32,10 @@ A class is one kind of work, served by a ranked chain of free models. Ask for th
 
 | Class | Use it for | Members today, in order (2026-12-09) | Context |
 | --- | --- | --- | --- |
-| `code` | Writing and editing code with tools: the default for `f` | Solar Mini 4.5 (Nous) → Nemotron 3 Ultra, Nemotron 3.5 Super VL, Muse Ember, Flint (OpenRouter) → Gemini 3 Flash, 2.5 Flash → GLM 4.7 Flash (Cloudflare) | 128K–1M |
-| `fast` | Small steps: subagents, summaries, classification, triage | Solar Mini 4.5 → Nemotron 3.5 Lightning, Flint → Gemini 3.1 Flash-Lite → GLM 4.7 Flash | 128K–1M |
-| `long` | Long sessions and big inputs: whole repos, long threads, a night's work | Solar Mini 4.5 → Nemotron 3 Ultra, Super VL, Muse Ember → Gemini 2.5 Flash → GLM 4.7 Flash | every member ≥128K |
-| `vision` | Reading screenshots and images | Nemotron 3.5 Super VL, Muse Ember → Gemini 2.5 Flash → Cloudflare Gemma 4 26B | — |
+| `code` | Writing and editing code with tools: the default for `f` | Solar Mini 4.5 (Nous) → Nemotron 3 Ultra, Super VL, MiniMax M3.1 Flash (NVIDIA) → Nemotron 3 Ultra, Nemotron 3.5 Super VL, Muse Ember, Flint (OpenRouter) → Gemini 3 Flash, 2.5 Flash → GLM 4.7 Flash (Cloudflare) | 128K–1M |
+| `fast` | Small steps: subagents, summaries, classification, triage | Solar Mini 4.5 → Nemotron 3.5 Lightning (NVIDIA) → Nemotron 3.5 Lightning, Flint → Gemini 3.1 Flash-Lite → GLM 4.7 Flash | 128K–1M |
+| `long` | Long sessions and big inputs: whole repos, long threads, a night's work | Solar Mini 4.5 → Nemotron 3 Ultra, Super VL (NVIDIA) → Nemotron 3 Ultra, Super VL, Muse Ember → Gemini 2.5 Flash → GLM 4.7 Flash | every member ≥128K |
+| `vision` | Reading screenshots and images | Nemotron 3.5 Super VL (NVIDIA) → Super VL, Muse Ember (OpenRouter) → Gemini 2.5 Flash → Cloudflare Gemma 4 26B | — |
 | `thrifty` | `code` plus paid rungs at the end, for when free runs out and a paid source is switched on | the `code` chain; paid rungs only when enabled in `providers.json` | — |
 
 Order (`combos.mjs`, since 2026-12-09): free sources, then free-capped OpenRouter, then Cloudflare **always last**, then paid rungs only when enabled. Inside a tier, by the tool-task bench (`lane test --model <id>` → `~/.claude/state/pool-bench.json`), never by raw success rate: a later member is only tried after earlier ones fail, so its rate misleads. Dead models drop out by themselves, and a class is updated in place, never deleted and rebuilt.
@@ -61,7 +61,7 @@ Free sources are public: the privacy class in `providers.json` is `public`, and 
 | Tier | Meaning | Status today (`lane pool`) |
 | --- | --- | --- |
 | keyless | no account | OpenCode Zen: `direct-ok` inside opencode only; a Zen API key adds it to the Pool |
-| free | account, no card | Nous, Gemini: connected. NVIDIA: `needs-key` (the key needs a phone code behind a captcha, a person's step). Groq: self sign-up refused both company Google accounts on 2026-12-09 ("invited by your admin"). Mistral: no free API plan any more, the Free plan needs pay-as-you-go with a card. Antigravity: `needs-sign-in` |
+| free | account, no card | Nous, Gemini, NVIDIA (connected 2026-12-09; phone-verified account, key expires 2027-12-09): connected. Groq: self sign-up refused both company Google accounts on 2026-12-09 ("invited by your admin"). Mistral: no free API plan any more, the Free plan needs pay-as-you-go with a card. Antigravity: `needs-sign-in` |
 | free-capped | free with a hard cap | OpenRouter: key `kun-pool` with a $0 credit limit so it can only reach `:free` models: 50 requests a day, 1,000 once the one-time $10 credit is on the account (`funded` in `providers.json`). Cloudflare Workers AI: 10,000 neurons a day free, **then billed** (see Limits) |
 | paid | off until funded and decided | OpenRouter top-up, DeepSeek, Cerebras: `off` |
 | plan | a subscription, **never pooled** | Claude Max: only in native Claude Code |
