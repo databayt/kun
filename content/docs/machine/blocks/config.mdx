@@ -19,7 +19,7 @@ description: "The Configuration screen and the guarded writes behind it: departm
 | **Commands** | `plugin:config\|config_load`, `config_set_notify`, `config_set_setting`, `config_remove_setting`, `config_mcp_list`, `config_mcp_remove`, `config_mcp_add`, `config_load_secrets` |
 | **Reads** | `~/.claude/settings.json`, `<kun>/.claude/settings.json` (the template), `~/.claude/.kun-notify`, whether `~/.claude/.env` exists, `~/.claude.json`, `<kun>/.claude/mcp.json`, `claude mcp list` |
 | **Writes** | `~/.claude/settings.json`, `~/.claude/.kun-notify`, `~/.claude.json` (through `claude mcp`), backups in `~/.claude/state/backups/` |
-| **Called by** | `src/components/config/content.tsx`; `src/components/plugins/content.tsx` and `src/components/catalog/mcp.tsx` (MCP calls); the Root `.claude` screen links its three loose files here |
+| **Called by** | `src/components/config/content.tsx`; `src/components/plugins/content.tsx` and `src/components/root/mcp.tsx` (MCP calls); the Root `.claude` screen links its three loose files here |
 
 ## The first interaction
 

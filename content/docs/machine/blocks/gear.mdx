@@ -13,13 +13,13 @@ description: "The settings panel above the chat box and the plus menu, for every
 | --- | --- |
 | **Folder** | `src/components/gear/` |
 | **Screen** | None of its own. The panel sits above the composer on the home chat (`/`) |
-| **Pure part** | `pure.ts`: the types, `parseSettings`, `parseCompose`, `parsePlus`, `usablePlus`, `initialPicks`, `firstTab`, `shownTabs`, the sources list. Tested with `node --test` (`pure.test.ts`) |
+| **Pure part** | `pure.ts`: the types, `parseSettings`, `initialPicks`, `firstTab`, `shownTabs`, the sources list; `compose.ts` (`parseCompose`) and `plus-menu.ts` (`parsePlus`, `usablePlus`) hold the rest. Tested with `node --test` (`pure.test.ts`) |
 | **Async face** | None of its own. `useGear` in `content.tsx` calls `stationSettings` and `stationCompose` from the [pack](/docs/machine/blocks/pack) block |
 | **Rust part** | None |
 | **Commands** | Through pack: `plugin:pack\|station_settings`, `plugin:pack\|station_compose` |
 | **Reads** | `station.mjs settings` and `station.mjs compose` (kun), the browser's local storage for saved choices |
 | **Writes** | Local storage only: `kun.gear.<dept>._new`, and `kun.video.settings.<film or _new>` for Video |
-| **Called by** | `src/components/chat/content.tsx` (`useGear`), `src/components/chat/composer.tsx` (`usablePlus`), `src/components/production/settings-pure.ts` (re-exports the shared parsers) |
+| **Called by** | `src/components/chat/use-chat-gear.ts` (`useGear`), `src/components/chat/composer-plus.tsx` (`usablePlus`), `src/components/production/settings-pure.ts` (re-exports the shared parsers) |
 
 ## The first interaction
 
@@ -143,6 +143,6 @@ The block reads `station.mjs settings` and `station.mjs compose` only through th
 | Tests | `src/components/gear/pure.test.ts` |
 | Video's film strip | `src/components/production/content.tsx` |
 | Support desk | `src/components/support/panel.tsx` |
-| Sales views | `src/components/sales/panel.tsx`, `pure.ts` |
-| Chat wiring | `src/components/chat/content.tsx`, `composer.tsx` |
+| Sales views | `src/components/sales/panel.tsx`, `view.ts` |
+| Chat wiring | `src/components/chat/use-chat-gear.ts`, `composer-plus.tsx` |
 | Station calls | `src/components/pack/actions.ts` |

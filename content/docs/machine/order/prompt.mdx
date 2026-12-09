@@ -37,7 +37,7 @@ A formula file's header holds its `id` (`<dept>.<area>.<verb>`), Arabic and Engl
 
 There are two ways a formula reaches the lead.
 
-**A. A formula in the box (before the gate).** On a new chat, `submitText` asks `matchText` (`pack/actions.ts:109` → `plugin:pack|match_text` → `pack/station.rs` → `kun/.claude/scripts/station.mjs`) whether the words match a formula well enough. If so, the station fills the formula's slots from what it knows (the repo, the focus, the latest film, today) and puts the filled formula **in the box**. The person reads it, may change it, and presses Enter. That text already starts with `## Task`, so the gate records it and never wraps it again.
+**A. A formula in the box (before the gate).** On a new chat, `submitText` asks `matchText` (`pack/actions.ts` `matchText` → `plugin:pack|match_text` → `pack/actions.rs` → `pack/station_run.rs` → `kun/.claude/scripts/station.mjs`) whether the words match a formula well enough. If so, the station fills the formula's slots from what it knows (the repo, the focus, the latest film, today) and puts the filled formula **in the box**. The person reads it, may change it, and presses Enter. That text already starts with `## Task`, so the gate records it and never wraps it again.
 
 **B. The gate fills it (`full` mode).**
 

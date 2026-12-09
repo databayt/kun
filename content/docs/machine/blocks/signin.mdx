@@ -17,12 +17,12 @@ See [Readiness](/docs/machine/readiness) for the steps this table reads, and [Ch
 | **Screen** | The table: Settings, **Agents** (`/agents/`), under the launchers. The ladder: Settings, **Model** (`/model/`) |
 | **Pure part** | `pure.ts`: the step map, `cellFor`, `agentRows`, `setupHref`, `checkedAt`, `seatCell`, `seatInstalled`, `ladderReady`. Tested with `node --test` |
 | **Words** | `config.ts`: every string, English and Arabic |
-| **Async face** | None of its own. It reads the readiness hook, `web/actions` and `brain/actions` |
+| **Async face** | None of its own. It reads the readiness hook, `brainstorm/actions` and `model/actions` |
 | **Rust part** | None |
-| **Commands** | None of its own. Reads through `plugin:readiness\|readiness_state`, the web seat list and status, and the providers status |
+| **Commands** | None of its own. Reads through `plugin:setup\|readiness_state`, the web seat list and status, and the providers status |
 | **Reads** | The readiness state; the web seat list; per seat, a status only when "Check" is pressed |
 | **Writes** | Nothing |
-| **Called by** | `src/components/launchers/content.tsx` (the table), `src/components/brain/content.tsx` (the `Ladder`) |
+| **Called by** | `src/components/agents/content.tsx` (the table), `src/components/model/content.tsx` (the `Ladder`) |
 
 ## The first interaction
 
@@ -138,4 +138,4 @@ Nothing is written. No file is touched.
 | Pure rules | `src/components/signin/pure.ts` |
 | Words | `src/components/signin/config.ts` |
 | Tests | `src/components/signin/pure.test.ts` |
-| Steps it reads | `src/components/readiness/use-readiness.ts`; catalog `kun/.claude/machine/readiness.json` |
+| Steps it reads | `src/components/setup/use-readiness.ts`; catalog `kun/.claude/machine/readiness.json` |

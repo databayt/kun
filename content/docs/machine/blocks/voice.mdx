@@ -19,7 +19,7 @@ description: "Push-to-talk speech to text that stays on the computer, and spoken
 | **Commands** | `plugin:voice\|voice_status`, `download_model`, `transcribe`, `speak`, `stop_speaking`, `voice_engine`, `set_voice_engine` |
 | **Reads** | `~/.kun/machine/models/`, `~/.kun/gate-vocab.json`, `~/.kun/machine/voice.json`, `KUN_VOICE_ENGINE` |
 | **Writes** | `~/.kun/machine/models/` (a downloaded model), `~/.kun/machine/voice.json` |
-| **Called by** | `src/components/chat/composer.tsx` (`VoiceButton`), `src/components/chat/content.tsx` (`speak`), `src/components/gate/actions.ts` (`speakReply`), `src/components/menu/use-read-aloud.ts` (`stopSpeaking`) |
+| **Called by** | `src/components/chat/composer-end.tsx` (`VoiceButton`), `src/components/chat/use-chat-send.ts` and `use-chat-run.ts` (`speak`), `src/components/gate/actions.ts` (`speakReply`), `src/components/menu/use-read-aloud.ts` (`stopSpeaking`) |
 
 ## The first interaction
 

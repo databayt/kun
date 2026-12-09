@@ -15,7 +15,7 @@ See [Work on main](/docs/machine/github-workflow) for why issues are the ledger.
 | --- | --- |
 | **Folder** | `src/components/mathematics/` |
 | **Screen** | `/mathematics/` (the route keeps its old name; the sidebar says Wallet). `?view=points` opens "What you are owed". Sections are state on that page, not routes |
-| **Pure part** | `pure.ts`: contribution parsing, the grid, the score, the share, the hash chain. Tested by `pure.test.ts` |
+| **Pure part** | `score.ts` (the score and the share), `ledger.ts` (the hash chain); the grid is `grid.rs` and contribution parsing is `parse` in `mod.rs`. Tested by `score.test.ts`, `ledger.test.ts` and `grid_test.rs` |
 | **View** | `content.tsx` (page and sections), `graph.tsx` (the contribution graph) |
 | **Async face** | `actions.ts`: `contributions(year)` returns `{ ok, data }` or `{ ok: false, error }` |
 | **Rust part** | `mod.rs` (plugin `wallet`) |
@@ -124,7 +124,7 @@ Reads: GitHub GraphQL through the signed-in `gh`; the summary of `plugin:points|
 | Page and sections | `src/components/mathematics/content.tsx` |
 | Graph | `src/components/mathematics/graph.tsx` |
 | Weights, pool, words | `src/components/mathematics/config.ts` |
-| Pure helpers and tests | `src/components/mathematics/pure.ts`, `pure.test.ts` |
+| Pure helpers and tests | `src/components/mathematics/score.ts`, `ledger.ts`, `score.test.ts`, `ledger.test.ts`; the grid in `grid.rs`, `grid_test.rs` |
 | GitHub read | `src/components/mathematics/mod.rs`, `mod_test.rs` |
 | TS face | `src/components/mathematics/actions.ts` |
 | Points | `src/components/points/` |

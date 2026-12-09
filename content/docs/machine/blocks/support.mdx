@@ -21,7 +21,7 @@ For the department, see [Chat](/docs/machine/chat) and [Dispatch](/docs/machine/
 | **Commands** | `plugin:support\|support_state`, `support_status`, `support_pin`, `support_send`, `support_kb_retire`, `support_run`, `support_draft`, `support_edit`, `support_open_issue`, `support_pull`, `support_close`, `support_mark`, `support_kb_draft`, `support_guides`, `support_scorecard`, `support_scorecard_compute`, `support_wa_chats` |
 | **Reads** | `~/.claude/state/support/cases.json`, `bench.json`, `kb-today.json`; `~/.claude/state/runs/support:<job>.json`; `scorecard.json`; drafts under `~/.cache/support`; `~/hogwarts/src/components/chatbot/support-index.json`; WhatsApp Desktop's `ChatStorage.sqlite` (macOS) |
 | **Writes** | `~/.cache/support/kb-input/<caseId>.json`; through the loop: `cases.json`, the issue, the scorecard |
-| **Called by** | `src/app/[lang]/support/page.tsx`, `src/components/gear/content.tsx`, `src/components/chat/composer.tsx` (`waChats`), and `sales/` uses its small shared parts (`parts.tsx`) |
+| **Called by** | `src/app/[lang]/support/page.tsx`, `src/components/gear/content.tsx`, `src/components/chat/use-composer-attach.ts` (`waChats`), and `sales/` uses its small shared parts (`parts.tsx`) |
 
 ## The first interaction
 

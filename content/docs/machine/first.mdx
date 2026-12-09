@@ -89,7 +89,7 @@ No model is called while typing, and no route is shown.
 
 ## 4. Enter
 
-`submitText` in `src/components/chat/content.tsx` decides:
+`submitText` in `src/components/chat/chat-submit.ts` decides:
 
 - **A formula match.** In a new chat, if the station matches the sentence to one of the department's formulas, the box is filled with the formula's script and nothing is sent. The next Enter sends it as a filled formula: recorded, not rewritten.
 - **Anything else** goes to `sendRouted`. A new chat's first message gets the gate in `full` mode.

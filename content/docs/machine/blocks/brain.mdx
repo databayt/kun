@@ -11,15 +11,15 @@ description: "Which model runs the agent, the free routes behind it, the fallbac
 
 | | |
 | --- | --- |
-| **Folder** | `src/components/brain/` |
+| **Folder** | `src/components/model/` |
 | **Screen** | `/model/` (Settings, Model) with the Providers screen swapped in under it |
 | **Pure part** | in `mod.rs`: `route_env`, `merge_env`, `edit_env`, `ready_fallbacks`. In `pool.rs`: `health`, `usable`. In `providers.rs`: `build_view`. Tested in `mod_test.rs` and `supervise_test.rs` |
 | **Async face** | `actions.ts`, `config.ts` (all the page's words, Arabic and English) |
 | **Rust part** | `mod.rs` (plugin `brain`), `pool.rs` (the ledger), `providers.rs` (kun's scripts), `supervise.rs` (the proxy process) |
-| **Commands** | `plugin:brain\|brain_status`, `brain_apply`, `brain_fallback_state`, `brain_mint_key`, `providers_status`, `providers_save`, `providers_test`, `providers_open`, `providers_setup` |
+| **Commands** | `plugin:model\|brain_status`, `brain_apply`, `brain_fallback_state`, `brain_mint_key`, `providers_status`, `providers_save`, `providers_test`, `providers_open`, `providers_setup` |
 | **Reads** | `~/.kun/machine/settings.json` (route, model policy, fallback), `~/.claude/state/harvest.json`, `<kun>/.claude/machine/providers.json`, the credential store |
 | **Writes** | `~/.kun/machine/settings.json` (the route), `~/.fcc/.env` (mode 0600), `~/.claude/state/brain-<proxy>.log`, the credential store (a pasted key) |
-| **Called by** | `src/components/chat/actions.rs` (`ask`, `refine`), `src/components/chat/content.tsx` (`brainFallbackState`), `src/components/signin/content.tsx` (the `Ladder`), `src/components/network/host.rs` (pool health in the heartbeat) |
+| **Called by** | `src/components/chat/ask.rs` (`ask_turn`), `src/components/chat/refine.rs`, `src/components/chat/use-chat-run.ts` (`brainFallbackState`), `src/components/model/content.tsx` (the `Ladder`, defined in `signin/content.tsx`), `src/components/network/host.rs` (pool health in the heartbeat) |
 
 ## The first interaction
 
@@ -119,15 +119,15 @@ Pool health, as the machine's heartbeat reports it: green when the gateway answe
 
 | Command | Takes | Returns | Notes |
 | --- | --- | --- | --- |
-| `plugin:brain\|brain_status` | none | `BrainView` | The saved route and, per route, `installed`, `key_set`, `proxy_up`, `model`. Probes loopback ports for 300 ms each |
-| `plugin:brain\|brain_apply` | `route` | `BrainView` | Free route: program installed and key saved first, else an error naming the step. Saves the route; the proxy starts on the next run |
-| `plugin:brain\|brain_fallback_state` | `session` | route or null | The free route a session fell back to, for the "(fallback)" mark and the ledger outcome |
-| `plugin:brain\|brain_mint_key` | none | `BrainView` | Runs `omni.mjs mint-key`; installs the gateway first when it is stopped |
-| `plugin:brain\|providers_status` | none | `ProvidersView` | Catalog merged with the ledger. `error` set when there is no catalog |
-| `plugin:brain\|providers_save` | `id`, `key`, `account` or null | `ProvidersView` | The key never comes back |
-| `plugin:brain\|providers_test` | `id` | `TestResult` | Needs a connected provider |
-| `plugin:brain\|providers_open` | `id` | nothing | Opens the sign-up page |
-| `plugin:brain\|providers_setup` | none | `ProvidersView` | Gateway, every enabled provider with a key, combos, ledger |
+| `plugin:model\|brain_status` | none | `BrainView` | The saved route and, per route, `installed`, `key_set`, `proxy_up`, `model`. Probes loopback ports for 300 ms each |
+| `plugin:model\|brain_apply` | `route` | `BrainView` | Free route: program installed and key saved first, else an error naming the step. Saves the route; the proxy starts on the next run |
+| `plugin:model\|brain_fallback_state` | `session` | route or null | The free route a session fell back to, for the "(fallback)" mark and the ledger outcome |
+| `plugin:model\|brain_mint_key` | none | `BrainView` | Runs `omni.mjs mint-key`; installs the gateway first when it is stopped |
+| `plugin:model\|providers_status` | none | `ProvidersView` | Catalog merged with the ledger. `error` set when there is no catalog |
+| `plugin:model\|providers_save` | `id`, `key`, `account` or null | `ProvidersView` | The key never comes back |
+| `plugin:model\|providers_test` | `id` | `TestResult` | Needs a connected provider |
+| `plugin:model\|providers_open` | `id` | nothing | Opens the sign-up page |
+| `plugin:model\|providers_setup` | none | `ProvidersView` | Gateway, every enabled provider with a key, combos, ledger |
 
 Outside the app, reads return null and writes throw. The `prepare` function the chat calls is Rust, not a command.
 
@@ -158,15 +158,15 @@ Outside the app, reads return null and writes throw. The `prepare` function the 
 
 | Part | Path |
 | --- | --- |
-| Routes, env, status, fallback state, commands | `src/components/brain/mod.rs` |
-| Pool ledger, catalog, health | `src/components/brain/pool.rs` |
-| Providers view and kun script runner | `src/components/brain/providers.rs` |
-| Proxy start, adopt, stop | `src/components/brain/supervise.rs` |
-| Tests | `src/components/brain/mod_test.rs`, `src/components/brain/supervise_test.rs` |
-| IPC wrappers | `src/components/brain/actions.ts` |
-| Words | `src/components/brain/config.ts` |
-| Model page | `src/components/brain/content.tsx` |
-| Providers screen | `src/components/brain/providers.tsx` |
+| Routes, env, status, fallback state, commands | `src/components/model/mod.rs` |
+| Pool ledger, catalog, health | `src/components/model/pool.rs` |
+| Providers view and kun script runner | `src/components/model/providers.rs` |
+| Proxy start, adopt, stop | `src/components/model/supervise.rs` |
+| Tests | `src/components/model/mod_test.rs`, `src/components/model/supervise_test.rs` |
+| IPC wrappers | `src/components/model/actions.ts` |
+| Words | `src/components/model/config.ts` |
+| Model page | `src/components/model/content.tsx` |
+| Providers screen | `src/components/model/providers.tsx` |
 | Fallback ladder strip | `src/components/signin/content.tsx` (`Ladder`) |
 | Fallback in a run | `src/components/chat/` (`ask.rs`; `fallback.rs` `ladder_after`, `climb`; `notice.rs` `fallback_stop`; `pick.rs` `policy_model`) |
 | Policy types | `src/components/settings/mod.rs` (`ModelPolicy`, `FallbackPolicy`) |

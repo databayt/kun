@@ -12,14 +12,14 @@ description: "The video line's panel above the chat box — films, the 14 stages
 | | |
 | --- | --- |
 | **Folder** | `src/components/production/` |
-| **Screen** | The settings panel above the chat composer, opened by the composer's gear when the department is `video` or its settings document is a ledger. `src/components/gear/content.tsx` draws `ProductionStrip`; the chat draws `PlanCard` |
-| **Pure part** | `pure.ts` (films, stages, lights, gates, scenes, brand, formulas, settings), `settings-pure.ts` (the panel as data, the fallback) |
+| **Screen** | The settings panel above the chat composer, opened by the composer's gear when the department is `video` or its settings document is a ledger. `src/components/gear/content.tsx` draws `ProductionStrip` (defined in `production/content.tsx`); the chat draws `PlanCard` |
+| **Pure part** | `film.ts` (films, stages, lights, gates, formulas; `pure.ts` only re-exports it), `video-settings.ts` (settings), `settings-pure.ts` (the panel as data, the fallback) |
 | **Async face** | `actions.ts`: `listFilms`, `filmData`, `brandOf`, `thumbOf`, `filesExist`, `lockStage`, `savePlan` |
 | **Rust part** | `mod.rs` (plugin `production`), tests in `mod_test.rs` |
 | **Commands** | `plugin:production\|production_list`, `production_status`, `production_brand`, `production_thumb`, `production_exist`, `production_lock`, `production_save_plan` |
 | **Reads** | kun's `produce.mjs` (`list --json`, `status <id> --json`), the film's `shot-list.json` and `asset-manifest.json`, `kun/content/media/brand-kit.json`, the station's settings and compose (through the pack block), `localStorage` for saved picks |
 | **Writes** | The film's ledger (through `produce lock`); `~/.kun/machine/video/specs/<id>-<stage>-<ms>.json`; `~/.kun/machine/video/plans/<ms>.json` |
-| **Called by** | `src/components/gear/content.tsx` (the strip), `src/components/chat/content.tsx` (`PlanCard`, `lockStage`, `savePlan`, `filmData`, `fillSlots`, `slotsFor`, `stageFormula`) |
+| **Called by** | `src/components/gear/content.tsx` (the strip), `src/components/chat/` (`chat-stage.ts`: `lockStage`, `filmData`, `stageFormula`; `chat-route.ts`: `savePlan`; `use-chat-gear.ts`: `fillSlots`, `slotsFor`; `agent-message.tsx`: `PlanCard`) |
 
 ## The first interaction
 
@@ -126,7 +126,7 @@ Every call is a program and an argument list. The script path must pass `safe_ar
 | --- | --- |
 | The strip | `src/components/production/content.tsx` |
 | The plan card | `src/components/production/plan-card.tsx` |
-| Pure rules and tests | `src/components/production/pure.ts`, `src/components/production/pure.test.ts` |
+| Pure rules and tests | `src/components/production/film.ts`, `src/components/production/film.test.ts` |
 | Settings as data and tests | `src/components/production/settings-pure.ts`, `src/components/production/settings.test.ts` |
 | Strings | `src/components/production/config.ts` |
 | IPC face | `src/components/production/actions.ts` |

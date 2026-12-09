@@ -20,7 +20,7 @@ description: "Real shells and agent launchers in the app, held by Rust so they k
 | **Events** | `terminal://sessions`, `terminal://data/<id>`, `terminal://exit/<id>` |
 | **Reads** | `kun/.claude/machine/launchers.json` (through the launchers block), the person's PATH, `~/.kun/machine/handoff/` |
 | **Writes** | Handoff files in `~/.kun/machine/handoff/`. Nothing else |
-| **Called by** | The Terminal page; `src/components/chat/continue.tsx` and `src/components/web/content.tsx` call `terminalLanes` and `terminalSaveContext` to carry a conversation over |
+| **Called by** | The Terminal page; `src/components/chat/continue.tsx` and `src/components/brainstorm/content.tsx` call `terminalLanes` and `terminalSaveContext` to carry a conversation over |
 
 ## The first interaction
 
@@ -140,5 +140,5 @@ When the app exits, every session is killed. A session whose process ended stays
 | Registry, plan, ring, pty | `src/components/terminal/mod.rs` |
 | Rust tests | `src/components/terminal/mod_test.rs` |
 | Scrollbar style | `src/components/terminal/scrollbar.css` |
-| The launcher list | `src/components/launchers/catalog.rs` (`launcher_specs`), see [Launchers](/docs/machine/blocks/launchers) |
-| Carry-over callers | `src/components/chat/continue.tsx`, `src/components/web/content.tsx` |
+| The launcher list | `src/components/agents/catalog.rs` (`launcher_specs`), see [Launchers](/docs/machine/blocks/launchers) |
+| Carry-over callers | `src/components/chat/continue.tsx`, `src/components/brainstorm/content.tsx` |

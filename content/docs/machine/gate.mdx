@@ -14,14 +14,14 @@ Station 2 of [the orderchain](/docs/machine/order): it comes after [the doors](/
 | | |
 | --- | --- |
 | **Folder** | `src/components/gate/` |
-| **Pure part** | `pure.ts`: correct, score, route, enhance, the ledger line. No React, no IPC, tested with `node --test` |
+| **Pure part** | `pure.ts`: correct, enhance, the ledger line; scoring and routing are Rust (`intent/read.rs`). No React, no IPC, tested with `node --test` |
 | **Pool part** | `pool-pure.ts`: the one ranking for ghost text and the empty-box suggestions |
 | **Async face** | `actions.ts`: `prepare()`, the one call the chat makes, plus the IPC wrappers |
 | **Rust part** | `mod.rs` (plugin `gate`), `ledger.rs`, `vocab.rs`, `pool.rs`, `redact.rs`, `sync.rs` |
 | **Commands** | `plugin:gate\|vocab`, `packs`, `record`, `finish`, `pool` |
 | **Reads** | `~/.kun/gate-vocab.json`, `kun/departments/<d>/pack.json` |
 | **Writes** | `~/.kun/machine/prompts.jsonl`, then kun's `MachinePrompt` table, redacted |
-| **Called by** | `src/components/chat/content.tsx` (`send`, `closeGate`) |
+| **Called by** | `src/components/chat/use-chat-send.ts` (`send`), `src/components/chat/use-chat-run.ts` (`closeGate`) |
 
 ## Which sends go through it
 
@@ -77,10 +77,10 @@ Nothing here calls a model, and nothing here is the gate deciding. The composer 
 
 | Helper | What it does | Code |
 | --- | --- | --- |
-| Autocorrect | When a word is finished (space or punctuation), it is fixed in place: the learned dictionary first, then Arabic folding to a known term, then a small edit toward a name (repo, block, teammate, hotword). An everyday term such as a skill name is reached only by a swapped pair («deplyo» → deploy), so "chart" stays "chart". Backspace right after a fix restores the word, and the pair is written to the ledger as a `reject` and never learned | `gate/spell.ts` (`fixLast`), `chat/composer.tsx` |
-| Ghost text | 150 ms after the last key, the gate's pool completes the line under the caret; with no pool match, a known term (skill, repo, block) completes the word after 3 letters. Tab accepts | `gate/pool-pure.ts`, `gate/spell.ts` (`completeTerm`) |
+| Autocorrect | When a word is finished (space or punctuation), it is fixed in place: the learned dictionary first, then Arabic folding to a known term, then a small edit toward a name (repo, block, teammate, hotword). An everyday term such as a skill name is reached only by a swapped pair («deplyo» → deploy), so "chart" stays "chart". Backspace right after a fix restores the word, and the pair is written to the ledger as a `reject` and never learned | `gate/spell-fix.ts` (`fixLast`), `chat/composer.tsx` |
+| Ghost text | 150 ms after the last key, the gate's pool completes the line under the caret; with no pool match, a known term (skill, repo, block) completes the word after 3 letters. Tab accepts | `gate/pool-pure.ts`, `gate/spell-fix.ts` (`completeTerm`) |
 | Detect | Repos, blocks, skills, subs and departments named in the text are underlined. A repo or block other than the selected one offers a one-tap "focus here"; nothing switches by itself. Detected words also re-rank the options | `gate/spell.ts` (`detectTerms`) |
-| Chips | 250 ms after the last key (3 words or more), the station's formula match, else kun's route preview, else a skill the text names. Tab fills a formula chip | `chat/content.tsx` (`probe`), `route/mod.rs` |
+| Chips | 250 ms after the last key (3 words or more), the station's formula match, else kun's route preview, else a skill the text names. Tab fills a formula chip | `chat/chat-fill.ts` (`probe`), `route/mod.rs` |
 | Options | At most three, scored (below) | `chat/score.ts` |
 
 ### How the three options are scored
@@ -105,7 +105,7 @@ One context vector drives the options, the hotwords and the trace: department, r
 
 ## The six stages
 
-`prepare()` in `gate/actions.ts` runs them. Stages 1 to 4 are `runGate()` in `pure.ts`, and the same input always gives the same result.
+`prepare()` in `gate/actions.ts` runs them. Stages 1 to 4 are the reader in Rust (`intent/read.rs`, called by `prepare()` through `plugin:intent|read`), and the same input always gives the same result.
 
 | # | Stage | What it does | Kind |
 | --- | --- | --- | --- |
@@ -161,7 +161,7 @@ The text is **loose** when it has fewer than 3 words or no department was detect
 
 A text that already starts with a `## Task` heading is never wrapped twice.
 
-**The structured task** (databayt/machine#46). For a new chat's first message, `prepare()` also builds a `TaskSpec` (`gate/task.ts`). It holds:
+**The structured task** (databayt/machine#46). For a new chat's first message, `prepare()` also builds a `TaskSpec` (read in Rust, `intent/task.rs`; the page's categories are in `gate/task.ts`). It holds:
 
 - the task category, from `kun/departments/_shared/categories.json`;
 - the missing information that category requires;
@@ -241,7 +241,7 @@ Every target gets the same `Context:` line (department, sub-department, repo, bl
 
 ## After the run
 
-`closeGate` in `chat/content.tsx` closes the loop.
+`closeGate` in `chat/use-chat-run.ts` closes the loop.
 
 | Record | Where | Content |
 | --- | --- | --- |

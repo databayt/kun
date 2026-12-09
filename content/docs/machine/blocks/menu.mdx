@@ -21,7 +21,7 @@ See [Sprint](/docs/machine/sprint) for the tasks it ranks and [Long](/docs/machi
 | **Commands** | None of its own. Reads through `tasks`, `network`, `repos`, `catalog`, `long`, `pack` (`stationPlan`), `sessions`, `profile` |
 | **Reads** | Tasks of the department, health report, the profile, the catalog, kun's plan for a formula, the long-run list, the unread count, recent chats |
 | **Writes** | Nothing of its own. A started task goes to `tasks`; a started or stopped run goes to `long`; Take, Assign and Reply go to GitHub through `tasks` |
-| **Called by** | `src/app/[lang]/layout.tsx` mounts `MachineMenu`; `issues/page.tsx` mounts `IssuesPage` |
+| **Called by** | `src/app/[lang]/layout.tsx` mounts `MachineMenu`; `src/app/[lang]/issues/page.tsx` mounts `IssuesPage` |
 
 ## The first interaction
 
@@ -156,7 +156,7 @@ Below `lg` the footer shows: New chat, Chats (a popover of the 5 most recent, ne
 | The Issues view | `src/components/menu/home.tsx`, `src/components/issues/content.tsx` |
 | Banner and animation | `src/components/menu/banner.tsx` |
 | Ranking and queue | `spotlight.ts`, `queue.ts` |
-| Plan | `plan-pure.ts`, `plan.tsx` |
+| Plan | `plan-pure.ts`, `for-issue.tsx`, `long-bar.tsx` |
 | Relevance | `issue-rank.ts`, `relevant.ts`, `keywords-rank.ts`, `for-issue.tsx` |
 | Workflows | `workflows.tsx`, `workflow-card.tsx` |
 | Footer and icons | `footer.tsx`, `tools.tsx`, `ui.tsx` |

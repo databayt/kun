@@ -18,7 +18,7 @@ The page is `/notifications/`. The bell on the tools row opens it ([Menu](/docs/
 | **Pure part** | `pure.ts`: `buildFeed`, the whole feed from plain inputs. Tested by `pure.test.ts` |
 | **Async face** | None of its own. `content.tsx` calls other features' wrappers |
 | **Rust part** | None. The data comes from the `network`, `readiness` and `pool` plugins |
-| **Commands** | `plugin:network\|messages`, `plugin:network\|health`, `plugin:readiness\|readiness_state`, `plugin:pool\|pool_jobs` |
+| **Commands** | `plugin:network\|messages`, `plugin:network\|health`, `plugin:setup\|readiness_state`, `plugin:pool\|pool_jobs` |
 | **Reads** | The inbox from kun (`/api/machine/messages`), the last health report, the setup doctor's gate, this person's pool jobs, the update check |
 | **Writes** | Reading the inbox marks the messages read on the server |
 | **Called by** | The bell on the tools row (`src/components/menu/tools.tsx`) |
@@ -71,6 +71,6 @@ No command of its own. Note that the unread count on the bell comes from the hea
 | Screen | `src/components/notifications/content.tsx` |
 | Feed and tests | `src/components/notifications/pure.ts`, `pure.test.ts` |
 | Inbox and health | `src/components/network/actions.ts` (`getMessages`, `getHealth`) |
-| Doctor | `src/components/readiness/actions.ts` (`readinessState`) |
+| Doctor | `src/components/setup/actions.ts` (`readinessState`) |
 | Pool jobs | `src/components/pool/actions.ts` (`poolJobs`) |
-| Update | `src/components/update/content.tsx` (`useUpdateCheck`) |
+| Update | `src/components/health/content.tsx` (`useUpdateCheck`) |

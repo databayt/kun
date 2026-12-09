@@ -12,7 +12,7 @@ description: "The databayt repos on this computer — clone, fast-forward pull, 
 | | |
 | --- | --- |
 | **Folder** | `src/components/repos/` |
-| **Screen** | Setup, repos stage, step `all` (`src/components/readiness/step.tsx` renders `ReposContent`). The same actions also drive the Root view's repo finder, `/<lang>/root/?dir=repos` (`src/components/catalog/finder.tsx`), and the chat's clone button (`src/components/chat/context.tsx`) |
+| **Screen** | Setup, repos stage, step `all` (`src/components/setup/step.tsx` renders `ReposContent`). The same actions also drive the Root view's repo finder, `/<lang>/root/?dir=repos` (`src/components/root/finder.tsx`), and the chat's clone button (`src/components/chat/context.tsx`) |
 | **Pure part** | `model.rs` (types, errors), `git.rs` (reads and the streaming runner), `state.rs`, `root.rs`; TS: `lossesText` in `config.ts` |
 | **Async face** | `actions.ts`: `listRepos`, `cloneRepo`, `pullRepo`, `setMode`, `removeRepo`, `setRemote`, `remoteUrl`, `openRemote`, `sweepSprint`, `getRoot`, `moveBlockers`, `setRoot`, `failureOf` |
 | **Rust part** | `mod.rs` (plugin `repos`), `ops.rs`, `git.rs`, `root.rs`, `state.rs`, `model.rs`, tests in `mod_test.rs` |
@@ -130,5 +130,5 @@ The Rust side also exports for other blocks: `repos_root()` (chat adds each clon
 | State file | `src/components/repos/state.rs` |
 | Models and errors | `src/components/repos/model.rs` |
 | Tests | `src/components/repos/mod_test.rs` |
-| Setup step host | `src/components/readiness/step.tsx` |
-| Root finder | `src/components/catalog/finder.tsx` |
+| Setup step host | `src/components/setup/step.tsx` |
+| Root finder | `src/components/root/finder.tsx` |

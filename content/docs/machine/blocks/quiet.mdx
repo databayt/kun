@@ -43,11 +43,11 @@ The flag is set under `#[cfg(windows)]` through `CommandExt::creation_flags`. Of
 
 ### The one exception
 
-A console the person is meant to see does not use `hidden`. The doc comment names the setup fixer's PowerShell window: the readiness feature opens it on purpose with `CREATE_NEW_CONSOLE` (`src/components/readiness/fix.rs`, `open_console`).
+A console the person is meant to see does not use `hidden`. The doc comment names the setup fixer's PowerShell window: the readiness feature opens it on purpose with `CREATE_NEW_CONSOLE` (`src/components/setup/fix.rs`, `open_console`).
 
 ### Where it is used
 
-About thirty call sites across the app wrap their commands, for example `repos/git.rs`, `tasks/commits.rs`, `tasks/ghissues.rs`, `route/mod.rs`, `driver/mod.rs`, `network/*.rs`, `readiness/run.rs`, `readiness/fix.rs`, `profile/mod.rs` (the macOS `security` calls), `voice/tts.rs` and `support/mod.rs`. Find them all with `grep -rn "quiet::hidden" src/components`.
+About thirty call sites across the app wrap their commands, for example `repos/git.rs`, `tasks/commits.rs`, `tasks/ghissues.rs`, `route/mod.rs`, `driver/mod.rs`, `network/*.rs`, `setup/run.rs`, `setup/fix.rs`, `profile/mod.rs` (the macOS `security` calls), `voice/tts.rs` and `support/mod.rs`. Find them all with `grep -rn "quiet::hidden" src/components`.
 
 ## Contract
 
@@ -69,4 +69,4 @@ About thirty call sites across the app wrap their commands, for example `repos/g
 | Part | Path |
 | --- | --- |
 | The helper | `src/components/quiet/mod.rs` |
-| Windows tree kill that sets the same flag by hand | `src/components/readiness/run.rs` (`kill_tree`) |
+| Windows tree kill that sets the same flag by hand | `src/components/setup/run.rs` (`kill_tree`) |

@@ -19,7 +19,7 @@ description: "Asks kun's router where a piece of text would go, so the app can s
 | **Commands** | `plugin:route\|route_preview` |
 | **Reads** | kun's `.claude/scripts/resolve.mjs`, run with `node` |
 | **Writes** | nothing |
-| **Called by** | `src/components/chat/content.tsx` (`probe`, the composer chip); `src/components/chat/ask.rs` (`ask_turn`, `route::preview`) |
+| **Called by** | `src/components/chat/chat-fill.ts` (`probe`, the composer chip); `src/components/chat/ask.rs` (`ask_turn`, `route::preview`) |
 
 ## The first interaction
 
@@ -87,7 +87,7 @@ There is no shell. The arguments are `--json <text> --dept <dept>` and, when a r
 | Tests | `src/components/route/mod_test.rs` |
 | IPC wrapper | `src/components/route/actions.ts` |
 | Generated type | `src/components/route/types.ts` |
-| Composer use | `src/components/chat/content.tsx` (`probe`) |
+| Composer use | `src/components/chat/chat-fill.ts` (`probe`) |
 | Run use | `src/components/chat/ask.rs` (`ask_turn`), `chat/prompt.rs` (`wants_route_line`) |
 
 The gate asks the same router separately for the run's route line; see [The main gate](/docs/machine/gate).

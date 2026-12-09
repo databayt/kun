@@ -19,7 +19,7 @@ description: "The few things only this person can unblock now, merged across dep
 | **Commands** | none of its own. It reads through `getProfile`, `readinessState`, `supportState`, `salesState` and `loadTasks` |
 | **Reads** | the profile, the readiness gate, support cases, the sales state, the department's task board |
 | **Writes** | nothing |
-| **Called by** | `src/components/chat/content.tsx` (`useTurn`, `pickTurn`) |
+| **Called by** | `src/components/chat/use-chat-state.ts` (`useTurn`), `src/components/chat/chat-options.ts` (`pickTurn`) |
 
 ## The first interaction
 
@@ -106,5 +106,5 @@ There is no Tauri command. The hook returns `Turn | null`:
 | Ranking and prompts | `src/components/turn/pure.ts` |
 | Loader hook | `src/components/turn/use-turn.ts` |
 | Tests | `src/components/turn/pure.test.ts` |
-| Rows and tap handling | `src/components/chat/content.tsx` (`turnOptions`, `pickTurn`) |
+| Rows and tap handling | `src/components/chat/use-chat-vector.ts` (`turnOptions`), `src/components/chat/chat-options.ts` (`pickTurn`) |
 | Support helpers | `src/components/support/pure.ts` |

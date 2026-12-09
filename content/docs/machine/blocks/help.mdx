@@ -11,8 +11,8 @@ description: "The built-in guide, an index of short pages in English and Arabic 
 
 | | |
 | --- | --- |
-| **Folder** | `src/components/help/` |
-| **Screen** | `/help/` (page `src/app/[lang]/help/page.tsx`) |
+| **Folder** | `src/components/docs/` |
+| **Screen** | `/help/` (page `src/app/[lang]/docs/page.tsx`) |
 | **Pure part** | `config.ts`: the types `Text`, `Block`, `Page`, the `copy` words and the `PAGES` list. `pure.test.ts` checks it |
 | **Async face** | None. No `actions.ts` |
 | **Rust part** | None |
@@ -58,7 +58,7 @@ To add a page, add an object to `PAGES` and add its id to the expected list in `
 | --- | --- |
 | Commands | None |
 | Files and endpoints | None |
-| Test | `node --test src/components/help/pure.test.ts`: ids are unique; every title, lead, head, line and item has both languages; the Arabic text contains Arabic letters (`U+0600` to `U+06FF`); every page has at least one block; the id list is exactly the 13 above |
+| Test | `node --test src/components/docs/pure.test.ts`: ids are unique; every title, lead, head, line and item has both languages; the Arabic text contains Arabic letters (`U+0600` to `U+06FF`); every page has at least one block; the id list is exactly the 13 above |
 
 ## Limits
 
@@ -72,8 +72,8 @@ To add a page, add an object to `PAGES` and add its id to the expected list in `
 
 | Part | Path |
 | --- | --- |
-| Page view | `src/components/help/content.tsx` |
-| Typed guide | `src/components/help/config.ts` |
-| Index and page layout | `src/components/help/layout.tsx` |
-| Test | `src/components/help/pure.test.ts` |
-| Route | `src/app/[lang]/help/page.tsx` |
+| Page view | `src/components/docs/content.tsx` |
+| Typed guide | `src/components/docs/config.ts` |
+| Index and page layout | `src/components/docs/layout.tsx` |
+| Test | `src/components/docs/pure.test.ts` |
+| Route | `src/app/[lang]/docs/page.tsx` |
