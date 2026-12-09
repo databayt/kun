@@ -92,7 +92,8 @@ function main(): void {
       "--max-turns",
       "60",
     ],
-    { encoding: "utf-8", timeout: 20 * 60_000, cwd: ROOT },
+    // Lean free lane (kun-free.sh): no CLAUDE.md, rules, memory or unused tool schemas per turn.
+    { encoding: "utf-8", timeout: 20 * 60_000, cwd: ROOT, env: { ...process.env, KUN_FREE_LEAN: "1", KUN_FREE_LEAN_TOOLS: "WebSearch,WebFetch,Write" } },
   );
   if (res.status !== 0 || !existsSync(TMP)) {
     console.log(

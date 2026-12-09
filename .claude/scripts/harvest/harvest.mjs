@@ -44,6 +44,10 @@ import { nextUtcMidnight, report, usedToday } from "./usage.mjs";
 
 const STATE = process.env.KUN_HARVEST_LEDGER || join(homedir(), ".claude", "state", "harvest.json");
 const args = new Set(process.argv.slice(2));
+// The backstop's record is also kept beside the ledger, so a lost or rewritten harvest.json can never leave
+// Cloudflare switched off for good: the sidecar alone is enough to switch it back on after 00:00 UTC.
+const SIDECAR = STATE.replace(/\.json$/, "") + "-backstop.json";
+const readSidecar = () => { try { return JSON.parse(readFileSync(SIDECAR, "utf8")); } catch { return {}; } };
 
 function sh(cmd, argv, timeout = 8000) {
   try {
@@ -172,7 +176,7 @@ async function main() {
         // the neuron backstop: switch Cloudflare off near the free allowance, back on after 00:00 UTC
         const stop = Number(process.env.KUN_POOL_STOP_NEURONS) || p.limits?.stop_neurons;
         if (p.neurons_per_m && stop && rep.cloudflare?.provider === p.omniroute) {
-          const step = backstopStep({ now, neurons: rep.cloudflare.neurons_today, stop, active, record: (prev.providers || []).find((r) => r.id === p.id)?.backstop || null });
+          const step = backstopStep({ now, neurons: rep.cloudflare.neurons_today, stop, active, record: (prev.providers || []).find((r) => r.id === p.id)?.backstop || readSidecar()[p.id] || null });
           let failed = false;
           if (step.action) {
             await api("PUT", `/api/providers/${encodeURIComponent(c.id)}`, { isActive: step.action === "on" }).catch((e) => {
@@ -188,6 +192,7 @@ async function main() {
           }
           if (step.action === "off" && !failed) active = false;
           if (record) row.backstop = record;
+          { const side = readSidecar(); if (record) side[p.id] = record; else delete side[p.id]; try { writeFileSync(SIDECAR, JSON.stringify(side, null, 2) + "\n"); } catch {} }
           if (record && !record.overridden && !active && !failed) {
             row.status = "exhausted";
             row.note = `switched off by harvest at ${record.switched_off_at} (${record.neurons} neurons) until ${record.until}`;

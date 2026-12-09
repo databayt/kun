@@ -139,7 +139,8 @@ Prefer 1–4 actions that move volume toward the fastest-paying lanes. With too 
       "--max-turns",
       "40",
     ],
-    { encoding: "utf-8", timeout: 25 * 60_000, cwd: ROOT },
+    // Lean free lane (kun-free.sh): no CLAUDE.md, rules, memory or unused tool schemas per turn.
+    { encoding: "utf-8", timeout: 25 * 60_000, cwd: ROOT, env: { ...process.env, KUN_FREE_LEAN: "1" } },
   );
   if (res.status !== 0 || !existsSync(planFile)) {
     notify(
