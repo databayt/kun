@@ -2,6 +2,7 @@
 // local-bench.mjs — can this local model be Jibril? Runs the product's own calls (lib/local.mjs) on fixed cases (kun#298).
 //   node local-bench.mjs [--model file.gguf] [--mode tools|json] [--think 0] [--only routing,unknown,small,split,brief] [--json out.json] [--fresh]
 // --fresh runs the kept-aside cases instead: the winner only, once.
+// --server-args "-fa on -c 4096" adds llama-server flags (kun#298 / machine#121 speed sweep).
 // Starts its own llama-server on a spare port and stops it at the end. No network, no Claude.
 import fs from "node:fs";
 import os from "node:os";
@@ -28,7 +29,7 @@ const pct = (n, d) => (d ? `${n}/${d} (${Math.round((100 * n) / d)}%)` : "0/0");
 const mid = (xs, q = 0.5) => [...xs].sort((x, y) => x - y)[Math.min(xs.length - 1, Math.floor(xs.length * q))];
 
 const swap0 = swap();
-const srv = spawn("llama-server", ["-m", model, "--host", "127.0.0.1", "--port", String(PORT), "-c", "8192", "-np", "1", "--jinja", "--no-webui"], { stdio: "ignore" });
+const srv = spawn("llama-server", ["-m", model, "--host", "127.0.0.1", "--port", String(PORT), "-c", "8192", "-np", "1", "--jinja", "--no-webui", ...(val("server-args", "").split(/\s+/).filter(Boolean))], { stdio: "ignore" });
 process.on("exit", () => srv.kill());
 const t0 = Date.now();
 for (;;) {
@@ -36,7 +37,7 @@ for (;;) {
   if (await fetch(url + "/health").then((r) => r.ok, () => false)) break;
   await new Promise((r) => setTimeout(r, 200));
 }
-const out = { model: base, mode, think, sampling, loadMs: Date.now() - t0, rows: [] };
+const out = { model: base, mode, think, sampling, serverArgs: val("server-args", ""), loadMs: Date.now() - t0, rows: [] };
 const times = [], splitTimes = [];
 const ask = async (set, text) => {
   const r = mode === "tools" ? await localOrder({ text, depts }, opts) : await localDecide({ text, depts }, opts);
@@ -98,8 +99,8 @@ if (only.includes("brief")) {
 const errors = out.rows.filter((r) => r.kind === "error").length;
 console.log(`failed calls (they fall back to today's path): ${errors}`);
 const rss = Number(execFileSync("ps", ["-o", "rss=", "-p", String(srv.pid)], { encoding: "utf8" })) / 1024;
-Object.assign(out, { medianMs: mid(times), p90Ms: mid(times, 0.9), splitMedianMs: splitTimes.length ? mid(splitTimes) : null, rssMB: Math.round(rss), swapDeltaMB: Math.round(swap() - swap0) });
-console.log(`decide median ${out.medianMs} ms, p90 ${out.p90Ms} ms · split median ${out.splitMedianMs} ms · load ${out.loadMs} ms · memory ${out.rssMB} MB · swap change ${out.swapDeltaMB} MB`);
+Object.assign(out, { firstMs: times[0], medianMs: mid(times), p90Ms: mid(times, 0.9), splitMedianMs: splitTimes.length ? mid(splitTimes) : null, rssMB: Math.round(rss), swapDeltaMB: Math.round(swap() - swap0) });
+console.log(`decide first ${out.firstMs} ms, median ${out.medianMs} ms, p90 ${out.p90Ms} ms · split median ${out.splitMedianMs} ms · load ${out.loadMs} ms · memory ${out.rssMB} MB · swap change ${out.swapDeltaMB} MB`);
 if (val("json")) fs.writeFileSync(val("json"), JSON.stringify(out, null, 1));
 srv.kill();
 process.exit(0);
