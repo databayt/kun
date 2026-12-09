@@ -162,7 +162,7 @@
       },
       "formulas": ["sales.quote.school", "sales.request.quote", "sales.proposal.write", "sales.sprint.close", "sales.order.call"],
       "items": ["skill:pricing", "skill:proposal", "agent:sales"],
-      "repos": ["hogwarts"]
+      "repos": ["hogwarts", "mkan"]
     },
     {
       "name": "payments",
@@ -174,7 +174,7 @@
       },
       "formulas": ["sales.payment.collect"],
       "items": ["skill:pricing", "agent:sales"],
-      "repos": ["hogwarts"]
+      "repos": ["hogwarts", "mkan"]
     }
   ],
   "constraints": [

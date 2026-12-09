@@ -54,6 +54,38 @@
       }
     },
     {
+      "id": "mkan-funnel",
+      "label": {
+        "en": "Funnel",
+        "ar": "القمع"
+      },
+      "source": "mkan-funnel",
+      "when": {
+        "subs": [
+          "deals"
+        ],
+        "repos": [
+          "mkan"
+        ]
+      }
+    },
+    {
+      "id": "viewings",
+      "label": {
+        "en": "Viewings",
+        "ar": "المعاينات"
+      },
+      "source": "mkan-viewings",
+      "when": {
+        "subs": [
+          "deals"
+        ],
+        "repos": [
+          "mkan"
+        ]
+      }
+    },
+    {
       "id": "schools",
       "label": {
         "en": "Schools",
@@ -76,6 +108,22 @@
         "ar": "المستأجرون"
       },
       "source": "crm-board",
+      "when": {
+        "subs": [
+          "leads"
+        ],
+        "repos": [
+          "mkan"
+        ]
+      }
+    },
+    {
+      "id": "brokers",
+      "label": {
+        "en": "Silent brokers",
+        "ar": "وسطاء صامتون"
+      },
+      "source": "mkan-brokers",
       "when": {
         "subs": [
           "leads"

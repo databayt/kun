@@ -2979,10 +2979,10 @@ function runTests() {
   const tabIds = (r) => r.tabs.map((x) => x.id)
   t("settings (sales): the default sub is deals, so each repo gets only the tabs that fit it, bare of `when` and `jobs`", () => {
     eq(tabIds(sh("hogwarts")), ["wave", "funnel", "today", "board", "jobs"])
-    eq(tabIds(sh("mkan")), ["board", "jobs"])
+    eq(tabIds(sh("mkan")), ["mkan-funnel", "viewings", "board", "jobs"])
     eq(tabIds(sh("kun")), ["board", "jobs"])
     eq(tabIds(sh("hogwarts", { sub: "leads" })), ["wave", "funnel", "schools", "jobs"])
-    eq(tabIds(sh("mkan", { sub: "leads" })), ["tenants", "jobs"])
+    eq(tabIds(sh("mkan", { sub: "leads" })), ["tenants", "brokers", "jobs"])
     eq(tabIds(sh("kun", { sub: "leads" })), ["businesses", "jobs"])
     eq(tabIds(sh("hogwarts", { sub: "payments" })), ["due", "jobs"])
     eq(tabIds(sh("mkan", { sub: "payments" })), ["money", "jobs"])
@@ -2993,14 +2993,14 @@ function runTests() {
   t("settings (sales): open falls to the first visible tab when its own is hidden", () => {
     eq(sh("hogwarts").open, "wave")
     eq(sh("hogwarts", { sub: "leads" }).open, "wave")
-    eq(sh("mkan").open, "board")
+    eq(sh("mkan").open, "mkan-funnel")
     eq(sh("hogwarts", { sub: "payments" }).open, "due")
   })
   t("settings (sales): blocks any shows Pitch only when a block is picked, and only for leads and deals", () => {
     ok(!tabIds(sh("hogwarts")).includes("pitch"), "no block, no pitch")
     eq(tabIds(sh("hogwarts", { block: "attendance" })), ["wave", "funnel", "today", "board", "pitch", "jobs"])
     eq(tabIds(sh("hogwarts", { sub: "leads", block: "attendance" })), ["wave", "funnel", "schools", "pitch", "jobs"])
-    eq(tabIds(sh("mkan", { block: "listing" })), ["board", "pitch", "jobs"])
+    eq(tabIds(sh("mkan", { block: "listing" })), ["mkan-funnel", "viewings", "board", "pitch", "jobs"])
     ok(!tabIds(sh("hogwarts", { sub: "payments", block: "attendance" })).includes("pitch"), "payments has no pitch")
     const g = sh("hogwarts", { block: "attendance" }).tabs.find((x) => x.id === "pitch").groups[0]
     eq([g.key, g.default, g.options.map((o) => o.value)], ["pitch", "message", ["message", "demo"]])
@@ -3059,7 +3059,7 @@ function runTests() {
   })
   t("settings --all (sales): every tab with its `when`, and the jobs with label, subs, repos and confirm", () => {
     const r = sh("mkan", { all: true })
-    eq(tabIds(r), ["wave", "funnel", "today", "schools", "tenants", "businesses", "board", "due", "money", "pitch", "jobs"])
+    eq(tabIds(r), ["wave", "funnel", "today", "mkan-funnel", "viewings", "schools", "tenants", "brokers", "businesses", "board", "due", "money", "pitch", "jobs"])
     eq(r.tabs.find((x) => x.id === "pitch").when, { subs: ["leads", "deals"], blocks: "any" })
     eq(r.tabs.find((x) => x.id === "money").when, { subs: ["payments"], repos: ["mkan", "kun"] })
     eq(r.tabs.find((x) => x.id === "jobs").when, { repos: ["hogwarts", "mkan", "kun"] })

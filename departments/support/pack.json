@@ -52,7 +52,7 @@
       },
       "formulas": ["support.case.diagnose", "support.case.reply", "support.group.read", "support.kb.record", "support.ledger.log", "support.loop.run", "support.report.decide"],
       "items": ["skill:school-support", "skill:report", "agent:support"],
-      "repos": ["hogwarts"]
+      "repos": ["hogwarts", "mkan"]
     },
     {
       "name": "incidents",
