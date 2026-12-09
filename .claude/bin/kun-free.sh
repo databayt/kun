@@ -8,6 +8,7 @@
 #   f --setup            create the lane's own config dir (~/.claude-free)
 #   f --print-env        show what would be exported (token hidden) and stop
 #   f --key              print the key for the current route (the apiKeyHelper; never into a log)
+#   KUN_FREE_LEAN=1 f …  lean mode for headless jobs (see lean_setup below); off unless set
 #
 # Route (auto): the pool when ~/.claude/state/harvest.json says pool_ready and the gateway is up
 # (scripts/harvest/harvest.mjs, every 30 min) — OmniRoute serves combo code and moves to the
@@ -99,6 +100,46 @@ link_memory() {
     return 0
 }
 
+# Lean mode (opt-in, KUN_FREE_LEAN=1; 2026-12-09): a headless job sent ~43K input tokens per turn,
+# mostly config (user + project CLAUDE.md, rules, MEMORY.md, the agent listing, the Workflow /
+# Agent / ScheduleWakeup tool schemas), not the task. Lean runs from its own config dir
+# (~/.claude-free-lean): settings only (apiKeyHelper, permissions, the PreToolUse safety hooks)
+# and no skills, agents, rules, CLAUDE.md or shared memory. The flags and env that finish the
+# job, each checked against `claude --help` / the binary on 2.1.340:
+#   --setting-sources user            skip the project's and local settings (hooks, env)
+#   --strict-mcp-config + empty file  no MCP server schemas
+#   --disable-slash-commands          no skill listing
+#   --tools Read,Write,Edit,Glob,Grep only the file tools a letter/CV job uses (drops Workflow,
+#                                     Agent, ScheduleWakeup, ListAgents, ReportFindings, ...);
+#                                     KUN_FREE_LEAN_TOOLS overrides, a caller's own --tools wins
+#   CLAUDE_CODE_DISABLE_CLAUDE_MDS    no CLAUDE.md or rules, user or project (cwd stays the repo,
+#                                     so a job's relative paths still work)
+#   CLAUDE_CODE_DISABLE_AUTO_MEMORY   no MEMORY.md
+# Interactive `f` never sets it and is unchanged.
+LEAN_SAFETY='block-destructive-bash scrape-guard funnel-guard media-guard mandate-guard issue-gate'
+lean_setup() {
+    local src="$HOME/.claude/settings.json"
+    mkdir -p "$CONFIG"
+    # rebuilt when missing or when the primary's settings are newer (a new safety hook arrives)
+    if [ ! -f "$CONFIG/settings.json" ] || [ "$src" -nt "$CONFIG/settings.json" ]; then
+        python3 - "$src" "$CONFIG/settings.json" "$SELF" "$LEAN_SAFETY" <<'PY'
+import json, os, sys
+src = json.load(open(sys.argv[1])) if os.path.exists(sys.argv[1]) else {}
+keep = sys.argv[4].split()
+out = {"permissions": src.get("permissions", {}), "apiKeyHelper": sys.argv[3] + " --key"}
+hooks = {}
+for ev, groups in (src.get("hooks") or {}).items():
+    if ev != "PreToolUse": continue   # SessionStart/Stop/PostToolUse hooks add output, not safety
+    for g in groups:
+        hs = [h for h in g.get("hooks", []) if any(k + ".sh" in h.get("command", "") for k in keep)]
+        if hs: hooks.setdefault(ev, []).append({**g, "hooks": hs})
+if hooks: out["hooks"] = hooks
+json.dump(out, open(sys.argv[2], "w"), indent=2)
+PY
+        chmod 600 "$CONFIG/settings.json"
+    fi
+}
+
 # Our own options may come after the alias's --dangerously-skip-permissions: pick them out of
 # any position and pass everything else to claude.
 MODE=""; PASS=()
@@ -114,13 +155,17 @@ while [ $# -gt 0 ]; do
     shift
 done
 set -- ${PASS[@]+"${PASS[@]}"}
+LEAN=0; [ "${KUN_FREE_LEAN:-0}" = 1 ] && LEAN=1
+[ "$LEAN" = 1 ] && CONFIG="${KUN_FREE_LEAN_CONFIG:-$HOME/.claude-free-lean}"
 case "$MODE" in
-    setup) setup; exit 0 ;;
+    setup) if [ "$LEAN" = 1 ]; then lean_setup; echo "f lane: lean config dir $CONFIG is ready."; else setup; fi; exit 0 ;;
     key) if [ "${KUN_FREE_ROUTE:-direct}" = pool ]; then pool_key; else key; fi; exit $? ;;
 esac
 
-[ -f "$CONFIG/settings.json" ] || setup >/dev/null
-link_memory
+if [ "$LEAN" = 1 ]; then lean_setup; else
+    [ -f "$CONFIG/settings.json" ] || setup >/dev/null
+    link_memory
+fi
 ROUTE="${KUN_FREE_ROUTE:-auto}"
 if [ "$ROUTE" = auto ]; then if pool_ready; then ROUTE=pool; else ROUTE=direct; fi; fi
 export KUN_FREE_ROUTE="$ROUTE"
@@ -147,9 +192,25 @@ fi
 export CLAUDE_CODE_AUTO_COMPACT_WINDOW=120000
 unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_VERTEX
 
+LEAN_FLAGS=()
+if [ "$LEAN" = 1 ]; then
+    export CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
+    has_arg() { local a; for a in "$@"; do [ "$a" = "$FLAG" ] && return 0; done; return 1; }
+    FLAG=--setting-sources;        has_arg "$@" || LEAN_FLAGS+=(--setting-sources user)
+    FLAG=--strict-mcp-config;      has_arg "$@" || { EMPTY_MCP="$HOME/.claude/.kun-empty-mcp.json"
+        [ -f "$EMPTY_MCP" ] || echo '{"mcpServers":{}}' > "$EMPTY_MCP"
+        LEAN_FLAGS+=(--strict-mcp-config --mcp-config "$EMPTY_MCP"); }
+    FLAG=--disable-slash-commands; has_arg "$@" || LEAN_FLAGS+=(--disable-slash-commands)
+    FLAG=--tools;                  has_arg "$@" || LEAN_FLAGS+=(--tools "${KUN_FREE_LEAN_TOOLS:-Read,Write,Edit,Glob,Grep}")
+fi
+
 if [ "$MODE" = print-env ]; then
     env | grep -E '^(KUN_FREE_ROUTE|CLAUDE_CONFIG_DIR|ANTHROPIC_|CLAUDE_CODE_(API_KEY_HELPER_TTL_MS|AUTO_COMPACT_WINDOW|SUBAGENT_MODEL)=)' | sort
+    if [ "$LEAN" = 1 ]; then
+        env | grep -E '^(KUN_FREE_LEAN|CLAUDE_CODE_DISABLE_(CLAUDE_MDS|AUTO_MEMORY))=' | sort
+        echo "leanFlags=${LEAN_FLAGS[*]}"
+    fi
     echo "apiKeyHelper=$(python3 -c "import json;print(json.load(open('$CONFIG/settings.json')).get('apiKeyHelper'))")"
     exit 0
 fi
-exec claude "$@"
+exec claude ${LEAN_FLAGS[@]+"${LEAN_FLAGS[@]}"} "$@"

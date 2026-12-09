@@ -189,6 +189,9 @@ When every "out" file is written, reply DONE.`;
     {
       encoding: "utf-8",
       timeout: 8 * 60_000,
+      // Lean free lane: the letters need Read/Write/Glob and the files in the prompt, not
+      // CLAUDE.md, rules, memory or the agent/Workflow schemas (~43K -> small input per turn).
+      env: { ...process.env, KUN_FREE_LEAN: "1" },
     },
   );
   if (res.status !== 0)
