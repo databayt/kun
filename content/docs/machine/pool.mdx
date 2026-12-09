@@ -30,13 +30,15 @@ For a run longer than one sitting, don't count on one session. Keep the plan as 
 
 A class is one kind of work, served by a ranked chain of free models. Ask for the class by name (`omniroute/long` in opencode, `f --pool long` for Claude Code) and the Pool picks the model: the first healthy member serves, and when it is out of quota, rate-limited or failing, the next one does. `.claude/scripts/harvest/combos.mjs` builds each class from the `roles` of every connected source in `providers.json`, in catalog order, so connecting a source adds it to every class it has a role in.
 
-| Class | Use it for | Members today, in order (2026-11-26) | Context |
+| Class | Use it for | Members today, in order (2026-12-09) | Context |
 | --- | --- | --- | --- |
-| `code` | Writing and editing code with tools: the default for `f` | Hunyuan Flash, Solar Mini 4 (Nous) → Nemotron 3 Ultra, Gemma 4 31B (OpenRouter) → Gemini 3 Flash, 2.5 Flash → gpt-oss-120b, GLM 4.7 Flash, Qwen2.5 Coder 32B (Cloudflare) | 128K–1M |
-| `fast` | Small steps: subagents, summaries, classification, triage | Hunyuan Flash, Solar Mini 4 → Nemotron 3.5 Lightning, Ling 3.2 Flash → Gemini Flash-Lite → GLM 4.7 Flash, gpt-oss-120b | 128K–1M |
-| `long` | Long sessions and big inputs: whole repos, long threads, a night's work | Hunyuan Flash, Solar Mini 4 → Nemotron 3 Ultra, Ling 3.2 Flash → Gemini 2.5 Flash → gpt-oss-120b | every member ≥128K, most 512K–1M |
-| `vision` | Reading screenshots and images | Gemini 2.5 Flash → Cloudflare Gemma 4 26B | — |
+| `code` | Writing and editing code with tools: the default for `f` | Solar Mini 4.5 (Nous) → Nemotron 3 Ultra, Nemotron 3.5 Super VL, Muse Ember, Flint (OpenRouter) → Gemini 3 Flash, 2.5 Flash → GLM 4.7 Flash (Cloudflare) | 128K–1M |
+| `fast` | Small steps: subagents, summaries, classification, triage | Solar Mini 4.5 → Nemotron 3.5 Lightning, Flint → Gemini 3.1 Flash-Lite → GLM 4.7 Flash | 128K–1M |
+| `long` | Long sessions and big inputs: whole repos, long threads, a night's work | Solar Mini 4.5 → Nemotron 3 Ultra, Super VL, Muse Ember → Gemini 2.5 Flash → GLM 4.7 Flash | every member ≥128K |
+| `vision` | Reading screenshots and images | Nemotron 3.5 Super VL, Muse Ember → Gemini 2.5 Flash → Cloudflare Gemma 4 26B | — |
 | `thrifty` | `code` plus paid rungs at the end, for when free runs out and a paid source is switched on | the `code` chain; paid rungs only when enabled in `providers.json` | — |
+
+Order (`combos.mjs`, since 2026-12-09): free sources, then free-capped OpenRouter, then Cloudflare **always last**, then paid rungs only when enabled. Inside a tier, by the tool-task bench (`lane test --model <id>` → `~/.claude/state/pool-bench.json`), never by raw success rate: a later member is only tried after earlier ones fail, so its rate misleads. Dead models drop out by themselves, and a class is updated in place, never deleted and rebuilt.
 
 How they swap, measured on 2026-11-26: Gemini had used its daily quota (cooling until 07:59 UTC), so `vision` was served by its second member. Before LongCat was replaced, `long` was served by its second member too. Nothing restarted; the caller saw an answer.
 
@@ -59,8 +61,8 @@ Free sources are public: the privacy class in `providers.json` is `public`, and 
 | Tier | Meaning | Status today (`lane pool`) |
 | --- | --- | --- |
 | keyless | no account | OpenCode Zen: `direct-ok` inside opencode only; a Zen API key adds it to the Pool |
-| free | account, no card | Nous, Gemini: connected. NVIDIA, Groq, Mistral: `needs-key` (Groq refuses hotmail sign-ups: use Google). Antigravity: `needs-sign-in` |
-| free-capped | free with a hard cap | Cloudflare Workers AI: connected. OpenRouter: connected 2026-11-26, key `kun-pool` with a $0 credit limit so it can only reach `:free` models (50 requests/day) |
+| free | account, no card | Nous, Gemini: connected. NVIDIA: `needs-key` (the key needs a phone code behind a captcha, a person's step). Groq: self sign-up refused both company Google accounts on 2026-12-09 ("invited by your admin"). Mistral: no free API plan any more, the Free plan needs pay-as-you-go with a card. Antigravity: `needs-sign-in` |
+| free-capped | free with a hard cap | OpenRouter: key `kun-pool` with a $0 credit limit so it can only reach `:free` models: 50 requests a day, 1,000 once the one-time $10 credit is on the account (`funded` in `providers.json`). Cloudflare Workers AI: 10,000 neurons a day free, **then billed** (see Limits) |
 | paid | off until funded and decided | OpenRouter top-up, DeepSeek, Cerebras: `off` |
 | plan | a subscription, **never pooled** | Claude Max: only in native Claude Code |
 
@@ -70,10 +72,10 @@ Settings → Model → OmniRoute → Providers → the source → **Get key** �
 
 | Source | Key from | Note |
 | --- | --- | --- |
-| NVIDIA | build.nvidia.com, API keys | Nemotron 3 Ultra 550B, about 40 requests a minute |
+| NVIDIA | build.nvidia.com, API keys | Nemotron 3 Ultra 550B, about 40 requests a minute; phone verification first |
 | Google AI Studio | aistudio.google.com | Gemini Flash |
 | Groq | console.groq.com | fastest |
-| Mistral | console.mistral.ai | pick the free *Experiment* plan |
+| Mistral | console.mistral.ai | no free API plan since 2026-12: needs pay-as-you-go, so off |
 | OpenRouter | openrouter.ai, Keys | set an expiry and a credit limit of 0 |
 
 ## Privacy
@@ -84,9 +86,22 @@ Free-tier terms bind the account holder, so every key is the teammate's own and 
 
 A scheduled job opts in through the `free` lane in `.claude/engine.json`: name it in `jobs.$lanes` (a prefix) or set `jobs.<job>.lane` to `free`. `kun-claude.sh` then runs the job through `kun-free.sh` on combo `long` instead of the Max plan, writes the ledger row with lane `free` and cost 0, and keeps running while the plan is parked. If the free run fails, it retries once on haiku. Same data rule as above: only jobs that touch no client data or secrets belong on it. See [Lanes](/docs/lanes).
 
+## Limits
+
+The account behind our Cloudflare token is on Workers Paid, so Workers AI never refuses past the free 10,000 neurons a day: it bills $0.011 per 1,000 neurons. With dead models ahead of it in every class, Cloudflare quietly carried most of the traffic and cost about $25 between 24 Nov and 8 Dec while the ledger said 0 ([decision](https://github.com/databayt/kun/blob/main/.claude/memory/decisions/2026-12-09-pool-limits-cloudflare-free-only.md)). Two stops now hold it at the free allowance:
+
+| Stop | Where | What it does |
+| --- | --- | --- |
+| Gateway caps | `limits.mjs` (run by `omni.mjs setup` and `omni.mjs limits`) | OmniRoute quota plans + hard pools: OpenRouter 50 requests a day; Cloudflare 1.0M tokens a day for the pool key and 50k for the separate `kun-support` key (`OMNIROUTE_SUPPORT_KEY`), so a coding day cannot starve support. A blocked source answers 429 locally and the class moves on |
+| Neuron backstop | `backstop.mjs`, every harvest | prices today's Cloudflare use in neurons from the gateway log; at 9,000 it switches the connection off until 00:00 UTC, and re-enables only what it switched off itself |
+
+OmniRoute allows a request when its own quota check errors, and has no neuron unit, which is why the backstop exists. One large burst can still overshoot a little. The only absolute stop would be a token from a separate Cloudflare account on the free plan.
+
+Headless free jobs also send less: `KUN_FREE_LEAN=1` (set by `seek:wave`) runs `kun-free.sh` from a lean config with only the file tools and the safety hooks, about 3K input tokens a turn instead of 30K.
+
 ## The ledger
 
-`harvest.mjs` runs every 30 minutes (launchd job `harvest`) and writes `~/.claude/state/harvest.json`: per source its status, requests, tokens, success rate and quota. It also feeds Hermes's one-hour Nous key into the Pool and unlocks connections a dead model locked. `lane pool`, `health.sh`, Settings → Health and `f` all read it.
+`harvest.mjs` runs every 30 minutes (launchd job `harvest`) and writes `~/.claude/state/harvest.json`: per source its status, requests, tokens, success rate and quota; since 2026-12-09 also per model (24 h and 7 days, read with `node:sqlite` from the gateway log), `dead` models, today's and 30-day `cost_usd`, and once a day new free `candidates` from OpenRouter and Nous for a person to bench and add. The Machine app's Providers screen shows the cost and the dead models. It also feeds Hermes's one-hour Nous key into the Pool and unlocks connections a dead model locked. `lane pool`, `health.sh`, Settings → Health and `f` all read it.
 
 ## Setup steps
 
@@ -183,6 +198,7 @@ The last step is marked experimental: a hosted runner may refuse an interactive 
 
 - OmniRoute assumes a 32,768-token window for any model its catalog lacks, and Claude Code's prompt alone is about 34k. `providers.json` carries the real `context` window.
 - A 410 on one model (Cloudflare retired `kimi-k2.6`) locks the whole connection for 24 hours. Keep dead models out of `roles`; `harvest.mjs` unlocks and names the model.
+- Free periods end without notice (Nous `hy4-flash:free`, 2026-12). A provider's "use this slug instead" points to the paid model: never follow it. A renamed model needs `POST /api/providers/<id>/sync-models` before OmniRoute serves it (`harvest` does this daily).
 - Nous's Anthropic endpoint wants `Authorization: Bearer`, not `x-api-key`.
 - `opencode run` reads a non-tty stdin as the prompt and waits forever; scripts close stdin.
 
