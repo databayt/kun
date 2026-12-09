@@ -45,7 +45,7 @@ models() {
     printf 'x  Codex             %s\n' "$(codex --version 2>/dev/null | head -1)"
     printf 'o  opencode          %s\n' "$(python3 -c "import json;print(json.load(open('$HOME/.config/opencode/opencode.json')).get('model'))" 2>/dev/null)"
     printf 'h  Hermes            %s\n' "$(sed -n '/^model:/,/^[a-z]/s/^  default: //p' "$HOME/.hermes/config.yaml" | head -1)"
-    printf 'f  Claude Code free  %s\n' "${KUN_FREE_MODEL:-tencent/hy4-flash:free}"
+    printf 'f  Claude Code free  %s\n' "${KUN_FREE_MODEL:-upstage/solar-mini-4-5:free}"
     printf 'd  Claude Code d     %s\n' "deepseek (own key)"
 }
 

@@ -20,31 +20,27 @@
       "signup": "https://portal.nousresearch.com",
       "login": "Hermes holds the Nous Portal login. Its agent key lives one hour, so omni.mjs reads a fresh one from Hermes (kun-free.sh --key) and harvest.mjs pushes it into the OmniRoute connection every run (30 min). f --direct and Hermes itself use Nous without the pool.",
       "limits": {
-        "note": "free models: longcat-2.5, hy4-flash, solar-mini4, step-3.7-flash"
+        "note": "one free model today: solar-mini-4-5 (2026-12-09)"
       },
       "privacy": "public",
       "roles": {
         "coding": [
-          "tencent/hy4-flash:free",
-          "upstage/solar-mini4:free"
+          "upstage/solar-mini-4-5:free"
         ],
         "fast": [
-          "tencent/hy4-flash:free",
-          "upstage/solar-mini4:free"
+          "upstage/solar-mini-4-5:free"
         ],
         "long": [
-          "tencent/hy4-flash:free",
-          "upstage/solar-mini4:free"
+          "upstage/solar-mini-4-5:free"
         ]
       },
-      "bench": "2026-11-24 tool task: longcat 26s PASS, hy4-flash 28s PASS, solar-mini4 50s PASS, step-3.7-flash timeout",
+      "bench": "2026-12-09 tool probe: solar-mini-4-5 2.8s PASS",
       "enabled": true,
       "key_from": "hermes",
       "context": {
-        "tencent/hy4-flash:free": 1048576,
-        "upstage/solar-mini4:free": 524288
+        "upstage/solar-mini-4-5:free": 524288
       },
-      "note": "2026-11-26: meituan/longcat-2.5:free removed by Nous (404 'no longer available'); its 404 locked the whole connection."
+      "note": "2026-12-09: hy4-flash's free period ended and solar-mini4 was replaced by solar-mini-4-5. A renamed model needs a model sync in OmniRoute before it can serve."
     },
     {
       "id": "nvidia",
@@ -87,39 +83,36 @@
       "roles": {
         "coding": [
           "nvidia/nemotron-3-ultra-550b-a55b:free",
-          "google/gemma-4-31b-it:free"
+          "nvidia/nemotron-3.5-super-vl:free",
+          "meta/muse-ember-1.1:free",
+          "recursive/flint-v1.1:free"
         ],
         "fast": [
           "nvidia/nemotron-3.5-lightning:free",
-          "inclusionai/ling-3.2-flash:free"
+          "recursive/flint-v1.1:free"
         ],
         "long": [
           "nvidia/nemotron-3-ultra-550b-a55b:free",
-          "inclusionai/ling-3.2-flash:free"
+          "nvidia/nemotron-3.5-super-vl:free",
+          "meta/muse-ember-1.1:free"
+        ],
+        "vision": [
+          "nvidia/nemotron-3.5-super-vl:free",
+          "meta/muse-ember-1.1:free"
         ]
       },
       "source": "sharbel way 2 — also feeds fcc (launcher n)",
-      "enabled": true
-    },
-    {
-      "id": "openrouter-topup",
-      "name": "OpenRouter $10 one-time top-up",
-      "tier": "paid",
-      "via": "omniroute",
-      "omniroute": "openrouter",
-      "signup": "https://openrouter.ai/settings/credits",
-      "keychain": "OPENROUTER_API_KEY",
-      "limits": {
-        "req_day": 1000
+      "enabled": true,
+      "context": {
+        "nvidia/nemotron-3-ultra-550b-a55b:free": 1000000,
+        "nvidia/nemotron-3.5-super-vl:free": 1000000,
+        "meta/muse-ember-1.1:free": 1048576,
+        "nvidia/nemotron-3.5-lightning:free": 1000000,
+        "recursive/flint-v1.1:free": 262144
       },
-      "cap_usd": {
-        "once": 10
-      },
-      "decide": "approved by Abdout 2026-11-24 (token harvest plan) — switch on when funded",
-      "privacy": "public",
-      "roles": {},
-      "note": "Raises the :free models from 50 to 1,000 requests/day; the credit itself need not be spent.",
-      "enabled": false
+      "funded": false,
+      "bench": "2026-12-09 tool probe: super-vl 1.8s, ultra 1.9s, lightning 2.2s, flint 2.3s, muse-ember 2.9s PASS; particle-1 timeout; gemma-4-31b rate-limited upstream",
+      "note": "`funded: true` once the one-time $10 credit is paid: the :free limit becomes req_day_after_topup. The key keeps a $0 credit limit, so it reaches :free models only. ling-3.2-flash is no longer free."
     },
     {
       "id": "gemini",
@@ -139,8 +132,7 @@
           "gemini-2.5-flash"
         ],
         "fast": [
-          "gemini-3.1-flash-lite-preview",
-          "gemini-2.5-flash-lite"
+          "gemini-3.1-flash-lite-preview"
         ],
         "vision": [
           "gemini-2.5-flash"
@@ -150,7 +142,8 @@
         ]
       },
       "source": "sharbel way 3",
-      "enabled": true
+      "enabled": true,
+      "note": "gemini-2.5-flash-lite is closed to new users (404)."
     },
     {
       "id": "groq",
@@ -209,29 +202,51 @@
         "account_id"
       ],
       "limits": {
-        "neurons_day": 10000
+        "neurons_day": 10000,
+        "stop_neurons": 9000,
+        "tokens_day": {
+          "pool": 1000000,
+          "support": 50000
+        }
       },
       "privacy": "public",
       "roles": {
         "coding": [
-          "@cf/openai/gpt-oss-120b",
-          "@cf/zai-org/glm-4.7-flash",
-          "@cf/qwen/qwen2.5-coder-32b-instruct"
+          "@cf/zai-org/glm-4.7-flash"
         ],
         "fast": [
-          "@cf/zai-org/glm-4.7-flash",
-          "@cf/openai/gpt-oss-120b"
+          "@cf/zai-org/glm-4.7-flash"
         ],
         "long": [
-          "@cf/openai/gpt-oss-120b"
+          "@cf/zai-org/glm-4.7-flash"
         ],
         "vision": [
           "@cf/google/gemma-4-26b-a4b-it"
         ]
       },
       "enabled": true,
-      "note": "kimi-k2.6 was deprecated on Cloudflare 2026-11-20 (410) — a 410 on ONE model makes OmniRoute lock the whole connection for 24h, so keep dead models out of roles.",
-      "account_keychain": "CLOUDFLARE_ACCOUNT_ID"
+      "note": "This account is on Workers Paid: past 10,000 neurons a day Cloudflare bills $0.011 per 1,000 and refuses nothing. So the limits here are ours to enforce. Prices: developers.cloudflare.com/workers-ai/platform/pricing (2026-12-08). Always the last member of a class. A 410 on one model locks the whole connection for 24h, so keep dead models out of roles.",
+      "account_keychain": "CLOUDFLARE_ACCOUNT_ID",
+      "last": true,
+      "usd_per_1k_neurons": 0.011,
+      "neurons_per_m": {
+        "@cf/zai-org/glm-4.7-flash": [
+          5500,
+          36400
+        ],
+        "@cf/openai/gpt-oss-120b": [
+          31818,
+          68182
+        ],
+        "@cf/google/gemma-4-26b-a4b-it": [
+          9091,
+          27273
+        ],
+        "@cf/qwen/qwen2.5-coder-32b-instruct": [
+          60000,
+          90909
+        ]
+      }
     },
     {
       "id": "opencode-zen",

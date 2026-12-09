@@ -18,11 +18,9 @@
 # Portal login (~/.hermes/auth.json); its key lives one hour, so the lane never stores it:
 # Claude Code's apiKeyHelper asks Hermes's own resolver for a fresh one every 10 minutes.
 #
-# Models (free-bench 2026-11-24, tool-use bug fix): meituan/longcat-2.5:free passed in 26 s,
-# tencent/hy4-flash:free in 28 s, upstage/solar-mini4:free in 50 s, stepfun/step-3.7-flash:free
-# timed out. 2026-11-26: Nous removed longcat (404), so opus + sonnet → hy4-flash, haiku +
-# subagents → solar-mini4. Override with
-# KUN_FREE_MODEL / KUN_FREE_SMALL_MODEL.
+# Model on the direct route: upstage/solar-mini-4-5:free, the only free Nous model since
+# hy4-flash's free period ended (checked 2026-12-09). Override with KUN_FREE_MODEL /
+# KUN_FREE_SMALL_MODEL.
 #
 # What to know: Anthropic does not support third-party endpoints — Remote Control, cloud
 # sessions and the desktop app do not work here; free models are rate-limited and slower than
@@ -34,8 +32,8 @@ set -u
 CONFIG="${KUN_FREE_CONFIG:-$HOME/.claude-free}"
 HERMES_DIR="${HERMES_HOME:-$HOME/.hermes}/hermes-agent"
 SELF="$HOME/.claude/bin/kun-free.sh"
-MODEL="${KUN_FREE_MODEL:-tencent/hy4-flash:free}"
-SMALL="${KUN_FREE_SMALL_MODEL:-upstage/solar-mini4:free}"
+MODEL="${KUN_FREE_MODEL:-upstage/solar-mini-4-5:free}"
+SMALL="${KUN_FREE_SMALL_MODEL:-upstage/solar-mini-4-5:free}"
 POOL_URL="${KUN_POOL_URL:-http://127.0.0.1:20128}"
 COMBO="${KUN_FREE_COMBO:-code}"
 SMALL_COMBO="${KUN_FREE_SMALL_COMBO:-fast}"
