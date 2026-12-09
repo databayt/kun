@@ -8,7 +8,7 @@
 // an httpOnly cookie. Missing client credentials answer 503 in plain words.
 
 import { NextResponse } from "next/server";
-import { requireContributor } from "@/lib/auth-guard";
+import { requireMarketing } from "@/lib/auth-guard";
 import { PRODUCT_IDS } from "@/components/root/social/products";
 import {
   buildAuthorizeUrl,
@@ -39,8 +39,8 @@ export async function GET(
   if (!isOAuthChannel(channel)) {
     return text(`Unknown channel "${channel}".`, 404);
   }
-  if (!(await requireContributor())) {
-    return text("Sign in as a contributor to connect a channel.", 401);
+  if (!(await requireMarketing())) {
+    return text("Only the marketing department can connect a brand channel.", 403);
   }
 
   const url = new URL(request.url);

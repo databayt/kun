@@ -7,3 +7,18 @@
 // email at call time).
 
 export { requireContributor } from "@/components/auth/auth";
+
+import { currentContributor } from "@/components/auth/auth";
+import { getProfile } from "@/lib/machine/profiles";
+
+/**
+ * A signed-in contributor whose team profile lists the marketing department.
+ * Connecting a brand's social account decides who posts as the brand, so it is
+ * marketing's call, not every contributor's. Fails closed: a contributor with
+ * no matching profile is refused.
+ */
+export async function requireMarketing(): Promise<boolean> {
+  const contributor = await currentContributor();
+  if (!contributor) return false;
+  return getProfile(contributor.id)?.departments.includes("marketing") ?? false;
+}

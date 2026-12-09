@@ -2,7 +2,7 @@
 // credential (sealed). Re-checks the contributor session — the state proves the
 // flow was started by someone authorised, the session proves it is still them.
 
-import { requireContributor } from "@/lib/auth-guard";
+import { requireMarketing } from "@/lib/auth-guard";
 import { saveCredential } from "@/lib/social-credentials";
 import {
   discoverAccountId,
@@ -40,8 +40,8 @@ export async function GET(
 ): Promise<Response> {
   const { channel } = await ctx.params;
   if (!isOAuthChannel(channel)) return page("Unknown channel", channel, 404);
-  if (!(await requireContributor())) {
-    return page("Not signed in", "Sign in as a contributor and start again.", 401);
+  if (!(await requireMarketing())) {
+    return page("Not allowed", "Only the marketing department can connect a brand channel. Sign in with a marketing account and start again.", 403);
   }
 
   const q = new URL(request.url).searchParams;
