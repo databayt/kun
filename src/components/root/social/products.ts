@@ -107,7 +107,13 @@ export const PRODUCTS = [
     hidden: true,
     logo: "/brands/hogwarts.png",
     logoInvertsOnDark: true,
-    channels: { facebook: true },
+    channels: {
+      facebook: true,
+      linkedin: false,
+      x: false,
+      tiktok: false,
+      youtube: false,
+    },
   },
   {
     // The in-product Arabic face of the same school SaaS that ships as Hogwarts
@@ -129,7 +135,13 @@ export const PRODUCTS = [
     // publishing uses, so the spelling drift is cosmetic, but it is there.
     avatar: "/brands/balqalam-avatar.jpg",
     pageName: "Bilqalam",
-    channels: { facebook: true },
+    channels: {
+      facebook: true,
+      linkedin: false,
+      x: false,
+      tiktok: false,
+      youtube: false,
+    },
   },
   {
     id: "mkan",
@@ -143,7 +155,13 @@ export const PRODUCTS = [
     // facebook.com/profile.php?id=61591860681425.
     avatar: "/brands/mkan-avatar.jpg",
     pageName: "Mkan",
-    channels: { facebook: true },
+    channels: {
+      facebook: true,
+      linkedin: false,
+      x: false,
+      tiktok: false,
+      youtube: false,
+    },
   },
   {
     id: "databayt",
@@ -158,7 +176,13 @@ export const PRODUCTS = [
     // stands and the picker simply shows the real mark.
     logo: "/brands/databayt.png",
     logoInvertsOnDark: true,
-    channels: { facebook: true },
+    channels: {
+      facebook: true,
+      linkedin: false,
+      x: false,
+      tiktok: false,
+      youtube: false,
+    },
   },
   {
     id: "sijillee",

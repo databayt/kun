@@ -80,6 +80,7 @@ import {
   IconBrandLinkedin,
   IconBrandSlack,
   IconBrandSnapchat,
+  IconBrandYoutube,
   IconBrandTiktok,
   IconBrandWhatsapp,
   IconBrandX,
@@ -276,6 +277,7 @@ const CHANNEL_ICON: Record<string, React.ComponentType<IconProps>> = {
   linkedin: IconBrandLinkedin,
   tiktok: IconBrandTiktok,
   snapchat: IconBrandSnapchat,
+  youtube: IconBrandYoutube,
   slack: IconBrandSlack,
 };
 

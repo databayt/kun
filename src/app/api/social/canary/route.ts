@@ -23,6 +23,13 @@ import { checkFacebookHealth, getFacebookConfig } from "@/lib/facebook";
 import { PRODUCTS, productChannelWired } from "@/components/root/social/products";
 import { CHANNELS } from "@/components/root/social/config";
 import { canSendReview, sendReview } from "@/lib/social-review";
+import { laneStatus } from "@/lib/social-credentials";
+import { missingOAuthEnv, OAUTH_CHANNELS } from "@/lib/social-oauth";
+
+// The direct OAuth lanes are built but unwired, so their state is REPORTED here
+// and never alerts or fails the run: "not connected" is the expected answer
+// until credentials exist.
+const LANE_BRANDS = ["balqalam", "databayt", "mkan"] as const;
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -127,6 +134,14 @@ export async function GET(request: Request): Promise<Response> {
     }),
   );
 
+  // Reported, never thrown: laneStatus catches its own database errors.
+  const lanes = (await laneStatus(LANE_BRANDS, OAUTH_CHANNELS)).map((l) => {
+    const missing = missingOAuthEnv(l.channel as (typeof OAUTH_CHANNELS)[number]);
+    return missing.length > 0 && l.state === "not-connected"
+      ? { ...l, error: `${missing.join(", ")} not set` }
+      : l;
+  });
+
   const dead = probes.filter((p) => !p.ok);
   // Defined-and-nonzero. `undefined` means debug_token itself was unreachable,
   // which is not evidence of expiry and must not raise a false alarm.
@@ -181,5 +196,6 @@ export async function GET(request: Request): Promise<Response> {
     canAlert,
     alerted,
     probes,
+    lanes,
   });
 }

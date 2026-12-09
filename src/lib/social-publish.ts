@@ -20,6 +20,10 @@ import {
   type VideoLookup,
 } from "@/lib/facebook";
 import { sendInstagramPost } from "@/lib/instagram";
+import { sendLinkedInPost } from "@/lib/linkedin";
+import { sendXPost } from "@/lib/x";
+import { sendTikTokPost } from "@/lib/tiktok";
+import { sendYouTubePost } from "@/lib/youtube";
 import { sendSocialPost } from "@/lib/hermes";
 import { applyUtm } from "@/lib/social-utm";
 import { splitMedia } from "@/lib/media-kind";
@@ -158,6 +162,24 @@ export async function deliverPost({
     };
   }
 
+  // TikTok and YouTube take a video and nothing else. Same treatment as
+  // Instagram: refuse the whole selection by name before anything is sent.
+  const videoOnly = [
+    ...(byTransport.get("tiktok") ?? []),
+    ...(byTransport.get("youtube") ?? []),
+  ];
+  if (videoOnly.length > 0 && splitMedia(mediaUrls).videos.length !== 1) {
+    return {
+      ok: false,
+      error: `${videoOnly.join(", ")}: one video is required — no text-only or image posts.`,
+      results: videoOnly.map((channel) => ({
+        channel,
+        ok: false,
+        error: "one video is required — no text-only or image posts",
+      })),
+    };
+  }
+
   // Payload-shape gates — about the media set, not any one channel, so a
   // refusal covers every requested channel and nothing is delivered anywhere.
   // The platforms themselves draw these lines: no edge mixes photos and video
@@ -210,6 +232,10 @@ export async function deliverPost({
   // the communication channel, reached by the review lane, never an audience.
   const facebookChannels = byTransport.get("facebook") ?? [];
   const instagramChannels = byTransport.get("instagram") ?? [];
+  const linkedinChannels = byTransport.get("linkedin") ?? [];
+  const xChannels = byTransport.get("x") ?? [];
+  const tiktokChannels = byTransport.get("tiktok") ?? [];
+  const youtubeChannels = byTransport.get("youtube") ?? [];
   const hermesChannels = byTransport.get("hermes") ?? [];
 
   // The transports are independent destinations — running them in
@@ -229,13 +255,33 @@ export async function deliverPost({
     return sendFacebookPost(caption, product, images[0]);
   };
 
-  const [facebookOut, instagramOut, hermesOut] = await Promise.all(
+  const [
+    facebookOut,
+    instagramOut,
+    linkedinOut,
+    xOut,
+    tiktokOut,
+    youtubeOut,
+    hermesOut,
+  ] = await Promise.all(
     [
       facebookChannels.length > 0 ? sendFacebook(utm("facebook")) : null,
       instagramChannels.length > 0
         ? // Single image only — the channel is gated (kun#141); when it
           // unlocks, video and carousel need their own container branches.
           sendInstagramPost(utm("instagram"), product, mediaUrls[0])
+        : null,
+      linkedinChannels.length > 0
+        ? sendLinkedInPost({ product, text: utm("linkedin"), mediaUrls })
+        : null,
+      xChannels.length > 0
+        ? sendXPost({ product, text: utm("x"), mediaUrls })
+        : null,
+      tiktokChannels.length > 0
+        ? sendTikTokPost({ product, text: utm("tiktok"), mediaUrls })
+        : null,
+      youtubeChannels.length > 0
+        ? sendYouTubePost({ product, text: utm("youtube"), mediaUrls })
         : null,
       hermesChannels.length > 0
         ? sendSocialPost({
@@ -268,6 +314,21 @@ export async function deliverPost({
       error: instagramOut?.error,
       externalId: instagramOut?.externalId,
     })),
+    ...(
+      [
+        [linkedinChannels, linkedinOut],
+        [xChannels, xOut],
+        [tiktokChannels, tiktokOut],
+        [youtubeChannels, youtubeOut],
+      ] as const
+    ).flatMap(([chs, out]) =>
+      chs.map((channel) => ({
+        channel,
+        ok: Boolean(out?.ok),
+        error: out?.error,
+        externalId: out?.externalId,
+      })),
+    ),
     ...hermesChannels.map((channel) => ({
       channel,
       ok: Boolean(hermesOut?.ok),

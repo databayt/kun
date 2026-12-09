@@ -108,6 +108,7 @@ const CHANNELS = [
   'linkedin',
   'tiktok',
   'snapchat',
+  'youtube',
 ];
 
 function utmLink(channel) {

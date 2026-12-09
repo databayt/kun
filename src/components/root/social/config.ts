@@ -26,13 +26,24 @@
  *   facebook  — direct Graph API from the site (works on Vercel)
  *   instagram — direct Graph API from the site, two-step container publish on
  *               the linked Page's token (lib/instagram.ts). Image required.
+ *   linkedin / x / tiktok / youtube — each its own direct API client
+ *               (lib/linkedin.ts, x.ts, tiktok.ts, youtube.ts) on a per-brand
+ *               OAuth credential (lib/social-credentials.ts). Built, not wired.
  *   hermes    — the gateway delivers; it PULLS its work from /api/social/queue,
  *               because Vercel can never call into a localhost listener
  *   manual    — no posting API exists. /publish renders a copy-out block and a
  *               human forwards it. Never queued, never drained.
  */
 export type ChannelTransport =
-  "slack" | "facebook" | "instagram" | "hermes" | "manual";
+  | "slack"
+  | "facebook"
+  | "instagram"
+  | "linkedin"
+  | "x"
+  | "tiktok"
+  | "youtube"
+  | "hermes"
+  | "manual";
 
 /**
  * What the channel is for.
@@ -89,16 +100,18 @@ export const CHANNELS = [
     label: "X / Twitter",
     labelAr: "إكس",
     kind: "distribution",
+    // Adapter built (lib/x.ts); waits on X developer credentials.
     wired: false,
-    transport: "hermes",
+    transport: "x",
   },
   {
     id: "linkedin",
     label: "LinkedIn",
     labelAr: "لينكدإن",
     kind: "distribution",
+    // Adapter built (lib/linkedin.ts); waits on LinkedIn app + Community Management access.
     wired: false,
-    transport: "hermes",
+    transport: "linkedin",
   },
   {
     id: "facebook",
@@ -128,8 +141,18 @@ export const CHANNELS = [
     label: "TikTok",
     labelAr: "تيك توك",
     kind: "distribution",
+    // Adapter built (lib/tiktok.ts); waits on TikTok app approval. Video only.
     wired: false,
-    transport: "hermes",
+    transport: "tiktok",
+  },
+  {
+    id: "youtube",
+    label: "YouTube",
+    labelAr: "يوتيوب",
+    kind: "distribution",
+    // Adapter built (lib/youtube.ts); waits on Google OAuth client. Video only.
+    wired: false,
+    transport: "youtube",
   },
   {
     id: "snapchat",
@@ -188,10 +211,25 @@ export const COMMUNICATION_CHANNEL_IDS: ChannelId[] = CHANNELS.filter(
  * visible as a growing `scheduled` backlog. For a system that writes to public
  * brand pages, fail-closed is the only defensible default.
  */
+// linkedin / x / tiktok / youtube are deliberately NOT here: the drain selects
+// by this list alone and does not consult `wired`, so listing an unwired lane
+// would let it claim variants and burn their attempts on deliverPost's
+// "not wired" refusal. Add them the day each lane is flipped to wired.
 const DRAIN_TRANSPORTS: readonly ChannelTransport[] = ["facebook", "instagram"];
 
 export const DRAIN_CHANNEL_IDS: ChannelId[] = CHANNELS.filter((c) =>
   DRAIN_TRANSPORTS.includes(c.transport),
+).map((c) => c.id);
+
+/**
+ * Channels with their own direct API client but not (yet) on the drain —
+ * linkedin / x / tiktok / youtube. deliverPost can send to them; the drain
+ * will not pick them up until each moves into DRAIN_TRANSPORTS.
+ */
+export const DIRECT_CHANNEL_IDS: ChannelId[] = CHANNELS.filter((c) =>
+  (["linkedin", "x", "tiktok", "youtube"] as readonly ChannelTransport[]).includes(
+    c.transport,
+  ),
 ).map((c) => c.id);
 
 /**

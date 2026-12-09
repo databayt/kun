@@ -790,3 +790,23 @@ model FrontSpend {
   closed    Boolean  @default(false)
   updatedAt DateTime @updatedAt
 }
+
+/// A brand's OAuth grant on one social platform (linkedin, x, tiktok, youtube). Tokens are AES-256-GCM sealed with SOCIAL_CREDENTIAL_KEY (src/lib/social-credentials.ts) — never stored in the clear. X and TikTok rotate the refresh token on every refresh, so the row is rewritten each time.
+model SocialCredential {
+  id           String    @id @default(cuid())
+  /// Product id from components/root/social/products.ts.
+  brand        String
+  /// Channel id from components/root/social/config.ts.
+  channel      String
+  /// Sealed: v1.<iv>.<tag>.<ciphertext>.
+  accessToken  String
+  refreshToken String?
+  expiresAt    DateTime?
+  /// Platform account the brand posts as: LinkedIn organization id, X user id, TikTok open_id, YouTube channel id.
+  accountId    String
+  scopes       String    @default("")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([brand, channel])
+}

@@ -4,6 +4,7 @@ import {
   CHANNEL_IDS,
   COMMUNICATION_CHANNEL_IDS,
   DISTRIBUTION_CHANNEL_IDS,
+  DIRECT_CHANNEL_IDS,
   DRAIN_CHANNEL_IDS,
   HERMES_CHANNEL_IDS,
   MANUAL_CHANNEL_IDS,
@@ -60,7 +61,7 @@ describe("productChannelWired — the full product × channel matrix", () => {
 // team chat ended up in a marketing-reach denominator. `kind` separates what a
 // channel is FOR from how its bytes move, and these tests keep the two apart.
 describe("channel taxonomy", () => {
-  it("exposes exactly the seven distribution channels", () => {
+  it("exposes exactly the eight distribution channels", () => {
     expect(new Set(DISTRIBUTION_CHANNEL_IDS)).toEqual(
       new Set([
         "facebook",
@@ -70,9 +71,10 @@ describe("channel taxonomy", () => {
         "linkedin",
         "tiktok",
         "snapchat",
+        "youtube",
       ]),
     );
-    expect(DISTRIBUTION_CHANNEL_IDS).toHaveLength(7);
+    expect(DISTRIBUTION_CHANNEL_IDS).toHaveLength(8);
   });
 
   it("keeps Slack as the only communication channel", () => {
@@ -103,6 +105,7 @@ describe("channel taxonomy", () => {
   it("partitions every channel into exactly one delivery lane", () => {
     const lanes = [
       ...DRAIN_CHANNEL_IDS,
+      ...DIRECT_CHANNEL_IDS,
       ...HERMES_CHANNEL_IDS,
       ...MANUAL_CHANNEL_IDS,
     ];
