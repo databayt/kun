@@ -18,7 +18,7 @@ description: "The one breadcrumb that joins mail, calendar, notes, contacts and 
 | **Rust part** | None |
 | **Reads** | The address (path and query), the department, the folder list of the open mailbox, the note list |
 | **Writes** | Nothing |
-| **Called by** | `mail/content.tsx`, `calendar/content.tsx`, `contacts/content.tsx`, `notes/content.tsx`, `meeting/content.tsx`, passed to `PageShell` as its `crumbs` |
+| **Called by** | `messages/content.tsx`, `calendar/content.tsx`, `contacts/content.tsx`, `notes/content.tsx`, `meeting/content.tsx`, passed to `PageShell` as its `crumbs` |
 
 ## The first interaction
 
@@ -47,7 +47,7 @@ Rules:
 - In Arabic the separator turns from `›` to `‹`.
 - Labels use `dir="auto"` and truncate at 14 rem; the line wraps on a narrow window.
 
-The comments disagree about the sidebar: `office/crumbs.tsx` says these screens never touch it, while the heads of `mail/content.tsx` and `calendar/content.tsx` say the sidebar tree carries the mailbox and the view. `shell/nav.ts` still maps these addresses to a place in the tree. The breadcrumb is what each screen draws.
+The comments disagree about the sidebar: `office/crumbs.tsx` says these screens never touch it, while the heads of `messages/content.tsx` and `calendar/content.tsx` say the sidebar tree carries the mailbox and the view. `shell/nav.ts` still maps these addresses to a place in the tree. The breadcrumb is what each screen draws.
 
 ## Contract
 
@@ -72,4 +72,4 @@ No Tauri command, no file, no endpoint.
 | The breadcrumb | `src/components/office/crumbs.tsx` |
 | Address and option tables | `src/components/shell/nav.ts` |
 | The door | `src/components/menu/tools.tsx` |
-| The five screens | `src/components/mail/`, `calendar/`, `notes/`, `contacts/`, `meeting/` |
+| The five screens | `src/components/messages/`, `calendar/`, `notes/`, `contacts/`, `meeting/` |

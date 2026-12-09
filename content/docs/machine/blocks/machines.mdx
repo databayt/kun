@@ -13,7 +13,7 @@ The shared compute pool is described in the [pool block](/docs/machine/blocks/po
 
 | | |
 | --- | --- |
-| **Folder** | `src/components/machines/` |
+| **Folder** | `src/components/registry/` |
 | **Screen** | `/registry/` (the sidebar link is Machines, the page title is Registry). `/registry/?item=<login>` opens one machine. Read in the client, because the app is a static export |
 | **Pure part** | `format.ts`: sizes, names, the one-line summary, pool totals, the gate line, times, job parameters, failure reading. Tested by `format.test.ts` with `node --test` |
 | **Async face** | None of its own. `use-machines.ts` is the one hook; it calls the actions of `network`, `pool`, `readiness`, `profile` and `settings` |
@@ -142,11 +142,11 @@ Files and endpoints are those of the blocks above: `/api/machine/team`, `/api/ma
 | Part | Path |
 | --- | --- |
 | Route | `src/app/[lang]/registry/page.tsx` |
-| Page | `src/components/machines/content.tsx` |
-| Hook | `src/components/machines/use-machines.ts` |
-| Rows | `src/components/machines/card.tsx`, `detail.tsx` |
-| Failure card | `src/components/machines/unavailable.tsx` |
-| Jobs and send dialog | `src/components/machines/jobs.tsx`, `send.tsx` |
-| Share panel | `src/components/machines/share.tsx` |
-| Pure helpers and tests | `src/components/machines/format.ts`, `format.test.ts` |
-| Words | `src/components/machines/config.ts` |
+| Page | `src/components/registry/content.tsx` |
+| Hook | `src/components/registry/use-machines.ts` |
+| Rows | `src/components/registry/card.tsx`, `detail.tsx` |
+| Failure card | `src/components/registry/unavailable.tsx` |
+| Jobs and send dialog | `src/components/registry/jobs.tsx`, `send.tsx` |
+| Share panel | `src/components/registry/share.tsx` |
+| Pure helpers and tests | `src/components/registry/format.ts`, `format.test.ts` |
+| Words | `src/components/registry/config.ts` |

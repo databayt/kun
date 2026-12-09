@@ -14,7 +14,7 @@ See [Sprint](/docs/machine/sprint) for the tasks it ranks and [Long](/docs/machi
 | | |
 | --- | --- |
 | **Folder** | `src/components/menu/` |
-| **Screen** | The full-screen dialog from the menu button; `/issues/` (page `src/app/[lang]/issues/page.tsx`, `issues-page.tsx`) |
+| **Screen** | The full-screen dialog from the menu button; `/issues/` (page `src/app/[lang]/issues/page.tsx`, `src/components/issues/content.tsx`) |
 | **Pure part** | `spotlight.ts`, `queue.ts`, `plan-pure.ts`, `issue-rank.ts`, `relevant.ts`, `keywords-rank.ts`, `data.ts` (loaders). Each has a `node --test` file except `data.ts` |
 | **Async face** | `data.ts`: dynamic-import loaders that fall back to null or empty on any failure |
 | **Rust part** | None |
@@ -153,7 +153,7 @@ Below `lg` the footer shows: New chat, Chats (a popover of the 5 most recent, ne
 | Part | Path |
 | --- | --- |
 | Dialog, focus, keys | `src/components/menu/content.tsx` |
-| The Issues view | `src/components/menu/home.tsx`, `issues-page.tsx` |
+| The Issues view | `src/components/menu/home.tsx`, `src/components/issues/content.tsx` |
 | Banner and animation | `src/components/menu/banner.tsx` |
 | Ranking and queue | `spotlight.ts`, `queue.ts` |
 | Plan | `plan-pure.ts`, `plan.tsx` |

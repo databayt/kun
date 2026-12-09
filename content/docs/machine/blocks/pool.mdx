@@ -21,7 +21,7 @@ This is not the page called [Pool](/docs/machine/pool). That page describes the 
 | **Commands** | `plugin:pool\|pool_jobs`, `pool_submit`, `pool_cancel`, `pool_download`, `pool_status` |
 | **Reads** | `/api/machine/pool`, the share opt-in in settings, the readiness gate, power and idle readings, installed tools and whisper models |
 | **Writes** | `~/Kun/pool/<jobId>/` while a job runs (deleted after), `~/Downloads/kun-pool/<jobId>/` on download, kun's job rows |
-| **Called by** | `machines/use-machines.ts`, `machines/send.tsx`, `machines/jobs.tsx`, `notifications/content.tsx` |
+| **Called by** | `registry/use-machines.ts`, `registry/send.tsx`, `registry/jobs.tsx`, `notifications/content.tsx` |
 
 ## The first interaction
 
@@ -172,6 +172,6 @@ Types are generated into `src/components/pool/types.ts`.
 | Wire shapes | `src/components/pool/model.rs`, `types.ts` |
 | TS face | `src/components/pool/actions.ts` |
 | Tests | `src/components/pool/mod_test.rs` |
-| Page that uses it | `src/components/machines/` |
+| Page that uses it | `src/components/registry/` |
 | File picking and PUT | `src/components/tasks/upload.rs` |
 | Contract | `src/lib/contract.ts` |
