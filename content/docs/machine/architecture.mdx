@@ -17,17 +17,17 @@ All paths are in the [machine repo](https://github.com/databayt/machine) unless 
 | Departments | 8 packs: tech, marketing, sales, video, support, rnd, business, image. Each has keywords, routes, a lead, constraints and formulas | `kun/departments/*/`, loaded by `pack/mod.rs` |
 | Sub-departments | Optional `subs[]` in a pack. They are words and formula ids, never an agent | `pack.json` `subs`; scored by `gate/pure.ts` `pickSub` |
 | People and membership | `machines/<login>.json`: departments, repos, access, the secret names they may store, hidden items | `kun/machines/`, read by `profile/mod.rs` |
-| Roles and permissions | `Access` holds code (read or write), workspace, catalog and engine. The data class of a department or formula (`private` runs only on Claude with the person's own sign-in) | `profile/mod.rs`; `chat/mod.rs` `run_class_in`, `private_allowed` |
+| Roles and permissions | `Access` holds code (read or write), workspace, catalog and engine. The data class of a department or formula (`private` runs only on Claude with the person's own sign-in) | `profile/mod.rs`; `chat/class.rs` `run_class_in`, `private_allowed` |
 | Active working context | Department and repo, remembered per department in settings. The session pins the department the gate picked | `chat/context.tsx` `useWorkingContext`; `chat/content.tsx` `sessionDept` |
 | Context snapshot | Each session stores its department, repo and driver. A resumed session keeps them | `sessions/mod.rs` `touch` |
 | Interaction context | The typed or spoken words, attached references (split from the text, `authority: provided`), the selected department and repo, a filled formula or quick action, and whether this is the chat's first message (`full`) or a reply (`record`) | `gate/actions.ts` `PrepareInput` |
 | Prompt intelligence | Correct, then classify the task category, then find missing information and assumptions, then the structured task | `gate/pure.ts`, `gate/task.ts` |
 | Formula library | Department formulas (`formulas/<id>.md`, matched by trigger phrases) and the cross-department task categories | `kun/departments/<dept>/formulas/`, `kun/departments/_shared/categories.json` |
-| Refinement | Deterministic `enhance()` always runs. The model runs only when the text is loose: the [front layer](/docs/machine/order/gabriel#the-front-layer)'s brief on Haiku when it is on, else `refine` (sonnet, plan mode) | `gate/pure.ts` `enhance`; `chat/mod.rs` `refine` |
+| Refinement | Deterministic `enhance()` always runs. The model runs only when the text is loose: the [front layer](/docs/machine/order/gabriel#the-front-layer)'s brief on Haiku when it is on, else `refine` (sonnet, plan mode) | `gate/pure.ts` `enhance`; `chat/actions.rs` `refine` |
 | Refine before sending (inspect and edit) | The composer's refine action (`onRefine`) fills the box with the brief, and the person edits it, then sends | `chat/content.tsx` `refineText` |
 | Gate (routing) | Scores the departments, then the formula, then the route, lane and agent. Deterministic, the same input gives the same gate | `gate/pure.ts` `runGate` |
-| Context compiler | The repo and department preface, the `<kun-route>` line from kun's router, the route's suffix and flags, the department brain and pack rules | `chat/mod.rs` `prepare_run`, `with_preface`; `route/mod.rs`; `pack/mod.rs` `route_flags_for` |
-| Execution | A driver job (claude, codex, opencode, agy, hermes, free, web) in the profile's workspace or the repo clone | `driver/mod.rs`; `chat/mod.rs` `ask` |
+| Context compiler | The repo and department preface, the `<kun-route>` line from kun's router, the route's suffix and flags, the department brain and pack rules | `chat/setup.rs` `prepare_run`; `chat/prompt.rs` `with_preface`; `route/mod.rs`; `pack/mod.rs` `route_flags_for` |
+| Execution | A driver job (claude, codex, opencode, agy, hermes, free, web) in the profile's workspace or the repo clone | `driver/mod.rs`; `chat/ask.rs` `ask_turn` |
 | Learning | Ledger, then a learned vocabulary (dictionary, phrases, misroutes, intents, hotwords), then the next gate | `gate/ledger.rs`; `kun/.claude/scripts/learn-prompts.mjs` |
 | Evaluation | Labelled held-out prompts against the live packs, and the task-category cases | `gate/pure.test.ts`, `gate/task.test.ts`, `scripts/gate-fixture.mjs` |
 | Shared intelligence | The kun checkout on disk (packs, formulas, skills, agents, profiles) and the kun API (`KUN_API`) for the hub, machine token and ledger upload | `pack/mod.rs` `kun_dir`; `network/` |
@@ -104,7 +104,7 @@ The seven stations of the orderchain are the one loop. Nothing below adds a seco
 | --- | --- | --- |
 | Worker | A coding agent (launcher `c x a o h f`), a chat-model seat, a department lead | `launchers.json`, web seats, `pack.json` `lead` |
 | Driver / runtime | The CLI or seat that runs one execution | `driver/mod.rs` `DriverKind` |
-| Model / provider | What the driver runs on; the fallback ladder picks another only by policy | `brain/`, `chat/mod.rs` `climb` |
+| Model / provider | What the driver runs on; the fallback ladder picks another only by policy | `brain/`, `chat/fallback.rs` `climb` |
 | Task | A GitHub issue; a plan is a parent issue with sub-issues | `tasks/`, `gabriel.mjs` |
 | Execution | One `chat::ask` job, or one terminal session | `job_id`; `terminal` `SessionInfo` |
 | Conversation | A chat session the agent CLI owns; Machine keeps its id | `sessions.json` |

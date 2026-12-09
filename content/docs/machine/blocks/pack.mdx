@@ -19,7 +19,7 @@ description: "How a department's pack.json becomes a working folder, a set of ro
 | **Commands** | `plugin:pack\|departments`, `info`, `prepare`, `sync_repos`, `health`, `health_fix`, `board`, `fill`, `questions`, `match_text`, `station_settings`, `station_compose`, `station_stage`, `station_plan`, `formulas`, `station_log` |
 | **Reads** | `kun/departments/<d>/pack.json`, `prompt.md`, `formulas/*.md`, `kun/departments/_shared/ask.md` and `company.md`, `kun/.claude/engine.json` (lanes), `kun/.claude/scripts/station.mjs` |
 | **Writes** | `~/.kun/machine/<d>/` or `~/Kun/<login>/` (the working folder), `~/.kun/machine/station-log.jsonl` |
-| **Called by** | `src/components/chat/content.tsx` and `context.tsx`, `src/components/chat/mod.rs` (`ask`), `src/components/tasks/mod.rs`, `src/components/route/mod.rs`, `src/components/gear/content.tsx`, `src/components/production/content.tsx`, `src/components/menu/home.tsx`, `src/components/config/content.tsx` |
+| **Called by** | `src/components/chat/content.tsx` and `context.tsx`, `src/components/chat/ask.rs` (`ask_turn`), `src/components/tasks/mod.rs`, `src/components/route/mod.rs`, `src/components/gear/content.tsx`, `src/components/production/content.tsx`, `src/components/menu/home.tsx`, `src/components/config/content.tsx` |
 
 ## The first interaction
 

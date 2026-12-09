@@ -19,7 +19,7 @@ description: "Which model runs the agent, the free routes behind it, the fallbac
 | **Commands** | `plugin:brain\|brain_status`, `brain_apply`, `brain_fallback_state`, `brain_mint_key`, `providers_status`, `providers_save`, `providers_test`, `providers_open`, `providers_setup` |
 | **Reads** | `~/.kun/machine/settings.json` (route, model policy, fallback), `~/.claude/state/harvest.json`, `<kun>/.claude/machine/providers.json`, the credential store |
 | **Writes** | `~/.kun/machine/settings.json` (the route), `~/.fcc/.env` (mode 0600), `~/.claude/state/brain-<proxy>.log`, the credential store (a pasted key) |
-| **Called by** | `src/components/chat/mod.rs` (`ask`, `refine`), `src/components/chat/content.tsx` (`brainFallbackState`), `src/components/signin/content.tsx` (the `Ladder`), `src/components/network/host.rs` (pool health in the heartbeat) |
+| **Called by** | `src/components/chat/actions.rs` (`ask`, `refine`), `src/components/chat/content.tsx` (`brainFallbackState`), `src/components/signin/content.tsx` (the `Ladder`), `src/components/network/host.rs` (pool health in the heartbeat) |
 
 ## The first interaction
 
@@ -168,5 +168,5 @@ Outside the app, reads return null and writes throw. The `prepare` function the 
 | Model page | `src/components/brain/content.tsx` |
 | Providers screen | `src/components/brain/providers.tsx` |
 | Fallback ladder strip | `src/components/signin/content.tsx` (`Ladder`) |
-| Fallback in a run | `src/components/chat/mod.rs` (`ask`, `ladder`, `climb`, `fallback_stop`, `policy_model`) |
+| Fallback in a run | `src/components/chat/` (`ask.rs`; `fallback.rs` `ladder_after`, `climb`; `notice.rs` `fallback_stop`; `pick.rs` `policy_model`) |
 | Policy types | `src/components/settings/mod.rs` (`ModelPolicy`, `FallbackPolicy`) |
