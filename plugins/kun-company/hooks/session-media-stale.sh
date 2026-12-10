@@ -15,7 +15,7 @@ MANIFEST="${RECORD_LIBRARY:-$HOME/media}/manifest.json"
 proj="${CLAUDE_PROJECT_DIR:-$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)}"
 [ -d "$proj/.git" ] || exit 0
 
-MANIFEST="$MANIFEST" PROJ="$proj" python3 - <<'PY' 2>/dev/null
+MANIFEST="$MANIFEST" PROJ="$proj" python3 -I - <<'PY' 2>/dev/null
 import json, os, subprocess, sys
 
 proj = os.environ["PROJ"]

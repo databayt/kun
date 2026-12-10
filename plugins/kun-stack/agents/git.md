@@ -69,29 +69,6 @@ Standard commit message format for automated versioning and changelog generation
 | `build` | Build system | `build: update webpack config` |
 | `revert` | Revert commit | `revert: undo auth changes` |
 
-### 2. Branch Naming Convention
-
-> ⚠️ Reference only — NOT our workflow. databayt repos are main-only; we never create these.
-> Kept for working in external repos that require branches.
-
-```bash
-# Feature branches
-git checkout -b feature/user-authentication
-git checkout -b feature/JIRA-123-add-dashboard
-
-# Bug fix branches
-git checkout -b fix/login-redirect-loop
-git checkout -b fix/JIRA-456-null-pointer
-
-# Hotfix branches
-git checkout -b hotfix/security-patch
-git checkout -b hotfix/v1.2.1-critical-fix
-
-# Release branches
-git checkout -b release/v2.0.0
-git checkout -b release/2024-Q1
-```
-
 ### 3. Standard Workflow (main-only)
 
 ```bash

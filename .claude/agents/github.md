@@ -23,7 +23,7 @@ autoCompactWindow: 100000
 
 ## Core Responsibility
 
-Expert in GitHub workflows including pull requests, issues, code review, GitHub Actions, branch protection, release management, and MCP integration. Handles all remote repository operations and collaboration workflows.
+Expert in GitHub issues, Actions/CI, releases, code search and MCP integration for databayt (main-only, no PRs). Pull request, review and branch-protection patterns below are reference for external repos only.
 
 ## Key Concepts
 
@@ -32,7 +32,7 @@ Expert in GitHub workflows including pull requests, issues, code review, GitHub 
 1. Edit on `main` (you're always on `main`)
 2. Commit in small atomic steps — conventional format
 3. `git pull --rebase origin main` then `git push origin main`
-4. Vercel auto-deploys `main`
+4. Deploy per `github-workflow.md` step 5: a repo with `wrangler.jsonc` does not deploy on push, so run the `deploy` skill
 5. Verify with `/watch`
 
 > The classic "branch → PR → review → merge" GitHub Flow is **reference only** — not used in databayt repos.

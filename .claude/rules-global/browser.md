@@ -19,7 +19,6 @@ neither takes focus:
 - Do not add a second logged-in browser or a project-level `browser` server.
   `/mcp-doctor` repairs the two that exist.
 
-TikTok left the vault on 2026-11-30. The vault is a person's browser with two profiles, and
-`contexts()[0]` follows whichever one he used last. On 11-23 the jobs slid out of the signed-in
-profile and asked for a QR scan every day. A job that needs a long-lived login and runs many times
-a day gets a Chrome of its own: `chrome-tiktok-*.sh` is the pattern.
+The vault is a person's browser with two profiles, and `contexts()[0]` follows whichever one he used
+last, so a job that needs a long-lived login and runs many times a day gets a Chrome of its own:
+`chrome-tiktok-*.sh` is the pattern.
