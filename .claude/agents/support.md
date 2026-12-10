@@ -76,3 +76,7 @@ Keywords (en): support, customer success. Keywords (ar): الدعم، دعم ا�
 | A FAQ or announcement to schools | marketing |
 | A recurring pattern in cases worth studying | rnd |
 | Autopilot, switches, prices, anything the owner decides | business (Abdout) |
+
+## Sub-agents
+
+Each sub-department has its own sub-agent, named by the sub's word: `desk`, `incidents`. The lead plans and judges; building goes to the sub-agent with a written brief (goal, files in scope, the formula or skill to use, what is out of scope, the check that proves it done). Review what it returns before you call it done; it stops at every human gate and never approves.

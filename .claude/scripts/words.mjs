@@ -19,6 +19,12 @@
 //     spell    a vocabulary spell named <word>, familiar <word>, skill /<word>
 //     keyword  the resolver reads the pack (name, title_ar, keywords) — nothing to generate
 //
+//   sub word  (every pack.subs[] entry — social, content, brand, leads, voiceover …)
+//     source   departments/<dept>/pack.json → subs[]
+//     agent    .claude/agents/<sub>.md  (or subs[].agent) — kept when hand-written, else GENERATED; lane: build
+//     label    sub:<word> on the issue ledger (scripts/issues/depts.mjs)
+//     A department has a lead agent (plans and judges); each sub has a sub-agent (builds from a written brief).
+//
 //   repo word  (kun, hogwarts, mkan, codebase, catalog — repos a pack lists in `repos`)
 //     source   .claude/memory/repositories.json         (the word is `word`, else the id)
 //     agent    .claude/agents/<word>.md  — kept when hand-written (hogwarts, mkan), else GENERATED
@@ -111,6 +117,59 @@ ${modeLine} \`node ~/kun/.claude/scripts/autopilot.mjs status\` shows it.
 `;
 }
 
+const subAgentName = (s) => s.agent || s.name;
+
+// A sub-agent: the build lane of one sub-department. Model and effort are the build lane's, so
+// lanes.mjs has nothing to stamp. Tools are the lead's, when the lead restricts them.
+function subAgent(d, sub, root) {
+  const name = subAgentName(sub);
+  const want = expected("agent", "build", loadLanes(root));
+  const tools = fmKey(read(path.join(root, `.claude/agents/${d.word}.md`)), "tools");
+  const byId = new Map(formulasOf(root, d.dir).map((f) => [f.id, f]));
+  const formulas = (sub.formulas || []).map((id) => {
+    const f = byId.get(id);
+    return f ? `- \`${id}\` — ${f.label}${f.gate ? ` (gate: \`${f.gate}\`)` : ""}` : `- \`${id}\``;
+  });
+  const items = (sub.items || []).map((i) => (i.startsWith("skill:") ? "- skill `/" + i.slice(6) + "`" : "- agent `" + i.slice(i.indexOf(":") + 1) + "`"));
+  const none = "- none yet";
+  return `---
+name: ${name}
+description: ${q(short(`${sub.title} — ${d.word} sub-department`))}
+model: ${want.model}
+effort: ${want.effort}${tools ? `\ntools: ${tools}` : ""}
+lane: build
+---
+
+<!-- ${MARK} from departments/${d.dir}/pack.json (subs → ${sub.name}) — edit the pack and re-run it; this file is overwritten. -->
+
+# ${sub.title} — the ${d.word} department's ${sub.name} sub-agent
+
+You are the \`${name}\` sub-agent of the \`${d.word}\` department${sub.title_ar ? ` (${sub.title_ar})` : ""}. The \`${d.word}\` lead agent plans and judges; you build what its written brief asks for, inside the scope below, and report back to it.
+
+## Scope
+
+Nothing outside this list is yours: send anything else back to the \`${d.word}\` lead agent.
+
+Formulas:
+
+${formulas.length ? formulas.join("\n") : none}
+
+Skills and agents:
+
+${items.length ? items.join("\n") : none}
+
+## Constraints of the ${d.word} department
+
+${(d.pack.constraints || []).map((c) => `- ${c}`).join("\n") || none}
+
+## Never
+
+- Approve, publish, spend money or message a person.
+- Go past a human gate: stop, say what waits and on whom, and end.
+- Do the lead's work (planning the board, judging a result, choosing between departments).
+`;
+}
+
 function repoSkill(r) {
   const p = tilde(r.repo.local || path.join(os.homedir(), r.id));
   return `---
@@ -190,9 +249,33 @@ export function plan(root = ROOT) {
     else if (!orders.includes(`familiar:${d.word}`) || !orders.includes(`skill:/${d.word}`)) problems.push(`spell ${d.word}: order must name familiar ${d.word} and skill /${d.word}`);
     if (!d.pack.title_ar) problems.push(`pack ${d.word}: no title_ar (the Arabic keyword)`);
   }
+  const taken = new Map([...depts.map((d) => [d.word, `department ${d.word}`]), ...repos.map((r) => [r.word, `repo ${r.word}`])]);
+  for (const d of depts) {
+    for (const sub of d.pack.subs || []) {
+      const name = subAgentName(sub);
+      if (taken.has(name)) {
+        problems.push(`sub ${d.word}/${sub.name}: agent name "${name}" is already ${taken.get(name)}`);
+        continue;
+      }
+      taken.set(name, `sub ${d.word}/${sub.name}`);
+      const it = file("agent", name, `.claude/agents/${name}.md`, subAgent(d, sub, root), false, true);
+      if (!it.generated && it.have !== null && fmName(it.have) !== name) problems.push(`sub-agent ${name}: ${it.rel} has name "${fmName(it.have)}", expected "${name}"`);
+      if (it.generated && fmName(it.have) !== name) problems.push(`sub-agent ${name}: ${it.rel} has name "${fmName(it.have)}", expected "${name}"`);
+      const missing = (sub.formulas || []).filter((id) => !formulasOf(root, d.dir).some((f) => f.id === id));
+      if (missing.length) problems.push(`sub ${d.word}/${sub.name}: formula file missing for ${missing.join(", ")}`);
+    }
+  }
   for (const r of repos) {
     file("agent", r.word, `.claude/agents/${r.word}.md`, repoAgent(r), false, true);
     file("skill", r.word, `.claude/skills/${r.word}/SKILL.md`, repoSkill(r), false, true);
+  }
+  // a generated sub-agent whose sub left the pack is an orphan: --check lists it, write mode removes it
+  const wanted = new Set(items.map((i) => i.rel));
+  const adir = path.join(root, ".claude/agents");
+  for (const f of fs.existsSync(adir) ? fs.readdirSync(adir) : []) {
+    const rel = `.claude/agents/${f}`;
+    const have = f.endsWith(".md") ? read(path.join(adir, f)) : null;
+    if (have && have.includes(MARK) && /\(subs → /.test(have) && !wanted.has(rel)) items.push({ kind: "orphan", word: f.slice(0, -3), rel, path: path.join(adir, f), body: null, have, generated: true, handWritten: false, state: "orphan" });
   }
   items.push(...docItems({ depts }, root));
   const warnings = agentWarnings({ depts }, root);
@@ -231,10 +314,11 @@ function deptDoc(d, team, root) {
   L.push(`Arabic: **${esc(pack.title_ar || "")}**${pack.description_ar ? " — " + esc(pack.description_ar) : ""}`, ``);
   L.push(`## Lead agent and heads`, ``, `- **Lead agent**: the \`${word}\` agent (see [Agents](/docs/agents)).`, `- **Heads**: ${heads.length ? esc(heads.join(", ")) : "none named yet"}.`, ``);
   if ((pack.subs || []).length) {
-    L.push(`## Sub-departments`, ``);
+    L.push(`## Sub-departments`, ``, `Each sub-department is one word: the keyword, the \`sub:\` label and its sub-agent. The lead agent plans and judges; the sub-agent builds from a written brief.`, ``);
+    L.push(`| Sub | Arabic | Say | Agent | Heads |`, `| --- | --- | --- | --- | --- |`);
     for (const s of pack.subs) {
       const sh = headsOf(team, s.name);
-      L.push(`- **${esc(s.title)}** (${esc(s.title_ar || "")}) — say \`${s.name}\`; heads: ${sh.length ? esc(sh.join(", ")) : "none named yet"}`);
+      L.push(`| ${esc(s.title)} | ${esc(s.title_ar || "")} | \`${s.name}\` | \`${subAgentName(s)}\` | ${sh.length ? esc(sh.join(", ")) : "none named yet"} |`);
     }
     L.push(``);
   }
@@ -270,6 +354,7 @@ function indexDoc(depts, team) {
   L.push(`Two pillars carry the company.`, ``);
   L.push(`1. **Machine** — the gate. The Kun desktop app, chat through Hermes in Slack and WhatsApp, and the terminal. See [Machine](/docs/machine).`);
   L.push(`2. **The eight department leads** — one lead agent per department: ${depts.map((d) => "`" + d.word + "`").join(", ")}.`, ``);
+  L.push(`## One word`, ``, `One word is the keyword, the command, the agent and the label. A department has a lead agent; each of its sub-departments has a sub-agent, named by the sub's own word (\`social\` is the keyword, the \`sub:social\` label and the \`social\` agent). The lead plans and judges; the sub-agent builds from a written brief and stops at every human gate.`, ``);
   L.push(`## Two modes`, ``, `- **Toolkit** (default) — the human head drives from the Machine control room or by saying the department word. The agent shows the board of three, fills the formula, plans and judges.`, `- **Autopilot** — off until Abdout records a /decide. The scheduled runner \`.claude/scripts/autopilot.mjs\` runs only the gate-free formulas the decision names in the pack's \`autopilot.allow\` list, leaves evidence on a GitHub issue for the head and moves it to \`status:review\`. It never approves, publishes, spends or messages a person.`, ``);
   L.push(`## The eight`, ``, `| Department | Lead agent | Heads | Mode | Say |`, `| --- | --- | --- | --- | --- |`);
   for (const d of depts) {
@@ -306,6 +391,11 @@ function agentWarnings(pl, root) {
       const name = i.slice(i.indexOf(":") + 1);
       const re = new RegExp(`(^|[^A-Za-z0-9_-])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z0-9_-])`);
       if (!re.test(raw)) out.push(`WARNING ${d.word}: pack item "${i}" is not mentioned in .claude/agents/${d.word}.md`);
+    }
+    for (const sub of d.pack.subs || []) {
+      const name = subAgentName(sub);
+      const re = new RegExp(`(^|[^A-Za-z0-9_-])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z0-9_-])`);
+      if (!re.test(raw)) out.push(`WARNING ${d.word}: sub-agent "${name}" is not mentioned in .claude/agents/${d.word}.md`);
     }
   }
   return out;
@@ -345,6 +435,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(`words: ${pl.depts.length} department words + ${pl.repos.length} repo words, every form present`);
   } else {
     let wrote = 0;
+    for (const i of pl.items.filter((x) => x.state === "orphan")) {
+      fs.rmSync(i.path);
+      i.state = "ok";
+      wrote++;
+      console.log(`removed ${i.rel} (its sub left the pack)`);
+    }
     for (const i of pl.items) {
       if ((i.state === "write" || i.state === "drift") && i.body) {
         fs.mkdirSync(path.dirname(i.path), { recursive: true });

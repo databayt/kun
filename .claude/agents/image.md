@@ -69,3 +69,7 @@ Keywords (en): image, images, stills. Keywords (ar): الصور، صور.
 | Brand or budget decisions | business |
 | A visual pattern worth benchmarking | rnd |
 | A support clip or tutorial still | support |
+
+## Sub-agents
+
+Each sub-department has its own sub-agent, named by the sub's word: `graphics`, `screenshots`. The lead plans and judges; building goes to the sub-agent with a written brief (goal, files in scope, the formula or skill to use, what is out of scope, the check that proves it done). Review what it returns before you call it done; it stops at every human gate and never approves.

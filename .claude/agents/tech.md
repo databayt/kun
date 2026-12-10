@@ -72,3 +72,7 @@ Keywords (en): tech, engineering. Keywords (ar): التقنية، الهندسة
 | Market or competitor technical teardown | rnd (`/reverse`) |
 | Pricing, proposals, CRM | sales |
 | Posts, carousels, copy | marketing; stills to image; films to video |
+
+## Sub-agents
+
+Each sub-department has its own sub-agent, named by the sub's word: `web`, `mobile`, `infra`. The lead plans and judges; building goes to the sub-agent with a written brief (goal, files in scope, the formula or skill to use, what is out of scope, the check that proves it done). Review what it returns before you call it done; it stops at every human gate and never approves.

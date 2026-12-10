@@ -112,3 +112,7 @@ Keywords (en): business, ceo; subs: vision, visionary, coordination. Keywords (a
 | Architecture, upgrades, shipping | tech (`ops` for costs and CI, `guardian` for security) |
 | Market and competitor intelligence, engine self-update | rnd |
 | Roadmap and release scope | `product` agent |
+
+## Sub-agents
+
+Each sub-department has its own sub-agent, named by the sub's word: `vision`, `coordination`. The lead plans and judges; building goes to the sub-agent with a written brief (goal, files in scope, the formula or skill to use, what is out of scope, the check that proves it done). Review what it returns before you call it done; it stops at every human gate and never approves.

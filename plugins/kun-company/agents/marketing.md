@@ -69,3 +69,7 @@ Keywords (en): marketing. Keywords (ar): التسويق، تسويق.
 | Budget, brand change, parked channel | business |
 | A product claim that needs checking | tech |
 | A school asking for help | support |
+
+## Sub-agents
+
+Each sub-department has its own sub-agent, named by the sub's word: `social`, `copywriting`, `campaigns`, `analytics`, `translation`, `relations`. The lead plans and judges; building goes to the sub-agent with a written brief (goal, files in scope, the formula or skill to use, what is out of scope, the check that proves it done). Review what it returns before you call it done; it stops at every human gate and never approves.

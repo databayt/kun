@@ -267,7 +267,9 @@ export function build() {
       // a sub-department's words route to its parent department (departments/<parent>/pack.json → subs)
       const subWords = (pack.subs || []).flatMap((s) => [s.name, s.title_ar, ...(s.keywords?.en || []), ...(s.keywords?.ar || [])]);
       const words = [pack.name, pack.title_ar, ...(pack.keywords?.en || []), ...(pack.keywords?.ar || []), ...subWords].filter(Boolean).map((w) => String(w).toLowerCase().trim());
-      depts.push({ word: pack.name, title: pack.title || pack.name, title_ar: pack.title_ar || "", words: [...new Set(words)] });
+      // each sub has a sub-agent named by the sub's word (pack.subs[].agent overrides it)
+      const subs = (pack.subs || []).map((s) => ({ name: s.name, agent: s.agent || s.name, words: [...new Set([s.name, s.title_ar, ...(s.keywords?.en || []), ...(s.keywords?.ar || [])].filter(Boolean).map((w) => String(w).toLowerCase().trim()))] }));
+      depts.push({ word: pack.name, title: pack.title || pack.name, title_ar: pack.title_ar || "", words: [...new Set(words)], subs });
     }
   } catch {}
   const keywords = classify(blocks, repos, new Set(rcfg.always_bare || rcfg.global_blocks || []), engineWords());
@@ -439,12 +441,19 @@ export function resolve(idx, text, projectDir) {
   }
   // departments: any of a pack's words, whole-word, Unicode-aware
   const depts = [];
+  const subs = [];
   for (const d of idx.depts || []) {
-    if (deptHit(d, prompt, rtokens, chain)) depts.push(d.word);
+    if (deptHit(d, prompt, rtokens, chain)) {
+      depts.push(d.word);
+      // a sub word said where a department word counts (door position or an explicit form) names the sub
+      const sub = (d.subs || []).find((x) => deptHit({ words: x.words }, prompt, rtokens, chain));
+      if (sub) subs.push({ dept: d.word, sub: sub.name, agent: sub.agent });
+    }
   }
   return {
     project: here?.id || null,
     depts,
+    subs,
     repos: repos.filter((id) => !(here && id === here.id)).map((id) => ({ id, path: idx.repos[id].path })),
     local,
     named,
@@ -617,7 +626,10 @@ export function render(idx, res, route = null, lanes = null) {
     const how = s.names.length > 1 ? "pick by context" : s.fork ? `lane ${s.lane}: a ${s.model} fork — invoke it, do not do its work in the main loop` : `lane ${s.lane}`;
     lines.push(`skill ${s.names.join(" or ")} ← "${s.phrase}" (${how})`);
   }
-  for (const d of res.depts || []) lines.push(`dept ${d} → skill ${d} · lead ${d}`);
+  for (const d of res.depts || []) {
+    const sub = (res.subs || []).find((x) => x.dept === d);
+    lines.push(sub ? `dept ${d} · sub ${sub.sub} → skill ${d} · agent ${sub.agent}` : `dept ${d} → skill ${d} · lead ${d}`);
+  }
   for (const r of res.repos) lines.push(`repo ${r.id} → ${tilde(r.path)} (another repo: its own CLAUDE.md applies there; use absolute paths)`);
   for (const b of res.named) {
     const at = tilde(path.join(idx.repos[b.repo].path, b.path));
@@ -646,7 +658,7 @@ export function render(idx, res, route = null, lanes = null) {
 // names (.claude/vocabulary.json: familiar = agent, portal = MCP server); `data` is the department pack's
 // class. It runs on every pause in typing, so it never builds the index: without one, the lane and the
 // data class still answer and the rest is empty.
-const EMPTY_RES = { project: null, depts: [], repos: [], local: [], named: [], global: [], skill: null, skills: [] };
+const EMPTY_RES = { project: null, depts: [], subs: [], repos: [], local: [], named: [], global: [], skill: null, skills: [] };
 const DEPT_ID = /^[a-z][a-z0-9-]{0,31}$/;
 function spellOrders() {
   const v = readJSON(path.join(KUN, ".claude/vocabulary.json"), {}) || {};
@@ -672,12 +684,13 @@ export function routeJson(idx, text, { dept = null, repo = null, project = null,
   const forkSkill = (res.skill && res.skill.fork !== false) || res.skills.some((s) => s.fork);
   return {
     skill: named,
-    agent: of("familiar")[0] || (res.depts[0] ? packOf(res.depts[0])?.lead || null : null),
+    agent: of("familiar")[0] || res.subs[0]?.agent || (res.depts[0] ? packOf(res.depts[0])?.lead || null : null),
     mcp: of("portal"),
     lane: (forkSkill ? null : route?.lane) || res.skill?.lane || res.skills[0]?.lane || route?.lane || null,
     repo: repo || res.repos[0]?.id || null,
     blocks: [...res.local, ...res.named, ...res.global].map((b) => `${b.repo}/${b.key}`),
     dept: here || res.depts[0] || null,
+    sub: res.subs[0]?.sub || null,
     data: (pack || packOf(res.depts[0]))?.data === "private" ? "private" : "own",
     words: words.filter((w) => said.toLowerCase().includes(String(w).toLowerCase())),
     preface: idx ? render(idx, res, route, lanes) : "",
@@ -858,7 +871,10 @@ const CASES = [
   ["tech review of the stack", "~/kun", { depts: ["tech"] }],
   ["التقنية الجديدة", "~/kun", { depts: ["tech"] }],
   ["rnd on the new model", "~/kun", { depts: ["rnd"] }],
-  ["voiceover for the hogwarts intro", "~/kun", { depts: ["video"] }], // a sub-department routes to its parent
+  ["voiceover for the hogwarts intro", "~/kun", { depts: ["video"], subs: ["video/voiceover>voiceover"] }], // a sub-department routes to its parent and names its sub-agent
+  ["leads for the schools we never messaged", "~/kun", { depts: ["sales"], subs: ["sales/leads>leads"] }],
+  ["video for the launch", "~/kun", { depts: ["video"], subs: [] }], // the department word alone names no sub
+  ["the voiceover is too quiet", "~/kun", { depts: [], subs: [] }], // a sub word mid-sentence is an ordinary word
   ["قسم التنسيق", "~/kun", { depts: ["business"] }],
   ["the new model needs r&d", "~/kun", { depts: ["rnd"] }], // rnd and r&d are not ordinary words: anywhere
   ["البحث والتطوير", "~/kun", { depts: ["rnd"] }],
@@ -910,6 +926,7 @@ function test(idx) {
     } else {
       eq("repos", ids(res.repos), exp.repos);
       eq("depts", (res.depts || []).join(","), exp.depts);
+      eq("subs", (res.subs || []).map((x) => `${x.dept}/${x.sub}>${x.agent}`).join(","), exp.subs);
       if (exp.route !== undefined) {
         const lanesJ = readJSON(path.join(KUN, ".claude/engine.json"), {})?.lanes || {};
         const got = routeFor(res, prompt, lanesJ)?.lane || null;

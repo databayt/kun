@@ -67,3 +67,7 @@ Keywords (en): rnd, r&d, research and development. Keywords (ar): البحث و�
 | Pivots and new verticals | business |
 | A support pattern in the cases | support |
 | Visual or video findings to present | image / video |
+
+## Sub-agents
+
+Each sub-department has its own sub-agent, named by the sub's word: `research`, `benchmark`. The lead plans and judges; building goes to the sub-agent with a written brief (goal, files in scope, the formula or skill to use, what is out of scope, the check that proves it done). Review what it returns before you call it done; it stops at every human gate and never approves.

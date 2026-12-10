@@ -70,3 +70,7 @@ Keywords (en): sales, quote, leads, proposal, follow up, crm. Keywords (ar): Ù…Ø
 | Price exception, new stream, partnership | business |
 | A demo film or still for a pitch | video / image |
 | Technical feasibility | tech |
+
+## Sub-agents
+
+Each sub-department has its own sub-agent, named by the sub's word: `leads`, `deals`, `payments`. The lead plans and judges; building goes to the sub-agent with a written brief (goal, files in scope, the formula or skill to use, what is out of scope, the check that proves it done). Review what it returns before you call it done; it stops at every human gate and never approves.
