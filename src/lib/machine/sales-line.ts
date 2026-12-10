@@ -48,7 +48,6 @@ export async function lineRest(
       headers: { "content-type": "application/json", "x-sales-key": cfg.key },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      cache: "no-store",
     });
   } catch {
     throw new LineError("line_unreachable", 502);
@@ -62,7 +61,8 @@ export async function lineRest(
 // What the app may ask
 // ---------------------------------------------------------------------------------------------
 
-export const MAX_CAP = 5000;
+/** The line itself refuses a cap past 500 (hogwarts /api/sales/line). */
+export const MAX_CAP = 500;
 export const lineActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("pause") }),
   z.object({ action: z.literal("resume") }),
@@ -89,14 +89,17 @@ export interface LineState {
   quietEnd: string;
   tz: string;
   stoppedWaves: string[];
+  sentToday: number;
 }
 export interface ChatRow {
   companyId: string;
   phoneMasked: string;
   wave: string;
+  /** new | warm | discovery | handoff | stopped */
   stage: string;
   mode: "agent" | "human";
   lastAt: string;
+  /** "in" (the school wrote last), "out" (the agent) or "human". */
   lastFrom: string;
   optedOut: boolean;
 }
@@ -126,6 +129,7 @@ export function normalizeLine(raw: unknown): LineState {
     quietStart: str(r.quietStart, 8),
     quietEnd: str(r.quietEnd, 8),
     tz: str(r.tz, 64),
+    sentToday: Number.isFinite(Number(r.sentToday)) && Number(r.sentToday) >= 0 ? Math.floor(Number(r.sentToday)) : 0,
     stoppedWaves: list(r.stoppedWaves).filter((w): w is string => typeof w === "string" && validWave(w)).slice(0, 200),
   };
 }
@@ -140,7 +144,7 @@ export function normalizeChats(raw: unknown): ChatRow[] {
       companyId: c.companyId as string,
       phoneMasked: maskPhone(str(c.phoneMasked, 40)),
       wave: str(c.wave, 64),
-      stage: str(c.stage, 32).toUpperCase(),
+      stage: str(c.stage, 32).toLowerCase(),
       mode: c.mode === "human" ? "human" : "agent",
       lastAt: str(c.lastAt, 40),
       lastFrom: str(c.lastFrom, 16),
@@ -158,6 +162,7 @@ export function normalizeMessages(raw: unknown): ChatMessage[] {
       text: str(m.text, MAX_TEXT),
       by: str(m.by, 64),
       status: str(m.status, 32),
-      createdAt: str(m.createdAt, 40),
+      // The line names the time `at`; an older shape said `createdAt`.
+      createdAt: str(m.createdAt ?? m.at, 40),
     }));
 }

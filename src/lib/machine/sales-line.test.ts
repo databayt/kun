@@ -63,7 +63,7 @@ describe("the asks", () => {
     expect(lineActionSchema.safeParse({ action: "setCap", cap: 40 }).success).toBe(true);
     expect(lineActionSchema.safeParse({ action: "setCap", cap: -1 }).success).toBe(false);
     expect(lineActionSchema.safeParse({ action: "setCap", cap: 1.5 }).success).toBe(false);
-    expect(lineActionSchema.safeParse({ action: "setCap", cap: 99999 }).success).toBe(false);
+    expect(lineActionSchema.safeParse({ action: "setCap", cap: 501 }).success).toBe(false);
     expect(lineActionSchema.safeParse({ action: "delete" }).success).toBe(false);
   });
   it("takes a chat over or gives it back by a company id", () => {
@@ -76,28 +76,36 @@ describe("the asks", () => {
 
 describe("what comes back", () => {
   it("rebuilds the line field by field", () => {
-    expect(normalizeLine({ paused: true, dailyCap: 40, quietStart: "22:00", quietEnd: "07:00", tz: "Africa/Khartoum", stoppedWaves: ["w1", "../x", 3], secret: "no" })).toEqual({
+    expect(normalizeLine({ paused: true, dailyCap: 40, quietStart: "22:00", quietEnd: "07:00", tz: "Africa/Khartoum", stoppedWaves: ["w1", "../x", 3], sentToday: 12.7, instance: "x", secret: "no" })).toEqual({
       paused: true,
       dailyCap: 40,
       quietStart: "22:00",
       quietEnd: "07:00",
       tz: "Africa/Khartoum",
+      sentToday: 12,
       stoppedWaves: ["w1"],
     });
-    expect(normalizeLine(null)).toEqual({ paused: false, dailyCap: 0, quietStart: "", quietEnd: "", tz: "", stoppedWaves: [] });
+    expect(normalizeLine(null)).toEqual({ paused: false, dailyCap: 0, quietStart: "", quietEnd: "", tz: "", stoppedWaves: [], sentToday: 0 });
   });
   it("lists chats, dropping rows without a company id and masking a loose phone", () => {
     const rows = normalizeChats([
-      { companyId: ID, phoneMasked: "+249•••••12", wave: "w1", stage: "warm", mode: "human", lastAt: "2026-12-10T10:00:00Z", lastFrom: "school", optedOut: false, extra: 1 },
+      { companyId: ID, phoneMasked: "+249•••••12", wave: "w1", stage: "WARM", mode: "human", lastAt: "2026-12-10T10:00:00Z", lastFrom: "in", optedOut: false, extra: 1 },
       { companyId: "bad", phoneMasked: "x" },
       { companyId: ID, phoneMasked: "249912345678", mode: "robot", optedOut: true },
     ]);
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toEqual({ companyId: ID, phoneMasked: "+249•••••12", wave: "w1", stage: "WARM", mode: "human", lastAt: "2026-12-10T10:00:00Z", lastFrom: "school", optedOut: false });
+    expect(rows[0]).toEqual({ companyId: ID, phoneMasked: "+249•••••12", wave: "w1", stage: "warm", mode: "human", lastAt: "2026-12-10T10:00:00Z", lastFrom: "in", optedOut: false });
     expect(rows[1].phoneMasked).toBe("••••••••••78");
     expect(rows[1].mode).toBe("agent");
     expect(rows[1].optedOut).toBe(true);
     expect(normalizeChats({ nope: 1 })).toEqual([]);
+    // The line answers a bare array, and a chat with no company yet (companyId null) is left out.
+    expect(normalizeChats([{ companyId: null, mode: "agent" }])).toEqual([]);
+  });
+  it("reads the time from `at` as the line writes it", () => {
+    expect(normalizeMessages([{ id: "x", direction: "in", text: "hi", by: "agent", status: "read", at: "2026-12-10T10:00:00Z", phoneMasked: "•12" }])).toEqual([
+      { direction: "in", text: "hi", by: "agent", status: "read", createdAt: "2026-12-10T10:00:00Z" },
+    ]);
   });
   it("keeps the last 200 messages and only their five fields", () => {
     const many = Array.from({ length: 230 }, (_, i) => ({ direction: "in", text: `m${i}`, by: "school", status: "read", createdAt: "t", phone: "249912345678" }));
