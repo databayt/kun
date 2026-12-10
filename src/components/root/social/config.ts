@@ -129,11 +129,11 @@ export const CHANNELS = [
     label: "Instagram",
     labelAr: "إنستغرام",
     kind: "distribution",
-    // The adapter is ready (lib/instagram.ts); the gate is the Standard-Access
-    // publish test via Mkan plus INSTAGRAM_USER_ID_<PRODUCT> and a Page token
-    // re-minted with instagram_content_publish. Flip to true when the test
-    // passes and the env lands — see kun#141 and /docs/social/channels/instagram.
-    wired: false,
+    // Wired 2026-12-10 (kun#141): the System User token re-minted with
+    // instagram_basic + instagram_content_publish (Standard Access, no review).
+    // Each brand still opts in with its own `channels.instagram` flag and its
+    // INSTAGRAM_USER_ID_<PRODUCT>; balqalam is the first.
+    wired: true,
     transport: "instagram",
   },
   {

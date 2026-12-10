@@ -137,6 +137,8 @@ export const PRODUCTS = [
     pageName: "Bilqalam",
     channels: {
       facebook: true,
+      // @balqalamcom, linked to the Page 2026-12-10 (INSTAGRAM_USER_ID_BALQALAM).
+      instagram: true,
       linkedin: false,
       x: false,
       tiktok: false,
