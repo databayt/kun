@@ -34,6 +34,7 @@
 // ever overwrites a file that carries it. lane: is stamped by lanes.mjs, not here.
 // It runs by hand and inside plugin.sh; --check is for hooks and lint.
 
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -453,6 +454,18 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const l of left) console.error(l);
     warn();
     console.log(`words: wrote ${wrote} file(s), ${pl.items.length - wrote} unchanged`);
+    syncMachine();
     if (left.length) process.exit(1);
   }
+}
+
+// The Machine app keeps a copy of the packs and goldens recorded from them (databayt/kun#344). Write mode runs its
+// kun:sync, which is a no-op when the packs did not move and otherwise re-records into machine's working tree
+// for a person to read and commit. KUN_SYNC=0 skips it; MACHINE_DIR moves it (default ~/machine).
+function syncMachine() {
+  const machine = process.env.MACHINE_DIR || path.join(os.homedir(), "machine");
+  const script = path.join(machine, "scripts", "kun-sync.mjs");
+  if (process.env.KUN_SYNC === "0" || !fs.existsSync(script)) return;
+  const r = spawnSync("node", [script], { cwd: machine, env: { ...process.env, KUN_DIR: path.resolve(fileURLToPath(import.meta.url), "../../..") }, stdio: "inherit" });
+  if (r.status !== 0) console.error(`words: machine's kun:sync failed (exit ${r.status}); run it in ${machine}: pnpm kun:sync`);
 }

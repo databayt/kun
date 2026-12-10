@@ -24,13 +24,17 @@ Formulas:
 - `support.kb.record` — Record the answer
 - `support.ledger.log` — Log the case
 - `support.loop.run` — Run the support loop
+- `support.auto.answer` — Answer without a person
+- `support.channel.health` — Channel health
 - `support.report.decide` — Take or reject the reports
+- `support.report.fix` — Fix the accepted reports
 
 Skills and agents:
 
 - skill `/school-support`
-- skill `/report`
 - agent `support`
+- skill `/alabidae-support`
+- skill `/report`
 
 ## Constraints of the support department
 

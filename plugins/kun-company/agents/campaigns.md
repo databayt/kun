@@ -20,12 +20,14 @@ Formulas:
 
 - `marketing.share.kit` — Share kit for the team
 - `marketing.case.study` — Case study kit
+- `marketing.relations.note` — Press or partner note
 
 Skills and agents:
 
 - skill `/draft`
 - skill `/carousel`
 - skill `/higgs`
+- skill `/approve`
 
 ## Constraints of the marketing department
 

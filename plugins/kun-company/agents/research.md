@@ -22,9 +22,6 @@ Formulas:
 
 Skills and agents:
 
-- skill `/learn`
-- skill `/textbook`
-- skill `/convert`
 - agent `rnd`
 
 ## Constraints of the rnd department

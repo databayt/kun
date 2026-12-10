@@ -21,12 +21,18 @@ Formulas:
 
 - `business.company.brief` — What next?
 - `business.lane.plan` — New desk job
+- `business.order.pickup` — Start my business order
+- `business.cost.review` — Review the costs
+- `business.contract.draft` — Draft a contract
 
 Skills and agents:
 
 - skill `/captain`
 - skill `/canon`
 - skill `/decide`
+- skill `/premortem`
+- skill `/costs`
+- skill `/economy`
 
 ## Constraints of the business department
 

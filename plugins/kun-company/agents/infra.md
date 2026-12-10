@@ -27,6 +27,8 @@ Skills and agents:
 - skill `/cloudflare`
 - skill `/deploy`
 - agent `guardian`
+- agent `cloudflare`
+- agent `deploy`
 
 ## Constraints of the tech department
 

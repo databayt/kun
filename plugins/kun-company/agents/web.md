@@ -24,7 +24,9 @@ Formulas:
 Skills and agents:
 
 - skill `/wire`
-- skill `/check`
+- skill `/atom`
+- skill `/block`
+- skill `/template`
 
 ## Constraints of the tech department
 

@@ -24,6 +24,7 @@ Formulas:
 - `marketing.draft.approve` — Review the drafts
 - `marketing.post.publish` — Publish the approved posts
 - `marketing.order.pickup` — Start my work order
+- `marketing.post.measure` — How did the posts do
 
 Skills and agents:
 
@@ -32,6 +33,7 @@ Skills and agents:
 - skill `/publish`
 - skill `/social`
 - skill `/carousel`
+- skill `/measure`
 
 ## Constraints of the marketing department
 
