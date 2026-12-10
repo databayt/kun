@@ -3031,6 +3031,304 @@
           "evidence": "The docs page and the school record id",
           "toolkit": [],
           "line": "hogwarts-onboarding"
+        },
+        {
+          "dept": "sales",
+          "needs": [],
+          "goal": "hogwarts",
+          "crm": null,
+          "items": [],
+          "private": false,
+          "owner": "abdout",
+          "priority": "P0",
+          "line": "autoreach",
+          "id": "s3-autoreach",
+          "repo": "kun",
+          "points": 2,
+          "due": "2026-12-19",
+          "formula": "sales.wave.approve",
+          "after": [],
+          "title": "Epic: auto-reach and chat funnel, wave 1 drawn from the bottom of the ranking",
+          "outcome": "The sales line reaches a wave of schools by itself after one yes, answers every reply in WhatsApp, qualifies and scores, and each wave's digest shapes the next.",
+          "why": "Zero openers ever reached a person: every lane since August stalled at a human pressing send, and nothing read WhatsApp replies.",
+          "scope": "Fit score, inverted draw, the sales line on the embedded bridge, auto-send, inbound + chat agent, funnel controls, wave digest, the five-sub sales hierarchy.",
+          "acceptance": [
+            "Wave 1 (bottom 10 of the ranking) is sent by the line after Abdout's approval",
+            "Every WhatsApp reply is answered by the agent or a person within minutes and lands in Twenty",
+            "The wave 1 digest is published and the wave 2 proposal carries its lessons"
+          ],
+          "evidence": "Wave ledger, Twenty records by id, digest issue",
+          "toolkit": [
+            "sales.workflow.wave-send",
+            "sales.repo.twenty"
+          ],
+          "issue": "kun#338",
+          "state": "open"
+        },
+        {
+          "dept": "sales",
+          "needs": [],
+          "goal": "hogwarts",
+          "crm": null,
+          "items": [],
+          "private": false,
+          "owner": "abdout",
+          "priority": "P0",
+          "line": "autoreach",
+          "id": "s3-autoreach-score",
+          "repo": "hogwarts",
+          "points": 3,
+          "due": "2026-12-12",
+          "formula": "sales.lead.qualify",
+          "after": [],
+          "title": "Fit score for every reachable school, written to Twenty",
+          "outcome": "Every school has a 0-100 fit score with its signals, and the tier is derived from it.",
+          "why": "Tier today only means 'has a mobile'; a wave cannot learn whether the ranking predicts replies without a recorded score.",
+          "scope": "Pure src/lib/funnel/score.ts, scripts/funnel/score.ts --apply writing fitScore + scoredAt to Twenty, vitest table tests.",
+          "acceptance": [
+            "score.ts is pure and covered by table tests",
+            "Dry run prints the distribution for the Sudanese target queue",
+            "--apply writes fitScore and scoredAt to Twenty"
+          ],
+          "evidence": "Test output and the dry-run distribution",
+          "toolkit": [
+            "sales.repo.twenty"
+          ],
+          "issue": "hogwarts#594",
+          "state": "open"
+        },
+        {
+          "dept": "sales",
+          "needs": [],
+          "goal": "hogwarts",
+          "crm": null,
+          "items": [],
+          "private": false,
+          "owner": "abdout",
+          "priority": "P0",
+          "line": "autoreach",
+          "id": "s3-autoreach-draw",
+          "repo": "hogwarts",
+          "points": 2,
+          "due": "2026-12-12",
+          "formula": "sales.wave.approve",
+          "after": [
+            "s3-autoreach-score"
+          ],
+          "title": "Draw a wave from the bottom, top or spread of the ranking",
+          "outcome": "next-wave.ts --order=bottom|top|spread proposes a wave, recording the order and each school's score.",
+          "why": "Wave 1 starts upside down so the waves teach us what the ranking gets wrong.",
+          "scope": "next-wave.ts order flag, proposal fields order + score, w1/w2 proposals marked superseded.",
+          "acceptance": [
+            "--order=bottom --size=10 proposes the 10 lowest-scored reachable schools",
+            "The proposal stores order and per-row score",
+            "Old w1/w2 proposals are marked superseded"
+          ],
+          "evidence": "The proposal file (ids and hashes only)",
+          "toolkit": [
+            "sales.workflow.wave-send"
+          ],
+          "issue": "hogwarts#595",
+          "state": "open"
+        },
+        {
+          "dept": "sales",
+          "needs": [],
+          "goal": "hogwarts",
+          "crm": null,
+          "items": [],
+          "private": false,
+          "owner": "abdout",
+          "priority": "P0",
+          "line": "autoreach",
+          "id": "s3-autoreach-line",
+          "repo": "hogwarts",
+          "points": 2,
+          "due": "2026-12-12",
+          "formula": "sales.wave.approve",
+          "after": [],
+          "title": "Pair the Balqalam sales line on the WhatsApp bridge in the hogwarts container",
+          "outcome": "An Evolution instance balqalam-sales is open on a company number, reachable from the app and the Mac scripts.",
+          "why": "The bridge already runs mkan and space; the sales line was the missing number, not missing infrastructure.",
+          "scope": "Instance create + QR pairing (Abdout scans), env fix (the local .env still points at the dead Railway URL), connection-state check.",
+          "acceptance": [
+            "connectionState of balqalam-sales is open",
+            "A test message reaches a teammate's phone",
+            "kun#236 closed as superseded"
+          ],
+          "evidence": "connectionState output and the test message id",
+          "toolkit": [
+            "sales.repo.twenty"
+          ],
+          "issue": "hogwarts#596",
+          "state": "open"
+        },
+        {
+          "dept": "sales",
+          "needs": [],
+          "goal": "hogwarts",
+          "crm": null,
+          "items": [],
+          "private": false,
+          "owner": "abdout",
+          "priority": "P0",
+          "line": "autoreach",
+          "id": "s3-autoreach-send",
+          "repo": "hogwarts",
+          "points": 3,
+          "due": "2026-12-13",
+          "formula": "sales.wave.approve",
+          "after": [
+            "s3-autoreach-line",
+            "s3-autoreach-draw"
+          ],
+          "title": "The line sends approved waves itself, with receipts, caps and quiet hours",
+          "outcome": "send.ts has an evolution transport: approved, hash-matching rows go out in Sudan daytime with jitter and a daily cap; delivery and read receipts stamp the ledger.",
+          "why": "The human send step is where every wave died.",
+          "scope": "evolution transport in send.ts used by tick and followups; gates: approval, body hash, 09:00-20:00 Sudan, 3-7 min jitter, cap 10/20/30; receipts to the ledger; wa.me card kept as fallback.",
+          "acceptance": [
+            "Unit tests cover unapproved, hash-changed, quiet-hours and cap refusals",
+            "A throwaway test wave sends and records delivered/read",
+            "The fallback card still works when the line is down"
+          ],
+          "evidence": "Test output and the test wave ledger",
+          "toolkit": [
+            "sales.workflow.wave-send"
+          ],
+          "issue": "hogwarts#597",
+          "state": "open"
+        },
+        {
+          "dept": "sales",
+          "needs": [],
+          "goal": "hogwarts",
+          "crm": null,
+          "items": [],
+          "private": false,
+          "owner": "abdout",
+          "priority": "P0",
+          "line": "autoreach",
+          "id": "s3-autoreach-chat",
+          "repo": "hogwarts",
+          "points": 5,
+          "due": "2026-12-13",
+          "formula": "sales.reply.log",
+          "after": [
+            "s3-autoreach-line"
+          ],
+          "title": "WhatsApp chat agent answers school replies, qualifies them and hands off to a person",
+          "outcome": "Every reply on the sales line is matched to its school, answered in seconds, qualified (students, current system, decision-maker) and written to Twenty; a person can take over any chat.",
+          "why": "A reply nobody answers is a lost school; nothing reads WhatsApp replies today.",
+          "scope": "Webhook route mirroring mkan's (burst, claim/settle, human typing pauses), sales agent on the chatbot's Claude lane with a hard daily cap, offer from rates.ts, STOP opt-out, handoff card on price exceptions, discounts, contracts or anger.",
+          "acceptance": [
+            "A reply on a test wave turns the school WARM and gets an answer with the film",
+            "Qualify answers land in Twenty and move the stage to DISCOVERY",
+            "A person typing in the chat pauses the agent there",
+            "STOP opts the school out permanently"
+          ],
+          "evidence": "Test transcript (throwaway) and Twenty record id",
+          "toolkit": [
+            "sales.repo.twenty"
+          ],
+          "issue": "hogwarts#598",
+          "state": "open"
+        },
+        {
+          "dept": "sales",
+          "needs": [],
+          "goal": "hogwarts",
+          "crm": null,
+          "items": [],
+          "private": false,
+          "owner": "abdout",
+          "priority": "P0",
+          "line": "autoreach",
+          "id": "s3-autoreach-controls",
+          "repo": "kun",
+          "points": 3,
+          "due": "2026-12-14",
+          "formula": "sales.wave.approve",
+          "after": [
+            "s3-autoreach-send",
+            "s3-autoreach-chat"
+          ],
+          "title": "Funnel controls: pause the line, wave kill switch, live chats with take over",
+          "outcome": "From Sales -> Outreach and Chat a person pauses or resumes the line, stops a wave, sees every live chat and takes over or gives back.",
+          "why": "An autonomous line needs a hand on the brake.",
+          "scope": "hogwarts SalesLine config (paused, cap, quiet hours, variant split), kun /api/machine/sales routes, kun web view first, Machine tabs after.",
+          "acceptance": [
+            "Pause stops the next send within one tick",
+            "Take over silences the agent in that chat",
+            "The chat list shows stage and agent/human per school"
+          ],
+          "evidence": "Screenshots of the controls and the paused tick log",
+          "toolkit": [],
+          "issue": "kun#339",
+          "state": "open"
+        },
+        {
+          "dept": "sales",
+          "needs": [],
+          "goal": "hogwarts",
+          "crm": null,
+          "items": [],
+          "private": false,
+          "owner": "abdout",
+          "priority": "P0",
+          "line": "autoreach",
+          "id": "s3-autoreach-digest",
+          "repo": "hogwarts",
+          "points": 2,
+          "due": "2026-12-19",
+          "formula": "sales.funnel.why",
+          "after": [
+            "s3-autoreach-send"
+          ],
+          "title": "Wave digest: what each wave taught, carried into the next proposal",
+          "outcome": "After each wave a digest gives delivery, reply, qualify with intervals, score vs reply, objection themes and handoffs, and proposes the next wave's changes for Abdout's yes.",
+          "why": "The point of starting upside down is to learn; the lessons must reach the next wave and the agent's prompt.",
+          "scope": "learn.ts reads the WhatsApp ledger and transcripts (gitignored .data), posts a digest issue with CRM ids only, writes an inactive challenger opener and a lessons file.",
+          "acceptance": [
+            "Wave 1 digest posted",
+            "Wave 2 proposal names the lessons it applies",
+            "No school names or phones in any public issue"
+          ],
+          "evidence": "The digest issue",
+          "toolkit": [
+            "sales.metric.reply-rate"
+          ],
+          "issue": "hogwarts#599",
+          "state": "open"
+        },
+        {
+          "dept": "sales",
+          "needs": [],
+          "goal": "hogwarts",
+          "crm": null,
+          "items": [],
+          "private": false,
+          "owner": "abdout",
+          "priority": "P1",
+          "line": "autoreach",
+          "id": "s3-autoreach-subs",
+          "repo": "kun",
+          "points": 2,
+          "due": "2026-12-14",
+          "formula": "sales.funnel.why",
+          "after": [],
+          "title": "Sales in five subs: leads, outreach, chat, deals, payments",
+          "outcome": "The sales pack, agents, formulas, Machine tabs and docs follow five sub-departments.",
+          "why": "Outreach and chat are now full jobs of their own; leads was carrying three.",
+          "scope": "departments/sales/pack.json, new outreach and chat agents, formula moves, gate:fixture and machine fixture re-key, docs station page.",
+          "acceptance": [
+            "pack.json lists the five subs",
+            "gate:fixture and machine fixtures pass",
+            "Docs page shows the five subs"
+          ],
+          "evidence": "Test output",
+          "toolkit": [],
+          "issue": "kun#340",
+          "state": "open"
         }
       ]
     }
