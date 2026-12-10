@@ -159,6 +159,8 @@ export const PRODUCTS = [
     pageName: "Mkan",
     channels: {
       facebook: true,
+      // @mkan.sd, already linked to the Page (INSTAGRAM_USER_ID_MKAN), 2026-12-10.
+      instagram: true,
       linkedin: false,
       x: false,
       tiktok: false,
