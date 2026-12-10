@@ -1,0 +1,60 @@
+---
+title: "Social"
+description: "The posting rhythm, caption rules, the WhatsApp call to action, per-brand queues and the logged-out visibility check"
+---
+
+# Social
+
+> Social owns the slot and the send. One video a week and two image or carousel posts, all at 20:30 Sudan time, each brand from its own queue. The post body carries no link: the call to action is the WhatsApp number as plain text, and the Page's Send WhatsApp message button does the rest. Every post is checked as a logged-out viewer, because on 2026-12-10 all auto-posts were found visible only to app roles.
+
+## The rhythm
+
+| Day | Post | Time |
+| --- | --- | --- |
+| Tuesday | One video (reel) | 20:30 Sudan time |
+| Thursday | Image or carousel | 20:30 Sudan time |
+| Saturday | Image or carousel | 20:30 Sudan time |
+
+Three posts a week for a small Page is a rhythm one person can keep. Meta publishes no posting frequency standard for Pages: unverified as an official figure. The cadence is ours and `/measure` will tell us whether to change it.
+
+## Caption rules
+
+- Hook line of 125 characters or less. Facebook cuts longer posts behind a See more link, so the hook has to land first. Meta's own page on this was not found; the 125 figure is third-party, see [What the research says](/docs/social/strategy#what-the-research-says).
+- About 300 characters in all.
+- Arabic first, English mirrored.
+- No link in the body.
+
+## The call to action
+
+The CTA is the WhatsApp number as plain text, for example `واتساب: <number>`, plus the Page's **Send WhatsApp message** button. A short wa.me link goes in the first comment once [#334](https://github.com/databayt/kun/issues/334) lands.
+
+Why no link in the body: Meta confirmed a test that limits link posts for Pages and professional-mode profiles that are not Meta Verified, to two a month, and said links in comments are not affected ([TechCrunch](https://techcrunch.com/2025/12/17/facebook-is-testing-a-link-posting-limit-for-professional-accounts-and-pages)). It is a limited test, so the rule is also a safe default.
+
+To show the button, connect the WhatsApp Business number to the Page: Page settings, Linked accounts, WhatsApp, or from the WhatsApp Business app under Facebook & Instagram. You must be a Page admin, and one Page links to one WhatsApp Business account ([Meta: connect your Page and WhatsApp](https://www.facebook.com/business/help/1583303048513172), [WhatsApp FAQ](https://faq.whatsapp.com/696845041357696/?cms_platform=android)).
+
+## One queue per brand
+
+| Brand | Queue | Notes |
+| --- | --- | --- |
+| Balqalam (Hogwarts) | its own list | Schools in Sudan and Sudanese schools in the Gulf |
+| Kun | its own list | |
+| Mkan | its own list | |
+| Databayt | its own list | |
+
+A draft is never moved between brands. Brand pages: [Balqalam](/docs/social/balqalam), [Mkan](/docs/social/mkan), [Databayt](/docs/social/databayt).
+
+## The visibility check
+
+On 2026-12-10 all auto-posts were found visible only to app roles, because the Meta app was in Development mode ([#326](https://github.com/databayt/kun/issues/326)). The post was live and nobody outside the team could see it.
+
+After every publish:
+
+1. Open the post in a logged-out browser, or ask a person who is not a Page admin.
+2. Confirm the text, the media and the button show.
+3. If not, the post is failed. Do not publish the next one until it is fixed.
+
+## Related
+
+- [Marketing chain](/docs/marketing)
+- [Social strategy](/docs/social/strategy)
+- [Social automation](/docs/social)

@@ -1,0 +1,39 @@
+---
+title: "Analytics"
+description: "The weekly marketing numbers, where each comes from, and how they feed the next calendar"
+---
+
+# Analytics
+
+> Analytics reads the numbers back each week. Plays, reach, shares and WhatsApp conversations come per post and per brand from `/measure`, which reads Meta insights through `src/lib/facebook-metrics.ts`. Conversations are the number that pays; the rest explain why.
+
+## The weekly numbers
+
+| Number | Where it comes from | Why it matters |
+| --- | --- | --- |
+| Plays (views) | Meta insights, `post_media_view` | Did the hook hold |
+| Reach | Meta insights, `post_total_media_view_unique` | How many people saw it |
+| Shares and sends | Post shares edge | Meta predicts shares to WhatsApp and Messenger when ranking reels ([Meta](https://transparency.meta.com/features/explaining-ranking/fb-reels/)) |
+| Reactions, comments | Post edge summaries | Engagement |
+| WhatsApp conversations | The WhatsApp inbox, counted by hand until automated | The number that matters |
+| Qualified leads | Twenty | Conversations with a student count |
+
+Engagement and insights are read separately because they need different permissions: reactions, comments and shares need `pages_read_user_content`, and views and reach need `read_insights`. The old `post_impressions` metrics were retired by Meta, so a `(#100)` error means a bad metric name, not a missing permission. Details are in `src/lib/facebook-metrics.ts`.
+
+## The weekly read
+
+Run `/measure` on Sunday. For each post write four lines: plays, shares, conversations, and one sentence on why.
+
+| Result | Move |
+| --- | --- |
+| Best reel by conversations | Candidate for a boost, see [Campaigns](/docs/marketing/campaigns) |
+| A post with plays but no conversations | Change the CTA, not the topic |
+| A post with no plays | Change the hook |
+
+## Judge fairly
+
+A post is judged only after its numbers are in. A post nobody could see, as on 2026-12-10 (#326), is not a result: fix visibility first, see [Social](/docs/marketing/social#the-visibility-check).
+
+## Related
+
+- [Social strategy](/docs/social/strategy) · [Marketing chain](/docs/marketing)

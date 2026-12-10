@@ -1,0 +1,131 @@
+---
+title: "Marketing"
+description: "The marketing chain from calendar to CRM funnel, the rules adopted on 2026-12-10, and the six sub-departments that own each station"
+---
+
+# Marketing
+
+> Marketing is one chain of ten stations. The **calendar** picks the slot, **draft** writes the copy, **media** makes the picture or film, **approve** is the human gate, **publish** sends it at 20:30 Sudan time, **engage** answers the replies, **measure** reads the numbers back, **boost** spends only on a budget that `/decide` set, **lead** is the WhatsApp conversation or form that follows, and the **CRM funnel** keeps the lead moving until it pays. Measure feeds the next calendar. Each station is a button below; click it for the rules, the skill and the issue.
+
+Issues: [databayt/kun#332](https://github.com/databayt/kun/issues/332) (this docs chain) and [databayt/kun#331](https://github.com/databayt/kun/issues/331) (research).
+
+<ChainFlow
+  title="The marketing chain"
+  loop={{ from: "measure", to: "calendar", label: "what the numbers show decides next week's slots" }}
+  stations={[
+    {
+      id: "calendar",
+      title: "Calendar",
+      subtitle: "which brand, which day",
+      sub: "social",
+      skill: "/calendar",
+      body: "Decide what to publish and when, per brand. The calendar never writes copy, renders media or sends.\n\n- One video a week on Tuesday.\n- An image or carousel post on Thursday and on Saturday.\n- Every slot is 20:30 Sudan time.\n- Each brand has its own queue list.",
+      rules: ["No brand posts outside its own queue.", "A slot with no approved draft stays empty. Do not fill it with filler."],
+    },
+    {
+      id: "draft",
+      title: "Draft",
+      subtitle: "Arabic first",
+      sub: "content",
+      skill: "/draft",
+      body: "Turn the topic into the full post: Arabic copy first, English mirrored, media attached.\n\n- Hook line of 125 characters or less.\n- About 300 characters in all.\n- No link in the body.\n- The CTA is the WhatsApp number as plain text.",
+      rules: ["Arabic is written first, never translated back.", "Real claims only. No invented numbers or quotes."],
+    },
+    {
+      id: "media",
+      title: "Media",
+      subtitle: "picture, carousel, film",
+      sub: "brand",
+      skill: "/higgs, /carousel",
+      body: "Render the picture or the film for the draft.\n\n- Stills and generated scenes: /higgs.\n- Multi-slide posts: /carousel.\n- Films go through the video department and /produce.\n\nGenerated scenes are flagged illustrative. Real product captures are the only proof of a claim.",
+      rules: ["No student faces without written consent.", "Text that must read correctly is rendered by /carousel, not generated."],
+    },
+    {
+      id: "approve",
+      title: "Approve",
+      subtitle: "the human gate",
+      sub: "social",
+      skill: "/approve",
+      body: "A person says yes in the review queue before anything reaches a public Page. Nothing is auto-approved.",
+      rules: ["No recorded yes, no publish."],
+    },
+    {
+      id: "publish",
+      title: "Publish",
+      subtitle: "20:30 Sudan time",
+      sub: "social",
+      skill: "/publish",
+      issue: "334",
+      body: "The kun queue sends the approved draft at 20:30 Sudan time to the brand's own Page.\n\nThe first comment may carry a short wa.me link later (#334). Until then the post carries the number as plain text and the Page's Send WhatsApp message button does the rest.\n\nAfter every send, check as a logged-out viewer that the post is visible.",
+      rules: ["No link in the post body.", "A post only the app roles can see is a failed post (#326)."],
+    },
+    {
+      id: "engage",
+      title: "Engage",
+      subtitle: "replies within hours",
+      sub: "relations",
+      body: "Reply to comments and DMs within hours, in the language the person wrote in.\n\n- Answer the question first, then offer the WhatsApp conversation.\n- A question about price goes to /pricing. Never invent a tier or a discount.\n- A complaint is taken private and logged.",
+      rules: ["Never reply as a person who does not exist.", "Never argue in public."],
+    },
+    {
+      id: "measure",
+      title: "Measure",
+      subtitle: "the weekly numbers",
+      sub: "analytics",
+      skill: "/measure",
+      body: "Read the numbers back each week: plays, reach, shares and WhatsApp conversations per post and per brand.\n\nThe numbers come from Meta insights through src/lib/facebook-metrics.ts and from the WhatsApp inbox. Conversations are the number that matters.",
+      rules: ["Judge a post only after its numbers are in.", "The best organic reel of the week is the candidate for a boost."],
+    },
+    {
+      id: "boost",
+      title: "Boost / Ads",
+      subtitle: "strategy until /decide",
+      sub: "campaigns",
+      issue: "333",
+      body: "Spend behind the best organic reel of the week: a Click-to-WhatsApp ad, plus an Instant Form ad set that asks one question.\n\nAds are strategy only until a /decide sets a budget (#333). The budget field stays empty until then.",
+      rules: ["Budget only via /decide.", "Kill rules apply from day one of any spend."],
+    },
+    {
+      id: "lead",
+      title: "Lead",
+      subtitle: "WhatsApp or Instant Form",
+      sub: "campaigns",
+      body: "A lead is a person who started a WhatsApp conversation or filled the Instant Form.\n\n- Greet in the first minutes.\n- Ask how many students the school has.\n- Hand the conversation to the CRM funnel.",
+      rules: ["Value before payment. No price pressure in the first message."],
+    },
+    {
+      id: "crm",
+      title: "CRM funnel",
+      subtitle: "Twenty and the stall clock",
+      sub: "sales",
+      skill: "/funnel",
+      body: "Every lead becomes a record in Twenty. The funnel agent qualifies, segments, nurtures and follows up. The stall clock flags a lead that stopped answering so a person can step in.",
+      rules: ["One lead, one record, one owner."],
+    },
+  ]}
+/>
+
+## The rules adopted on 2026-12-10
+
+They came from team feedback after the first auto-post.
+
+| Rule | Detail |
+| --- | --- |
+| Rhythm | One video a week on Tuesday. An image or carousel post on Thursday and Saturday. All at 20:30 Sudan time |
+| No link in the body | The CTA is the WhatsApp number as plain text plus the Page's Send WhatsApp message button. A short wa.me link in the first comment comes later ([#334](https://github.com/databayt/kun/issues/334)) |
+| Captions | Hook line of 125 characters or less, about 300 characters in all, Arabic first |
+| Queues | Each brand has its own queue list |
+| Ads | Strategy only until a `/decide` sets a budget ([#333](https://github.com/databayt/kun/issues/333)) |
+
+## The six sub-departments
+
+| Sub | Owns | Page |
+| --- | --- | --- |
+| Social | Calendar, approve, publish, the per-brand queue | [Social](/docs/marketing/social) |
+| Content | Draft: hook, length, voice | [Content](/docs/marketing/content) |
+| Brand | Media look, palette, the no-AI-text rule | [Brand](/docs/marketing/brand) |
+| Campaigns | Boost, ads, leads | [Campaigns](/docs/marketing/campaigns) |
+| Analytics | Measure, the weekly numbers | [Analytics](/docs/marketing/analytics) |
+| Relations | Engage, reviews, testimonials | [Relations](/docs/marketing/relations) |
+
+The department page [Departments / Marketing](/docs/departments/marketing) is generated and lists the agents and heads. Strategy and the moral code are in [Social strategy](/docs/social/strategy).

@@ -1,0 +1,70 @@
+---
+title: "Campaigns"
+description: "The ads plan: a Click-to-WhatsApp campaign on the best organic reel, an Instant Form ad set, kill rules, and a budget that /decide sets"
+---
+
+# Campaigns
+
+> Ads are strategy only until a `/decide` sets a budget ([#333](https://github.com/databayt/kun/issues/333)). The plan is one Click-to-WhatsApp campaign behind the best organic reel of the week, aimed at school owners and principals in Sudan and at Sudanese schools in Saudi Arabia, with a second ad set that uses an Instant Form asking one question. Kill rules decide what stops. The budget is set by `/decide`, not here.
+
+## Budget
+
+| Field | Value |
+| --- | --- |
+| Daily budget | set by `/decide` |
+| Total | set by `/decide` |
+| Owner | the person named in the decision |
+
+No spend before the decision is recorded.
+
+## Campaign A: Click-to-WhatsApp
+
+| Setting | Value |
+| --- | --- |
+| Creative | The best organic reel of the last week, by conversations then shares |
+| Objective | Engagement |
+| Conversion location | Messaging apps, then WhatsApp |
+| Greeting | A short Arabic greeting that asks how many students the school has |
+| CTA | Send message |
+| Run time | At least 7 days |
+
+Meta lists the Engagement objective with Messaging apps for ads that click to WhatsApp, and advises a clear call to action such as "Send message", a greeting or automated reply, and a run of at least 7 days ([Meta click-to-message ads](https://www.facebook.com/business/ads/click-to-message-ads), [WhatsApp Business guide](https://whatsappbusiness.com/blog/click-to-whatsapp-ad-guide/)). Ads Manager labels change often; check the screen before building: step names are unverified against today's interface.
+
+The WhatsApp Business account and the Page must be connected first, see [Social](/docs/marketing/social#the-call-to-action).
+
+## Campaign B: Instant Form
+
+| Setting | Value |
+| --- | --- |
+| Ad set | Second ad set, same creative |
+| Form type | Higher Intent, which adds a review step ([Meta help](https://www.facebook.com/business/help/375478503258484)) |
+| Questions | One: how many students does your school have? Name and phone come from the profile |
+| Follow-up | Send the person to WhatsApp within minutes |
+
+Instant Forms submit only in the Facebook mobile app, not in mobile browsers ([Meta help](https://www.facebook.com/business/help/588763988207510)).
+
+Meta reports Advantage+ leads campaigns cut cost per lead by 14 percent on average ([Meta](https://www.facebook.com/business/news/more-quality-leads-this-q5-with-metas-latest-ai-enabled-updates)). That is Meta's own claim. We start manual so the two ad sets can be compared.
+
+## Audiences
+
+| Audience | Who |
+| --- | --- |
+| Sudan | School owners and principals |
+| Saudi Arabia | Sudanese schools, and owners and principals who follow them |
+
+## Kill rules
+
+Rules apply only once a budget exists. The thresholds are filled when `/decide` sets the budget.
+
+| Signal | Kill when |
+| --- | --- |
+| Cost per conversation | Above the ceiling set by `/decide` after the first 7 days |
+| Qualified-lead rate | Below the floor set by `/decide`: a qualified lead is a school with a student count that answered in WhatsApp |
+| No conversations | Zero in the first 3 days |
+| Comments | Mostly negative or off-topic |
+
+A killed ad set is not restarted with the same creative.
+
+## Related
+
+- [Analytics](/docs/marketing/analytics) · [Marketing chain](/docs/marketing) · [Funnel](/docs/funnel)
