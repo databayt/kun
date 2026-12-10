@@ -124,7 +124,7 @@ parent `piece` with per-platform child `variants`, not 8 disconnected posts. ~3 
 - `.claude/vocabulary.json` — a `social` spell in the Pensieve school:
   `order: [{familiar, growth}, {skill, /social}]`, `connects: ["higgs", "weekly"]`.
 - `.claude/engine.json` — bump `counts.project_skills` 38 → 39.
-- Run `node .claude/scripts/generate-vocab.mjs` + `bash .claude/scripts/build-plugin.sh`, then
+- Run `node .claude/scripts/vocab.mjs` + `bash .claude/scripts/plugin.sh`, then
   `bash .claude/scripts/health.sh` green — **one commit** (engine-parity rule).
 
 ### WIP harden (the existing Social Hub) — ✅ done 2026-07-10

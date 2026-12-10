@@ -18,7 +18,7 @@ before planning anything.
 - `.claude/memory/project_lead_engine.md`, `.claude/memory/reference_crm.md` (memory index:
   `.claude/memory/MEMORY.md`).
 - `.claude/vocabulary.json` (178 spells / 20 schools), `.claude/engine.json`,
-  `.claude/rules/engine-parity.md`, `.claude/scripts/generate-vocab.mjs`.
+  `.claude/rules/engine-parity.md`, `.claude/scripts/vocab.mjs`.
 - `/Users/abdout/mkan/scripts/crm/README.md` — the canonical growth pipeline and its runbook.
 
 ## What the measured data says — the config must not encourage the wrong work
@@ -81,7 +81,7 @@ surface. What is real is _harvesting WhatsApp numbers from public web and Facebo
 _sending_ through the Evolution API. Word the spell so it routes to that, and say so rather than
 implying a capability that does not exist.
 
-Then: `node .claude/scripts/generate-vocab.mjs`, and bump `engine.json` counts **in the same
+Then: `node .claude/scripts/vocab.mjs`, and bump `engine.json` counts **in the same
 commit** — `.claude/rules/engine-parity.md` requires it and `health.sh --check` enforces it.
 
 ### 2. Skill — `.claude/skills/scrape/SKILL.md`
@@ -130,7 +130,7 @@ has happened before), and regenerate the keyword page so the new school shows at
 ## Constraints
 
 - Work directly on `main`. Conventional commits. No branches, worktrees, or PRs.
-- Fleet changes land whole: vocabulary + `generate-vocab` output + `engine.json` in one commit.
+- Fleet changes land whole: vocabulary + `vocab` output + `engine.json` in one commit.
 - Subscription-only: no `ANTHROPIC_API_KEY` (it is dead in prod, 401). LLM work goes through the
   local `claude -p` drain on the Max pool; Gemini free tier (~20 req/day/model) for bulk
   classification. Scrapers cost zero tokens — keep it that way.

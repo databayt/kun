@@ -54,7 +54,7 @@ repo whose GitHub name is also `marketing`, so that repo has its own word, `land
 
 A repo word gets all four forms once a department's pack lists the repo. Today those are `kun`,
 `hogwarts`, `mkan`, `codebase` and `catalog`. Any other repo is a keyword only. One script,
-`.claude/scripts/compile-words.mjs`, writes the door skills and the reference agents from the two
+`.claude/scripts/words.mjs`, writes the door skills and the reference agents from the two
 sources, so nobody keeps them by hand. The full list of words is on the [Places](/docs/places) page.
 
 ## Formulas
@@ -969,7 +969,7 @@ Sales was the second department on this contract, and it is the example to copy.
    `board: true` for each role: `waiting`, `next` and `start`.
 4. **Check the formulas:** `node .claude/scripts/station.mjs lint --dept <word>`. It lists every
    error and exits with 1 when there is one.
-5. **Check the words:** `node .claude/scripts/compile-words.mjs --check`. It lists any door skill,
+5. **Check the words:** `node .claude/scripts/words.mjs --check`. It lists any door skill,
    agent or spell that is missing or out of date. It is the check to run before the work is
    committed. Running it without `--check` writes the generated ones.
 

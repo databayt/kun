@@ -94,7 +94,7 @@ approved row — `maintain` ships `main` to every teammate's machine within a da
 
 ### 4. Apply + record
 
-1. Apply ADOPT-SAFE to canonical sources; regenerate plugins if any plugin source changed (`bash .claude/scripts/build-plugin.sh`)
+1. Apply ADOPT-SAFE to canonical sources; regenerate plugins if any plugin source changed (`bash .claude/scripts/plugin.sh`)
 2. Stamp each synced tier: `engine.json` → `sync.<tier>` = today; tier `anthropic` also updates `sync.claude_code_version`
 3. Material adoptions → dated line in `docs/CONFIG-BENCHMARK.md` → **Adoption log**
 4. Commit: `chore(engine): sync <tiers> — <headline>` + `git pull --rebase origin main && git push origin main`

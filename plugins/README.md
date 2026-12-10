@@ -24,7 +24,7 @@ The plugin trees are **build artifacts**. Canonical sources live in:
 - `.claude/` (project) — company agents, commands, cards, rules
 - `~/.claude/agents` + `~/.claude/skills` (user) — the stack fleet
 
-`bash .claude/scripts/build-plugin.sh` regenerates both plugins from those sources. Re-run it after editing any canonical source. `/health` runs `build-plugin.sh --check` to flag drift, and the build aborts if any literal secret is found in `plugins/` (MCP server defs carry `${ENV}` placeholders only).
+`bash .claude/scripts/plugin.sh` regenerates both plugins from those sources. Re-run it after editing any canonical source. `/health` runs `plugin.sh --check` to flag drift, and the build aborts if any literal secret is found in `plugins/` (MCP server defs carry `${ENV}` placeholders only).
 
 ## Note on the bash installers
 

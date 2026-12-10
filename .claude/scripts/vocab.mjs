@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// generate-vocab.mjs — single-source vocabulary generator for the kun engine.
+// vocab.mjs — single-source vocabulary generator for the kun engine.
 //
 // Source of truth: .claude/vocabulary.json
 // Emits:
@@ -7,8 +7,8 @@
 //   2. the "Vocabulary" block in .claude/CLAUDE.md between BEGIN/END markers
 //
 // Usage:
-//   node .claude/scripts/generate-vocab.mjs           # regenerate both outputs
-//   node .claude/scripts/generate-vocab.mjs --check   # exit 1 on drift or dangling targets (health.sh runs this)
+//   node .claude/scripts/vocab.mjs           # regenerate both outputs
+//   node .claude/scripts/vocab.mjs --check   # exit 1 on drift or dangling targets (health.sh runs this)
 //
 // Edit vocabulary.json, never the generated outputs. docs/KEYWORDS.md is
 // non-normative lore; content/docs/keywords.mdx renders from spellbook-data.ts.
@@ -76,7 +76,7 @@ ${steps},
 
 const ts = `// GENERATED FILE — DO NOT EDIT.
 // Source of truth: .claude/vocabulary.json
-// Regenerate: node .claude/scripts/generate-vocab.mjs   (health.sh flags drift)
+// Regenerate: node .claude/scripts/vocab.mjs   (health.sh flags drift)
 
 // Types
 export type OrderType =
@@ -166,7 +166,7 @@ function claudeMdBlock() {
   );
   const lines = [BEGIN, ""];
   lines.push(
-    "Every skill routes by its own description. The keywords below have NO skill of their own — route them to the agent/MCP/rule named by their school. Full registry: `.claude/vocabulary.json` (edit, then `node .claude/scripts/generate-vocab.mjs`)."
+    "Every skill routes by its own description. The keywords below have NO skill of their own — route them to the agent/MCP/rule named by their school. Full registry: `.claude/vocabulary.json` (edit, then `node .claude/scripts/vocab.mjs`)."
   );
   lines.push("");
   for (const sc of vocab.schools) {
@@ -185,7 +185,7 @@ function writeClaudeMd(dryRun) {
   const bi = md.indexOf(BEGIN);
   const ei = md.indexOf(END);
   if (bi === -1 || ei === -1) {
-    console.error(`generate-vocab: markers not found in .claude/CLAUDE.md — add ${BEGIN} … ${END}`);
+    console.error(`vocab: markers not found in .claude/CLAUDE.md — add ${BEGIN} … ${END}`);
     process.exit(1);
   }
   const next = md.slice(0, bi) + claudeMdBlock() + md.slice(ei + END.length);
@@ -302,8 +302,8 @@ if (CHECK) {
   prettify(tmpTs);
   const tsInSync = readFileSync(tmpTs, "utf8") === readFileSync(TS_PATH, "utf8");
   const mdInSync = writeClaudeMd(true);
-  if (!tsInSync) errors.push("spellbook-data.ts is out of sync — run generate-vocab.mjs");
-  if (!mdInSync) errors.push("CLAUDE.md vocabulary block is out of sync — run generate-vocab.mjs");
+  if (!tsInSync) errors.push("spellbook-data.ts is out of sync — run vocab.mjs");
+  if (!mdInSync) errors.push("CLAUDE.md vocabulary block is out of sync — run vocab.mjs");
   for (const w2 of warnings) console.warn(`warn: ${w2}`);
   if (errors.length) {
     for (const e of errors) console.error(`error: ${e}`);

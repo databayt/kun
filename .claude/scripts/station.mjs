@@ -475,7 +475,7 @@ export function focusSignals(focus, pack, it) {
   }
   return { sig, why }
 }
-// The repo-relative path of a block, from that repo's .claude/blocks.json (the registry generate-blocks.mjs writes).
+// The repo-relative path of a block, from that repo's .claude/blocks.json (the registry blocks.mjs writes).
 // A fixtures run reads <fixtures>/blocks.json ({ <repo>: { <block>: { path } } }). Null when it cannot be found.
 export function blockPath(ctx, repo, block) {
   if (!repo || !block) return null

@@ -136,7 +136,7 @@ function engineWords() {
   return words;
 }
 // kun's own skills and the lane each declares (frontmatter `lane:`, stamped by
-// compile-lanes.mjs), joined with engine.json → lanes.
+// lanes.mjs), joined with engine.json → lanes.
 function skillLanes(lanes) {
   const out = {};
   const root = path.join(KUN, ".claude/skills");
@@ -726,7 +726,7 @@ export function page(idx, force = false) {
   L.push("- **unique** — one repo owns the word and nothing else in the engine uses it. It works alone from any session.");
   L.push("- **shared** — several repos have a block of that name, or the word is already a repo, a skill, an agent or a spell. It works alone inside its own repo; anywhere else, say the repo with it.");
   L.push("- **common** — a plain single word (`form`, `file`, `settings`). Same rule as shared.");
-  L.push("", "To make a plain word work alone from anywhere, add it to `resolver.always_bare` in `.claude/engine.json` and rebuild the index (`node .claude/scripts/resolve.mjs --build`). To give a repo its block list, run `node .claude/scripts/generate-blocks.mjs <repo>`.", "");
+  L.push("", "To make a plain word work alone from anywhere, add it to `resolver.always_bare` in `.claude/engine.json` and rebuild the index (`node .claude/scripts/resolve.mjs --build`). To give a repo its block list, run `node .claude/scripts/blocks.mjs <repo>`.", "");
   L.push("## Departments", "");
   L.push("A department is one word: the keyword, the slash command (its door), the lead agent and the spell. Say the department first, then the repository, then the request — `video hogwarts intro film`, `sales: quote a school`, `/marketing this week's calendar`.", "");
   L.push("| Department | Say | Skill | Lead |", "| --- | --- | --- | --- |");

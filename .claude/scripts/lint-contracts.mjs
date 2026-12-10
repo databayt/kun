@@ -38,13 +38,13 @@
 //                      engine.json → lanes. The lane, not the file, decides the
 //                      model and the effort (2026-11-14).
 //   lane-match         Its frontmatter is what the lane compiles to — a hand-set
-//                      model or effort is drift. Fix: compile-lanes.mjs.
+//                      model or effort is drift. Fix: lanes.mjs.
 //   workflow-lane      A workflow stage's model + effort pair is one of the lanes.
 
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { audit as auditLanes, loadLanes } from "./compile-lanes.mjs";
+import { audit as auditLanes, loadLanes } from "./lanes.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const HOME = process.env.HOME || "";
@@ -209,8 +209,8 @@ for (const s of skills.values()) {
 // Repo sources only (.claude/agents, .claude/skills): third-party skills installed in
 // ~/.claude are not ours to stamp, so they can never turn this red.
 for (const r of auditLanes(ROOT)) {
-  if (!r.declared) add("error", "lane-declared", `${r.kind} ${r.name}`, r.problems[0], "add `lane: <name>` to its frontmatter (engine.json → lanes), then run node .claude/scripts/compile-lanes.mjs");
-  else if (r.problems.length) add("error", "lane-match", `${r.kind} ${r.name}`, `lane ${r.lane} compiles to ${r.problems.join("; ")}`, "run node .claude/scripts/compile-lanes.mjs — never set model, effort or context by hand");
+  if (!r.declared) add("error", "lane-declared", `${r.kind} ${r.name}`, r.problems[0], "add `lane: <name>` to its frontmatter (engine.json → lanes), then run node .claude/scripts/lanes.mjs");
+  else if (r.problems.length) add("error", "lane-match", `${r.kind} ${r.name}`, `lane ${r.lane} compiles to ${r.problems.join("; ")}`, "run node .claude/scripts/lanes.mjs — never set model, effort or context by hand");
 }
 {
   const pairs = new Set(Object.values(loadLanes(ROOT)).filter((l) => l.model && l.effort).map((l) => `${l.model}/${l.effort}`));

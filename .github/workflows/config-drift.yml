@@ -1,7 +1,7 @@
 name: config-drift
 
 # Keeps the kun plugin trees (plugins/) in sync with their canonical sources in
-# .claude/. build-plugin.sh --check fully verifies the kun-company plugin (its
+# .claude/. plugin.sh --check fully verifies the kun-company plugin (its
 # sources live in the repo) and gracefully skips kun-stack (whose sources live in
 # ~/.claude, absent in CI — verify that one locally before pushing).
 #
@@ -25,4 +25,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify plugins are in sync with .claude/ sources
-        run: bash .claude/scripts/build-plugin.sh --check
+        run: bash .claude/scripts/plugin.sh --check

@@ -12,8 +12,8 @@ When you add/remove/rename an agent, skill, rule, pattern card, MCP server, or w
 SAME commit must carry:
 
 1. `.claude/engine.json` → `counts` updated to the new reality
-2. `node .claude/scripts/generate-vocab.mjs` re-run if the change touches any vocabulary target
-3. `bash .claude/scripts/build-plugin.sh` re-run (plugin parity)
+2. `node .claude/scripts/vocab.mjs` re-run if the change touches any vocabulary target
+3. `bash .claude/scripts/plugin.sh` re-run (plugin parity)
 
 **Personal beats project.** setup.sh installs every kun skill into `~/.claude/skills/`, and when a
 name exists in both, Claude Code runs the personal copy — so inside a kun session an edited

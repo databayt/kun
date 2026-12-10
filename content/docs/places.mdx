@@ -23,7 +23,7 @@ Every block key gets one class when the index is built. Nobody keeps this list b
 - **shared** — several repos have a block of that name, or the word is already a repo, a skill, an agent or a spell. It works alone inside its own repo; anywhere else, say the repo with it.
 - **common** — a plain single word (`form`, `file`, `settings`). Same rule as shared.
 
-To make a plain word work alone from anywhere, add it to `resolver.always_bare` in `.claude/engine.json` and rebuild the index (`node .claude/scripts/resolve.mjs --build`). To give a repo its block list, run `node .claude/scripts/generate-blocks.mjs <repo>`.
+To make a plain word work alone from anywhere, add it to `resolver.always_bare` in `.claude/engine.json` and rebuild the index (`node .claude/scripts/resolve.mjs --build`). To give a repo its block list, run `node .claude/scripts/blocks.mjs <repo>`.
 
 ## Departments
 

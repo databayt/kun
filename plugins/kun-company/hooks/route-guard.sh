@@ -7,7 +7,7 @@
 #      (engine.json → lanes.build, sonnet) instead of inheriting the session's — the
 #      second most-used subagent used to ride on whatever the main loop was on.
 #
-# Agents with their own frontmatter are left alone (compile-lanes.mjs stamps those), and so
+# Agents with their own frontmatter are left alone (lanes.mjs stamps those), and so
 # is a call that names a model: the caller asked for it. `fork` always runs on the parent's
 # model and cannot be rewritten. KUN_ROUTE_GUARD=0 switches the guard off for one run (the
 # dispatch bench's inherit stage must ride the session model).

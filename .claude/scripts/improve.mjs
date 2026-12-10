@@ -156,7 +156,7 @@ const detectors = {
       if (/plugin parity/.test(check)) {
         const dirty = run("git", ["status", "--porcelain", "--", ".claude", "plugins"]).out.trim();
         cls = dirty ? "TRACK" : "SAFE";
-        fix = { kind: "repo", how: dirty ? "sources have uncommitted work from a session — rebuild after it lands" : "bash .claude/scripts/build-plugin.sh" };
+        fix = { kind: "repo", how: dirty ? "sources have uncommitted work from a session — rebuild after it lands" : "bash .claude/scripts/plugin.sh" };
       }
       add({ detector: "health", subject: check, class: cls, title: `health: ${check} — ${detail}`, evidence: [line.trim()], fix });
     }

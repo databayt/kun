@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build-plugin.sh — regenerate the kun plugin trees from canonical sources.
+# plugin.sh — regenerate the kun plugin trees from canonical sources.
 #
 # kun ships TWO plugins in one marketplace (see plugins/.claude-plugin/marketplace.json):
 #   • kun-stack   — portable stack fleet (Next.js/React/Prisma/Tailwind/...). OSS, install anywhere.
@@ -10,7 +10,7 @@
 # is directly installable via `/plugin marketplace add databayt/kun`. Re-run after editing
 # any canonical source. `/health` asserts plugin == source via --check.
 #
-# Usage: bash .claude/scripts/build-plugin.sh [--check]
+# Usage: bash .claude/scripts/plugin.sh [--check]
 #   (no args) regenerate plugins/kun-stack and plugins/kun-company
 #   --check   verify plugins are in sync with sources (exit 1 on drift); copies nothing
 
@@ -38,9 +38,9 @@ DRIFT=0
 # Lanes first: the plugins must carry the frontmatter each file's lane compiles to
 # (engine.json → lanes). A build stamps; --check only compares.
 if [ "$CHECK" = 1 ]; then
-  node "$ROOT/.claude/scripts/compile-lanes.mjs" --check >/dev/null 2>&1 || { echo "DRIFT: a lane stamp is off — run: node .claude/scripts/compile-lanes.mjs"; DRIFT=$((DRIFT+1)); }
+  node "$ROOT/.claude/scripts/lanes.mjs" --check >/dev/null 2>&1 || { echo "DRIFT: a lane stamp is off — run: node .claude/scripts/lanes.mjs"; DRIFT=$((DRIFT+1)); }
 else
-  node "$ROOT/.claude/scripts/compile-lanes.mjs" >/dev/null || { echo "ERROR: an agent or skill has no usable lane — node .claude/scripts/compile-lanes.mjs"; exit 1; }
+  node "$ROOT/.claude/scripts/lanes.mjs" >/dev/null || { echo "ERROR: an agent or skill has no usable lane — node .claude/scripts/lanes.mjs"; exit 1; }
 fi
 
 # copy_one SRC DST — copy a file (creating parents). In --check mode, diff instead.
@@ -127,7 +127,7 @@ if grep -REn 'sk-[A-Za-z0-9]{16}|ghp_[A-Za-z0-9]{16}|AKIA[A-Z0-9]{12}' "$ROOT/pl
 fi
 
 if [ "$CHECK" = 1 ]; then
-  [ "$DRIFT" = 0 ] && { echo "plugins in sync with sources"; exit 0; } || { echo "$DRIFT file(s) drifted — run: bash .claude/scripts/build-plugin.sh"; exit 1; }
+  [ "$DRIFT" = 0 ] && { echo "plugins in sync with sources"; exit 0; } || { echo "$DRIFT file(s) drifted — run: bash .claude/scripts/plugin.sh"; exit 1; }
 fi
 
 echo "built kun-stack ($(ls "$STACK/agents" 2>/dev/null | wc -l | tr -d ' ') agents, $(ls -d "$STACK"/skills/*/ 2>/dev/null | wc -l | tr -d ' ') skills) + kun-company ($(ls "$CO/agents" 2>/dev/null | wc -l | tr -d ' ') agents, $(ls "$CO/commands" 2>/dev/null | wc -l | tr -d ' ') commands, $(ls -d "$CO"/skills/*/ 2>/dev/null | wc -l | tr -d ' ') skills)"

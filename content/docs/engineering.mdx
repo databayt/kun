@@ -9,7 +9,7 @@ Four kinds of engineering decide what an agent costs and how far it can be trust
 
 | Rule | Where it lives |
 | --- | --- |
-| One table decides the model. Nobody sets one by hand. | `engine.json → lanes`, stamped by `compile-lanes.mjs`, failed by the lint if it drifts ([Lanes](/docs/lanes)) |
+| One table decides the model. Nobody sets one by hand. | `engine.json → lanes`, stamped by `lanes.mjs`, failed by the lint if it drifts ([Lanes](/docs/lanes)) |
 | The cheapest thing that can do the job does it: a script, then a Haiku fork, then a Sonnet agent, then an Opus judgment. Fable is used by hand only. | the lane table; `kun-claude.sh` refuses Fable in any unattended run |
 | A subagent is a cost, not a default. Anthropic's own measurement is that a multi-agent run costs about fifteen times a chat, so work fans out only when it is parallel and worth it. | Workflows run only when asked for; `route-guard.sh` keeps unnamed subagent calls off the session's model |
 | The one who makes a thing does not judge it. | `media-qa` measures and looks but never edits; `/qa` verifies in a separate stage |

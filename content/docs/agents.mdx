@@ -103,7 +103,7 @@ effort: medium
 Instructions, context, and domain knowledge...
 ```
 
-`model` and `effort` are never set by hand. Each agent names a **lane** in its frontmatter, and `compile-lanes.mjs` stamps both from the one table in `.claude/engine.json` ([Lanes](/docs/lanes)); the lint fails on a value set any other way. The model is always an alias (`opus` / `sonnet` / `haiku`), never a pinned version.
+`model` and `effort` are never set by hand. Each agent names a **lane** in its frontmatter, and `lanes.mjs` stamps both from the one table in `.claude/engine.json` ([Lanes](/docs/lanes)); the lint fails on a value set any other way. The model is always an alias (`opus` / `sonnet` / `haiku`), never a pinned version.
 
 | Tier | Used for |
 |------|----------|

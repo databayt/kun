@@ -39,7 +39,7 @@ IDEA → SPEC (human gate) → [PLAN → TASKS] → SCHEMA → CODE → WIRE →
 
 <!-- BEGIN vocabulary (generated) -->
 
-Every skill routes by its own description. The keywords below have NO skill of their own — route them to the agent/MCP/rule named by their school. Full registry: `.claude/vocabulary.json` (edit, then `node .claude/scripts/generate-vocab.mjs`).
+Every skill routes by its own description. The keywords below have NO skill of their own — route them to the agent/MCP/rule named by their school. Full registry: `.claude/vocabulary.json` (edit, then `node .claude/scripts/vocab.mjs`).
 
 **The Pipeline** — idea to production in one word: `ready`
 **Charm Work** — everyday practical magic: `push`
@@ -89,7 +89,7 @@ Pre-demo quality pass → `/handover <block>`. Autonomous QA + human-signoff iss
 
 - **Skill spec**: `.claude/skills/<name>/SKILL.md` (project) or `~/.claude/skills/<name>/SKILL.md` (user) — commands are retired, skills carry the verbs
 - **Agent detail**: `.claude/agents/<name>.md` (project) or `~/.claude/agents/<name>.md` (user)
-- **Keyword registry**: `.claude/vocabulary.json` → `node .claude/scripts/generate-vocab.mjs`
+- **Keyword registry**: `.claude/vocabulary.json` → `node .claude/scripts/vocab.mjs`
 - **Pattern card**: `.claude/patterns/cards/<keyword>.md`
 - **MCP servers**: live registrations are in `~/.claude.json` (`claude mcp list`) — `.claude/mcp.json` is kun's catalog, which setup.sh registers from; `~/.claude/mcp.json` is never read
 - **Engine truth**: `.claude/engine.json` (model, counts, sync stamps) — `/health` flags drift

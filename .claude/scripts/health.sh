@@ -278,18 +278,18 @@ if [ -f "$ENGINE_JSON" ] && command -v jq &> /dev/null; then
     else
         check pass "engine doc counts" "current"
     fi
-    if [ -f "$KUN_ROOT/.claude/scripts/build-plugin.sh" ]; then
-        if bash "$KUN_ROOT/.claude/scripts/build-plugin.sh" --check >/dev/null 2>&1; then
+    if [ -f "$KUN_ROOT/.claude/scripts/plugin.sh" ]; then
+        if bash "$KUN_ROOT/.claude/scripts/plugin.sh" --check >/dev/null 2>&1; then
             check pass "plugin parity" "kun-stack + kun-company in sync"
         else
-            check warn "plugin parity" "plugins drifted — run build-plugin.sh"
+            check warn "plugin parity" "plugins drifted — run plugin.sh"
         fi
     fi
-    if [ -f "$KUN_ROOT/.claude/scripts/generate-vocab.mjs" ] && command -v node &> /dev/null; then
-        if node "$KUN_ROOT/.claude/scripts/generate-vocab.mjs" --check >/dev/null 2>&1; then
+    if [ -f "$KUN_ROOT/.claude/scripts/vocab.mjs" ] && command -v node &> /dev/null; then
+        if node "$KUN_ROOT/.claude/scripts/vocab.mjs" --check >/dev/null 2>&1; then
             check pass "vocabulary" "registry ↔ CLAUDE.md ↔ spellbook in sync"
         else
-            check warn "vocabulary" "drift or dangling targets — run generate-vocab.mjs"
+            check warn "vocabulary" "drift or dangling targets — run vocab.mjs"
         fi
     fi
     # Dispatch benchmark. engine.json holds DECLARED truth; skill-scores.json holds

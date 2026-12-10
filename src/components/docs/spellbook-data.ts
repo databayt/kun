@@ -1,6 +1,6 @@
 // GENERATED FILE — DO NOT EDIT.
 // Source of truth: .claude/vocabulary.json
-// Regenerate: node .claude/scripts/generate-vocab.mjs   (health.sh flags drift)
+// Regenerate: node .claude/scripts/vocab.mjs   (health.sh flags drift)
 
 // Types
 export type OrderType =

@@ -71,7 +71,7 @@ Stop here. URL mode does not write a sentinel — it's a spot-check.
 
 **Discover routes** in the block — prefer the pre-computed registry:
 
-Read `.claude/blocks.json` and use `blocks[<block>].routes` (populated by `generate-blocks.mjs`). If that key
+Read `.claude/blocks.json` and use `blocks[<block>].routes` (populated by `blocks.mjs`). If that key
 is absent or empty, fall back to deriving them:
 
 ```bash

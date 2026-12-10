@@ -28,7 +28,7 @@ no repo's star count was taken at face value). What follows is the verified pict
 
 ## Where kun already leads (kept as-is)
 
-- **Two-plugin marketplace built from canonical sources** (`build-plugin.sh`) with a `--check`
+- **Two-plugin marketplace built from canonical sources** (`plugin.sh`) with a `--check`
   drift mode _and_ a literal-secret guard — most public repos hand-maintain their plugin trees.
 - **`engine.json` as a single source of truth** + `/health` drift detection.
 - A real **idea→ship pipeline** with human gates and keyword routing.
@@ -44,7 +44,7 @@ no repo's star count was taken at face value). What follows is the verified pict
    quality agent / `/check` are unaffected; we only shed the redundant always-on context cost.
 2. **Closed drift gaps.** Added a `domain_rules` count to `engine.json` (the rule corpus was
    untracked by `/health`, which only counted top-level files) and a `config-drift` CI workflow
-   that runs `build-plugin.sh --check` on PRs touching `.claude/**` or `plugins/**`.
+   that runs `plugin.sh --check` on PRs touching `.claude/**` or `plugins/**`.
 3. **Shipped a safety guard as a hook.** `block-destructive-bash.sh` (PreToolUse, exit-2-blocks)
    enforces what the prisma-6 rule and the deny-list only advise — `rm -rf /`, `prisma migrate
 reset`, `--accept-data-loss`, `git reset --hard`, force-push, `DROP/TRUNCATE`. Narrow by
@@ -116,7 +116,7 @@ surfaces, recorded in `.claude/memory/weekly/<date>.md`.
 | #   | KPI                                                                                 | Source                                  | Target                            |
 | --- | ----------------------------------------------------------------------------------- | --------------------------------------- | --------------------------------- |
 | 1   | **Freshness** — sync tiers overdue (anthropic 7d, stack/services 14d, practice 30d) | `engine.json` → `sync.*`                | 0 overdue                         |
-| 2   | **Drift** — config vs reality                                                       | `health.sh` + `build-plugin.sh --check` | 0 warnings                        |
+| 2   | **Drift** — config vs reality                                                       | `health.sh` + `plugin.sh --check` | 0 warnings                        |
 | 3   | **Cycle time** — `/idea` issue open → `/watch` close                                | GitHub issue timestamps                 | ≤ 7 days p50                      |
 | 4   | **Plan discipline** — usage inside subscription                                     | `/usage` per-category, weekly           | inside Max-100 caps, $0 per-token |
 | 5   | **Autonomy** — human unblocks needed per shipped feature                            | session observation + `/insights`       | trending ↓                        |
@@ -324,7 +324,7 @@ routine can't edit fleet surfaces without an approved row, so every material ite
   `skill-scores.json` (measured state + `weekly_history`). Budget caps moved into `engine.json`
   → `eval` as declared policy with a `listing_cap_history`. Fixed: `deploy` frontmatter,
   `user_skills` 62→66, user-level count checks in `health.sh`, skill→spell reverse check in
-  `generate-vocab.mjs`. KPIs 7–8 added. Engine v4.1.
+  `vocab.mjs`. KPIs 7–8 added. Engine v4.1.
 - **2026-08-07** — `/sync` anthropic + stack + services after 28 days. Stamps refreshed,
   `claude_code_version` 2.1.206 → 2.1.223, `min_claude_code_version` → 2.1.216 (the release that
   changed `context: fork` to background-by-default). `watch` pinned `background: false`. Headline
