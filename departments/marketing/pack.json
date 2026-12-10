@@ -45,65 +45,65 @@
       "title_ar": "السوشيال ميديا",
       "keywords": {
         "en": ["social queue", "post queue"],
-        "ar": ["السوشيال ميديا", "طابور المنشورات"]
+        "ar": ["السوشيال ميديا"]
       },
-      "formulas": ["marketing.week.plan", "marketing.social.run", "marketing.carousel.make", "marketing.draft.approve", "marketing.post.publish", "marketing.page.connect"],
-      "items": ["skill:calendar", "skill:approve", "skill:publish", "skill:social", "skill:carousel", "skill:facebook"]
+      "formulas": ["marketing.week.plan", "marketing.social.run", "marketing.carousel.make", "marketing.draft.approve", "marketing.post.publish", "marketing.order.pickup"],
+      "items": ["skill:calendar", "skill:approve", "skill:publish", "skill:social", "skill:carousel"]
     },
     {
-      "name": "copywriting",
-      "title": "Copywriting",
-      "title_ar": "كتابة المحتوى",
+      "name": "content",
+      "title": "Content",
+      "title_ar": "المحتوى",
       "keywords": {
-        "en": ["copywriting", "copywriter"],
-        "ar": ["كتابة المحتوى", "كتابة إعلانية"]
+        "en": ["content", "copywriting", "translation"],
+        "ar": ["المحتوى", "كتابة المحتوى", "الترجمة"]
       },
       "formulas": ["marketing.draft.write", "marketing.feature.post"],
-      "items": ["skill:draft"]
+      "items": ["skill:draft", "skill:airbnb-copy"]
+    },
+    {
+      "name": "brand",
+      "title": "Brand",
+      "title_ar": "الهوية",
+      "keywords": {
+        "en": ["brand", "brand kit", "voice", "accounts"],
+        "ar": ["الهوية", "الحسابات"]
+      },
+      "formulas": ["marketing.page.connect", "marketing.brand.account"],
+      "items": ["skill:facebook"]
     },
     {
       "name": "campaigns",
       "title": "Campaigns",
       "title_ar": "الحملات",
       "keywords": {
-        "en": ["campaigns", "marketing campaign"],
-        "ar": ["الحملات", "حملة تسويقية"]
+        "en": ["campaign", "seo", "newsletter", "ad copy"],
+        "ar": ["حملة", "إعلان"]
       },
-      "formulas": ["marketing.share.kit", "marketing.case.study", "marketing.social.run"],
-      "items": ["skill:draft", "skill:carousel", "skill:social"]
+      "formulas": ["marketing.share.kit", "marketing.case.study"],
+      "items": ["skill:draft", "skill:carousel", "skill:higgs"]
     },
     {
       "name": "analytics",
       "title": "Analytics",
       "title_ar": "التحليلات",
       "keywords": {
-        "en": ["social analytics", "post analytics", "post metrics"],
-        "ar": ["تحليلات المنشورات", "أرقام المنشورات"]
+        "en": ["analytics", "metrics"],
+        "ar": ["التحليلات"]
       },
       "formulas": ["marketing.post.measure"],
       "items": ["skill:measure"]
-    },
-    {
-      "name": "translation",
-      "title": "Translation",
-      "title_ar": "الترجمة",
-      "keywords": {
-        "en": ["translation"],
-        "ar": ["الترجمة", "ترجمة"]
-      },
-      "formulas": [],
-      "items": ["skill:draft"]
     },
     {
       "name": "relations",
       "title": "Public relations",
       "title_ar": "العلاقات العامة",
       "keywords": {
-        "en": ["relations", "public relations"],
-        "ar": ["العلاقات العامة"]
+        "en": ["relations", "press", "partners"],
+        "ar": ["العلاقات العامة", "شركاء"]
       },
-      "formulas": ["marketing.page.connect"],
-      "items": ["skill:facebook"]
+      "formulas": ["marketing.relations.note"],
+      "items": ["skill:draft", "skill:approve"]
     }
   ],
   "constraints": [
@@ -156,7 +156,7 @@
     },
     {
       "id": "marketing.feature.post",
-      "subs": ["copywriting"],
+      "subs": ["content"],
       "label_ar": "منشور عن ميزة",
       "label_en": "Post about a feature",
       "prompt": "اكتب منشوراً عن ميزة الحضور في هوغورتس، عربي أولاً، بعد أن تقرأ الكود والوثائق.",

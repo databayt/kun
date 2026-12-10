@@ -872,6 +872,11 @@ const CASES = [
   ["التقنية الجديدة", "~/kun", { depts: ["tech"] }],
   ["rnd on the new model", "~/kun", { depts: ["rnd"] }],
   ["voiceover for the hogwarts intro", "~/kun", { depts: ["video"], subs: ["video/voiceover>voiceover"] }], // a sub-department routes to its parent and names its sub-agent
+  ["content: write a post about the radio", "~/kun", { depts: ["marketing"], subs: ["marketing/content>content"] }],
+  ["brand: a new account for mkan", "~/kun", { depts: ["marketing"], subs: ["marketing/brand>brand"], repos: ["mkan"] }],
+  ["brand kit for mkan", "~/kun", { depts: ["image", "marketing"], subs: ["image/graphics>graphics", "marketing/brand>brand"], repos: ["mkan"] }], // "brand kit" is said by two subs: both are named
+  ["الهوية البصرية لمكان", "~/kun", { depts: ["marketing"], subs: ["marketing/brand>brand"] }],
+  ["marketing: a post about the radio", "~/kun", { depts: ["marketing"], subs: [] }], // the department word names no sub
   ["leads for the schools we never messaged", "~/kun", { depts: ["sales"], subs: ["sales/leads>leads"] }],
   ["video for the launch", "~/kun", { depts: ["video"], subs: [] }], // the department word alone names no sub
   ["the voiceover is too quiet", "~/kun", { depts: [], subs: [] }], // a sub word mid-sentence is an ordinary word

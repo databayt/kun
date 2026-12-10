@@ -18,11 +18,12 @@ Nothing outside this list is yours: send anything else back to the `marketing` l
 
 Formulas:
 
-- `marketing.page.connect` — Connect a Facebook Page
+- `marketing.relations.note` — Press or partner note
 
 Skills and agents:
 
-- skill `/facebook`
+- skill `/draft`
+- skill `/approve`
 
 ## Constraints of the marketing department
 

@@ -10,7 +10,7 @@
     "intent": "write a post about one product feature"
   },
   "route": "do",
-  "subs": ["copywriting"],
+  "subs": ["content"],
   "gate": null,
   "slots": {
     "brand": {

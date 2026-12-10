@@ -10,7 +10,7 @@
     "intent": "write a post for a brand and a channel"
   },
   "route": "do",
-  "subs": ["copywriting", "translation"],
+  "subs": ["content"],
   "gate": null,
   "slots": {
     "brand": {

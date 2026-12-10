@@ -20,13 +20,12 @@ Formulas:
 
 - `marketing.share.kit` — Share kit for the team
 - `marketing.case.study` — Case study kit
-- `marketing.social.run` — A post, start to finish
 
 Skills and agents:
 
 - skill `/draft`
 - skill `/carousel`
-- skill `/social`
+- skill `/higgs`
 
 ## Constraints of the marketing department
 

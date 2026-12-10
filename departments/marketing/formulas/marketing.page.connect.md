@@ -10,6 +10,7 @@
     "intent": "connect a brand's Facebook Page to the publishing pipeline"
   },
   "route": "do",
+  "subs": ["brand"],
   "gate": null,
   "slots": {
     "brand": {

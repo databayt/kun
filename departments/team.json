@@ -51,14 +51,14 @@
       "name": "Moed",
       "departments": ["sales", "marketing", "video", "image"],
       "github": null,
-      "lead_of": ["marketing", "video", "copywriting", "voiceover"]
+      "lead_of": ["marketing", "video", "content", "voiceover"]
     },
     {
       "login": "samia",
       "name": "Samia",
       "departments": ["rnd", "video", "image"],
       "github": null,
-      "lead_of": ["rnd", "copywriting", "translation", "voiceover"]
+      "lead_of": ["rnd", "content", "voiceover"]
     },
     {
       "login": "sedon",

@@ -37,15 +37,30 @@ export type Department = (typeof DEPARTMENTS)[number];
 
 /** Sub-departments: each sits under one of the eight (the first line). An issue carries `dept:<parent>` plus `sub:<name>`; a sub lead accepts that sub only. Source: kun departments/<parent>/pack.json → subs. */
 export const SUBDEPARTMENTS = {
-  social: "marketing",
-  copywriting: "marketing",
-  campaigns: "marketing",
-  analytics: "marketing",
-  translation: "marketing",
-  relations: "marketing",
-  voiceover: "video",
+  web: "tech",
+  mobile: "tech",
+  infra: "tech",
   vision: "business",
   coordination: "business",
+  leads: "sales",
+  deals: "sales",
+  payments: "sales",
+  social: "marketing",
+  content: "marketing",
+  brand: "marketing",
+  campaigns: "marketing",
+  analytics: "marketing",
+  relations: "marketing",
+  production: "video",
+  voiceover: "video",
+  edit: "video",
+  capture: "video",
+  graphics: "image",
+  screenshots: "image",
+  desk: "support",
+  incidents: "support",
+  research: "rnd",
+  benchmark: "rnd",
 } as const satisfies Record<string, Department>;
 export type SubDepartment = keyof typeof SUBDEPARTMENTS;
 

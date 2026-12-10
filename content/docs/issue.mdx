@@ -38,7 +38,7 @@ its parent's pack (`departments/<parent>/pack.json` → `subs`) and has its own 
 | --- | --- | --- |
 | tech | `web`, `mobile`, `infra` (infrastructure) | none named yet |
 | sales | `leads`, `deals` | none named yet |
-| marketing | `social`, `copywriting`, `campaigns`, `analytics`, `translation`, `relations` (public relations) | copywriting: moed, samia · translation: samia · relations: huwaida (social, campaigns, analytics: the department's lead, moed) |
+| marketing | `social`, `content`, `brand`, `campaigns`, `analytics`, `relations` (public relations) | content: moed, samia · relations: huwaida (social, brand, campaigns, analytics: the department's lead, moed) |
 | video | `voiceover`, `edit` (editing), `capture` | voiceover: moed, samia |
 | image | `graphics` (graphic design), `screenshots` | none named yet |
 | support | `desk` (support desk), `incidents` | none named yet |
@@ -49,9 +49,9 @@ A sub in its pack may also list `formulas` (ids from the department's formulas f
 (`skill:` / `agent:`), `repos` and a `lane` (an `engine.json` lanes key); all are optional. The
 Machine gate reads a sub's words and formulas to report which sub a prompt belongs to.
 
-`--dept copywriting` stamps `dept:marketing` and `sub:copywriting`. A sub lead accepts work of that
+`--dept content` stamps `dept:marketing` and `sub:content`. A sub lead accepts work of that
 sub only. The department's leads accept the whole department, its subs included. Saying a
-sub-department's name routes to its parent department.
+sub-department's name routes to its parent department and names the sub's own sub-agent (`dept marketing · sub content → agent content`).
 
 ### Born ready
 

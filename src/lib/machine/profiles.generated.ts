@@ -136,7 +136,7 @@ export const MACHINE_PROFILES = [
     "leadOf": [
       "marketing",
       "video",
-      "copywriting",
+      "content",
       "voiceover"
     ]
   },
@@ -180,8 +180,7 @@ export const MACHINE_PROFILES = [
     "engine": false,
     "leadOf": [
       "rnd",
-      "copywriting",
-      "translation",
+      "content",
       "voiceover"
     ]
   },
@@ -289,13 +288,12 @@ export const LEADS: Record<string, readonly string[]> = {
   "moed": [
     "marketing",
     "video",
-    "copywriting",
+    "content",
     "voiceover"
   ],
   "samia": [
     "rnd",
-    "copywriting",
-    "translation",
+    "content",
     "voiceover"
   ],
   "sedon": [

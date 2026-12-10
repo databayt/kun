@@ -108,8 +108,8 @@ test("dry-run executes nothing, even for a disabled department", () => {
 
 test("lane + heads", () => {
   assert.equal(laneOfJob({ jobs: { $lanes: { "autopilot:": "build" } } }, "autopilot:tech"), "build")
-  const team = { people: [{ login: "m", lead_of: ["copywriting"] }, { login: "z", lead_of: ["video"] }] }
-  assert.deepEqual(headsOf(team, "marketing", { copywriting: { parent: "marketing" } }).map((p) => p.login), ["m"])
+  const team = { people: [{ login: "m", lead_of: ["content"] }, { login: "z", lead_of: ["video"] }] }
+  assert.deepEqual(headsOf(team, "marketing", { content: { parent: "marketing" } }).map((p) => p.login), ["m"])
 })
 
 test("on refuses without a decision under .claude/memory/decisions/, off flips back", () => {

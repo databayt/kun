@@ -11,15 +11,15 @@ import { fileURLToPath } from "node:url";
 import { isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
-const ctx = { depts: ["tech", "marketing"], subs: { copywriting: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
+const ctx = { depts: ["tech", "marketing"], subs: { content: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
 const step = (o = {}) => ({ title: "Do a thing", dept: "tech", lane: "build", acceptance: "tests pass", depends_on: [], ...o });
 
 test("a good plan validates and orders", () => {
-  const v = validateSteps([step(), step({ title: "Then", depends_on: [1], dept: "copywriting", formula: "tech.lane.plan" })], ctx);
+  const v = validateSteps([step(), step({ title: "Then", depends_on: [1], dept: "content", formula: "tech.lane.plan" })], ctx);
   assert.deepEqual(v.errors, []);
   assert.deepEqual(v.order, [0, 1]);
   assert.equal(v.steps[1].dept, "marketing");
-  assert.equal(v.steps[1].sub, "copywriting");
+  assert.equal(v.steps[1].sub, "content");
 });
 test("unknown dept, formula and lane are refused; judge needs the owner", () => {
   const e = validateSteps([step({ dept: "nope" }), step({ formula: "x.y" }), step({ lane: "fable" }), step({ lane: "judge" })], ctx).errors.join("|");

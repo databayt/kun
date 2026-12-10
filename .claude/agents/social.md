@@ -23,7 +23,7 @@ Formulas:
 - `marketing.carousel.make` — Carousel
 - `marketing.draft.approve` — Review the drafts
 - `marketing.post.publish` — Publish the approved posts
-- `marketing.page.connect` — Connect a Facebook Page
+- `marketing.order.pickup` — Start my work order
 
 Skills and agents:
 
@@ -32,7 +32,6 @@ Skills and agents:
 - skill `/publish`
 - skill `/social`
 - skill `/carousel`
-- skill `/facebook`
 
 ## Constraints of the marketing department
 

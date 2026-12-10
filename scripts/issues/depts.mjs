@@ -31,7 +31,7 @@ export function subdepartments(root = ROOT) {
   return out
 }
 
-// "copywriting" -> { dept: "marketing", sub: "copywriting" }; "marketing" -> { dept: "marketing", sub: null }; unknown -> null.
+// "content" -> { dept: "marketing", sub: "content" }; "marketing" -> { dept: "marketing", sub: null }; unknown -> null.
 export function resolveDept(name, depts, subs) {
   if (!name) return null
   if (depts.includes(name)) return { dept: name, sub: null }

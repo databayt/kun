@@ -215,9 +215,9 @@ function selfTest() {
   ok(/^\*\*Technology · [^\n]*\*\*\n\n## Outcome\ny\n\n## Acceptance\n- \[ \] y\n\n<!-- kun: task=kun-y/.test(s.body), "sectionless body uses the standard " + s.body)
   const keep = plan({ repo: "kun", title: "k", for: "abdout", body: "## Scope\nhand written" }, tax, team)
   ok(/## Scope\nhand written\n\n## Acceptance\n- \[ \] k/.test(keep.body) && !/## Outcome/.test(keep.body), "a body with sections is kept " + keep.body)
-  const subs = { copywriting: { parent: "marketing" } }
-  const c = plan({ repo: "kun", title: "z", for: "abdout", dept: "copywriting" }, tax, team, subs)
-  ok(c.labels.includes("dept:marketing") && c.labels.includes("sub:copywriting"), "a sub stamps its parent " + c.labels)
+  const subs = { content: { parent: "marketing" } }
+  const c = plan({ repo: "kun", title: "z", for: "abdout", dept: "content" }, tax, team, subs)
+  ok(c.labels.includes("dept:marketing") && c.labels.includes("sub:content"), "a sub stamps its parent " + c.labels)
   ok(!plan({ repo: "kun", title: "z", for: "abdout", dept: "marketing" }, tax, team, subs).labels.some((l) => l.startsWith("sub:")), "a department has no sub label")
   ok(plan({ repo: "kun", title: "z", for: "abdout", dept: "poetry" }, tax, team, subs).errors.some((e) => /--dept/.test(e)), "unknown dept")
   ok(kunLoginFor("ABDOUT", team) === "abdout" && kunLoginFor("aseel", team) === "aseel" && kunLoginFor("zz", team) === null, "identity")
