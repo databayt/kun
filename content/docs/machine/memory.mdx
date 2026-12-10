@@ -64,7 +64,7 @@ node ~/kun/.claude/scripts/memory/memory.mjs sync --no-push        # pull and co
 
 Teammates read the brain and add to it without touching git.
 
-1. **Read.** The workspace carries the brain rule (`departments/_shared/brain.md`): agents read `.claude/memory` through `KNOWLEDGE.md`, cite the file path, and say so when the brain has nothing. The MCP memory server is not used in v1.
+1. **Read.** The workspace carries the brain rule (`departments/_shared/brain.md`): agents read `.claude/memory` through `KNOWLEDGE.md`, cite the file path, and say so when the brain has nothing. The kun MCP also offers `search_knowledge` (read) and `propose_fact` (propose, team members only).
 2. **Propose.** When a person states a durable fact, the agent ends its reply with a `kun-remember` block (title, slug, type, a bold one-line TL;DR body). The app shows it; the person decides whether to propose it. The app posts it to `POST /api/machine/brain/proposals` as `pending`. Text that holds a key, password or token is refused (422 `secret`), because the brain is public.
 3. **Decide.** The lead of the proposal's department (`lead_of` in `departments/team.json`), or a login with engine rights, accepts or rejects it in the app's Brain screen (`POST /api/machine/brain/decide`). Anyone else sees their own proposals and their status only.
 4. **Apply.** On the Mac, `node scripts/machine/brain-sync.mjs` writes each accepted proposal to `facts/<slug>.md` (an existing fact gets a `## Update <date>` section), updates `facts/MEMORY.md`, runs `memory.mjs sync` (commit and push), then reports the commit with `POST /api/machine/brain/applied`. A failed run leaves the proposal accepted and the next run retries it. `--dry-run` prints what it would write.
