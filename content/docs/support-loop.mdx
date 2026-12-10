@@ -73,6 +73,14 @@ Read, classify, draft and kb hand text that anyone can type, and screenshots, to
 
 The chatbot has its own four tools on the Groq path, in hogwarts `src/components/chatbot/tools.ts`: `search_kb`, `find_route`, `search_code` and `open_case`. With `SUPPORT_LIVE_KB=1`, a solved case reaches the bot without a deploy.
 
+## The five subs and the auto-answer gate
+
+The loop serves five subs: `desk` (the inbox), `channels` (the doors above, with their health), `knowledge` (answers, guides, videos, gaps), `reports` (take or reject, then fix) and `incidents`. The Kun app shows each as its own tab group.
+
+The remote support MCP at `https://kun.databayt.org/api/mcp` gives a bot the support scope: knowledge chunks scoped `support` or `public`, and scrubbed, school-scoped cases. It cannot send.
+
+`$support.auto` in `.claude/engine.json` is the gate for a send without a person. It is off until the bench passes and Abdout flips it. When on, a send needs a guide-kind case, a live KB entry, a bench score at least `minScore`, a time outside `quietHours`, and the reply chat only. The send goes through `scripts/support/send.mjs` unchanged and the ledger line carries `by: "auto"`.
+
 ## The live flag
 
 `engine.json → jobs.$support.live` is **false**. While it is false the loop is a dry run: it creates no issue, posts no comment, applies no promotion and runs no paid lane. Each would-be post is written to `~/.cache/support/<school>/outbox/` and the case to `~/.claude/state/support/cases.json`. Only Abdout flips it. A narrower switch, `jobs.$support.trial`, allows scrubbed issues, comments and labels for the Al-Ibda trial and nothing else (see [Support](/docs/support)).

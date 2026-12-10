@@ -195,6 +195,28 @@ wait, not a pass.
 **On approval:** flip the live flag and load the jobs; re-apply the parked ladder and tech desk in a
 production window, migrations first; switch live knowledge on; let lanes take stages as the bench allows.
 
+## The five subs
+
+The Support department has five subs, and each is one tab group in the Kun app:
+
+| Sub | What it holds |
+| --- | --- |
+| `desk` | The inbox: cases waiting, open cases, the trial, jobs. The default. |
+| `channels` | Every door: WhatsApp groups and DMs, chatbot threads, the report dialog and the help center, each with its health and latest messages. |
+| `knowledge` | Answers (the KB), the help-center guides, support videos on the CDN, and the gaps nobody has answered yet. |
+| `reports` | The open user reports: take or reject; the accepted ones go to the fix lane. |
+| `incidents` | Outages, the deploy sweep, domain and mail health. |
+
+The sub and the block choices in the app's gear pick which tabs show; the `+` menu and the home quick questions follow the same sub.
+
+## The remote support MCP
+
+`https://kun.databayt.org/api/mcp` serves a support bot scope next to the member scope. The bot reaches only the knowledge chunks scoped `support` or `public`, and cases that are scrubbed and scoped to one school. It never returns a person's raw text, and it cannot send. The local `hogwarts-support` server stays the source on this Mac; the remote door is for a bot that runs elsewhere.
+
+## The auto-answer gate
+
+`$support.auto` in `.claude/engine.json` (`enabled`, `minScore`, `kbOnly`, `chat`, `quietHours`) is the one gate for a reply that goes out without a person. It is **off** until the bench passes and Abdout flips it. When on, a reply may go only for a case of kind guide, answered by a live KB entry, with a bench score at least `minScore`, outside quiet hours, to the reply chat only. The send is `scripts/support/send.mjs`, unchanged, and the ledger line carries `by: "auto"`. Anything else is held for his yes. The decision record is the formula `support.auto.answer`.
+
 ## 8. Status and roadmap
 
 | Piece | State on 29 November |

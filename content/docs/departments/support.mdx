@@ -19,6 +19,9 @@ Each sub-department is one word: the keyword, the `sub:` label and its sub-agent
 | Sub | Arabic | Say | Agent | Heads |
 | --- | --- | --- | --- | --- |
 | Support desk | مكتب الدعم | `desk` | `desk` | none named yet |
+| Channels | القنوات | `channels` | `channels` | none named yet |
+| Knowledge | المعرفة | `knowledge` | `knowledge` | none named yet |
+| Reports | البلاغات | `reports` | `reports` | none named yet |
 | Incidents | الحوادث | `incidents` | `incidents` | none named yet |
 
 ## Mode
@@ -57,11 +60,16 @@ Each sub-department is one word: the keyword, the `sub:` label and its sub-agent
 | `support.ledger.log` | Log the case | — | yes |
 | `support.loop.run` | Run the support loop | — | yes |
 | `support.order.pickup` | Start my work order | — | yes |
+| `support.report.fix` | Fix the accepted reports | — | yes |
 
 ### plan
 
 | Id | Label | Gate | Autopilot-eligible |
 | --- | --- | --- | --- |
+| `support.auto.answer` | Answer without a person | — | no |
+| `support.channel.health` | Channel health | — | no |
+| `support.knowledge.gap` | Knowledge gaps | — | no |
+| `support.knowledge.video` | Support video gap | — | no |
 | `support.report.decide` | Take or reject the reports | — | no |
 
 ### quick

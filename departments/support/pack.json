@@ -50,9 +50,45 @@
         "en": ["desk", "help desk", "support desk", "ticket", "school groups"],
         "ar": ["مكتب الدعم", "تذكرة", "مجموعات المدارس"]
       },
-      "formulas": ["support.case.diagnose", "support.case.reply", "support.group.read", "support.kb.record", "support.ledger.log", "support.loop.run", "support.report.decide"],
-      "items": ["skill:school-support", "skill:report", "agent:support"],
+      "formulas": ["support.case.diagnose", "support.case.reply", "support.group.read", "support.kb.record", "support.ledger.log", "support.loop.run", "support.auto.answer"],
+      "items": ["skill:school-support", "agent:support"],
       "repos": ["hogwarts", "mkan"]
+    },
+    {
+      "name": "channels",
+      "title": "Channels",
+      "title_ar": "القنوات",
+      "keywords": {
+        "en": ["channels", "whatsapp groups", "chatbot threads", "report dialog", "help center", "door health"],
+        "ar": ["القنوات", "مجموعات واتساب", "الشات بوت", "نافذة البلاغ", "مركز المساعدة", "صحة القنوات"]
+      },
+      "formulas": ["support.group.read", "support.channel.health"],
+      "items": ["skill:school-support", "skill:alabidae-support"],
+      "repos": ["hogwarts"]
+    },
+    {
+      "name": "knowledge",
+      "title": "Knowledge",
+      "title_ar": "المعرفة",
+      "keywords": {
+        "en": ["knowledge", "answers", "kb", "help guides", "support videos", "knowledge gaps"],
+        "ar": ["المعرفة", "الإجابات", "الأدلة", "فيديوهات الدعم", "فجوات المعرفة"]
+      },
+      "formulas": ["support.kb.record", "support.knowledge.gap", "support.knowledge.video"],
+      "items": ["skill:school-support"],
+      "repos": ["hogwarts"]
+    },
+    {
+      "name": "reports",
+      "title": "Reports",
+      "title_ar": "البلاغات",
+      "keywords": {
+        "en": ["reports", "open reports", "accepted reports", "take or reject", "fix the reports"],
+        "ar": ["البلاغات", "البلاغات المفتوحة", "البلاغات المقبولة", "أصلح البلاغات"]
+      },
+      "formulas": ["support.report.decide", "support.report.fix"],
+      "items": ["skill:report"],
+      "repos": ["hogwarts", "kun", "mkan"]
     },
     {
       "name": "incidents",
@@ -143,6 +179,78 @@
       "description_en": "Domain expiry, DNS and mail checked, with what needs renewing first.",
       "description_ar": "انتهاء النطاقات وDNS والبريد، مع ما يحتاج تجديداً أولاً."
     },
+    {
+      "id": "support.channel.news",
+      "label_ar": "ما الجديد في المجموعات؟",
+      "label_en": "What is new in the groups",
+      "prompt": "اقرأ مجموعات واتساب للمدرسة منذ آخر مرة، وقل لي ما الجديد في سطور قليلة مع رقم الحالة فقط.",
+      "description_en": "What came into the school's WhatsApp groups since last time, in a few lines by case id.",
+      "description_ar": "ما وصل إلى مجموعات واتساب للمدرسة منذ آخر مرة، في سطور قليلة برقم الحالة."
+    },
+    {
+      "id": "support.channel.health",
+      "label_ar": "صحة القنوات",
+      "label_en": "Channel health",
+      "prompt": "افحص صحة كل أبواب الدعم: واتساب والشات بوت ونافذة البلاغ ومركز المساعدة، مع آخر رسالة في كل باب.",
+      "description_en": "Every support door checked, with its latest message.",
+      "description_ar": "فحص كل أبواب الدعم، مع آخر رسالة في كل باب."
+    },
+    {
+      "id": "support.channel.chatbot",
+      "label_ar": "رسائل الشات بوت اليوم",
+      "label_en": "Chatbot messages today",
+      "prompt": "اعرض رسائل الشات بوت اليوم في جدول مرقّم، وأي واحدة لم يجد لها جواباً.",
+      "description_en": "Today's chatbot threads in a numbered table, with the ones it could not answer.",
+      "description_ar": "محادثات الشات بوت اليوم في جدول مرقّم، مع ما لم يجد له جواباً."
+    },
+    {
+      "id": "support.knowledge.gap",
+      "label_ar": "أي سؤال بلا جواب؟",
+      "label_en": "Which question has no answer",
+      "prompt": "اعرض الأسئلة التي لا تملك قاعدة المعرفة جواباً لها، مرتبة بعدد تكرارها.",
+      "description_en": "The questions the knowledge base cannot answer, ranked by how often they came back.",
+      "description_ar": "الأسئلة التي لا تملك قاعدة المعرفة جواباً لها، مرتبة بتكرارها."
+    },
+    {
+      "id": "support.kb.record",
+      "label_ar": "احفظ جواباً",
+      "label_en": "Save an answer",
+      "prompt": "سجّل الحالة المحلولة كمدخل في قاعدة المعرفة بعد التنقية، واسألني عن رقم الحالة.",
+      "description_en": "Record a solved case as a scrubbed knowledge-base entry; asks for the case id.",
+      "description_ar": "سجّل حالة محلولة كمدخل منقّى في قاعدة المعرفة، مع السؤال عن رقم الحالة."
+    },
+    {
+      "id": "support.knowledge.video",
+      "label_ar": "أي فيديو دعم ينقص؟",
+      "label_en": "Which support video is missing",
+      "prompt": "قارن أدلة المساعدة والفجوات بفيديوهات الدعم على الشبكة، وقل لي أي فيديو ينقص، واكتب موجزاً لأهمها.",
+      "description_en": "Guides and gaps compared against the support clips on the CDN, with a brief for the most useful missing one.",
+      "description_ar": "مقارنة الأدلة والفجوات بفيديوهات الدعم على الشبكة، مع موجز لأهم فيديو ناقص."
+    },
+    {
+      "id": "support.report.fix",
+      "label_ar": "أصلح المقبول",
+      "label_en": "Fix the accepted",
+      "prompt": "أصلح البلاغات التي قبلتها واحداً واحداً، وكل التزام يذكر رقم المسألة.",
+      "description_en": "The reports you accepted, fixed one by one; each commit names its issue.",
+      "description_ar": "البلاغات التي قبلتها، تُصلح واحداً واحداً، وكل التزام يذكر رقم المسألة."
+    },
+    {
+      "id": "support.report.status",
+      "label_ar": "ما قيد الإصلاح؟",
+      "label_en": "What is being fixed",
+      "prompt": "اعرض البلاغات المقبولة وحالة كل منها: في الانتظار، قيد الإصلاح، قيد المراجعة، أو منتهية.",
+      "description_en": "The accepted reports and the state of each: queued, fixing, in review, done.",
+      "description_ar": "البلاغات المقبولة وحالة كل منها: بانتظار، قيد الإصلاح، قيد المراجعة، منتهية."
+    },
+    {
+      "id": "support.incident.open",
+      "label_ar": "افتح حادثاً",
+      "label_en": "Open an incident",
+      "prompt": "افتح حادثاً: صنّف الشدة من P0 إلى P3، وشخّص، وأخبرني بالإصلاح أو التراجع.",
+      "description_en": "Open an incident: classify P0 to P3, diagnose, and say fix or roll back.",
+      "description_ar": "افتح حادثاً: صنّف الشدة من P0 إلى P3، وشخّص، وقل إصلاح أم تراجع."
+    },
     {"label_en": "Open the support desk", "label_ar": "افتح مكتب الدعم", "open": "/support", "icon": "LifeBuoy", "lane": "lookup", "description_en": "The support inbox: cases, replies waiting, the ledger.", "description_ar": "صندوق الدعم: الحالات والردود المنتظرة والسجل."}
   ],
   "cards": ["quality", "credentials", "connectors", "dispatch", "hooks"],
@@ -178,6 +286,30 @@
       "label": {
         "en": "Desk",
         "ar": "المكتب"
+      }
+    },
+    {
+      "kind": "source",
+      "id": "support-whatsapp",
+      "label": {
+        "en": "Channels",
+        "ar": "القنوات"
+      }
+    },
+    {
+      "kind": "source",
+      "id": "support-knowledge",
+      "label": {
+        "en": "Answers",
+        "ar": "الإجابات"
+      }
+    },
+    {
+      "kind": "source",
+      "id": "support-reports",
+      "label": {
+        "en": "Reports",
+        "ar": "البلاغات"
       }
     }
   ],
