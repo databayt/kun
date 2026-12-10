@@ -20,15 +20,12 @@ Formulas:
 
 - `sales.leads.find` — Find leads
 - `sales.lead.qualify` — Qualify a reply
-- `sales.reply.log` — Log a reply
-- `sales.followup.today` — Who to follow up
-- `sales.funnel.why` — Why is it slow?
-- `sales.wave.approve` — Approve the wave
+- `sales.lead.score` — Score a lead
+- `sales.shortlist.draw` — Draw the shortlist
 
 Skills and agents:
 
 - skill `/scrape`
-- skill `/funnel`
 - agent `lead`
 
 ## Constraints of the sales department

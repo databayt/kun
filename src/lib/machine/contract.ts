@@ -43,6 +43,8 @@ export const SUBDEPARTMENTS = {
   vision: "business",
   coordination: "business",
   leads: "sales",
+  outreach: "sales",
+  chat: "sales",
   deals: "sales",
   payments: "sales",
   social: "marketing",

@@ -1,5 +1,5 @@
 {
-  "$comment": "The Sales department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one. Each tab carries a `when` (subs, repos, blocks) and the Machine app shows only the tabs that fit the picked sub, repo and block: Leads and Deals open on the Waves, then the Funnel, for Hogwarts; Leads adds Schools/Tenants/Businesses per repo, Deals (the default sub) adds Follow up and the Board, Payments (Due, or the Board for Mkan and Kun), a Pitch tab once a block is picked, and Jobs everywhere. `station.mjs settings --all` returns every tab with its `when` and the `jobs` list; without it only the tabs that fit the default sub, the repo and no block. `open` is the tab shown first; when it is hidden the first visible tab opens. `jobs` lists the team jobs the Machine app may run, pause or resume (the key is a job of engine.json or a hermes: job; `confirm` makes the app ask first). The old Task tab is gone; its choices (kind, product, market, stage, channel) stay below because the lanes in types.json read them (lanes, compose --set kind=...), but no tab draws them, so a default compose never counts them. Funding lives in the Business department.",
+  "$comment": "The Sales department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one. Each tab carries a `when` (subs, repos, blocks) and the Machine app shows only the tabs that fit the picked sub, repo and block: Five subs: Outreach (the default) opens on the Waves, then the Funnel, Follow up and the Line controls for Hogwarts; Chat shows the live Chats; Leads shows Schools/Tenants/Businesses per repo; Deals adds the Funnel, Follow up and the Board, Payments (Due, or the Board for Mkan and Kun), a Pitch tab once a block is picked, and Jobs everywhere. `station.mjs settings --all` returns every tab with its `when` and the `jobs` list; without it only the tabs that fit the default sub, the repo and no block. `open` is the tab shown first; when it is hidden the first visible tab opens. `jobs` lists the team jobs the Machine app may run, pause or resume (the key is a job of engine.json or a hermes: job; `confirm` makes the app ask first). The old Task tab is gone; its choices (kind, product, market, stage, channel) stay below because the lanes in types.json read them (lanes, compose --set kind=...), but no tab draws them, so a default compose never counts them. Funding lives in the Business department.",
   "dept": "sales",
   "open": "wave",
   "tabs": [
@@ -12,8 +12,7 @@
       "source": "sales-wave",
       "when": {
         "subs": [
-          "leads",
-          "deals"
+          "outreach"
         ],
         "repos": [
           "hogwarts"
@@ -29,7 +28,7 @@
       "source": "sales-funnel",
       "when": {
         "subs": [
-          "leads",
+          "outreach",
           "deals"
         ],
         "repos": [
@@ -46,7 +45,40 @@
       "source": "sales-today",
       "when": {
         "subs": [
+          "outreach",
           "deals"
+        ],
+        "repos": [
+          "hogwarts"
+        ]
+      }
+    },
+    {
+      "id": "line",
+      "label": {
+        "en": "Line",
+        "ar": "الخط"
+      },
+      "source": "sales-line",
+      "when": {
+        "subs": [
+          "outreach"
+        ],
+        "repos": [
+          "hogwarts"
+        ]
+      }
+    },
+    {
+      "id": "chats",
+      "label": {
+        "en": "Chats",
+        "ar": "المحادثات"
+      },
+      "source": "sales-chats",
+      "when": {
+        "subs": [
+          "chat"
         ],
         "repos": [
           "hogwarts"
@@ -62,6 +94,7 @@
       "source": "mkan-funnel",
       "when": {
         "subs": [
+          "outreach",
           "deals"
         ],
         "repos": [
@@ -78,6 +111,7 @@
       "source": "mkan-viewings",
       "when": {
         "subs": [
+          "outreach",
           "deals"
         ],
         "repos": [
@@ -212,6 +246,7 @@
       "when": {
         "subs": [
           "leads",
+          "outreach",
           "deals"
         ],
         "blocks": "any"
@@ -692,7 +727,7 @@
         "ar": "الموجة القادمة"
       },
       "subs": [
-        "leads"
+        "outreach"
       ],
       "repos": [
         "hogwarts"

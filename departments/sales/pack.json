@@ -143,17 +143,43 @@
       "title": "Leads",
       "title_ar": "العملاء المحتملون",
       "keywords": {
-        "en": ["leads", "lead generation", "scrape", "enrich", "contact gap", "cold outreach"],
-        "ar": ["العملاء المحتملون", "عملاء محتملين", "جمع العملاء"]
+        "en": ["leads", "lead generation", "scrape", "enrich", "contact gap", "shortlist", "lead score"],
+        "ar": ["العملاء المحتملون", "عملاء محتملين", "جمع العملاء", "القائمة المختصرة", "تقييم العميل"]
       },
-      "formulas": ["sales.leads.find", "sales.lead.qualify", "sales.reply.log", "sales.followup.today", "sales.funnel.why", "sales.wave.approve"],
-      "items": ["skill:scrape", "skill:funnel", "agent:lead"],
+      "formulas": ["sales.leads.find", "sales.lead.qualify", "sales.lead.score", "sales.shortlist.draw"],
+      "items": ["skill:scrape", "agent:lead"],
       "repos": ["kun", "hogwarts", "mkan"],
       "lane": "crm"
     },
     {
-      "name": "deals",
+      "name": "outreach",
       "default": true,
+      "title": "Outreach",
+      "title_ar": "التواصل",
+      "keywords": {
+        "en": ["outreach", "waves", "openers", "sends", "cold outreach", "pause the line", "line controls", "stop the wave"],
+        "ar": ["التواصل", "الموجات", "الافتتاحيات", "الإرسال", "إيقاف الخط", "إيقاف الموجة"]
+      },
+      "formulas": ["sales.wave.approve", "sales.followup.today", "sales.funnel.why", "sales.line.pause"],
+      "items": ["skill:funnel", "agent:lead"],
+      "repos": ["hogwarts", "mkan"],
+      "lane": "crm"
+    },
+    {
+      "name": "chat",
+      "title": "Chat",
+      "title_ar": "المحادثات",
+      "keywords": {
+        "en": ["sales chats", "school chats", "conversations", "take over", "takeover", "trial booking", "give back"],
+        "ar": ["محادثات المبيعات", "محادثات المدارس", "المحادثات", "استلام المحادثة", "حجز التجربة"]
+      },
+      "formulas": ["sales.reply.log", "sales.chat.takeover"],
+      "items": ["skill:funnel", "agent:funnel"],
+      "repos": ["hogwarts"],
+      "lane": "crm"
+    },
+    {
+      "name": "deals",
       "title": "Deals",
       "title_ar": "الصفقات",
       "keywords": {
