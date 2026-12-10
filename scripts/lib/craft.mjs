@@ -46,6 +46,19 @@ function stripAbsolute(text) {
   return text.replace(ABSOLUTE_URL, " ");
 }
 
+const WA_ME_URL = /(?:^|[\s(])wa\.me\/[^\s]*/gi;
+const FEED_CAPTION_MAX = 300;
+const FEED_HOOK_MAX = 125;
+
+function hasUrl(text) {
+  const fresh = (re) => new RegExp(re.source, re.flags);
+  return (
+    fresh(ABSOLUTE_URL).test(text) ||
+    fresh(SCHEMELESS_URL).test(text) ||
+    fresh(WA_ME_URL).test(text)
+  );
+}
+
 function stripLinks(text) {
   return stripAbsolute(text).replace(SCHEMELESS_URL, " ");
 }
@@ -158,6 +171,38 @@ export function checkCraft(input) {
       "fail",
       `${bullets} bullet lines; ${L.maxBullets} is the ceiling and only when each is a step in one process.`,
     );
+  }
+
+  // ── Facebook / Instagram caption shape (advice, never a refusal) ─
+  if (input.channel === "facebook" || input.channel === "instagram") {
+    if (ar.length > FEED_CAPTION_MAX) {
+      add(
+        "caption-long",
+        "length",
+        null,
+        "warn",
+        `Caption is ${ar.length} chars; over ${FEED_CAPTION_MAX} gets cut behind "see more" on ${input.channel}.`,
+      );
+    }
+    const hook = ar.split(/\r?\n/)[0]?.trim() ?? "";
+    if (hook.length > FEED_HOOK_MAX) {
+      add(
+        "hook-too-long-for-feed",
+        "hook",
+        1,
+        "warn",
+        `First line is ${hook.length} chars; the feed shows about ${FEED_HOOK_MAX} before "see more".`,
+      );
+    }
+    if (hasUrl(ar)) {
+      add(
+        "link-in-feed-caption",
+        "cta",
+        6,
+        "warn",
+        `A link in a ${input.channel} caption — links go in the comment or the Page button, not the post (the sender strips them).`,
+      );
+    }
   }
 
   // ── Check 7: portability — hashtags, emoji, punctuation ─────────

@@ -11,7 +11,7 @@ import {
   type ChannelId,
   type ChannelTransport,
 } from "@/components/root/social/config";
-import { productChannelWired } from "@/components/root/social/products";
+import { productChannelWired, productWhatsapp } from "@/components/root/social/products";
 import {
   findFacebookVideo,
   sendFacebookCarousel,
@@ -26,6 +26,7 @@ import { sendTikTokPost } from "@/lib/tiktok";
 import type { TikTokPostOptions } from "@/lib/tiktok-options";
 import { sendYouTubePost } from "@/lib/youtube";
 import { sendSocialPost } from "@/lib/hermes";
+import { stripUrlsFromBody } from "@/lib/craft";
 import { applyUtm } from "@/lib/social-utm";
 import { splitMedia } from "@/lib/media-kind";
 
@@ -77,7 +78,35 @@ export interface DeliverResult {
 
 /** The caption Facebook receives for `text` — what its video description will equal. */
 export function facebookCaption(product: string, text: string): string {
-  return applyUtm(text, { channel: "facebook", brand: product });
+  return socialCaption(product, "facebook", text);
+}
+
+const ASCII_DIGITS: Record<string, string> = {};
+"٠١٢٣٤٥٦٧٨٩".split("").forEach((d, i) => (ASCII_DIGITS[d] = String(i)));
+"۰۱۲۳۴۵۶۷۸۹".split("").forEach((d, i) => (ASCII_DIGITS[d] = String(i)));
+const digitsOf = (s: string): string =>
+  s.replace(/[٠-٩۰-۹]/g, (d) => ASCII_DIGITS[d]).replace(/\D/g, "");
+
+/**
+ * What a channel actually receives. Facebook and Instagram never carry a link
+ * in the body: every URL is removed and the post ends with the brand's WhatsApp
+ * number as plain text. Every other channel keeps its links, tagged with UTM.
+ */
+export function socialCaption(
+  product: string,
+  channel: string,
+  text: string,
+): string {
+  if (channel !== "facebook" && channel !== "instagram") {
+    return applyUtm(text, { channel, brand: product });
+  }
+  const body = stripUrlsFromBody(text);
+  const number = productWhatsapp(product);
+  if (!number) return body;
+  // Last 9 digits: matches "050 455 9207", "+966 50 455 9207" and "966504559207" alike.
+  const national = digitsOf(number).slice(-9);
+  if (national && digitsOf(body).includes(national)) return body;
+  return `${body}\n\nواتساب: ${number}`.trim();
 }
 
 /** Is this one video on the Page already? Same caption the send used. */
@@ -246,7 +275,7 @@ export async function deliverPost({
   // sequence made a multi-channel post pay every timeout back to back.
   // Tagged per channel, not once for the batch: utm_source is precisely what
   // makes each platform's traffic separable at the far end.
-  const utm = (channel: string) => applyUtm(text, { channel, brand: product });
+  const utm = (channel: string) => socialCaption(product, channel, text);
 
   // Route by media shape — the gates above guarantee all-images XOR one
   // video, so each transport picks exactly one edge: text, single photo,

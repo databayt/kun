@@ -67,12 +67,12 @@ export interface CraftInput {
 // Reused verbatim from social-utm.ts so the link count here agrees with what
 // applyUtm will actually tag at delivery. A second, subtly different pattern is
 // how a draft passes the linter and ships untagged anyway.
-const ABSOLUTE_URL = /https?:\/\/[^\s<>"')\]]+[^\s<>"')\].,;:!?]/g;
+export const ABSOLUTE_URL = /https?:\/\/[^\s<>"')\]]+[^\s<>"')\].,;:!?]/g;
 
 // A link a human reads as a link and `new URL()` refuses. applyUtm's tag() returns
 // the raw string on a parse failure, silently, so this is the shape that ships
 // without a UTM and looks fine doing it.
-const SCHEMELESS_URL =
+export const SCHEMELESS_URL =
   /(?:^|[\s(])((?:[a-z0-9-]+\.)+(?:org|com|net|io|app|dev|co|sa|sd|ae)(?:\/[^\s]*)?)/gi;
 
 // Two copies on purpose. A /g regex carries lastIndex across .test() calls, so a
@@ -101,8 +101,61 @@ function stripAbsolute(text: string): string {
   return text.replace(ABSOLUTE_URL, " ");
 }
 
-function stripLinks(text: string): string {
+export function stripLinks(text: string): string {
   return stripAbsolute(text).replace(SCHEMELESS_URL, " ");
+}
+
+// wa.me is a link people paste without a scheme, and `me` is not in
+// SCHEMELESS_URL's TLD list (adding it there would change the cta fail rule).
+const WA_ME_URL = /(?:^|[\s(])wa\.me\/[^\s]*/gi;
+
+const URL_TOKEN = /(?:https?:\/\/|(?<![\w.])wa\.me\/)\S*/gi;
+
+/** True when the text carries any link: absolute, schemeless, or wa.me. */
+export function hasUrl(text: string): boolean {
+  const fresh = (re: RegExp) => new RegExp(re.source, re.flags);
+  return (
+    fresh(ABSOLUTE_URL).test(text) ||
+    fresh(SCHEMELESS_URL).test(text) ||
+    fresh(WA_ME_URL).test(text)
+  );
+}
+
+/**
+ * The text with every link taken out, for channels that do not carry links in
+ * the post body (Facebook, Instagram). Empty lines and stray spaces the removal
+ * leaves are collapsed; a line that held only a link, or whose remainder is a
+ * dangling label ending in ":", is dropped.
+ */
+export function stripUrlsFromBody(text: string): string {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const kept: string[] = [];
+  for (const line of lines) {
+    const hadLink = hasUrl(line);
+    if (!hadLink) {
+      kept.push(line.replace(/[ \t]{2,}/g, " ").trimEnd());
+      continue;
+    }
+    const rest = line
+      // Whole token, not ABSOLUTE_URL: that stops at ")", and a wa.me ?text=
+      // holds "(DEC-V1-FB)", which would leave the tail of the link behind.
+      .replace(URL_TOKEN, " ")
+      .replace(SCHEMELESS_URL, " ")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim();
+    // Only punctuation, arrows or a label that ended in ":" is left of it.
+    if (!rest || !/[\p{L}\p{N}]/u.test(rest) || /[:：]$/.test(rest)) {
+      // The label that introduced the link ("للتواصل:") goes with it.
+      while (kept.length && !kept[kept.length - 1].trim()) kept.pop();
+      if (kept.length && /[:：]$/.test(kept[kept.length - 1].trim())) kept.pop();
+      continue;
+    }
+    kept.push(rest);
+  }
+  return kept
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 /**
@@ -141,6 +194,10 @@ function lengthRanks(parts: string[]): number[] {
     .sort((a, b) => a.n - b.n || a.i - b.i)
     .map((x) => x.i);
 }
+
+/** Feed caption ceilings (warnings): total length and the hook before "see more". */
+const FEED_CAPTION_MAX = 300;
+const FEED_HOOK_MAX = 125;
 
 export function checkCraft(input: CraftInput): CraftFinding[] {
   const ar = (input.ar ?? "").trim();
@@ -225,6 +282,38 @@ export function checkCraft(input: CraftInput): CraftFinding[] {
       "fail",
       `${bullets} bullet lines; ${L.maxBullets} is the ceiling and only when each is a step in one process.`,
     );
+  }
+
+  // ── Facebook / Instagram caption shape (advice, never a refusal) ─
+  if (input.channel === "facebook" || input.channel === "instagram") {
+    if (ar.length > FEED_CAPTION_MAX) {
+      add(
+        "caption-long",
+        "length",
+        null,
+        "warn",
+        `Caption is ${ar.length} chars; over ${FEED_CAPTION_MAX} gets cut behind "see more" on ${input.channel}.`,
+      );
+    }
+    const hook = ar.split(/\r?\n/)[0]?.trim() ?? "";
+    if (hook.length > FEED_HOOK_MAX) {
+      add(
+        "hook-too-long-for-feed",
+        "hook",
+        1,
+        "warn",
+        `First line is ${hook.length} chars; the feed shows about ${FEED_HOOK_MAX} before "see more".`,
+      );
+    }
+    if (hasUrl(ar)) {
+      add(
+        "link-in-feed-caption",
+        "cta",
+        6,
+        "warn",
+        `A link in a ${input.channel} caption — links go in the comment or the Page button, not the post (the sender strips them).`,
+      );
+    }
   }
 
   // ── Check 7: portability — hashtags, emoji, punctuation ─────────

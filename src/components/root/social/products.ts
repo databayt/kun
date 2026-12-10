@@ -46,6 +46,12 @@ export interface SocialProduct {
    */
   logo?: string;
   /**
+   * Public WhatsApp number as printed in posts. Display text only — facebook
+   * and instagram captions end with «واتساب: <number>» in place of any link.
+   * Never read from env.
+   */
+  whatsapp?: string;
+  /**
    * The brand's actual Facebook Page profile picture.
    *
    * A DIFFERENT asset from `logo`, and the difference matters. The logo is the
@@ -135,6 +141,7 @@ export const PRODUCTS = [
     // publishing uses, so the spelling drift is cosmetic, but it is there.
     avatar: "/brands/balqalam-avatar.jpg",
     pageName: "Bilqalam",
+    whatsapp: "+966 50 455 9207",
     channels: {
       facebook: true,
       // @balqalamcom, linked to the Page 2026-12-10 (INSTAGRAM_USER_ID_BALQALAM).
@@ -258,6 +265,11 @@ export const PICKABLE_PRODUCTS: readonly SocialProduct[] =
 
 export function getProduct(id: string): SocialProduct | undefined {
   return PRODUCTS.find((p) => p.id === id);
+}
+
+/** The brand's public WhatsApp display number, when one is configured. */
+export function productWhatsapp(productId: string): string | undefined {
+  return getProduct(productId)?.whatsapp;
 }
 
 // A channel is publishable for a product only if BOTH are wired: the global
