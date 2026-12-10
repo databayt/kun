@@ -40,7 +40,8 @@
         ],
         "aliases": [
           "cb.databayt.org"
-        ]
+        ],
+        "visibility": "public"
       },
       {
         "id": "shadcn",
@@ -66,7 +67,8 @@
           "apps/www/registry/",
           "packages/"
         ],
-        "not_checked_out": true
+        "not_checked_out": true,
+        "visibility": "public"
       },
       {
         "id": "radix",
@@ -90,7 +92,8 @@
         "watchPaths": [
           "packages/react/"
         ],
-        "not_checked_out": true
+        "not_checked_out": true,
+        "visibility": "public"
       },
       {
         "id": "kun",
@@ -118,7 +121,8 @@
         ],
         "aliases": [
           "kun.databayt.org"
-        ]
+        ],
+        "visibility": "public"
       },
       {
         "id": "catalog",
@@ -151,7 +155,8 @@
           "caie-igcse/",
           "schema/",
           "vocab/"
-        ]
+        ],
+        "visibility": "public"
       },
       {
         "id": "machine",
@@ -177,7 +182,8 @@
         "watchPaths": [
           "machine/",
           "src/"
-        ]
+        ],
+        "visibility": "public"
       }
     ],
     "products": [
@@ -221,7 +227,8 @@
           "بالقلم",
           "هوغورتس"
         ],
-        "bareMatch": true
+        "bareMatch": true,
+        "visibility": "public"
       },
       {
         "id": "souq",
@@ -256,7 +263,8 @@
           "prisma/models/"
         ],
         "bareMatch": true,
-        "needs_human": "~/souq origin is abdout/wathba (databayt/wathba), the org also has databayt/souq with no checkout: which repo is \"souq\"?"
+        "needs_human": "~/souq origin is abdout/wathba (databayt/wathba), the org also has databayt/souq with no checkout: which repo is \"souq\"?",
+        "visibility": "public"
       },
       {
         "id": "mkan",
@@ -294,7 +302,8 @@
         "aliases": [
           "mkan.sd"
         ],
-        "bareMatch": true
+        "bareMatch": true,
+        "visibility": "public"
       },
       {
         "id": "shifa",
@@ -328,7 +337,8 @@
           "src/lib/appointments.ts",
           "prisma/models/"
         ],
-        "bareMatch": true
+        "bareMatch": true,
+        "visibility": "public"
       },
       {
         "id": "sijillee",
@@ -409,7 +419,8 @@
         "aliases": [
           "seek.databayt.org"
         ],
-        "bareMatch": true
+        "bareMatch": true,
+        "visibility": "private"
       }
     ],
     "specialized": [
@@ -441,7 +452,8 @@
         "lastSync": null,
         "watchPaths": [
           "Sources/"
-        ]
+        ],
+        "visibility": "public"
       },
       {
         "id": "android-app",
@@ -468,7 +480,8 @@
         "lastSync": null,
         "watchPaths": [
           "app/src/"
-        ]
+        ],
+        "visibility": "public"
       },
       {
         "id": "crm",
@@ -490,7 +503,8 @@
         "lastSync": null,
         "watchPaths": [],
         "needs_human": "registry crm = databayt/crm (\"a Twenty clone on the databayt stack\", no checkout). Local Twenty fork is ~/twenty (databayt/twenty, branch databayt) — registered as id \"twenty\". Which one is the CRM of record (Twenty runs on Hetzner)? Also org has private databayt/crm-hub, no checkout.",
-        "not_checked_out": true
+        "not_checked_out": true,
+        "visibility": "public"
       },
       {
         "id": "distributed-computer",
@@ -521,7 +535,8 @@
           "crates/"
         ],
         "needs_human": "no checkout and no inventory evidence it is alive — confirm dead or archive",
-        "not_checked_out": true
+        "not_checked_out": true,
+        "visibility": "public"
       },
       {
         "id": "marketing",
@@ -557,7 +572,8 @@
           "databayt.org",
           "www.databayt.org"
         ],
-        "word": "landing"
+        "word": "landing",
+        "visibility": "public"
       },
       {
         "id": "apple",
@@ -587,7 +603,8 @@
         "watchPaths": [],
         "aliases": [
           "apple.databayt.org"
-        ]
+        ],
+        "visibility": "public"
       },
       {
         "id": "lab",
@@ -604,7 +621,8 @@
         "status": "pre-launch",
         "lastSync": null,
         "watchPaths": [],
-        "needs_human": "~/lab has no git remote; org has databayt/lab (public, empty) — add the remote?"
+        "needs_human": "~/lab has no git remote; org has databayt/lab (public, empty) — add the remote?",
+        "visibility": "public"
       },
       {
         "id": "spma",
@@ -621,7 +639,8 @@
         "status": "dead",
         "lastSync": null,
         "watchPaths": [],
-        "needs_human": "archived on GitHub 2026-02-23; local checkout kept"
+        "needs_human": "archived on GitHub 2026-02-23; local checkout kept",
+        "visibility": "public"
       },
       {
         "id": "twenty",
@@ -634,7 +653,8 @@
         "status": "live-product",
         "lastSync": null,
         "upstream": "https://github.com/twentyhq/twenty",
-        "branch": "databayt"
+        "branch": "databayt",
+        "visibility": "public"
       },
       {
         "id": "co",
@@ -678,7 +698,8 @@
         "status": "live-product",
         "aliases": [
           "bu.databayt.org"
-        ]
+        ],
+        "visibility": "public"
       },
       {
         "id": "farm",
@@ -689,7 +710,8 @@
         "status": "live-product",
         "aliases": [
           "farm.databayt.org"
-        ]
+        ],
+        "visibility": "public"
       },
       {
         "id": "leader",
@@ -728,7 +750,8 @@
         "agent": null,
         "priority": 4,
         "status": "clone-or-study",
-        "lastSync": null
+        "lastSync": null,
+        "visibility": "public"
       },
       {
         "id": "nike",
@@ -739,7 +762,8 @@
         "agent": null,
         "priority": 4,
         "status": "clone-or-study",
-        "lastSync": null
+        "lastSync": null,
+        "visibility": "public"
       },
       {
         "id": "topmate",
@@ -751,7 +775,8 @@
         "priority": 4,
         "status": "clone-or-study",
         "lastSync": null,
-        "needs_human": "origin is abdout/topmate (redirects to databayt)"
+        "needs_human": "origin is abdout/topmate (redirects to databayt)",
+        "visibility": "public"
       },
       {
         "id": "zenda",
@@ -763,7 +788,8 @@
         "priority": 4,
         "status": "clone-or-study",
         "lastSync": null,
-        "needs_human": "origin is abdout/zenda (redirects to databayt)"
+        "needs_human": "origin is abdout/zenda (redirects to databayt)",
+        "visibility": "public"
       },
       {
         "id": "ziara",
@@ -774,7 +800,8 @@
         "agent": null,
         "priority": 4,
         "status": "clone-or-study",
-        "lastSync": null
+        "lastSync": null,
+        "visibility": "public"
       },
       {
         "id": "almersal",
@@ -786,7 +813,8 @@
         "priority": 4,
         "status": "pre-launch",
         "lastSync": null,
-        "needs_human": "origin is abdout/almersal (redirects to databayt)"
+        "needs_human": "origin is abdout/almersal (redirects to databayt)",
+        "visibility": "public"
       },
       {
         "id": "maid",
@@ -798,7 +826,8 @@
         "priority": 4,
         "status": "pre-launch",
         "lastSync": null,
-        "needs_human": "origin is abdout/maid (redirects to databayt)"
+        "needs_human": "origin is abdout/maid (redirects to databayt)",
+        "visibility": "public"
       },
       {
         "id": "heirs",
@@ -868,7 +897,8 @@
         "agent": null,
         "priority": 3,
         "status": "active",
-        "lastSync": null
+        "lastSync": null,
+        "visibility": "public"
       }
     ],
     "personal": [
@@ -909,7 +939,8 @@
         "agent": null,
         "priority": 4,
         "status": "live-product",
-        "lastSync": null
+        "lastSync": null,
+        "visibility": "public"
       }
     ]
   },
