@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download } from "lucide-react";
+import { Check, Copy, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,10 @@ interface Dict {
   stepsTitle: Record<Os, string>;
   steps: Record<Os, Step[]>;
   final: string;
+  oneLine: string;
+  oneLineNote: string;
+  copy: string;
+  copied: string;
   other: string;
   platforms: {
     mac: string;
@@ -35,6 +39,12 @@ const FILE: Record<Os, string> = {
   mac: "mac",
   windows: "windows",
   linux: "linux-appimage",
+};
+
+const ONE_LINE: Record<Os, string> = {
+  mac: "curl -fsSL https://kun.databayt.org/install.sh | sh",
+  linux: "curl -fsSL https://kun.databayt.org/install.sh | sh",
+  windows: "irm https://kun.databayt.org/install-app.ps1 | iex",
 };
 
 const CURL = "curl -fsSL https://kun.databayt.org/install | bash";
@@ -102,6 +112,14 @@ export function DownloadContent({ d, rtl }: { d: Dict; rtl: boolean }) {
       </header>
 
       {desktop && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-semibold">{d.oneLine}</h2>
+          <CopyLine value={ONE_LINE[desktop]} copy={d.copy} copied={d.copied} />
+          <p className="text-muted-foreground text-sm">{d.oneLineNote}</p>
+        </section>
+      )}
+
+      {desktop && (
         <section className="flex flex-col gap-4">
           <h2 className="text-xl font-semibold">{d.stepsTitle[desktop]}</h2>
           <ol className="flex flex-col gap-4">
@@ -162,5 +180,48 @@ function Code({ children }: { children: string }) {
     >
       <code>{children}</code>
     </pre>
+  );
+}
+
+function CopyLine({
+  value,
+  copy,
+  copied,
+}: {
+  value: string;
+  copy: string;
+  copied: string;
+}) {
+  const [done, setDone] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  function onCopy() {
+    void navigator.clipboard.writeText(value).then(() => {
+      setDone(true);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setDone(false), 2000);
+    });
+  }
+
+  return (
+    <div dir="ltr" className="bg-muted flex items-center gap-2 rounded-md ps-3 pe-1">
+      <code className="min-w-0 flex-1 overflow-x-auto py-2 text-sm whitespace-nowrap">
+        {value}
+      </code>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-8 shrink-0"
+        onClick={onCopy}
+        aria-label={done ? copied : copy}
+        title={done ? copied : copy}
+      >
+        {done ? <Check /> : <Copy />}
+      </Button>
+    </div>
   );
 }

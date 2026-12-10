@@ -158,6 +158,10 @@
       ]
     },
     "final": "Open Kun — Settings walks you through the rest.",
+    "oneLine": "Install with one line",
+    "oneLineNote": "No security prompt: the app is fetched by your terminal, not the browser.",
+    "copy": "Copy",
+    "copied": "Copied",
     "other": "Other platforms",
     "platforms": {
       "mac": "Mac",

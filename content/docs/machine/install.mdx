@@ -37,6 +37,28 @@ The Mac app is signed with a fixed Kun certificate, so the permissions you grant
 
 Then open Kun. **Settings** walks you through the rest: follow [Onboard](/docs/machine/onboard#the-order-in-settings).
 
+## One-line install
+
+No "unknown developer" prompt on Mac, no SmartScreen on Windows. Browsers tag downloads (quarantine on Mac, Mark-of-the-Web on Windows) and the system only checks tagged files; a download made by your terminal is not tagged. Paste one line:
+
+```bash
+# Mac and Linux
+curl -fsSL https://kun.databayt.org/install.sh | sh
+```
+
+```powershell
+# Windows (PowerShell)
+irm https://kun.databayt.org/install-app.ps1 | iex
+```
+
+- **Mac** installs `Kun.app` into `/Applications` (or `~/Applications` if that is not writable), quits a running Kun first, clears any quarantine tag, and opens it.
+- **Windows** runs the per-user installer silently (no administrator prompt) and opens Kun.
+- **Linux** puts the AppImage at `~/.local/bin/kun` and adds an applications-menu entry.
+- Never uses `sudo`. Re-running it replaces the app with the latest release. After that Kun updates itself, so you run this once.
+- To preview, open the script URL in a browser; `KUN_DRY_RUN=1 sh install.sh` prints the steps without changing anything.
+
+These install the app only. The `/install` and `/install.ps1` one-liners under **From the terminal** set up the whole engine and install the app first.
+
 ## From the terminal
 
 ```bash
