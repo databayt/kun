@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { authenticate, isResponse, json, type MachineAuth } from "./auth";
 import { CrmError, canPush, canUseSales, type Store } from "./sales";
+import { LineError } from "./sales-line";
 
 /** The caller, or the Response to return: 401/429 from authenticate, 403 when sales (or engine rights) are missing; `any` lets every signed-in profile through (the jobs route filters by department itself). */
 export async function salesAuth(request: Request, opts: { engine?: boolean; any?: boolean } = {}): Promise<MachineAuth | Response> {
@@ -27,5 +28,11 @@ export function salesStore(): Store {
 /** A CrmError as its response ({error:"crm_not_configured"} is 503); anything else is rethrown. */
 export function crmFailure(e: unknown): Response {
   if (e instanceof CrmError) return json({ error: e.code }, e.status);
+  throw e;
+}
+
+/** A LineError as its response ({error:"line_not_configured"} is 503); anything else is rethrown. */
+export function lineFailure(e: unknown): Response {
+  if (e instanceof LineError) return json({ error: e.code }, e.status);
   throw e;
 }
