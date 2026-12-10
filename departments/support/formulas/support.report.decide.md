@@ -10,7 +10,7 @@
     "intent": "decide on the open user reports"
   },
   "route": "plan",
-  "subs": ["reports"],
+  "subs": ["desk"],
   "gate": null,
   "slots": {
     "login": {

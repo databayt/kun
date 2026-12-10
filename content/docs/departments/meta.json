@@ -2,6 +2,7 @@
   "title": "Departments",
   "pages": [
     "index",
+    "shape",
     "tech",
     "business",
     "sales",

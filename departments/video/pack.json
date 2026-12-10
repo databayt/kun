@@ -12,6 +12,7 @@
   "keywords": {
     "en": [
       "video",
+      "qa stage",
       "reel",
       "reels",
       "film",
@@ -51,7 +52,8 @@
         "en": ["film production"],
         "ar": ["إنتاج فيلم"]
       },
-      "formulas": ["video.film.plan", "video.film.continue", "video.film.run", "video.script.only", "video.versions.fanout"]
+      "formulas": ["video.film.plan", "video.film.continue", "video.film.run", "video.script.only", "video.versions.fanout"],
+      "items": ["skill:blender"]
     },
     {
       "name": "voiceover",
@@ -72,7 +74,7 @@
         "ar": ["المونتاج", "مونتاج", "قص الفيديو"]
       },
       "formulas": ["video.order.filmcraft", "video.stage.edit", "video.stage.render", "video.reel.footage", "video.order.motion"],
-      "items": ["skill:edit"]
+      "items": ["skill:edit", "skill:hyperframes", "skill:video-use", "skill:media-use"]
     },
     {
       "name": "capture",

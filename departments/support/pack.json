@@ -47,24 +47,12 @@
       "title": "Support desk",
       "title_ar": "مكتب الدعم",
       "keywords": {
-        "en": ["desk", "help desk", "support desk", "ticket", "school groups"],
-        "ar": ["مكتب الدعم", "تذكرة", "مجموعات المدارس"]
+        "en": ["desk", "help desk", "support desk", "ticket", "school groups", "channels", "whatsapp groups", "chatbot threads", "report dialog", "help center", "door health", "reports", "open reports", "accepted reports", "take or reject", "fix the reports"],
+        "ar": ["مكتب الدعم", "تذكرة", "مجموعات المدارس", "القنوات", "مجموعات واتساب", "الشات بوت", "نافذة البلاغ", "مركز المساعدة", "صحة القنوات", "البلاغات", "البلاغات المفتوحة", "البلاغات المقبولة", "أصلح البلاغات"]
       },
-      "formulas": ["support.case.diagnose", "support.case.reply", "support.group.read", "support.kb.record", "support.ledger.log", "support.loop.run", "support.auto.answer"],
-      "items": ["skill:school-support", "agent:support"],
-      "repos": ["hogwarts", "mkan"]
-    },
-    {
-      "name": "channels",
-      "title": "Channels",
-      "title_ar": "القنوات",
-      "keywords": {
-        "en": ["channels", "whatsapp groups", "chatbot threads", "report dialog", "help center", "door health"],
-        "ar": ["القنوات", "مجموعات واتساب", "الشات بوت", "نافذة البلاغ", "مركز المساعدة", "صحة القنوات"]
-      },
-      "formulas": ["support.group.read", "support.channel.health"],
-      "items": ["skill:school-support", "skill:alabidae-support"],
-      "repos": ["hogwarts"]
+      "formulas": ["support.case.diagnose", "support.case.reply", "support.group.read", "support.kb.record", "support.ledger.log", "support.loop.run", "support.auto.answer", "support.channel.health", "support.report.decide", "support.report.fix"],
+      "items": ["skill:school-support", "agent:support", "skill:alabidae-support", "skill:report"],
+      "repos": ["hogwarts", "mkan", "kun"]
     },
     {
       "name": "knowledge",
@@ -79,18 +67,6 @@
       "repos": ["hogwarts"]
     },
     {
-      "name": "reports",
-      "title": "Reports",
-      "title_ar": "البلاغات",
-      "keywords": {
-        "en": ["reports", "open reports", "accepted reports", "take or reject", "fix the reports"],
-        "ar": ["البلاغات", "البلاغات المفتوحة", "البلاغات المقبولة", "أصلح البلاغات"]
-      },
-      "formulas": ["support.report.decide", "support.report.fix"],
-      "items": ["skill:report"],
-      "repos": ["hogwarts", "kun", "mkan"]
-    },
-    {
       "name": "incidents",
       "title": "Incidents",
       "title_ar": "الحوادث",
@@ -100,6 +76,18 @@
       },
       "formulas": ["support.incident.open", "support.deploy.sweep", "support.domain.check"],
       "items": ["skill:incident", "skill:monitor", "skill:domains"]
+    },
+    {
+      "name": "success",
+      "title": "Success",
+      "title_ar": "نجاح العملاء",
+      "keywords": {
+        "en": ["success", "school onboarding", "adoption", "go live", "onboard a school", "customer success"],
+        "ar": ["نجاح العملاء", "تأهيل مدرسة", "الإطلاق", "تبني النظام", "بدء المدرسة"]
+      },
+      "formulas": ["support.school.onboard"],
+      "items": ["skill:school-support"],
+      "repos": ["hogwarts"]
     }
   ],
   "constraints": [

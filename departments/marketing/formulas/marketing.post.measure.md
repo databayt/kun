@@ -10,7 +10,7 @@
     "intent": "read the numbers of the published posts"
   },
   "route": "quick",
-  "subs": ["analytics"],
+  "subs": ["social"],
   "gate": null,
   "slots": {
     "brand": {

@@ -73,9 +73,9 @@ Read, classify, draft and kb hand text that anyone can type, and screenshots, to
 
 The chatbot has its own four tools on the Groq path, in hogwarts `src/components/chatbot/tools.ts`: `search_kb`, `find_route`, `search_code` and `open_case`. With `SUPPORT_LIVE_KB=1`, a solved case reaches the bot without a deploy.
 
-## The five subs and the auto-answer gate
+## The four subs and the auto-answer gate
 
-The loop serves five subs: `desk` (the inbox), `channels` (the doors above, with their health), `knowledge` (answers, guides, videos, gaps), `reports` (take or reject, then fix) and `incidents`. The Kun app shows each as its own tab group.
+The loop serves four subs: `desk` (the inbox, the doors above with their health, and the reports to take or reject then fix), `knowledge` (answers, guides, videos, gaps), `incidents` and `success`. The Kun app shows each as its own tab group.
 
 The remote support MCP at `https://kun.databayt.org/api/mcp` gives a bot the support scope: knowledge chunks scoped `support` or `public`, and scrubbed, school-scoped cases. It cannot send.
 

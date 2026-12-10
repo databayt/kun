@@ -116,7 +116,7 @@
         "ar": ["البحث", "بحث", "تحليل السوق"]
       },
       "formulas": ["rnd.lane.plan"],
-      "items": ["skill:learn", "skill:textbook", "skill:convert", "agent:rnd"],
+      "items": ["agent:rnd"],
       "lane": "research"
     },
     {
@@ -124,11 +124,78 @@
       "title": "Benchmark",
       "title_ar": "القياس",
       "keywords": {
-        "en": ["benchmark", "bench", "release sweep", "sync self"],
-        "ar": ["القياس", "مقارنة الأداء"]
+        "en": [
+          "bench",
+          "benchmark",
+          "release sweep",
+          "sync self",
+          "sync",
+          "health",
+          "learn",
+          "analyze",
+          "economy",
+          "crawl-anthropic",
+          "mcp-doctor",
+          "seat",
+          "long"
+        ],
+        "ar": [
+          "القياس",
+          "مقارنة الأداء",
+          "مزامنة المحرك",
+          "صحة المحرك",
+          "وضع طويل"
+        ]
       },
-      "formulas": ["rnd.engine.sweep"],
-      "items": ["skill:bench", "skill:sync"],
+      "formulas": ["rnd.engine.sweep", "rnd.benchmark.sync"],
+      "items": [
+        "skill:bench",
+        "skill:sync",
+        "skill:health",
+        "skill:learn",
+        "skill:analyze",
+        "skill:economy",
+        "skill:crawl-anthropic",
+        "skill:mcp-doctor",
+        "skill:seat",
+        "skill:long",
+        "agent:orchestration"
+      ],
+      "lane": "research"
+    },
+    {
+      "name": "curriculum",
+      "title": "Curriculum",
+      "title_ar": "المناهج",
+      "keywords": {
+        "en": [
+          "curriculum",
+          "textbook",
+          "textbooks",
+          "convert the books",
+          "transcribe",
+          "catalog content",
+          "question bank"
+        ],
+        "ar": [
+          "المناهج",
+          "المنهج",
+          "الكتب المدرسية",
+          "تحويل الكتب",
+          "بنك الأسئلة"
+        ]
+      },
+      "formulas": ["rnd.curriculum.convert"],
+      "items": [
+        "skill:textbook",
+        "skill:convert",
+        "skill:md",
+        "skill:catalog",
+        "agent:transcribe",
+        "agent:adjudicate",
+        "agent:catalog"
+      ],
+      "repos": ["catalog"],
       "lane": "research"
     }
   ],

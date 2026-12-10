@@ -11,7 +11,7 @@
   },
   "route": "plan",
   "subs": [
-    "channels"
+    "desk"
   ],
   "gate": null,
   "slots": {

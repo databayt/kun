@@ -377,7 +377,7 @@ function docItems(pl, root) {
   };
   for (const d of depts) add(`content/docs/departments/${d.dir}.mdx`, deptDoc(d, team, root));
   add("content/docs/departments/index.mdx", indexDoc(depts, team));
-  add("content/docs/departments/meta.json", JSON.stringify({ title: "Departments", pages: ["index", ...depts.map((d) => d.dir)] }, null, 2) + "\n");
+  add("content/docs/departments/meta.json", JSON.stringify({ title: "Departments", pages: ["index", "shape", ...depts.map((d) => d.dir)] }, null, 2) + "\n");
   return out;
 }
 

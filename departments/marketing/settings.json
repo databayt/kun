@@ -23,7 +23,7 @@
     {
       "key": "gh:databayt/kun/social-metrics.yml",
       "label": { "en": "Post numbers", "ar": "أرقام المنشورات" },
-      "subs": ["analytics"],
+      "subs": ["social"],
       "repos": null,
       "confirm": null
     },
@@ -37,7 +37,7 @@
     {
       "key": "hermes:mkan-tiktok-stats",
       "label": { "en": "TikTok numbers", "ar": "أرقام تيك توك" },
-      "subs": ["social", "analytics"],
+      "subs": ["social"],
       "repos": ["mkan"],
       "confirm": null
     },
@@ -130,14 +130,14 @@
       "label": { "en": "Measure", "ar": "القياس" },
       "source": "social-measure",
       "plain": true,
-      "when": { "subs": ["analytics"] }
+      "when": { "subs": ["social"] }
     },
     {
       "id": "kind",
       "label": { "en": "New", "ar": "جديد" },
       "keys": ["kind", "brand", "channel", "format", "voice"],
       "plain": true,
-      "when": { "subs": ["content", "brand", "campaigns", "relations"] }
+      "when": { "subs": ["content", "brand", "campaigns"] }
     },
     {
       "id": "jobs",

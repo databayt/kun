@@ -27,7 +27,10 @@ export const MACHINE_PROFILES = [
     "engine": true,
     "leadOf": [
       "tech",
-      "vision"
+      "vision",
+      "desktop",
+      "quality",
+      "jobs"
     ]
   },
   {
@@ -46,7 +49,8 @@ export const MACHINE_PROFILES = [
     "catalog": "profile",
     "engine": false,
     "leadOf": [
-      "business"
+      "business",
+      "vision"
     ]
   },
   {
@@ -69,7 +73,8 @@ export const MACHINE_PROFILES = [
     "engine": false,
     "leadOf": [
       "sales",
-      "support"
+      "support",
+      "success"
     ]
   },
   {
@@ -93,8 +98,8 @@ export const MACHINE_PROFILES = [
     "engine": false,
     "leadOf": [
       "business",
-      "relations",
-      "coordination"
+      "campaigns",
+      "rhythm"
     ]
   },
   {
@@ -181,7 +186,8 @@ export const MACHINE_PROFILES = [
     "leadOf": [
       "rnd",
       "content",
-      "voiceover"
+      "voiceover",
+      "curriculum"
     ]
   },
   {
@@ -273,17 +279,22 @@ export const DEPARTMENT_PACKS = [
 export const LEADS: Record<string, readonly string[]> = {
   "abdout": [
     "tech",
-    "vision"
+    "vision",
+    "desktop",
+    "quality",
+    "jobs"
   ],
   "abobaker": [
-    "business"
+    "business",
+    "vision"
   ],
   "moutaz": [
     "business"
   ],
   "aseel": [
     "sales",
-    "support"
+    "support",
+    "success"
   ],
   "moed": [
     "marketing",
@@ -294,14 +305,15 @@ export const LEADS: Record<string, readonly string[]> = {
   "samia": [
     "rnd",
     "content",
-    "voiceover"
+    "voiceover",
+    "curriculum"
   ],
   "sedon": [
     "image"
   ],
   "huwaida": [
     "business",
-    "relations",
-    "coordination"
+    "campaigns",
+    "rhythm"
   ]
 };

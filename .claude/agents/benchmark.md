@@ -19,11 +19,21 @@ Nothing outside this list is yours: send anything else back to the `rnd` lead ag
 Formulas:
 
 - `rnd.engine.sweep` — What is new?
+- `rnd.benchmark.sync` — Sync the engine
 
 Skills and agents:
 
 - skill `/bench`
 - skill `/sync`
+- skill `/health`
+- skill `/learn`
+- skill `/analyze`
+- skill `/economy`
+- skill `/crawl-anthropic`
+- skill `/mcp-doctor`
+- skill `/seat`
+- skill `/long`
+- agent `orchestration`
 
 ## Constraints of the rnd department
 

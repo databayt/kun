@@ -70,4 +70,4 @@ Keywords (en): rnd, r&d, research and development. Keywords (ar): البحث و�
 
 ## Sub-agents
 
-Each sub-department has its own sub-agent, named by the sub's word: `research`, `benchmark`. The lead plans and judges; building goes to the sub-agent with a written brief (goal, files in scope, the formula or skill to use, what is out of scope, the check that proves it done). Review what it returns before you call it done; it stops at every human gate and never approves.
+Each sub-department has its own sub-agent, named by the sub's word: `research`, `benchmark`, `curriculum`. The lead plans and judges; building goes to the sub-agent with a written brief (goal, files in scope, the formula or skill to use, what is out of scope, the check that proves it done). Review what it returns before you call it done; it stops at every human gate and never approves.

@@ -139,7 +139,7 @@
         "ar": ["الويب", "تطبيق ويب", "الواجهة الأمامية"]
       },
       "formulas": ["tech.web.fix", "tech.web.build"],
-      "items": ["skill:wire", "skill:check"],
+      "items": ["skill:wire", "skill:atom", "skill:block", "skill:template"],
       "repos": ["hogwarts", "codebase", "mkan"],
       "lane": "build"
     },
@@ -161,12 +161,74 @@
       "title": "Infrastructure",
       "title_ar": "البنية التحتية",
       "keywords": {
-        "en": ["infra", "infrastructure", "cloudflare", "wrangler", "dns", "hosting"],
+        "en": [
+          "infra",
+          "infrastructure",
+          "cloudflare",
+          "wrangler",
+          "dns",
+          "hosting"
+        ],
         "ar": ["البنية التحتية", "كلاودفلير", "الاستضافة"]
       },
       "formulas": ["tech.repo.check"],
-      "items": ["skill:ship", "skill:watch", "skill:cloudflare", "skill:deploy", "agent:guardian"],
+      "items": [
+        "skill:ship",
+        "skill:watch",
+        "skill:cloudflare",
+        "skill:deploy",
+        "agent:guardian",
+        "agent:cloudflare",
+        "agent:deploy"
+      ],
       "repos": ["kun"],
+      "lane": "build"
+    },
+    {
+      "name": "desktop",
+      "title": "Desktop",
+      "title_ar": "تطبيق سطح المكتب",
+      "keywords": {
+        "en": [
+          "desktop",
+          "desktop app",
+          "machine app",
+          "tauri",
+          "rust",
+          "kun app"
+        ],
+        "ar": ["تطبيق سطح المكتب", "تطبيق الجهاز", "تطبيق كن"]
+      },
+      "formulas": ["tech.desktop.release"],
+      "items": ["agent:rust"],
+      "repos": ["machine"],
+      "lane": "build"
+    },
+    {
+      "name": "quality",
+      "title": "Quality",
+      "title_ar": "ضمان الجودة",
+      "keywords": {
+        "en": [
+          "qa",
+          "quality",
+          "quality gate",
+          "handover",
+          "security audit",
+          "pre-ship check"
+        ],
+        "ar": ["ضمان الجودة", "الجودة", "فحص الجودة", "التسليم", "تدقيق أمني"]
+      },
+      "formulas": ["tech.quality.run"],
+      "items": [
+        "skill:qa",
+        "skill:check",
+        "skill:test",
+        "skill:handover",
+        "skill:security",
+        "agent:guardian"
+      ],
+      "repos": ["kun", "hogwarts", "mkan"],
       "lane": "build"
     }
   ],

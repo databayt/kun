@@ -10,7 +10,7 @@
     "intent": "write a press or partner announcement"
   },
   "route": "do",
-  "subs": ["relations"],
+  "subs": ["campaigns"],
   "gate": null,
   "slots": {
     "brand": {

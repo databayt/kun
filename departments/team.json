@@ -16,14 +16,14 @@
       "name": "Abdout",
       "departments": ["tech", "business"],
       "github": "abdout",
-      "lead_of": ["tech", "vision"]
+      "lead_of": ["tech", "vision", "desktop", "quality", "jobs"]
     },
     {
       "login": "abobaker",
       "name": "Abobaker",
       "departments": ["business"],
       "github": null,
-      "lead_of": ["business"]
+      "lead_of": ["business", "vision"]
     },
     {
       "login": "ibrahim",
@@ -44,7 +44,7 @@
       "name": "Ali Aseel",
       "departments": ["sales", "support"],
       "github": "Ali-Aseil",
-      "lead_of": ["sales", "support"]
+      "lead_of": ["sales", "support", "success"]
     },
     {
       "login": "moed",
@@ -58,7 +58,7 @@
       "name": "Samia",
       "departments": ["rnd", "video", "image"],
       "github": null,
-      "lead_of": ["rnd", "content", "voiceover"]
+      "lead_of": ["rnd", "content", "voiceover", "curriculum"]
     },
     {
       "login": "sedon",
@@ -72,7 +72,7 @@
       "name": "هويدا",
       "departments": ["sales", "marketing", "video", "image", "business"],
       "github": null,
-      "lead_of": ["business", "relations", "coordination"]
+      "lead_of": ["business", "campaigns", "rhythm"]
     }
   ]
 }

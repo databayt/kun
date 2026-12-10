@@ -28,6 +28,9 @@ Formulas:
 Skills and agents:
 
 - skill `/edit`
+- skill `/hyperframes`
+- skill `/video-use`
+- skill `/media-use`
 
 ## Constraints of the video department
 

@@ -201,6 +201,18 @@
       "formulas": ["sales.payment.collect"],
       "items": ["skill:pricing", "agent:sales"],
       "repos": ["hogwarts", "mkan"]
+    },
+    {
+      "name": "jobs",
+      "title": "Jobs",
+      "title_ar": "الفرص",
+      "keywords": {
+        "en": ["jobs", "find work", "gigs", "tenders", "grants", "opportunities", "apply for work"],
+        "ar": ["الفرص", "الوظائف", "المناقصات", "المنح", "البحث عن عمل"]
+      },
+      "formulas": ["sales.jobs.apply"],
+      "items": ["skill:jobs", "skill:seek"],
+      "repos": ["seek"]
     }
   ],
   "constraints": [

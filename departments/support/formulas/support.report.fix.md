@@ -11,7 +11,7 @@
   },
   "route": "do",
   "subs": [
-    "reports"
+    "desk"
   ],
   "gate": null,
   "slots": {

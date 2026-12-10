@@ -27,7 +27,7 @@ Formulas:
 
 Skills and agents:
 
-- none yet
+- skill `/blender`
 
 ## Constraints of the video department
 

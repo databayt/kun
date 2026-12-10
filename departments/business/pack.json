@@ -45,22 +45,96 @@
       "title": "Vision",
       "title_ar": "الرؤية",
       "keywords": {
-        "en": ["vision", "visionary"],
-        "ar": ["الرؤية"]
+        "en": [
+          "vision",
+          "strategy",
+          "direction",
+          "decide",
+          "spend",
+          "costs",
+          "budget",
+          "runway",
+          "legal",
+          "contracts",
+          "agreements",
+          "licensing",
+          "draft a contract"
+        ],
+        "ar": [
+          "الرؤية",
+          "الاستراتيجية",
+          "التوجه",
+          "المصروفات",
+          "التكاليف",
+          "الميزانية",
+          "التدفق النقدي",
+          "الشؤون القانونية",
+          "العقود",
+          "الاتفاقيات",
+          "الكيان القانوني",
+          "الترخيص"
+        ]
       },
-      "formulas": ["business.company.brief", "business.lane.plan"],
-      "items": ["skill:captain", "skill:canon", "skill:decide"]
+      "formulas": [
+        "business.company.brief",
+        "business.lane.plan",
+        "business.order.pickup",
+        "business.cost.review",
+        "business.contract.draft"
+      ],
+      "items": [
+        "skill:captain",
+        "skill:canon",
+        "skill:decide",
+        "skill:premortem",
+        "skill:costs",
+        "skill:economy"
+      ],
+      "repos": ["kun"]
     },
     {
-      "name": "coordination",
-      "title": "Coordination",
-      "title_ar": "التنسيق",
+      "name": "rhythm",
+      "title": "Rhythm",
+      "title_ar": "الإيقاع",
       "keywords": {
-        "en": ["coordination"],
-        "ar": ["التنسيق"]
+        "en": [
+          "rhythm",
+          "weekly",
+          "cadence",
+          "coordination",
+          "sunday plan",
+          "thursday review",
+          "people",
+          "onboard a teammate",
+          "new teammate",
+          "teammate access",
+          "machine readiness",
+          "team onboarding"
+        ],
+        "ar": [
+          "الإيقاع",
+          "الأسبوع",
+          "التنسيق",
+          "خطة الأحد",
+          "مراجعة الخميس",
+          "شؤون الفريق",
+          "انضمام عضو",
+          "عضو جديد",
+          "جاهزية الجهاز",
+          "تأهيل الفريق"
+        ]
       },
-      "formulas": ["business.order.pickup"],
-      "items": ["skill:weekly"]
+      "formulas": ["business.member.onboard"],
+      "items": [
+        "skill:weekly",
+        "skill:team",
+        "skill:onboard-errand",
+        "skill:provision",
+        "skill:profile",
+        "skill:account",
+        "skill:keychain"
+      ],
+      "repos": ["kun"]
     }
   ],
  "description": "Set the week, decide with the canon, price and propose — the CEO-desk department.",
