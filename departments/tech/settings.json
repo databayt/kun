@@ -3,18 +3,110 @@
   "dept": "tech",
   "open": "issues",
   "jobs": [
-    {"key": "gh:databayt/hogwarts/codeql.yml", "label": {"en": "Security scan", "ar": "فحص الأمان"}, "subs": null, "repos": ["hogwarts"], "confirm": null},
-    {"key": "gh:databayt/kun/domains.yml", "label": {"en": "Domains and mail", "ar": "النطاقات والبريد"}, "subs": ["infra"], "repos": null, "confirm": {"en": "A failing domain opens a public issue. Go on?", "ar": "إن تعطل نطاق فستُفتح مسألة عامة. هل نتابع؟"}},
-    {"key": "mkan-master-sweep", "label": {"en": "Master sweep", "ar": "مسح التحكم"}, "subs": ["web"], "repos": ["mkan"], "confirm": null},
-    {"key": "mkan-home-sweep", "label": {"en": "Home sweep", "ar": "مسح المنازل"}, "subs": ["web"], "repos": ["mkan"], "confirm": null},
-    {"key": "mkan-monetize-snapshot", "label": {"en": "Monetize snapshot", "ar": "لقطة الأرقام"}, "subs": ["web"], "repos": ["mkan"], "confirm": null},
-    {"key": "hermes:mkan-web-sweep", "label": {"en": "Web sweep", "ar": "مسح الويب"}, "subs": ["web"], "repos": ["mkan"], "confirm": null},
-    {"key": "hermes:mkan-sprint-runner", "label": {"en": "Sprint runner", "ar": "منفّذ السبرنت"}, "subs": ["web"], "repos": ["mkan"], "confirm": null}
+    {
+      "key": "gh:databayt/hogwarts/codeql.yml",
+      "label": { "en": "Security scan", "ar": "فحص الأمان" },
+      "subs": null,
+      "repos": ["hogwarts"],
+      "confirm": null
+    },
+    {
+      "key": "gh:databayt/kun/domains.yml",
+      "label": { "en": "Domains and mail", "ar": "النطاقات والبريد" },
+      "subs": ["infra"],
+      "repos": null,
+      "confirm": {
+        "en": "A failing domain opens a public issue. Go on?",
+        "ar": "إن تعطل نطاق فستُفتح مسألة عامة. هل نتابع؟"
+      }
+    },
+    {
+      "key": "mkan-master-sweep",
+      "label": { "en": "Master sweep", "ar": "مسح التحكم" },
+      "subs": ["web"],
+      "repos": ["mkan"],
+      "confirm": null
+    },
+    {
+      "key": "mkan-home-sweep",
+      "label": { "en": "Home sweep", "ar": "مسح المنازل" },
+      "subs": ["web"],
+      "repos": ["mkan"],
+      "confirm": null
+    },
+    {
+      "key": "mkan-monetize-snapshot",
+      "label": { "en": "Monetize snapshot", "ar": "لقطة الأرقام" },
+      "subs": ["web"],
+      "repos": ["mkan"],
+      "confirm": null
+    },
+    {
+      "key": "hermes:mkan-web-sweep",
+      "label": { "en": "Web sweep", "ar": "مسح الويب" },
+      "subs": ["web"],
+      "repos": ["mkan"],
+      "confirm": null
+    },
+    {
+      "key": "hermes:mkan-sprint-runner",
+      "label": { "en": "Sprint runner", "ar": "منفّذ السبرنت" },
+      "subs": ["web"],
+      "repos": ["mkan"],
+      "confirm": null
+    },
+    {
+      "key": "hermes:mkan-sprint-runner-night",
+      "label": { "en": "Sprint runner (night)", "ar": "منفّذ السبرنت (ليلي)" },
+      "subs": ["web"],
+      "repos": ["mkan"],
+      "confirm": null
+    },
+    {
+      "key": "mkan-mastering-reconcile",
+      "label": { "en": "Mastering reconcile", "ar": "مطابقة المعالجة" },
+      "subs": ["web"],
+      "repos": ["mkan"],
+      "confirm": null
+    },
+    {
+      "key": "mkan-mastering-relay",
+      "label": { "en": "Mastering relay", "ar": "مرحّل المعالجة" },
+      "subs": ["web"],
+      "repos": ["mkan"],
+      "confirm": null
+    },
+    {
+      "key": "mkan-mastering-webhook",
+      "label": { "en": "Mastering webhook", "ar": "خطاف المعالجة" },
+      "subs": ["web"],
+      "repos": ["mkan"],
+      "confirm": null
+    },
+    {
+      "key": "gh:databayt/mkan/listing-images.yml",
+      "label": { "en": "Listing images", "ar": "صور الإعلانات" },
+      "subs": ["web"],
+      "repos": ["mkan"],
+      "confirm": null
+    }
   ],
   "tabs": [
-    {"id": "issues", "label": {"en": "Issues", "ar": "المسائل"}, "source": "dept-issues"},
-    {"id": "kind", "label": {"en": "New", "ar": "جديد"}, "keys": ["kind", "env"]},
-    {"id": "jobs", "label": {"en": "Jobs", "ar": "المهام"}, "source": "team-jobs"}
+    {
+      "id": "issues",
+      "label": { "en": "Issues", "ar": "المسائل" },
+      "source": "dept-issues"
+    },
+    {
+      "id": "kind",
+      "label": { "en": "New", "ar": "جديد" },
+      "keys": ["kind", "env"]
+    },
+    {
+      "id": "jobs",
+      "label": { "en": "Jobs", "ar": "المهام" },
+      "source": "team-jobs"
+    }
   ],
   "sentence": {
     "en": "{kind} · {env}",

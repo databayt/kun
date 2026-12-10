@@ -3,25 +3,147 @@
   "dept": "marketing",
   "open": "queue",
   "jobs": [
-    {"key": "social-drafts", "label": {"en": "Write waiting drafts", "ar": "كتابة المسودات المنتظرة"}, "subs": null, "repos": null, "confirm": null},
-    {"key": "social-seed", "label": {"en": "This week's drafts", "ar": "مسودات هذا الأسبوع"}, "subs": null, "repos": null, "confirm": null},
-    {"key": "gh:databayt/kun/social-metrics.yml", "label": {"en": "Post numbers", "ar": "أرقام المنشورات"}, "subs": ["analytics"], "repos": null, "confirm": null},
-    {"key": "hermes:mkan-tiktok-sweep", "label": {"en": "TikTok sweep", "ar": "مسح تيك توك"}, "subs": ["social"], "repos": ["mkan"], "confirm": null},
-    {"key": "hermes:mkan-tiktok-stats", "label": {"en": "TikTok numbers", "ar": "أرقام تيك توك"}, "subs": ["social","analytics"], "repos": ["mkan"], "confirm": null},
-    {"key": "hermes:mkan-tiktok-post", "label": {"en": "TikTok post", "ar": "نشر تيك توك"}, "subs": ["social"], "repos": ["mkan"], "confirm": {"en": "This posts the day's homes to the public TikTok page. Go on?", "ar": "سينشر هذا منازل اليوم على صفحة تيك توك العامة. هل نتابع؟"}},
-    {"key": "hermes:mkan-tiktok-upload-retry", "label": {"en": "TikTok upload (day)", "ar": "رفع تيك توك (نهاري)"}, "subs": ["social"], "repos": ["mkan"], "confirm": {"en": "This uploads to the public TikTok page. Go on?", "ar": "سيرفع هذا إلى صفحة تيك توك العامة. هل نتابع؟"}},
-    {"key": "hermes:mkan-tiktok-upload-evening", "label": {"en": "TikTok upload (evening)", "ar": "رفع تيك توك (مسائي)"}, "subs": ["social"], "repos": ["mkan"], "confirm": {"en": "This uploads to the public TikTok page. Go on?", "ar": "سيرفع هذا إلى صفحة تيك توك العامة. هل نتابع؟"}}
+    {
+      "key": "social-drafts",
+      "label": {
+        "en": "Write waiting drafts",
+        "ar": "كتابة المسودات المنتظرة"
+      },
+      "subs": null,
+      "repos": null,
+      "confirm": null
+    },
+    {
+      "key": "social-seed",
+      "label": { "en": "This week's drafts", "ar": "مسودات هذا الأسبوع" },
+      "subs": null,
+      "repos": null,
+      "confirm": null
+    },
+    {
+      "key": "gh:databayt/kun/social-metrics.yml",
+      "label": { "en": "Post numbers", "ar": "أرقام المنشورات" },
+      "subs": ["analytics"],
+      "repos": null,
+      "confirm": null
+    },
+    {
+      "key": "hermes:mkan-tiktok-sweep",
+      "label": { "en": "TikTok sweep", "ar": "مسح تيك توك" },
+      "subs": ["social"],
+      "repos": ["mkan"],
+      "confirm": null
+    },
+    {
+      "key": "hermes:mkan-tiktok-stats",
+      "label": { "en": "TikTok numbers", "ar": "أرقام تيك توك" },
+      "subs": ["social", "analytics"],
+      "repos": ["mkan"],
+      "confirm": null
+    },
+    {
+      "key": "hermes:mkan-tiktok-post",
+      "label": { "en": "TikTok post", "ar": "نشر تيك توك" },
+      "subs": ["social"],
+      "repos": ["mkan"],
+      "confirm": {
+        "en": "This posts the day's homes to the public TikTok page. Go on?",
+        "ar": "سينشر هذا منازل اليوم على صفحة تيك توك العامة. هل نتابع؟"
+      }
+    },
+    {
+      "key": "hermes:mkan-tiktok-upload-retry",
+      "label": { "en": "TikTok upload (day)", "ar": "رفع تيك توك (نهاري)" },
+      "subs": ["social"],
+      "repos": ["mkan"],
+      "confirm": {
+        "en": "This uploads to the public TikTok page. Go on?",
+        "ar": "سيرفع هذا إلى صفحة تيك توك العامة. هل نتابع؟"
+      }
+    },
+    {
+      "key": "hermes:mkan-tiktok-upload-evening",
+      "label": { "en": "TikTok upload (evening)", "ar": "رفع تيك توك (مسائي)" },
+      "subs": ["social"],
+      "repos": ["mkan"],
+      "confirm": {
+        "en": "This uploads to the public TikTok page. Go on?",
+        "ar": "سيرفع هذا إلى صفحة تيك توك العامة. هل نتابع؟"
+      }
+    },
+    {
+      "key": "hermes:mkan-tiktok-inbox",
+      "label": { "en": "TikTok inbox", "ar": "رسائل تيك توك" },
+      "subs": ["social"],
+      "repos": ["mkan"],
+      "confirm": null
+    },
+    {
+      "key": "tiktok-chrome",
+      "label": { "en": "TikTok browser", "ar": "متصفح تيك توك" },
+      "subs": ["social"],
+      "repos": ["mkan"],
+      "confirm": null
+    }
   ],
   "tabs": [
-    {"id": "queue", "label": {"en": "Queue", "ar": "الطابور"}, "source": "social-queue", "when": {"subs": ["social"]}},
-    {"id": "post", "label": {"en": "Post", "ar": "المنشور"}, "source": "social-post", "keys": ["brand", "channel", "format"], "when": {"subs": ["social"]}},
-    {"id": "calendar", "label": {"en": "Calendar", "ar": "التقويم"}, "source": "social-calendar", "when": {"subs": ["social", "campaigns"]}},
-    {"id": "media", "label": {"en": "Media", "ar": "الوسائط"}, "source": "social-media", "when": {"subs": ["social"]}},
-    {"id": "draft", "label": {"en": "Drafts", "ar": "المسودات"}, "source": "social-draft", "plain": true, "when": {"subs": ["content"]}},
-    {"id": "publish", "label": {"en": "Publish", "ar": "النشر"}, "source": "social-publish", "legacy": true},
-    {"id": "measure", "label": {"en": "Measure", "ar": "القياس"}, "source": "social-measure", "plain": true, "when": {"subs": ["analytics"]}},
-    {"id": "kind", "label": {"en": "New", "ar": "جديد"}, "keys": ["kind", "brand", "channel", "format", "voice"], "plain": true, "when": {"subs": ["content", "brand", "campaigns", "relations"]}},
-    {"id": "jobs", "label": {"en": "Jobs", "ar": "المهام"}, "source": "team-jobs"}
+    {
+      "id": "queue",
+      "label": { "en": "Queue", "ar": "الطابور" },
+      "source": "social-queue",
+      "when": { "subs": ["social"] }
+    },
+    {
+      "id": "post",
+      "label": { "en": "Post", "ar": "المنشور" },
+      "source": "social-post",
+      "keys": ["brand", "channel", "format"],
+      "when": { "subs": ["social"] }
+    },
+    {
+      "id": "calendar",
+      "label": { "en": "Calendar", "ar": "التقويم" },
+      "source": "social-calendar",
+      "when": { "subs": ["social", "campaigns"] }
+    },
+    {
+      "id": "media",
+      "label": { "en": "Media", "ar": "الوسائط" },
+      "source": "social-media",
+      "when": { "subs": ["social"] }
+    },
+    {
+      "id": "draft",
+      "label": { "en": "Drafts", "ar": "المسودات" },
+      "source": "social-draft",
+      "plain": true,
+      "when": { "subs": ["content"] }
+    },
+    {
+      "id": "publish",
+      "label": { "en": "Publish", "ar": "النشر" },
+      "source": "social-publish",
+      "legacy": true
+    },
+    {
+      "id": "measure",
+      "label": { "en": "Measure", "ar": "القياس" },
+      "source": "social-measure",
+      "plain": true,
+      "when": { "subs": ["analytics"] }
+    },
+    {
+      "id": "kind",
+      "label": { "en": "New", "ar": "جديد" },
+      "keys": ["kind", "brand", "channel", "format", "voice"],
+      "plain": true,
+      "when": { "subs": ["content", "brand", "campaigns", "relations"] }
+    },
+    {
+      "id": "jobs",
+      "label": { "en": "Jobs", "ar": "المهام" },
+      "source": "team-jobs"
+    }
   ],
   "sentence": {
     "en": "{kind} · {brand} · {channel} · {format} · {voice}",

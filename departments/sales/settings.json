@@ -815,6 +815,20 @@
       "confirm": null
     },
     {
+      "key": "hermes:mkan-price-ask",
+      "label": {
+        "en": "Ask brokers prices",
+        "ar": "سؤال الوسطاء عن الأسعار"
+      },
+      "subs": [
+        "leads"
+      ],
+      "repos": [
+        "mkan"
+      ],
+      "confirm": null
+    },
+    {
       "key": "jobs",
       "label": {
         "en": "Opportunities",
