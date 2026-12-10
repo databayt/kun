@@ -1514,17 +1514,29 @@ type QueueDbRow = {
   piece: { brand: string };
 };
 
-async function readQueueRows(all: boolean): Promise<QueueDbRow[][]> {
+/** True when `brand` is a brand in the registry (hidden ones included — they still own history). */
+export function isKnownBrand(brand: unknown): boolean {
+  return (
+    typeof brand === "string" &&
+    (PRODUCT_IDS as readonly string[]).includes(brand)
+  );
+}
+
+async function readQueueRows(
+  all: boolean,
+  brand?: string,
+): Promise<QueueDbRow[][]> {
   const since = new Date(Date.now() - FAILED_WINDOW_MS);
+  const byBrand = brand ? { piece: { brand } } : {};
   return Promise.all([
     db.socialVariant.findMany({
-      where: { status: "scheduled" },
+      where: { status: "scheduled", ...byBrand },
       orderBy: { scheduledFor: "asc" },
       take: SCHEDULED_CAP,
       select: QUEUE_SELECT,
     }),
     db.socialVariant.findMany({
-      where: { status: "published" },
+      where: { status: "published", ...byBrand },
       orderBy: { createdAt: "desc" },
       take: PUBLISHED_CAP,
       select: QUEUE_SELECT,
@@ -1532,13 +1544,13 @@ async function readQueueRows(all: boolean): Promise<QueueDbRow[][]> {
     ...(all
       ? [
           db.socialVariant.findMany({
-            where: { status: "publishing" },
+            where: { status: "publishing", ...byBrand },
             orderBy: { createdAt: "asc" },
             take: 100,
             select: QUEUE_SELECT,
           }),
           db.socialVariant.findMany({
-            where: { status: "failed", updatedAt: { gte: since } },
+            where: { status: "failed", updatedAt: { gte: since }, ...byBrand },
             orderBy: { updatedAt: "desc" },
             take: 100,
             select: QUEUE_SELECT,
@@ -1548,9 +1560,9 @@ async function readQueueRows(all: boolean): Promise<QueueDbRow[][]> {
   ]);
 }
 
-export async function listQueued(): Promise<QueuedVariantsResult> {
+export async function listQueued(brand?: string): Promise<QueuedVariantsResult> {
   try {
-    const [scheduled, published] = await readQueueRows(false);
+    const [scheduled, published] = await readQueueRows(false, brand);
     const variants: QueuedVariant[] = [...scheduled, ...published].map((row) => {
       const isScheduled = row.status === "scheduled";
       return {
@@ -1582,9 +1594,12 @@ export async function listQueued(): Promise<QueuedVariantsResult> {
 }
 
 /** Everything the app shows: waiting, sending, failed (30 days), and the newest published. */
-export async function listQueueRows(): Promise<QueueRowsResult> {
+export async function listQueueRows(brand?: string): Promise<QueueRowsResult> {
   try {
-    const [scheduled, published, sending, failed] = await readQueueRows(true);
+    const [scheduled, published, sending, failed] = await readQueueRows(
+      true,
+      brand,
+    );
     const rows: QueueRow[] = [];
     const push = (kind: QueueRow["kind"], list: QueueDbRow[]): void => {
       for (const row of list) {

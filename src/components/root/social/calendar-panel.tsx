@@ -23,7 +23,7 @@
 // Queue from the box and the card below has to grey out in the same breath —
 // one owner, two readers.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CalendarClock } from "lucide-react";
@@ -33,6 +33,8 @@ import { requestSocialDraft } from "@/actions/post-social";
 import { fill } from "@/components/root/social/dictionary";
 import { pillarsFor } from "@/components/root/social/pillars";
 import { useSocial } from "@/components/root/social/provider";
+import { BrandTabs, useBrandParam } from "@/components/root/social/brand-tabs";
+import type { ProductId } from "@/components/root/social/products";
 import { StageFrame } from "@/components/root/social/stage";
 import {
   CalendarSpotlight,
@@ -96,7 +98,19 @@ export function CalendarPanel({
   slotDrafts: SlotDraft[];
   datedDrafts?: DatedDraft[];
 }) {
-  const { lang, t, product } = useSocial();
+  const { lang, t, product, setProduct } = useSocial();
+  const { brand: urlBrand, setBrand: setUrlBrand } = useBrandParam();
+  // A link with ?brand= opens that brand's calendar; the tabs then keep the
+  // URL and the provider's brand in step.
+  useEffect(() => {
+    if (urlBrand && urlBrand !== product) setProduct(urlBrand as ProductId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlBrand]);
+  const askCounts = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const r of recent) out[r.brand] = (out[r.brand] ?? 0) + 1;
+    return out;
+  }, [recent]);
   const router = useRouter();
   const week = isoWeek(new Date());
 
@@ -347,6 +361,18 @@ export function CalendarPanel({
     <StageFrame title={t.calendarStageTitle} below={below}>
       {({ onEngagedChange, triggerCenter }) => (
         <>
+          <div className="mx-auto mb-4 flex w-full max-w-3xl justify-start">
+            <BrandTabs
+              showAll={false}
+              value={product}
+              counts={askCounts}
+              onChange={(b) => {
+                if (!b) return;
+                setProduct(b as ProductId);
+                setUrlBrand(b);
+              }}
+            />
+          </div>
           <CalendarSpotlight
             rows={rows}
             queueing={queueing}

@@ -13,6 +13,7 @@
 // and the first read still in flight.
 
 import { useEffect, useRef } from "react";
+import { QueueBoard } from "@/components/root/social/queue-board";
 import { PublishRail } from "@/components/root/social/publish-rail";
 import { ReviewSpotlight } from "@/components/root/social/spotlight";
 import { StageFrame } from "@/components/root/social/stage";
@@ -69,6 +70,9 @@ export function ReviewPanel({ initialDraft }: { initialDraft?: string }) {
               media on the shelf — and, with a draft loaded, its language
               and Reject. */}
           <PublishRail />
+
+          {/* The queue per brand: waiting, scheduled, failed, sent. */}
+          <QueueBoard />
         </>
       )}
     </StageFrame>

@@ -6,8 +6,10 @@ import {
   approve,
   dismiss,
   listAnswered,
+  isKnownBrand,
   listMedia,
   listQueued,
+  listQueueRows,
   publishDirect,
   readDraft,
   refineDraft,
@@ -23,6 +25,7 @@ import {
   type DraftRequestResult,
   type PostResult,
   type QueuedVariantsResult,
+  type QueueRowsResult,
   type ReviewResult,
   type ScheduleResult,
 } from "@/lib/social-core";
@@ -161,6 +164,19 @@ export async function listAnsweredDrafts(): Promise<AnsweredDraftsResult> {
 export async function listQueuedVariants(): Promise<QueuedVariantsResult> {
   if (!(await requireContributor())) return FORBIDDEN;
   return listQueued();
+}
+
+/**
+ * The per-brand queue board: scheduled, sending, failed (30 days) and the
+ * newest sent rows, optionally for one brand. An unknown brand is refused, the
+ * same as `?brand=` on the machine route.
+ */
+export async function listQueueBoard(brand?: string): Promise<QueueRowsResult> {
+  if (!(await requireContributor())) return FORBIDDEN;
+  if (brand !== undefined && !isKnownBrand(brand)) {
+    return { ok: false, error: "Unknown brand." };
+  }
+  return listQueueRows(brand);
 }
 
 /** Media worth attaching to this brand's next post, newest first. */
