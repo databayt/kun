@@ -141,7 +141,7 @@ export const PRODUCTS = [
     // publishing uses, so the spelling drift is cosmetic, but it is there.
     avatar: "/brands/balqalam-avatar.jpg",
     pageName: "Bilqalam",
-    whatsapp: "+966 50 455 9207",
+    whatsapp: "+250 780 984 777",
     channels: {
       facebook: true,
       // @balqalamcom, linked to the Page 2026-12-10 (INSTAGRAM_USER_ID_BALQALAM).
@@ -164,6 +164,7 @@ export const PRODUCTS = [
     // facebook.com/profile.php?id=61591860681425.
     avatar: "/brands/mkan-avatar.jpg",
     pageName: "Mkan",
+    whatsapp: "+250 780 984 777",
     channels: {
       facebook: true,
       // @mkan.sd, already linked to the Page (INSTAGRAM_USER_ID_MKAN), 2026-12-10.
@@ -178,6 +179,7 @@ export const PRODUCTS = [
     id: "databayt",
     label: "Databayt",
     labelAr: "داتابايت",
+    whatsapp: "+250 780 984 777",
     // The hexagon from the live marketing site (databayt/marketing,
     // public/site/logo.png). NOTE: brand-kit.json still records this brand's
     // mark as `null` with the rule "there is no logo file to attach". That
@@ -210,6 +212,7 @@ export const PRODUCTS = [
     logoInvertsOnDark: true,
     avatar: "/brands/kun-avatar.jpg",
     pageName: "Kun",
+    whatsapp: "+250 780 984 777",
     channels: {
       facebook: true,
       // @kun.engine, linked to the Kun Page 2026-12-10 (INSTAGRAM_USER_ID_KUN).

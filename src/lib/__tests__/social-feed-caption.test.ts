@@ -18,22 +18,22 @@ describe("socialCaption", () => {
     expect(out).not.toMatch(/https?:|wa\.me|%/);
     expect(out).not.toMatch(/للتواصل:/);
     expect(out).not.toMatch(/\n{3,}/);
-    expect(out.endsWith("\n\nواتساب: +966 50 455 9207")).toBe(true);
+    expect(out.endsWith("\n\nواتساب: +250 780 984 777")).toBe(true);
     expect(out).toContain("(قصة تمثيلية.)");
   });
   it("handles schemeless wa.me and instagram", () => {
     const out = socialCaption("balqalam", "instagram", "راسلنا wa.me/249504559207 الآن");
     expect(out).not.toMatch(/wa\.me/);
-    expect(out).toContain("واتساب: +966 50 455 9207");
+    expect(out).toContain("واتساب: +250 780 984 777");
   });
   it("does not duplicate the number", () => {
-    const out = socialCaption("balqalam", "facebook", "كلمنا على 0504559207");
-    expect(out).toBe("كلمنا على 0504559207");
-    const spaced = socialCaption("balqalam", "facebook", "كلمنا 050 455 9207");
-    expect(spaced.match(/455/g)).toHaveLength(1);
+    const out = socialCaption("balqalam", "facebook", "كلمنا على 0780984777");
+    expect(out).toBe("كلمنا على 0780984777");
+    const spaced = socialCaption("balqalam", "facebook", "كلمنا 0780 984 777");
+    expect(spaced.match(/984/g)).toHaveLength(1);
   });
   it("adds no number line for a brand without one", () => {
-    const out = socialCaption("mkan", "facebook", "نص https://mkan.databayt.org/x");
+    const out = socialCaption("sijillee", "facebook", "نص https://mkan.databayt.org/x");
     expect(out).toBe("نص");
   });
   it("keeps links on other channels", () => {
