@@ -189,6 +189,30 @@ export const PRODUCTS = [
     },
   },
   {
+    // The Kun Engine and the Kun desktop app (kun.databayt.org). Its own Page,
+    // created 2026-12-10: "Kun كن", Graph id 1451317248075093, read from
+    // FACEBOOK_PAGE_ID_KUN / FACEBOOK_PAGE_ACCESS_TOKEN_KUN. Public handle
+    // `kun.engine` (`kunengine` where dots are not allowed). Facebook only for
+    // now — every other channel flips the day it has an account and a transport.
+    id: "kun",
+    label: "Kun",
+    labelAr: "كن",
+    // The app icon: black calligraphic «كُنْ» on white. Black ink, so it
+    // inverts on a dark ground like the other monochrome marks.
+    logo: "/brands/kun.png",
+    logoInvertsOnDark: true,
+    avatar: "/brands/kun-avatar.jpg",
+    pageName: "Kun",
+    channels: {
+      facebook: true,
+      instagram: false,
+      linkedin: false,
+      x: false,
+      tiktok: false,
+      youtube: false,
+    },
+  },
+  {
     id: "sijillee",
     logo: "/brands/sijillee.png",
     label: "Sijillee",

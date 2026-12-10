@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-08-19",
+  "updated": "2026-12-10",
   "readme": "The brand kit — everything a renderer needs to produce an on-brand asset without a human re-explaining the brand. Git-tracked JSON on purpose: the site imports it statically (a commit redeploys the showroom) and scripts/media-brief.mjs compiles it into prompts. Three renderers consume it: the `chatgpt` seat lane (a human pastes the compiled prompt into ChatGPT), the `higgs` CLI lane, and the deterministic `template` lane (the carousel engine). One kit, three lanes — so a brand change lands everywhere at once.",
   "renderers": {
     "chatgpt": {
@@ -961,6 +961,238 @@
           "use": "motion — Seedance 2.5 and Veo video"
         }
       }
+    },
+    "kun": {
+      "id": "kun",
+      "mediaName": "Kun",
+      "domain": "kun.databayt.org",
+      "note": "The engine brand. Kun (كن, Arabic for \"Be!\") is the configuration layer that turns Anthropic's product suite into one company OS, plus the Kun desktop app for Mac, Windows and Linux. It is a product of databayt, with its own Facebook Page (public handle kun.engine; kunengine where dots are not allowed). Anything about the company itself — open source, the sharing economy, services — belongs to databayt, not here. The mark is the Kun app icon: black calligraphic «كُنْ» on white.",
+      "inAppName": {
+        "ar": "كن",
+        "en": "Kun"
+      },
+      "what": "The Kun Engine: agents, skills, hooks, MCP servers, rules and memory configured so Claude Code, Claude Desktop, Cowork and the Agent SDK run a company as one system — technical and business side. Don't build what Anthropic ships, configure it. Also the Kun desktop app (Mac, Windows, Linux) at kun.databayt.org/download.",
+      "audience": "Founders, small teams and developers — Arabic-speaking MENA first — who want to run a company with Claude Code. Technical readers who want the method and the configuration, not slogans.",
+      "tone": "Precise, technical, Arabic-first, generous with detail. English is fine where the subject is deep-technical. Never hype, no productivity multipliers, no invented numbers.",
+      "mark": {
+        "file": "public/brands/kun.png",
+        "describe": "The Kun app icon: the Arabic word «كُنْ» in black calligraphy on a white ground, 720px square.",
+        "meaning": "كن — \"Be!\" — one word, and it happens. The brand's whole promise in a single stroke.",
+        "rules": [
+          "Black ink on white: invert to ivory on a dark ground, never recolour.",
+          "Never regenerate or redraw the calligraphy — place the file as is.",
+          "Leave the bottom-start corner quiet for it."
+        ]
+      },
+      "typography": {
+        "source": "https://font.thmanyah.com",
+        "license": "Embedding and commercial use permitted; redistribution is not. Files are fetched by scripts/fetch-thmanyah.mjs on predev/prebuild and never committed or served from the CDN.",
+        "roles": {
+          "arabicHeadline": {
+            "family": "thmanyah serif display",
+            "weight": 900,
+            "features": "ss01",
+            "why": "The signature calligraphic look — this pairing is the brand's voice in Arabic."
+          },
+          "arabicBody": {
+            "family": "thmanyah sans",
+            "weight": 400
+          },
+          "latinHeadline": {
+            "family": "Geist",
+            "weight": 600
+          },
+          "latinBody": {
+            "family": "Geist",
+            "weight": 400
+          }
+        },
+        "rules": [
+          "Arabic never takes letter-spacing — it breaks the connected script.",
+          "Arabic is the first-class language; English mirrors it. RTL is the default direction.",
+          "Type is set by the template lane, never by a generative model."
+        ]
+      },
+      "palette": {
+        "why": "Drawn from the Anthropic catalog (src/components/root/anthropic/data.ts) so slides, site and generated media share one set of values. Quote the hex to a renderer — a color name alone drifts.",
+        "canvas": [
+          {
+            "name": "Ivory Light",
+            "hex": "#faf9f5",
+            "use": "default canvas"
+          },
+          {
+            "name": "Oat",
+            "hex": "#e3dacc",
+            "use": "warm alternate canvas"
+          },
+          {
+            "name": "Slate Dark",
+            "hex": "#141413",
+            "use": "dark canvas; ink on light"
+          },
+          {
+            "name": "Clay",
+            "hex": "#d97757",
+            "use": "the one accent — brand orange"
+          }
+        ],
+        "support": [
+          {
+            "name": "Slate 550",
+            "hex": "#73726c",
+            "use": "muted text"
+          },
+          {
+            "name": "Slate 250",
+            "hex": "#dedcd1",
+            "use": "hairline / surface"
+          },
+          {
+            "name": "Coral",
+            "hex": "#ebcece",
+            "use": "tinted plate"
+          },
+          {
+            "name": "Cactus",
+            "hex": "#bcd1ca",
+            "use": "tinted plate"
+          },
+          {
+            "name": "Heather",
+            "hex": "#cbcadb",
+            "use": "tinted plate"
+          }
+        ],
+        "rules": [
+          "One accent per image. Clay carries the emphasis; everything else is neutral.",
+          "No gradients, no glow, no neon. Saturation stays low — the warm neutrals do the work.",
+          "Never the stock-edtech palette: no royal blue, no purple-to-pink gradient, no lime green."
+        ]
+      },
+      "styleSpines": {
+        "minimal": {
+          "use": "hero, product, mockup, og and banner plates, anything documentary",
+          "prompt": "Editorial minimalism. Generous negative space, one clear subject, flat even light, no gradients or drop shadows, restrained warm-neutral palette, composed with a calm horizon and room at the bottom-start corner for a mark to be placed in post."
+        },
+        "cinematic": {
+          "use": "lifestyle, story, reel stills, anything with people",
+          "prompt": "Documentary photography. Natural window light, shallow depth of field, muted warm grade, candid unposed moment, real classroom or office texture, no studio lighting rig, no lens flare."
+        }
+      },
+      "subjectLibrary": {
+        "why": "The company's own subjects — work and craft, never a classroom.",
+        "items": [
+          "A laptop open on a plain desk in even daylight, terminal text unreadable at this distance",
+          "Hands at a mechanical keyboard, the rest of the desk almost empty",
+          "A small team around one screen in a plain room, nobody posing",
+          "A quiet home-office corner at dawn, one cup of tea, no clutter",
+          "An open notebook of hand-drawn boxes and arrows beside a closed laptop",
+          "Cables, a monitor edge, and a plant — the texture of real work, shot close"
+        ]
+      },
+      "negative": {
+        "why": "Generic tech stock is the failure mode — it says nothing and looks like everyone.",
+        "items": [
+          "no text, no lettering, no numerals, no signage, no UI labels — Arabic script in particular renders as nonsense",
+          "no logos, no watermarks, no brand marks of any kind",
+          "no readable code on screens — generated code is always nonsense; keep screens out of focus or off-frame",
+          "no server rooms, no glowing blue data streams, no matrix rain, no hooded-hacker imagery",
+          "no blue-to-purple tech gradient, no neon, no dark 'dashboard' UI glow",
+          "no AI-glossy skin, no plastic sheen, no over-sharpened HDR",
+          "no cluttered collage; one subject, one idea"
+        ]
+      },
+      "region": {
+        "why": "The team is MENA-based and remote; the work looks the same anywhere, so keep it plain.",
+        "items": [
+          "Ordinary rooms — a home desk, a small office, a plain wall",
+          "Warm natural daylight rather than studio or screen glow",
+          "MENA where people appear, read as ordinary rather than as a subject",
+          "Modest, real equipment — no rows of monitors, no startup-office cliché"
+        ]
+      },
+      "videoSpines": {
+        "documentary_calm": {
+          "use": "reels and video showcases (Seedance 2.5 and Veo)",
+          "prompt": "Documentary 24fps cinematography. A quiet desk at work — hands, keyboard, notebook. Smooth slow tracking push-in with 35mm shallow depth of field. Soft daylight from one window. Audio: quiet room tone, keys, a page turning. No music bed."
+        }
+      },
+      "types": {
+        "hero": {
+          "lane": "chatgpt",
+          "size": "1792x1024",
+          "spine": "minimal",
+          "use": "page and post hero images"
+        },
+        "lifestyle": {
+          "lane": "chatgpt",
+          "size": "1024x1280",
+          "spine": "cinematic",
+          "use": "people-in-context scenes for ads and posts"
+        },
+        "product": {
+          "lane": "chatgpt",
+          "size": "1024x1280",
+          "spine": "minimal",
+          "use": "the physical world around the product — desks, registers, devices"
+        },
+        "mockup": {
+          "lane": "chatgpt",
+          "size": "1024x1024",
+          "spine": "minimal",
+          "use": "a device in a scene; the screen is left blank and composited in post",
+          "extra": "The screen must be blank, off, or a flat neutral rectangle — never a rendered interface."
+        },
+        "story": {
+          "lane": "chatgpt",
+          "size": "1024x1792",
+          "spine": "cinematic",
+          "use": "vertical story and reel stills"
+        },
+        "plate": {
+          "lane": "chatgpt",
+          "size": "1200x624",
+          "spine": "minimal",
+          "use": "a text-free background plate the template lane sets copy over for og and banner",
+          "extra": "Compose as a background: keep the centre and the start edge quiet so a headline can sit there."
+        },
+        "og": {
+          "lane": "template",
+          "size": "1200x630",
+          "use": "carries copy — renders on the carousel engine"
+        },
+        "banner": {
+          "lane": "template",
+          "size": "1200x630",
+          "use": "carries copy"
+        },
+        "infographic": {
+          "lane": "template",
+          "use": "carries copy"
+        },
+        "split": {
+          "lane": "template",
+          "use": "carries copy"
+        },
+        "testimonial": {
+          "lane": "template",
+          "use": "carries copy"
+        },
+        "carousel": {
+          "lane": "template",
+          "size": "1080x1350",
+          "use": "carries copy"
+        },
+        "logo": {
+          "lane": "none",
+          "use": "the mark exists; it is never regenerated"
+        },
+        "reel": {
+          "lane": "higgs",
+          "use": "motion — Seedance 2.5 and Veo video"
+        }
+      }
     }
   },
   "production": {
@@ -1196,7 +1428,7 @@
         "en": "en"
       },
       "timezone": "TODO",
-      "logo": "TODO",
+      "logo": "public/brands/kun.png",
       "fonts": {
         "arabicHeadline": "thmanyah-serif-display-900.ttf",
         "arabicBody": "thmanyah-sans-500.ttf",

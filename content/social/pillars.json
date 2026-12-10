@@ -64,5 +64,34 @@
         "subject": "An empty office desk at dawn with one monitor showing a finished job list, quiet wall behind it"
       }
     }
+  ],
+  "kun": [
+    {
+      "id": "kun-the-engine",
+      "pillar": "engine",
+      "brief": "What Kun is: the configuration layer that turns Anthropic's product suite — Claude Code, Claude Desktop, Cowork, the Agent SDK — into one company OS. Agents, skills, hooks, MCP servers, rules and memory, written down once and shared by everyone on the team. Audience: founders, small teams and developers in Arabic-speaking MENA who want to run a company with Claude Code. CTA: see the engine at https://kun.databayt.org. Suggested visual: template lane — an Arabic type card carrying «كن». Constraint: describe what the engine configures, not a speedup; no productivity multipliers, no invented figures, no claim of Anthropic endorsement. Angle: don't build what Anthropic ships — configure it. Register: rung 2.",
+      "visual": null
+    },
+    {
+      "id": "kun-claude-code-workflow",
+      "pillar": "workflow",
+      "brief": "A working method from the engine: one written rule that every session loads, so a new agent starts with the company's conventions instead of guessing them. Audience: developers and technical founders already using Claude Code. CTA: read the configuration at https://kun.databayt.org. Suggested visual: one laptop, terminal open (mockup). Constraint: name only things the engine actually does; no readable code on screen, no invented output numbers. Angle: guardrails written down are training data. The scene: a plain desk, a single laptop with a terminal session, no faces. Register: rung 3 — may be written in English where the subject is deep-technical.",
+      "visual": {
+        "type": "mockup",
+        "subject": "A single laptop on a plain desk with a terminal session open, no faces, no branding visible on the machine"
+      }
+    },
+    {
+      "id": "kun-desktop-app",
+      "pillar": "app",
+      "brief": "The Kun desktop app for Mac, Windows and Linux: the engine's control room on your own machine, so a teammate sets up and heals their computer from inside the app instead of following a document. Audience: small teams and founders who run their company with Claude Code. CTA: download at https://kun.databayt.org/download. Suggested visual: template lane — typographic card. Constraint: say only what the shipped version does; no screenshots of unreleased screens, no fake download counts. Angle: setup should be one click, not one afternoon. Register: rung 2.",
+      "visual": null
+    },
+    {
+      "id": "kun-building-in-public",
+      "pillar": "build-in-public",
+      "brief": "Building Kun in public: what changed in the engine this week, why, and what it replaced. Audience: developers and the Arabic-speaking MENA tech community who want the reasoning, not the announcement. CTA: follow the work at https://kun.databayt.org. Suggested visual: template lane — Arabic type card. Constraint: report only changes that actually landed; never an invented milestone or user count. Angle: the interesting part is the decision, not the diff. Register: rung 2.",
+      "visual": null
+    }
   ]
 }

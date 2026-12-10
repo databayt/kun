@@ -84,6 +84,7 @@ export const BRAND_CONTEXTS = {
   mkan: "mkan (مكان) — rental marketplace for property listings and bookings, and a photo-and-video product. Audience: renters and travellers on the demand side; hosts and property managers on the supply side.",
   databayt:
     "databayt — the company itself: open source, the sharing-economy doctrine, engineering craft.",
+  kun: "kun (كن) — the Kun Engine and the Kun desktop app: the configuration that turns Anthropic's product suite (Claude Code, Claude Desktop, Cowork, the Agent SDK) into one company OS. Configure, don't build. Audience: founders, small teams and developers, Arabic-speaking MENA first, who want to run a company with Claude Code.",
   sijillee:
     "sijillee (سِجلي) — daily bookkeeping for Sudanese small businesses: who owes what, simple records, clean reports. Audience: shopkeepers and traders first, then accountants and growing SMEs.",
   moalimee:
