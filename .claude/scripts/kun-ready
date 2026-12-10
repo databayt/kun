@@ -337,7 +337,7 @@ p_engine_health() {
 p_engine_mcp() {
     has claude || return 2
     local n want
-    n="$(claude mcp list 2>/dev/null | grep -cE ' - (✔|✓|✗|!|⚠)')"
+    n="$(claude mcp list 2>/dev/null | grep -cE ' - (✔|✓|✗|✘|!|⚠)')"
     want="$(jq -r '.counts.project_mcp // 10' "$KUN_ROOT/.claude/engine.json" 2>/dev/null)"
     [ "$n" -ge "$want" ] && ok "$n registered (expected $want+)" || bad "$n registered (expected $want+)"
 }
@@ -484,7 +484,7 @@ p_tool_whisper_model() {
     [ -n "$m" ] && ok "$(basename "$m")" || bad "no real ggml model (test stubs do not count)"
 }
 p_tool_obs() { app "OBS.app" && ok "installed" || bad "OBS not installed"; }
-p_tool_comfyui() { { app "ComfyUI.app" || [ -d "$HOME/ComfyUI" ]; } && ok "installed" || bad "ComfyUI not installed"; }
+p_tool_comfyui() { { app "ComfyUI.app" || app "Comfy Desktop.app" || [ -d "$HOME/ComfyUI" ]; } && ok "installed" || bad "ComfyUI not installed"; }
 p_tool_artcraft() { { app "ArtCraft.app" || app "Artcraft.app"; } && ok "installed" || bad "ArtCraft not installed"; }
 p_tool_webstorm() { app "WebStorm.app" && ok "installed" || bad "WebStorm not installed"; }
 p_tool_vscode() { app "Visual Studio Code.app" && ok "installed" || bad "VS Code not installed"; }
