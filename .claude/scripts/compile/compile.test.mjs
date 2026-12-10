@@ -11,7 +11,7 @@ import { mergeCodexConfig, mcpToml, agentToml, mcpHeader } from "./codex.mjs";
 import { mcpEntry, mergeOpencode, agentKey } from "./opencode.mjs";
 import { agyMcp } from "./agy.mjs";
 import { mergeJobs } from "./hermes.mjs";
-import { plan } from "./seats.mjs";
+import { plan, distill } from "./seats.mjs";
 import { refusePublic } from "../lib/public-guard.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -219,6 +219,53 @@ test("seats: a key, email or phone in the brief makes plan() throw", () => {
     const f = seatFixture(bad);
     assert.throws(() => plan(makeCtx({ kun: f.kun, home: f.home })), /seats:/, bad);
   }
+});
+
+function projectFixture(f, over = {}) {
+  const w = (p, c) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, c); };
+  const conv = "# Alpha\n\n## Rules\n\n- Use pnpm and TypeScript strict mode everywhere in this repository so builds stay green.\n- Mirror the closest existing block before writing a new one; read its actions and content first.\n- Server actions validate with zod and scope every query by schoolId for tenant isolation.\n- Run `cat /Users/someone/secret/path` never; keep notes at /Users/someone/notes/a.md.\n- Set API_URL=https://internal.example/v1 and mail someone@gmail.com or +249 912 345 678.\n\n```sh\nrm -rf dist\n```\n\n> quoted chat line\n";
+  w(join(f.home, "alpha/CLAUDE.md"), over.conv ?? conv);
+  w(join(f.home, "beta/CLAUDE.md"), conv);
+  w(join(f.kun, ".claude/skills/idea/SKILL.md"), "---\nname: idea\ndescription: Capture an idea\n---\nx\n");
+  const repo = (id, extra) => ({ id, name: id, description: `${id} purpose`, status: "live-product", local: join(f.home, id), ...extra });
+  w(join(f.kun, ".claude/memory/repositories.json"), JSON.stringify({ repositories: { core: [repo("alpha", { visibility: "public" }), repo("beta", { visibility: "private" }), repo("gamma", { visibility: "public", status: "dead" }), repo("delta", {})] } }));
+}
+
+test("seats: projects only for active+public repos, scrubbed, guarded, marker follows them, index.json matches", async () => {
+  const f = seatFixture();
+  projectFixture(f);
+  assert.equal(await go(f, ["--only", "seats"]), 0);
+  const idx = JSON.parse(seatOut(f, "chatgpt", "projects/index.json"));
+  assert.deepEqual(idx.map((x) => [x.name, x.file]), [["databayt · alpha", "alpha.md"]], "beta private, gamma dead, delta visibility unknown");
+  const txt = seatOut(f, "chatgpt", "projects/alpha.md");
+  assert.match(txt, /^# databayt · alpha\n\nalpha purpose\./);
+  assert.match(txt, /## How to work with me/);
+  assert.match(txt, /goal, files in scope, the pattern to mirror, what is out of scope, and the done check/);
+  assert.ok(!/\/Users\/|someone@|\+249|internal\.example|rm -rf|quoted chat/.test(txt), txt);
+  assert.match(txt, /<path>/);
+  assert.equal(refusePublic({ title: "p", body: txt }), null);
+  assert.equal(idx[0].marker, "kun:" + (await import("node:crypto")).createHash("sha256").update(txt).digest("hex").slice(0, 8));
+  assert.ok(Buffer.byteLength(txt) < 8 * 1024);
+  assert.equal(seatOut(f, "claude", "projects/alpha.md"), txt);
+  assert.ok(!existsSync(join(f.home, ".kun/seats/grok/projects")), "seats outside PROJECT_SEATS get none");
+  const m1 = seatOut(f, "chatgpt", "marker").trim();
+  assert.ok(seatOut(f, "chatgpt", "instructions.txt").includes(m1));
+  assert.equal(await go(f, ["--only", "seats", "--check"]), 0);
+  // a changed convention changes the seat marker (so Machine re-applies); an unrelated seat's marker stays
+  const grok = seatOut(f, "grok", "marker").trim();
+  writeFileSync(join(f.home, "alpha/CLAUDE.md"), readFileSync(join(f.home, "beta/CLAUDE.md"), "utf8") + "\n- A brand new rule about naming files in this repository consistently.\n");
+  await go(f, ["--only", "seats"]);
+  assert.notEqual(seatOut(f, "chatgpt", "marker").trim(), m1);
+  assert.equal(seatOut(f, "grok", "marker").trim(), grok);
+});
+
+test("seats: a repo whose text cannot pass the guard is skipped, the rest still compile; distill drops private bits", async () => {
+  const f = seatFixture();
+  projectFixture(f, { conv: "# Alpha\n\n" + "- The rate is 20% of revenue share for partners, a commission term that must stay private.\n".repeat(6) });
+  assert.equal(await go(f, ["--only", "seats"]), 0);
+  assert.ok(!existsSync(join(f.home, ".kun/seats/chatgpt/projects")), "no eligible repo, no projects dir");
+  assert.ok(existsSync(join(f.home, ".kun/seats/chatgpt/instructions.txt")));
+  assert.equal(distill("# T\nsee ~/x/y and KEY=abcdef\n```\nsecret\n```\nok"), "see <path> and KEY=<value>\nok");
 });
 
 test("seats: --check flags a stale applied marker, not a matching or missing one", async () => {

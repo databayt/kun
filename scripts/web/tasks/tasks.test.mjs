@@ -225,3 +225,60 @@ T('only the key adapters export key()', async (h) => {
     await h.page.close();
   }
 });
+
+// ---------- chatgpt-config: projects (a mock ChatGPT; every selector is UNVERIFIED against the real site) ----------
+const MOCK = `<!doctype html><title>ChatGPT</title><body>
+<div data-testid="profile-button"></div><textarea id="prompt-textarea"></textarea>
+<nav><button id="np" onclick="cd.hidden=false">New project</button><div id="list"></div></nav><main id="main"></main>
+<div role="dialog" id="settings"><textarea placeholder="What traits should ChatGPT have?"></textarea><button onclick="window.__saved=1;this.disabled=true">Save</button><button onclick="settings.hidden=true">Cancel</button></div>
+<div role="dialog" id="cd" hidden><h2>New project</h2><input placeholder="Project name"><button onclick="mk()">Create project</button></div>
+<div role="dialog" id="pd" hidden><textarea></textarea><button onclick="sv()">Save</button><button onclick="pd.hidden=true">Cancel</button></div>
+<script>
+window.__store = {}; let cur = '';
+function mk() { cur = cd.querySelector('input').value; cd.hidden = true; if (window.__noCreate) return;
+  list.insertAdjacentHTML('beforeend', '<a href="/g/p/project">' + cur + '</a>'); history.pushState({}, '', '/g/p/project');
+  main.innerHTML = '<h1>' + cur + '</h1><button onclick="op()">Add instructions</button>'; }
+function op() { pd.querySelector('textarea').value = window.__store[cur] || ''; pd.hidden = false; }
+function sv() { window.__store[cur] = pd.querySelector('textarea').value; pd.hidden = true; }
+</script></body>`;
+async function mockChat(h, extra = '') {
+  h.page = await browser.newPage();
+  await h.page.route('https://chatgpt.test/**', (r) => r.fulfill({ contentType: 'text/html', body: MOCK + extra }));
+  await h.page.goto('https://chatgpt.test/');
+  await h.page.evaluate(() => { let t = Date.now(); Date.now = () => (t += 6000); }); // step()'s 5 s double-click guard
+  await h.page.evaluate(src('chatgpt-config.js'));
+  return async (input, max = 80) => {
+    let r;
+    for (let i = 0; i < max; i++) { r = await h.page.evaluate((x) => window.__kunTask.step(x), input); if (r.state === 'done' || r.state === 'your-turn') break; }
+    return r;
+  };
+}
+const brief = { text: 'brief text kun:abcd1234', marker: 'kun:abcd1234' };
+T('chatgpt-config: no projects in the input -> done, projects false (as before)', async (h) => {
+  const run = await mockChat(h);
+  const r = await run(brief);
+  assert.equal(r.state, 'done');
+  const d = JSON.parse(r.detail);
+  assert.deepEqual([d.features.projects, d.applied.project, d.applied.instructions], [false, false, true]);
+});
+T('chatgpt-config: creates a missing project, sets its instructions, reads them back -> applied.project', async (h) => {
+  const run = await mockChat(h);
+  const projects = [{ name: 'databayt · alpha', text: 'alpha conventions\nline two' }, { name: 'databayt · beta', text: 'beta conventions' }];
+  const r = await run({ ...brief, projects });
+  assert.equal(r.state, 'done', r.detail);
+  const d = JSON.parse(r.detail);
+  assert.deepEqual([d.features.projects, d.applied.project], [true, true]);
+  assert.deepEqual(await h.page.evaluate(() => window.__store), { 'databayt · alpha': 'alpha conventions\nline two', 'databayt · beta': 'beta conventions' });
+});
+T('chatgpt-config: a plan with no projects UI is reported false, not a failure', async (h) => {
+  const run = await mockChat(h, '<script>document.getElementById("np").remove()</script>');
+  const r = await run({ ...brief, projects: [{ name: 'databayt · alpha', text: 'x' }] });
+  assert.equal(r.state, 'done');
+  const d = JSON.parse(r.detail);
+  assert.deepEqual([d.features.projects, d.applied.project, d.applied.instructions], [false, false, true]);
+});
+T('chatgpt-config: signed out stays your-turn with projects in the input', async (h) => {
+  Object.assign(h, await load('chatgpt-config.js', '<a href="/auth/login">Log in</a>'));
+  const r = await h.step({ ...brief, projects: [{ name: 'databayt · a', text: 'x' }] });
+  assert.equal(r.state, 'your-turn');
+});
