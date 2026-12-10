@@ -1,0 +1,119 @@
+{
+  "$comment": "Written 2026-12-10 for kun#351, before any Haiku prompt variant was run. Blind holdout for the front layer on Haiku: never tune against it; add a new file for the next round. [text, want]: want = a department (delegate), \"split\", or \"talk\" (answer or unsure are both right; a delegate is wrong).",
+  "cases": [
+    [
+      "the login page on hogwarts shows a white screen after the last deploy",
+      "tech"
+    ],
+    [
+      "add a column for national id to the students table and a migration",
+      "tech"
+    ],
+    [
+      "the attendance export to excel times out for big schools, make it faster",
+      "tech"
+    ],
+    ["why does the mkan build fail on cloudflare since yesterday", "tech"],
+    ["rename the grades block to results across the hogwarts repo", "tech"],
+    ["the android app crashes when a parent opens the timetable", "tech"],
+    ["prepare a price quote for a school with 420 students in Riyadh", "sales"],
+    ["which leads did we not call back this week", "sales"],
+    [
+      "draft a follow up to Al-Noor school, they asked about the instalments",
+      "sales"
+    ],
+    [
+      "write the proposal for the international school we met on Sunday",
+      "sales"
+    ],
+    ["how much has Al-Ibda paid so far and what is left", "sales"],
+    ["a parent says she cannot see her son's marks, help her", "support"],
+    [
+      "the teacher at King Fahad cannot open the live class, guide him",
+      "support"
+    ],
+    [
+      "answer the school's question about how to reset a student's password",
+      "support"
+    ],
+    [
+      "add an article to the help center about printing report cards",
+      "support"
+    ],
+    [
+      "what are our priorities for next month given the cash position",
+      "business"
+    ],
+    ["should we hire a second sales rep or wait until January", "business"],
+    ["record the decision to price hogwarts per student", "business"],
+    ["how many months of runway do we have", "business"],
+    [
+      "schedule three facebook posts for balqalam next week about exams",
+      "marketing"
+    ],
+    [
+      "write an instagram caption for the new mkan listing in Khartoum",
+      "marketing"
+    ],
+    ["how did last week's posts perform", "marketing"],
+    ["make a carousel explaining the parent app in five slides", "marketing"],
+    [
+      "cut the silences from the finance tutorial recording and add arabic captions",
+      "video"
+    ],
+    ["make a 30 second reel from the school onboarding footage", "video"],
+    ["record a demo video of the admission flow", "video"],
+    [
+      "make a hero image for the hogwarts landing page with a teacher and students",
+      "image"
+    ],
+    ["take screenshots of the new dashboard in arabic and english", "image"],
+    ["design an og image for the mkan home page", "image"],
+    [
+      "compare our school system price with the three main competitors in Sudan",
+      "rnd"
+    ],
+    ["research what parents in the Gulf expect from a school app", "rnd"],
+    [
+      "find out which curriculum the Saudi private schools use for grade 7",
+      "rnd"
+    ],
+    ["صفحة الدخول في هوغورتس لا تعمل بعد التحديث", "tech"],
+    ["أضف حقل رقم الهاتف لنموذج تسجيل الطالب", "tech"],
+    ["التطبيق بطيء جداً عند فتح جدول الحصص", "tech"],
+    ["جهز عرض سعر لمدرسة فيها ٣٠٠ طالب", "sales"],
+    ["من هم العملاء المحتملين الذين لم نتواصل معهم هذا الأسبوع", "sales"],
+    ["اكتب رسالة متابعة لمدرسة الإبداع بخصوص القسط الثاني", "sales"],
+    ["ولي أمر لا يستطيع رؤية درجات ابنه، ساعده", "support"],
+    ["المعلمة لا تستطيع الدخول للحصة المباشرة", "support"],
+    ["اكتب شرحاً في مركز المساعدة عن طباعة الشهادات", "support"],
+    ["ما هي أولوياتنا للربع القادم", "business"],
+    ["هل نوظف مندوب مبيعات جديد الآن", "business"],
+    ["جهز ثلاثة منشورات فيسبوك لبالقلم عن الامتحانات", "marketing"],
+    ["كيف كان أداء منشورات الأسبوع الماضي", "marketing"],
+    ["قص الفيديو التعليمي وأضف ترجمة عربية", "video"],
+    ["سجل فيديو لشرح خطوات القبول", "video"],
+    ["صمم صورة رئيسية لصفحة هوغورتس", "image"],
+    ["خذ لقطات شاشة للوحة التحكم الجديدة", "image"],
+    ["قارن أسعارنا بأسعار المنافسين في السودان", "rnd"],
+    ["hey", "talk"],
+    ["السلام عليكم", "talk"],
+    ["thanks, that's all for today", "talk"],
+    ["what can you do", "talk"],
+    ["كيف حالك", "talk"],
+    [
+      "fix the slow login page and then post on facebook that it is fixed",
+      "split"
+    ],
+    [
+      "quote a price for the new school and make a short video to send with it",
+      "split"
+    ],
+    [
+      "research competitor prices then update our pricing page copy and write a post about it",
+      "split"
+    ],
+    ["أصلح مشكلة الدخول ثم اكتب منشوراً للمدارس عن التحديث", "split"],
+    ["جهز عرض سعر لمدرسة النور وصمم صورة للعرض", "split"]
+  ]
+}
