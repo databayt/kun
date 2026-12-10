@@ -164,6 +164,10 @@ import { fill, type SocialDict } from "@/components/root/social/dictionary";
 import { useSocial, usePersisted } from "@/components/root/social/provider";
 import { MediaThumb } from "@/components/root/social/media-thumb";
 import {
+  TikTokPanel,
+  type TikTokPanelState,
+} from "@/components/root/social/tiktok-panel";
+import {
   GLASS,
   SPOTLIGHT_BAR,
   SPOTLIGHT_PANEL,
@@ -725,13 +729,28 @@ export function ReviewSpotlight({
   /** The field as it stood when the ask was filed — what "unchanged" means. */
   const askedFrom = React.useRef("");
 
+  // TikTok's own choices (privacy, interactions, disclosure) are made at
+  // post time on its panel; they cannot ride a schedule or a review link.
+  const tiktokOn = selectedChannels.includes("tiktok");
+  const [tiktokState, setTiktokState] = React.useState<TikTokPanelState>({
+    options: null,
+    blocked: null,
+  });
+  const [tiktokPublishId, setTiktokPublishId] = React.useState<string | null>(
+    null,
+  );
+
   const blockedReason = !trimmed
     ? t.blockedNoText
     : selectedChannels.length === 0
       ? t.blockedNoChannel
       : !transportsReady
         ? t.blockedTransport
-        : // Caught here rather than at the server, which checks the same thing:
+        : tiktokOn && destination !== "direct"
+          ? t.tiktokDirectOnly
+          : tiktokOn && tiktokState.blocked
+            ? tiktokState.blocked
+            : // Caught here rather than at the server, which checks the same thing:
           // a past time is a typo, and finding out after the button by way of
           // an error is worse than a button that says why it is off.
           destination === "schedule" &&
@@ -1034,7 +1053,11 @@ export function ReviewSpotlight({
       text: query,
       channels: selectedChannels,
       mediaUrls: composerMediaUrls,
+      ...(tiktokOn && destination === "direct" && tiktokState.options
+        ? { tiktok: tiktokState.options }
+        : {}),
     };
+    setTiktokPublishId(null);
     // The picker gives local wall-clock with no zone ("2026-08-25T18:00"). The
     // server does `new Date(...)` on whatever arrives, and Node reads a naive
     // string in the PROCESS's zone — UTC on Vercel — so sending it raw would
@@ -1084,6 +1107,11 @@ export function ReviewSpotlight({
         res = await publishPostDirect(payload);
       }
 
+      const tiktokOut = res.results?.find(
+        (r) => r.channel === "tiktok" && r.ok && r.externalId,
+      );
+      if (tiktokOut?.externalId) setTiktokPublishId(tiktokOut.externalId);
+
       if (res.ok) {
         if (destination !== "review") {
           setNotice(
@@ -1120,6 +1148,8 @@ export function ReviewSpotlight({
     composerMediaUrls,
     reviewQueue,
     destination,
+    tiktokOn,
+    tiktokState.options,
     t,
   ]);
 
@@ -1629,6 +1659,20 @@ export function ReviewSpotlight({
           )}
         </AnimatePresence>
       </CommandPrimitive>
+
+      {tiktokOn && destination === "direct" && (
+        <TikTokPanel
+          t={t}
+          product={product}
+          caption={query}
+          onCaption={setQuery}
+          mediaUrls={composerMediaUrls}
+          sending={sending}
+          onPost={() => void handleSend()}
+          onState={setTiktokState}
+          publishId={tiktokPublishId}
+        />
+      )}
 
       {/* What the send did. Under the box, because the box collapses and a
           notice inside it would vanish with the panel that carried it. */}

@@ -14,6 +14,15 @@
 
 import { freshAccessToken } from "@/lib/social-credentials";
 import { splitMedia } from "@/lib/media-kind";
+import {
+  buildPostInfo,
+  guardTikTokOptions,
+  isAudited,
+  parseCreatorInfo,
+  tiktokOptionsSchema,
+  type TikTokCreator,
+  type TikTokPostOptions,
+} from "@/lib/tiktok-options";
 
 const API = "https://open.tiktokapis.com/v2/post/publish";
 const MAX_TITLE = 2200;
@@ -50,14 +59,99 @@ function tiktokError(status: number, body: TikTokBody<unknown> | null): string {
   return `TikTok API error ${status}`;
 }
 
+/**
+ * creator_info for the brand's connected account — fetched fresh, never cached:
+ * the guidelines require the options shown to be the ones TikTok offers at the
+ * moment of posting. An error code (spam_risk_*, reached_active_user_cap …)
+ * means the creator can't post now; its text is the reason to show.
+ */
+export async function fetchCreatorInfo(
+  product: string,
+): Promise<{ ok: true; creator: TikTokCreator } | { ok: false; error: string }> {
+  const { token, error } = await getTikTokConfig(product);
+  if (!token) return { ok: false, error: error ?? `TikTok not connected for ${product}` };
+  try {
+    const res = await fetch(`${API}/creator_info/query/`, {
+      method: "POST",
+      headers: authHeaders(token),
+      signal: AbortSignal.timeout(10000),
+    });
+    const body = (await res.json().catch(() => null)) as TikTokBody<
+      Record<string, unknown>
+    > | null;
+    if (!res.ok || (body?.error?.code && body.error.code !== "ok")) {
+      return { ok: false, error: tiktokError(res.status, body) };
+    }
+    return { ok: true, creator: parseCreatorInfo(body?.data) };
+  } catch (err: unknown) {
+    return { ok: false, error: err instanceof Error ? err.message : "Failed to reach TikTok" };
+  }
+}
+
+export interface TikTokPublishStatus {
+  status: string;
+  failReason?: string;
+  postId?: string;
+}
+
+/** One poll of publish/status/fetch for a publish_id. */
+export async function fetchPublishStatus(
+  product: string,
+  publishId: string,
+): Promise<{ ok: true; status: TikTokPublishStatus } | { ok: false; error: string }> {
+  const { token, error } = await getTikTokConfig(product);
+  if (!token) return { ok: false, error: error ?? `TikTok not connected for ${product}` };
+  try {
+    const res = await fetch(`${API}/status/fetch/`, {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify({ publish_id: publishId }),
+      signal: AbortSignal.timeout(10000),
+    });
+    const body = (await res.json().catch(() => null)) as TikTokBody<{
+      status?: string;
+      fail_reason?: string;
+      publicaly_available_post_id?: Array<string | number>;
+    }> | null;
+    if (!res.ok || (body?.error?.code && body.error.code !== "ok")) {
+      return { ok: false, error: tiktokError(res.status, body) };
+    }
+    const d = body?.data;
+    return {
+      ok: true,
+      status: {
+        status: d?.status ?? "PROCESSING_DOWNLOAD",
+        failReason: d?.fail_reason,
+        postId: d?.publicaly_available_post_id?.[0]?.toString(),
+      },
+    };
+  } catch (err: unknown) {
+    return { ok: false, error: err instanceof Error ? err.message : "Failed to reach TikTok" };
+  }
+}
+
+function authHeaders(token: string) {
+  return {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json; charset=UTF-8",
+  };
+}
+
 export async function sendTikTokPost({
   product,
   text,
   mediaUrls = [],
+  options,
 }: {
   product: string;
   text: string;
   mediaUrls?: string[];
+  /**
+   * The creator's own choices from the post screen. Absent only for paths with
+   * no screen (an approval link, the relay): those keep the old behaviour of
+   * choosing the most private level the audit state allows.
+   */
+  options?: TikTokPostOptions;
 }): Promise<{ ok: boolean; error?: string; externalId?: string }> {
   const { images, videos } = splitMedia(mediaUrls);
   if (videos.length !== 1 || images.length > 0) {
@@ -72,33 +166,52 @@ export async function sendTikTokPost({
   const { token, error } = await getTikTokConfig(product);
   if (!token) return { ok: false, error: error ?? `TikTok not connected for ${product}` };
 
-  const headers = {
-    Authorization: `Bearer ${token}`,
-    "Content-Type": "application/json; charset=UTF-8",
-  };
+  const headers = authHeaders(token);
+  let chosen: TikTokPostOptions | undefined;
+  if (options) {
+    const parsed = tiktokOptionsSchema.safeParse(options);
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid TikTok options." };
+    }
+    chosen = parsed.data;
+    // Refused up front, before any request: an unaudited app can only post
+    // SELF_ONLY, and we will not quietly turn the creator's pick into that.
+    const early = guardTikTokOptions(chosen, { audited: isAudited(process.env.TIKTOK_APP_AUDITED) });
+    if (early) return { ok: false, error: early };
+  }
   try {
     const info = await fetch(`${API}/creator_info/query/`, {
       method: "POST",
       headers,
       signal: AbortSignal.timeout(10000),
     });
-    const infoBody = (await info.json().catch(() => null)) as TikTokBody<{
-      privacy_level_options?: string[];
-    }> | null;
+    const infoBody = (await info.json().catch(() => null)) as TikTokBody<
+      Record<string, unknown>
+    > | null;
     if (!info.ok || (infoBody?.error?.code && infoBody.error.code !== "ok")) {
       return { ok: false, error: tiktokError(info.status, infoBody) };
     }
-    const audited = (process.env.TIKTOK_APP_AUDITED ?? "").trim() === "true";
-    const privacy = choosePrivacy(infoBody?.data?.privacy_level_options ?? [], audited);
-    if (!privacy) {
-      return { ok: false, error: "TikTok creator_info offered no usable privacy level" };
+    const audited = isAudited(process.env.TIKTOK_APP_AUDITED);
+    const creator = parseCreatorInfo(infoBody?.data);
+    let postInfo: ReturnType<typeof buildPostInfo> | { title: string; privacy_level: string };
+    if (chosen) {
+      const refusal = guardTikTokOptions(chosen, { audited, allowed: creator.privacyOptions });
+      if (refusal) return { ok: false, error: refusal };
+      postInfo = buildPostInfo(text, chosen, creator);
+    } else {
+      const fallback = choosePrivacy(creator.privacyOptions, audited);
+      if (!fallback) {
+        return { ok: false, error: "TikTok creator_info offered no usable privacy level" };
+      }
+      postInfo = { title: text, privacy_level: fallback };
     }
+    const privacy = postInfo.privacy_level;
 
     const res = await fetch(`${API}/video/init/`, {
       method: "POST",
       headers,
       body: JSON.stringify({
-        post_info: { title: text, privacy_level: privacy },
+        post_info: postInfo,
         source_info: { source: "PULL_FROM_URL", video_url: videos[0] },
       }),
       signal: AbortSignal.timeout(20000),

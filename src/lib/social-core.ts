@@ -8,6 +8,7 @@
 import { z } from "zod";
 import { detectSocialLocale } from "@/lib/social-locale";
 import { deliverPost, type ChannelOutcome } from "@/lib/social-publish";
+import { tiktokOptionsSchema } from "@/lib/tiktok-options";
 import { sendReview } from "@/lib/social-review";
 import { createApprovalToken } from "@/lib/social-token";
 import { parseUnknownMark } from "@/lib/social-reap";
@@ -122,6 +123,9 @@ export const publishSchema = z
     // opened before the array shipped still posts. Folded into mediaUrls by
     // the transform below; remove with the composer's old payload shape.
     mediaUrl: httpsUrl.optional().or(z.literal("").transform(() => undefined)),
+    // The creator's TikTok choices (privacy, comment/duet/stitch, disclosure).
+    // Only the immediate paths carry them — they are chosen at post time.
+    tiktok: tiktokOptionsSchema.optional(),
     // ISO string from the composer's datetime input. Optional — absent means
     // publish or stage now.
     scheduledFor: z
@@ -906,7 +910,7 @@ export async function publishDirect(
     };
   }
 
-  const { product, text, channels, mediaUrls } = parsed.data;
+  const { product, text, channels, mediaUrls, tiktok } = parsed.data;
 
   let draftId: string | undefined;
   if (actor) {
@@ -925,6 +929,7 @@ export async function publishDirect(
     text,
     channels: [...channels],
     mediaUrls,
+    tiktok,
   });
 
   await recordPublishedPiece(product, text, mediaUrls, result.results);
@@ -993,7 +998,7 @@ export async function approve(
       error: parsed.error.issues[0]?.message ?? "Invalid input.",
     };
   }
-  const { product, text, channels, mediaUrls, scheduledFor } = parsed.data;
+  const { product, text, channels, mediaUrls, scheduledFor, tiktok } = parsed.data;
 
   // Schedule-mode time errors are caught BEFORE the claim below — a typo in
   // the date must not consume the draft.
@@ -1048,6 +1053,7 @@ export async function approve(
     text,
     channels: [...channels],
     mediaUrls,
+    tiktok,
   });
   await recordPublishedPiece(product, text, mediaUrls, result.results);
 
@@ -1130,7 +1136,7 @@ export async function schedule(
     };
   }
 
-  const { product, text, channels, mediaUrls, scheduledFor } = parsed.data;
+  const { product, text, channels, mediaUrls, scheduledFor, tiktok } = parsed.data;
   if (!scheduledFor) {
     return { ok: false, error: "Pick a date and time first." };
   }
@@ -1209,7 +1215,7 @@ export async function stageReview(input: unknown): Promise<ReviewResult> {
     };
   }
 
-  const { product, text, channels, mediaUrls } = parsed.data;
+  const { product, text, channels, mediaUrls, tiktok } = parsed.data;
 
   // One piece, one variant per selected channel. Each gets its own approval
   // link so a reviewer can take one channel and hold another — previously a

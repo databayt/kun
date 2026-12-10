@@ -23,6 +23,7 @@ import { sendInstagramPost } from "@/lib/instagram";
 import { sendLinkedInPost } from "@/lib/linkedin";
 import { sendXPost } from "@/lib/x";
 import { sendTikTokPost } from "@/lib/tiktok";
+import type { TikTokPostOptions } from "@/lib/tiktok-options";
 import { sendYouTubePost } from "@/lib/youtube";
 import { sendSocialPost } from "@/lib/hermes";
 import { applyUtm } from "@/lib/social-utm";
@@ -32,6 +33,8 @@ export interface DeliverInput {
   product: string;
   text: string;
   channels: ChannelId[];
+  /** The creator's choices from the TikTok post screen (privacy, interactions, disclosure). */
+  tiktok?: TikTokPostOptions;
   /**
    * Ordered, publicly reachable media set — usually /higgs or /carousel
    * renders on the CDN. Images and/or one video; kind is inferred from the
@@ -95,6 +98,7 @@ export async function deliverPost({
   text,
   channels,
   mediaUrls = [],
+  tiktok,
 }: DeliverInput): Promise<DeliverResult> {
   // Group by transport in ONE pass, before anything else.
   //
@@ -278,7 +282,7 @@ export async function deliverPost({
         ? sendXPost({ product, text: utm("x"), mediaUrls })
         : null,
       tiktokChannels.length > 0
-        ? sendTikTokPost({ product, text: utm("tiktok"), mediaUrls })
+        ? sendTikTokPost({ product, text: utm("tiktok"), mediaUrls, options: tiktok })
         : null,
       youtubeChannels.length > 0
         ? sendYouTubePost({ product, text: utm("youtube"), mediaUrls })
