@@ -1,0 +1,66 @@
+{
+  "id": "x",
+  "title": "X (Twitter) account and developer",
+  "category": "social",
+  "url": "https://x.com",
+  "owners": [
+    "brand",
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free",
+  "signup": {
+    "url": "https://x.com/i/flow/signup",
+    "steps": [
+      "Sign up with the brand alias in an isolated browser context.",
+      "Set the handle {brand.handle}.",
+      "Turn on 2FA with an authenticator app.",
+      "Open the developer console and create the project and app."
+    ],
+    "gates": [
+      "captcha",
+      "sms",
+      "public-post"
+    ]
+  },
+  "login": {
+    "method": "vault",
+    "steps": [
+      "Use the isolated browser context that holds the brand session."
+    ]
+  },
+  "keys": [
+    {
+      "env": "X_API_KEY",
+      "url": "https://developer.x.com",
+      "how": "page",
+      "steps": [
+        "Developer console, app, Keys and tokens, create and store the key and secret."
+      ]
+    }
+  ],
+  "share": {
+    "method": "none",
+    "steps": [
+      "Do not share the login."
+    ]
+  },
+  "renew": {
+    "cadence": "never",
+    "check": "API access is pay-per-use credits; check the balance."
+  },
+  "verify": "curl -sf https://api.x.com >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-12-09",
+      "text": "Sign-up in an isolated browser context raised no CAPTCHA; a second account in the same profile may."
+    },
+    {
+      "date": "2026-12-09",
+      "text": "The API is pay-per-use credits, no free write tier; posting stays manual until the org approves spend."
+    }
+  ],
+  "related": [
+    "namecheap-alias"
+  ]
+}

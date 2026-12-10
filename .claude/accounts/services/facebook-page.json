@@ -1,0 +1,87 @@
+{
+  "id": "facebook-page",
+  "title": "Facebook Page",
+  "category": "social",
+  "url": "https://www.facebook.com/pages/create",
+  "owners": [
+    "brand",
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free",
+  "signup": {
+    "url": "https://www.facebook.com/pages/create",
+    "steps": [
+      "Create the Page named {brand} from the admin profile.",
+      "Move it into the Business portfolio.",
+      "Assign it to the System User with Content access.",
+      "Derive the Page token and store it per brand."
+    ],
+    "gates": [
+      "captcha",
+      "public-post",
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "token",
+    "steps": [
+      "Use the Page token from the Keychain; no interactive login is needed for posting."
+    ]
+  },
+  "keys": [
+    {
+      "env": "FACEBOOK_PAGE_ACCESS_TOKEN_{brand}",
+      "how": "api",
+      "steps": [
+        "GET /{page-id}?fields=access_token with the System User token.",
+        "Check debug_token: type PAGE and expires_at 0.",
+        "Store via keychain.mjs set FACEBOOK_PAGE_ACCESS_TOKEN_{brand}."
+      ]
+    },
+    {
+      "env": "FACEBOOK_PAGE_ID_{brand}",
+      "how": "api",
+      "steps": [
+        "Read the id from Graph (me/accounts or the portfolio), not from the profile URL."
+      ]
+    }
+  ],
+  "share": {
+    "method": "role",
+    "steps": [
+      "Page settings or portfolio: add {person.email} with the needed task access."
+    ]
+  },
+  "renew": {
+    "cadence": "never",
+    "check": "debug_token expires_at must be 0."
+  },
+  "verify": "curl -sf \"https://graph.facebook.com/v25.0/me?access_token=$FACEBOOK_PAGE_ACCESS_TOKEN_{brand}\" >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-07-23",
+      "text": "The number in a profile.php URL is a profile number, not the Graph Page id; verify the id from Graph before storing it."
+    },
+    {
+      "date": "2026-08-23",
+      "text": "When adding a new Page to an app that already has Pages, Generate Token silently reuses the old grant: use Edit settings in the login dialog, select all Pages, Save, then regenerate."
+    },
+    {
+      "date": "2026-08-23",
+      "text": "Never revoke the app grant to start clean; it invalidates the permanent tokens of every other brand."
+    },
+    {
+      "date": "2026-08-23",
+      "text": "A Page owned by a portfolio does not appear in me/accounts; take its token from the System User."
+    },
+    {
+      "date": "2026-12-10",
+      "text": "Nothing is connected until a real post lands and is read back; retract the test post afterwards."
+    }
+  ],
+  "related": [
+    "meta-business",
+    "instagram"
+  ]
+}

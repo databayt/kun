@@ -1,7 +1,7 @@
 {
   "corpus": {
-    "skills_listed": 85,
-    "project_skills": 68,
+    "skills_listed": 84,
+    "project_skills": 67,
     "user_only_skills": 17,
     "listing_chars": 33334,
     "cases_total": 711,
@@ -762,14 +762,9 @@
       "when_to_use": "When creating, listing, previewing, or documenting an atom in /Users/abdout/codebase — a reusable composition of 2+ shadcn/ui primitives registered at /atoms and installable via npx codebase add. Triggers on \"atom <name>\", \"create an atom\", \"new atom\", \"register this as an atom\"."
     },
     {
-      "skill": "auth",
-      "description": "Sign in to any web service or CLI with the Keychain-stored databayt identities and reach what sits behind the login wall",
-      "when_to_use": "Use when a login wall blocks progress — a sign-in redirect, a CLI not authenticated, assets behind a dashboard. New accounts are /behalf. Triggers on: log into X, sign me in, not authenticated, session expired."
-    },
-    {
-      "skill": "behalf",
-      "description": "Web errands as Abdout — sign up, confirm, get keys",
-      "when_to_use": "Use when a site task must be done as Abdout: a new account, email confirmation or dashboard keys. Triggers on: on my behalf, sign up for, create an account, like cowork, نيابة عني."
+      "skill": "account",
+      "description": "One door for accounts, keys and pages — sign up, log in, connect, share, renew",
+      "when_to_use": "Use when an account, login, API key or page is the task: create or sign up for an account, log into a service, a CLI or site not authenticated, get the API key, connect a service, create a brand page, an official email, or a site errand done in the entity's name. Triggers on: account, accounts, sign up for, create an account, log into X, sign me in, not authenticated, session expired, on my behalf, like cowork, get the API key, connect <service>, create a page, official email, نيابة عني, حساب, أنشئ حساب, سجل دخول."
     },
     {
       "skill": "bench",
@@ -852,9 +847,9 @@
       "when_to_use": "Use when snapshotting Anthropic docs or assets into the local mirror — crawling code.claude.com and platform.claude.com pages for offline reference and rule harvesting. Triggers on: crawl anthropic, snapshot the docs, refresh the anthropic mirror."
     },
     {
-      "skill": "credentials",
-      "description": "Databayt API keys in the macOS Keychain — store, read, export",
-      "when_to_use": "Use when an API key must be stored, read or exported via the Keychain (value on stdin, never printed). Triggers on: credentials, api key, store the key, which keys do we have."
+      "skill": "keychain",
+      "description": "API keys and secrets in the OS keychain — store, read, inject, list",
+      "when_to_use": "Use when an API key or secret must be stored, read, injected into a command or exported via the OS keychain (value on stdin, never printed), or when asking which keys exist. Getting the key from a site is /account. Triggers on: keychain, credentials, api key, store the key, which keys do we have, secret, مفتاح."
     },
     {
       "skill": "decide",
@@ -1424,7 +1419,7 @@
     {
       "id": "trg:auth:log-into-x-8d16",
       "prompt": "log into X",
-      "label": "auth",
+      "label": "account",
       "source": "trigger_phrase",
       "tags": [],
       "split": "train"
@@ -1432,7 +1427,7 @@
     {
       "id": "trg:auth:sign-me-in-a237",
       "prompt": "sign me in",
-      "label": "auth",
+      "label": "account",
       "source": "trigger_phrase",
       "tags": [],
       "split": "train"
@@ -1440,7 +1435,7 @@
     {
       "id": "trg:auth:not-authenticated-b54a",
       "prompt": "not authenticated",
-      "label": "auth",
+      "label": "account",
       "source": "trigger_phrase",
       "tags": [],
       "split": "train"
@@ -1448,7 +1443,7 @@
     {
       "id": "trg:auth:session-expired-3098",
       "prompt": "session expired",
-      "label": "auth",
+      "label": "account",
       "source": "trigger_phrase",
       "tags": [],
       "split": "train"
@@ -1456,7 +1451,7 @@
     {
       "id": "trg:behalf:on-my-behalf-e54c",
       "prompt": "on my behalf",
-      "label": "behalf",
+      "label": "account",
       "source": "trigger_phrase",
       "tags": [
         "lexical"
@@ -1466,7 +1461,7 @@
     {
       "id": "trg:behalf:sign-up-for-4adb",
       "prompt": "sign up for",
-      "label": "behalf",
+      "label": "account",
       "source": "trigger_phrase",
       "tags": [],
       "split": "train"
@@ -1474,7 +1469,7 @@
     {
       "id": "trg:behalf:create-an-account-ffaa",
       "prompt": "create an account",
-      "label": "behalf",
+      "label": "account",
       "source": "trigger_phrase",
       "tags": [],
       "split": "train"
@@ -1482,7 +1477,7 @@
     {
       "id": "trg:behalf:like-cowork-2533",
       "prompt": "like cowork",
-      "label": "behalf",
+      "label": "account",
       "source": "trigger_phrase",
       "tags": [],
       "split": "train"
@@ -1490,7 +1485,7 @@
     {
       "id": "trg:behalf:نيابة-عني-b7e8",
       "prompt": "نيابة عني",
-      "label": "behalf",
+      "label": "account",
       "source": "trigger_phrase",
       "tags": [],
       "split": "train"
@@ -2296,7 +2291,7 @@
     {
       "id": "trg:credentials:credentials-e8fd",
       "prompt": "credentials",
-      "label": "credentials",
+      "label": "keychain",
       "source": "trigger_phrase",
       "tags": [
         "trivial"
@@ -2306,7 +2301,7 @@
     {
       "id": "trg:credentials:api-key-295b",
       "prompt": "api key",
-      "label": "credentials",
+      "label": "keychain",
       "source": "trigger_phrase",
       "tags": [],
       "split": "holdout"
@@ -2314,7 +2309,7 @@
     {
       "id": "trg:credentials:store-the-key-8d4a",
       "prompt": "store the key",
-      "label": "credentials",
+      "label": "keychain",
       "source": "trigger_phrase",
       "tags": [],
       "split": "train"
@@ -2322,7 +2317,7 @@
     {
       "id": "trg:credentials:which-keys-do-we-have-d372",
       "prompt": "which keys do we have",
-      "label": "credentials",
+      "label": "keychain",
       "source": "trigger_phrase",
       "tags": [],
       "split": "train"
@@ -7025,7 +7020,7 @@
     {
       "id": "spell:ministry:behalf-41ff",
       "prompt": "behalf",
-      "label": "behalf",
+      "label": "account",
       "source": "vocab_spell",
       "tags": [
         "trivial"
@@ -7476,7 +7471,7 @@
     {
       "id": "real:behalf:let-s-create-the-tiktok-account-6748",
       "prompt": "let's create the tiktok account",
-      "label": "behalf",
+      "label": "account",
       "source": "real_pair",
       "tags": [
         "real"
@@ -7665,7 +7660,7 @@
     {
       "id": "real:auth:config-google-and-facebook-and-enusre-it-functio-a946",
       "prompt": "config google and facebook and enusre it function end to end",
-      "label": "auth",
+      "label": "account",
       "source": "real_pair",
       "tags": [
         "real"
@@ -7921,22 +7916,6 @@
       "claude_md_routed": true,
       "has_when_to_use": true
     },
-    "auth": {
-      "support": 5,
-      "chars": 336,
-      "scope": "project",
-      "fp_cost": 1,
-      "claude_md_routed": false,
-      "has_when_to_use": true
-    },
-    "behalf": {
-      "support": 7,
-      "chars": 238,
-      "scope": "project",
-      "fp_cost": 1,
-      "claude_md_routed": false,
-      "has_when_to_use": true
-    },
     "bench": {
       "support": 7,
       "chars": 550,
@@ -8060,14 +8039,6 @@
     "crawl-anthropic": {
       "support": 3,
       "chars": 304,
-      "scope": "project",
-      "fp_cost": 1,
-      "claude_md_routed": false,
-      "has_when_to_use": true
-    },
-    "credentials": {
-      "support": 4,
-      "chars": 249,
       "scope": "project",
       "fp_cost": 1,
       "claude_md_routed": false,
@@ -8564,6 +8535,22 @@
     "wire": {
       "support": 5,
       "chars": 524,
+      "scope": "project",
+      "fp_cost": 1,
+      "claude_md_routed": false,
+      "has_when_to_use": true
+    },
+    "account": {
+      "support": 12,
+      "chars": 597,
+      "scope": "project",
+      "fp_cost": 1,
+      "claude_md_routed": false,
+      "has_when_to_use": true
+    },
+    "keychain": {
+      "support": 4,
+      "chars": 379,
       "scope": "project",
       "fp_cost": 1,
       "claude_md_routed": false,

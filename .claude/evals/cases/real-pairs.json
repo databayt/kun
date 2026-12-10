@@ -8,7 +8,7 @@
     "too_distant": 23,
     "max_distance": 40
   },
-  "distinct_skills": 23,
+  "distinct_skills": 22,
   "by_skill": {
     "deploy": 70,
     "jobs": 15,
@@ -16,7 +16,6 @@
     "dev": 6,
     "textbook": 4,
     "report": 3,
-    "behalf": 3,
     "anthropic-skills:xlsx": 2,
     "textbook-bench": 2,
     "dataviz": 2,
@@ -25,22 +24,22 @@
     "shoot": 2,
     "record": 2,
     "bench": 2,
-    "auth": 2,
     "anthropic-skills:computer-use": 1,
     "higgs": 1,
     "blur": 1,
     "artifact-design": 1,
     "cloudflare": 1,
     "run": 1,
-    "pwa": 1
+    "pwa": 1,
+    "account": 5
   },
   "ambiguous_prompts": [
     {
       "prompt": "resume",
       "skills": [
-        "behalf",
-        "deploy",
-        "claude-api"
+        "account",
+        "claude-api",
+        "deploy"
       ]
     }
   ],
@@ -111,7 +110,7 @@
     },
     {
       "prompt": "let's create the tiktok account",
-      "skill": "behalf",
+      "skill": "account",
       "args": "Create a TikTok Business account @mkan.kigali for mkan Kigali monthly rentals (category Real Estate, bio: \"Houses & apartments for rent in Kigali 🏠 Monthly · Verified · No fake listings\", link https://www.mkan.sd/en/find)",
       "distance": 5,
       "rejected": null,
@@ -263,7 +262,7 @@
     },
     {
       "prompt": "config google and facebook and enusre it function end to end",
-      "skill": "auth",
+      "skill": "account",
       "args": "Sign into Google (and Facebook) in the Playwright browser to complete an OAuth round trip on http://localhost:3000/ar/login for the space app",
       "distance": 36,
       "rejected": null,
@@ -369,7 +368,7 @@
     },
     {
       "prompt": "resume",
-      "skill": "behalf",
+      "skill": "account",
       "args": "Sign up / log in to Meridial marketplace (https://marketplace.inv.tech/login) as osmanabdout@hotmail.com and upload Abdout's resume to auto-populate the profile — the \"Next Steps\" after his two Meridial (Invisible) AI-trainer applications on 2026-10-21. Use the AI-expert CV PDF from jobs/ (the one submitted: Osman_Abdout_CV_Invisible_Technologies_Meridial.pdf). Email OTP arrives in hotmail via Mail.app.",
       "distance": 48,
       "rejected": "continuation",
@@ -385,7 +384,7 @@
     },
     {
       "prompt": "let's create the tiktok account",
-      "skill": "behalf",
+      "skill": "account",
       "args": "Create a TikTok Business account @mkan.kigali for mkan Kigali monthly rentals (category Real Estate, bio: \"Houses & apartments for rent in Kigali 🏠 Monthly · Verified · No fake listings\", link https://www.mkan.sd/en/find)",
       "distance": 5,
       "rejected": null,
@@ -705,7 +704,7 @@
     },
     {
       "prompt": "config google and facebook and enusre it function end to end",
-      "skill": "auth",
+      "skill": "account",
       "args": "Sign into Google (and Facebook) in the Playwright browser to complete an OAuth round trip on http://localhost:3000/ar/login for the space app",
       "distance": 36,
       "rejected": null,

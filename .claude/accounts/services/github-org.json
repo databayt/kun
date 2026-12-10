@@ -1,0 +1,59 @@
+{
+  "id": "github-org",
+  "title": "GitHub organisation",
+  "category": "code",
+  "url": "https://github.com/organizations/plan",
+  "owners": [
+    "org"
+  ],
+  "identity": "person-mail",
+  "cost": "free",
+  "signup": {
+    "url": "https://github.com/organizations/plan",
+    "steps": [
+      "Sign in as the org owner's personal account.",
+      "Create the organisation named {org.name} on the free plan.",
+      "Set the billing email to {org.mailbox}.",
+      "Enable 2FA requirement for members."
+    ],
+    "gates": [
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "device",
+    "adapter": "github-device",
+    "steps": [
+      "Log in as the owner person with the github recipe."
+    ]
+  },
+  "cli": {
+    "name": "gh",
+    "login": "gh auth login",
+    "probe": "gh api /user/memberships/orgs --jq '.[].organization.login'"
+  },
+  "share": {
+    "method": "org-invite",
+    "steps": [
+      "Run gh api -X PUT /orgs/{org.name}/memberships/{person.handle} -f role=member.",
+      "The invitee accepts from their email."
+    ]
+  },
+  "renew": {
+    "cadence": "never"
+  },
+  "verify": "gh api /user/memberships/orgs >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-12-02",
+      "text": "Org invites are fully automatable with gh and an owner token; no browser needed."
+    },
+    {
+      "date": "2026-12-09",
+      "text": "Do not create the org from an account that is new or flagged; use the established owner account."
+    }
+  ],
+  "related": [
+    "github"
+  ]
+}

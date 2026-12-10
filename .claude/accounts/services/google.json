@@ -1,0 +1,60 @@
+{
+  "id": "google",
+  "title": "Google account (company)",
+  "category": "business",
+  "url": "https://accounts.google.com",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free",
+  "signup": {
+    "url": "https://accounts.google.com/signup",
+    "steps": [
+      "Create the account on {org.mailbox} (use an existing address as the Google login).",
+      "Set the business name {org.name}.",
+      "Confirm the emailed code (read by the org owner's IMAP reader)."
+    ],
+    "gates": [
+      "captcha",
+      "sms",
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "vault",
+    "steps": [
+      "Use the signed-in session in the vault browser.",
+      "Never retry a rejected password; repeated tries risk a lockout."
+    ]
+  },
+  "share": {
+    "method": "none",
+    "steps": [
+      "One company account owns shared assets such as store developer accounts; people use their own accounts."
+    ]
+  },
+  "renew": {
+    "cadence": "never"
+  },
+  "verify": "curl -sf https://accounts.google.com >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-11-28",
+      "text": "A password that is not in the Keychain is not recoverable by guessing; both stored candidates were rejected. A person signs in once in the vault and the session persists."
+    },
+    {
+      "date": "2026-12-01",
+      "text": "Account creation on a phone browser succeeded where desktop automation was challenged."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Google can restrict a service (for example Gemini) on an account for policy reasons; do not retry or work around it, the appeal is the owner's."
+    }
+  ],
+  "related": [
+    "google-play",
+    "neon",
+    "gemini-aistudio"
+  ]
+}

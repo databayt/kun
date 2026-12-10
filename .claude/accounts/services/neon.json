@@ -1,0 +1,83 @@
+{
+  "id": "neon",
+  "title": "Neon Postgres",
+  "category": "db",
+  "url": "https://console.neon.tech",
+  "owners": [
+    "org"
+  ],
+  "identity": "google",
+  "cost": "free-tier",
+  "signup": {
+    "url": "https://console.neon.tech",
+    "steps": [
+      "Continue with the org Google account.",
+      "Create the project in the region nearest the users.",
+      "Create a role per app; never share the owner role."
+    ],
+    "gates": [
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "vault",
+    "steps": [
+      "Use the signed-in console in the vault browser.",
+      "If Google asks to verify the account, a person completes it."
+    ]
+  },
+  "keys": [
+    {
+      "env": "DATABASE_URL",
+      "url": "https://console.neon.tech",
+      "how": "page",
+      "steps": [
+        "Project, Connection details, choose the role and pooled host.",
+        "Write the string straight into the env store; never echo the password into a transcript."
+      ]
+    }
+  ],
+  "cli": {
+    "name": "neonctl",
+    "install": "pnpm add -g neonctl",
+    "login": "neonctl auth",
+    "probe": "neonctl me"
+  },
+  "mcp": {
+    "name": "Neon",
+    "note": "Projects, branches and SQL; its connection-string tool returns the role password, so avoid it."
+  },
+  "share": {
+    "method": "member",
+    "steps": [
+      "Console, project or org settings, invite {person.email}.",
+      "No repo helper adds members; this is a console step."
+    ]
+  },
+  "renew": {
+    "cadence": "never"
+  },
+  "verify": "neonctl me >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-11-21",
+      "text": "CLI credentials expire and a command then blocks on a browser OAuth that hangs scripts; check the expiry first and ask a person to re-auth."
+    },
+    {
+      "date": "2026-11-21",
+      "text": "Verify which identity owns the console before creating resources; the sign-in identity and the org owner email can differ."
+    },
+    {
+      "date": "2026-11-21",
+      "text": "Get a connection string without the password in the transcript: set the role password server-side and fetch it encrypted, or let the person paste it into the env file."
+    },
+    {
+      "date": "2026-11-09",
+      "text": "Take a restore point before touching prod data."
+    }
+  ],
+  "related": [
+    "google",
+    "vercel"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "instagram",
+  "title": "Instagram professional account",
+  "category": "social",
+  "url": "https://www.instagram.com",
+  "owners": [
+    "brand",
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free",
+  "signup": {
+    "url": "https://www.instagram.com/accounts/emailsignup/",
+    "steps": [
+      "Create from the brand Page's Create a new Instagram profile option, or sign up with the brand alias.",
+      "Choose Business and the category.",
+      "Link it to the Facebook Page and the portfolio.",
+      "Turn on 2FA with an authenticator app."
+    ],
+    "gates": [
+      "captcha",
+      "sms",
+      "public-post",
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "vault",
+    "steps": [
+      "Use the signed-in session; first sign-in on a new device may ask for a human check."
+    ]
+  },
+  "keys": [
+    {
+      "env": "INSTAGRAM_USER_ID_{brand}",
+      "how": "api",
+      "steps": [
+        "GET /{page-id}?fields=instagram_business_account with the System User token.",
+        "Store the id in the Keychain."
+      ]
+    }
+  ],
+  "share": {
+    "method": "role",
+    "steps": [
+      "Add the person through the Business portfolio, not by sharing the password."
+    ]
+  },
+  "renew": {
+    "cadence": "never"
+  },
+  "verify": "curl -sf \"https://graph.facebook.com/v25.0/$INSTAGRAM_USER_ID_{brand}?fields=username&access_token=$META_SYSTEM_USER_TOKEN\" >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-12-09",
+      "text": "Exact handles are often taken; pick the closest brand-consistent handle and record it."
+    },
+    {
+      "date": "2026-12-09",
+      "text": "The link-to-Page step can error out on first try; finish it from the Page's settings."
+    },
+    {
+      "date": "2026-12-10",
+      "text": "Publishing works through the Graph API once the account is Business and linked; first post proven read-back."
+    }
+  ],
+  "related": [
+    "facebook-page",
+    "meta-business"
+  ]
+}

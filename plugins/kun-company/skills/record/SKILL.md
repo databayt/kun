@@ -56,8 +56,8 @@ CLI: `bash ~/.claude/scripts/record.sh <cmd>` (canonical copy in kun).
 - **Gmail OTP** — for flows using a Gmail identity: the Gmail MCP
   (`search_threads` newest-first → `get_message`) reads codes without any screen work.
   Note it's a claude.ai connector — absent in headless runs; fall back to the browser.
-- **Any other login wall** → `/auth` (Keychain identities, Safari autofill) and
-  `/credentials`. Never type a password into chat or a recorded frame.
+- **Any other login wall** → `/account` (Keychain identities, the session vault) and
+  `/keychain`. Never type a password into chat or a recorded frame.
 
 ## Browser lanes — pick ONE per take
 

@@ -1,0 +1,72 @@
+{
+  "id": "mtn-momo",
+  "title": "MTN MoMo Developer",
+  "category": "payments",
+  "url": "https://momodeveloper.mtn.com",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free",
+  "signup": {
+    "url": "https://momodeveloper.mtn.com",
+    "steps": [
+      "Sign up with {org.mailbox}.",
+      "Confirm the emailed link.",
+      "Subscribe to the Collections product to get the primary key.",
+      "Provision the sandbox API user and key by script against the callback host."
+    ],
+    "gates": [
+      "captcha",
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "password",
+    "steps": [
+      "Sign in with email and password."
+    ]
+  },
+  "keys": [
+    {
+      "env": "MOMO_SUBSCRIPTION_KEY",
+      "url": "https://momodeveloper.mtn.com/profile",
+      "how": "page",
+      "steps": [
+        "Profile, Subscriptions, copy the primary key."
+      ]
+    },
+    {
+      "env": "MOMO_API_KEY",
+      "how": "api",
+      "steps": [
+        "POST /v1_0/apiuser then /apikey with the subscription key.",
+        "Store via keychain.mjs set MOMO_API_KEY."
+      ]
+    }
+  ],
+  "share": {
+    "method": "none",
+    "steps": [
+      "One subscription per product; keys stay in the Keychain."
+    ]
+  },
+  "renew": {
+    "cadence": "never",
+    "check": "Sandbox only; production needs a separate onboarding."
+  },
+  "verify": "test -n \"$MOMO_SUBSCRIPTION_KEY\"",
+  "gotchas": [
+    {
+      "date": "2026-10-18",
+      "text": "The sign-up CAPTCHA token is tied to the person's own click; if the page says Invalid solution, ask them to tick and submit at once."
+    },
+    {
+      "date": "2026-11-02",
+      "text": "The sandbox API user is created by script and needs a callback host; the sandbox is not production."
+    }
+  ],
+  "related": [
+    "namecheap-alias"
+  ]
+}

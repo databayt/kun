@@ -100,7 +100,7 @@ The free ElevenLabs plan may only voice an internal animatic.
 ## Authentication
 
 - **Connectors and plugin servers** sign in with OAuth. A server that shows `Needs authentication` in `claude mcp list` needs `/mcp` in Claude Code, or one click in Claude desktop.
-- **Local servers** read keys from the Keychain through the [credentials](/docs/credentials) lane and the central `.env`. Keys are never written into `mcp.json`.
+- **Local servers** read keys from the Keychain through the [keychain](/docs/keychain) lane and the central `.env`. Keys are never written into `mcp.json`.
 - **Remove a server you don't use; don't just disable it.** An unused server still costs context on every session.
 
 See [MCP](/docs/mcp) for how servers load, and [Interconnection](/docs/interconnection) for how a keyword reaches the right one.

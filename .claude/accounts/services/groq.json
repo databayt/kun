@@ -1,0 +1,58 @@
+{
+  "id": "groq",
+  "title": "Groq",
+  "category": "ai",
+  "url": "https://console.groq.com",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free-tier",
+  "signup": {
+    "url": "https://console.groq.com",
+    "steps": [
+      "Try sign-in with the org identity.",
+      "If it reports the account is not in any organisation, stop: self sign-up is closed.",
+      "Retry later or ask for an invite."
+    ],
+    "gates": [
+      "owner-approval",
+      "anti-bot"
+    ]
+  },
+  "login": {
+    "method": "oauth",
+    "steps": [
+      "Continue with the org Google account."
+    ]
+  },
+  "keys": [
+    {
+      "env": "GROQ_API_KEY",
+      "url": "https://console.groq.com/keys",
+      "how": "page",
+      "steps": [
+        "Create API key and store via keychain.mjs set GROQ_API_KEY."
+      ]
+    }
+  ],
+  "share": {
+    "method": "none",
+    "steps": [
+      "Per person."
+    ]
+  },
+  "renew": {
+    "cadence": "never"
+  },
+  "verify": "curl -sf -H \"Authorization: Bearer $GROQ_API_KEY\" https://api.groq.com/openai/v1/models >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-12-09",
+      "text": "Sign-in with two different org identities was rejected as not belonging to any organisation; self sign-up looked closed. Do not loop; record and move on."
+    }
+  ],
+  "related": [
+    "openrouter"
+  ]
+}

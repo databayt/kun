@@ -1,0 +1,61 @@
+{
+  "id": "nvidia",
+  "title": "NVIDIA build (NIM free tier)",
+  "category": "ai",
+  "url": "https://build.nvidia.com",
+  "owners": [
+    "person"
+  ],
+  "identity": "person-mail",
+  "cost": "free-tier",
+  "signup": {
+    "url": "https://build.nvidia.com",
+    "steps": [
+      "Sign in with {person.email} and create the NVIDIA account.",
+      "Verify the phone number.",
+      "Generate an API key on the keys page."
+    ],
+    "gates": [
+      "sms",
+      "captcha"
+    ]
+  },
+  "login": {
+    "method": "password",
+    "steps": [
+      "Sign in with the NVIDIA account."
+    ]
+  },
+  "keys": [
+    {
+      "env": "NVIDIA_API_KEY",
+      "url": "https://build.nvidia.com/settings/api-keys",
+      "how": "adapter",
+      "adapter": "nvidia-key",
+      "steps": [
+        "Run the nvidia-key adapter, or Generate Key on the page.",
+        "Store via keychain.mjs set NVIDIA_API_KEY."
+      ]
+    }
+  ],
+  "share": {
+    "method": "none",
+    "steps": [
+      "Per person; the phone verification binds it."
+    ]
+  },
+  "renew": {
+    "cadence": "never",
+    "check": "Keys can expire; read the date on the keys page."
+  },
+  "verify": "curl -sf -H \"Authorization: Bearer $NVIDIA_API_KEY\" https://integrate.api.nvidia.com/v1/models >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-12-09",
+      "text": "Phone verification is a person's step; the key then works the same day."
+    }
+  ],
+  "related": [
+    "openrouter"
+  ]
+}

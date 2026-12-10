@@ -78,7 +78,7 @@ matters — it widens what is retained.
 
 ### B. Vault — attach to Abdout's signed-in Chrome on :9222
 
-The same session vault `/behalf` and the `chrome-devtools` MCP use (`~/.claude/bin/chrome-debug.sh`
+The same session vault `/account` and the `chrome-devtools` MCP use (`~/.claude/bin/chrome-debug.sh`
 starts it). Run the **same scenario in connect mode** on a fresh tab — REA drives it from the
 first request, so the page load is captured, with Abdout's cookies:
 

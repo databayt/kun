@@ -6,7 +6,7 @@
 # Reads hotmail through Mail.app (scripts/seek/mail-read.applescript; INBOX +
 # Junk). Prints only the newest match — `code: 123456` or `link: https://…` —
 # never a whole email. Exit 1 when nothing matched before --wait ran out.
-# Used by the `behalf` skill to finish sign-ups without asking Abdout.
+# Used by the `account` skill to finish sign-ups without asking Abdout.
 set -euo pipefail
 
 ACCOUNT="osmanabdout@hotmail.com"

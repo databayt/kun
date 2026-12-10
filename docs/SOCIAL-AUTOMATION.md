@@ -85,7 +85,7 @@ Aggregator = fast breadth, someone else maintains the gating, recurring cost.
   which exist, which are dormant (`@databayt` on X), and which are still to claim.
 - All platform tokens live **server-side only** — never `NEXT_PUBLIC`. The one browser-exposed
   value is `NEXT_PUBLIC_HERMES_API_URL` (the health-check URL).
-- Keys go in the central `.env` / Keychain per the credentials skill, not scattered files.
+- Keys go in the central `.env` / Keychain per the keychain skill, not scattered files.
 
 ## Doctrine conflicts (each needs a call)
 

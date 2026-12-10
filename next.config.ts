@@ -97,6 +97,17 @@ const nextConfig: NextConfig = {
         destination: "/:lang/docs/machine/pool#join",
         permanent: true,
       },
+      // auth, behalf and credentials merged into account + keychain (2026-12-10, kun#324).
+      {
+        source: "/:lang(en|ar)/docs/:old(auth|behalf)",
+        destination: "/:lang/docs/account",
+        permanent: true,
+      },
+      {
+        source: "/:lang(en|ar)/docs/credentials",
+        destination: "/:lang/docs/keychain",
+        permanent: true,
+      },
       // The Social Hub moved up out of /engine — keep old links alive.
       {
         source: "/:lang/engine/social",

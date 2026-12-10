@@ -1,0 +1,73 @@
+{
+  "id": "hetzner",
+  "title": "Hetzner Cloud",
+  "category": "cloud",
+  "url": "https://console.hetzner.cloud",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "paid",
+  "signup": {
+    "url": "https://accounts.hetzner.com/signUp",
+    "steps": [
+      "Register with {org.mailbox} as the organisation.",
+      "Submit the verification the console asks for.",
+      "Create a project and add an SSH key.",
+      "Create an API token for the project."
+    ],
+    "gates": [
+      "kyc",
+      "payment",
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "vault",
+    "steps": [
+      "Use the signed-in console in the vault browser."
+    ]
+  },
+  "keys": [
+    {
+      "env": "HCLOUD_TOKEN",
+      "url": "https://console.hetzner.cloud",
+      "how": "page",
+      "steps": [
+        "Project, Security, API tokens, generate with Read and Write.",
+        "Store via keychain.mjs set HCLOUD_TOKEN."
+      ]
+    }
+  ],
+  "cli": {
+    "name": "hcloud",
+    "install": "brew install hcloud",
+    "login": "hcloud context create {org.name}",
+    "probe": "hcloud server list"
+  },
+  "share": {
+    "method": "member",
+    "steps": [
+      "Project, Members, invite {person.email}."
+    ]
+  },
+  "renew": {
+    "cadence": "never",
+    "check": "Invoices are monthly; confirm the card is valid."
+  },
+  "verify": "curl -sf -H \"Authorization: Bearer $HCLOUD_TOKEN\" https://api.hetzner.cloud/v1/servers >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-11-09",
+      "text": "Account verification checks the legal identity and address against an ID document; the name must match the document exactly. This is a human step."
+    },
+    {
+      "date": "2026-11-14",
+      "text": "Self-hosted services (CRM backend, live video) run here; changing their env needs the documented switch script, not an empty value."
+    }
+  ],
+  "related": [
+    "twenty-crm",
+    "livekit"
+  ]
+}

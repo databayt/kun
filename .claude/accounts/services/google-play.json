@@ -1,0 +1,62 @@
+{
+  "id": "google-play",
+  "title": "Google Play Console",
+  "category": "store",
+  "url": "https://play.google.com/console",
+  "owners": [
+    "org"
+  ],
+  "identity": "google",
+  "cost": "paid",
+  "signup": {
+    "url": "https://play.google.com/console/signup",
+    "steps": [
+      "Sign in with the company Google account.",
+      "Choose Organization, not Personal.",
+      "Enter the legal entity details and the D-U-N-S number.",
+      "Pay the one-time fee and complete identity verification."
+    ],
+    "gates": [
+      "payment",
+      "kyc",
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "vault",
+    "steps": [
+      "Use the company Google session in the vault browser."
+    ]
+  },
+  "share": {
+    "method": "role",
+    "steps": [
+      "Console, Users and permissions, invite {person.email} with a role per app."
+    ]
+  },
+  "renew": {
+    "cadence": "never"
+  },
+  "verify": "curl -sf https://play.google.com/console >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-11-27",
+      "text": "An organisation account needs a D-U-N-S number; order it early, it takes weeks."
+    },
+    {
+      "date": "2026-11-27",
+      "text": "A package name can never change after the first upload."
+    },
+    {
+      "date": "2026-11-27",
+      "text": "Store policy rejects near-identical branded copies from one vendor account; per-customer branded apps belong under the customer's own developer account."
+    },
+    {
+      "date": "2026-11-27",
+      "text": "Store builds may not self-update; a separate sideload channel is needed for in-app updates."
+    }
+  ],
+  "related": [
+    "google"
+  ]
+}

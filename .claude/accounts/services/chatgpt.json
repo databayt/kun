@@ -1,0 +1,66 @@
+{
+  "id": "chatgpt",
+  "title": "ChatGPT (subscription seat)",
+  "category": "ai",
+  "url": "https://chatgpt.com",
+  "owners": [
+    "person"
+  ],
+  "identity": "person-mail",
+  "cost": "paid",
+  "signup": {
+    "url": "https://chatgpt.com",
+    "steps": [
+      "Sign in with {person.email}.",
+      "The login code arrives by email; the org owner's reader fetches it if needed.",
+      "Choose the approved plan."
+    ],
+    "gates": [
+      "payment",
+      "sms",
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "device",
+    "adapter": "codex-device",
+    "steps": [
+      "Run codex login and open the device page.",
+      "Enter the code and approve."
+    ]
+  },
+  "cli": {
+    "name": "codex",
+    "install": "pnpm add -g @openai/codex",
+    "login": "codex login",
+    "probe": "codex --version"
+  },
+  "share": {
+    "method": "seat",
+    "steps": [
+      "One seat per person; never pooled."
+    ]
+  },
+  "renew": {
+    "cadence": "30d",
+    "check": "Plan page renewal date."
+  },
+  "verify": "codex --version >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-12-08",
+      "text": "Signing in to the vault browser works with the emailed code; the web text box and send button get renamed, so selectors need maintenance."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Pick image tools per job: text-in-scene and packaging suit this seat; reference-driven house style suits another."
+    },
+    {
+      "date": "2026-12-08",
+      "text": "Personalisation settings can be set through the chatgpt-config adapter."
+    }
+  ],
+  "related": [
+    "gemini-aistudio"
+  ]
+}

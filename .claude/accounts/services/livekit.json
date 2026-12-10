@@ -1,0 +1,73 @@
+{
+  "id": "livekit",
+  "title": "LiveKit (live video)",
+  "category": "comms",
+  "url": "https://cloud.livekit.io",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free-tier",
+  "signup": {
+    "url": "https://cloud.livekit.io",
+    "steps": [
+      "Sign in with the org identity and create a project (free plan).",
+      "Create an API key pair.",
+      "For self-host, provision the server on the cloud host and use the switch script to change the active lane."
+    ],
+    "gates": [
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "oauth",
+    "steps": [
+      "Continue with the org identity."
+    ]
+  },
+  "keys": [
+    {
+      "env": "LIVEKIT_API_KEY",
+      "url": "https://cloud.livekit.io",
+      "how": "page",
+      "steps": [
+        "Project, Settings, Keys, create."
+      ]
+    },
+    {
+      "env": "LIVEKIT_API_SECRET",
+      "how": "page",
+      "steps": [
+        "Shown once; store at once."
+      ]
+    }
+  ],
+  "share": {
+    "method": "member",
+    "steps": [
+      "Project, Members, invite {person.email}."
+    ]
+  },
+  "renew": {
+    "cadence": "never",
+    "check": "The free plan has a hard minute cap; watch usage."
+  },
+  "verify": "test -n \"$LIVEKIT_API_KEY\" && test -n \"$LIVEKIT_API_SECRET\"",
+  "gotchas": [
+    {
+      "date": "2026-11-09",
+      "text": "After any secret change a running container keeps its old env; deploy from the live build dir, restart through the ops route, then verify the key prefix in the server logs."
+    },
+    {
+      "date": "2026-11-09",
+      "text": "Never set an env value to an empty string; the app validates a minimum length and every route fails."
+    },
+    {
+      "date": "2026-11-09",
+      "text": "Rotate keys with zero downtime by listing both keys on the server until the app has the new one."
+    }
+  ],
+  "related": [
+    "hetzner"
+  ]
+}

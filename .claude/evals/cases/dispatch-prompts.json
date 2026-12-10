@@ -23,14 +23,9 @@
       "when_to_use": "When creating, listing, previewing, or documenting an atom in /Users/abdout/codebase — a reusable composition of 2+ shadcn/ui primitives registered at /atoms and installable via npx codebase add. Triggers on \"atom <name>\", \"create an atom\", \"new atom\", \"register this as an atom\"."
     },
     {
-      "skill": "auth",
-      "description": "Sign in to any web service or CLI with the Keychain-stored databayt identities and reach what sits behind the login wall",
-      "when_to_use": "Use when a login wall blocks progress — a sign-in redirect, a CLI not authenticated, assets behind a dashboard. New accounts are /behalf. Triggers on: log into X, sign me in, not authenticated, session expired."
-    },
-    {
-      "skill": "behalf",
-      "description": "Web errands as Abdout — sign up, confirm, get keys",
-      "when_to_use": "Use when a site task must be done as Abdout: a new account, email confirmation or dashboard keys. Triggers on: on my behalf, sign up for, create an account, like cowork, نيابة عني."
+      "skill": "account",
+      "description": "One door for accounts, keys and pages — sign up, log in, connect, share, renew",
+      "when_to_use": "Use when an account, login, API key or page is the task: create or sign up for an account, log into a service, a CLI or site not authenticated, get the API key, connect a service, create a brand page, an official email, or a site errand done in the entity's name. Triggers on: account, accounts, sign up for, create an account, log into X, sign me in, not authenticated, session expired, on my behalf, like cowork, get the API key, connect <service>, create a page, official email, نيابة عني, حساب, أنشئ حساب, سجل دخول."
     },
     {
       "skill": "bench",
@@ -113,9 +108,9 @@
       "when_to_use": "Use when snapshotting Anthropic docs or assets into the local mirror — crawling code.claude.com and platform.claude.com pages for offline reference and rule harvesting. Triggers on: crawl anthropic, snapshot the docs, refresh the anthropic mirror."
     },
     {
-      "skill": "credentials",
-      "description": "Databayt API keys in the macOS Keychain — store, read, export",
-      "when_to_use": "Use when an API key must be stored, read or exported via the Keychain (value on stdin, never printed). Triggers on: credentials, api key, store the key, which keys do we have."
+      "skill": "keychain",
+      "description": "API keys and secrets in the OS keychain — store, read, inject, list",
+      "when_to_use": "Use when an API key or secret must be stored, read, injected into a command or exported via the OS keychain (value on stdin, never printed), or when asking which keys exist. Getting the key from a site is /account. Triggers on: keychain, credentials, api key, store the key, which keys do we have, secret, مفتاح."
     },
     {
       "skill": "decide",

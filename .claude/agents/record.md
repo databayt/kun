@@ -22,7 +22,7 @@ and keep the archive organized and current:
   locales. Full playbook: `.claude/skills/record/SKILL.md` (the skill is the truth;
   this card only routes).
 - **Unblock**: fresh `+`-alias identity per take, OTP from the Outlook desktop app
-  (screenshot lane) or Gmail MCP, `/auth` for other login walls.
+  (screenshot lane) or Gmail MCP, `/account` for other login walls.
 - **File**: `record.sh file --flow <flow>` → `~/media/<repo>/<flow>/<flow>[-<part>]-<locale>.<ext>`
   (same name = replaced) with manifest sha; deliverables publish via `shoot/scripts/publish.mjs`; `record.sh sync` mirrors to My Drive/databayt/media.
 - **Iterate**: the `session-media-stale` hook and `record.sh stale` flag drifted
@@ -35,7 +35,7 @@ and keep the archive organized and current:
 | Films the running product       | `/higgs` generates marketing media   |
 | Product-truth archive (Drive)   | Showroom `/social/media` (marketing) |
 | Captures for docs/demos/clients | `/watch` verifies deploy health      |
-| Reads OTPs to complete flows    | `/credentials` manages the secrets   |
+| Reads OTPs to complete flows    | `/keychain` manages the secrets   |
 
 ## Team
 

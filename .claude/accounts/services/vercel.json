@@ -1,0 +1,74 @@
+{
+  "id": "vercel",
+  "title": "Vercel",
+  "category": "cloud",
+  "url": "https://vercel.com",
+  "owners": [
+    "org"
+  ],
+  "identity": "person-mail",
+  "cost": "free-tier",
+  "signup": {
+    "url": "https://vercel.com/signup",
+    "steps": [
+      "Continue with GitHub.",
+      "Create or select the team {org.name}.",
+      "Import the repo."
+    ],
+    "gates": [
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "oauth",
+    "steps": [
+      "Sign in with the GitHub login."
+    ]
+  },
+  "keys": [
+    {
+      "env": "VERCEL_TOKEN",
+      "url": "https://vercel.com/account/tokens",
+      "how": "page",
+      "steps": [
+        "Create a token scoped to the team.",
+        "Store via keychain.mjs set VERCEL_TOKEN."
+      ]
+    }
+  ],
+  "cli": {
+    "name": "vercel",
+    "install": "pnpm add -g vercel",
+    "login": "vercel login",
+    "probe": "vercel whoami"
+  },
+  "share": {
+    "method": "member",
+    "steps": [
+      "Team settings, Members, invite {person.email}."
+    ]
+  },
+  "renew": {
+    "cadence": "never",
+    "check": "An unpaid invoice soft-blocks the team and its deployments return 402."
+  },
+  "verify": "curl -sf -H \"Authorization: Bearer $VERCEL_TOKEN\" https://api.vercel.com/v2/user >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-08-23",
+      "text": "A local .vercel link can point at a dead or blocked team; env ls and env pull still succeed there and look authoritative. Confirm the team and project ids before trusting them."
+    },
+    {
+      "date": "2026-08-23",
+      "text": "A team with an overdue balance refuses env writes and serves HTTP 402; fix billing or use the live team."
+    },
+    {
+      "date": "2026-08-23",
+      "text": "Move secrets into prod without them entering a transcript (browser session API or env add from stdin)."
+    }
+  ],
+  "related": [
+    "github",
+    "cloudflare"
+  ]
+}

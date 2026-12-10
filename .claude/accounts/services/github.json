@@ -1,0 +1,87 @@
+{
+  "id": "github",
+  "title": "GitHub personal account",
+  "category": "code",
+  "url": "https://github.com",
+  "owners": [
+    "person"
+  ],
+  "identity": "person-mail",
+  "cost": "free",
+  "signup": {
+    "url": "https://github.com/signup",
+    "steps": [
+      "Open the sign-up page in a normal signed-in browser, not an automated profile.",
+      "Enter {person.email}, a generated password and the handle {person.handle}.",
+      "Confirm the emailed code.",
+      "Turn on 2FA and store the recovery codes in the Keychain."
+    ],
+    "gates": [
+      "captcha",
+      "anti-bot",
+      "sms"
+    ]
+  },
+  "login": {
+    "method": "device",
+    "adapter": "github-device",
+    "steps": [
+      "Run gh auth login and choose the device flow.",
+      "Open the device page, enter the shown code, approve."
+    ]
+  },
+  "keys": [
+    {
+      "env": "GITHUB_PERSONAL_ACCESS_TOKEN",
+      "url": "https://github.com/settings/personal-access-tokens",
+      "how": "page",
+      "steps": [
+        "Open Settings, Developer settings, Fine-grained tokens.",
+        "Create a token scoped to the org repos with the least rights needed.",
+        "Pipe the value into keychain.mjs set GITHUB_PERSONAL_ACCESS_TOKEN; never print it."
+      ]
+    }
+  ],
+  "cli": {
+    "name": "gh",
+    "install": "brew install gh",
+    "login": "gh auth login",
+    "probe": "gh auth status"
+  },
+  "mcp": {
+    "name": "github",
+    "note": "Reads GITHUB_PERSONAL_ACCESS_TOKEN from the launch environment."
+  },
+  "share": {
+    "method": "org-invite",
+    "steps": [
+      "See github-org: invite the login to the organisation."
+    ]
+  },
+  "renew": {
+    "cadence": "yearly",
+    "check": "Fine-grained tokens expire: read the expiry on the tokens page."
+  },
+  "verify": "curl -sf -H \"Authorization: Bearer $GITHUB_PERSONAL_ACCESS_TOKEN\" https://api.github.com/user >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-12-09",
+      "text": "Automated sign-up from a datacenter or flagged IP is blocked (anti-bot page); a person completes it in a normal browser."
+    },
+    {
+      "date": "2026-12-09",
+      "text": "A brand-new account can be suspended on first sign-in for a Terms violation flag; appeal through GitHub support rather than recreating it."
+    },
+    {
+      "date": "2026-11-26",
+      "text": "A stale token copied across .env files returns 401 silently; keep one source in the Keychain and refresh the copies from it."
+    },
+    {
+      "date": "2026-11-26",
+      "text": "One env name everywhere: GITHUB_PERSONAL_ACCESS_TOKEN, not GITHUB_TOKEN."
+    }
+  ],
+  "related": [
+    "github-org"
+  ]
+}

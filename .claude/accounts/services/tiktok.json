@@ -1,0 +1,59 @@
+{
+  "id": "tiktok",
+  "title": "TikTok account",
+  "category": "social",
+  "url": "https://www.tiktok.com",
+  "owners": [
+    "brand",
+    "org"
+  ],
+  "identity": "person-mail",
+  "cost": "free",
+  "signup": {
+    "url": "https://www.tiktok.com/signup",
+    "steps": [
+      "Sign up with the brand email or phone on the phone app.",
+      "Set the handle {brand.handle}.",
+      "Switch to a Business account in settings."
+    ],
+    "gates": [
+      "captcha",
+      "sms",
+      "anti-bot",
+      "public-post"
+    ]
+  },
+  "login": {
+    "method": "sms",
+    "steps": [
+      "Sign in from the phone app; a long-lived web session lives in a dedicated headless Chrome profile."
+    ]
+  },
+  "share": {
+    "method": "none",
+    "steps": [
+      "Do not share the login; add collaborators through the developer app if needed."
+    ]
+  },
+  "renew": {
+    "cadence": "never"
+  },
+  "verify": "curl -sf https://www.tiktok.com >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-10-18",
+      "text": "Web sign-up and the proof-of-work CAPTCHA are tied to a person's own click; automation gets Invalid solution."
+    },
+    {
+      "date": "2026-11-23",
+      "text": "A job needing a long-lived login should have its own browser profile; sharing the person's browser logs it out repeatedly."
+    },
+    {
+      "date": "2026-11-30",
+      "text": "Username changes may only work in the phone app; the web is bot-flagged."
+    }
+  ],
+  "related": [
+    "tiktok-developer"
+  ]
+}

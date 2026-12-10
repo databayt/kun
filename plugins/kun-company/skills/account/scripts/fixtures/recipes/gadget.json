@@ -1,0 +1,2 @@
+{ "id": "gadget", "title": "Gadget", "category": "db", "url": "https://gadget.test", "owners": ["person"], "identity": "person-mail", "cost": "free",
+  "signup": { "steps": ["use {person.email}"], "gates": ["owner-approval"] }, "cli": { "name": "gadget", "probe": "gadget whoami" }, "gotchas": [] }

@@ -26,7 +26,7 @@ Kun is a **configuration engine** — not a server, not a platform. It sits as t
 │                                                                  │
 │  Layer 3: KUN CONFIGURATION ENGINE (core value)                 │
 │  ┌────────────────────────────────────────────────────────────┐ │
-│  │ CLAUDE.md   │ 85 Agents  │  0 Commands │ 31 MCP Servers   │ │
+│  │ CLAUDE.md   │ 86 Agents  │  0 Commands │ 31 MCP Servers   │ │
 │  │ 5 Rules     │ 19 Hooks   │ 11 Cards   │ 240 Keywords     │ │
 │  └────────────────────────────────────────────────────────────┘ │
 │                                                                  │

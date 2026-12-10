@@ -27,7 +27,7 @@ is deliberately not registered, so it costs nothing until it runs.
 | Target | Lane | Measured on the Mac |
 | --- | --- | --- |
 | Public URL + a feature to exercise | Scripted scenario — a clean headless Chrome runs the steps and records every request | ~9 s, ~380 MB |
-| A page behind Abdout's login | The same scenario in **connect** mode on a fresh tab in the [session vault](/docs/behalf) | same |
+| A page behind Abdout's login | The same scenario in **connect** mode on a fresh tab in the [session vault](/docs/account) | same |
 | A `.har` exported from DevTools | Network-capture inspection (cookies and auth headers never retained) | seconds |
 | Electron app, `.asar`, or a page's exported scripts | Static JavaScript reconstruction | ~30 s, ~1.4 GB peak |
 | `.apk` / native binaries | Need JADX + JDK / Ghidra — not installed; the skill says so instead of installing | — |

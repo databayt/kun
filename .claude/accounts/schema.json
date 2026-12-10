@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kun.databayt.org/accounts/schema.json",
+  "title": "Account recipe",
+  "description": "One service an organisation, person or brand can hold an account on. Entity-neutral: placeholders only, never a real id, phone, address, personal mail, token or password.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "category", "url", "owners", "identity", "cost", "signup", "gotchas"],
+  "anyOf": [{ "required": ["verify"] }, { "required": ["cli"] }],
+  "$defs": {
+    "steps": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "gate": { "enum": ["captcha", "sms", "payment", "kyc", "public-post", "owner-approval", "anti-bot"] }
+  },
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "title": { "type": "string", "minLength": 1 },
+    "category": { "enum": ["mail", "code", "cloud", "db", "ai", "social", "business", "design", "comms", "crm", "store", "payments"] },
+    "url": { "type": "string", "pattern": "^https://" },
+    "owners": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["org", "person", "brand"] } },
+    "identity": { "enum": ["org-alias", "person-mail", "google", "phone"] },
+    "cost": { "enum": ["free", "free-tier", "paid"] },
+    "signup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps", "gates"],
+      "properties": {
+        "url": { "type": "string", "pattern": "^https://" },
+        "steps": { "$ref": "#/$defs/steps" },
+        "gates": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/gate" } }
+      }
+    },
+    "login": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "steps"],
+      "properties": {
+        "method": { "enum": ["device", "oauth", "password", "sms", "vault", "token"] },
+        "adapter": { "type": "string" },
+        "steps": { "$ref": "#/$defs/steps" }
+      }
+    },
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["env", "how", "steps"],
+        "properties": {
+          "env": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9_{}.]*$" },
+          "url": { "type": "string", "pattern": "^https://" },
+          "how": { "enum": ["api", "page", "adapter"] },
+          "adapter": { "type": "string" },
+          "steps": { "$ref": "#/$defs/steps" }
+        }
+      }
+    },
+    "cli": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "probe"],
+      "properties": {
+        "name": { "type": "string" },
+        "install": { "type": "string" },
+        "login": { "type": "string" },
+        "probe": { "type": "string" }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": { "name": { "type": "string" }, "note": { "type": "string" } }
+    },
+    "share": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "steps"],
+      "properties": {
+        "method": { "enum": ["org-invite", "member", "role", "seat", "none"] },
+        "steps": { "$ref": "#/$defs/steps" }
+      }
+    },
+    "renew": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cadence"],
+      "properties": {
+        "cadence": { "enum": ["never", "30d", "60d", "90d", "yearly"] },
+        "check": { "type": "string" }
+      }
+    },
+    "verify": { "type": "string", "description": "Shell one-liner. Env var names only ($VAR), never an inline secret." },
+    "gotchas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "text"],
+        "properties": {
+          "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+          "text": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "related": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" } }
+  }
+}

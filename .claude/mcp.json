@@ -224,7 +224,7 @@
       },
       "description": "MiniMax's official MCP (MiniMax-AI/MiniMax-MCP, MIT): voice, image and video. The run command is the one in the repo README; MINIMAX_API_HOST (https://api.minimax.io or https://api.minimaxi.com) is also required there.",
       "$skipRegistration": true,
-      "$skipRegistration_why": "Paid per use, each person's own choice; needs MINIMAX_API_KEY. Its key MINIMAX_API_KEY goes in the Keychain (the credentials skill); it is not in the video-tools list yet because its signup page and install are unverified. Nobody gets it by default."
+      "$skipRegistration_why": "Paid per use, each person's own choice; needs MINIMAX_API_KEY. Its key MINIMAX_API_KEY goes in the Keychain (the keychain skill); it is not in the video-tools list yet because its signup page and install are unverified. Nobody gets it by default."
     },
     "kun-seats": {
       "command": "/Users/abdout/.claude/bin/kun",

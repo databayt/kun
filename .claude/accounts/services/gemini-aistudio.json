@@ -1,0 +1,65 @@
+{
+  "id": "gemini-aistudio",
+  "title": "Google AI Studio (Gemini API)",
+  "category": "ai",
+  "url": "https://aistudio.google.com",
+  "owners": [
+    "org",
+    "person"
+  ],
+  "identity": "google",
+  "cost": "free-tier",
+  "signup": {
+    "url": "https://aistudio.google.com",
+    "steps": [
+      "Sign in with the Google account.",
+      "Accept the terms.",
+      "Create an API key in a project."
+    ],
+    "gates": [
+      "captcha"
+    ]
+  },
+  "login": {
+    "method": "oauth",
+    "steps": [
+      "Continue with Google in the vault browser."
+    ]
+  },
+  "keys": [
+    {
+      "env": "GEMINI_API_KEY",
+      "url": "https://aistudio.google.com/apikey",
+      "how": "adapter",
+      "adapter": "aistudio-key",
+      "steps": [
+        "Run the aistudio-key adapter, or Create API key on the page.",
+        "Store via keychain.mjs set GEMINI_API_KEY."
+      ]
+    }
+  ],
+  "share": {
+    "method": "none",
+    "steps": [
+      "Per account."
+    ]
+  },
+  "renew": {
+    "cadence": "never"
+  },
+  "verify": "curl -sf \"https://generativelanguage.googleapis.com/v1beta/models?key=$GEMINI_API_KEY\" >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-12-04",
+      "text": "If Google restricts the service on the account, stop; never script around it or switch accounts to evade it."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Scripted use of the consumer web app is a possible cause of restriction; prefer the API key lane."
+    }
+  ],
+  "related": [
+    "google",
+    "openrouter"
+  ]
+}

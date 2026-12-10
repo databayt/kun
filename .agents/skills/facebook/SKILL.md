@@ -15,6 +15,9 @@ below exists to get to that one fact and prove it.
 Arguments: $ARGUMENTS — the brand id (lowercase, becomes the env suffix uppercased) and
 optionally the Page URL.
 
+Creating the Page, the Meta Business portfolio or the brand mailbox alias is the `account` skill
+(`references/social.md`, `references/email.md`); this skill starts once the Page exists.
+
 ## Doctrine
 
 - **The Page id is not the number in the URL.** Verify it from Graph before storing it.

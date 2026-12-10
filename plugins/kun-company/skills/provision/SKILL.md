@@ -11,6 +11,8 @@ effort: medium
 
 The catalog is `.claude/machine/readiness.json` (stages: identity, accounts, foundation, repos, agents, engine, tools). Probes run through `bash .claude/scripts/kun-ready <probe>` (exit 0 pass, 1 fail, 2 skip).
 
+Account steps (`recipe: <id>`) are done by the `account` skill: `account.mjs plan <id>`.
+
 ## 1. The script runs first (deterministic)
 
 ```

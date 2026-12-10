@@ -1,0 +1,64 @@
+{
+  "id": "resend",
+  "title": "Resend (email API)",
+  "category": "mail",
+  "url": "https://resend.com",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free-tier",
+  "signup": {
+    "url": "https://resend.com/signup",
+    "steps": [
+      "Sign up with {org.mailbox}.",
+      "Add the sending domain {org.domain} and publish the DNS records shown.",
+      "Wait for verified, then create an API key with sending access."
+    ],
+    "gates": [
+      "captcha",
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "password",
+    "steps": [
+      "Sign in with email and password or the emailed code."
+    ]
+  },
+  "keys": [
+    {
+      "env": "RESEND_API_KEY",
+      "url": "https://resend.com/api-keys",
+      "how": "page",
+      "steps": [
+        "API Keys, Create, Sending access, pick the domain.",
+        "Store via keychain.mjs set RESEND_API_KEY."
+      ]
+    }
+  ],
+  "share": {
+    "method": "member",
+    "steps": [
+      "Team, invite {person.email}."
+    ]
+  },
+  "renew": {
+    "cadence": "never"
+  },
+  "verify": "curl -sf -H \"Authorization: Bearer $RESEND_API_KEY\" https://api.resend.com/domains >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-11-08",
+      "text": "A new sending domain needs SPF and DKIM before it counts as verified; merge with existing mail records instead of replacing them or inbound mail breaks."
+    },
+    {
+      "date": "2026-11-08",
+      "text": "Raise DMARC gradually (none, quarantine, reject) and only after reports look clean."
+    }
+  ],
+  "related": [
+    "cloudflare",
+    "namecheap-alias"
+  ]
+}

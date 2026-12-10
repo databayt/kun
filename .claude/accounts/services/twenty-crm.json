@@ -1,0 +1,66 @@
+{
+  "id": "twenty-crm",
+  "title": "Twenty CRM",
+  "category": "crm",
+  "url": "https://twenty.com",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free",
+  "signup": {
+    "steps": [
+      "Open the org's self-hosted CRM URL.",
+      "The org owner creates the workspace member for {person.email}.",
+      "The member sets a password on first sign-in."
+    ],
+    "gates": [
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "password",
+    "steps": [
+      "Sign in on the workspace host.",
+      "If the backend sits behind an SSH tunnel on the Mac, open the tunnel first."
+    ]
+  },
+  "keys": [
+    {
+      "env": "TWENTY_API_KEY_{brand}",
+      "how": "page",
+      "steps": [
+        "Settings, APIs and Webhooks, create a key in the right workspace.",
+        "Store via keychain.mjs set; one key per workspace."
+      ]
+    }
+  ],
+  "share": {
+    "method": "seat",
+    "steps": [
+      "A workspace-member invite needs the admin UI; the REST API only covers records.",
+      "Never post a shared password in a chat group."
+    ]
+  },
+  "renew": {
+    "cadence": "never"
+  },
+  "verify": "curl -sf -H \"Authorization: Bearer $TWENTY_API_KEY_{brand}\" https://crm-api.{org.domain}/rest/people?limit=1 >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-12-01",
+      "text": "A shared CRM password was once posted in a team chat; rotate and invite per person instead."
+    },
+    {
+      "date": "2026-12-08",
+      "text": "The open-source build refuses a workspace beyond its limit without an enterprise key; reuse an existing workspace."
+    },
+    {
+      "date": "2026-11-14",
+      "text": "Backend moved to a hosted server; the Mac reaches it over a tunnel, so a dead tunnel looks like a dead CRM."
+    }
+  ],
+  "related": [
+    "hetzner"
+  ]
+}

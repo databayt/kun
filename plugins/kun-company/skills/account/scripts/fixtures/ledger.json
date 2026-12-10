@@ -1,0 +1,5 @@
+[
+  { "service": "widget", "url": "https://widget.test", "identity": "org-alias", "createdAt": "2026-01-01", "keychain": ["acme/WIDGET_KEY"], "usedBy": ["app"], "notes": "ok", "recipe": "widget", "renewAt": "2026-12-15" },
+  { "service": "widget", "url": "https://widget.test", "identity": "org-alias", "createdAt": "2026-01-02", "keychain": [], "usedBy": [], "notes": "dup" },
+  { "service": "orphan-svc", "url": "https://orphan.test", "identity": "x", "createdAt": "2026-01-03", "keychain": [], "usedBy": [], "notes": "" }
+]

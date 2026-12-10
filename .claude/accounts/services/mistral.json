@@ -1,0 +1,62 @@
+{
+  "id": "mistral",
+  "title": "Mistral AI",
+  "category": "ai",
+  "url": "https://console.mistral.ai",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free-tier",
+  "signup": {
+    "url": "https://console.mistral.ai",
+    "steps": [
+      "Sign up with {org.mailbox}; fill the password from the foreground tab.",
+      "Create a workspace.",
+      "Check whether the plan includes API access before creating a key."
+    ],
+    "gates": [
+      "captcha",
+      "payment"
+    ]
+  },
+  "login": {
+    "method": "password",
+    "steps": [
+      "Sign in with email and password."
+    ]
+  },
+  "keys": [
+    {
+      "env": "MISTRAL_API_KEY",
+      "url": "https://console.mistral.ai/api-keys",
+      "how": "page",
+      "steps": [
+        "Create the key only if the plan allows API access; store via keychain.mjs set."
+      ]
+    }
+  ],
+  "share": {
+    "method": "none",
+    "steps": [
+      "Per person."
+    ]
+  },
+  "renew": {
+    "cadence": "never"
+  },
+  "verify": "curl -sf -H \"Authorization: Bearer $MISTRAL_API_KEY\" https://api.mistral.ai/v1/models >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-12-09",
+      "text": "Password fields cannot be filled reliably from a background tab; bring the tab to the front."
+    },
+    {
+      "date": "2026-12-09",
+      "text": "The free plan had no API access without a card (pay-as-you-go); a key created and then removed must also be revoked in the console."
+    }
+  ],
+  "related": [
+    "openrouter"
+  ]
+}

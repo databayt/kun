@@ -1,0 +1,57 @@
+{
+  "id": "claude",
+  "title": "Claude (subscription)",
+  "category": "ai",
+  "url": "https://claude.ai",
+  "owners": [
+    "person"
+  ],
+  "identity": "person-mail",
+  "cost": "paid",
+  "signup": {
+    "url": "https://claude.ai",
+    "steps": [
+      "Sign in with {person.email}.",
+      "Choose the plan the org owner approved.",
+      "Run claude login in the terminal."
+    ],
+    "gates": [
+      "payment",
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "oauth",
+    "adapter": "claude-login",
+    "steps": [
+      "Run claude login.",
+      "Approve in the browser."
+    ]
+  },
+  "cli": {
+    "name": "claude",
+    "install": "pnpm add -g @anthropic-ai/claude-code",
+    "login": "claude login",
+    "probe": "claude --version"
+  },
+  "share": {
+    "method": "seat",
+    "steps": [
+      "Each person holds their own seat; subscriptions are never pooled or shared."
+    ]
+  },
+  "renew": {
+    "cadence": "30d",
+    "check": "Plan page: renewal date and usage window."
+  },
+  "verify": "claude --version >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-09-26",
+      "text": "Subscription limits are per person; do not share a login to stretch usage."
+    }
+  ],
+  "related": [
+    "anthropic-console"
+  ]
+}

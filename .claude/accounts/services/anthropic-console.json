@@ -1,0 +1,65 @@
+{
+  "id": "anthropic-console",
+  "title": "Anthropic Console (API)",
+  "category": "ai",
+  "url": "https://console.anthropic.com",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free-tier",
+  "signup": {
+    "url": "https://console.anthropic.com",
+    "steps": [
+      "Sign in with {org.mailbox}; the emailed magic link is the login.",
+      "Create or join the organisation {org.name}.",
+      "Create a workspace per use and a key per workspace."
+    ],
+    "gates": [
+      "owner-approval",
+      "payment"
+    ]
+  },
+  "login": {
+    "method": "vault",
+    "steps": [
+      "Request the magic link; the org owner's IMAP reader fetches it.",
+      "Open the link in the vault browser."
+    ]
+  },
+  "keys": [
+    {
+      "env": "ANTHROPIC_API_KEY",
+      "url": "https://console.anthropic.com/settings/keys",
+      "how": "page",
+      "steps": [
+        "Settings, API keys, create a key in the right workspace.",
+        "Store via keychain.mjs set ANTHROPIC_API_KEY."
+      ]
+    }
+  ],
+  "share": {
+    "method": "member",
+    "steps": [
+      "Settings, Members, invite {person.email} with a role."
+    ]
+  },
+  "renew": {
+    "cadence": "never",
+    "check": "Check the monthly limit and that auto-reload is off."
+  },
+  "verify": "curl -sf -H \"x-api-key: $ANTHROPIC_API_KEY\" -H \"anthropic-version: 2023-06-01\" https://api.anthropic.com/v1/models >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-11-03",
+      "text": "Plan-included promotional API credits are claimed once in the console; keep auto-reload off and a hard monthly limit so a card is never charged."
+    },
+    {
+      "date": "2026-11-03",
+      "text": "Subscription-only posture: no key spends money beyond the claimed credits without an explicit decision."
+    }
+  ],
+  "related": [
+    "claude"
+  ]
+}

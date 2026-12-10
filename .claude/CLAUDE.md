@@ -46,7 +46,7 @@ Every skill routes by its own description. The keywords below have NO skill of t
 **Transfiguration** — creating something from nothing: `component`, `page`, `api`, `migration`
 **Ancient Runes** — the foundational frameworks: `nextjs`, `react`, `typescript`, `prisma`, `tailwind`, `rust`, `tauri`, `machine`
 **Conjuration** — summoning ui elements: `table`, `header`, `menu`, `form`, `modal`, `card`, `sidebar`, `footer`, `hero`, `navbar`
-**The Dark Arts of Features** — n.e.w.t.-level system enchantments: `dashboard`, `landing`, `checkout`, `settings`, `admin`, `onboarding`
+**The Dark Arts of Features** — n.e.w.t.-level system enchantments: `auth`, `dashboard`, `landing`, `checkout`, `settings`, `admin`, `onboarding`
 **Animation Charms** — giving life to stillness: `animation`, `transition`, `gesture`, `scroll`
 **Defense Against the Dark Arts** — protection from bugs and entropy: `e2e`, `coverage`, `review`, `audit`, `constitution`, `accessibility`, `optimize`
 **Reparo** — the mending spells: `error`, `scan`, `lint`, `format`, `type-check`

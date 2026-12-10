@@ -5040,19 +5040,19 @@
           "depends": []
         },
         {
-          "name": "credentials",
-          "effect": "Databayt credentials — API keys via Keychain, web logins via Safari",
+          "name": "keychain",
+          "effect": "Secrets in the OS keychain — store, read, inject, list API keys",
           "order": [
             {
               "type": "skill",
-              "name": "/credentials"
+              "name": "/keychain"
             }
           ],
           "steps": [
-            "status: show which keys and passwords are configured",
-            "setup: store a new API key in the Keychain",
-            "login: drive Safari autofill for web services",
-            "export: surface a key for env wiring"
+            "set: store a key from stdin",
+            "has/list: check which keys exist (names only)",
+            "env: run a command with the secrets injected",
+            "export: surface keys for shell env wiring"
           ],
           "connects": [
             "monitor"
@@ -5060,12 +5060,12 @@
           "depends": []
         },
         {
-          "name": "behalf",
-          "effect": "Web errands in Abdout's name — sign up, confirm the email, finish the job, bring back the keys",
+          "name": "account",
+          "effect": "One door for accounts, keys and pages — sign up, log in, connect, share, renew",
           "order": [
             {
               "type": "skill",
-              "name": "/behalf"
+              "name": "/account"
             },
             {
               "type": "portal",
@@ -5073,15 +5073,14 @@
             }
           ],
           "steps": [
-            "Check the account ledger; existing account → /auth login",
-            "Sign up in the vault Chrome with the Keychain identity + profile.json",
+            "Check the account ledger; existing account -> login, else sign up (recipe: account.mjs plan <id>)",
+            "Sign up in the vault Chrome with the org alias or Keychain identity",
             "Confirm the email via mail-code.sh (hotmail) or the Gmail MCP",
-            "Finish the errand, store secrets in Keychain from stdin, deliver to the repo .env",
+            "Finish the errand, store secrets in the Keychain from stdin, deliver to the repo .env",
             "Stop only at CAPTCHA, SMS code, payment, KYC; record the ledger row"
           ],
           "connects": [
-            "credentials",
-            "auth"
+            "keychain"
           ],
           "depends": []
         },
@@ -6131,7 +6130,7 @@
             "higgs",
             "media",
             "handover",
-            "credentials",
+            "keychain",
             "docs"
           ],
           "depends": []

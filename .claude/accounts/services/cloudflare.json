@@ -1,0 +1,81 @@
+{
+  "id": "cloudflare",
+  "title": "Cloudflare",
+  "category": "cloud",
+  "url": "https://dash.cloudflare.com",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free-tier",
+  "signup": {
+    "url": "https://dash.cloudflare.com/sign-up",
+    "steps": [
+      "Sign up with {org.mailbox}.",
+      "Confirm the emailed link.",
+      "Add the zone {org.domain} and move the registrar nameservers to the pair shown.",
+      "Create a scoped API token (zone DNS edit plus Workers edit) and store it."
+    ],
+    "gates": [
+      "captcha",
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "vault",
+    "steps": [
+      "Use the signed-in dashboard session in the vault browser.",
+      "The sign-in form sits behind Turnstile: a person ticks it and presses Sign in."
+    ]
+  },
+  "keys": [
+    {
+      "env": "CLOUDFLARE_API_TOKEN",
+      "url": "https://dash.cloudflare.com/profile/api-tokens",
+      "how": "page",
+      "steps": [
+        "Create a custom token with only the permissions needed (Zone DNS Edit, Workers Scripts Edit, D1 Edit when used).",
+        "Store via keychain.mjs set CLOUDFLARE_API_TOKEN."
+      ]
+    }
+  ],
+  "cli": {
+    "name": "wrangler",
+    "install": "pnpm add -g wrangler",
+    "login": "wrangler login",
+    "probe": "wrangler whoami"
+  },
+  "mcp": {
+    "name": "cloudflare-docs",
+    "note": "Documentation search only; deploys go through wrangler."
+  },
+  "share": {
+    "method": "member",
+    "steps": [
+      "Dashboard, Manage Account, Members, invite {person.email} with the narrowest role."
+    ]
+  },
+  "renew": {
+    "cadence": "yearly",
+    "check": "Registrar page: auto-renew on and expiry per domain."
+  },
+  "verify": "curl -sf -H \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" https://api.cloudflare.com/client/v4/user/tokens/verify >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-12-02",
+      "text": "Adding a product (for example D1) later needs the token edited to include it; a token without it fails with an auth error that names nothing."
+    },
+    {
+      "date": "2026-11-14",
+      "text": "Build-time env files can vanish; keep prod env sources recoverable from the platform, not only local."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Snapshot a zone before any DNS write; a wrong NS change can look like a hijack."
+    }
+  ],
+  "related": [
+    "namecheap-alias",
+    "vercel"
+  ]
+}

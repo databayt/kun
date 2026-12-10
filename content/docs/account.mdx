@@ -1,0 +1,151 @@
+---
+title: Account
+description: One door for every account, key and page — sign up, log in, connect, share and renew, by recipe, with the session vault and the Keychain
+---
+
+# Account
+
+Say what you need ("get me MTN MoMo sandbox keys for food", "log into Neon", "create the brand
+page", "connect Cloudflare") and Claude does the whole errand: makes the account if it does not
+exist, logs in if it does, gets the key, stores it, delivers it and proves it works.
+
+`account` replaces three older skills, `auth` (log in), `behalf` (sign up) and `credentials`
+(keys, now [`keychain`](/docs/keychain)). The old pages redirect here.
+
+The one idea behind login: **reuse sessions, don't replay passwords.** Automated password logins
+from a blank browser profile trip CAPTCHAs and one-time codes because they look exactly like a
+bot. Claude drives the *same* persistent browser you log into by hand. Log into a site once,
+CAPTCHA and OTP included, as a human, and the session persists for weeks.
+
+## Three layers
+
+| Layer | Where | Holds | Visibility |
+| --- | --- | --- | --- |
+| **Recipes** | `.claude/accounts/services/<id>.json` | how to sign up, log in, get keys, wire the CLI or MCP, share, renew, verify; dated gotchas | public, entity-neutral |
+| **Entity profile** | `~/.claude/state/entity.json` | org name, domain, mail provider, brands, the person's name and handle | private, per machine |
+| **Ledger** | `~/.claude/accounts.json` | which accounts exist, owner (`person`, `org`, `brand:<x>`), Keychain pointers, used by, renew date | private, per machine |
+
+Recipes use placeholders (`{org.domain}`, `{person.handle}`, `{brand}`) and never hold a phone,
+address, personal email, id or token. Databayt is just one entity profile on Abdout's Mac, so any
+other entity can run the same recipes.
+
+## The loop
+
+```bash
+node ~/kun/.claude/skills/account/scripts/account.mjs plan <service> [--for person|org|brand:<x>]
+```
+
+1. `plan` resolves the recipe with the profile into a numbered checklist; gates are marked `[YOU]` or `[OWNER]`.
+2. Claude does each step, one at a time, in the vault Chrome.
+3. It stops at every gate and says what is waiting.
+4. Secrets go into the Keychain from stdin (`keychain.mjs set NAME`).
+5. `account.mjs record` writes the ledger row (no secrets).
+6. `account.mjs verify` runs the recipe's check. Not verified, not done.
+
+Other verbs: `init` (fill the entity profile), `status` (every ledger row with its state),
+`doctor` (naming drift, renewals due in 30 days, rows with no recipe), `list`.
+
+## The session vault
+
+A single persistent Chrome, the "session vault", runs in the background and is both the browser
+you log into and the browser Claude attaches to.
+
+| Piece | What it is | Path |
+|-------|-----------|------|
+| **LaunchAgent** | Keeps the vault Chrome alive on `127.0.0.1:9222` across reboots | `~/Library/LaunchAgents/com.databayt.chrome-session.plist` |
+| **Vault profile** | Persistent Chrome profile holding your sessions | `~/.claude/chrome-debug-profile` |
+| **MCP wrapper** | Auto-attaches the `chrome-devtools` MCP to the vault (falls back to a throwaway profile if the vault is down) | `~/.claude/bin/chrome-devtools-mcp.sh` |
+| **Greenlist** | The set of sites Claude has live-session access to | `~/.claude/greenlist.json` (URLs only) |
+| **Keychain** | Encrypted store for identities and API keys | the OS keychain |
+
+"Greenlisting" a site means opening it once in the vault and logging in by hand:
+
+```bash
+~/.claude/bin/greenlist.sh add https://console.aws.amazon.com/  AWS   # open + record, log in once
+~/.claude/bin/greenlist.sh list                                       # what Claude can reach
+~/.claude/bin/greenlist.sh probe                                      # live tabs / sessions
+~/.claude/bin/chrome-session-agent.sh install | status | uninstall    # the background agent
+```
+
+If a page redirects to a login wall, Claude runs `greenlist.sh add <url>` and asks you to log in
+that once. It never re-runs an automated login on a site the vault already holds. After first
+enabling the vault, restart Claude Code once so the MCP picks up the wrapper.
+
+## What it does without asking
+
+On Abdout's own Mac, for the databayt entity, you have given standing permission for **free
+accounts in your name**: fill sign-up forms, accept the standard terms (marketing boxes stay
+unticked), confirm the email, pick a free plan, generate API keys and change settings. On anyone
+else's machine the person running it is the consent, for their own identity only; company and
+brand accounts are created only by the org owner's machine and shared by role (below).
+
+## Where it stops for you
+
+| It stops at | Why |
+| --- | --- |
+| A CAPTCHA or "are you human" check | It never solves or bypasses one. It fills in the rest, then you tick the box **and click the submit button yourself**. These checks expire within seconds, so a click from Claude afterwards gets rejected. |
+| An SMS or authenticator code | The code goes to your phone, so you send it to Claude. |
+| Payment, a card, or a paid plan or trial | Free tiers only, unless you name the plan. |
+| ID or passport upload, KYC, or contracts | Documents and signatures stay yours. |
+| A public post in your name | It goes through [`approve`](/docs/social). |
+| Terms that forbid automation, or an anti-bot block | It hands you the open page. |
+
+When you are away from the Mac, one push notification says exactly what is waiting.
+
+## Official email first
+
+Every person and department gets an address on the org domain before anything else is signed up
+for: `name@<org domain>` per member, `dept@<org domain>` per department, as free **aliases** on the
+org mailbox, created in the provider's panel on the org owner's Mac. A mailbox holds at most 10
+aliases, so departments sit on the first mailbox and members on the second. The org owner's Mac
+reads the confirmation codes. Outbound mail from the provider is blocked account-side for now.
+
+## Sharing
+
+Company accounts are shared by platform role, never by password: a GitHub org invite, a Neon
+member, a Meta Business role, a CRM seat, a Slack invite. Teammates ask from the Machine app, a
+lead approves, and the engine Mac runs it (`onboard-errand`).
+
+## CLIs and MCP
+
+Command-line tools keep their own token after one login:
+
+| Tool | Login |
+|------|-------|
+| `gh` | `gh auth login` (keyring) |
+| `vercel` | `vercel login` |
+| `neon` | `neon auth` |
+| `wrangler` | `wrangler login` |
+| `aws` | `aws configure` / SSO |
+| `gcloud` | `bash ~/.claude/bin/gcloud-mcp.sh auth-login` |
+| `stripe` | `stripe login` |
+
+Claude Code reads MCP servers from `~/.claude.json` (`claude mcp add ... -s user`), never from
+`~/.claude/mcp.json`, and `${VAR}` in a definition expands from the launch environment.
+
+## Security posture
+
+- The vault exposes a debugging port on `127.0.0.1` only. On a trusted personal machine this is acceptable; any local process could attach, so do not run it on shared machines.
+- Credentials are read from the Keychain at point of use, never written to a repo, log, or chat.
+- The greenlist holds URLs only. Sessions harvested for asset fetching are transient.
+- Never a second account to dodge a limit; never another person's identity.
+
+## File map
+
+```
+kun/.claude/
+├── skills/account/SKILL.md          # the short playbook
+├── skills/account/references/       # login, signup, identity, email, social, connect, share
+├── skills/account/scripts/account.mjs
+├── accounts/services/<id>.json      # public recipes
+├── agents/account.md                # the agent that owns the lifecycle
+└── scripts/keychain.mjs             # secrets (see Keychain)
+
+~/.claude/
+├── accounts.json                    # the ledger (private)
+├── state/entity.json                # the entity profile (private)
+├── greenlist.json                   # URLs only
+└── chrome-debug-profile/            # the persistent vault profile
+```
+
+See also: [Keychain](/docs/keychain), [Cowork](/docs/cowork), [MCP](/docs/mcp), [Skills](/docs/skills).

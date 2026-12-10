@@ -1,0 +1,67 @@
+---
+title: Keychain
+description: Secrets in the OS keychain — one helper to store, read, inject and list API keys on macOS, Windows and Linux
+---
+
+# Keychain
+
+API keys and passwords live in the operating system's keychain: encrypted at rest, protected by
+your login, never in a file and never committed. The `keychain` skill (formerly `credentials`)
+stores, reads and injects them. Getting a key from a website is the [`account`](/docs/account) skill.
+
+## The helper
+
+```bash
+node ~/kun/.claude/scripts/keychain.mjs <command> [NAME] [--service X]
+```
+
+| Command | What it does |
+|---------|--------------|
+| `set NAME` | Value read from stdin, never argv: `printf %s "$V" \| keychain.mjs set NAME` |
+| `has NAME` | Exit 0 if present, 1 if not; prints nothing |
+| `env NAME[,NAME] [--ref svc/acct=ENV] -- cmd args` | Run `cmd` with the secrets injected as env vars; never printed |
+| `list` | Names only |
+| `export [NAME...]` | `export NAME='value'` lines for `eval`, stdout only |
+| `delete NAME` | Remove the entry |
+
+Backends: macOS `security` (via `-i`, so the secret never appears in `ps`), Windows Credential
+Manager (PowerShell, target `<service>/<NAME>`), Linux `secret-tool`.
+
+## Naming
+
+**Service = the entity slug, account = the env-var name.** On Abdout's Mac the service is
+`databayt`, so `databayt/MOMO_API_KEY` is the key for `MOMO_API_KEY`. Older names stay as they are
+and are recorded in the ledger as pointers, never migrated, because deploy scripts read them:
+`databayt-primary` and `databayt-secondary` (the two web identities), `org.databayt.kun.machine`
+(the Machine app token), `cf-<repo>-<VAR>` (per-repo production secrets), `privateemail-imap`,
+`hetzner-cloud-token`.
+
+## Legacy wrapper
+
+`credentials.sh` stays as a thin wrapper over the same store:
+
+```bash
+credentials.sh status     # which MCP keys and web logins are configured
+credentials.sh setup      # interactive setup of the missing MCP keys
+credentials.sh login vercel   # open a web service in Safari (passwords autofill)
+credentials.sh export     # env exports for shell sourcing
+```
+
+After storing a key, load it with `eval "$(node ~/kun/.claude/scripts/keychain.mjs export)"` and
+restart Claude Code so MCP connections pick it up.
+
+## Security
+
+- Encrypted at rest by the OS keychain; per machine, not shared.
+- Never printed, never in argv, a log, a commit, the ledger or a screenshot.
+- A company key is shared by giving a teammate their own seat on the platform, not by sending the key.
+
+## Windows without the Credential Manager helper
+
+Secrets can also come from a private GitHub gist:
+
+```powershell
+.\.claude\scripts\secrets.ps1 -GistId YOUR_GIST_ID
+```
+
+See also: [Account](/docs/account), [Secrets](/docs/secrets), [Connectors](/docs/connectors).

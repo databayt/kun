@@ -1,0 +1,76 @@
+{
+  "id": "tiktok-developer",
+  "title": "TikTok for Developers",
+  "category": "social",
+  "url": "https://developers.tiktok.com",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free",
+  "signup": {
+    "url": "https://developers.tiktok.com",
+    "steps": [
+      "Sign in with the org account and create the organisation.",
+      "Create an app, add Login Kit and Content Posting.",
+      "Fill the redirect URI with the product host and add privacy and terms URLs.",
+      "Use sandbox with a target user first, then submit for review."
+    ],
+    "gates": [
+      "captcha",
+      "sms",
+      "kyc",
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "vault",
+    "steps": [
+      "Use the signed-in session in the vault browser."
+    ]
+  },
+  "keys": [
+    {
+      "env": "TIKTOK_CLIENT_KEY",
+      "url": "https://developers.tiktok.com/apps",
+      "how": "page",
+      "steps": [
+        "App detail, copy the client key."
+      ]
+    },
+    {
+      "env": "TIKTOK_CLIENT_SECRET",
+      "how": "page",
+      "steps": [
+        "App detail, reveal the secret; store at once; rotate if it was shown on screen to others."
+      ]
+    }
+  ],
+  "share": {
+    "method": "role",
+    "steps": [
+      "Organisation settings, invite {person.email}."
+    ]
+  },
+  "renew": {
+    "cadence": "never"
+  },
+  "verify": "curl -sf https://developers.tiktok.com >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-12-09",
+      "text": "Review requires a working post screen with the content-sharing UX and only the scopes actually used; drop unused scopes before submitting."
+    },
+    {
+      "date": "2026-12-09",
+      "text": "Sandbox secrets are exposed in screenshots easily; rotate before review."
+    },
+    {
+      "date": "2026-12-09",
+      "text": "Legal pages (privacy, terms) must be live before submission."
+    }
+  ],
+  "related": [
+    "tiktok"
+  ]
+}

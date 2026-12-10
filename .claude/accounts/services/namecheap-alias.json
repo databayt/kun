@@ -1,0 +1,76 @@
+{
+  "id": "namecheap-alias",
+  "title": "Namecheap Private Email alias",
+  "category": "mail",
+  "url": "https://privateemail.com",
+  "owners": [
+    "org",
+    "brand"
+  ],
+  "identity": "org-alias",
+  "cost": "free",
+  "signup": {
+    "url": "https://www.namecheap.com/myaccount/login/",
+    "steps": [
+      "Open the Namecheap panel in the session vault browser (no API exists).",
+      "Go to Private Email, pick the {org.domain} subscription, open the mailbox {org.mailbox}.",
+      "Open Aliases and add one alias per account that needs its own address, named for the service or brand (for example {brand}@{org.domain}).",
+      "Save, then send a test mail from a personal account and confirm it lands in {org.mailbox}.",
+      "Record the alias in the private ledger as login-only; never publish it."
+    ],
+    "gates": [
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "vault",
+    "steps": [
+      "Reuse the signed-in Namecheap session in the vault browser.",
+      "If the session is gone, ask the org owner to sign in once (CAPTCHA and code are theirs)."
+    ]
+  },
+  "cli": {
+    "name": "none",
+    "probe": "dig +short MX {org.domain}"
+  },
+  "share": {
+    "method": "none",
+    "steps": [
+      "A teammate cannot read the mailbox.",
+      "Verification codes are read by the org owner's IMAP reader and passed on."
+    ]
+  },
+  "renew": {
+    "cadence": "yearly",
+    "check": "Namecheap panel: Private Email subscription expiry and auto-renew."
+  },
+  "verify": "dig +short MX {org.domain} | grep -qi privateemail",
+  "gotchas": [
+    {
+      "date": "2026-12-09",
+      "text": "An alias lives on one Private Email mailbox and is created in the panel through the browser; there is no API."
+    },
+    {
+      "date": "2026-12-09",
+      "text": "Cap is 10 aliases per mailbox; plan names before creating."
+    },
+    {
+      "date": "2026-12-09",
+      "text": "Inbound to an alias works (test mail landed in the parent mailbox). A catch-all on the domain also receives unknown addresses."
+    },
+    {
+      "date": "2026-12-09",
+      "text": "Outbound SMTP may be refused account-side (535 even with an app password); treat sending as unavailable until the registrar clears it, and read mail over IMAP only."
+    },
+    {
+      "date": "2026-12-09",
+      "text": "Aliases are login-only identities: keep them out of public repos, pages and posts."
+    }
+  ],
+  "related": [
+    "github",
+    "meta-business",
+    "x",
+    "resend"
+  ]
+}

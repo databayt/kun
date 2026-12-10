@@ -155,7 +155,7 @@ The employee never learns any password except their own.
 | 6. Check for **inbox forwarding rules** they set (exfiltration) | Exchange admin | ✅ but a manual check |
 | 7. Reassign their Twenty records and deactivate their Twenty user | Twenty | ❌ outside email |
 | 8. Remove them from Cloudflare, Namecheap and the Slack admin if they ever had access | each console | ❌ outside email |
-| 9. Rotate any shared secret they saw (a break-glass password, API keys) | Keychain / `credentials` skill | ❌ outside email |
+| 9. Rotate any shared secret they saw (a break-glass password, API keys) | Keychain / `keychain` skill | ❌ outside email |
 
 **With Apple**, step 4 does not exist. Removing a member deletes their addresses, bounces new
 mail and *leaves their history in their own iCloud account* (**Verified**). Moving an address to another
@@ -219,7 +219,7 @@ Day to day, all three feel like a normal mailbox in Apple Mail. The difference i
 
 - **Admin identity:** one dedicated admin account per provider (for example `admin@databayt.org`).
   It is never used for daily mail. Its MFA uses a hardware key or an authenticator held by **two founders**, and
-  there is a **break-glass** second admin with credentials sealed in the company Keychain (`credentials` skill).
+  there is a **break-glass** second admin with credentials sealed in the company Keychain (`keychain` skill).
 - **Apple specifically** (if used anywhere): the trusted phone number must be a **company SIM**,
   not a person's. The recovery key needs an Apple device, and losing it means permanent lockout
   (**Verified** [109345](https://support.apple.com/en-us/109345)).
@@ -229,7 +229,7 @@ Day to day, all three feel like a normal mailbox in Apple Mail. The difference i
   Microsoft turns SMTP AUTH basic auth off by default at the end of December 2026
   ([timeline](https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835)),
   so automation uses OAuth or Graph.
-- **Passwords:** Keychain (`credentials` skill), never in chat, `.env` or docs.
+- **Passwords:** Keychain (`keychain` skill), never in chat, `.env` or docs.
 
 ## 13. DNS / email authentication
 

@@ -1013,13 +1013,13 @@ export const topicDetails: Record<string, TopicDetail> = {
       "security find-generic-password for retrieving keys",
       "Never commit API keys — always use Keychain",
       "Settings.json env block injects keys into MCP servers",
-      "/credentials command manages the full lifecycle",
+      "/keychain skill manages the full lifecycle",
     ],
     configPaths: [
       ".claude/setup/secrets.sh",
       "macOS Keychain (claude-code service)",
     ],
-    kunDocs: "/docs/credentials",
+    kunDocs: "/docs/keychain",
   },
 
   tips: {

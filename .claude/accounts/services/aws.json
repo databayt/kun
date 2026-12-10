@@ -1,0 +1,84 @@
+{
+  "id": "aws",
+  "title": "AWS",
+  "category": "cloud",
+  "url": "https://console.aws.amazon.com",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "paid",
+  "signup": {
+    "url": "https://portal.aws.amazon.com/billing/signup",
+    "steps": [
+      "Sign up with {org.mailbox} as the root user.",
+      "Add the billing card.",
+      "Turn on root MFA, then create an IAM user per app with least privilege.",
+      "Create access keys for the IAM user only, never root."
+    ],
+    "gates": [
+      "captcha",
+      "sms",
+      "payment",
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "vault",
+    "steps": [
+      "Use the signed-in console in the vault browser; sign-in is bot-protected so a person logs in once."
+    ]
+  },
+  "keys": [
+    {
+      "env": "AWS_ACCESS_KEY_ID",
+      "url": "https://console.aws.amazon.com/iam/home#/users",
+      "how": "page",
+      "steps": [
+        "IAM, Users, the app user, Security credentials, Create access key.",
+        "Store the id and the secret key separately in the Keychain."
+      ]
+    },
+    {
+      "env": "AWS_SECRET_ACCESS_KEY",
+      "how": "page",
+      "steps": [
+        "Shown once at creation; store at once, never print."
+      ]
+    }
+  ],
+  "cli": {
+    "name": "aws",
+    "install": "brew install awscli",
+    "login": "aws configure",
+    "probe": "aws sts get-caller-identity"
+  },
+  "share": {
+    "method": "role",
+    "steps": [
+      "Create an IAM user or role scoped to one bucket or service for the teammate."
+    ]
+  },
+  "renew": {
+    "cadence": "never",
+    "check": "Billing page: card valid, budget alert set."
+  },
+  "verify": "aws sts get-caller-identity >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-09-27",
+      "text": "A CDN origin bucket can be private behind OAC (a missing key returns 403, not 404) while a separate upload bucket is public; know which is which before putting anything in."
+    },
+    {
+      "date": "2026-08-17",
+      "text": "A public upload bucket makes every object world-readable by direct URL; never place dumps, exports, credentials or lead data there."
+    },
+    {
+      "date": "2026-09-27",
+      "text": "App IAM users get List and Put on one bucket only."
+    }
+  ],
+  "related": [
+    "cloudflare"
+  ]
+}

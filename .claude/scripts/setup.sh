@@ -210,6 +210,11 @@ fi
 # All kun-authored skills (each is a dir: SKILL.md + optional scripts/ + references/)
 if [ -d "$KUN_DIR/.claude/skills" ]; then
     cp -r "$KUN_DIR/.claude/skills/"* "$CLAUDE_DIR/skills/" 2>/dev/null || true
+    # Retired skills: setup only copies, so remove what the engine no longer ships.
+    RETIRED_SKILLS=(auth behalf credentials)
+    for _retired in "${RETIRED_SKILLS[@]}"; do
+        [ -d "$CLAUDE_DIR/skills/$_retired" ] && rm -rf "$CLAUDE_DIR/skills/$_retired"
+    done
     SKILL_COUNT=$(ls -d "$CLAUDE_DIR/skills/"*/ 2>/dev/null | wc -l | tr -d ' ')
     info "skills ($SKILL_COUNT)"
 fi

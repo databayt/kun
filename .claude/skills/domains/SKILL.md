@@ -23,6 +23,9 @@ Architecture + provider decision: `content/docs/email.mdx`.
 Abdout's explicit yes in this conversation.** Diagnose, show the exact change, wait.
 Before any DNS write, snapshot the zone to `cf/dns/<domain>-snapshot-<date>.json`.
 
+A new alias or mailbox account is the `account` skill (`references/email.md`); this skill only
+keeps domains and inboxes healthy. Secrets: the `keychain` skill.
+
 ## Credentials (see memory `reference_cloudflare_dash_api`)
 
 | Need                                                                     | Use                                                                                   |

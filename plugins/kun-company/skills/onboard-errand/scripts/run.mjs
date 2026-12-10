@@ -65,7 +65,7 @@ export function plan(req, gh, gistId = "") {
       return { action: "failed", note: "needs the Neon console: no helper in the repo adds members" };
     case "slack.invite":
     case "mailbox":
-      return { action: "leave", note: `run behalf: ${req.type} for ${req.login} (needs Abdout's signed-in browser), then close request ${req.id}` };
+      return { action: "leave", note: `run account: ${req.type} for ${req.login} (needs Abdout's signed-in browser), then close request ${req.id}` };
     case "gist.share": {
       // The teammate never has the id: it comes from Abdout's side — the note he typed when approving, else
       // the engine Mac's own store (KUN_SECRETS_GIST). It goes back only to the requesting login.

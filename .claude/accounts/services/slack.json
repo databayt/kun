@@ -1,0 +1,65 @@
+{
+  "id": "slack",
+  "title": "Slack workspace",
+  "category": "comms",
+  "url": "https://slack.com",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free",
+  "signup": {
+    "url": "https://slack.com/get-started",
+    "steps": [
+      "Create the workspace {org.name} with {org.mailbox}.",
+      "Create the channels the team needs; keep review channels private.",
+      "Invite members by email."
+    ],
+    "gates": [
+      "captcha",
+      "owner-approval"
+    ]
+  },
+  "login": {
+    "method": "vault",
+    "steps": [
+      "Sign in through the emailed code or link; the org owner's IMAP reader fetches it."
+    ]
+  },
+  "keys": [
+    {
+      "env": "SLACK_BOT_TOKEN",
+      "url": "https://api.slack.com/apps",
+      "how": "page",
+      "steps": [
+        "Create an app, add the bot scopes needed, install to the workspace.",
+        "Store the bot token via keychain.mjs set SLACK_BOT_TOKEN."
+      ]
+    }
+  ],
+  "mcp": {
+    "name": "slack",
+    "note": "Connector authorised per person in the client."
+  },
+  "share": {
+    "method": "member",
+    "steps": [
+      "Create an invite link or invite {person.email}; run through a lead's approval."
+    ]
+  },
+  "renew": {
+    "cadence": "never"
+  },
+  "verify": "curl -sf -H \"Authorization: Bearer $SLACK_BOT_TOKEN\" https://slack.com/api/auth.test | grep -q '\"ok\":true'",
+  "gotchas": [
+    {
+      "date": "2026-09-13",
+      "text": "Keep review and report channels private; a public channel leaks drafts."
+    },
+    {
+      "date": "2026-11-14",
+      "text": "Invites need a signed-in browser; they cannot be done from a bare token."
+    }
+  ],
+  "related": []
+}

@@ -1,0 +1,64 @@
+{
+  "id": "figma",
+  "title": "Figma",
+  "category": "design",
+  "url": "https://www.figma.com",
+  "owners": [
+    "org",
+    "person"
+  ],
+  "identity": "google",
+  "cost": "free-tier",
+  "signup": {
+    "url": "https://www.figma.com/signup",
+    "steps": [
+      "Continue with the org Google account.",
+      "Create the team {org.name}.",
+      "Generate a personal access token for tooling."
+    ],
+    "gates": [
+      "captcha"
+    ]
+  },
+  "login": {
+    "method": "oauth",
+    "steps": [
+      "Continue with Google in the vault browser."
+    ]
+  },
+  "keys": [
+    {
+      "env": "FIGMA_ACCESS_TOKEN",
+      "url": "https://www.figma.com/settings",
+      "how": "page",
+      "steps": [
+        "Settings, Security, Personal access tokens, create with read scopes.",
+        "Store via keychain.mjs set FIGMA_ACCESS_TOKEN."
+      ]
+    }
+  ],
+  "mcp": {
+    "name": "figma",
+    "note": "Design context and screenshots; the connector authenticates per person."
+  },
+  "share": {
+    "method": "member",
+    "steps": [
+      "Team, Members, invite {person.email}; pick view or edit."
+    ]
+  },
+  "renew": {
+    "cadence": "90d",
+    "check": "Personal access tokens expire; read the date on the settings page."
+  },
+  "verify": "curl -sf -H \"X-Figma-Token: $FIGMA_ACCESS_TOKEN\" https://api.figma.com/v1/me >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-09-01",
+      "text": "Figma is the source of truth for UI: open the exact frame before building, do not work from a screenshot."
+    }
+  ],
+  "related": [
+    "google"
+  ]
+}

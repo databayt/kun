@@ -1,0 +1,66 @@
+{
+  "id": "openrouter",
+  "title": "OpenRouter",
+  "category": "ai",
+  "url": "https://openrouter.ai",
+  "owners": [
+    "org"
+  ],
+  "identity": "org-alias",
+  "cost": "free-tier",
+  "signup": {
+    "url": "https://openrouter.ai",
+    "steps": [
+      "Sign in with {org.mailbox} or the org Google account.",
+      "Create a key with a $0 credit limit for free models only."
+    ],
+    "gates": [
+      "captcha"
+    ]
+  },
+  "login": {
+    "method": "oauth",
+    "steps": [
+      "Continue with the org identity in the vault browser."
+    ]
+  },
+  "keys": [
+    {
+      "env": "OPENROUTER_API_KEY",
+      "url": "https://openrouter.ai/settings/keys",
+      "how": "adapter",
+      "adapter": "openrouter-key",
+      "steps": [
+        "Run the openrouter-key adapter, or create a key on the keys page with a credit limit.",
+        "Store via keychain.mjs set OPENROUTER_API_KEY."
+      ]
+    }
+  ],
+  "share": {
+    "method": "none",
+    "steps": [
+      "Each person makes their own key; do not share one."
+    ]
+  },
+  "renew": {
+    "cadence": "never",
+    "check": "Key limit and expiry on the keys page."
+  },
+  "verify": "curl -sf -H \"Authorization: Bearer $OPENROUTER_API_KEY\" https://openrouter.ai/api/v1/key >/dev/null",
+  "gotchas": [
+    {
+      "date": "2026-11-26",
+      "text": "Set the key's credit limit to 0 for free-model use so it can never spend."
+    },
+    {
+      "date": "2026-12-07",
+      "text": "A test key for a benchmark should carry a small hard limit and be deleted after."
+    }
+  ],
+  "related": [
+    "nvidia",
+    "groq",
+    "mistral",
+    "gemini-aistudio"
+  ]
+}
