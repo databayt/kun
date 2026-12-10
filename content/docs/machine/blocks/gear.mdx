@@ -83,6 +83,7 @@ A department may show different tabs for the sub-department, the repo and the bl
 | `support-panel`, `support-open`, `support-knowledge`, `support-trial`, `support-jobs` | One view each of the support desk. `support-panel` is the waiting replies; an app released before 2026-12-08 draws the whole desk there |
 | `crm` | One field for a CRM record id |
 | `sales-today`, `sales-wave`, `sales-funnel`, `sales-templates`, `sales-pipeline` | The matching Sales view |
+| `sales-line`, `sales-chats` | Outreach controls (pause, daily cap, stop or start a wave) and the live chats (read, take over, give back), over `/api/machine/sales/line` and `/chats`; every change asks a yes first |
 | `social-queue`, `social-calendar`, `social-draft`, `social-media`, `social-measure` | The matching Marketing view, over `/api/machine/social/*` |
 | `social-post` | Marketing's Post tab: a choice tab (`brand`, `channel`, `format`) that the app draws with brand logos, platform icons and post type cards, writing the same choice keys |
 | `social-publish` | Only for the released app (0.3.8): the tab is `legacy`, never sent under `--all` or with a `--sub`, and the new app does not draw it |
