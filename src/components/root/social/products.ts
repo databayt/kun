@@ -192,7 +192,7 @@ export const PRODUCTS = [
     // The Kun Engine and the Kun desktop app (kun.databayt.org). Its own Page,
     // created 2026-12-10: "Kun كن", Graph id 1451317248075093, read from
     // FACEBOOK_PAGE_ID_KUN / FACEBOOK_PAGE_ACCESS_TOKEN_KUN. Public handle
-    // `kun.engine` (`kunengine` where dots are not allowed). Facebook only for
+    // `kun.engine` (`kunengine` where dots are not allowed). Facebook and Instagram for
     // now — every other channel flips the day it has an account and a transport.
     id: "kun",
     label: "Kun",
@@ -205,7 +205,8 @@ export const PRODUCTS = [
     pageName: "Kun",
     channels: {
       facebook: true,
-      instagram: false,
+      // @kun.engine, linked to the Kun Page 2026-12-10 (INSTAGRAM_USER_ID_KUN).
+      instagram: true,
       linkedin: false,
       x: false,
       tiktok: false,
