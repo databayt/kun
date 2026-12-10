@@ -63,8 +63,10 @@ export function plan(req, gh, gistId = "") {
       return { action: "failed", note: `needs the CRM admin UI (workspace ${req.workspace || "?"}): Twenty REST has no member-invite endpoint here` };
     case "neon.member":
       return { action: "failed", note: "needs the Neon console: no helper in the repo adds members" };
+    case "alias":
+    case "mailbox": // legacy synonym of "alias"
+      return { action: "leave", note: `hand off to the org owner's Mac: node ~/kun/.claude/skills/account/scripts/account.mjs plan namecheap-alias --for person  (alias ${req.login}@<org domain>; then close request ${req.id})` };
     case "slack.invite":
-    case "mailbox":
       return { action: "leave", note: `run account: ${req.type} for ${req.login} (needs Abdout's signed-in browser), then close request ${req.id}` };
     case "gist.share": {
       // The teammate never has the id: it comes from Abdout's side — the note he typed when approving, else

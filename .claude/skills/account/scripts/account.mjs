@@ -2,14 +2,15 @@
 // account.mjs — the account lifecycle: plan a signup, record it, verify it, keep it healthy. Zero deps.
 //
 //   node account.mjs list [--category c] | plan <id> [--for person|org|brand:<id>] [--json]
-//   node account.mjs status [--json] [--no-probe] | doctor [--json] | verify <id>
+//   node account.mjs status [--json] [--no-probe] | doctor [--json] | verify <id> [--for brand:<id>]
 //   node account.mjs record <id> --owner x --keychain a,b --used-by x,y --notes ".." [--renew-at YYYY-MM-DD]
+//   node account.mjs email plan [--members a,b] [--departments x,y] [--json]   (no network)
 //   node account.mjs init [--from-json path]
 // Env: KUN_ACCOUNTS_DIR (recipes), KUN_ENTITY (entity.json), KUN_LEDGER (ledger). Never prints a secret.
 
 import { spawnSync } from "node:child_process";
-import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { writeFileSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { pathToFileURL } from "node:url";
 import { hasSecret } from "../../../scripts/keychain.mjs";
@@ -34,7 +35,16 @@ export function parseArgs(argv) {
 const list = (s) => (s ? String(s).split(",").map((x) => x.trim()).filter(Boolean) : []);
 const out = (o, json, text) => console.log(json ? JSON.stringify(o, null, 2) : text);
 const die = (msg, code = 1) => { console.error(`account: ${msg}`); process.exit(code); };
-const hasPointer = (p) => { const i = p.indexOf("/"); return i > 0 && hasSecret(p.slice(0, i), p.slice(i + 1)); };
+// Presence only (never -w). "svc/acct" -> exact item; "svc" -> any account under that service.
+export function hasPointer(p) {
+  const q = L.parsePointer(p);
+  if (!q) return false;
+  if (process.platform === "darwin") {
+    const args = ["find-generic-password", "-s", q.service, ...(q.account ? ["-a", q.account] : [])];
+    return spawnSync("/usr/bin/security", args, { stdio: "ignore" }).status === 0;
+  }
+  return hasSecret(q.service, q.account || q.service);
+}
 const probe = (cmd) => spawnSync("sh", ["-c", cmd], { stdio: "ignore", timeout: 10000 }).status === 0;
 const table = (rows) => rows.map((r) => r.map((c) => String(c ?? "")).join("  ")).join("\n");
 
@@ -102,9 +112,22 @@ function cmdRecord(a) {
   return 0;
 }
 
+const machinesDir = () => process.env.KUN_MACHINES_DIR || join(L.KUN, "machines");
+function loadMachines() {
+  try { return readdirSync(machinesDir()).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(machinesDir(), f), "utf8"))); } catch { return []; }
+}
+
+function cmdEmail(a) {
+  if (a.id !== "plan") die("usage: email plan [--members a,b] [--departments x,y] [--json]", 2);
+  const plan = L.emailPlan(L.loadEntity(), loadMachines(), L.loadLedger(), { members: a.flags.members ? list(a.flags.members) : null, departments: a.flags.departments ? list(a.flags.departments) : null });
+  out(plan, a.flags.json, L.renderEmailPlan(plan));
+  return plan.usage.some((u) => u.over) ? 1 : 0;
+}
+
 function cmdVerify(a) {
-  const recipe = a.id && L.loadRecipe(a.id);
+  let recipe = a.id && L.loadRecipe(a.id);
   if (!recipe) die(`no recipe "${a.id}"`);
+  if (a.flags.for?.startsWith("brand:")) recipe = L.fillPlaceholders(recipe, L.placeholderContext(L.loadEntity(), a.flags.for.slice(6)));
   const cmd = recipe.verify || recipe.cli?.probe;
   if (!cmd) die(`recipe "${a.id}" has no verify command`);
   const envs = (recipe.keys || []).map((k) => k.env);
@@ -138,8 +161,8 @@ async function cmdInit(a) {
 
 async function main(argv) {
   const a = parseArgs(argv);
-  const cmds = { list: cmdList, plan: cmdPlan, status: cmdStatus, doctor: cmdDoctor, record: cmdRecord, verify: cmdVerify, init: cmdInit };
-  if (!cmds[a.cmd]) { console.error("usage: account.mjs list|plan|status|record|verify|doctor|init"); return a.cmd ? 2 : 0; }
+  const cmds = { list: cmdList, plan: cmdPlan, status: cmdStatus, doctor: cmdDoctor, record: cmdRecord, verify: cmdVerify, email: cmdEmail, init: cmdInit };
+  if (!cmds[a.cmd]) { console.error("usage: account.mjs list|plan|status|record|verify|doctor|email|init"); return a.cmd ? 2 : 0; }
   return cmds[a.cmd](a);
 }
 

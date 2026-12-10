@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # mail-code.sh — pull ONE verification code or link out of Abdout's inbox.
 #
-#   mail-code.sh [--from <domain|text>] [--to <address>] [--minutes 15] [--wait 180] [--account <email>]
+#   mail-code.sh [--from <domain|text>] [--to <alias>] [--minutes 15] [--wait 180] [--account <email>]
+#   mail-code.sh --imap <mailbox-address> [--from ..] [--to <alias>] [--minutes 15] [--wait 180]
 #
-# Reads hotmail through Mail.app (scripts/seek/mail-read.applescript; INBOX +
-# Junk). Prints only the newest match — `code: 123456` or `link: https://…` —
-# never a whole email. Exit 1 when nothing matched before --wait ran out.
+# Default: reads hotmail through Mail.app (scripts/seek/mail-read.applescript; INBOX +
+# Junk). --imap: reads the shared org mailbox over IMAP/TLS (host from entity.json
+# org.mail.imapHost, port 993; password from Keychain service privateemail-imap, account =
+# the mailbox address; read-only BODY.PEEK, never marks seen); --to selects a teammate alias
+# by To/Delivered-To/X-Original-To. Prints only the newest match — `code: 123456` or
+# `link: https://…` — never a whole email. Exit 1 when nothing matched before --wait ran out.
 # Used by the `account` skill to finish sign-ups without asking Abdout.
 set -euo pipefail
 
 ACCOUNT="osmanabdout@hotmail.com"
+IMAP=""
 FROM=""
 TO=""
 MINUTES=15
@@ -22,19 +27,36 @@ while [ $# -gt 0 ]; do
     --minutes) MINUTES="$2"; shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;
     --account) ACCOUNT="$2"; shift 2 ;;
-    -h|--help) sed -n 2,9p "$0"; exit 0 ;;
+    --imap) IMAP="$2"; shift 2 ;;
+    -h|--help) sed -n 2,14p "$0"; exit 0 ;;
     *) echo "unknown flag: $1" >&2; exit 2 ;;
   esac
 done
 
 KUN_DIR="${KUN_DIR:-$HOME/kun}"
 READER="$KUN_DIR/scripts/seek/mail-read.applescript"
-[ -f "$READER" ] || { echo "missing $READER" >&2; exit 2; }
+IMAP_PY="$(cd "$(dirname "$0")" && pwd)/mail-code-imap.py"
+IMAP_PASS=""
+if [ -n "$IMAP" ]; then
+  [ -f "$IMAP_PY" ] || { echo "missing $IMAP_PY" >&2; exit 2; }
+  IMAP_PASS="$(security find-generic-password -s privateemail-imap -a "$IMAP" -w 2>/dev/null || true)"
+  [ -n "$IMAP_PASS" ] || { echo "no Keychain item privateemail-imap/<mailbox> for the --imap address" >&2; exit 2; }
+else
+  [ -f "$READER" ] || { echo "missing $READER" >&2; exit 2; }
+fi
 
 HOURS=$(( (MINUTES + 59) / 60 ))
 deadline=$(( $(date +%s) + WAIT ))
 
+scan_imap() {
+  local rc=0
+  IMAP_USER="$IMAP" IMAP_PASS="$IMAP_PASS" MC_FROM="$FROM" MC_TO="$TO" MC_MINUTES="$MINUTES" python3 -I "$IMAP_PY" || rc=$?
+  [ "$rc" -eq 3 ] && exit 2
+  return 0
+}
+
 scan() {
+  if [ -n "$IMAP" ]; then scan_imap; return; fi
   # Nudge Mail.app to fetch, then read. The reader prints records joined by
   # ASCII 30 with fields joined by ASCII 31: sender, subject, date, body.
   osascript -e 'tell application "Mail" to check for new mail' >/dev/null 2>&1 || true

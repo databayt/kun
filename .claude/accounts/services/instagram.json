@@ -8,6 +8,9 @@
     "org"
   ],
   "identity": "org-alias",
+  "needs": [
+    "meta-business"
+  ],
   "cost": "free",
   "signup": {
     "url": "https://www.instagram.com/accounts/emailsignup/",
@@ -20,7 +23,6 @@
     "gates": [
       "captcha",
       "sms",
-      "public-post",
       "owner-approval"
     ]
   },
@@ -32,7 +34,7 @@
   },
   "keys": [
     {
-      "env": "INSTAGRAM_USER_ID_{brand}",
+      "env": "INSTAGRAM_USER_ID_{BRAND}",
       "how": "api",
       "steps": [
         "GET /{page-id}?fields=instagram_business_account with the System User token.",
@@ -49,7 +51,7 @@
   "renew": {
     "cadence": "never"
   },
-  "verify": "curl -sf \"https://graph.facebook.com/v25.0/$INSTAGRAM_USER_ID_{brand}?fields=username&access_token=$META_SYSTEM_USER_TOKEN\" >/dev/null",
+  "verify": "curl -sf \"https://graph.facebook.com/v25.0/$INSTAGRAM_USER_ID_{BRAND}?fields=username&access_token=$META_SYSTEM_USER_TOKEN\" >/dev/null",
   "gotchas": [
     {
       "date": "2026-12-09",

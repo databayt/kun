@@ -13,7 +13,7 @@
     "steps": [
       "Sign up with {org.mailbox}.",
       "Confirm the emailed link.",
-      "Add the zone {org.domain} and move the registrar nameservers to the pair shown.",
+      "[OWNER] Only after the owner says yes: add the zone {org.domain} and move the registrar nameservers to the pair shown (no zone or registrar change without the owner's approval).",
       "Create a scoped API token (zone DNS edit plus Workers edit) and store it."
     ],
     "gates": [

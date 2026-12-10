@@ -8,18 +8,20 @@
     "org"
   ],
   "identity": "org-alias",
+  "needs": [
+    "meta-business"
+  ],
   "cost": "free",
   "signup": {
     "url": "https://www.facebook.com/pages/create",
     "steps": [
-      "Create the Page named {brand} from the admin profile.",
+      "Create the Page named {brand.name} from the admin profile.",
       "Move it into the Business portfolio.",
       "Assign it to the System User with Content access.",
       "Derive the Page token and store it per brand."
     ],
     "gates": [
       "captcha",
-      "public-post",
       "owner-approval"
     ]
   },
@@ -31,16 +33,16 @@
   },
   "keys": [
     {
-      "env": "FACEBOOK_PAGE_ACCESS_TOKEN_{brand}",
+      "env": "FACEBOOK_PAGE_ACCESS_TOKEN_{BRAND}",
       "how": "api",
       "steps": [
         "GET /{page-id}?fields=access_token with the System User token.",
         "Check debug_token: type PAGE and expires_at 0.",
-        "Store via keychain.mjs set FACEBOOK_PAGE_ACCESS_TOKEN_{brand}."
+        "Store via keychain.mjs set FACEBOOK_PAGE_ACCESS_TOKEN_{BRAND}."
       ]
     },
     {
-      "env": "FACEBOOK_PAGE_ID_{brand}",
+      "env": "FACEBOOK_PAGE_ID_{BRAND}",
       "how": "api",
       "steps": [
         "Read the id from Graph (me/accounts or the portfolio), not from the profile URL."
@@ -57,7 +59,7 @@
     "cadence": "never",
     "check": "debug_token expires_at must be 0."
   },
-  "verify": "curl -sf \"https://graph.facebook.com/v25.0/me?access_token=$FACEBOOK_PAGE_ACCESS_TOKEN_{brand}\" >/dev/null",
+  "verify": "curl -sf \"https://graph.facebook.com/v25.0/me?access_token=$FACEBOOK_PAGE_ACCESS_TOKEN_{BRAND}\" >/dev/null",
   "gotchas": [
     {
       "date": "2026-07-23",
@@ -83,5 +85,6 @@
   "related": [
     "meta-business",
     "instagram"
-  ]
+  ],
+  "proof": "Post a test item through the approved publish path, read it back from the Page, then retract it; nothing is connected until this passes."
 }

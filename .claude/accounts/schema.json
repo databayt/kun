@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kun.databayt.org/accounts/schema.json",
   "title": "Account recipe",
-  "description": "One service an organisation, person or brand can hold an account on. Entity-neutral: placeholders only, never a real id, phone, address, personal mail, token or password.",
+  "description": "One service an organisation, person or brand can hold an account on. Entity-neutral: placeholders only ({org.name} {org.domain} {org.mailbox} {person.name} {person.handle} {person.email} {brand} = brand id, {BRAND} = id uppercased for env names, {brand.id} {brand.name} {brand.handle}), never a real id, phone, address, personal mail, token or password.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "title", "category", "url", "owners", "identity", "cost", "signup", "gotchas"],
@@ -102,6 +102,8 @@
         }
       }
     },
+    "needs": { "type": "array", "description": "Recipes that must exist first (plan prints them as 0b).", "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" } },
+    "proof": { "type": "string", "description": "The real test, printed after verify (for example a test post read back and removed)." },
     "related": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" } }
   }
 }

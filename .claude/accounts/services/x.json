@@ -20,7 +20,7 @@
     "gates": [
       "captcha",
       "sms",
-      "public-post"
+      "owner-approval"
     ]
   },
   "login": {

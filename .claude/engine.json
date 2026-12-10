@@ -71,10 +71,10 @@
  },
  "counts": {
   "project_agents": 86,
-  "user_agents": 85,
+  "user_agents": 86,
   "commands": 0,
   "project_skills": 104,
-  "user_skills": 110,
+  "user_skills": 109,
   "pattern_cards": 16,
   "project_rules": 9,
   "domain_rules": 58,

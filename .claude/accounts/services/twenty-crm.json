@@ -27,7 +27,7 @@
   },
   "keys": [
     {
-      "env": "TWENTY_API_KEY_{brand}",
+      "env": "TWENTY_API_KEY_{BRAND}",
       "how": "page",
       "steps": [
         "Settings, APIs and Webhooks, create a key in the right workspace.",
@@ -45,7 +45,7 @@
   "renew": {
     "cadence": "never"
   },
-  "verify": "curl -sf -H \"Authorization: Bearer $TWENTY_API_KEY_{brand}\" https://crm-api.{org.domain}/rest/people?limit=1 >/dev/null",
+  "verify": "curl -sf -H \"Authorization: Bearer $TWENTY_API_KEY_{BRAND}\" https://crm-api.{org.domain}/rest/people?limit=1 >/dev/null",
   "gotchas": [
     {
       "date": "2026-12-01",

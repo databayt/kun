@@ -1,7 +1,7 @@
 // The readiness catalog, checked for mistakes that only show up on a teammate's computer.
 // Run: node --test .claude/scripts/readiness-catalog.test.mjs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -34,7 +34,7 @@ test("step ids are unique and every 'after' names a step", () => {
 test("every step a person must act on has a kind, and every kind has a bilingual guide", () => {
   const KINDS = ["silent", "page", "request", "person"];
   const TASKS = ["github-device", "claude-login", "codex-device", "agy-login", "openrouter-key", "nvidia-key", "aistudio-key"];
-  const REQUESTS = ["github.invite", "slack.invite", "crm.user", "neon.member", "mailbox", "gist.share"];
+  const REQUESTS = ["github.invite", "slack.invite", "crm.user", "neon.member", "alias", "mailbox", "gist.share"];
   for (const s of catalog.steps) {
     if (s.human) assert.ok(s.kind && s.kind !== "silent", `${s.id}: a human step needs a non-silent kind`);
     if (s.fix && s.fix.kind !== "auto") assert.ok(s.kind, `${s.id}: a non-auto fix needs a kind`);
@@ -51,4 +51,9 @@ test("every step a person must act on has a kind, and every kind has a bilingual
     if (s.kind === "person") assert.ok(s.deeplink, `${s.id}: person needs a deeplink`);
     if (s.kind === "silent") assert.ok(s.fix?.cmd && s.fix.kind === "auto", `${s.id}: silent needs an auto command`);
   }
+});
+
+test("a step's recipe names an account recipe that exists", () => {
+  const dir = fileURLToPath(new URL("../accounts/services/", import.meta.url));
+  for (const s of catalog.steps) if (s.recipe !== undefined) assert.ok(existsSync(`${dir}${s.recipe}.json`), `${s.id}: recipe ${s.recipe}`);
 });

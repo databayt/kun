@@ -20,7 +20,7 @@
       "captcha",
       "sms",
       "anti-bot",
-      "public-post"
+      "owner-approval"
     ]
   },
   "login": {
