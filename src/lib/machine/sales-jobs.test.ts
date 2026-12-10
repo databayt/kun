@@ -158,6 +158,19 @@ describe("states", () => {
     expect(v.jobs[0].lastOk).toBe("t");
     expect(v.pushedAt).toBe(now.toISOString());
   });
+  it("stores the optional log tail and returns it; a bad one is refused", async () => {
+    const s = mapStore();
+    const log = { path: "~/x.md", at: "2026-12-10T07:00:00.000Z", lines: ["a", "b"] };
+    const parsed = putSchema.parse({ jobs: [{ key: "funnel", state: "ok", paused: false, actions: ["log"], log }, { key: "domains", state: "ok", paused: false, actions: [] }] });
+    await putJobStates(s, parsed.jobs, "mac", defs, now);
+    const v = await jobsView(s, profile(), defs, now);
+    expect(v.jobs[0].log).toEqual(log);
+    expect("log" in parsed.jobs[1]).toBe(false);
+    const row = { key: "funnel", state: "ok", paused: false, actions: [] };
+    expect(putSchema.safeParse({ jobs: [{ ...row, log: { ...log, lines: Array(41).fill("x") } }] }).success).toBe(false);
+    expect(putSchema.safeParse({ jobs: [{ ...row, log: { ...log, lines: ["x".repeat(201)] } }] }).success).toBe(false);
+    expect(putSchema.safeParse({ jobs: [{ ...row, log: { ...log, lines: [1] } }] }).success).toBe(false);
+  });
   it("a profile with no visible jobs gets empty lists, not an error", async () => {
     const s = mapStore();
     s.m.set("sales:job-requests", [{ id: "1", key: "funnel", verb: "run", by: "a", at: ago(1000) }]);

@@ -14,7 +14,7 @@
 //    re-checked here (key in any department's settings.json `jobs`, verb run|pause|resume, younger than 1 hour; the rest are dropped),
 //    DELETEd FIRST (a crash must never run one twice), then `node .claude/scripts/jobs.mjs <verb> <key> --json` runs with no shell.
 //    sales-sync never runs itself from a request: that one is only cleared. Then PUT /api/machine/sales/jobs the states of the listed
-//    jobs (key, state, paused, last_ok, next, actions) from `jobs.mjs list --json`. A jobs route that is not deployed yet is one clear
+//    jobs (key, state, paused, last_ok, next, actions, and `log` {path, at, lines}: the last 40 lines of `jobs.mjs log <key> --json`, masked by mask-log.mjs, for jobs whose actions include log) from `jobs.mjs list --json`. A jobs route that is not deployed yet is one clear
 //    line, never a stop: the state push below still happens.
 // Token: KUN_MACHINE_TOKEN, else the keychain (service org.databayt.kun.machine, account <login>/KUN_MACHINE_TOKEN). Needs engine rights.
 // --dry-run reads, prints what it would send (sizes, waves) and writes nothing, anywhere.
@@ -22,6 +22,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { buildLog } from "./mask-log.mjs";
 
 const argv = process.argv.slice(2);
 const flag = (n) => argv.includes(`--${n}`);
@@ -167,6 +168,24 @@ function jobsCli(args, timeout = 120_000) {
   return { ok: r.status === 0, out: r.stdout || "", line: (r.stderr || r.stdout || r.error?.message || "no output").trim().split("\n").filter(Boolean).pop()?.slice(0, 300) || "no output" };
 }
 
+/** The masked tail of one job's log (machine#138), or null when jobs.mjs has none; masking happens here, before anything leaves the Mac. */
+function jobLog(key) {
+  const r = jobsCli(["log", key, "--json"], 30_000);
+  try {
+    const j = JSON.parse(r.out);
+    if (!j?.ok || !Array.isArray(j.lines)) return null;
+    let at = "";
+    try {
+      at = statSync(j.path).mtime.toISOString();
+    } catch {
+      at = new Date().toISOString();
+    }
+    return buildLog({ path: j.path, lines: j.lines, at }, home);
+  } catch {
+    return null;
+  }
+}
+
 async function teamJobs() {
   const allowed = allowedJobs();
   if (!allowed.size) {
@@ -218,9 +237,14 @@ async function teamJobs() {
   }
   const states = (Array.isArray(rows) ? rows : [])
     .filter((j) => allowed.has(j.key))
-    .map((j) => ({ key: j.key, state: j.state ?? "unknown", paused: !!j.paused, last_ok: j.last_ok ?? null, next: j.next ?? null, actions: Array.isArray(j.actions) ? j.actions : [] }));
+    .map((j) => {
+      const actions = Array.isArray(j.actions) ? j.actions : [];
+      const state = { key: j.key, state: j.state ?? "unknown", paused: !!j.paused, last_ok: j.last_ok ?? null, next: j.next ?? null, actions };
+      const log = actions.includes("log") ? jobLog(j.key) : null;
+      return log ? { ...state, log } : state;
+    });
   if (DRY) {
-    console.log(`dry-run: would put ${states.length} job states`);
+    console.log(`dry-run: would put ${states.length} job states (${states.filter((s) => s.log).length} with a masked log tail)`);
     return;
   }
   try {

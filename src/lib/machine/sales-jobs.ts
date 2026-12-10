@@ -51,6 +51,13 @@ export interface JobState {
   lastOk: string | null;
   next: string | null;
   actions: string[];
+  /** The masked tail of the job's log, pushed by the Mac (machine#138); absent when the job has none. */
+  log?: JobLog;
+}
+export interface JobLog {
+  path: string;
+  at: string;
+  lines: string[];
 }
 
 const strList = (v: unknown): string[] | null =>
@@ -108,6 +115,11 @@ export const requestSchema = z.object({
 });
 export type RequestInput = z.infer<typeof requestSchema>;
 export const deleteSchema = z.object({ id: z.string().min(1).max(64) });
+const logSchema = z.object({
+  path: z.string().max(300),
+  at: z.string().max(40),
+  lines: z.array(z.string().max(200)).max(40),
+});
 const stateRow = z
   .object({
     key: z.string().min(1).max(100),
@@ -117,6 +129,7 @@ const stateRow = z
     last_ok: z.string().max(40).nullish(),
     next: z.string().max(40).nullish(),
     actions: z.array(z.string().max(20)).max(6),
+    log: logSchema.optional(),
   })
   .transform((r): JobState => ({
     key: r.key,
@@ -125,6 +138,7 @@ const stateRow = z
     lastOk: r.lastOk ?? r.last_ok ?? null,
     next: r.next ?? null,
     actions: r.actions,
+    ...(r.log ? { log: r.log } : {}),
   }));
 export const putSchema = z.object({ jobs: z.array(stateRow).max(MAX_JOBS) });
 
