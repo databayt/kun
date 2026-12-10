@@ -22,9 +22,9 @@ describe("scope filtering", () => {
     expect(allowedScopes(bot).sort()).toEqual(["public", "support"]);
     expect(allowedScopes(member).sort()).toEqual(["public", "support", "team"]);
   });
-  it("bots see only search_knowledge and read_doc", () => {
-    expect(toolsFor(bot).map((t) => t.name)).toEqual(["search_knowledge", "read_doc"]);
-    expect(toolsFor(member).map((t) => t.name)).toEqual(["search_knowledge", "read_doc", "company_state", "my_tasks", "team", "propose_fact"]);
+  it("bots see only the knowledge tools; members see everything", () => {
+    expect(toolsFor(bot).map((t) => t.name)).toEqual(["search_knowledge", "read_doc", "search_kb", "find_route", "search_code", "get_video"]);
+    expect(toolsFor(member).map((t) => t.name)).toEqual(["search_knowledge", "read_doc", "company_state", "my_tasks", "team", "propose_fact", "search_kb", "find_route", "search_code", "get_video", "list_cases", "get_case", "open_case"]);
   });
   it("a bot calling a team tool gets an unknown-tool error", async () => {
     for (const name of ["company_state", "my_tasks", "team", "propose_fact"]) await expect(createServer(bot).callTool(name, {})).rejects.toThrow();

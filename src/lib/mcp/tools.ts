@@ -1,5 +1,6 @@
 // The tools of the kun MCP server, and who may see them. A member (a machine token) gets everything; a bot
-// (MCP_SUPPORT_TOKEN_SHA256) gets only search_knowledge + read_doc and only chunks scoped "support" or "public".
+// (MCP_SUPPORT_TOKEN_SHA256) gets the knowledge tools (search_knowledge, read_doc, search_kb, find_route, search_code, get_video),
+// plus the case tools when its entry is bound to a school; it reads only chunks scoped "support" or "public".
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { AREAS, readPath, searchChunks } from "@/lib/knowledge/store";
@@ -12,9 +13,10 @@ import { currentEntry, loadSprintFile, sprintFromEntry, todayIso } from "@/lib/m
 import { isViewError, loadTasks, loadTeam } from "@/lib/machine/views";
 import { DEPARTMENTS } from "@/lib/machine/contract";
 import { UnknownToolError, textResult } from "./protocol";
+import { SUPPORT_TOOLS, canSeeCases } from "./support/tools";
 import type { Server, ToolDef, ToolResult } from "./protocol";
 
-export type Principal = { kind: "member"; auth: MachineAuth } | { kind: "bot"; scope: "support" };
+export type Principal = { kind: "member"; auth: MachineAuth } | { kind: "bot"; scope: "support"; /** Bound school slug: unlocks that school's cases. */ school?: string };
 
 export const SERVER_INFO = { name: "kun", version: "1.0.0" };
 export const INSTRUCTIONS =
@@ -25,9 +27,11 @@ export function allowedScopes(p: Principal): string[] {
   return p.kind === "bot" ? ["support", "public"] : ["public", "support", "team"];
 }
 
-interface Tool extends ToolDef {
+export interface Tool extends ToolDef {
   /** Members only. */
   team?: boolean;
+  /** Members and school-bound bots (see support/tools.ts). */
+  cases?: boolean;
   run(args: Record<string, unknown>, p: Principal): Promise<ToolResult>;
 }
 
@@ -150,11 +154,14 @@ const TOOLS: Tool[] = [
       return textResult(`Proposal ${prop.id} saved as ${prop.status}. A department lead must accept it before it becomes company knowledge.\n${JSON.stringify({ id: prop.id, slug: prop.slug, title: prop.title, type: prop.type, status: prop.status, department: prop.department })}`);
     },
   },
+  ...SUPPORT_TOOLS,
 ];
+
+const visible = (t: Tool, p: Principal) => !(t.team && p.kind !== "member") && !(t.cases && !canSeeCases(p));
 
 /** The tools a principal sees. */
 export function toolsFor(p: Principal): ToolDef[] {
-  return TOOLS.filter((t) => !(t.team && p.kind !== "member")).map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
+  return TOOLS.filter((t) => visible(t, p)).map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
 }
 
 export function createServer(p: Principal): Server {
@@ -164,7 +171,7 @@ export function createServer(p: Principal): Server {
     listTools: () => toolsFor(p),
     async callTool(name, args) {
       const tool = TOOLS.find((t) => t.name === name);
-      if (!tool || (tool.team && p.kind !== "member")) throw new UnknownToolError(name);
+      if (!tool || !visible(tool, p)) throw new UnknownToolError(name);
       try {
         return await tool.run(args, p);
       } catch (e) {

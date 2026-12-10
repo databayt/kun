@@ -1,0 +1,815 @@
+[
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/students/add/details.vtt?v=fd99edc2"
+   }
+  ],
+  "duration": 17.47,
+  "flow": "add-student",
+  "height": 1080,
+  "id": "add-student/details-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/students/add/details.poster.webp?v=ae4bbc7f",
+  "title": {
+   "ar": "إضافة طالب",
+   "en": "Add a student"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/students/add/details.mp4?v=91b3f1e7",
+  "variant": "details",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/students/add/reel.vtt?v=0eb20a7a"
+   }
+  ],
+  "duration": 60.03,
+  "flow": "add-student",
+  "height": 1920,
+  "id": "add-student/reel-ar",
+  "lang": "ar",
+  "poster": null,
+  "title": {
+   "ar": "إضافة طالب",
+   "en": "Add a student"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/students/add/reel.mp4?v=0baf699a",
+  "variant": "reel",
+  "width": 1080
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/students/add/support-iphone.vtt?v=627be5db"
+   }
+  ],
+  "duration": 48.7,
+  "flow": "add-student",
+  "height": 2340,
+  "id": "add-student/support-iphone-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/students/add/support-iphone.poster.webp?v=538dbda2",
+  "title": {
+   "ar": "إضافة طالب",
+   "en": "Add a student"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/students/add/support-iphone.mp4?v=25f1d326",
+  "variant": "support-iphone",
+  "width": 1080
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/students/add/support-mac.vtt?v=033b84d2"
+   }
+  ],
+  "duration": 51.8,
+  "flow": "add-student",
+  "height": 1600,
+  "id": "add-student/support-mac-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/students/add/support-mac.poster.webp?v=81d5c7cd",
+  "title": {
+   "ar": "إضافة طالب",
+   "en": "Add a student"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/students/add/support-mac.mp4?v=00180e5f",
+  "variant": "support-mac",
+  "width": 2560
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/students/add/video.vtt?v=0eb20a7a"
+   }
+  ],
+  "duration": 130.2,
+  "flow": "add-student",
+  "height": 1080,
+  "id": "add-student/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/students/add/video.poster.webp?v=c7a8d23e",
+  "title": {
+   "ar": "إضافة طالب",
+   "en": "Add a student"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/students/add/video.mp4?v=8bb3d639",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/teachers/add/video.vtt?v=bd1cdee5"
+   }
+  ],
+  "duration": 70.27,
+  "flow": "add-teacher",
+  "height": 1080,
+  "id": "add-teacher/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/teachers/add/video.poster.webp?v=2b9c196f",
+  "title": {
+   "ar": "إضافة معلم",
+   "en": "Add a teacher"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/teachers/add/video.mp4?v=af55f4e6",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/login/admin/video.vtt?v=e42cb18a"
+   }
+  ],
+  "duration": 26.9,
+  "flow": "admin-login",
+  "height": 1080,
+  "id": "admin-login/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/login/admin/video.poster.webp?v=a1265af9",
+  "title": {
+   "ar": "الدخول كمدير المدرسة",
+   "en": "Signing in as the school admin"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/login/admin/video.mp4?v=6a66bc7a",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/school/bulk/student/video.vtt?v=c6c4bb5f"
+   }
+  ],
+  "duration": 51.03,
+  "flow": "bulk-student",
+  "height": 1080,
+  "id": "bulk-student/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/school/bulk/student/video.poster.webp?v=d3baafd3",
+  "title": {
+   "ar": "إدخال الطلاب جماعيًا",
+   "en": "Bulk-import students"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/school/bulk/student/video.mp4?v=ed3724f0",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/school/bulk/teacher/video.vtt?v=5bb8529c"
+   }
+  ],
+  "duration": 51.93,
+  "flow": "bulk-teacher",
+  "height": 1080,
+  "id": "bulk-teacher/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/school/bulk/teacher/video.poster.webp?v=e4e3abb1",
+  "title": {
+   "ar": "إدخال المعلمين جماعيًا",
+   "en": "Bulk-import teachers"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/school/bulk/teacher/video.mp4?v=58ceb017",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-admission",
+  "height": 720,
+  "id": "feature-admission/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/features/admission/video.poster.webp?v=66c408ac",
+  "title": {
+   "ar": "القبول",
+   "en": "Admission"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/features/admission/video.mp4?v=7d1277f6",
+  "variant": "video",
+  "width": 2400
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-admission",
+  "height": 720,
+  "id": "feature-admission/video-en",
+  "lang": "en",
+  "poster": "https://cdn.databayt.org/hogwarts/en/features/admission/video.poster.webp?v=6b7ddac3",
+  "title": {
+   "ar": "القبول",
+   "en": "Admission"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/en/features/admission/video.mp4?v=8c3955f5",
+  "variant": "video",
+  "width": 2400
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-announcement",
+  "height": 900,
+  "id": "feature-announcement/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/features/announcement/video.poster.webp?v=d2f9ba3d",
+  "title": {
+   "ar": "الإعلانات",
+   "en": "Announcement"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/features/announcement/video.mp4?v=e9fef802",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-announcement",
+  "height": 900,
+  "id": "feature-announcement/video-en",
+  "lang": "en",
+  "poster": "https://cdn.databayt.org/hogwarts/en/features/announcement/video.poster.webp?v=2dc593ac",
+  "title": {
+   "ar": "الإعلانات",
+   "en": "Announcement"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/en/features/announcement/video.mp4?v=5cdd2db9",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-attendance",
+  "height": 900,
+  "id": "feature-attendance/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/features/attendance/video.poster.webp?v=6676730f",
+  "title": {
+   "ar": "الحضور",
+   "en": "Attendance"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/features/attendance/video.mp4?v=cf89fec8",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-attendance",
+  "height": 900,
+  "id": "feature-attendance/video-en",
+  "lang": "en",
+  "poster": "https://cdn.databayt.org/hogwarts/en/features/attendance/video.poster.webp?v=e2666205",
+  "title": {
+   "ar": "الحضور",
+   "en": "Attendance"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/en/features/attendance/video.mp4?v=7e9684c1",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 8,
+  "flow": "feature-dashboard",
+  "height": 900,
+  "id": "feature-dashboard/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/features/dashboard/video.poster.webp?v=726748ba",
+  "title": {
+   "ar": "لوحة التحكم",
+   "en": "Dashboard"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/features/dashboard/video.mp4?v=0dfcc070",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 8,
+  "flow": "feature-dashboard",
+  "height": 900,
+  "id": "feature-dashboard/video-en",
+  "lang": "en",
+  "poster": "https://cdn.databayt.org/hogwarts/en/features/dashboard/video.poster.webp?v=9536ba3d",
+  "title": {
+   "ar": "لوحة التحكم",
+   "en": "Dashboard"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/en/features/dashboard/video.mp4?v=a38fca5e",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-exam",
+  "height": 900,
+  "id": "feature-exam/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/features/exam/video.poster.webp?v=c0620626",
+  "title": {
+   "ar": "الامتحانات",
+   "en": "Exam"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/features/exam/video.mp4?v=4fd2cd8e",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-exam",
+  "height": 900,
+  "id": "feature-exam/video-en",
+  "lang": "en",
+  "poster": "https://cdn.databayt.org/hogwarts/en/features/exam/video.poster.webp?v=d28c48f2",
+  "title": {
+   "ar": "الامتحانات",
+   "en": "Exam"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/en/features/exam/video.mp4?v=a3352b7f",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-gradebook",
+  "height": 900,
+  "id": "feature-gradebook/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/features/gradebook/video.poster.webp?v=65d609a1",
+  "title": {
+   "ar": "سجل الدرجات",
+   "en": "Gradebook"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/features/gradebook/video.mp4?v=c98a60fd",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-gradebook",
+  "height": 900,
+  "id": "feature-gradebook/video-en",
+  "lang": "en",
+  "poster": "https://cdn.databayt.org/hogwarts/en/features/gradebook/video.poster.webp?v=be3baa4c",
+  "title": {
+   "ar": "سجل الدرجات",
+   "en": "Gradebook"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/en/features/gradebook/video.mp4?v=f03775ab",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-parent-login",
+  "height": 900,
+  "id": "feature-parent-login/video-en",
+  "lang": "en",
+  "poster": "https://cdn.databayt.org/hogwarts/en/features/parent-login/video.poster.webp?v=4156ca5b",
+  "title": {
+   "ar": "بوابة ولي الأمر",
+   "en": "Parent Login"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/en/features/parent-login/video.mp4?v=19bd0770",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-payment",
+  "height": 900,
+  "id": "feature-payment/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/features/payment/video.poster.webp?v=a6eb2009",
+  "title": {
+   "ar": "المدفوعات",
+   "en": "Payment"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/features/payment/video.mp4?v=2f742c7c",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-payment",
+  "height": 900,
+  "id": "feature-payment/video-en",
+  "lang": "en",
+  "poster": "https://cdn.databayt.org/hogwarts/en/features/payment/video.poster.webp?v=b0dadbe6",
+  "title": {
+   "ar": "المدفوعات",
+   "en": "Payment"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/en/features/payment/video.mp4?v=55e7e7c4",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-student",
+  "height": 900,
+  "id": "feature-student/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/features/student/video.poster.webp?v=6bb6709d",
+  "title": {
+   "ar": "الطلاب",
+   "en": "Student"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/features/student/video.mp4?v=eff14312",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-student",
+  "height": 900,
+  "id": "feature-student/video-en",
+  "lang": "en",
+  "poster": "https://cdn.databayt.org/hogwarts/en/features/student/video.poster.webp?v=828c600b",
+  "title": {
+   "ar": "الطلاب",
+   "en": "Student"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/en/features/student/video.mp4?v=c1c46ef7",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [],
+  "duration": 12,
+  "flow": "feature-timetable",
+  "height": 900,
+  "id": "feature-timetable/video-en",
+  "lang": "en",
+  "poster": "https://cdn.databayt.org/hogwarts/en/features/timetable/video.poster.webp?v=12feeff2",
+  "title": {
+   "ar": "الجدول الدراسي",
+   "en": "Timetable"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/en/features/timetable/video.mp4?v=86e9740d",
+  "variant": "video",
+  "width": 1600
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/live/attendance/video.vtt?v=da7531fd"
+   }
+  ],
+  "duration": 33.43,
+  "flow": "live-attendance",
+  "height": 1080,
+  "id": "live-attendance/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/live/attendance/video.poster.webp?v=f9b42c51",
+  "title": {
+   "ar": "الحضور في الحصة المباشرة",
+   "en": "Attendance from a live class"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/live/attendance/video.mp4?v=6b7bb0e5",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/dashboard/live/video.vtt?v=e6e073d7"
+   }
+  ],
+  "duration": 27.57,
+  "flow": "live-join-banner",
+  "height": 1080,
+  "id": "live-join-banner/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/dashboard/live/video.poster.webp?v=aeff7228",
+  "title": {
+   "ar": "الانضمام للحصة من لوحة التحكم",
+   "en": "Join a live class from the dashboard"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/dashboard/live/video.mp4?v=fbd5c7d4",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/notifications/live/video.vtt?v=ea24012a"
+   }
+  ],
+  "duration": 31.57,
+  "flow": "live-join-notice",
+  "height": 1080,
+  "id": "live-join-notice/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/notifications/live/video.poster.webp?v=b9292ec7",
+  "title": {
+   "ar": "الانضمام للحصة من الإشعار",
+   "en": "Join a live class from a notification"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/notifications/live/video.mp4?v=eaaec45f",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/timetable/live/video.vtt?v=07cffe15"
+   }
+  ],
+  "duration": 27.1,
+  "flow": "live-join-timetable",
+  "height": 1080,
+  "id": "live-join-timetable/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/timetable/live/video.poster.webp?v=ca32794d",
+  "title": {
+   "ar": "الانضمام للحصة من الجدول",
+   "en": "Join a live class from the timetable"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/timetable/live/video.mp4?v=e165767a",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/live/settings/video.vtt?v=5bac1775"
+   }
+  ],
+  "duration": 33.17,
+  "flow": "live-settings",
+  "height": 1080,
+  "id": "live-settings/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/live/settings/video.poster.webp?v=0934a53c",
+  "title": {
+   "ar": "استخدم الحصص المباشرة بفعالية",
+   "en": "Getting the most from live classes"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/live/settings/video.mp4?v=10fee0a6",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/school/configuration/teaching-mode/video.vtt?v=b29759b1"
+   }
+  ],
+  "duration": 41.67,
+  "flow": "live-setup",
+  "height": 1080,
+  "id": "live-setup/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/school/configuration/teaching-mode/video.poster.webp?v=33a332f7",
+  "title": {
+   "ar": "تجهيز المدرسة للحصص المباشرة",
+   "en": "Set up the school for live classes"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/school/configuration/teaching-mode/video.mp4?v=0820b5f8",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/live/student/video.vtt?v=d4131ed8"
+   }
+  ],
+  "duration": 34.5,
+  "flow": "live-student",
+  "height": 1080,
+  "id": "live-student/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/live/student/video.poster.webp?v=d1e7a42f",
+  "title": {
+   "ar": "الطالب ينضم للحصة المباشرة",
+   "en": "A student joins a live class"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/live/student/video.mp4?v=d258088a",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/live/teacher/video.vtt?v=0a87a681"
+   }
+  ],
+  "duration": 40.17,
+  "flow": "live-teacher",
+  "height": 1080,
+  "id": "live-teacher/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/live/teacher/video.poster.webp?v=d15c700c",
+  "title": {
+   "ar": "المعلم يبدأ الحصة المباشرة",
+   "en": "A teacher starts a live class"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/live/teacher/video.mp4?v=2694dc13",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/students/credentials/video.vtt?v=a160e2bb"
+   }
+  ],
+  "duration": 36.17,
+  "flow": "student-credentials",
+  "height": 1080,
+  "id": "student-credentials/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/students/credentials/video.poster.webp?v=2e1523f0",
+  "title": {
+   "ar": "إنشاء بيانات دخول الطالب",
+   "en": "Generating a student's login"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/students/credentials/video.mp4?v=64b8017d",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/teachers/credentials/video.vtt?v=be0c1754"
+   }
+  ],
+  "duration": 35.37,
+  "flow": "teacher-credentials",
+  "height": 1080,
+  "id": "teacher-credentials/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/teachers/credentials/video.poster.webp?v=aebf216b",
+  "title": {
+   "ar": "إنشاء بيانات دخول المعلم",
+   "en": "Generating a teacher's login"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/teachers/credentials/video.mp4?v=462d63ec",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/profile/edit/video.vtt?v=b1e01b7a"
+   }
+  ],
+  "duration": 33,
+  "flow": "teacher-profile",
+  "height": 1080,
+  "id": "teacher-profile/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/profile/edit/video.poster.webp?v=eb802587",
+  "title": {
+   "ar": "المعلم يعدّل بياناته",
+   "en": "A teacher updates their details"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/profile/edit/video.mp4?v=5396cfbc",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/login/teacher/login.vtt?v=49aaa04e"
+   }
+  ],
+  "duration": 15.83,
+  "flow": "teacher-start",
+  "height": 1080,
+  "id": "teacher-start/login-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/login/teacher/login.poster.webp?v=cc40f780",
+  "title": {
+   "ar": "أول دخول للمعلم",
+   "en": "A teacher's first login"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/login/teacher/login.mp4?v=afaef1db",
+  "variant": "login",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/login/teacher/platform.vtt?v=9a6e1949"
+   }
+  ],
+  "duration": 34.83,
+  "flow": "teacher-start",
+  "height": 1080,
+  "id": "teacher-start/platform-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/login/teacher/platform.poster.webp?v=92c4bca9",
+  "title": {
+   "ar": "أول دخول للمعلم",
+   "en": "A teacher's first login"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/login/teacher/platform.mp4?v=f68146d0",
+  "variant": "platform",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/login/teacher/video.vtt?v=bec2ddb1"
+   }
+  ],
+  "duration": 57.93,
+  "flow": "teacher-start",
+  "height": 1080,
+  "id": "teacher-start/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/login/teacher/video.poster.webp?v=0cb83239",
+  "title": {
+   "ar": "أول دخول للمعلم",
+   "en": "A teacher's first login"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/login/teacher/video.mp4?v=91367492",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/timetable/teacher/video.vtt?v=e0a2a294"
+   }
+  ],
+  "duration": 36.13,
+  "flow": "teacher-timetables",
+  "height": 1080,
+  "id": "teacher-timetables/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/timetable/teacher/video.poster.webp?v=c0281ab4",
+  "title": {
+   "ar": "جدول كل معلم",
+   "en": "Each teacher's timetable"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/timetable/teacher/video.mp4?v=92747cf0",
+  "variant": "video",
+  "width": 1920
+ },
+ {
+  "captions": [
+   {
+    "lang": "ar",
+    "url": "https://cdn.databayt.org/hogwarts/ar/timetable/edit/video.vtt?v=46d0c8ad"
+   }
+  ],
+  "duration": 31.13,
+  "flow": "timetable-edit",
+  "height": 1080,
+  "id": "timetable-edit/video-ar",
+  "lang": "ar",
+  "poster": "https://cdn.databayt.org/hogwarts/ar/timetable/edit/video.poster.webp?v=2afc1768",
+  "title": {
+   "ar": "تعديل الجدول الدراسي",
+   "en": "Editing the timetable"
+  },
+  "url": "https://cdn.databayt.org/hogwarts/ar/timetable/edit/video.mp4?v=7249ab36",
+  "variant": "video",
+  "width": 1920
+ }
+]

@@ -1,0 +1,292 @@
+[
+ {
+  "roles": [
+   "admin"
+  ],
+  "routes": [
+   "/school/configuration/teaching-mode"
+  ],
+  "slug": "online-school",
+  "title": {
+   "ar": "تشغيل المدرسة عن بُعد",
+   "en": "Run your school online"
+  }
+ },
+ {
+  "roles": [
+   "admin"
+  ],
+  "routes": [
+   "/students"
+  ],
+  "slug": "add-student",
+  "title": {
+   "ar": "إضافة طالب",
+   "en": "Add a student"
+  }
+ },
+ {
+  "roles": [
+   "admin"
+  ],
+  "routes": [
+   "/teachers"
+  ],
+  "slug": "add-teacher",
+  "title": {
+   "ar": "إضافة معلم",
+   "en": "Add a teacher"
+  }
+ },
+ {
+  "roles": [
+   "admin"
+  ],
+  "routes": [
+   "/students"
+  ],
+  "slug": "bulk-student",
+  "title": {
+   "ar": "إدخال الطلاب جماعيًا",
+   "en": "Bulk-import students"
+  }
+ },
+ {
+  "roles": [
+   "admin"
+  ],
+  "routes": [
+   "/teachers"
+  ],
+  "slug": "bulk-teacher",
+  "title": {
+   "ar": "إدخال المعلمين جماعيًا",
+   "en": "Bulk-import teachers"
+  }
+ },
+ {
+  "roles": [
+   "admin",
+   "parent"
+  ],
+  "routes": [
+   "/finance/fees",
+   "/my-fees"
+  ],
+  "slug": "fees",
+  "title": {
+   "ar": "الرسوم والفواتير",
+   "en": "Fees and invoices"
+  }
+ },
+ {
+  "roles": [
+   "admin"
+  ],
+  "routes": [
+   "/classrooms",
+   "/subjects"
+  ],
+  "slug": "academics",
+  "title": {
+   "ar": "الإعداد الأكاديمي",
+   "en": "Academic setup"
+  }
+ },
+ {
+  "roles": [
+   "admin",
+   "teacher",
+   "parent"
+  ],
+  "routes": [
+   "/timetable"
+  ],
+  "slug": "timetable",
+  "title": {
+   "ar": "الجدول الدراسي",
+   "en": "Timetable"
+  }
+ },
+ {
+  "roles": [
+   "student",
+   "parent",
+   "teacher"
+  ],
+  "routes": [
+   "/live"
+  ],
+  "slug": "live-classes",
+  "title": {
+   "ar": "الانضمام إلى حصة مباشرة",
+   "en": "Join a live class"
+  }
+ },
+ {
+  "roles": [
+   "admin",
+   "teacher",
+   "parent",
+   "student"
+  ],
+  "routes": [
+   "/live"
+  ],
+  "slug": "makeup-class",
+  "title": {
+   "ar": "الحصة التعويضية",
+   "en": "Make-up classes"
+  }
+ },
+ {
+  "roles": [
+   "teacher",
+   "admin"
+  ],
+  "routes": [
+   "/live"
+  ],
+  "slug": "teach-live",
+  "title": {
+   "ar": "تقديم حصة مباشرة",
+   "en": "Teach a live class"
+  }
+ },
+ {
+  "roles": [
+   "admin",
+   "teacher"
+  ],
+  "routes": [
+   "/exams"
+  ],
+  "slug": "exams",
+  "title": {
+   "ar": "الاختبارات",
+   "en": "Exams"
+  }
+ },
+ {
+  "roles": [
+   "student",
+   "teacher",
+   "parent"
+  ],
+  "routes": [
+   "/assignments"
+  ],
+  "slug": "homework",
+  "title": {
+   "ar": "الواجبات",
+   "en": "Homework"
+  }
+ },
+ {
+  "roles": [
+   "admin",
+   "teacher",
+   "parent"
+  ],
+  "routes": [
+   "/grades"
+  ],
+  "slug": "grades",
+  "title": {
+   "ar": "الدرجات وبطاقات التقارير",
+   "en": "Grades and report cards"
+  }
+ },
+ {
+  "roles": [
+   "teacher",
+   "admin"
+  ],
+  "routes": [
+   "/attendance"
+  ],
+  "slug": "attendance",
+  "title": {
+   "ar": "الحضور والغياب",
+   "en": "Attendance"
+  }
+ },
+ {
+  "roles": [
+   "parent",
+   "admin"
+  ],
+  "routes": [
+   "/parents"
+  ],
+  "slug": "parents",
+  "title": {
+   "ar": "أولياء الأمور",
+   "en": "Parents"
+  }
+ },
+ {
+  "roles": [
+   "student",
+   "parent",
+   "teacher",
+   "admin"
+  ],
+  "routes": [
+   "/notifications"
+  ],
+  "slug": "notifications",
+  "title": {
+   "ar": "الإشعارات",
+   "en": "Notifications"
+  }
+ },
+ {
+  "roles": [
+   "admin",
+   "teacher",
+   "student",
+   "parent"
+  ],
+  "routes": [
+   "/podcast",
+   "/podcast/manage"
+  ],
+  "slug": "radio",
+  "title": {
+   "ar": "الإذاعة",
+   "en": "Radio"
+  }
+ },
+ {
+  "roles": [
+   "admin",
+   "teacher",
+   "student",
+   "parent"
+  ],
+  "routes": [
+   "/magazine",
+   "/magazine/manage"
+  ],
+  "slug": "magazine",
+  "title": {
+   "ar": "المجلة",
+   "en": "Magazine"
+  }
+ },
+ {
+  "roles": [
+   "teacher",
+   "admin"
+  ],
+  "routes": [
+   "/school/analysis"
+  ],
+  "slug": "class-supervisor",
+  "title": {
+   "ar": "مشرفة الصف وجاهزية الصفوف",
+   "en": "Class supervisor and class readiness"
+  }
+ }
+]

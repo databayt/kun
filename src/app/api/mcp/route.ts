@@ -1,5 +1,5 @@
 // The company's remote MCP server: https://kun.databayt.org/api/mcp (Streamable HTTP, stateless, JSON replies only).
-// Teammates present their machine token; bots a token whose sha256 is listed in MCP_SUPPORT_TOKEN_SHA256.
+// Teammates present their machine token; bots a token whose sha256 is listed in MCP_SUPPORT_TOKEN_SHA256 ("sha" or "sha:school").
 import { authenticate, isResponse, sha256Hex } from "@/lib/machine/auth";
 import { createServer } from "@/lib/mcp/tools";
 import type { Principal } from "@/lib/mcp/tools";
@@ -15,8 +15,16 @@ const unauthorized = () =>
 async function principal(request: Request): Promise<Principal | Response> {
   const m = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") ?? "");
   if (!m) return unauthorized();
+  // Entries: "<sha256>" (knowledge only) or "<sha256>:<school>" (knowledge + that school's cases).
   const bots = (process.env.MCP_SUPPORT_TOKEN_SHA256 ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  if (bots.length && bots.includes(await sha256Hex(m[1]))) return { kind: "bot", scope: "support" };
+  if (bots.length) {
+    const sha = await sha256Hex(m[1]);
+    const hit = bots.find((e) => e === sha || e.startsWith(`${sha}:`));
+    if (hit) {
+      const school = hit.slice(sha.length + 1);
+      return school ? { kind: "bot", scope: "support", school } : { kind: "bot", scope: "support" };
+    }
+  }
   const auth = await authenticate(request);
   if (isResponse(auth)) return auth.status === 401 ? unauthorized() : auth;
   return { kind: "member", auth };

@@ -23,13 +23,18 @@ describe("/api/mcp", () => {
       expect(r.headers.get("www-authenticate")).toMatch(/^Bearer/);
     }
   });
-  it("a bot token initializes and lists only the two read tools", async () => {
+  it("a bot token initializes and lists only the knowledge tools", async () => {
     const init = await (await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }, TOKEN)).json();
     expect(init.result.protocolVersion).toBe("2025-06-18");
     const list = await (await post({ jsonrpc: "2.0", id: 2, method: "tools/list" }, TOKEN)).json();
-    expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(["search_knowledge", "read_doc"]);
+    expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(["search_knowledge", "read_doc", "search_kb", "find_route", "search_code", "get_video"]);
     const call = await (await post({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "my_tasks" } }, TOKEN)).json();
     expect(call.error.code).toBe(-32602);
+  });
+  it("a sha:school entry binds the bot to a school and unlocks the case tools", async () => {
+    process.env.MCP_SUPPORT_TOKEN_SHA256 = `${createHash("sha256").update(TOKEN).digest("hex")}:alabidae`;
+    const list = await (await post({ jsonrpc: "2.0", id: 2, method: "tools/list" }, TOKEN)).json();
+    expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(["search_knowledge", "read_doc", "search_kb", "find_route", "search_code", "get_video", "list_cases", "get_case", "open_case"]);
   });
   it("a notification is 202; bad JSON is 400 -32700", async () => {
     expect((await post({ jsonrpc: "2.0", method: "notifications/initialized" }, TOKEN)).status).toBe(202);
