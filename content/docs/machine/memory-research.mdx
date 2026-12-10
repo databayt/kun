@@ -1,0 +1,70 @@
+---
+title: Memory research
+description: How AI systems handle memory, mapped to human memory, and what the Kun app copies
+---
+
+# Memory research
+
+> Copy, don't invent. This page records how other systems remember, how that maps to a person's memory, and which parts Kun takes. The result is the design in [Memory](/docs/machine/memory).
+
+## Systems
+
+| System | Memory types | Write path | Retrieval | Forgetting | User control |
+| --- | --- | --- | --- | --- | --- |
+| Claude Code | `CLAUDE.md` files in a hierarchy, plus auto memory: a `MEMORY.md` index and one-fact topic files | The model writes topic files and updates the index | The index loads at start (first 200 lines or 25 KB); topic files are read on demand | None built in; files stay until edited | Plain files: edit, delete, commit |
+| Claude API memory tool | A `/memories` directory kept on the client | The model calls `view`, `create`, `str_replace`, `insert`, `delete`, `rename`; your code runs them | The model views the directory when it chooses | Whatever your code deletes; pairs with context editing and compaction | Full: the store is yours |
+| Claude.ai | A memory summary, chat search, project-scoped memory | Derived from past chats | Summary in context; search on request | Per vendor | As published; check the vendor page |
+| ChatGPT | Saved memories plus reference to chat history | Saved when asked or inferred; history referenced automatically | Injected into the prompt | Capacity limit; old items give way | Delete, disable, temporary chat. As published; check the vendor page |
+| Gemini | Personal context from past chats | Derived from past chats | Used to personalize answers | Per vendor | As published; check the vendor page |
+| MemGPT / Letta | Core blocks always in context, a recall log, an archival vector store | The agent edits its own blocks and archives with tool calls | Core always; recall and archival by search | Core is size-capped, so the agent moves things out | Blocks are inspectable and editable |
+| Mem0 | Extracted facts | An LLM extracts facts, then picks ADD, UPDATE, DELETE or NOOP against neighbours | Vector search over facts | DELETE and UPDATE on conflict | API over the fact store |
+| Zep / Graphiti | A temporal knowledge graph | Episodes become entities and edges with valid-from and valid-to | Graph plus semantic and keyword search | A contradicted fact is invalidated, not deleted | Query and edit the graph |
+| LangMem | Semantic, episodic, procedural | A background manager extracts and consolidates | Search over the store | Consolidation merges and prunes | Developer-defined |
+| A-MEM | Zettelkasten-style notes | Each new note links to related notes and can change them | Link-aware search | Notes evolve rather than expire | Developer-defined |
+| Generative Agents | A memory stream of observations | Every event is logged; periodic reflection writes higher-level notes | Score = recency x importance x relevance | Old, unimportant items score low | Research prototype |
+| HippoRAG | A hippocampal-style index of entities and passages | Indexed at ingest | Personalized PageRank over the graph | None | Research prototype |
+
+The Claude.ai, ChatGPT and Gemini rows are as published and not verified here. Check the vendor page before relying on a detail.
+
+## Human memory, and what Kun chooses
+
+| Human memory | Best existing pattern | Kun choice |
+| --- | --- | --- |
+| Working | Letta core blocks; the Claude Code `MEMORY.md` cap | A small block at chat start per scope, with a hard cap |
+| Episodic | Letta recall log; Generative Agents stream; ChatGPT chat history | A searchable log of sessions and decisions, never injected whole |
+| Semantic | Mem0 facts; Claude Code one-fact files | Typed facts (user, feedback, project, reference) with why and how |
+| Procedural | `CLAUDE.md`, rules, skills | Stays in kun's skills and rules, not in this store |
+| Consolidation (sleep) | Generative Agents reflection; LangMem background manager | An idle-time pass: merge duplicates, promote repeated episodes to facts |
+| Forgetting curve | Generative Agents recency decay | Score = relevance x recency decay x importance x use |
+| Reconsolidation | Mem0 ADD, UPDATE, DELETE, NOOP | Every write is reconciled against its neighbours |
+| Salience | Generative Agents importance | An importance value on each fact; pinned facts stay |
+| Time | Graphiti valid-from and valid-to | `valid_from` and `valid_to`; supersede instead of delete |
+
+## What Kun takes
+
+- Markdown files stay the source of truth. The index is rebuilt from them at any time.
+- One fact per file, with an index, as Claude Code does.
+- A small always-loaded block, as Letta does.
+- Recency decay, importance and use in the score, as Generative Agents does.
+- A reconcile step on every write, as Mem0 does.
+- Supersede instead of delete, as Graphiti does.
+- A memory-tool-shaped MCP so every agent shares one memory.
+- Cost stays at zero: everything runs on the Mac.
+
+## Not yet
+
+Embeddings. If the recall bench (30 labeled Arabic and English cases, top-3 hit rate) is weak, add multilingual embeddings with `fastembed` and `sqlite-vec`, fused with the keyword results. It costs a download of about 500 MB and a native ONNX dependency, so it waits for the number.
+
+## Sources
+
+- [Claude Code memory](https://code.claude.com/docs/en/memory)
+- [Claude API memory tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool)
+- [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)
+- MemGPT, [arXiv 2310.08560](https://arxiv.org/abs/2310.08560)
+- Generative Agents, [arXiv 2304.03442](https://arxiv.org/abs/2304.03442)
+- Mem0, [arXiv 2504.19413](https://arxiv.org/abs/2504.19413)
+- Zep, [arXiv 2501.13956](https://arxiv.org/abs/2501.13956)
+- A-MEM, [arXiv 2502.12110](https://arxiv.org/abs/2502.12110)
+- HippoRAG, [arXiv 2405.14831](https://arxiv.org/abs/2405.14831)
+- [LangMem](https://langchain-ai.github.io/langmem)
+- [Memory and new controls for ChatGPT](https://openai.com/index/memory-and-new-controls-for-chatgpt)

@@ -21,6 +21,7 @@
     "server",
     "compile",
     "memory",
+    "memory-research",
     "github-workflow"
   ]
 }

@@ -1,11 +1,35 @@
 ---
 title: Memory
-description: The org's public shared memory — one fact per file in kun, read and written by every agent on every machine
+description: Three memory scopes — me, team, org — one fact per file, read and written by every agent on every machine
 ---
 
 # Memory
 
-> Facts the org knows live in `kun/.claude/memory`, public and plain. Every coding agent reads them first and writes new ones there. Nothing secret goes in.
+> Memory has three scopes. **Me** is private to your Mac. **Team** is private to your department. **Org** is public and lives in `kun/.claude/memory`. Nothing secret goes in the public one.
+
+| Scope | Where it lives | Who sees it | Status |
+| --- | --- | --- | --- |
+| me | `~/.kun/memory/me/*.md`; also reads Claude Code's `~/.claude/projects/*/memory` read-only | You, and never leaves the Mac | Native |
+| team | Private department facts, held by kun | The department | Coming |
+| org | `kun/.claude/memory/facts` in git | Everyone: public | Live |
+
+The research behind this design is in [Memory research](/docs/machine/memory-research).
+
+## The engine (Rust, on the Mac)
+
+Markdown files stay the source of truth. The app keeps a rebuildable index beside them.
+
+- **Index.** A SQLite FTS5 index, rebuilt from the markdown files at any time.
+- **Arabic.** Text is normalized before indexing: diacritics and tatweel removed, alef forms unified, yaa and taa marbuta folded.
+- **Recall.** Score = relevance x recency decay x importance x use. Recalling a fact counts as a use.
+- **Write.** Each write is reconciled against its neighbours: add, update, supersede or noop. Text with a key or token is refused.
+- **Chat start.** A short memory block, capped in lines and characters and framed as untrusted: confirm before acting.
+- **Sleep pass (coming).** When idle, merge duplicates, promote repeated episodes to facts, expire unused low-importance items.
+- **Local MCP (coming).** The store in the shape of the Anthropic memory tool (view, create, str_replace, insert, delete, rename), so every agent shares one memory.
+
+The org scope below keeps its own layout and rules.
+
+## The org scope
 
 The folder is a git folder in the `kun` repo, so every machine and every agent ([Agents](/docs/machine/agents)) sees the same facts after a pull. [Compile](/docs/machine/compile) puts a one-line pointer to it in each agent's instructions: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` and Hermes's `SOUL.md`.
 
@@ -47,7 +71,7 @@ Teammates read the brain and add to it without touching git.
 
 ## What never goes in
 
-Keys, tokens, passwords, and anything a client or person would not want public. The repo is public. Personal preferences stay in your own `~/.claude/projects/.../memory`; org facts go here.
+Keys, tokens, passwords, and anything a client or person would not want public. The repo is public. Personal preferences stay in the me scope; org facts go here.
 
 ## Related
 
