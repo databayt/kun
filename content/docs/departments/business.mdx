@@ -12,6 +12,39 @@ Arabic: **الأعمال** — تحديد أولويات الأسبوع، الق
 - **Lead agent**: the `business` agent (see [Agents](/docs/agents)).
 - **Heads**: Abobaker, Moutaz, هويدا.
 
+## The department card
+
+The company knows where it is going, runs on one weekly beat, and stays solvent.
+
+الشركة تعرف إلى أين تتجه، وتسير على إيقاع أسبوعي واحد، وتبقى قادرة على الوفاء بالتزاماتها.
+
+**Owns**
+
+- the decision journal (.claude/memory/decisions)
+- the sprint file and its mirror (departments/sprint.json)
+- the team roster and the new-teammate errands
+- the company runway file (.claude/memory/runway.json)
+- the company contract drafts
+- the cost and plan-usage reads
+
+**Not here**
+
+- The call itself: what the company does this week, a yes or no on a decision, the split of an order → `ceo`
+- A price or a quote for a school → `deals`
+- Collecting one school's instalment → `payments`
+- Keeping the Kun desktop app itself releasable → `desktop`
+
+**The two numbers**
+
+- Result: **months of runway** (source: .claude/memory/runway.json)
+- Leading: **sprint tasks accepted divided by planned this week** (source: .claude/memory/runway.json)
+
+**Gates**
+
+- Nothing is sent or signed in the company's name without the owner's yes
+- A sprint plan is a dry run until the person says apply
+- A change to the runway file waits for the founder's yes
+
 ## Sub-departments
 
 Each sub-department is one word: the keyword, the `sub:` label and its sub-agent. The lead agent plans and judges; the sub-agent builds from a written brief.
@@ -21,6 +54,173 @@ Each sub-department is one word: the keyword, the `sub:` label and its sub-agent
 | Vision | الرؤية | `vision` | `vision` | Abdout, Abobaker |
 | Rhythm | الإيقاع | `rhythm` | `rhythm` | هويدا |
 | Finance | المالية | `finance` | `finance` | Abobaker |
+
+## Vision (`vision`) · الرؤية
+
+Decisions are prepared, papered and on record, and the ones that were made held.
+
+القرارات مُعدّة وموثّقة ومسجّلة، والتي اتُّخذت منها صمدت.
+
+**Owns**
+
+- the decision journal and its review dates
+- company briefs
+- contract drafts for schools, reps and vendors
+- the legal entity and licensing papers
+
+**Not here**
+
+- The call itself: a yes or no on a decision, what the company does this week → `ceo`
+- A price or a quote for a school → `deals`
+- The company's cash, costs and invoices → `finance`
+
+**The two numbers**
+
+- Result: **decisions that held at review** (source: .claude/memory/decisions/)
+- Leading: **decisions logged with a review date** (source: .claude/memory/decisions/)
+
+**Cadence**
+
+- `monthly:15`: Grade the decisions whose review date has passed (runs `business.decision.review`)
+
+**Gates**
+
+- A journal entry is written only after the person confirms its text
+- A contract is a draft until the founder or the CEO signs
+- A change to approved terms is a decision first
+
+**Splits when**: legal and the entity get a head of their own, once a second registration or a recurring filing needs its own weekly owner
+
+**Quick actions**
+
+- What next? (runs `business.company.brief`)
+- Log a decision (runs `business.decision.record`)
+- Review decisions (runs `business.decision.review`)
+- Draft a contract (runs `business.contract.draft`)
+
+## Rhythm (`rhythm`) · الإيقاع
+
+Work orders and teammates keep one weekly beat, and each new teammate has access and a ready machine.
+
+أوامر العمل والزملاء يسيرون على إيقاع أسبوعي واحد، ولكل زميل جديد صلاحيات وجهاز جاهز.
+
+**Owns**
+
+- the sprint file and its GitHub mirror
+- the team group loop and its pending tasks
+- the onboarding requests and their errands
+- teammate machine readiness
+- the accept loop's verdicts
+
+**Not here**
+
+- Allocating the week and choosing between priorities → `ceo`
+- Keeping the Kun desktop app itself releasable → `desktop`
+- Company decisions and contract papers → `vision`
+
+**The two numbers**
+
+- Result: **sprint tasks accepted divided by planned** (source: departments/sprint.json)
+- Leading: **teammates with a ready machine** (source: departments/sprint.json)
+
+**Cadence**
+
+- `weekly:thu`: Read accepted against planned for the sprint (runs `business.sprint.check`)
+- `daily`: Read the team group and file its tasks
+- `daily`: The private end-of-day digest of the group
+- `daily`: Plan the next sprint when it starts within two days
+- `daily`: Give each accepted task its next task
+- `daily`: Close the issues in review whose evidence holds
+- `daily`: Run each department's autopilot, where enabled
+
+**Gates**
+
+- A lead approves each onboarding request before any errand runs
+- A sprint plan is a dry run until the person says apply
+- Pending group tasks wait for a yes before they become issues
+- Kun never posts in the team group
+
+**Splits when**: hiring and people matters get a head of their own, once there are open roles to fill each month
+
+**Quick actions**
+
+- Weekly plan (runs `business.lane.plan`)
+- Order-chain scorecard
+- Plan the sprint (runs `business.sprint.plan`)
+- Check the sprint (runs `business.sprint.check`)
+- Onboard a teammate (runs `business.member.onboard`)
+
+**Jobs**
+
+- Read team group (`team-loop`) — asks before it runs
+- Team group digest (`team-digest`)
+- Run department autopilot (`autopilot`) — asks before it runs
+- Accept finished issues (`accept`) — asks before it runs
+- Add next sprint task (`sprint-follow`) — asks before it runs
+- Plan next sprint (`sprint-plan`) — asks before it runs
+- Weekly issue check (`issue-hygiene`) — asks before it runs
+
+## Finance (`finance`) · المالية
+
+The company stays solvent: its costs, cash and runway are on one page each month.
+
+الشركة تبقى قادرة على الوفاء بالتزاماتها: تكاليفها ونقدها ومدّتها المتبقية في صفحة واحدة كل شهر.
+
+**Owns**
+
+- the monthly close page
+- the cost breakdown by service
+- the plan-usage read
+- the runway file (.claude/memory/runway.json)
+
+**Not here**
+
+- Collecting one school's instalment and recording a payment → `payments`
+- A price or a quote for a school → `deals`
+- Changing the engine's model and effort settings → `benchmark`
+
+**The two numbers**
+
+- Result: **months of runway** (source: .claude/memory/runway.json)
+- Leading: **cost against plan this month (invoices due in 30 days stay UNMEASURED until an invoice file exists)** (source: .claude/memory/runway.json)
+
+**Cadence**
+
+- `monthly:1`: Close the month: costs, collected, runway (runs `business.month.close`)
+
+**Gates**
+
+- A change to the runway file waits for the founder's yes
+- Nothing is paid, bought or cancelled by a read
+- Money figures stay out of public places
+
+**Splits when**: invoices and payouts exist as files or a generator, and need their own weekly owner
+
+**Quick actions**
+
+- Review the costs (runs `business.cost.review`)
+- Plan usage (runs `business.usage.read`)
+- Close the month (runs `business.month.close`)
+
+## The department's own
+
+**Formulas**
+
+- `business.lane.plan`
+- `business.order.pickup`
+
+## Exam grade
+
+Newest baseline: `B`, 2026-12-11. Each cell is passes of total on the holdout split (questions the router never trained on).
+
+| Unit | Right department | Right formula | Among the three options |
+| --- | --- | --- | --- |
+| Business | 2 of 20 | 0 of 20 | 9 of 20 |
+| Vision | 0 of 8 | 0 of 8 | 5 of 8 |
+| Rhythm | 0 of 5 | 0 of 5 | 0 of 5 |
+| Finance | 1 of 4 | 0 of 4 | 2 of 4 |
+
+Right department: the question reached the right department. Right formula: the right prompt formula won. Among the three options: the right formula was one of the three the board offered.
 
 ## Mode
 

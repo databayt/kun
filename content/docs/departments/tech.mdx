@@ -12,6 +12,37 @@ Arabic: **التقنية** — بناء المنتجات وفحصها وشحنه
 - **Lead agent**: the `tech` agent (see [Agents](/docs/agents)).
 - **Heads**: Abdout.
 
+## The department card
+
+What the company sells works, ships and stays up.
+
+ما تبيعه الشركة يعمل ويُشحن ويبقى قائمًا.
+
+**Owns**
+
+- the code of the products on main (hogwarts, mkan, kun, codebase, the Kun app)
+- the pre-ship gate and the production deploy of each repo
+- the Android, iOS and desktop apps and their releases
+- the quality pass on a block before it ships
+- the health of the scheduled jobs and CI
+
+**Not here**
+
+- What to build and why: the idea, the spec and the acceptance → `rnd`
+- Deciding a user report: the fix is made here, the decision is the desk's → `desk`
+- Telling a school about an outage and keeping the incident record → `incidents`
+
+**The two numbers**
+
+- Result: **accepted issues live this week** (not measured yet)
+- Leading: **red on main (CI and deploys)** (not measured yet)
+
+**Gates**
+
+- A production deploy and an app release wait for the owner's yes
+- Production data is touched only inside the agreed window, with the owner's yes
+- A QA signoff is given by a person, never by the pass that ran it
+
 ## Sub-departments
 
 Each sub-department is one word: the keyword, the `sub:` label and its sub-agent. The lead agent plans and judges; the sub-agent builds from a written brief.
@@ -23,6 +54,273 @@ Each sub-department is one word: the keyword, the `sub:` label and its sub-agent
 | Infrastructure | البنية التحتية | `infra` | `infra` | none named yet |
 | Desktop | تطبيق سطح المكتب | `desktop` | `desktop` | Abdout |
 | Quality | ضمان الجودة | `quality` | `quality` | Abdout |
+
+## Web (`web`) · الويب
+
+Pages and flows on the web products that work for the people using them
+
+صفحات ومسارات منتجات الويب تعمل لمن يستخدمها
+
+**Owns**
+
+- the pages, forms and tables of the web products (hogwarts, mkan, codebase)
+- the fix of a broken page or flow, including inside the installed web app
+- the release of a finished block to the client
+
+**Not here**
+
+- The native Android and iOS apps and their store releases → `mobile`
+- Is the block ready to ship: the quality pass on a block → `quality`
+- The production deploy cycle and the health of the hosting → `infra`
+- What to build and why → `rnd`
+
+**The two numbers**
+
+- Result: **accepted issues live** (not measured yet)
+- Leading: **days from issue to live** (not measured yet)
+
+**Gates**
+
+- The production step of a release waits for the owner's yes
+
+**Splits when**: mkan's web and the school platform's web get a head of their own
+
+**Quick actions**
+
+- Open my issues
+- Build a page
+- Fix a page
+- Release a block
+
+**Jobs**
+
+- Master sweep (`mkan-master-sweep`)
+- Home sweep (`mkan-home-sweep`)
+- Monetize snapshot (`mkan-monetize-snapshot`)
+- Web sweep (`hermes:mkan-web-sweep`)
+- Sprint runner (`hermes:mkan-sprint-runner`)
+- Sprint runner (night) (`hermes:mkan-sprint-runner-night`)
+- Mastering reconcile (`mkan-mastering-reconcile`)
+- Mastering relay (`mkan-mastering-relay`)
+- Mastering webhook (`mkan-mastering-webhook`)
+- Listing images (`gh:databayt/mkan/listing-images.yml`)
+
+## Mobile (`mobile`) · الجوال
+
+The Android and iOS apps, working and live in the stores
+
+تطبيقا أندرويد وآيفون يعملان ومنشوران في المتجرين
+
+**Owns**
+
+- the Android app and its per-brand APK releases (databayt/android-app)
+- the iOS app and its TestFlight builds (databayt/ios-app)
+- the fix of a native app defect
+- the release builds, signed and waiting for the store
+
+**Not here**
+
+- A page that breaks inside the installed web app → `web`
+- Is the block ready to ship: the quality pass → `quality`
+- Hosting and the production deploy of the web side the app shows → `infra`
+
+**The two numbers**
+
+- Result: **releases live in the stores** (not measured yet)
+- Leading: **open app defects** (not measured yet)
+
+**Cadence**
+
+- `weekly:sun`: The mobile line in the weekly tech review: releases live and open app defects (runs `tech.mobile.review`)
+
+**Gates**
+
+- Any upload to a store waits for the owner's yes
+- Signing keys stay in the Keychain
+
+**Splits when**: Android and iOS each get a head of their own
+
+**Quick actions**
+
+- Fix the app
+- Prepare app release
+- App numbers
+
+## Infrastructure (`infra`) · البنية التحتية
+
+Hosting, deploys and jobs that stay green
+
+استضافة ونشر ووظائف تبقى سليمة
+
+**Owns**
+
+- the pre-ship gate on a repo
+- the production deploy on Cloudflare Workers and Containers, with its database restore point
+- DNS, crons and logs of the products
+- the job table and the CI of the main repos
+- the upkeep of the engine machines: maintain, disk, live state, presence, heartbeat and backups
+
+**Not here**
+
+- Is the block ready to ship: the quality pass on a block → `quality`
+- Telling the school and keeping the incident record after an outage → `incidents`
+- A teammate's machine setup when someone joins → `rhythm`
+- Keeping the Kun app itself releasable → `desktop`
+
+**The two numbers**
+
+- Result: **uptime and green deploys** (source: bash ~/.claude/scripts/runs.sh --json)
+- Leading: **red jobs and red CI** (source: bash ~/.claude/scripts/runs.sh --json)
+
+**Cadence**
+
+- `daily`: The maintain heartbeat: updates, health and repair on every machine
+- `daily`: The disk watch, hourly: free space, cleaning and archive proposals
+- `daily`: Live state of jobs, disk and spend, refreshed every half hour
+- `daily`: The presence service runs all day so pushes wait while someone is at the Mac
+- `daily`: The four-hour heartbeat that shows the engine is alive
+- `daily`: The CRM database backup
+- `weekly:sun`: The infra line in the weekly tech review: red jobs and red CI (runs `tech.infra.health`)
+
+**Gates**
+
+- A production deploy waits for the owner's yes
+- A rollback or a DNS change waits for the owner's yes
+- Production data is touched only inside the agreed window
+
+**Splits when**: the engine machines' upkeep gets a head separate from the products' hosting
+
+**Quick actions**
+
+- Pre-ship check (runs `tech.repo.check`)
+- Fix errors (runs `tech.repo.check`)
+- Watch production (runs `tech.infra.watch`)
+- Deploy a repo
+- What is red
+
+**Jobs**
+
+- Domains and mail (`gh:databayt/kun/domains.yml`) — asks before it runs
+- Guard the disk (`disk`)
+- Maintain the engine (`maintain`) — asks before it runs
+- Back up the CRM (`twenty-backup`)
+- Refresh live state (`aware`)
+- Keep session browser (`chrome-vault`)
+- Remote control server (`remote-control`)
+- Keep Mac awake (`presence`)
+- Engine heartbeat (`hermes:databayt-4h-heartbeat`) — asks before it runs
+- Slack bridge (`hermes:bridge`) — asks before it runs
+
+## Desktop (`desktop`) · تطبيق سطح المكتب
+
+The Kun desktop app, released and current for the team
+
+تطبيق كن لسطح المكتب، مُصدَر ومحدَّث لدى الفريق
+
+**Owns**
+
+- the Kun app (databayt/machine, Rust and Tauri 2)
+- its releases and the update feed
+- the fix of a defect in the app
+- the readiness catalog the app heals a machine against
+
+**Not here**
+
+- A teammate's machine setup when someone joins → `rhythm`
+- A user report about the app, decided → `desk`
+- The web products and their deploy → `web`
+
+**The two numbers**
+
+- Result: **teammates on the current version** (source: ~/.claude/state/readiness.json)
+- Leading: **machines at full readiness** (source: ~/.claude/state/readiness.json)
+
+**Cadence**
+
+- `weekly:sun`: The desktop line in the weekly tech review: current version and machine readiness (runs `tech.desktop.review`)
+
+**Gates**
+
+- Publishing a release waits for the owner's yes
+- The stable signing identity is kept, never replaced
+
+**Splits when**: a second platform's builds (Windows or Linux) need a head of their own
+
+**Quick actions**
+
+- Release the Kun app
+- Fix the Kun app
+- Kun app numbers
+
+## Quality (`quality`) · ضمان الجودة
+
+The quality pass before a block ships, with a person's signature
+
+فحص الجودة قبل شحن الكتلة، وبتوقيع شخص
+
+**Owns**
+
+- the block QA run and its signoff issue (qa-signoff or qa-blocked)
+- the per-URL quality checks
+- the security pass
+- the ready or blocked verdict on a block
+
+**Not here**
+
+- The mechanical gate on a repo: typecheck, build and tests → `infra`
+- Fixing a broken page the pass found → `web`
+- Deploying the block → `infra`
+- Deciding a user report → `desk`
+
+**The two numbers**
+
+- Result: **defects caught before release ÷ all defects** (not measured yet)
+- Leading: **blocks with a signed QA** (not measured yet)
+
+**Cadence**
+
+- `weekly:mon`: The scheduled security scan of the school platform's code
+- `weekly:sun`: The quality line in the weekly tech review: blocks with a signed QA (runs `tech.quality.signed`)
+
+**Gates**
+
+- The signoff is a person's: the pass never approves its own result
+- Findings of a vulnerability stay out of public issues until fixed
+
+**Splits when**: a scheduled security scan, dependency upgrades and a security review at each release need a head of their own: a security sub
+
+**Quick actions**
+
+- Quality pass
+- Check a URL
+- Security pass
+- Signed blocks
+
+**Jobs**
+
+- Security scan (`gh:databayt/hogwarts/codeql.yml`)
+
+## The department's own
+
+**Formulas**
+
+- `tech.lane.plan`
+- `tech.order.pickup`
+
+## Exam grade
+
+Newest baseline: `B`, 2026-12-11. Each cell is passes of total on the holdout split (questions the router never trained on).
+
+| Unit | Right department | Right formula | Among the three options |
+| --- | --- | --- | --- |
+| Technology | 10 of 29 | 0 of 29 | 5 of 29 |
+| Web | 2 of 5 | 0 of 5 | 0 of 5 |
+| Mobile | 2 of 5 | 0 of 5 | 1 of 5 |
+| Infrastructure | 0 of 4 | 0 of 4 | 1 of 4 |
+| Desktop | 2 of 3 | 0 of 3 | 1 of 3 |
+| Quality | 3 of 7 | 0 of 7 | 0 of 7 |
+
+Right department: the question reached the right department. Right formula: the right prompt formula won. Among the three options: the right formula was one of the three the board offered.
 
 ## Mode
 

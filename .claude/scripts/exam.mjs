@@ -12,6 +12,7 @@
 //   node .claude/scripts/exam.mjs tree [--dept d] [--results <file>…] [--save <name>] [--compare <name>] [--json]
 //        company > department > sub > formula, pass/total per layer, split by split and by kind, never one number;
 //        --save stores it in .claude/memory/unit-scores.json (baselines.<name>); --compare exits 1 when a holdout pass count dropped
+//        after --save, run words.mjs: the docs pages print the newest baseline
 //   node .claude/scripts/exam.mjs gate <formula-id>         may it run unattended? exit 0 yes, 1 no
 //
 // The spec is departments/_shared/unit.md ("The exam"); the blueprint is departments/_shared/exam.json.

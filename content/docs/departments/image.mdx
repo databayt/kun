@@ -12,6 +12,38 @@ Arabic: **الصور** — لقطات الشاشة وتوليد الصور وب�
 - **Lead agent**: the `image` agent (see [Agents](/docs/agents)).
 - **Heads**: Sedon.
 
+## The department card
+
+Every picture a brand shows is either real or approved.
+
+كل صورة تعرضها العلامة إما حقيقية أو معتمدة.
+
+**Owns**
+
+- the media library of stills (~/media/&lt;repo&gt;/)
+- generated packs and their run reports
+- the rendered slides of a deck
+- the screenshot manifest and its stale list
+- the listing-photo mastering queue of mkan
+
+**Not here**
+
+- A recording of a flow, a film, a reel, a motion graphic, or a frame of a film (a designed still for a film is made here when video orders it) → `video`
+- The words on a slide, the caption and the post around it, and publishing a picture → `marketing`
+- Approving a pack: media-qa checks a finished picture and returns pass or a fix list, and approval is a person's → `ceo`
+
+**The two numbers**
+
+- Result: **packs approved** (source: bash ~/.claude/scripts/record.sh stale &lt;repo&gt;)
+- Leading: **stale screenshots** (source: bash ~/.claude/scripts/record.sh stale &lt;repo&gt;)
+
+**Gates**
+
+- Nothing reaches a person before media-qa passes and the owner approves it
+- Starting a generator run waits for the person's yes, because the seat's picture cap is shared
+- Pushing a still to the CDN or the docs manifest waits for the person's yes
+- Real captures come from the demo tenant only
+
 ## Sub-departments
 
 Each sub-department is one word: the keyword, the `sub:` label and its sub-agent. The lead agent plans and judges; the sub-agent builds from a written brief.
@@ -20,6 +52,107 @@ Each sub-department is one word: the keyword, the `sub:` label and its sub-agent
 | --- | --- | --- | --- | --- |
 | Graphic design | التصميم الجرافيكي | `graphics` | `graphics` | none named yet |
 | Screenshots | لقطات الشاشة | `screenshots` | `screenshots` | none named yet |
+
+## Graphic design (`graphics`) · التصميم الجرافيكي
+
+Designed and generated pictures, ready for media-qa.
+
+صور مصمَّمة ومولَّدة جاهزة لفحص الجودة.
+
+**Owns**
+
+- generated packs (pack.json, the pictures, report.json)
+- rendered slides under ~/Downloads/carousels/&lt;brand&gt;/&lt;slug&gt;/
+- the listing-photo mastering queue of mkan
+
+**Not here**
+
+- The words on a slide and the post around it: marketing writes the deck, graphics plans the pack and renders the slides, then returns them → `content`
+- A still of the real product → `screenshots`
+- A film, a reel or a motion graphic, and a frame of a film → `production`
+
+**The two numbers**
+
+- Result: **packs approved** (source: node scripts/social-drafts.mjs waiting --brand &lt;id&gt; (packs approved is UNMEASURED until approvals are recorded in one place))
+- Leading: **drafts waiting for slides** (source: node scripts/social-drafts.mjs waiting --brand &lt;id&gt; (packs approved is UNMEASURED until approvals are recorded in one place))
+
+**Cadence**
+
+- `weekly:sun`: The graphics line of the image review: packs approved and drafts waiting for slides (runs `image.graphics.review`)
+- `daily`: The stall clock over the mkan listing-photo mastering queue
+
+**Gates**
+
+- Starting a generator run waits for the person's yes, because the seat's picture cap is shared
+- Uploading slides or attaching them to a draft waits for the person's yes
+- A pack is approved by the owner after media-qa, never by the sub
+
+**Splits when**: mkan's listing-photo mastering gets its own sub once someone other than the graphics head reads its queue each week
+
+**Quick actions**
+
+- Carousel (runs `image.lane.plan`)
+- Hero image (runs `image.lane.plan`)
+- Make the pictures
+- Render the slides
+- Graphics numbers
+
+## Screenshots (`screenshots`) · لقطات الشاشة
+
+Real product stills, framed one way and checked.
+
+لقطات حقيقية للمنتج بإطار واحد وبعد فحصها.
+
+**Owns**
+
+- stills in the media library (~/media/&lt;repo&gt;/)
+- the stale list of stills
+- the media-qa verdict on a finished set
+
+**Not here**
+
+- A recording of a flow, and the stale list of recordings → `capture`
+- Anything designed or generated, and the slides of a deck → `graphics`
+- Publishing a picture to a brand page → `social`
+
+**The two numbers**
+
+- Result: **pages with a current screenshot** (source: bash ~/.claude/scripts/record.sh stale &lt;repo&gt;)
+- Leading: **stale screenshots** (source: bash ~/.claude/scripts/record.sh stale &lt;repo&gt;)
+
+**Cadence**
+
+- `weekly:sun`: The stale list of stills and the pages with a current one (runs `image.screenshots.stale`)
+
+**Gates**
+
+- Pushing a still to the CDN or the docs manifest waits for the person's yes
+- Stills come from the demo tenant only, never a real school's data
+- media-qa returns pass or a fix list; approval is the owner's
+
+**Quick actions**
+
+- Screenshots (runs `image.page.shoot`)
+- Stale stills
+- Review a set
+
+## The department's own
+
+**Formulas**
+
+- `image.order.pickup`
+
+## Exam grade
+
+Newest baseline: `B`, 2026-12-11. Each cell is passes of total on the holdout split (questions the router never trained on).
+
+| Unit | Right department | Right formula | Among the three options |
+| --- | --- | --- | --- |
+| Image | 8 of 15 | 0 of 15 | 6 of 15 |
+| Graphic design | 4 of 9 | 0 of 9 | 3 of 9 |
+| Screenshots | 4 of 6 | 0 of 6 | 3 of 6 |
+
+Right department: the question reached the right department. Right formula: the right prompt formula won. Among the three options: the right formula was one of the three the board offered.
 
 ## Mode
 

@@ -12,6 +12,43 @@ Arabic: **المبيعات** — اكتشاف العملاء، تحويل الر
 - **Lead agent**: the `sales` agent (see [Agents](/docs/agents)).
 - **Heads**: Ali Aseel.
 
+## The department card
+
+Schools that fit become schools that pay.
+
+المدارس المناسبة تصبح مدارس تدفع.
+
+**Owns**
+
+- the CRM board of schools and the stage each one is at
+- the wave proposal, its ledger and its one yes
+- the daily follow-up list (today.json)
+- quotes and proposals at the approved price
+- the instalment schedule and the payments received
+- the opportunities board for posted jobs, gigs, tenders and grants
+
+**Not here**
+
+- Company cash, costs and the runway → `business`
+- A school that already pays and has a problem → `desk`
+- Taking a signed school live → `success`
+
+**The two numbers**
+
+- Result: **SAR collected this month** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+- Leading: **qualified conversations this week** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+
+**Cadence**
+
+- `weekly:sun`: The sales review: each sub's two numbers and the biggest stall in the funnel (runs `sales.funnel.why`)
+
+**Gates**
+
+- The owner's one yes per wave, before anything reaches a school
+- Every quote, proposal, reminder and answer is a draft until the owner says yes
+- A payment counts as collected only when the owner confirms the money arrived
+- Applications and bids wait for the founder's yes
+
 ## Sub-departments
 
 Each sub-department is one word: the keyword, the `sub:` label and its sub-agent. The lead agent plans and judges; the sub-agent builds from a written brief.
@@ -24,6 +61,296 @@ Each sub-department is one word: the keyword, the `sub:` label and its sub-agent
 | Deals | الصفقات | `deals` | `deals` | none named yet |
 | Payments | التحصيل | `payments` | `payments` | none named yet |
 | Jobs | الفرص | `jobs` | `jobs` | Abdout |
+
+## Leads (`leads`) · العملاء المحتملون
+
+A scored list of schools worth contacting
+
+قائمة مرتّبة بالدرجات لمدارس تستحق التواصل
+
+**Owns**
+
+- the contact-gap report (contact-gap.json)
+- lead scores
+- the shortlist
+- CRM school records before their first touch
+
+**Not here**
+
+- Approving and sending a wave: drawing the shortlist is leads, approving the wave is outreach → `outreach`
+- A reply and the conversation after it → `chat`
+- Posted opportunities that pay the company or the founder → `jobs`
+
+**The two numbers**
+
+- Result: **shortlisted leads with a contact** (source: ~/hogwarts/scripts/crm/.data/contact-gap.json)
+- Leading: **contact gap closed this week** (source: ~/hogwarts/scripts/crm/.data/contact-gap.json)
+
+**Cadence**
+
+- `weekly:sun`: The leads line in the weekly sales review (runs `sales.leads.review`)
+
+**Gates**
+
+- Moving a lead to SHORTLISTED waits for the owner's yes
+- Enrichment that writes contacts to the CRM waits for the owner's yes
+
+**Splits when**: mkan's host leads and databayt's website leads get a head of their own
+
+**Quick actions**
+
+- Find schools
+- Close the contact gap
+- Draw the shortlist
+
+**Jobs**
+
+- Sync CRM (`mkan-crm-sync-up`)
+- Clean CRM (`mkan-crm-hygiene`)
+- Match homes (`hermes:mkan-demand-match`) — asks before it runs
+- Agencies (`hermes:mkan-agencies`)
+- Ask brokers prices (`hermes:mkan-price-ask`)
+
+## Outreach (`outreach`) · التواصل
+
+Reach the shortlist in approved waves
+
+الوصول إلى القائمة المختصرة عبر موجات معتمدة
+
+**Owns**
+
+- the wave proposal and its ledger
+- the line controls (pause, daily cap, quiet hours)
+- the daily follow-up list (today.json)
+- the funnel numbers (sales-metrics.json)
+
+**Not here**
+
+- Finding, scoring and ranking the shortlist → `leads`
+- A reply once it has arrived → `chat`
+- Brand posts and campaigns that bring schools in → `marketing`
+
+**The two numbers**
+
+- Result: **reply rate per wave** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+- Leading: **waves sent** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+
+**Cadence**
+
+- `daily`: The follow-up list: who needs a person today (runs `sales.followup.today`)
+- `weekly:thu`: Propose the next wave for approval (runs `sales.wave.propose`)
+
+**Gates**
+
+- One recorded yes per wave covers its recipients and exact message bodies (the owner)
+- Resuming the line, starting a wave or raising the cap needs a yes
+- Touch 3 and later are drafts for a person, never sent by the loop
+
+**Quick actions**
+
+- Approve the wave
+- Who to follow up
+- Why is it slow?
+
+**Jobs**
+
+- Follow-up list (`sales-daily`)
+- Next wave (`sales-weekly`) — asks before it runs
+
+## Chat (`chat`) · المحادثات
+
+Turn a reply into a qualified conversation
+
+تحويل الرد إلى محادثة مؤهَّلة
+
+**Owns**
+
+- every reply from its arrival until it is qualified
+- who answers a chat, the agent or a person
+- the gate record of each conversation
+
+**Not here**
+
+- A conversation from the moment the school first asks for a price → `deals`
+- A school that already pays and has a problem → `desk`
+- Choosing who is messaged next → `outreach`
+
+**The two numbers**
+
+- Result: **qualified ÷ replied** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+- Leading: **first-response time** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+
+**Cadence**
+
+- `daily`: Conversations waiting for a person (runs `sales.chat.waiting`)
+
+**Gates**
+
+- A takeover or a give-back is the owner's yes in the conversation
+- Every answer to a school is a draft until the owner says yes
+
+**Quick actions**
+
+- Chats waiting
+- Take over a chat
+- Log a reply
+
+**Jobs**
+
+- Replies (`funnel`)
+
+## Deals (`deals`) · الصفقات
+
+Quote, propose and close at the approved price
+
+تسعير وعرض وإغلاق الصفقة بالسعر المعتمد
+
+**Owns**
+
+- quotes
+- proposals
+- the pitch of a product block
+- work orders for a call or a visit
+- the sprint deals
+
+**Not here**
+
+- A reply before the school first asks for a price → `chat`
+- Collecting an instalment after signature → `payments`
+- Taking a signed school live → `success`
+
+**The two numbers**
+
+- Result: **SAR signed** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+- Leading: **quotes out** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+
+**Cadence**
+
+- `weekly:tue`: The pipeline line: open deals and what each needs (runs `sales.deal.review`)
+
+**Gates**
+
+- A quote or a proposal is a draft until the owner says yes
+- A price comes only from the approved pricing source; changing it is a decision for the owner
+
+**Quick actions**
+
+- Quote a school
+- Write a proposal
+- Deals to close
+
+## Payments (`payments`) · التحصيل
+
+Collect what is owed, instalment by instalment
+
+تحصيل المستحق قسطًا بقسط
+
+**Owns**
+
+- the instalment schedule (instalments.json)
+- the due list
+- payment reminders
+- the record of each payment received (payments.json)
+
+**Not here**
+
+- Quoting and signing the deal → `deals`
+- Company cash, costs and the runway → `business`
+- A paying school's problem with the product → `desk`
+
+**The two numbers**
+
+- Result: **collected ÷ due** (source: ~/.claude/state/sales/today.json (payment rows) and ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+- Leading: **days overdue** (source: ~/.claude/state/sales/today.json (payment rows) and ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+
+**Cadence**
+
+- `monthly:-5`: The due list, five days before month-end (runs `sales.payment.due`)
+
+**Gates**
+
+- A payment counts as collected only when the owner confirms the money arrived
+- A reminder is a draft until the owner says yes
+
+**Splits when**: in-app billing exists, so the schedule and the invoices stop being entered by hand
+
+**Quick actions**
+
+- Who owes us
+- Draft a reminder
+- Record a payment
+
+## Jobs (`jobs`) · الفرص
+
+Income from posted jobs, gigs, tenders and grants
+
+دخل من الوظائف والمهام والمناقصات والمنح المعلنة
+
+**Owns**
+
+- the opportunities board (Twenty)
+- application and bid packets
+- the apply queue
+
+**Not here**
+
+- Outbound leads we go and find: schools and businesses → `leads`
+- Quoting a client's request to build something → `deals`
+- Funding strategy and the runway → `business`
+
+**The two numbers**
+
+- Result: **replies received** (source: node scripts/seek/queue.mjs --summary)
+- Leading: **applications sent** (source: node scripts/seek/queue.mjs --summary)
+
+**Cadence**
+
+- `daily`: The jobs loop: discover, queue, send, read replies (runs `sales.jobs.find`)
+- `weekly:fri`: The weekly report and its thread in the jobs channel
+
+**Gates**
+
+- An application is sent only after the founder's yes
+- A tender or a bid is submitted by a person, never by the loop
+
+**Quick actions**
+
+- Today's matches
+- Apply to this one
+- Did anyone reply?
+
+**Jobs**
+
+- Opportunities (`jobs`)
+
+## The department's own
+
+**Jobs**
+
+- CRM activity (`hermes:hogwarts-crm-activity`)
+- CRM digest (`hermes:hogwarts-crm-digest`)
+- Sync (`sales-sync`)
+- Watch CRM snapshot (`hermes:hogwarts-snapshot-freshness`) — asks before it runs
+
+**Formulas**
+
+- `sales.order.pickup`
+
+## Exam grade
+
+Newest baseline: `B`, 2026-12-11. Each cell is passes of total on the holdout split (questions the router never trained on).
+
+| Unit | Right department | Right formula | Among the three options |
+| --- | --- | --- | --- |
+| Sales | 24 of 51 | 3 of 51 | 5 of 51 |
+| Leads | 3 of 8 | 0 of 8 | 0 of 8 |
+| Outreach | 5 of 10 | 1 of 10 | 2 of 10 |
+| Chat | 4 of 9 | 0 of 9 | 0 of 9 |
+| Deals | 4 of 12 | 2 of 12 | 1 of 12 |
+| Payments | 4 of 5 | 0 of 5 | 2 of 5 |
+| Jobs | 2 of 5 | 0 of 5 | 0 of 5 |
+
+Right department: the question reached the right department. Right formula: the right prompt formula won. Among the three options: the right formula was one of the three the board offered.
 
 ## Mode
 

@@ -12,6 +12,44 @@ Arabic: **الدعم** — فرز البلاغات، معالجة الحوادث
 - **Lead agent**: the `support` agent (see [Agents](/docs/agents)).
 - **Heads**: Ali Aseel.
 
+## The department card
+
+A school that asks gets an answer, and the answer is kept.
+
+المدرسة التي تسأل تحصل على جواب، والجواب يُحفظ.
+
+**Owns**
+
+- the support cases from the school groups and the report dialog, and their ledger
+- the knowledge base and the help guides behind the chatbot
+- the incident records and the weekly deploy and domain checks
+- the go-live checklist of a signed school
+- the user-report queue: what was accepted, what is being fixed
+
+**Not here**
+
+- Finding, quoting and signing a school, and collecting its instalments → `sales`
+- Restoring a down service and writing the code fix for a report → `tech`
+- Making a how-to video → `video`
+
+**The two numbers**
+
+- Result: **cases resolved ÷ cases opened this week** (source: ~/.claude/state/support/scorecard.json)
+- Leading: **cases waiting for a person** (source: ~/.claude/state/support/scorecard.json)
+
+**Cadence**
+
+- `weekly:sun`: The support review: each sub's two numbers and the case that waited longest (runs `support.desk.review`)
+
+**Gates**
+
+- Nothing reaches a school, a teacher or a parent until the owner says yes to that reply
+- A production write, a rollback or a renewal waits for the owner's yes
+- A user report is worked only after the owner has accepted it
+- Automatic answers stay off until the owner turns them on
+
+**Splits when**: school onboarding gets a head of its own once more than a handful of schools are live
+
 ## Sub-departments
 
 Each sub-department is one word: the keyword, the `sub:` label and its sub-agent. The lead agent plans and judges; the sub-agent builds from a written brief.
@@ -22,6 +60,217 @@ Each sub-department is one word: the keyword, the `sub:` label and its sub-agent
 | Knowledge | المعرفة | `knowledge` | `knowledge` | none named yet |
 | Incidents | الحوادث | `incidents` | `incidents` | none named yet |
 | Success | نجاح العملاء | `success` | `success` | Ali Aseel |
+
+## Support desk (`desk`) · مكتب الدعم
+
+Every school case and user report gets an answer
+
+كل حالة من مدرسة وكل بلاغ من مستخدم يحصل على جواب
+
+**Owns**
+
+- the support cases and their ledger
+- the school WhatsApp groups and the chatbot threads as doors
+- the draft replies held at the send gate
+- the user-report queue: open, accepted, being fixed
+
+**Not here**
+
+- Many schools down at once, or production down: one school's problem is a case here, many schools or production is an incident, and the owner or the incidents seat decides which → `incidents`
+- Writing a solved answer into the knowledge base so it is found next time: answering the case is desk, keeping the answer is knowledge → `knowledge`
+- The code fix for a user report: desk decides and tracks the report, the fix itself is the web or mobile seat → `web`
+
+**The two numbers**
+
+- Result: **cases resolved ÷ cases opened this week** (source: ~/.claude/state/support/scorecard.json)
+- Leading: **replies waiting for a person** (source: ~/.claude/state/support/scorecard.json)
+
+**Cadence**
+
+- `daily`: New asks from the school doors become cases, all day
+- `daily`: Cases waiting on a person are checked against their reply time, all day
+- `daily`: The daily digest of open cases, waiting replies and SLA at risk
+- `weekly:thu`: The ledger of first-reply times is rebuilt from the groups
+
+**Gates**
+
+- Every reply is a draft held at the send gate until the owner says yes, one by one
+- A reply goes only to the school's reply chat, never to a person in a direct message
+- A production write or a code change is a question for the owner, never done on a read
+- Automatic answers stay off until the owner turns them on
+
+**Quick actions**
+
+- Read the school groups
+- Draft replies
+- Run the support loop
+- Open reports
+- What is new in the groups (runs `support.group.read`)
+- Channel health
+- Chatbot messages today (runs `support.channel.health`)
+- Fix the accepted
+- What is being fixed (runs `support.report.fix`)
+- Open the support desk
+
+**Jobs**
+
+- Read school chats (`support:ingest`)
+- Check reply deadlines (`support:sla`)
+- Write support digest (`support:digest`)
+- Count support asks (`support:ledger`)
+
+## Knowledge (`knowledge`) · المعرفة
+
+An answer given once is found the next time
+
+الجواب الذي يُعطى مرة واحدة يوجد في المرة التالية
+
+**Owns**
+
+- the knowledge-base entries and their kinds
+- the help guides
+- the gap list: questions with no answer yet
+- the bench score of the answer lanes
+
+**Not here**
+
+- Answering the case itself and logging its outcome in the ledger → `desk`
+- Making a how-to video: knowledge notices the missing clip and writes the brief, the video department makes it → `video`
+- Replies that reach a person: an entry is not a send → `desk`
+
+**The two numbers**
+
+- Result: **questions answered from the knowledge base ÷ all questions** (not measured yet)
+- Leading: **gaps open** (not measured yet)
+
+**Cadence**
+
+- `daily`: Drafted knowledge entries are promoted after the scrub
+- `weekly:fri`: The answer lanes are scored against the labelled cases
+
+**Gates**
+
+- An entry holds no personal data: the user and the school, never a name, a number or message text
+- A recorded entry goes live only through the scrub gate
+- A clip is only a brief here: nothing is recorded or published
+
+**Quick actions**
+
+- Which question has no answer
+- Save an answer
+- Which support video is missing
+
+**Jobs**
+
+- Add answers to knowledge (`support:promote`) — asks before it runs
+- Score answer lanes (`support:bench`)
+
+## Incidents (`incidents`) · الحوادث
+
+An outage is triaged, the school is told, and the record is kept
+
+الانقطاع يُفرز، والمدرسة تُخبر، والسجل يُحفظ
+
+**Owns**
+
+- the incident issue and its postmortem
+- the deploy, uptime and spend sweep
+- the domain, DNS and mail health check
+
+**Not here**
+
+- Restoring the service: incidents triages, tells the school and keeps the record, the restore itself is infra → `infra`
+- One school's problem: a single school is a case, not an incident → `desk`
+- Renewing a domain or changing a record without the owner's yes → `ceo`
+
+**The two numbers**
+
+- Result: **time to restore** (not measured yet)
+- Leading: **red customer-facing checks** (not measured yet)
+
+**Cadence**
+
+- `weekly:sun`: The domain and mail probe: expiry, DNS and mail records
+
+**Gates**
+
+- A rollback or a production change waits for the owner's yes
+- A renewal, a purchase or a DNS change waits for the owner's yes
+- The postmortem is posted only after the owner reads it
+
+**Splits when**: domain and mail health gets a seat of its own when it opens more than one issue a month
+
+**Quick actions**
+
+- Deploy sweep
+- Domain health
+- Open an incident
+
+**Jobs**
+
+- Domains and mail (`gh:databayt/kun/domains.yml`) — asks before it runs
+- Check domains and mail (`domains`) — asks before it runs
+
+## Success (`success`) · نجاح العملاء
+
+A signed school goes live and keeps using the product
+
+المدرسة التي وقّعت تبدأ العمل وتواصل استخدام النظام
+
+**Owns**
+
+- the go-live checklist of each school
+- the usage report of a live school
+- the questions a new school asked in its first weeks
+
+**Not here**
+
+- Winning and signing the school: a signed school arrives from deals → `deals`
+- Collecting its instalments and recording a payment → `payments`
+- A live school's problem after the first weeks: that is a case → `desk`
+
+**The two numbers**
+
+- Result: **schools live and paying** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+- Leading: **onboarding steps done per school** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+
+**Cadence**
+
+- `weekly:sun`: The success line in the weekly support review: schools live and paying, steps done (runs `support.success.review`)
+
+**Gates**
+
+- Nothing is sent to the school until the owner says yes
+- Production is touched only inside the agreed window, after school hours
+- The usage report reads the production database, so the owner says yes before it runs
+
+**Splits when**: more than five schools are in their first month at once
+
+**Quick actions**
+
+- Onboard a school
+- Is the school using it
+- Success numbers
+
+## The department's own
+
+**Formulas**
+
+- `support.order.pickup`
+
+## Exam grade
+
+Newest baseline: `B`, 2026-12-11. Each cell is passes of total on the holdout split (questions the router never trained on).
+
+| Unit | Right department | Right formula | Among the three options |
+| --- | --- | --- | --- |
+| Support | 9 of 28 | 3 of 28 | 8 of 28 |
+| Support desk | 6 of 22 | 3 of 22 | 8 of 22 |
+| Knowledge | 1 of 2 | 0 of 2 | 0 of 2 |
+| Incidents | 1 of 2 | 0 of 2 | 0 of 2 |
+| Success | 0 of 1 | 0 of 1 | 0 of 1 |
+
+Right department: the question reached the right department. Right formula: the right prompt formula won. Among the three options: the right formula was one of the three the board offered.
 
 ## Mode
 

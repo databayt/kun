@@ -12,6 +12,43 @@ Arabic: **التسويق** — تخطيط التقويم، كتابة منشور
 - **Lead agent**: the `marketing` agent (see [Agents](/docs/agents)).
 - **Heads**: Moed.
 
+## The department card
+
+The brands are seen every week, and being seen brings messages.
+
+العلامات تُرى كل أسبوع، والظهور يجلب الرسائل.
+
+**Owns**
+
+- the content calendar and the week's slots per brand
+- the draft queue and the review queue where the owner says yes
+- the scheduled-post queue and its three-week stock
+- each brand's kit, voice and platform accounts
+- share kits, case study kits and press notes
+- the numbers of the published posts
+
+**Not here**
+
+- A film or a reel: marketing asks for it and publishes it → `video`
+- A picture or a designed still: marketing asks for it and publishes it → `image`
+- A lead that replies to a post → `chat`
+- Planning the company's week: marketing plans the content week only → `rhythm`
+
+**The two numbers**
+
+- Result: **inbound messages and leads traced to marketing** (source: node scripts/social-digest.mjs --dry-run)
+- Leading: **posts published this week across the brands** (source: node scripts/social-digest.mjs --dry-run)
+
+**Cadence**
+
+- `weekly:fri`: The marketing review: each sub's two numbers and the brand that went quiet
+
+**Gates**
+
+- Nothing reaches a public page before the owner's recorded yes in the approve queue
+- A case study's wording needs the school's own yes as well as the owner's
+- A CAPTCHA, a phone code or a selfie check goes to a person
+
 ## Sub-departments
 
 Each sub-department is one word: the keyword, the `sub:` label and its sub-agent. The lead agent plans and judges; the sub-agent builds from a written brief.
@@ -22,6 +59,221 @@ Each sub-department is one word: the keyword, the `sub:` label and its sub-agent
 | Content | المحتوى | `content` | `content` | Moed, Samia |
 | Brand | الهوية | `brand` | `brand` | none named yet |
 | Campaigns | الحملات | `campaigns` | `campaigns` | هويدا |
+
+## Social (`social`) · السوشيال ميديا
+
+Every planned post is published on time and measured
+
+كل منشور مخطط يُنشر في موعده ويُقاس
+
+**Owns**
+
+- the week's slots per brand (the calendar)
+- the approval step in the review queue
+- the scheduled-post queue and its stock
+- carousel decks and rendered slides
+- the numbers of the published posts
+
+**Not here**
+
+- Writing the words of a post: social takes a written draft through approval, publishing and numbers → `content`
+- Creating or repairing a brand's account and connecting or renewing its page token: social only posts to it → `brand`
+- Making a film or a reel → `video`
+
+**The two numbers**
+
+- Result: **inbound messages from posts** (source: GET /api/machine/social/stock)
+- Leading: **approved posts in stock** (source: GET /api/machine/social/stock)
+
+**Cadence**
+
+- `weekly:sun`: Plan the week's slots per brand (runs `marketing.week.plan`)
+- `weekly:sun`: Ready waiting drafts for review so the stock stays above three weeks (runs `marketing.queue.refill`)
+- `weekly:mon`: File the week's draft briefs from the content pillars
+- `daily`: Say what has waited for a yes longer than three days
+- `weekly:fri`: The social line of the marketing review: messages from posts and the stock (runs `marketing.post.measure`)
+
+**Gates**
+
+- A post is published only with the owner's recorded yes, through the publish skill
+- A draft changed after its approval is approved again before it goes
+- TikTok posts and uploads ask for a yes before they run
+
+**Splits when**: the TikTok line (sweeps, uploads and inbox) needs a head of its own
+
+**Quick actions**
+
+- This week's calendar
+- Carousel
+- How did the posts do
+- Refill the queue
+
+**Jobs**
+
+- This week's drafts (`social-seed`)
+- Post numbers (`gh:databayt/kun/social-metrics.yml`)
+- TikTok sweep (`hermes:mkan-tiktok-sweep`)
+- TikTok numbers (`hermes:mkan-tiktok-stats`)
+- TikTok post (`hermes:mkan-tiktok-post`) — asks before it runs
+- TikTok upload (day) (`hermes:mkan-tiktok-upload-retry`) — asks before it runs
+- TikTok upload (evening) (`hermes:mkan-tiktok-upload-evening`) — asks before it runs
+- TikTok inbox (`hermes:mkan-tiktok-inbox`)
+- TikTok browser (`tiktok-chrome`)
+- Refill post queue (`social-refill`)
+- Nudge for review (`social-nudge`) — asks before it runs
+- Weekly social plan (`hermes:databayt-weekly-social-plan`) — asks before it runs
+- Daily social digest (`hermes:databayt-daily-social-digest`) — asks before it runs
+
+## Content (`content`) · المحتوى
+
+Arabic-first copy, English mirrored, that the owner approves as written
+
+نص عربي أولًا بمرآة إنجليزية يعتمده المالك كما هو
+
+**Owns**
+
+- the draft copy and the media brief of every post
+- the copy rules and the craft gate (content/docs/social/copy.mdx)
+- the draft drain that answers waiting asks
+
+**Not here**
+
+- Approving a draft and publishing an approved draft: two steps of the post's path → `social`
+- Choosing the topic and the day of a post → `social`
+- The brand's voice and kit, and its accounts → `brand`
+
+**The two numbers**
+
+- Result: **drafts approved first time** (source: node scripts/social-digest.mjs --dry-run)
+- Leading: **drafts waiting** (source: node scripts/social-digest.mjs --dry-run)
+
+**Cadence**
+
+- `daily`: Answer the waiting draft asks
+- `weekly:fri`: The content line of the marketing review (runs `marketing.content.review`)
+
+**Gates**
+
+- Every draft stays marked DRAFT until the owner approves it in the queue
+- A claim with no source in the code or the docs is cut
+
+**Quick actions**
+
+- Post about a feature
+- Write a post
+- Draft quality
+
+**Jobs**
+
+- Write waiting drafts (`social-drafts`)
+
+## Brand (`brand`) · الهوية
+
+Each brand's kit, voice and accounts in place on every platform
+
+هوية كل علامة وصوتها وحساباتها جاهزة على كل منصة
+
+**Owns**
+
+- the brand kit and voice
+- the account map and the handles (content/docs/social/accounts.mdx)
+- the page tokens and platform connections
+
+**Not here**
+
+- Posting to a connected account → `social`
+- Writing the words of a post in the brand's voice → `content`
+
+**The two numbers**
+
+- Result: **brands with every channel wired** (source: GET /api/social/canary)
+- Leading: **tokens expiring in 30 days** (source: GET /api/social/canary)
+
+**Cadence**
+
+- `daily`: Probe every wired Page and warn before a token or its grant expires
+- `weekly:fri`: The brand line of the marketing review (runs `marketing.brand.review`)
+
+**Gates**
+
+- A CAPTCHA, a phone code or a selfie check goes to a person
+- A test post to prove a connection waits for the owner's yes
+- Tokens and recovery codes stay in the Keychain, never in a message or a file
+
+**Quick actions**
+
+- Connect a Page
+- Brand account
+- Channels wired
+
+**Jobs**
+
+- Token canary (`gh:databayt/kun/social-canary.yml`)
+
+## Campaigns (`campaigns`) · الحملات
+
+Share kits, case studies and press notes behind one push at a time
+
+حزم المشاركة وقصص النجاح والبيانات الصحفية خلف دفعة واحدة في كل مرة
+
+**Owns**
+
+- share kits: the message, the image brief and the UTM link
+- case study kits
+- press and partner notes
+
+**Not here**
+
+- Sending a message to schools: marketing stages the kit, outreach sends it in an approved wave → `outreach`
+- A school's price, which a case study never states → `deals`
+- A single brand post on a page → `social`
+
+**The two numbers**
+
+- Result: **leads traced to a campaign** (not measured yet)
+- Leading: **campaigns live** (not measured yet)
+
+**Cadence**
+
+- `weekly:sun`: The week's share kit, useful to the reader even if they never buy (runs `marketing.share.kit`)
+
+**Gates**
+
+- The school approves the wording of its own case study before any of it is used
+- The owner approves a kit before the team forwards it
+- A partner is named only with their approved wording
+
+**Splits when**: press and partner relations need a head of their own
+
+**Quick actions**
+
+- Case study kit
+- Share kit for the team
+- Press note
+
+## The department's own
+
+**Jobs**
+
+- Weekly social digest (`social-digest`) — asks before it runs
+
+**Formulas**
+
+- `marketing.order.pickup`
+
+## Exam grade
+
+Newest baseline: `B`, 2026-12-11. Each cell is passes of total on the holdout split (questions the router never trained on).
+
+| Unit | Right department | Right formula | Among the three options |
+| --- | --- | --- | --- |
+| Marketing | 9 of 31 | 1 of 31 | 5 of 31 |
+| Social | 4 of 12 | 0 of 12 | 1 of 12 |
+| Content | 3 of 7 | 1 of 7 | 0 of 7 |
+| Brand | 0 of 4 | 0 of 4 | 0 of 4 |
+| Campaigns | 2 of 8 | 0 of 8 | 4 of 8 |
+
+Right department: the question reached the right department. Right formula: the right prompt formula won. Among the three options: the right formula was one of the three the board offered.
 
 ## Mode
 

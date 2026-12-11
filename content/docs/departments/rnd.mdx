@@ -12,6 +12,43 @@ Arabic: **البحث والتطوير** — استخراج الأنماط، قي
 - **Lead agent**: the `rnd` agent (see [Agents](/docs/agents)).
 - **Heads**: Samia.
 
+## The department card
+
+The company learns before it builds: the market, the next thing to build, the engine's health, and the books.
+
+تتعلّم الشركة قبل أن تبني: السوق، وما نبنيه تاليًا، وصحة المحرك، والكتب.
+
+**Owns**
+
+- the research findings and competitor teardowns
+- the feature ideas and specs before they are built
+- the engine's exam and bench scores
+- the sync stamps and the upstream sweep (engine.json sync)
+- the textbook twins and their scores (textbook-scores.json)
+
+**Not here**
+
+- How a feature is built, shipped and kept up → `tech`
+- Finding and contacting schools: rnd studies the market and contacts nobody → `sales`
+- A report that something is broken → `desk`
+- The company's direction, and the final call on a build → `vision`
+
+**The two numbers**
+
+- Result: **specs shipped as specified** (source: .claude/engine.json (sync, sync.cadence\_days))
+- Leading: **sync tiers overdue** (source: .claude/engine.json (sync, sync.cadence\_days))
+
+**Cadence**
+
+- `weekly:sun`: The department's result number: closed features against their acceptance lists (runs `rnd.product.review`)
+
+**Gates**
+
+- A spec waits for the person's approval before any plan, schema or code
+- Anything adopted into the engine goes through a decision, not a silent edit
+- A twin lands in the catalog only when the twin gate passes
+- A paid source and a logged-in capture wait for the founder's yes
+
 ## Sub-departments
 
 Each sub-department is one word: the keyword, the `sub:` label and its sub-agent. The lead agent plans and judges; the sub-agent builds from a written brief.
@@ -22,6 +59,197 @@ Each sub-department is one word: the keyword, the `sub:` label and its sub-agent
 | Product | المنتج | `product` | `product` | Abdout |
 | Benchmark | القياس | `benchmark` | `benchmark` | none named yet |
 | Curriculum | المناهج | `curriculum` | `curriculum` | Samia |
+
+## Research (`research`) · البحث
+
+Findings that a decision can cite
+
+نتائج بحث يمكن لقرار أن يستند إليها
+
+**Owns**
+
+- competitor teardowns and their evidence
+- market and pricing scans
+- plans for new research jobs
+- the research jobs filed under dept:rnd
+
+**Not here**
+
+- Finding and contacting schools: research studies the market and contacts nobody → `leads`
+- Deciding what to build from a finding: the idea and the spec → `product`
+- The company's direction and the final call → `vision`
+
+**The two numbers**
+
+- Result: **decisions that cite a finding** (not measured yet)
+- Leading: **customer conversations a week** (not measured yet)
+
+**Cadence**
+
+- `weekly:sun`: The research line of the rnd review; a number with no record says UNMEASURED (runs `rnd.research.review`)
+
+**Gates**
+
+- A logged-in capture of a competitor waits for the founder's yes
+- A paid source waits for the founder's yes
+- A seat is sent public material only
+
+**Quick actions**
+
+- Tear down a competitor
+- Scan the market
+- Research this week
+
+## Product (`product`) · المنتج
+
+A ranked list of what to build next, each with a spec the person approved
+
+قائمة مرتّبة بما نبنيه تاليًا، لكلٍّ منه مواصفات وافق عليها صاحب القرار
+
+**Owns**
+
+- the feature ideas filed as issues before they are built
+- specs and their acceptance criteria
+- the triage of requests the desk hands over
+- the roadmap across hogwarts, mkan and kun
+
+**Not here**
+
+- How a feature is built: the plan, the schema, the code and the release → `tech`
+- A report that something is broken: decided in the desk and fixed in tech → `desk`
+- The market evidence behind an idea → `research`
+
+**The two numbers**
+
+- Result: **specs shipped as specified** (not measured yet)
+- Leading: **ideas and requests triaged** (not measured yet)
+
+**Cadence**
+
+- `weekly:sun`: The product line of the rnd review: shipped as specified and requests triaged (runs `rnd.product.review`)
+
+**Gates**
+
+- The spec waits for the person's approval before any plan, schema or code
+- A request's priority is set by the person; the formula only suggests one
+
+**Quick actions**
+
+- Capture a request
+- Write the spec
+- Shipped vs asked
+
+## Benchmark (`benchmark`) · القياس
+
+A number for how well the engine routes and runs, and every upstream change read before it surprises us
+
+رقم يقول كم يُوجَّه المحرك ويعمل جيدًا، وكل تغيير في المصادر يُقرأ قبل أن يفاجئنا
+
+**Owns**
+
+- the routing exam and its baselines (unit-scores.json)
+- the bench scores (skill-scores.json)
+- the sync stamps and their cadence (engine.json sync)
+- the release sweep and the sync proposals
+- the harvest of real dispatches into bench cases
+
+**Not here**
+
+- Deploying and keeping services up → `infra`
+- What the engine and its services cost → `business`
+- A competitor's product or the market: benchmark reads the engine's own world → `research`
+
+**The two numbers**
+
+- Result: **exam and bench score trend** (source: .claude/memory/unit-scores.json)
+- Leading: **sync tiers overdue** (source: .claude/memory/unit-scores.json)
+
+**Cadence**
+
+- `weekly:sun`: Sweep the anthropic and self tiers (7-day cycle); stack and services follow on 14 days, practice on 30 (runs `rnd.engine.sweep`)
+- `weekly:sun`: The benchmark line of the rnd review: score trend and overdue tiers (runs `rnd.scores.read`)
+- `daily`: Mine real dispatches from session transcripts into bench cases (the job runs every 30 minutes)
+
+**Gates**
+
+- Anything adopted into the engine goes through a decision, not a silent edit
+- A change that alters behavior is proposed, never applied, by the sweep and the sync
+- A fresh bench run is proposed by the scores read, never started by it
+
+**Quick actions**
+
+- What's new? (runs `rnd.engine.sweep`)
+- Bench the engine (runs `rnd.scores.read`)
+- Sync the engine (runs `rnd.benchmark.sync`)
+
+**Jobs**
+
+- Mine real dispatches (`harvest`)
+
+## Curriculum (`curriculum`) · المناهج
+
+Every textbook has a Markdown twin that two blind reads agree on
+
+لكل كتاب مدرسي نسخة ماركداون تتفق عليها قراءتان مستقلتان
+
+**Owns**
+
+- the textbook twins and their agreement scores (textbook-scores.json)
+- the transcription contract of each book
+- the nightly textbook loop
+- the Markdown standard for machine-made text
+
+**Not here**
+
+- The catalog's content inside the school product once converted: it belongs to the product's own repo and is built by tech → `tech`
+- What schools want from a curriculum: a market question → `research`
+- Serving the twin: the CDN and the Worker → `infra`
+
+**The two numbers**
+
+- Result: **textbook twins verified** (source: .claude/memory/textbook-scores.json)
+- Leading: **pages waiting for adjudication** (source: .claude/memory/textbook-scores.json)
+
+**Cadence**
+
+- `daily`: The nightly loop takes the next book one step
+- `weekly:sun`: The curriculum line of the rnd review: twins verified and pages waiting (runs `rnd.textbook.status`)
+
+**Gates**
+
+- A twin lands in the catalog only when the twin gate passes
+- A failed preflight canary aborts the run; it is reported, never worked around
+- Nobody edits a book's pages-md outside the workflow
+
+**Quick actions**
+
+- Convert a file (runs `rnd.file.convert`)
+- Books status
+- Adjudicate pages
+
+**Jobs**
+
+- Convert textbooks (`textbook`)
+
+## The department's own
+
+**Formulas**
+
+- `rnd.order.pickup`
+
+## Exam grade
+
+Newest baseline: `B`, 2026-12-11. Each cell is passes of total on the holdout split (questions the router never trained on).
+
+| Unit | Right department | Right formula | Among the three options |
+| --- | --- | --- | --- |
+| R&D | 4 of 29 | 0 of 29 | 4 of 29 |
+| Research | 1 of 9 | 0 of 9 | 2 of 9 |
+| Product | 0 of 5 | 0 of 5 | 0 of 5 |
+| Benchmark | 1 of 4 | 0 of 4 | 2 of 4 |
+| Curriculum | 0 of 7 | 0 of 7 | 0 of 7 |
+
+Right department: the question reached the right department. Right formula: the right prompt formula won. Among the three options: the right formula was one of the three the board offered.
 
 ## Mode
 

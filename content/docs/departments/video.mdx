@@ -12,6 +12,41 @@ Arabic: **الفيديو** — التسجيل والمونتاج وتوليد ا
 - **Lead agent**: the `video` agent (see [Agents](/docs/agents)).
 - **Heads**: Moed.
 
+## The department card
+
+A brand's film goes from one line to an approved master, published.
+
+فيلم العلامة ينتقل من سطر واحد إلى نسخة معتمدة منشورة.
+
+**Owns**
+
+- the produce ledger and every film project under ~/media/\_projects
+- the 14-stage line and its four human gates
+- each film's issue and its work orders
+- the readiness of the video tools (ffmpeg, Blender, FilmCraft, the voice model)
+- the friction log of the films
+
+**Not here**
+
+- A designed still or an image pack that is not for a film → `graphics`
+- The post that carries a finished film to a brand page, its calendar and its numbers → `social`
+- A how-to clip for a support answer: support asks for it, this department makes it → `knowledge`
+
+**The two numbers**
+
+- Result: **films published this month** (source: node ~/.claude/skills/produce/scripts/produce.mjs stalled)
+- Leading: **films stalled at a gate** (source: node ~/.claude/skills/produce/scripts/produce.mjs stalled)
+
+**Cadence**
+
+- `weekly:sun`: The video review: each sub's two numbers and the oldest film waiting at a gate (runs `video.film.stalled`)
+
+**Gates**
+
+- The person's yes at each of four gates: script, look, version and publish; no formula approves, and \`produce approve\` is run by a person
+- Publishing to a brand page needs the publish yes here before the post is made
+- Generated scenes are shown as illustrative; a product claim waits for a real capture
+
 ## Sub-departments
 
 Each sub-department is one word: the keyword, the `sub:` label and its sub-agent. The lead agent plans and judges; the sub-agent builds from a written brief.
@@ -23,6 +58,227 @@ Each sub-department is one word: the keyword, the `sub:` label and its sub-agent
 | Voiceover | التعليق الصوتي | `voiceover` | `voiceover` | Moed, Samia |
 | Editing | المونتاج | `edit` | `edit` | none named yet |
 | Capture | التصوير | `capture` | `capture` | none named yet |
+
+## Production (`production`) · الإنتاج
+
+A planned film that moves from request to published, one gate at a time
+
+فيلم مخطَّط ينتقل من الطلب إلى النشر، بوابةً بوابة
+
+**Owns**
+
+- the film plan and its locked stage specs (00-plan)
+- the film's project folder and its 14-stage ledger
+- the film issue and the work orders under it
+- the look, version and publish gates
+- the QA, approval, CDN and publish stages
+- the market versions of a film (variants)
+
+**Not here**
+
+- The words, the shot list and the script gate: production runs the film, script writes it → `script`
+- Cutting, captioning and rendering the picture → `edit`
+- The post on a brand page after the publish gate → `social`
+
+**The two numbers**
+
+- Result: **films approved and published** (source: node ~/.claude/skills/produce/scripts/produce.mjs stalled)
+- Leading: **films stalled at a gate** (source: node ~/.claude/skills/produce/scripts/produce.mjs stalled)
+
+**Cadence**
+
+- `weekly:sun`: The production line of the video review: films stalled at a gate and the friction filed (runs `video.film.stalled`)
+
+**Gates**
+
+- The look, version and publish gates each wait for the person's yes; the approve command is theirs to run
+- Filing the friction draft as an issue waits for the person's yes
+
+**Quick actions**
+
+- Intro film
+- Continue production
+- Tools check
+- Films stalled
+
+## Script (`script`) · السكربت
+
+A signed script and shot list for every film, before any heavy stage runs
+
+سكربت وقائمة لقطات موقَّعان لكل فيلم قبل أي مرحلة ثقيلة
+
+**Owns**
+
+- the product research and the creative brief
+- the script and the voiceover text of a film
+- the shot list (shot-list.json)
+- the script gate
+- short script-only drafts
+- script and storyboard work orders
+
+**Not here**
+
+- The narration audio: script writes the words, voiceover reads them → `voiceover`
+- The film's plan and the look, version and publish gates → `production`
+- The caption and copy of a social post → `content`
+
+**The two numbers**
+
+- Result: **scripts approved at the gate first time** (not measured yet)
+- Leading: **films waiting for a script** (not measured yet)
+
+**Cadence**
+
+- `weekly:sun`: The script line of the video review (runs `video.script.waiting`)
+
+**Gates**
+
+- The script gate waits for the person's yes before any visual, audio, edit or render stage runs
+
+**Quick actions**
+
+- Video script
+- Write the script
+- Scripts waiting
+
+## Voiceover (`voiceover`) · التعليق الصوتي
+
+Narration in the market's dialect that passes QA
+
+تعليق صوتي بلهجة السوق يجتاز فحص الجودة
+
+**Owns**
+
+- the narration audio of each version (07-audio/voiceover)
+- the audio package: music bed, effects and loudness
+- the voice consent state of the house voice
+- voiceover work orders
+
+**Not here**
+
+- The words the narration reads → `script`
+- The picture cut, captions and render → `edit`
+- The QA verdict and the version approval → `production`
+
+**The two numbers**
+
+- Result: **audio stages passing QA** (not measured yet)
+- Leading: **films waiting for voice** (not measured yet)
+
+**Cadence**
+
+- `weekly:sun`: The voiceover line of the video review (runs `video.voice.waiting`)
+
+**Gates**
+
+- A consented house voice is recorded or used only with the speaker's recorded yes; a stock voice needs no clone
+
+**Quick actions**
+
+- Order a voiceover
+- Audio package
+- Voice waiting
+
+## Editing (`edit`) · المونتاج
+
+Masters that pass media QA the first time
+
+نسخ رئيسية تجتاز فحص الوسائط من أول مرة
+
+**Owns**
+
+- the look of the film: stills, clips, 3D scenes and motion graphics
+- the edit project and the captions
+- the render: master and delivery files
+- reels cut from existing footage
+- edit work orders
+
+**Not here**
+
+- Real product footage, the proof behind a claim → `capture`
+- The narration audio → `voiceover`
+- A designed still that is not for a film → `graphics`
+- The post that carries a reel to a page → `social`
+
+**The two numbers**
+
+- Result: **masters passing media QA first time** (not measured yet)
+- Leading: **renders waiting** (not measured yet)
+
+**Cadence**
+
+- `weekly:sun`: The edit line of the video review (runs `video.render.waiting`)
+
+**Gates**
+
+- Clips and full renders wait for the look gate, which production holds
+- Generated scenes are shown as illustrative
+
+**Quick actions**
+
+- Reel from a video
+- Assemble the edit
+- Renders waiting
+
+## Capture (`capture`) · التصوير
+
+Usable footage of the real product, filed and current
+
+لقطات صالحة للمنتج الحقيقي، مؤرشفة وحديثة
+
+**Owns**
+
+- the recordings and stills of product flows (~/media/&lt;repo&gt;/&lt;flow&gt;)
+- the library manifest and its stale report
+- the asset manifest of a film (05-assets)
+- capture work orders
+
+**Not here**
+
+- Anything generated or animated: motion graphics, a 3D scene, an AI still or clip → `edit`
+- A designed still that is not for a film → `graphics`
+- The narration audio → `voiceover`
+
+**The two numbers**
+
+- Result: **usable captures per film** (source: bash ~/.claude/scripts/record.sh stale)
+- Leading: **flows with a stale recording** (source: bash ~/.claude/scripts/record.sh stale)
+
+**Cadence**
+
+- `weekly:sun`: The capture line of the video review: stale flows to re-record (runs `video.capture.stale`)
+
+**Gates**
+
+- A take that needs a real login or a one-time code waits for a person at the screen
+
+**Quick actions**
+
+- Order a capture
+- Gather the assets
+- Stale recordings
+
+## The department's own
+
+**Formulas**
+
+- `video.order.pickup`
+- `video.tools.check`
+
+## Exam grade
+
+Newest baseline: `B`, 2026-12-11. Each cell is passes of total on the holdout split (questions the router never trained on).
+
+| Unit | Right department | Right formula | Among the three options |
+| --- | --- | --- | --- |
+| Video | 32 of 68 | 2 of 68 | 11 of 68 |
+| Production | 10 of 25 | 2 of 25 | 4 of 25 |
+| Script | 8 of 12 | 0 of 12 | 3 of 12 |
+| Voiceover | 1 of 3 | 0 of 3 | 0 of 3 |
+| Editing | 10 of 21 | 0 of 21 | 4 of 21 |
+| Capture | 2 of 4 | 0 of 4 | 0 of 4 |
+
+Right department: the question reached the right department. Right formula: the right prompt formula won. Among the three options: the right formula was one of the three the board offered.
 
 ## Mode
 
