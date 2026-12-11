@@ -14,8 +14,10 @@
 //        applies one verdict per issue: keep (relabel) · done (close completed) · merge (close as
 //        duplicate of `into`) · reject (close not planned, reason shown to the reporter) ·
 //        obsolete (delete). The guardrails below are enforced here, whatever the verdict says.
-//   node scripts/issues/reset.mjs check [--json]         dry run of queue health: open issues
-//        missing a priority, dept or required sub, legacy labels, stale 30d, duplicate titles
+//   node scripts/issues/reset.mjs check [--json] [--file] queue health: open issues missing a
+//        priority, dept or required sub, legacy labels, stale 30d, duplicate titles. --file files
+//        it as this week's one `standing` hygiene issue (ensure.mjs, keyed by ISO week); it never
+//        relabels or closes anything itself. Weekly: launchd/com.databayt.issue-hygiene.plist
 //   node scripts/issues/reset.mjs --test                 offline self-test of the pure parts
 //
 // Guardrails (pure, see guard()): an issue any commit references is never deleted — it closes
@@ -261,7 +263,32 @@ function apply(out, file, dry) {
 
 // ---------- check ----------
 
-function check(json) {
+// The ISO week (2026-w50) a hygiene issue is keyed to, so a week files one issue at most.
+export function isoWeek(d = new Date()) {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
+  const day = t.getUTCDay() || 7
+  t.setUTCDate(t.getUTCDate() + 4 - day)
+  const y = t.getUTCFullYear()
+  return `${y}-w${String(Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7)).padStart(2, "0")}`
+}
+
+// The body of the weekly hygiene issue: one table row per repo, then the issues to fix.
+export function hygieneBody(report) {
+  const kinds = ["no-priority", "no-dept", "no-sub", "legacy", "stale", "duplicate"]
+  const rows = Object.entries(report).sort((a, b) => b[1].open - a[1].open).map(([repo, r]) => {
+    const k = Object.fromEntries(kinds.map((x) => [x, r.findings.filter((f) => f.kind === x).length]))
+    return `| ${repo} | ${r.open} | ${kinds.map((x) => k[x]).join(" | ")} |`
+  })
+  const fix = Object.entries(report).flatMap(([repo, r]) => r.findings.filter((f) => f.kind !== "stale").map((f) => `- [ ] ${repo}#${f.n} ${f.kind}${f.label ? ` (${f.label})` : ""}${f.of ? ` of #${f.of}` : ""}`))
+  return [
+    "Weekly issue hygiene (`node scripts/issues/reset.mjs check`, kun#371). Every open issue needs one priority, type, dept and — where the dept has lanes — a sub, so the Machine Issues tab routes it.",
+    "", `| repo | open | ${kinds.join(" | ")} |`, `|---|---|${kinds.map(() => "---").join("|")}|`, ...rows,
+    "", "## To fix", ...(fix.length ? fix.slice(0, 120) : ["- [x] nothing: the ledger is clean"]),
+    fix.length > 120 ? `\n…and ${fix.length - 120} more (run the check locally).` : "",
+  ].join("\n")
+}
+
+function check(json, file) {
   const tax = loadTaxonomy()
   const subs = subdepartments()
   const all = JSON.parse(gh(["search", "issues", "--owner", ORG, "--state", "open", "--limit", "1000", "--json", "number,title,labels,updatedAt,repository"]))
@@ -270,6 +297,12 @@ function check(json) {
   const report = {}
   for (const [repo, list] of Object.entries(byRepo)) report[repo] = { open: list.length, findings: findings(list, tax, subs) }
   if (json) return console.log(JSON.stringify(report, null, 2))
+  if (file) {
+    const body = hygieneBody(report)
+    const r = spawnSync("node", [path.join(ROOT, "scripts", "issues", "ensure.mjs"), "--repo", "kun", "--title", `Issue hygiene ${isoWeek()}`, "--type", "ops", "--dept", "quality", "--priority", "P2", "--standing", "--for", "abdout", "--key", `issue-hygiene-${isoWeek()}`, "--body-file", "-"], { encoding: "utf8", input: body })
+    process.stdout.write(r.stdout); process.stderr.write(r.stderr)
+    if (r.status !== 0) process.exit(1)
+  }
   for (const [repo, r] of Object.entries(report).sort((a, b) => b[1].open - a[1].open)) {
     const k = {}
     for (const f of r.findings) k[f.kind] = (k[f.kind] || 0) + 1
@@ -294,6 +327,9 @@ function selfTest() {
   assert(["P2", "priority/p1", "dept:tech", "area: workflow"].every((l) => e.remove.includes(l)), "remove " + e.remove)
   const f = findings([{ number: 1, title: "Sales: Do X", labels: ["dept:sales"] }, { number: 2, title: "do x", labels: ["P1", "dept:sales", "sub:leads"] }], tax, { leads: { parent: "sales" } }, Date.now())
   assert(f.some((x) => x.kind === "no-sub" && x.n === 1) && f.some((x) => x.kind === "duplicate" && x.n === 2), "findings " + JSON.stringify(f))
+  assert(isoWeek(new Date("2026-12-11T10:00:00Z")) === "2026-w50" && isoWeek(new Date("2027-01-01T00:00:00Z")) === "2026-w53", "isoWeek")
+  const hb = hygieneBody({ kun: { open: 3, findings: [{ n: 1, kind: "no-sub" }, { n: 2, kind: "stale" }] } })
+  assert(hb.includes("| kun | 3 | 0 | 0 | 1 | 0 | 1 | 0 |") && hb.includes("- [ ] kun#1 no-sub") && !hb.includes("kun#2"), "hygieneBody " + hb)
   console.log("reset.mjs self-test: ok")
 }
 
@@ -308,6 +344,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   else if (cmd === "snapshot") snapshot(OUT)
   else if (cmd === "evidence") evidence(OUT)
   else if (cmd === "apply") apply(OUT, opt("--verdicts") || path.join(OUT, "verdicts.jsonl"), argv.includes("--dry-run"))
-  else if (cmd === "check") check(argv.includes("--json"))
+  else if (cmd === "check") check(argv.includes("--json"), argv.includes("--file"))
   else { console.error("usage: reset.mjs snapshot|evidence|apply|check|--test"); process.exit(1) }
 }

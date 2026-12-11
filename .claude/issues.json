@@ -44,7 +44,16 @@
   "sub": {
     "$comment": "Sub-departments sit under one of the eight (the first line). Declared in departments/<parent>/pack.json → subs; read with scripts/issues/depts.mjs. An issue carries dept:<parent> plus sub:<name>.",
     "prefix": "sub:",
-    "color": "5319e7"
+    "color": "5319e7",
+    "default_by_repo": {
+      "$comment": "Tech issues filed without a sub take the repo's lane (ensure.mjs, kun#371).",
+      "machine": "desktop",
+      "android-app": "mobile",
+      "ios-app": "mobile",
+      "swift-app": "mobile",
+      "kun": "infra",
+      "*": "web"
+    }
   },
   "ledger": {
     "rate_prefix": "rate:",
@@ -102,7 +111,9 @@
     "assign:abdout": "for:abdout",
     "assign:ali": "for:aseel",
     "assign:samia": "for:samia",
-    "assign:sedon": "for:sedon"
+    "assign:sedon": "for:sedon",
+    "type:infra": "type:ops",
+    "type:mcp": "type:feature"
   },
   "gate": {
     "$comment": "No issue, no commit — no escape (decision 2026-12-02). A message must name an issue that exists and is open, or closed within closed_grace_hours (the commit that closes it). Bare #N means the repo being committed to.",

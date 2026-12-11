@@ -70,7 +70,12 @@ export function plan(opts, tax, team, subs = subdepartments()) {
   const where = resolveDept(opts.dept ?? tax.dept.default, tax.dept.values, subs)
   if (!where) errors.push(`--dept must be one of ${tax.dept.values.join(", ")} or a sub-department (${Object.keys(subs).join(", ")})`)
   const dept = where?.dept
-  const sub = where?.sub
+  // A sub routes the issue to one lane of the Machine Issues tab (kun#371). Tech picks its sub
+  // from the repo (issues.json sub.default_by_repo); any other department without one is warned.
+  const sub = where?.sub ?? (dept === "tech" ? (tax.sub?.default_by_repo?.[repo] ?? tax.sub?.default_by_repo?.["*"]) : undefined)
+  const warnings = []
+  const lanes = Object.entries(subs).filter(([, v]) => v.parent === dept).map(([k]) => k)
+  if (dept && !sub && lanes.length) warnings.push(`no sub-department: pass --dept <sub> (${lanes.join(", ")}) so the issue reaches its lane`)
   const priority = opts.priority ?? tax.priority.default
   if (!tax.priority.labels.includes(priority)) errors.push(`--priority must be one of ${tax.priority.labels.join(", ")}`)
   const standing = !!opts.standing
@@ -111,7 +116,7 @@ export function plan(opts, tax, team, subs = subdepartments()) {
     if (!/task=/.test(body)) body = body.replace(/<!--\s*kun:\s*/i, `<!-- kun: task=${key}; `)
   } else body += "\n\n" + block
   const issueType = tax.type.issue_type[type] ?? tax.type.issue_type["*"]
-  return { repo, title, labels, body, key, rate, who, issueType, assignee: opts.assignee ?? null }
+  return { repo, title, labels, body, key, rate, who, issueType, assignee: opts.assignee ?? null, warnings }
 }
 
 export function labelColor(name, tax) {
@@ -224,7 +229,11 @@ function selfTest() {
   const subs = { content: { parent: "marketing" } }
   const c = plan({ repo: "kun", title: "z", for: "abdout", dept: "content" }, tax, team, subs)
   ok(c.labels.includes("dept:marketing") && c.labels.includes("sub:content"), "a sub stamps its parent " + c.labels)
-  ok(!plan({ repo: "kun", title: "z", for: "abdout", dept: "marketing" }, tax, team, subs).labels.some((l) => l.startsWith("sub:")), "a department has no sub label")
+  const bare = plan({ repo: "kun", title: "z", for: "abdout", dept: "marketing" }, tax, team, subs)
+  ok(!bare.labels.some((l) => l.startsWith("sub:")) && bare.warnings.some((w) => /content/.test(w)), "a bare department is warned, not guessed")
+  const techSubs = { desktop: { parent: "tech" }, web: { parent: "tech" }, infra: { parent: "tech" } }
+  ok(plan({ repo: "machine", title: "z", for: "abdout", dept: "tech" }, tax, team, techSubs).labels.includes("sub:desktop"), "tech takes its sub from the repo")
+  ok(plan({ repo: "hogwarts", title: "z", for: "abdout", dept: "tech" }, tax, team, techSubs).labels.includes("sub:web"), "tech falls back to the default sub")
   ok(plan({ repo: "kun", title: "z", for: "abdout", dept: "poetry" }, tax, team, subs).errors.some((e) => /--dept/.test(e)), "unknown dept")
   ok(kunLoginFor("ABDOUT", team) === "abdout" && kunLoginFor("aseel", team) === "aseel" && kunLoginFor("zz", team) === null, "identity")
   const st = plan({ repo: "kun", title: "Sales review", for: "abdout", type: "ops", standing: true, key: "cadence-sales-2026-w50" }, tax, team)
@@ -248,6 +257,7 @@ async function main() {
     for (const e of p.errors) console.error("ensure: " + e)
     process.exit(1)
   }
+  for (const w of p.warnings ?? []) console.error("ensure: warning: " + w)
   if (o.dryRun) {
     console.log(JSON.stringify(p, null, 2))
     return
