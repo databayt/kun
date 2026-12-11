@@ -121,11 +121,11 @@
   "triggers": {
     "en": [
       "script stage",
-      "write the script"
+      "write the film script"
     ],
     "ar": [
       "مرحلة السكربت",
-      "اكتب السكربت"
+      "اكتب سكربت الفيلم"
     ]
   },
   "next": [

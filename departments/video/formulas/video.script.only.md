@@ -208,14 +208,14 @@
   "triggers": {
     "en": [
       "video script",
-      "write a script",
+      "write a video script",
       "script only",
       "script for a video",
       "voiceover script"
     ],
     "ar": [
       "سكربت فيديو",
-      "اكتب سكربت",
+      "اكتب سكربت فيديو",
       "سكربت فقط",
       "سكربت ٦٠ ثانية"
     ]

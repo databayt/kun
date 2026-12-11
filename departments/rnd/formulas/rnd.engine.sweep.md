@@ -29,13 +29,11 @@
     "en": [
       "what's new",
       "release sweep",
-      "sync self",
       "refresh the engine"
     ],
     "ar": [
       "ما الجديد",
-      "مسح الإصدارات",
-      "حدّث المحرك"
+      "مسح الإصدارات"
     ]
   },
   "next": [

@@ -6,7 +6,6 @@
   "keywords": {
     "en": [
       "business",
-      "ceo",
       "hire",
       "hiring",
       "runway",
@@ -118,10 +117,6 @@
           "strategy",
           "direction",
           "decide",
-          "spend",
-          "costs",
-          "budget",
-          "runway",
           "legal",
           "contracts",
           "agreements",
@@ -132,10 +127,6 @@
           "الرؤية",
           "الاستراتيجية",
           "التوجه",
-          "المصروفات",
-          "التكاليف",
-          "الميزانية",
-          "التدفق النقدي",
           "الشؤون القانونية",
           "العقود",
           "الاتفاقيات",
@@ -393,7 +384,11 @@
           "company invoices",
           "bookkeeping",
           "payouts",
-          "company expenses"
+          "company expenses",
+          "spend",
+          "costs",
+          "budget",
+          "runway"
         ],
         "ar": [
           "الوضع النقدي",
@@ -401,7 +396,11 @@
           "فواتير الشركة",
           "مسك الدفاتر",
           "صرف المستحقات",
-          "مصاريف الشركة"
+          "مصاريف الشركة",
+          "المصروفات",
+          "التكاليف",
+          "الميزانية",
+          "التدفق النقدي"
         ]
       },
       "card": {

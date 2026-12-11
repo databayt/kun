@@ -36,8 +36,7 @@
       "convert the textbooks",
       "textbook markdown",
       "pdf to markdown for the grade",
-      "verify the twin",
-      "textbook twin"
+      "verify the twin"
     ],
     "ar": [
       "حوّل الكتب",

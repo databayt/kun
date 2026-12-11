@@ -3622,7 +3622,7 @@ function runTests() {
     eq(r.tabs.find((x) => x.id === "money").when, { subs: ["payments"], repos: ["mkan", "kun"] })
     eq(r.tabs.find((x) => x.id === "jobs").when, { repos: ["hogwarts", "mkan", "kun"] })
     eq(r.open, "wave")
-    eq(r.jobs.length, 11)
+    eq(r.jobs.length, 13)
     const w = r.jobs.find((j) => j.key === "sales-weekly")
     eq([w.subs, w.repos, Object.keys(w.label), w.confirm !== null], [["outreach"], ["hogwarts"], ["en", "ar"], true])
     eq(r.jobs.find((j) => j.key === "funnel").confirm, null)

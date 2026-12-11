@@ -89,7 +89,7 @@ Autopilot authorization, folded in from the old captain rules.
 | agent:sales → `sales` agent | Deals, pricing, proposals, revenue tracking. |
 | agent:rnd → `rnd` agent | Market intelligence, competitors, benchmarks, engine sweeps. |
 
-Keywords (en): business, ceo; subs: vision, visionary, coordination. Keywords (ar): الأعمال، أعمال؛ الرؤية، التنسيق.
+Keywords (en): business; subs: vision, visionary, coordination. Keywords (ar): الأعمال، أعمال؛ الرؤية، التنسيق.
 
 ## Gates and constraints
 
