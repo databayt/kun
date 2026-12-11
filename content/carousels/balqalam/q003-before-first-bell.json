@@ -1,0 +1,85 @@
+{
+  "brand": "balqalam",
+  "slug": "q003-before-first-bell",
+  "block": "dashboard",
+  "title": {
+    "ar": "قبل الجرس",
+    "en": "Before the first bell"
+  },
+  "slides": [
+    {
+      "type": "cover",
+      "eyebrow": { "ar": "لمالك المدرسة", "en": "For school owners" },
+      "headline": {
+        "ar": "ما الذي ينتظر توقيعك قبل الجرس؟",
+        "en": "What's waiting on you before the bell?"
+      },
+      "sub": {
+        "ar": "صفحة المالك تبدأ بما يخصّه",
+        "en": "The owner's home screen starts with what's theirs"
+      },
+      "theme": "ivory",
+      "art": "Scene-Complex-01.svg"
+    },
+    {
+      "type": "point",
+      "headline": {
+        "ar": "إعلانات تنتظر موافقتك",
+        "en": "Announcements awaiting your sign-off"
+      },
+      "body": {
+        "ar": "إعلان كتبته الإدارة لأولياء الأمور ولم يُنشر بعد، تجده على صفحتك قبل أن تسأل عنه.",
+        "en": "A notice to parents that hasn't been published yet shows up on your page before you go asking."
+      },
+      "theme": "oat",
+      "art": "Hands-Document.svg"
+    },
+    {
+      "type": "steps",
+      "headline": {
+        "ar": "واختصارات إلى ما تديره",
+        "en": "And quick routes into what you run"
+      },
+      "items": [
+        { "ar": "المدرسة", "en": "School" },
+        { "ar": "الإعدادات", "en": "Settings" },
+        { "ar": "المالية", "en": "Finance" },
+        { "ar": "الموظفون", "en": "Staff" }
+      ],
+      "theme": "clay"
+    },
+    {
+      "type": "point",
+      "headline": {
+        "ar": "وكل معلم يبدأ بحصصه",
+        "en": "Each teacher starts with their own classes"
+      },
+      "body": {
+        "ar": "يفتح هاتفه على حصصه وكشوف حضوره، دون أن يمرّ بمكتبك ليسأل.",
+        "en": "Their phone opens on their classes and registers, with no stop at your office to ask."
+      },
+      "theme": "oat",
+      "art": "People-Motion-01.svg"
+    },
+    {
+      "type": "cta",
+      "headline": {
+        "ar": "نريكم صفحة المالك كما ستظهر لكم",
+        "en": "See the owner's screen for yourself"
+      },
+      "action": { "ar": "راسلونا على واتساب", "en": "Message us on WhatsApp" },
+      "url": "https://balqalam.com",
+      "theme": "dark"
+    }
+  ],
+  "captions": {
+    "base": {
+      "ar": "أصل قبل الجرس، وأبحث أولًا عمّا ينتظر توقيعي.\n\nفي بالقلم تبدأ صفحتي بالإعلانات التي تنتظر موافقتي، واختصارات إلى المدرسة والإعدادات والمالية والموظفين.\n\nوكل معلم يفتح هاتفه على حصصه وكشوف حضوره.",
+      "en": "What's waiting on you before the first bell?\n\nIn Balqalam, a school owner's home screen shows the announcements still needing sign-off, with quick routes into School, Settings, Finance and Staff.\n\nTeachers open their phones to their own classes and registers."
+    },
+    "hashtags": ["#بالقلم"],
+    "link": "https://balqalam.com"
+  },
+  "createdAt": "2026-12-11",
+  "status": "draft"
+}

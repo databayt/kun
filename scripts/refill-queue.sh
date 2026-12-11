@@ -138,5 +138,18 @@ Never approve, schedule or publish. End with the deliverable: drafts readied (id
         log "$brand: FAILED — no draft gained media ($before → ${after:-?})"; FAILED=1
     fi
 done
+# The decks the session wrote are the source of the slides on the CDN: keep
+# them in the repo. Only new carousel JSON, by explicit path, on main.
+NEW_DECKS="$(git ls-files --others --exclude-standard -- 'content/carousels/*/q*.json')"
+if [ -n "$NEW_DECKS" ] && [ -z "${DRY:-}" ] && [ "$(git branch --show-current)" = "main" ]; then
+    # shellcheck disable=SC2086
+    git add -- $NEW_DECKS && git commit -q -m "chore(social): decks readied by the weekly refill
+
+Refs #360" -- $NEW_DECKS >> "$LOG_FILE" 2>&1 \
+      && git pull -q --rebase --autostash origin main >> "$LOG_FILE" 2>&1 \
+      && git push -q origin main >> "$LOG_FILE" 2>&1 \
+      && log "committed $(echo "$NEW_DECKS" | wc -l | tr -d ' ') deck(s)" \
+      || log "could not commit the new decks (left in the tree)"
+fi
 log "refill end"
 [ -z "$FAILED" ] || exit 1
