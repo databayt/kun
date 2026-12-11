@@ -36,14 +36,14 @@ its parent's pack (`departments/<parent>/pack.json` → `subs`) and has its own 
 
 | Department | Sub-departments | Sub leads |
 | --- | --- | --- |
-| tech | `web`, `mobile`, `infra` (infrastructure) | none named yet |
-| sales | `leads`, `deals` | none named yet |
-| marketing | `social`, `content`, `brand`, `campaigns`, `analytics`, `relations` (public relations) | content: moed, samia · relations: huwaida (social, brand, campaigns, analytics: the department's lead, moed) |
-| video | `voiceover`, `edit` (editing), `capture` | voiceover: moed, samia |
-| image | `graphics` (graphic design), `screenshots` | none named yet |
-| support | `desk` (support desk), `incidents` | none named yet |
-| business | `vision`, `coordination` | vision: abdout · coordination: huwaida |
-| rnd | `research`, `benchmark` | none named yet |
+| tech | `web`, `mobile`, `infra`, `desktop`, `quality` | desktop: abdout · quality: abdout |
+| sales | `leads`, `outreach`, `chat`, `deals`, `payments`, `jobs` | jobs: abdout |
+| marketing | `social`, `content`, `brand`, `campaigns` | content: moed, samia · campaigns: huwaida |
+| video | `production`, `script`, `voiceover`, `edit`, `capture` | script: moed · voiceover: moed, samia |
+| image | `graphics`, `screenshots` | none named yet |
+| support | `desk`, `knowledge`, `incidents`, `success` | success: aseel |
+| business | `vision`, `rhythm`, `finance` | vision: abdout, abobaker · rhythm: huwaida · finance: abobaker |
+| rnd | `research`, `product`, `benchmark`, `curriculum` | product: abdout · curriculum: samia |
 
 A sub in its pack may also list `formulas` (ids from the department's formulas folder), `items`
 (`skill:` / `agent:`), `repos` and a `lane` (an `engine.json` lanes key); all are optional. The
@@ -52,6 +52,19 @@ Machine gate reads a sub's words and formulas to report which sub a prompt belon
 `--dept content` stamps `dept:marketing` and `sub:content`. A sub lead accepts work of that
 sub only. The department's leads accept the whole department, its subs included. Saying a
 sub-department's name routes to its parent department and names the sub's own sub-agent (`dept marketing · sub content → agent content`).
+
+### Routing: what the Machine Issues tab shows
+
+Each teammate's Machine app shows the open issues of the department and sub-department they
+picked in Settings: the gear's Issues tab searches the org for `dept:<d>`, and with a sub selected
+for `dept:<d>` **and** `sub:<s>` (machine#169). An issue without those labels reaches nobody,
+so every open issue carries exactly one priority, one `type:`, one `dept:`, one `sub:` (when the
+department has subs), one `for:` and one `rate:` (`standing` issues carry no rate).
+
+`ensure.mjs` routes on creation: `--dept <sub>` stamps both labels; a tech issue filed with only
+`--dept tech` takes its repo's lane (`.claude/issues.json` → `sub.default_by_repo`: machine →
+desktop, the mobile apps → mobile, kun → infra, everything else → web); any other department filed
+without a sub is created with a warning naming its subs.
 
 ### Born ready
 
@@ -91,6 +104,25 @@ their own issue.
 `node .claude/scripts/ledger.mjs audit [--days 30]` answers one question: is every piece of work on an
 issue? It lists commits that name no issue, open issues missing a rate, a contributor or a priority, and
 the offline refs the gates logged as unverified.
+
+### Hygiene: the reset and the weekly check
+
+`scripts/issues/reset.mjs` keeps the ledger honest (kun#371):
+
+| Step | Command | What it does |
+| --- | --- | --- |
+| snapshot | `reset.mjs snapshot` | every open issue (body, labels, comments, commit references) to `.cache/issue-reset/<date>/`; also copied to `hidrive:archive/issues/` |
+| evidence | `reset.mjs evidence` | adds the commits in the local clones that name each issue → `evidence.tsv` |
+| apply | `reset.mjs apply --verdicts f.jsonl [--dry-run]` | one verdict per issue: `keep` (relabel) · `done` (close completed, commits cited) · `merge` (close as duplicate of the survivor) · `reject` (close not planned, the reason shown to the reporter) · `obsolete` (delete) |
+| check | `reset.mjs check [--file]` | missing priority, dept or sub, legacy labels, stale 30 days, duplicate titles; `--file` files one `standing` hygiene issue per ISO week |
+
+Guardrails hold whatever a verdict says: an issue any commit references is never deleted (it closes
+instead, so `Refs #N` and the ledger stay valid); `standing`, `job-health`, `P0` and `challenge`
+issues are only relabelled; a real report closes with its reason, only gibberish is deleted. The
+check runs every Sunday at 07:30 (`scripts/issues/launchd/com.databayt.issue-hygiene.plist`) and
+never changes an issue itself.
+
+The first reset ran on 2026-12-11 over 668 open issues in 13 repos.
 
 ### Clean start
 
