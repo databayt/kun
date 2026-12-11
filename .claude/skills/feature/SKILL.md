@@ -110,7 +110,7 @@ A **read-only** consistency check before any code — spec-kit's `analyze` seman
 
 1. **Coverage** — every acceptance criterion maps to ≥1 task; every task traces back to the spec (no orphans, no gaps)
 2. **Conflict** — plan and tasks against the approved spec; silent drift is a finding
-3. **Constitution** — any conflict with the `.claude/rules/` corpus or the product's CLAUDE.md constraints is automatically **CRITICAL**; fix the artifact, never dilute the rule
+3. **Constitution** — any conflict with the rule corpus (`~/.claude/rules/` and the repo's `.claude/rules/`) or the product's CLAUDE.md constraints is automatically **CRITICAL**; fix the artifact, never dilute the rule
 4. **Verdict** — `PASS` → continue silently · `CONCERNS` → list findings on the issue, continue · `FAIL` (any CRITICAL) → stop, label `pipeline:blocked`, report
 
 Never edit artifacts during READY — remediation happens in the stage that owns the artifact (spec/plan/tasks), then READY re-runs.

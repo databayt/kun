@@ -8,7 +8,7 @@
 | mkan     | `atom/skeletons.tsx` kit, `animate-pulse` | development | 18 / ~70            | no        |
 | codebase | shadcn primitive only                     | partial     | —                   | no        |
 
-Audited 2026-09-28. Skill: `skeleton` · ward: `.claude/rules/loading/skeleton-loading.md`.
+Audited 2026-09-28. Skill: `skeleton` · ward: `~/.claude/rules/loading/skeleton-loading.md`.
 
 ## Canonical: hogwarts
 

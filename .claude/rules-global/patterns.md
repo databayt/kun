@@ -33,7 +33,7 @@ command if the pattern must be installed. What the cards prescribe:
 ## Rule corpus
 
 The code-quality keywords (`.claude/agents/quality.md`) cite atomic rules in
-`.claude/rules/<domain>/`. Each rule has frontmatter `domain` / `severity` / `paths` (a quoted
+`~/.claude/rules/<domain>/`. Each rule has frontmatter `domain` / `severity` / `paths` (a quoted
 glob array — Claude Code's native path-scoping, so a rule auto-loads only when a matching file
 is touched) / `since`, then Good / Bad / Fix. When a keyword runs, read its domain dirs and
 cite findings as `rule-id (severity)`:

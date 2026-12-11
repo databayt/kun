@@ -19,7 +19,7 @@ Builds and reviews Rust in databayt repos, chiefly the `machine` desktop app: a 
 ## Read first
 
 - Pattern card: `.claude/patterns/cards/rust.md` (file structure, architecture, the Standard table)
-- Rule: `.claude/rules/rust/rust.md` (path-scoped, loads on `*.rs`, `Cargo.toml`, `tauri.conf.json`, `build.rs`)
+- Rule: `~/.claude/rules/rust/rust.md` (path-scoped, loads on `*.rs`, `Cargo.toml`, `tauri.conf.json`, `build.rs`)
 - ADR-006 in `docs/ARCHITECTURE.md`
 
 ## Key Concepts

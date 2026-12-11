@@ -6,7 +6,7 @@
 | ------- | ---------------------------------------------------------------- | ----------- | -------- | --------- |
 | machine | `machine/` Tauri shell + `src/components/<feature>/mod.rs`       | development | driver   | **yes**   |
 
-Started 2026-11-17; moved to databayt/machine the same day (kun keeps only the server side: `src/app/api/machine/**`, `src/lib/machine/**`). Agent: `rust` · rule: `.claude/rules/rust/rust.md` · ADR-006 in `docs/ARCHITECTURE.md`.
+Started 2026-11-17; moved to databayt/machine the same day (kun keeps only the server side: `src/app/api/machine/**`, `src/lib/machine/**`). Agent: `rust` · rule: `~/.claude/rules/rust/rust.md` · ADR-006 in `docs/ARCHITECTURE.md`.
 
 ## Canonical: databayt/machine
 

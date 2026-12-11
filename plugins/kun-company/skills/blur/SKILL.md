@@ -18,7 +18,7 @@ placeholder) so the colors are right from the first paint.
 > **Lane:** build — plan in the main loop, implement through a sonnet build agent with a written brief, then review the diff (rule: delegation.md).
 
 Canonical file layout, per-repo adoption, and the surface list: pattern card
-`.claude/patterns/cards/blur.md`. Enforced ambiently by `.claude/rules/loading/blur-image.md`.
+`.claude/patterns/cards/blur.md`. Enforced ambiently by `~/.claude/rules/loading/blur-image.md`.
 
 ## The atom — `BlurImage`
 

@@ -9,7 +9,7 @@ The canonical shape of a `/plan` issue comment. Posted as a comment headed `## I
 
 - Form: <pattern card, e.g. patterns/cards/form.md — central-block>
 - Table: <patterns/cards/table.md — content+table+columns triplet>
-- Rules in force: <.claude/rules/<domain>/ files that govern this feature>
+- Rules in force: <~/.claude/rules/<domain>/ files that govern this feature>
 
 ### Architecture Decisions
 

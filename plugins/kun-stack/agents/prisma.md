@@ -64,7 +64,7 @@ if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db
 
 v7 also removed `$use` middleware (use `$extends` instead), and `migrate dev` no longer runs `generate` or the seed.
 
-> **workerd caveat (both lines):** the `globalThis` singleton is correct on the Node Containers lane only. On the Worker, OpenNext and vinext lanes, build the client per request. See kun `.claude/rules/cloudflare/no-cross-request-io-in-workers.md`.
+> **workerd caveat (both lines):** the `globalThis` singleton is correct on the Node Containers lane only. On the Worker, OpenNext and vinext lanes, build the client per request. See `~/.claude/rules/cloudflare/no-cross-request-io-in-workers.md`.
 
 ## Setup: Prisma 6.19 (hogwarts, codebase, shifa, souq)
 

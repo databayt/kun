@@ -133,7 +133,7 @@ const codePrompt = (kw) =>
   `Run the niche quality keyword "${kw}" from kun's quality fleet against the source behind the route ${url}.\n` +
   `First read the quality agent (quality.md, ./.claude/agents or ~/.claude/agents) for the "${kw}" check ` +
   `definition, then execute exactly that check — read the route's source plus the matching rule directories ` +
-  `per .claude/rules/patterns.md and cite each finding as rule-id (severity).\n` +
+  `per ~/.claude/rules/patterns.md and cite each finding as rule-id (severity).\n` +
   `Return your verdict (PASS / WARN / FAIL) with concrete findings — file:line where applicable. ` +
   `An empty findings array is correct for a clean PASS.`;
 
