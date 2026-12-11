@@ -40,7 +40,8 @@ from anywhere in a sentence ("voiceover", "curriculum"). Two kinds of unit have 
 steal ordinary sentences, and they are reached by **address** only:
 
 - A sub that declares `"word": "door"` (`script`, `finance`, `product`). It is addressed by its name
-  alone, or its name and a separator: "script: the intro film", «السكربت، اكتب المقدمة». Anywhere
+  alone, or its name and a separator (a colon, a comma, a long dash, or a hyphen with a space after
+  it): "script: the intro film", «السكربت، اكتب المقدمة». "Product-led growth" is a word, not an address. Anywhere
   else the name is an ordinary word, also as a plain opening word: "run this script" and "product
   shot of the dashboard" stay where they were typed. Its `keywords` still route from anywhere, so
   they are phrases, never the bare name.
