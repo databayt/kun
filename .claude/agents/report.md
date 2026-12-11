@@ -185,6 +185,14 @@ and go to step 5. Still answer, before writing code:
 - **Is it a data / onboarding gap rather than code?** (hogwarts#363 — "no options to select class" was a school with zero classrooms.) Say so in a comment, propose the empty-state, leave open.
 - **Did it turn out to be a feature request?** Comment, leave open for him. Never fake a fix.
 
+**`auto-taken` (the Kun app's judge took it, kun#373 — no person has looked yet):** the same three
+questions, plus a hard fence. Before committing, `git diff --name-only` must touch none of
+`.claude/reports.json → fence_paths` (prisma/, auth, middleware/proxy, .env*, wrangler.jsonc,
+tenant-context). If it would, or any answer above is "no": do not commit, comment the finding,
+and `gh issue edit N --remove-label accepted,auto-taken --add-label needs-human,judged,for:<lead>` —
+it goes back to the person in **Needs you**, never left silently open. hogwarts is public: commit
+locally and do NOT push; the window deploy job deploys first, then pushes.
+
 #### b) neither label → STOP
 
 The queue has not been decided on. Do not process. If you got here from the `report`

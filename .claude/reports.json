@@ -1,0 +1,15 @@
+{
+  "$comment": "The report judge in the Kun app (kun#373, machine#174). The app runs it only on a computer where this file exists and enabled is true, so one Mac judges and teammates' apps never race it. auto_reject / auto_take false = shadow: verdicts go to the local log only, nothing on GitHub changes. Confidence is the model's 0-10.",
+  "enabled": true,
+  "repos": ["hogwarts"],
+  "tick_minutes": 10,
+  "auto_reject": false,
+  "auto_take": false,
+  "auto_support": false,
+  "reject_min": 9,
+  "take_min": 9,
+  "support_min": 7,
+  "lead": "abdout",
+  "never_reject_roles": ["ADMIN", "TEACHER", "STAFF", "ACCOUNTANT", "DEVELOPER"],
+  "fence_paths": ["prisma/", "src/auth", "auth.ts", "auth.config.ts", "middleware.ts", "proxy.ts", ".env", "wrangler.jsonc", "src/lib/tenant-context.ts"]
+}
