@@ -520,6 +520,7 @@
   "quickActions": [
     {
       "id": "video.reel.footage",
+      "tags": ["video", "reel", "edit"],
       "subs": ["edit"],
       "label_ar": "ريلز من فيديو",
       "label_en": "Reel from a video",
@@ -529,6 +530,7 @@
     },
     {
       "id": "video.script.only",
+      "tags": ["video", "script"],
       "subs": ["script"],
       "label_ar": "سكربت فيديو",
       "label_en": "Video script",
@@ -538,6 +540,7 @@
     },
     {
       "id": "video.film.plan",
+      "tags": ["video", "plan"],
       "subs": ["production"],
       "repos": ["hogwarts"],
       "label_ar": "فيلم تعريفي",
@@ -549,6 +552,7 @@
     },
     {
       "id": "video.film.continue",
+      "tags": ["video", "production"],
       "subs": ["production"],
       "repos": ["hogwarts"],
       "label_ar": "متابعة الإنتاج",
@@ -560,6 +564,7 @@
     },
     {
       "id": "video.tools.check",
+      "tags": ["video", "check"],
       "subs": ["production"],
       "repos": ["hogwarts"],
       "label_ar": "فحص الأدوات",
@@ -571,6 +576,7 @@
     },
     {
       "id": "video.film.stalled",
+      "tags": ["video", "review"],
       "subs": [
         "production"
       ],
@@ -583,6 +589,7 @@
     },
     {
       "id": "video.stage.script",
+      "tags": ["video", "script"],
       "subs": [
         "script"
       ],
@@ -595,6 +602,7 @@
     },
     {
       "id": "video.script.waiting",
+      "tags": ["video", "script", "review"],
       "subs": [
         "script"
       ],
@@ -607,6 +615,7 @@
     },
     {
       "id": "video.order.capture",
+      "tags": ["video", "capture"],
       "subs": [
         "capture"
       ],
@@ -619,6 +628,7 @@
     },
     {
       "id": "video.stage.assets",
+      "tags": ["video", "assets"],
       "subs": [
         "capture"
       ],
@@ -631,6 +641,7 @@
     },
     {
       "id": "video.capture.stale",
+      "tags": ["video", "capture", "review"],
       "subs": [
         "capture"
       ],
@@ -643,6 +654,7 @@
     },
     {
       "id": "video.order.voice",
+      "tags": ["video", "voiceover"],
       "subs": [
         "voiceover"
       ],
@@ -655,6 +667,7 @@
     },
     {
       "id": "video.stage.audio",
+      "tags": ["video", "voiceover"],
       "subs": [
         "voiceover"
       ],
@@ -667,6 +680,7 @@
     },
     {
       "id": "video.voice.waiting",
+      "tags": ["video", "voiceover", "review"],
       "subs": [
         "voiceover"
       ],
@@ -679,6 +693,7 @@
     },
     {
       "id": "video.stage.edit",
+      "tags": ["video", "edit"],
       "subs": [
         "edit"
       ],
@@ -691,6 +706,7 @@
     },
     {
       "id": "video.render.waiting",
+      "tags": ["video", "edit", "review"],
       "subs": [
         "edit"
       ],

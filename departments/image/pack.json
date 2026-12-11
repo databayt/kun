@@ -61,7 +61,9 @@
   "defaultDriver": "claude",
   "quickActions": [
     {
-      "id": "quick.image.0",
+      "id": "image.screenshot.shoot",
+      "was": ["quick.image.0"],
+      "tags": ["screenshot", "content", "hogwarts"],
       "formula": "image.page.shoot",
       "subs": ["screenshots"],
       "label_ar": "لقطات شاشة",
@@ -71,7 +73,9 @@
       "description_ar": "لقطات شاشة نظيفة لصفحة الحضور في هوغورتس، جاهزة للنشر."
     },
     {
-      "id": "quick.image.1",
+      "id": "image.carousel.make",
+      "was": ["quick.image.1"],
+      "tags": ["carousel", "content", "social"],
       "formula": "image.lane.plan",
       "subs": ["graphics"],
       "label_ar": "كاروسيل",
@@ -81,7 +85,9 @@
       "description_ar": "كاروسيل من خمس شرائح بالعربية عن ميزة الحضور في هوغورتس."
     },
     {
-      "id": "quick.image.2",
+      "id": "image.hero.generate",
+      "was": ["quick.image.2"],
+      "tags": ["hero", "generate", "content"],
       "formula": "image.lane.plan",
       "subs": ["graphics"],
       "label_ar": "صورة رئيسية",
@@ -92,6 +98,7 @@
     },
     {
       "id": "image.screenshots.stale",
+      "tags": ["screenshot", "review", "stale"],
       "subs": ["screenshots"],
       "label_ar": "صور قديمة",
       "label_en": "Stale stills",
@@ -102,6 +109,7 @@
     },
     {
       "id": "image.pack.review",
+      "tags": ["review", "qa"],
       "subs": ["screenshots"],
       "label_ar": "راجع مجموعة",
       "label_en": "Review a set",
@@ -112,6 +120,7 @@
     },
     {
       "id": "image.pack.make",
+      "tags": ["generate", "content"],
       "subs": ["graphics"],
       "label_ar": "اصنع الصور",
       "label_en": "Make the pictures",
@@ -122,6 +131,7 @@
     },
     {
       "id": "image.slides.render",
+      "tags": ["carousel", "render"],
       "subs": ["graphics"],
       "label_ar": "ارسم الشرائح",
       "label_en": "Render the slides",
@@ -132,6 +142,7 @@
     },
     {
       "id": "image.graphics.review",
+      "tags": ["review", "numbers"],
       "subs": ["graphics"],
       "label_ar": "أرقام التصميم",
       "label_en": "Graphics numbers",

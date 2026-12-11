@@ -513,7 +513,9 @@
   "defaultDriver": "claude",
   "quickActions": [
     {
-      "id": "quick.business.0",
+      "id": "business.work.next",
+      "was": ["quick.business.0"],
+      "tags": ["status", "cash", "week"],
       "formula": "business.company.brief",
       "subs": ["vision"],
       "label_ar": "ماذا أعمل بعد؟",
@@ -523,7 +525,9 @@
       "description_ar": "حالة الشركة باختصار وأهم إجراء هذا الأسبوع يحرّك التدفق النقدي."
     },
     {
-      "id": "quick.business.1",
+      "id": "business.week.plan",
+      "was": ["quick.business.1"],
+      "tags": ["plan", "week", "team"],
       "formula": "business.lane.plan",
       "subs": ["rhythm"],
       "label_ar": "خطة الأسبوع",
@@ -533,7 +537,9 @@
       "description_ar": "خطة الأسبوع: من يعمل على ماذا، مرتبطة بعدد المدارس الدافعة."
     },
     {
-      "id": "quick.business.2",
+      "id": "business.decision.record.quick",
+      "was": ["quick.business.2"],
+      "tags": ["decision", "journal"],
       "formula": "business.decision.record",
       "subs": ["vision"],
       "label_ar": "سجّل قراراً",
@@ -542,15 +548,15 @@
       "description_en": "Record a decision with its type, risks, expected outcome and a review date.",
       "description_ar": "سجّل قراراً بنوعه ومخاطره والنتيجة المتوقعة وتاريخ مراجعته."
     },
-    {"id": "quick.business.3", "subs": ["rhythm"], "label_en": "Order-chain scorecard", "label_ar": "بطاقة سلسلة الأوامر", "exec": {"argv": ["node", "~/kun/.claude/scripts/gabriel.mjs", "score", "--days", "7"]}, "icon": "Gauge", "lane": "lookup", "description_en": "Doors, gate, runs and steps over the last 7 days, no model.", "description_ar": "الأبواب والبوابة والتشغيلات والخطوات في آخر 7 أيام، دون نموذج."},
-    {"id": "business.decision.review.quick", "subs": ["vision"], "label_ar": "راجع القرارات", "label_en": "Review decisions", "prompt": "List the journal decisions whose review date has passed and grade each from evidence. Read only.", "description_en": "Which past decisions held, with the evidence.", "description_ar": "أي القرارات السابقة صمدت، مع الدليل.", "route": "plan", "formula": "business.decision.review"},
-    {"id": "business.contract.start", "subs": ["vision"], "label_ar": "اكتب عقداً", "label_en": "Draft a contract", "prompt": "Draft a contract from the approved terms: ask who it is with and the kind, then write the Arabic draft with an English mirror. Draft only.", "description_en": "A first contract draft from the approved terms.", "description_ar": "مسودة عقد أولى من الشروط المعتمدة.", "route": "plan", "formula": "business.contract.draft"},
-    {"id": "business.sprint.plan.quick", "subs": ["rhythm"], "label_ar": "خطّط السبرنت", "label_en": "Plan the sprint", "prompt": "Draft the next sprint's tasks as a dry run and show the counts against the policy. Apply nothing.", "description_en": "A dry-run draft of the next sprint's tasks.", "description_ar": "مسودة تجريبية لمهام السبرنت القادم.", "route": "plan", "formula": "business.sprint.plan"},
-    {"id": "business.sprint.check.quick", "subs": ["rhythm"], "label_ar": "افحص السبرنت", "label_en": "Check the sprint", "prompt": "Read the current sprint: accepted over planned, what is stuck and why. Read only.", "description_en": "Accepted over planned, and the one stall to act on.", "description_ar": "المقبول مقابل المخطط، والتعثر الأهم.", "route": "plan", "formula": "business.sprint.check"},
-    {"id": "business.member.onboard.quick", "subs": ["rhythm"], "label_ar": "أدخل عضواً", "label_en": "Onboard a teammate", "prompt": "Onboard a new teammate: record the request, run the approved errands and check the machine is ready.", "description_en": "Access and a ready machine for a new teammate.", "description_ar": "صلاحيات وجهاز جاهز لعضو جديد.", "route": "plan", "formula": "business.member.onboard"},
-    {"id": "business.cost.review.quick", "subs": ["finance"], "label_ar": "راجع المصروفات", "label_en": "Review the costs", "prompt": "Review this month's spend by service and name the one change worth making. Read only.", "description_en": "This month's spend by service and one change to make.", "description_ar": "مصروفات الشهر حسب الخدمة وتغيير واحد يستحق.", "route": "plan", "formula": "business.cost.review"},
-    {"id": "business.usage.read.quick", "subs": ["finance"], "label_ar": "استهلاك الخطة", "label_en": "Plan usage", "prompt": "Read the last 30 days of token and plan usage against the Max plan and name the one surface worth trimming. Read only.", "description_en": "Usage against the plan and one surface to trim.", "description_ar": "الاستهلاك مقابل الخطة وجانب واحد للتخفيف.", "route": "plan", "formula": "business.usage.read"},
-    {"id": "business.month.close.quick", "subs": ["finance"], "label_ar": "أقفل الشهر", "label_en": "Close the month", "prompt": "Close the month on one page: costs by service, collected cash and months of runway, each with its source or UNMEASURED.", "description_en": "One page: costs, collected, runway.", "description_ar": "صفحة واحدة: التكاليف والمحصّل والمدة المتبقية.", "route": "plan", "formula": "business.month.close"}
+    {"id": "business.chain.score", "was": ["quick.business.3"], "tags": ["score", "orders", "lookup"], "subs": ["rhythm"], "label_en": "Order-chain scorecard", "label_ar": "بطاقة سلسلة الأوامر", "exec": {"argv": ["node", "~/kun/.claude/scripts/gabriel.mjs", "score", "--days", "7"]}, "icon": "Gauge", "lane": "lookup", "description_en": "Doors, gate, runs and steps over the last 7 days, no model.", "description_ar": "الأبواب والبوابة والتشغيلات والخطوات في آخر 7 أيام، دون نموذج."},
+    {"id": "business.decision.review.quick", "tags": ["decision", "review"], "subs": ["vision"], "label_ar": "راجع القرارات", "label_en": "Review decisions", "prompt": "List the journal decisions whose review date has passed and grade each from evidence. Read only.", "description_en": "Which past decisions held, with the evidence.", "description_ar": "أي القرارات السابقة صمدت، مع الدليل.", "route": "plan", "formula": "business.decision.review"},
+    {"id": "business.contract.start", "tags": ["contract", "draft", "deal"], "subs": ["vision"], "label_ar": "اكتب عقداً", "label_en": "Draft a contract", "prompt": "Draft a contract from the approved terms: ask who it is with and the kind, then write the Arabic draft with an English mirror. Draft only.", "description_en": "A first contract draft from the approved terms.", "description_ar": "مسودة عقد أولى من الشروط المعتمدة.", "route": "plan", "formula": "business.contract.draft"},
+    {"id": "business.sprint.plan.quick", "tags": ["sprint", "plan"], "subs": ["rhythm"], "label_ar": "خطّط السبرنت", "label_en": "Plan the sprint", "prompt": "Draft the next sprint's tasks as a dry run and show the counts against the policy. Apply nothing.", "description_en": "A dry-run draft of the next sprint's tasks.", "description_ar": "مسودة تجريبية لمهام السبرنت القادم.", "route": "plan", "formula": "business.sprint.plan"},
+    {"id": "business.sprint.check.quick", "tags": ["sprint", "review"], "subs": ["rhythm"], "label_ar": "افحص السبرنت", "label_en": "Check the sprint", "prompt": "Read the current sprint: accepted over planned, what is stuck and why. Read only.", "description_en": "Accepted over planned, and the one stall to act on.", "description_ar": "المقبول مقابل المخطط، والتعثر الأهم.", "route": "plan", "formula": "business.sprint.check"},
+    {"id": "business.member.onboard.quick", "tags": ["onboarding", "team"], "subs": ["rhythm"], "label_ar": "أدخل عضواً", "label_en": "Onboard a teammate", "prompt": "Onboard a new teammate: record the request, run the approved errands and check the machine is ready.", "description_en": "Access and a ready machine for a new teammate.", "description_ar": "صلاحيات وجهاز جاهز لعضو جديد.", "route": "plan", "formula": "business.member.onboard"},
+    {"id": "business.cost.review.quick", "tags": ["cost", "review", "finance"], "subs": ["finance"], "label_ar": "راجع المصروفات", "label_en": "Review the costs", "prompt": "Review this month's spend by service and name the one change worth making. Read only.", "description_en": "This month's spend by service and one change to make.", "description_ar": "مصروفات الشهر حسب الخدمة وتغيير واحد يستحق.", "route": "plan", "formula": "business.cost.review"},
+    {"id": "business.usage.read.quick", "tags": ["usage", "cost", "finance"], "subs": ["finance"], "label_ar": "استهلاك الخطة", "label_en": "Plan usage", "prompt": "Read the last 30 days of token and plan usage against the Max plan and name the one surface worth trimming. Read only.", "description_en": "Usage against the plan and one surface to trim.", "description_ar": "الاستهلاك مقابل الخطة وجانب واحد للتخفيف.", "route": "plan", "formula": "business.usage.read"},
+    {"id": "business.month.close.quick", "tags": ["finance", "review", "month"], "subs": ["finance"], "label_ar": "أقفل الشهر", "label_en": "Close the month", "prompt": "Close the month on one page: costs by service, collected cash and months of runway, each with its source or UNMEASURED.", "description_en": "One page: costs, collected, runway.", "description_ar": "صفحة واحدة: التكاليف والمحصّل والمدة المتبقية.", "route": "plan", "formula": "business.month.close"}
   ],
   "cards": ["captain", "team", "dispatch", "cowork", "memory"],
   "lead": "business",

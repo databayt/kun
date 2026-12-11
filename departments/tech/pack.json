@@ -147,7 +147,9 @@
   "formulas": ["tech.lane.plan", "tech.order.pickup"],
   "quickActions": [
     {
-      "id": "quick.tech.0",
+      "id": "tech.ship.check",
+      "was": ["quick.tech.0"],
+      "tags": ["check", "release"],
       "formula": "tech.repo.check",
       "subs": [
         "infra"
@@ -159,7 +161,9 @@
       "description_ar": "شغّل فحص ما قبل الشحن على المستودع الحالي واحصل على جاهز أو محظور مع السبب."
     },
     {
-      "id": "quick.tech.1",
+      "id": "tech.build.fix",
+      "was": ["quick.tech.1"],
+      "tags": ["bug", "build"],
       "formula": "tech.repo.check",
       "subs": [
         "infra"
@@ -171,7 +175,9 @@
       "description_ar": "أصلح أخطاء TypeScript وlint والبناء في حلقة حتى يصبح كل شيء أخضر من جديد."
     },
     {
-      "id": "quick.tech.2",
+      "id": "tech.prod.watch",
+      "was": ["quick.tech.2"],
+      "tags": ["deploy", "verify"],
       "formula": "tech.infra.watch",
       "subs": [
         "infra"
@@ -182,9 +188,10 @@
       "description_en": "Check the latest production deploy: a screenshot, console and network errors.",
       "description_ar": "افحص آخر نشر في الإنتاج: لقطة شاشة وأخطاء الكونسول والشبكة."
     },
-    {"id": "quick.tech.3", "subs": ["web"], "label_en": "Open my issues", "label_ar": "افتح مهامي", "open": "/issues", "icon": "ListChecks", "lane": "lookup", "description_en": "The issues generated for your lane, scored for you.", "description_ar": "المهام المولدة لمسارك، مرتبة لك."},
+    {"id": "tech.issues.open", "was": ["quick.tech.3"], "tags": ["issues", "lookup"], "subs": ["web"], "label_en": "Open my issues", "label_ar": "افتح مهامي", "open": "/issues", "icon": "ListChecks", "lane": "lookup", "description_en": "The issues generated for your lane, scored for you.", "description_ar": "المهام المولدة لمسارك، مرتبة لك."},
     {
       "id": "tech.web.build",
+      "tags": ["page", "feature"],
       "subs": [
         "web"
       ],
@@ -196,6 +203,7 @@
     },
     {
       "id": "tech.web.fix",
+      "tags": ["bug", "page"],
       "subs": [
         "web"
       ],
@@ -207,6 +215,7 @@
     },
     {
       "id": "tech.web.release",
+      "tags": ["release", "deploy"],
       "subs": [
         "web"
       ],
@@ -218,6 +227,7 @@
     },
     {
       "id": "tech.mobile.fix",
+      "tags": ["bug", "mobile"],
       "subs": [
         "mobile"
       ],
@@ -229,6 +239,7 @@
     },
     {
       "id": "tech.mobile.release",
+      "tags": ["release", "mobile"],
       "subs": [
         "mobile"
       ],
@@ -240,6 +251,7 @@
     },
     {
       "id": "tech.mobile.review",
+      "tags": ["mobile", "review", "numbers"],
       "subs": [
         "mobile"
       ],
@@ -251,6 +263,7 @@
     },
     {
       "id": "tech.infra.deploy",
+      "tags": ["deploy", "infra"],
       "subs": [
         "infra"
       ],
@@ -262,6 +275,7 @@
     },
     {
       "id": "tech.infra.health",
+      "tags": ["infra", "monitor"],
       "subs": [
         "infra"
       ],
@@ -273,6 +287,7 @@
     },
     {
       "id": "tech.desktop.release",
+      "tags": ["release", "desktop"],
       "subs": [
         "desktop"
       ],
@@ -284,6 +299,7 @@
     },
     {
       "id": "tech.desktop.fix",
+      "tags": ["bug", "desktop"],
       "subs": [
         "desktop"
       ],
@@ -295,6 +311,7 @@
     },
     {
       "id": "tech.desktop.review",
+      "tags": ["desktop", "review", "numbers"],
       "subs": [
         "desktop"
       ],
@@ -306,6 +323,7 @@
     },
     {
       "id": "tech.quality.run",
+      "tags": ["qa", "review"],
       "subs": [
         "quality"
       ],
@@ -317,6 +335,7 @@
     },
     {
       "id": "tech.quality.url",
+      "tags": ["qa", "review"],
       "subs": [
         "quality"
       ],
@@ -328,6 +347,7 @@
     },
     {
       "id": "tech.quality.security",
+      "tags": ["security", "review"],
       "subs": [
         "quality"
       ],
@@ -339,6 +359,7 @@
     },
     {
       "id": "tech.quality.signed",
+      "tags": ["qa", "review"],
       "subs": [
         "quality"
       ],

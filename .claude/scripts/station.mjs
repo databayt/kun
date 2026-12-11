@@ -35,6 +35,9 @@
 //   node .claude/scripts/station.mjs lanes --dept video [--repo r] [--json]
 //        (the department's lanes = departments/<dept>/types.json, in order: id, label, say, hint, formula, defaults, recipe;
 //        --json gives {department, repo, lanes}; a department with no types.json has none: empty list, exit 0)
+//   node .claude/scripts/station.mjs quick ledger [--dept d] [--json]
+//        (every quick action of every pack, or one: id, dept, subs, repos, blocks, tags, formula, picks (pick events for the
+//        id or any of its `was` ids in the station log), lastPick (ISO ts or null); one aligned line each, --json = array)
 //   node .claude/scripts/station.mjs lint [--dept video]       exit 1 and list every error
 //   node .claude/scripts/station.mjs --test                    golden cases, deterministic, no network
 //   node .claude/scripts/station.mjs --page                    the formula matrix between markers in content/docs/station.mdx
@@ -404,6 +407,52 @@ function loadLog(ctx, dept) {
     } catch {}
   }
   return counts
+}
+// ---- quick ledger: every quick action of every pack, with how often it was picked --------------------------------
+// picks = pick events (pick | tap | start, or no event) for the action's id OR any of its `was` ids, whole log, no cutoff.
+export function quickLedger(ctx, only) {
+  const text = ctx.fixtures ? readText(path.join(ctx.fixtures, "log.jsonl")) : readText(path.join(HOME, ".kun", "machine", "station-log.jsonl"))
+  const seen = new Map()
+  for (const line of (text ?? "").split(/\r?\n/)) {
+    if (!line.trim()) continue
+    try {
+      const e = JSON.parse(line)
+      if (!e || typeof e.id !== "string" || !e.id || !/^(pick|tap|start)/.test(e.event ?? e.action ?? "pick")) continue
+      const cur = seen.get(e.id) ?? { n: 0, last: null }
+      cur.n++
+      const ts = e.ts && !Number.isNaN(new Date(e.ts).getTime()) ? new Date(e.ts).toISOString() : null
+      if (ts && (!cur.last || ts > cur.last)) cur.last = ts
+      seen.set(e.id, cur)
+    } catch {}
+  }
+  const rows = []
+  for (const d of departments().sort()) {
+    if (only && d !== only) continue
+    for (const q of asList(loadPack(d)?.quickActions)) {
+      if (!q || typeof q !== "object" || !q.id) continue
+      const ids = [q.id, ...asList(q.was)]
+      const hits = ids.map((i) => seen.get(i)).filter(Boolean)
+      rows.push({
+        id: q.id,
+        dept: d,
+        subs: asList(q.subs),
+        repos: asList(q.repos),
+        blocks: asList(q.blocks),
+        tags: asList(q.tags),
+        formula: typeof q.formula === "string" ? q.formula : null,
+        picks: hits.reduce((n, h) => n + h.n, 0),
+        lastPick: hits.reduce((m, h) => (h.last && (!m || h.last > m) ? h.last : m), null),
+      })
+    }
+  }
+  return rows
+}
+const ledgerLines = (rows) => {
+  const cols = ["id", "dept", "subs", "tags", "formula", "picks", "lastPick"]
+  const cell = (r, k) => (Array.isArray(r[k]) ? r[k].join(",") : r[k] == null ? "-" : String(r[k]))
+  const w = cols.map((k) => Math.max(k.length, ...rows.map((r) => cell(r, k).length)))
+  const line = (f) => cols.map((k, i) => f(k).padEnd(w[i])).join("  ").trimEnd()
+  return [line((k) => k), ...rows.map((r) => line((k) => cell(r, k)))].join("\n")
 }
 function loadProfile(ctx, login) {
   if (ctx.fixtures) return fxJson(ctx, "profile.json") || {}
@@ -2079,7 +2128,7 @@ export function board(ctx, dept, input = {}) {
   }
   if (input.all) {
     res.weights = weights
-    res.candidates = allCandidates(pack, dept, repo, hidden, formulas, allCands, weights)
+    res.candidates = allCandidates(pack, dept, repo, hidden, formulas, allCands, weights, { sprint: sprintNow, wd })
   }
   res.ms = Date.now() - t0
   return res
@@ -2092,7 +2141,7 @@ const ROUTE_LANE = { plan: "judge", do: "work", quick: "research" }
 const laneOfRoute = (pack, route) => (route ? asList(pack?.routes).find((r) => r?.id === route)?.lane ?? ROUTE_LANE[route] ?? null : null)
 const termsOf = (...parts) => [...new Set(parts.flat().filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim().toLowerCase()))]
 const round2 = (n) => Math.round(n * 100) / 100
-function allCandidates(pack, dept, repo, hidden, formulas, allCands, weights) {
+function allCandidates(pack, dept, repo, hidden, formulas, allCands, weights, ctxNow = {}) {
   const out = []
   const baseOf = (b, repoSig) => ({ waiting: b.waiting ?? 0, continue: b.continue ?? 0, sprint: b.sprint ?? 0, drive: b.drive ?? 0, due: b.due ?? 0, habit: b.habit ?? 0, repo: repoSig })
   const repoWhy = (r) => (r ? [`repo: ${repo}`] : [])
@@ -2116,6 +2165,9 @@ function allCandidates(pack, dept, repo, hidden, formulas, allCands, weights) {
       subs: asList(h.subs),
       blocks: asList(h.blocks),
       terms: termsOf(triggers, h.label?.en, h.label?.ar, cand.label?.en, cand.label?.ar),
+      formula: cand.f.id,
+      tags: [],
+      was: [],
       base: baseOf(baseSig, rs),
       why: [...baseWhy, ...repoWhy(rs)],
       health_only: healthOnly,
@@ -2132,6 +2184,21 @@ function allCandidates(pack, dept, repo, hidden, formulas, allCands, weights) {
     const open = typeof q.open === "string" && q.open.startsWith("/") ? q.open : null
     const exec = Array.isArray(q.exec?.argv) ? { argv: q.exec.argv } : null
     const route = open || exec ? (q.route ?? null) : (q.route ?? pack?.defaultRoute ?? null)
+    const formula = typeof q.formula === "string" ? q.formula : null
+    const tags = asList(q.tags)
+    // server signals: a sprint task names the formula (or its title holds a trigger phrase); the formula is due today.
+    // No habit: the client owns what a person picked.
+    const sig = {}
+    const why = repoWhy(rs)
+    const si = asList(ctxNow.sprint?.tasks).find((k) => (formula && k.formula === formula) || (!k.formula && trig.some((t) => hasPhrase(k.title, t))))
+    if (si) {
+      sig.sprint = 1
+      why.push(`sprint: ${si.id}${si.issue ? ` ${si.issue}` : ""}`)
+    }
+    if (formula && formulas.find((f) => f.id === formula)?.header?.due?.weekdays?.includes(ctxNow.wd)) {
+      sig.due = 1
+      why.push("due today")
+    }
     out.push({
       id,
       kind: "quick",
@@ -2148,9 +2215,12 @@ function allCandidates(pack, dept, repo, hidden, formulas, allCands, weights) {
       repos: asList(q.repos),
       subs: asList(q.subs),
       blocks: asList(q.blocks),
-      terms: termsOf(trig, q.label_en, q.label_ar),
-      base: baseOf({}, rs),
-      why: repoWhy(rs),
+      terms: termsOf(trig, tags, q.label_en, q.label_ar),
+      formula,
+      tags,
+      was: asList(q.was),
+      base: baseOf(sig, rs),
+      why,
       health_only: false,
     })
   })
@@ -2289,7 +2359,7 @@ export function lintCard(card, at, ctx) {
   return errs
 }
 // The whole unit standard on one pack. formulas: [{ id, header, file? }]. info: { dept, known: Set of units, allFormulaIds: Set (any department),
-// jobKeys: Set | null }. A pack with level "root" (ceo) may have no subs and needs neither sub coverage nor quick-action subs.
+// otherQuickIds?: Map of the other packs' quick-action ids to their department, jobKeys: Set | null }. A pack with level "root" (ceo) may have no subs and needs neither sub coverage nor quick-action subs.
 export function lintUnit(pack, formulas, info) {
   const errs = []
   const subs = asList(pack.subs)
@@ -2345,7 +2415,13 @@ export function lintUnit(pack, formulas, info) {
     if (nes(q.id)) {
       if (seenQ.has(q.id)) e(`id ${q.id} is used twice (keep each action its own id and name the formula it runs in "formula")`)
       seenQ.add(q.id)
+      // a stable slug: never positional, never another pack's id, never a formula the row does not run itself
+      if (/^quick\.[a-z]+\.\d+$/.test(q.id)) e(`id ${q.id} is positional (give it a <dept>.<noun>.<verb> slug and keep the old id in "was")`)
+      if (info.otherQuickIds?.has(q.id)) e(`id ${q.id} is also a quick action of ${info.otherQuickIds.get(q.id)} (ids are unique across all packs)`)
+      const runsItself = idSet.has(q.id) && q.open === undefined && q.exec === undefined && (q.formula === undefined || q.formula === q.id)
+      if (info.allFormulaIds?.has(q.id) && !runsItself) e(`id ${q.id} equals a formula id (give the action its own slug, e.g. ${q.id}.quick, and name the formula in "formula")`)
     }
+    for (const k of ["tags", "was"]) if (q[k] !== undefined && !(Array.isArray(q[k]) && q[k].every(nes))) e(`${k} must be an array of non-empty strings`)
     const formula = q.formula !== undefined ? q.formula : nes(q.id) && idSet.has(q.id) ? q.id : undefined
     const kinds = [formula !== undefined ? "formula" : null, q.open !== undefined ? "open" : null, q.exec !== undefined ? "exec" : null].filter(Boolean)
     if (!kinds.length) e(nes(q.id) ? `id ${q.id} is not a formula (name the formula it runs in "formula", or make it a page with open or a tool with exec)` : "must be exactly one of a formula (formula, or an id that is a formula), a page (open) or a tool (exec); found none")
@@ -2386,7 +2462,8 @@ function unitLint(dept, pack, formulas) {
   const allFormulaIds = new Set(all.flatMap((d) => loadFormulas(d).formulas.map((f) => f.id)))
   const engine = readJson(path.join(ROOT, ".claude", "engine.json"))?.jobs
   const keys = [...(engine && typeof engine === "object" ? Object.keys(engine).filter((k) => !k.startsWith("$")) : []), ...asList(deptJson(dept, "settings.json")?.jobs).map((j) => j?.key)]
-  return lintUnit(pack, formulas, { dept, known, allFormulaIds, jobKeys: new Set(keys.filter(Boolean)) })
+  const otherQuickIds = new Map(all.filter((d) => d !== dept).flatMap((d) => asList(loadPack(d)?.quickActions).filter((q) => nes(q?.id)).map((q) => [q.id, d])))
+  return lintUnit(pack, formulas, { dept, known, allFormulaIds, otherQuickIds, jobKeys: new Set(keys.filter(Boolean)) })
 }
 export function lint(dept) {
   const errors = []
@@ -3296,6 +3373,68 @@ function runTests() {
       // a repo the quick action is not for filters it out
       ok(!board(ctx, "mini", { repo: "souq", all: true }).candidates.some((c) => c.id === "q.prompt"), "repo mismatch filters")
     }, { pack: { quickActions: quicks } }))
+  // ---- quick actions as a stable, tagged, scorable ledger ----
+  const slugged = [{ id: "mini.one.make", label_en: "Make one", label_ar: "اصنع", prompt: "Make one", formula: "mini.a", tags: ["bug", "deploy"], was: ["quick.mini.0"], subs: ["x"] }]
+  t("board --all: a quick candidate carries formula, tags and was; a formula candidate has the same shape, empty", () =>
+    withMini(() => {
+      const b = board(mk("sales-none"), "mini", { repo: "kun", all: true })
+      const q = b.candidates.find((c) => c.id === "mini.one.make")
+      eq([q.formula, q.tags, q.was], ["mini.a", ["bug", "deploy"], ["quick.mini.0"]])
+      ok(q.terms.includes("bug") && q.terms.includes("deploy"), "tags are search terms")
+      const f = b.candidates.find((c) => c.id === "mini.a")
+      eq([f.formula, f.tags, f.was], ["mini.a", [], []])
+      const bare = b.candidates.find((c) => c.id === "q.bare")
+      eq([bare.formula, bare.tags, bare.was], [null, [], []])
+      eq(q.base.habit, 0, "no habit signal for a quick action")
+    }, { pack: { quickActions: [...slugged, { id: "q.bare", label_en: "Bare", label_ar: "ب", open: "/x" }] } }))
+  t("board --all: a quick action named by a sprint task's formula (or a trigger phrase in its title) gets sprint = 1", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "station-qsprint-"))
+    try {
+      const doc = JSON.parse(fs.readFileSync(path.join(FX, "sprint", "sprint.json"), "utf8"))
+      const base = doc.sprints[0].tasks[0]
+      doc.sprints[0].tasks = [
+        { ...base, id: "s2-q1", dept: "mini", repo: "kun", formula: "mini.a", title: "Anything", issue: "kun#9", state: "open" },
+        { ...base, id: "s2-q2", dept: "mini", repo: "kun", formula: null, title: "please nudge the thing", issue: null, state: "open" },
+      ]
+      fs.writeFileSync(path.join(tmp, "sprint.json"), JSON.stringify(doc))
+      withMini(() => {
+        const b = board(makeCtx({ fixtures: tmp, today: "2026-11-23" }), "mini", { repo: "kun", all: true })
+        const q = b.candidates.find((c) => c.id === "mini.one.make")
+        eq(q.base.sprint, 1)
+        ok(q.why.includes("sprint: s2-q1 kun#9"), `why: ${JSON.stringify(q.why)}`)
+        const n = b.candidates.find((c) => c.id === "q.nudge")
+        eq([n.base.sprint, n.why], [1, ["sprint: s2-q2"]])
+        const none = b.candidates.find((c) => c.id === "q.none")
+        eq([none.base.sprint, none.why], [0, []])
+      }, { pack: { quickActions: [...slugged, { id: "q.nudge", label_en: "Nudge", label_ar: "ن", open: "/x", triggers: { en: ["nudge the thing"], ar: [] } }, { id: "q.none", label_en: "None", label_ar: "ل", open: "/y" }] } })
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+  t("quick ledger: picks count the id and every `was` alias, lastPick is the newest, other events do not count", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "station-qledger-"))
+    try {
+      const lines = [
+        { ts: "2026-11-20T09:00:00Z", dept: "mini", id: "quick.mini.0", event: "pick" },
+        { ts: "2026-11-22T09:00:00Z", dept: "mini", id: "mini.one.make", event: "pick" },
+        { ts: "2026-11-21T09:00:00Z", dept: "mini", id: "mini.one.make", event: "dismiss" },
+        { ts: "2026-11-21T10:00:00Z", dept: "mini", id: "", event: "shown", ids: ["mini.one.make"] },
+        { ts: "2026-11-19T09:00:00Z", dept: "mini", id: "q.bare", event: "pick" },
+      ]
+      fs.writeFileSync(path.join(tmp, "log.jsonl"), lines.map((l) => JSON.stringify(l)).join("\n") + "\n")
+      withMini(() => {
+        const rows = quickLedger(makeCtx({ fixtures: tmp, today: "2026-11-23" }), "mini")
+        eq(rows.map((r) => r.id), ["mini.one.make", "q.bare"])
+        const r = rows[0]
+        eq([r.picks, r.lastPick, r.tags, r.formula, r.dept], [2, "2026-11-22T09:00:00.000Z", ["bug", "deploy"], "mini.a", "mini"])
+        eq([rows[1].picks, rows[1].lastPick, rows[1].formula], [1, "2026-11-19T09:00:00.000Z", null])
+        ok(quickLedger(makeCtx({ fixtures: tmp }), "bare").length === 0, "a department with no actions has no rows")
+        ok(ledgerLines(rows).split("\n").length === 3, "one aligned line per row plus a header")
+      }, { pack: { quickActions: [...slugged, { id: "q.bare", label_en: "Bare", label_ar: "ب", open: "/x" }] } })
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  })
   t("lint: a quick action's open must be an app route and exec.argv must pass argvAllowed", () => {
     const run = (q) => withMini(() => lint("mini").filter((x) => /quickActions/.test(x) && !/is not a formula/.test(x)), { pack: { quickActions: [q] } })
     eq(run({ label_en: "a", open: "/sales" }), [])
@@ -3316,6 +3455,19 @@ function runTests() {
   const unit = (pack, formulas = UFS(), info = {}) => lintUnit(pack, formulas, { ...UINFO, ...info })
   const hit = (list, re, msg) => ok(list.some((m) => re.test(m)), `${msg}: ${JSON.stringify(list)}`)
   t("unit: a valid department passes every rule", () => eq(unit(UP()), []))
+  t("lint: a positional quick id, another pack's id, a formula's id and a bad tags/was are errors", () => {
+    const pg = (q, info) => unit(UP({ quickActions: [...UQ("a"), { subs: ["a"], open: "/x", ...q }] }), UFS(), info)
+    hit(pg({ id: "quick.d.3" }), /positional/, "positional id")
+    eq(pg({ id: "d.page.open" }), [], "a slug is fine")
+    hit(pg({ id: "d.x" }), /equals a formula id/, "a page that takes a formula's id")
+    hit(pg({ id: "e.out" }), /equals a formula id/, "another department's formula id")
+    hit(pg({ id: "d.y", open: undefined, formula: "d.x", prompt: "p", label_en: "L", label_ar: "ل" }), /equals a formula id/, "an id that names another formula")
+    hit(pg({ id: "d.page.open" }, { otherQuickIds: new Map([["d.page.open", "e"]]) }), /also a quick action of e/, "same id in another pack")
+    hit(pg({ id: "d.page.open", tags: "bug" }), /tags must be an array of non-empty strings/, "tags a string")
+    hit(pg({ id: "d.page.open", tags: ["bug", ""] }), /tags must be/, "an empty tag")
+    hit(pg({ id: "d.page.open", was: [3] }), /was must be/, "was not strings")
+    eq(pg({ id: "d.page.open", tags: ["bug"], was: ["quick.d.9"] }), [], "good tags and was")
+  })
   t("unit A: next is up to 3 formula ids of any department, never the formula itself", () => {
     eq(unit(UP(), UFS({ "d.x": { next: ["d.y", "e.out"] }, "d.y": { next: [] } })), [])
     hit(unit(UP(), UFS({ "d.x": { next: ["d.y", "d.z", "e.out", "d.y"] } })), /next must be a list of up to 3/, "four ids")
@@ -4087,7 +4239,7 @@ function main() {
   const cmd = a._[0]
   const ctx = makeCtx()
   const dept = a.dept || "video"
-  if (a.test || cmd === "selftest") process.exit(runTests() ? 0 : 1)
+  if (a.test || cmd === "selftest" || cmd === "test") process.exit(runTests() ? 0 : 1)
   if (a.page) return void page()
   if (cmd === "refresh-issues") {
     const data = fetchIssues(dept, a.repo || "", a.login || "")
@@ -4108,6 +4260,14 @@ function main() {
     }
     process.exit(bad ? 1 : 0)
   }
+  if (cmd === "quick") {
+    if (a._[1] !== "ledger") {
+      console.error("usage: station.mjs quick ledger [--dept d] [--json]")
+      process.exit(2)
+    }
+    const rows = quickLedger(ctx, a.dept || "")
+    return console.log(a.json ? JSON.stringify(rows, null, 2) : ledgerLines(rows))
+  }
   try {
     if (cmd === "board") return out(a, board(ctx, dept, { repo: a.repo, login: a.login, health: a.health, lang: a.lang, all: a.all === true, ...focusArgs(a) }), (r) => r.options.map((o) => `${o.role.padEnd(8)}${o.id.padEnd(26)}${o.score}  ${o.why.join(", ")}`).join("\n"))
     if (cmd === "fill") return out(a, fill(ctx, dept, a._[1], { repo: a.repo, login: a.login, set: a.set, project: a.project, ...focusArgs(a) }), (r) => r.prompt + (r.missing.length ? `\n\n(missing: ${r.missing.join(", ")})` : ""))
@@ -4123,7 +4283,7 @@ function main() {
     console.log(JSON.stringify({ error: String(e?.message ?? e), department: dept, options: [] }))
     return
   }
-  console.error("usage: station.mjs board|fill|questions|match|settings|compose|stage|lanes|lint|selftest|--page  (see the header of this file)")
+  console.error("usage: station.mjs board|fill|questions|match|settings|compose|stage|lanes|quick|lint|selftest|--page  (see the header of this file)")
   process.exit(2)
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === SELF) main()

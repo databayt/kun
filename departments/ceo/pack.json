@@ -151,6 +151,7 @@
   "quickActions": [
     {
       "id": "ceo.week.allocate",
+      "tags": ["week", "plan", "team"],
       "label_ar": "وزّع الأسبوع",
       "label_en": "Allocate the week",
       "prompt": "اقترح توزيع الأسبوع على الأقسام الثمانية، مرتبطاً بعدد المدارس الدافعة. اقتراح فقط، دون إنشاء أي مهمة.",
@@ -159,6 +160,7 @@
     },
     {
       "id": "ceo.call.decide",
+      "tags": ["decision", "review"],
       "label_ar": "اتخذ قراراً",
       "label_en": "Decide a call",
       "prompt": "جهّز هذا القرار المشترك بين الأقسام: الخيارات، المبدأ من المرجع، والتوصية. القرار لي.",
@@ -167,6 +169,7 @@
     },
     {
       "id": "ceo.scorecard.read",
+      "tags": ["score", "review", "numbers"],
       "label_ar": "بطاقة الأداء",
       "label_en": "Scorecard",
       "prompt": "اقرأ بطاقة أداء الشركة: رقما كل قسم ودرجة امتحانه في جدول واحد، وما هو أحمر. اقرأ فقط.",
@@ -175,6 +178,7 @@
     },
     {
       "id": "ceo.order.split",
+      "tags": ["orders", "plan"],
       "label_ar": "قسّم الطلب",
       "label_en": "Split an order",
       "prompt": "قسّم هذا الطلب على الأقسام: مهمة أم ومهمة فرعية لكل قسم، مسودة فقط حتى أوافق.",

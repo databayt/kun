@@ -691,6 +691,7 @@
   "quickActions": [
     {
       "id": "sales.leads.find",
+      "tags": ["leads", "find"],
       "subs": [
         "leads"
       ],
@@ -703,6 +704,7 @@
     },
     {
       "id": "sales.leads.gap",
+      "tags": ["leads", "crm"],
       "subs": [
         "leads"
       ],
@@ -715,6 +717,7 @@
     },
     {
       "id": "sales.shortlist.draw",
+      "tags": ["leads", "crm"],
       "subs": [
         "leads"
       ],
@@ -727,6 +730,7 @@
     },
     {
       "id": "sales.wave.approve",
+      "tags": ["leads", "outreach"],
       "subs": [
         "outreach"
       ],
@@ -739,6 +743,7 @@
     },
     {
       "id": "sales.followup.today",
+      "tags": ["followup", "outreach"],
       "subs": [
         "outreach"
       ],
@@ -751,6 +756,7 @@
     },
     {
       "id": "sales.funnel.why",
+      "tags": ["funnel", "review"],
       "subs": [
         "outreach"
       ],
@@ -763,6 +769,7 @@
     },
     {
       "id": "sales.chat.waiting",
+      "tags": ["chat", "lookup"],
       "subs": [
         "chat"
       ],
@@ -775,6 +782,7 @@
     },
     {
       "id": "sales.chat.takeover",
+      "tags": ["chat", "outreach"],
       "subs": [
         "chat"
       ],
@@ -787,6 +795,7 @@
     },
     {
       "id": "sales.reply.log",
+      "tags": ["crm", "chat"],
       "subs": [
         "chat"
       ],
@@ -799,6 +808,7 @@
     },
     {
       "id": "sales.quote.school",
+      "tags": ["quote", "deal"],
       "subs": [
         "deals"
       ],
@@ -811,6 +821,7 @@
     },
     {
       "id": "sales.proposal.write",
+      "tags": ["proposal", "deal"],
       "subs": [
         "deals"
       ],
@@ -823,6 +834,7 @@
     },
     {
       "id": "sales.deal.review",
+      "tags": ["deal", "review"],
       "subs": [
         "deals"
       ],
@@ -835,6 +847,7 @@
     },
     {
       "id": "sales.payment.due",
+      "tags": ["payment", "review"],
       "subs": [
         "payments"
       ],
@@ -847,6 +860,7 @@
     },
     {
       "id": "sales.payment.collect",
+      "tags": ["payment", "followup"],
       "subs": [
         "payments"
       ],
@@ -859,6 +873,7 @@
     },
     {
       "id": "sales.payment.record",
+      "tags": ["payment", "crm"],
       "subs": [
         "payments"
       ],
@@ -871,6 +886,7 @@
     },
     {
       "id": "sales.jobs.find",
+      "tags": ["jobs", "find"],
       "subs": [
         "jobs"
       ],
@@ -883,6 +899,7 @@
     },
     {
       "id": "sales.jobs.apply",
+      "tags": ["jobs", "apply"],
       "subs": [
         "jobs"
       ],
@@ -895,6 +912,7 @@
     },
     {
       "id": "sales.jobs.followup",
+      "tags": ["jobs", "followup"],
       "subs": [
         "jobs"
       ],

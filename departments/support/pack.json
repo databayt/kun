@@ -624,6 +624,7 @@
   "quickActions": [
     {
       "id": "support.group.read",
+      "tags": ["whatsapp", "triage"],
       "subs": [
         "desk"
       ],
@@ -635,6 +636,7 @@
     },
     {
       "id": "support.case.reply",
+      "tags": ["reply", "draft"],
       "subs": [
         "desk"
       ],
@@ -646,6 +648,7 @@
     },
     {
       "id": "support.loop.run",
+      "tags": ["triage", "reply"],
       "subs": [
         "desk"
       ],
@@ -657,6 +660,7 @@
     },
     {
       "id": "support.report.decide",
+      "tags": ["report", "review"],
       "subs": [
         "desk"
       ],
@@ -668,6 +672,7 @@
     },
     {
       "id": "support.deploy.sweep",
+      "tags": ["deploy", "monitor"],
       "subs": [
         "incidents"
       ],
@@ -679,6 +684,7 @@
     },
     {
       "id": "support.domain.check",
+      "tags": ["domain", "monitor"],
       "subs": [
         "incidents"
       ],
@@ -690,6 +696,7 @@
     },
     {
       "id": "support.channel.news",
+      "tags": ["whatsapp", "triage"],
       "formula": "support.group.read",
       "subs": [
         "desk"
@@ -702,6 +709,7 @@
     },
     {
       "id": "support.channel.health",
+      "tags": ["channel", "monitor"],
       "subs": [
         "desk"
       ],
@@ -713,6 +721,7 @@
     },
     {
       "id": "support.channel.chatbot",
+      "tags": ["chatbot", "lookup"],
       "formula": "support.channel.health",
       "subs": [
         "desk"
@@ -725,6 +734,7 @@
     },
     {
       "id": "support.knowledge.gap",
+      "tags": ["knowledge", "review"],
       "subs": [
         "knowledge"
       ],
@@ -736,6 +746,7 @@
     },
     {
       "id": "support.kb.record",
+      "tags": ["knowledge", "record"],
       "subs": [
         "knowledge"
       ],
@@ -747,6 +758,7 @@
     },
     {
       "id": "support.knowledge.video",
+      "tags": ["knowledge", "video"],
       "subs": [
         "knowledge"
       ],
@@ -758,6 +770,7 @@
     },
     {
       "id": "support.report.fix",
+      "tags": ["report", "bug"],
       "subs": [
         "desk"
       ],
@@ -769,6 +782,7 @@
     },
     {
       "id": "support.report.status",
+      "tags": ["report", "status"],
       "formula": "support.report.fix",
       "subs": [
         "desk"
@@ -781,6 +795,7 @@
     },
     {
       "id": "support.incident.open",
+      "tags": ["incident", "bug"],
       "subs": [
         "incidents"
       ],
@@ -792,6 +807,7 @@
     },
     {
       "id": "support.school.onboard",
+      "tags": ["onboarding", "school"],
       "subs": [
         "success"
       ],
@@ -804,6 +820,7 @@
     },
     {
       "id": "support.school.adoption",
+      "tags": ["school", "review"],
       "subs": [
         "success"
       ],
@@ -816,6 +833,7 @@
     },
     {
       "id": "support.success.review",
+      "tags": ["school", "review", "numbers"],
       "subs": [
         "success"
       ],
@@ -827,7 +845,9 @@
       "route": "plan"
     },
     {
-      "id": "quick.support.15",
+      "id": "support.desk.open",
+      "was": ["quick.support.15"],
+      "tags": ["support", "lookup"],
       "subs": [
         "desk"
       ],

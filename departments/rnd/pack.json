@@ -64,7 +64,9 @@
   "defaultDriver": "claude",
   "quickActions": [
     {
-      "id": "quick.rnd.0",
+      "id": "rnd.release.sweep",
+      "was": ["quick.rnd.0"],
+      "tags": ["release", "sync", "research"],
       "formula": "rnd.engine.sweep",
       "subs": ["benchmark"],
       "label_ar": "ما الجديد؟",
@@ -74,7 +76,9 @@
       "description_ar": "إصدارات Anthropic والمكدس الجديدة، وما الذي نعتمده منها الآن."
     },
     {
-      "id": "quick.rnd.1",
+      "id": "rnd.engine.bench",
+      "was": ["quick.rnd.1"],
+      "tags": ["bench", "engine", "review"],
       "formula": "rnd.scores.read",
       "subs": ["benchmark"],
       "label_ar": "قِس المحرك",
@@ -84,7 +88,9 @@
       "description_ar": "قِس دقة توجيه المهارات إلى الطلب الصحيح، واذكر كل إخفاق."
     },
     {
-      "id": "quick.rnd.2",
+      "id": "rnd.file.convert.quick",
+      "was": ["quick.rnd.2"],
+      "tags": ["convert", "docs"],
       "formula": "rnd.file.convert",
       "subs": ["curriculum"],
       "label_ar": "حوّل ملفاً",
@@ -95,6 +101,7 @@
     },
     {
       "id": "rnd.competitor.teardown",
+      "tags": ["competitor", "research"],
       "subs": [
         "research"
       ],
@@ -107,6 +114,7 @@
     },
     {
       "id": "rnd.market.scan",
+      "tags": ["market", "research"],
       "subs": [
         "research"
       ],
@@ -119,6 +127,7 @@
     },
     {
       "id": "rnd.research.review",
+      "tags": ["research", "review", "numbers"],
       "subs": [
         "research"
       ],
@@ -131,6 +140,7 @@
     },
     {
       "id": "rnd.idea.capture",
+      "tags": ["idea", "issue"],
       "subs": [
         "product"
       ],
@@ -143,6 +153,7 @@
     },
     {
       "id": "rnd.spec.write",
+      "tags": ["spec", "issue"],
       "subs": [
         "product"
       ],
@@ -155,6 +166,7 @@
     },
     {
       "id": "rnd.product.review",
+      "tags": ["product", "review"],
       "subs": [
         "product"
       ],
@@ -167,6 +179,7 @@
     },
     {
       "id": "rnd.engine.sync",
+      "tags": ["sync", "engine"],
       "formula": "rnd.benchmark.sync",
       "subs": [
         "benchmark"
@@ -180,6 +193,7 @@
     },
     {
       "id": "rnd.textbook.status",
+      "tags": ["textbook", "status"],
       "subs": [
         "curriculum"
       ],
@@ -192,6 +206,7 @@
     },
     {
       "id": "rnd.textbook.adjudicate",
+      "tags": ["textbook", "review"],
       "subs": [
         "curriculum"
       ],

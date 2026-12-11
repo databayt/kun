@@ -597,6 +597,7 @@
   "quickActions": [
     {
       "id": "marketing.case.study",
+      "tags": ["content", "school"],
       "subs": [
         "campaigns"
       ],
@@ -608,6 +609,7 @@
     },
     {
       "id": "marketing.share.kit",
+      "tags": ["content", "team"],
       "subs": [
         "campaigns"
       ],
@@ -619,6 +621,7 @@
     },
     {
       "id": "marketing.feature.post",
+      "tags": ["content", "post"],
       "subs": [
         "content"
       ],
@@ -630,6 +633,7 @@
     },
     {
       "id": "marketing.week.plan",
+      "tags": ["calendar", "plan"],
       "subs": [
         "social"
       ],
@@ -641,6 +645,7 @@
     },
     {
       "id": "marketing.carousel.make",
+      "tags": ["carousel", "content"],
       "subs": [
         "social"
       ],
@@ -652,6 +657,7 @@
     },
     {
       "id": "marketing.post.measure",
+      "tags": ["measure", "numbers"],
       "subs": [
         "social"
       ],
@@ -663,6 +669,7 @@
     },
     {
       "id": "marketing.queue.refill",
+      "tags": ["queue", "content"],
       "subs": [
         "social"
       ],
@@ -674,6 +681,7 @@
     },
     {
       "id": "marketing.draft.write",
+      "tags": ["content", "post"],
       "subs": [
         "content"
       ],
@@ -685,6 +693,7 @@
     },
     {
       "id": "marketing.content.review",
+      "tags": ["content", "review"],
       "subs": [
         "content"
       ],
@@ -697,6 +706,7 @@
     },
     {
       "id": "marketing.page.connect",
+      "tags": ["brand", "facebook"],
       "subs": [
         "brand"
       ],
@@ -708,6 +718,7 @@
     },
     {
       "id": "marketing.brand.account",
+      "tags": ["brand", "account"],
       "subs": [
         "brand"
       ],
@@ -719,6 +730,7 @@
     },
     {
       "id": "marketing.brand.review",
+      "tags": ["brand", "review"],
       "subs": [
         "brand"
       ],
@@ -731,6 +743,7 @@
     },
     {
       "id": "marketing.relations.note",
+      "tags": ["press", "content"],
       "subs": [
         "campaigns"
       ],
