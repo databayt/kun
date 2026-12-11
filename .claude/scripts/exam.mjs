@@ -369,18 +369,21 @@ const ask = (st, dept, text) => {
   return { id: r.id ?? null, redirect: r.dept ?? null }
 }
 
-// A which-department question (formula null) typed in the department it belongs to must stay there: `match` sends a
+// A question of the shared (which-department) bank, typed in the department it belongs to, must stay there: `match` sends a
 // prompt to another department when it holds one of that department's words and none of its own. This is the check
 // that a new sub's name (script, product, finance) does not pull ordinary sentences out of the place they were typed.
 export async function stay(root, { dept } = {}) {
+  const world = loadWorld(root)
   const banks = loadBanks(root)
   const st = await stationFor(root)
   const rows = []
   for (const q of banks.questions) {
-    if (typeof q.id !== "string" || q.formula != null || typeof q.dept !== "string") continue
-    if (dept && q.dept !== dept) continue
-    const got = ask(st, q.dept, q.prompt)
-    rows.push({ id: q.id, layer: "stay", dept: q.dept, kind: q.kind, moved_to: got.redirect, pass: !got.redirect })
+    if (typeof q.id !== "string" || q._bank !== "_shared") continue
+    // the shared bank is the which-department bank: a question there keeps its department when it is given a formula
+    const d = typeof q.dept === "string" ? q.dept : (world.formulas.get(q.formula)?.dept ?? null)
+    if (!d || (dept && d !== dept)) continue
+    const got = ask(st, d, q.prompt)
+    rows.push({ id: q.id, layer: "stay", dept: d, kind: q.kind, moved_to: got.redirect, pass: !got.redirect })
   }
   return { asked: rows.length, pass: rows.filter((x) => x.pass).length, results: rows }
 }
