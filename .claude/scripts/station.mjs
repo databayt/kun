@@ -1612,7 +1612,8 @@ const namedFirst = (text, phrase) => {
   const p = norm(phrase)
   if (!p) return false
   if (norm(text) === p) return true
-  const m = /^\s*([^:,،\-—]+?)\s*[:,،\-—]/u.exec(String(text ?? ""))
+  // a hyphen closes an address only with a space after it: "script - the intro" is one, "product-led growth" is a word
+  const m = /^\s*([^:,،\-—]+?)\s*(?:[:,،—]|-(?=\s|$))/u.exec(String(text ?? ""))
   return !!m && norm(m[1]) === p
 }
 // The department a prompt is addressed to by a door word, or null.
@@ -2936,6 +2937,8 @@ function runTests() {
     const to = (dept, text) => match(mk("none"), dept, text, "").dept
     eq(to("tech", "run this script and tell me what it prints"), null, "mid-sentence the name is an ordinary word")
     eq(to("tech", "script fails on line three"), null, "a plain opening word is not an address")
+    eq(to("tech", "script-based check of the login page"), null, "a hyphenated word is not an address")
+    eq(to("tech", "script - the words for the intro"), "video", "a hyphen with a space after it is")
     eq(to("tech", "شغّل هذا السكربت الآن"), null, "the Arabic title too")
     eq(to("tech", "script: the words for the intro"), "video", "the name and a separator")
     eq(to("tech", "script"), "video", "the name alone")
