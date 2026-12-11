@@ -16,14 +16,14 @@
       "name": "Abdout",
       "departments": ["tech", "business"],
       "github": "abdout",
-      "lead_of": ["tech", "vision", "desktop", "quality", "jobs", "product"]
+      "lead_of": ["ceo", "tech", "vision", "desktop", "quality", "jobs", "product"]
     },
     {
       "login": "abobaker",
       "name": "Abobaker",
       "departments": ["business"],
       "github": null,
-      "lead_of": ["business", "vision", "finance"]
+      "lead_of": ["ceo", "business", "vision", "finance"]
     },
     {
       "login": "ibrahim",
