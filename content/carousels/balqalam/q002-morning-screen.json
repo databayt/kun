@@ -1,0 +1,117 @@
+{
+  "brand": "balqalam",
+  "slug": "q002-morning-screen",
+  "block": "dashboard",
+  "title": {
+    "ar": "شاشة الصباح",
+    "en": "The morning screen"
+  },
+  "slides": [
+    {
+      "type": "cover",
+      "eyebrow": {
+        "ar": "بالقلم",
+        "en": "Balqalam"
+      },
+      "headline": {
+        "ar": "تذكير الكشف بلا ممرات",
+        "en": "Register reminders, without the corridor"
+      },
+      "sub": {
+        "ar": "ماذا يرى المعلم حين يفتح هاتفه صباحًا",
+        "en": "What a teacher sees on their phone in the morning"
+      },
+      "theme": "ivory",
+      "art": "People-Motion-01.svg"
+    },
+    {
+      "type": "point",
+      "kicker": {
+        "ar": "1",
+        "en": "1"
+      },
+      "headline": {
+        "ar": "صفحة دوره هو",
+        "en": "A page for their own role"
+      },
+      "body": {
+        "ar": "يدخل على عنوان المدرسة فتُفتح له صفحة دوره، لا صفحة عامة للجميع.",
+        "en": "They open the school's address and land on a page for their role, not one page for everyone."
+      },
+      "theme": "oat",
+      "art": "Hands-Stack.svg"
+    },
+    {
+      "type": "point",
+      "kicker": {
+        "ar": "2",
+        "en": "2"
+      },
+      "headline": {
+        "ar": "شريط أخضر بأهم ما عليه الآن",
+        "en": "A green banner with the one next thing"
+      },
+      "body": {
+        "ar": "يذكّره بالفصول التي لم يُرصد حضورها بعد. ضغطة واحدة تفتح الكشف.",
+        "en": "It names the classes still waiting for attendance. One tap opens the register."
+      },
+      "theme": "clay",
+      "art": "Abstract-Curves-01.svg"
+    },
+    {
+      "type": "point",
+      "kicker": {
+        "ar": "3",
+        "en": "3"
+      },
+      "headline": {
+        "ar": "حصص اليوم تختفي حين تنتهي",
+        "en": "Today's classes clear as they end"
+      },
+      "body": {
+        "ar": "وعلى الحصة الجارية علامة تقول إنها تُدرَّس الآن.",
+        "en": "The class in progress is marked Now."
+      },
+      "theme": "oat",
+      "art": "Scene-Complex-01.svg"
+    },
+    {
+      "type": "point",
+      "headline": {
+        "ar": "والشريط نفسه لغير المعلم",
+        "en": "The same banner, for everyone else"
+      },
+      "body": {
+        "ar": "ولي الأمر يرى واجب ابنته المتأخر، والمحاسب يرى الفواتير المتأخرة.",
+        "en": "A parent sees a child's overdue homework. The accountant sees overdue invoices."
+      },
+      "theme": "ivory",
+      "art": "Hands-Document.svg"
+    },
+    {
+      "type": "cta",
+      "headline": {
+        "ar": "نفتح لكم الشاشة نفسها بحساب معلم تجريبي",
+        "en": "We'll show you the same screen on a demo teacher account"
+      },
+      "action": {
+        "ar": "راسلونا على واتساب",
+        "en": "Message us on WhatsApp"
+      },
+      "url": "https://balqalam.com",
+      "theme": "dark"
+    }
+  ],
+  "captions": {
+    "base": {
+      "ar": "المعلم يفتح هاتفه صباحًا، فيعرف أيّ فصل ما زال ينتظر كشف الحضور.\n\nشريط أخضر بأهم ما عليه الآن، وضغطة واحدة تفتح الكشف. لا حاجة إلى الوقوف في الممر للتذكير.",
+      "en": "A teacher opens their phone in the morning and knows which class still needs the register.\n\nA green banner names the one next thing; one tap opens it. No reminders in the corridor."
+    },
+    "hashtags": [
+      "#بالقلم"
+    ],
+    "link": "https://balqalam.com"
+  },
+  "createdAt": "2026-12-11",
+  "status": "draft"
+}

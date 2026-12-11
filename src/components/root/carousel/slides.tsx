@@ -208,7 +208,9 @@ function CoverSlide({
           {t(slide.sub, lang)}
         </p>
       ) : null}
-      <div className="flex min-h-0 flex-1 items-end">
+      {/* Not min-h-0: a long headline must push the art down, never slide
+          the chip over the sub line (the C2 cover bug, 12-08 and 12-11). */}
+      <div className="flex flex-1 items-end">
         {total !== 1 ? (
           <span
             className="flex items-center gap-3 rounded-full"

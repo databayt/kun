@@ -2,7 +2,7 @@
   "version": 1,
   "$comment": "content/docs/social/copy.mdx's tables as data. That page is the doctrine and stays the doctrine — this file is only the part a machine can execute, and it must never say anything copy.mdx does not. Two implementations read it (src/lib/craft.ts for the app, scripts/lib/craft.mjs for the CLI and the drain) because a .mjs cannot import TS; craft.test.ts pins them byte-identically. Severity follows copy.mdx's own split: its `reject list` is 'auto-fail, no discussion' so those are `fail`, and its register ladder + checks 3/5 are judgment so those are `warn`. Checks 1's 'is this a pain or a promise', 2's 'cut it at any sentence boundary', and 4 'Scene' are NOT here — the first two need a reader and the third needs evidence, not a regex. `reason` maps every rule onto the five reviewer-facing DISMISS_REASONS in src/components/root/social/knobs.ts, so a machine refusal and a human dismissal speak one vocabulary.",
   "limits": {
-    "arMinChars": 400,
+    "arMinChars": 120,
     "arMaxChars": 900,
     "arMinCharsShortForm": 280,
     "hookMaxWords": 12,
@@ -13,6 +13,7 @@
     "maxLinks": 1,
     "ctaLastFraction": 0.2
   },
+  "$comment_feedFloor": "2026-12-11 (kun#360): the floor was 400, but since 12-10 every Facebook/Instagram caption is at most 300 characters (kun#325/#327, FEED_CAPTION_MAX in scripts/lib/craft.mjs): a long story belongs on the slides, not in the caption. 120 keeps a one-liner from passing.",
   "$comment_shortForm": "copy.mdx: 'Under 400 only for X.' X is not in scope for the slice, so arMinCharsShortForm applies only when a caller passes channel=x.",
   "channelHashtagCaps": {
     "whatsapp": 0,

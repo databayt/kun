@@ -288,6 +288,55 @@ if (command === "list") {
       media ? `, media ${media.length}` : ""
     }`,
   );
+} else if (command === "revise") {
+  // Tighten a draft that is already waiting in review (`answered`): the weekly
+  // refill (departments/marketing/formulas/marketing.queue.refill.md) turns a
+  // long editorial draft into a short caption plus its slides. Same craft gate
+  // as `answer`, the draft's own brief and current text as the number source.
+  // Only `answered` — a pending ask is `answer`'s, a decided one is history.
+  //
+  //   node scripts/social-drafts.mjs revise <id> --ar <file> --en <file> [--media "url1,url2"]
+  if (!id) {
+    console.error('Usage: revise <id> --ar <file> --en <file> [--media "url1,url2"]');
+    process.exit(1);
+  }
+  const ar = read(flag("ar"), "ar");
+  const en = read(flag("en"), "en");
+  const media = parseMedia(flag("media"));
+  const [row] = await sql`
+    SELECT "brand", "brief", "ar", "en", "status" FROM "SocialDraftRequest" WHERE "id" = ${id}`;
+  if (!row) {
+    console.error("Refused: no such draft.");
+    process.exit(1);
+  }
+  if (row.status !== "answered") {
+    console.error(`Refused: that draft is "${row.status}"; revise takes answered drafts only.`);
+    process.exit(1);
+  }
+  const findings = checkCraft({
+    ar,
+    en,
+    brand: row.brand,
+    allowedFrom: [row.brief, row.ar, row.en].filter(Boolean).join("\n"),
+  });
+  const failures = craftFailures(findings);
+  if (findings.length) console.error(formatCraft(findings));
+  if (failures.length) {
+    console.error(`\nRefused: ${failures.length} hard failure(s) against content/docs/social/copy.mdx.`);
+    process.exit(1);
+  }
+  const done = media
+    ? await sql`
+        UPDATE "SocialDraftRequest" SET "ar" = ${ar}, "en" = ${en}, "mediaUrls" = ${media}
+         WHERE "id" = ${id} AND "status" = 'answered' RETURNING "id"`
+    : await sql`
+        UPDATE "SocialDraftRequest" SET "ar" = ${ar}, "en" = ${en}
+         WHERE "id" = ${id} AND "status" = 'answered' RETURNING "id"`;
+  if (done.length === 0) {
+    console.error("Refused: the draft was decided while revising.");
+    process.exit(1);
+  }
+  console.log(`revised ${id}${media ? ` with ${media.length} media` : ""}`);
 } else if (command === "attach") {
   // Replace the draft's media set — used by a full session after generating
   // via /higgs or /carousel, or to hand-pick from the library. REPLACES, so
