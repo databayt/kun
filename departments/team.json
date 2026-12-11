@@ -16,14 +16,14 @@
       "name": "Abdout",
       "departments": ["tech", "business"],
       "github": "abdout",
-      "lead_of": ["tech", "vision", "desktop", "quality", "jobs"]
+      "lead_of": ["tech", "vision", "desktop", "quality", "jobs", "product"]
     },
     {
       "login": "abobaker",
       "name": "Abobaker",
       "departments": ["business"],
       "github": null,
-      "lead_of": ["business", "vision"]
+      "lead_of": ["business", "vision", "finance"]
     },
     {
       "login": "ibrahim",
@@ -51,7 +51,7 @@
       "name": "Moed",
       "departments": ["sales", "marketing", "video", "image"],
       "github": null,
-      "lead_of": ["marketing", "video", "content", "voiceover"]
+      "lead_of": ["marketing", "video", "content", "voiceover", "script"]
     },
     {
       "login": "samia",
