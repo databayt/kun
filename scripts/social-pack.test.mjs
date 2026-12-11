@@ -342,3 +342,19 @@ test("an unknown lang is refused", () => {
   writeFileSync(join(dir, "overrides.json"), JSON.stringify({ lang: "fr" }));
   assert.throws(() => readPack(dir), /must be ar or en/);
 });
+
+test("every uploaded PNG gets a jpeg sibling for Instagram", async () => {
+  const { ensureJpegSiblings } = await import("./social-pack.mjs");
+  const puts = [];
+  const s3 = { head: (k) => (k.endsWith("02.jpg") ? { size: 1 } : null), put: (k, f, t) => puts.push([k, t]) };
+  const rows = [
+    { key: "balqalam/social/x/01.png", src: "/a/01.png" },
+    { key: "balqalam/social/x/02.png", src: "/a/02.png" },
+    { key: "balqalam/video/x/fb.mp4", src: "/a/fb.mp4" },
+  ];
+  const jpg = join(mkdtempSync(join(tmpdir(), "sp-")), "x.jpg");
+  writeFileSync(jpg, "jpeg");
+  const out = ensureJpegSiblings(rows, { s3, log: () => {}, convert: () => jpg });
+  assert.deepEqual(out.map((r) => r.key), ["balqalam/social/x/01.jpg"]);
+  assert.deepEqual(puts, [["balqalam/social/x/01.jpg", "image/jpeg"]]);
+});

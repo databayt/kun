@@ -38,9 +38,12 @@
 // A post with a ⚠️ block that overrides do not classify is NOT imported
 // (fail closed). A key in `posts` that matches no post is an error.
 //
-// Only Facebook is imported (the one live channel). Every platform's text,
-// the CDN urls and the tracking codes go to a private manifest.json beside
-// overrides.json.
+// Rows are imported as Facebook drafts; approving one for a date fans it out
+// to the brand's default channels (lib/social-core.ts withDefaultChannels:
+// balqalam → Facebook, Instagram, and TikTok for a reel). Every platform's
+// text, the CDN urls and the tracking codes go to a private manifest.json
+// beside overrides.json. Every PNG uploaded also gets a same-name .jpg
+// sibling, because Instagram's Graph API takes JPEG only (lib/instagram.ts).
 
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -52,6 +55,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkCraft, formatCraft } from "./lib/craft.mjs";
@@ -469,6 +473,36 @@ export function awsS3() {
   };
 }
 
+// Instagram takes JPEG only, so each uploaded PNG gets a same-name .jpg next to
+// it (lib/instagram.ts asks for the sibling). macOS `sips` converts; an
+// existing sibling is left alone.
+export function ensureJpegSiblings(rows, { dry = false, s3, log = console.log, convert } = {}) {
+  const out = [];
+  for (const r of rows) {
+    if (!/\.png$/i.test(r.key) || !r.src) continue;
+    const key = r.key.replace(/\.png$/i, ".jpg");
+    if (s3.head(key)) {
+      log(`skip (exists)    ${key}`);
+      continue;
+    }
+    if (!dry) {
+      const jpg = (convert ?? sipsJpeg)(r.src);
+      s3.put(key, jpg, "image/jpeg", sha256(jpg));
+    }
+    out.push({ key, url: `${CDN}/${key}`, type: "image/jpeg" });
+    log(`${dry ? "would " : ""}jpeg sibling     ${key}`);
+  }
+  return out;
+}
+
+function sipsJpeg(src) {
+  const dir = join(tmpdir(), "social-pack-jpeg");
+  mkdirSync(dir, { recursive: true });
+  const out = join(dir, `${sha256(src).slice(0, 16)}.jpg`);
+  execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "92", src, "--out", out], { stdio: "ignore" });
+  return out;
+}
+
 // A held post's files stay off the (public) CDN unless overrides say otherwise.
 const uploads = (i) => i.status !== "held" || i.uploadHeld === true;
 
@@ -495,7 +529,7 @@ export function uploadAll(plan, { dry = false, s3, log = console.log } = {}) {
       }
       action = "skip (identical)";
     }
-    rows.push({ key: m.key, url: `${CDN}/${m.key}`, type: m.type, size, sha256: sha, action });
+    rows.push({ key: m.key, url: `${CDN}/${m.key}`, type: m.type, size, sha256: sha, action, src: m.src });
     if (action === "upload" && !dry) s3.put(m.key, m.src, m.type, sha);
     log(`${dry ? "would " : ""}${action.padEnd(16)} ${String(size).padStart(9)}  ${m.key}`);
   }
@@ -729,7 +763,14 @@ async function main(argv) {
 
   if (command === "upload") {
     if (!process.env.AWS_ACCESS_KEY_ID) throw new Error("AWS_ACCESS_KEY_ID is not set — check the central .env");
-    const rows = uploadAll(plan, { dry, s3: awsS3() });
+    const s3 = awsS3();
+    const rows = uploadAll(plan, { dry, s3 });
+    const jpegs = ensureJpegSiblings(rows, { dry, s3 });
+    if (!dry && jpegs.length) {
+      const bad = (await verifyUrls(jpegs)).filter((r) => !r.ok);
+      for (const r of bad) console.log(`BAD  ${r.status} ${r.url}`);
+      if (bad.length) process.exit(1);
+    }
     if (!dry) {
       const res = await verifyUrls(rows);
       for (const r of res) console.log(`${r.ok ? "ok  " : "BAD "} ${r.status} ${r.type} ${r.bytes}  ${r.url}`);
