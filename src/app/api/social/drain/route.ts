@@ -105,6 +105,9 @@ async function reapStuck(): Promise<DrainOutcome[]> {
   const stuck = await db.socialVariant.findMany({
     where: {
       status: "publishing",
+      // Only the drain's own channels: a TikTok row is claimed by the Mac's
+      // Studio lane (lib/social-studio.ts), which settles its own unknowns.
+      channel: { in: DRAIN_CHANNEL_IDS },
       updatedAt: { lte: new Date(Date.now() - REAP_AFTER_MS) },
     },
     take: BATCH,
