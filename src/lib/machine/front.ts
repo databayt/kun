@@ -1,7 +1,7 @@
 /**
  * The chat's front layer on Claude Haiku 5.5 (D-20261207-chat-front-layer-haiku, kun#298).
  *
- * One call places a first message (decide), splits it into steps (split) or rewrites it (brief). The prompts, schemas and
+ * One call places a first message (decide), splits it into steps (split), rewrites it (brief) or classifies a user report (report). The prompts, schemas and
  * checks are the ones in .claude/scripts/lib/local.mjs: they are what the bench scored, so they are imported, never copied.
  * The client sends words and a choice of job; the department list, the prompts, the schema and the model live here.
  *
@@ -16,9 +16,11 @@ import {
   briefRequest,
   checkBrief,
   checkDecision,
+  checkReport,
   checkSplit,
   decideMessages,
   decideSchema,
+  reportRequest,
   splitRequest,
 } from "../../../.claude/scripts/lib/local.mjs";
 import business from "../../../departments/business/pack.json";
@@ -35,6 +37,7 @@ import {
   type FrontDecision,
   type FrontOp,
   type FrontReason,
+  type FrontReport,
   type FrontRequest,
   type FrontResponse,
   type FrontStep,
@@ -182,6 +185,17 @@ export function buildJob(op: FrontOp, text: string, dept: string | null, repo: s
       accept: (v) => {
         const decision = checkDecision(v, input) as FrontDecision | null;
         return decision ? { decision, why: String((v as { why?: unknown }).why ?? "") } : null;
+      },
+    };
+  }
+  if (op === "report") {
+    const { messages, schema } = reportRequest({ text });
+    return {
+      messages,
+      schema: schema as Schema,
+      accept: (v) => {
+        const r = checkReport(v) as { ok: boolean; report?: FrontReport };
+        return r.ok ? { report: r.report } : null;
       },
     };
   }

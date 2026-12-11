@@ -905,7 +905,7 @@ export interface PromptsResponse {
 // job, so the route can never become an open proxy to the company key (D-20261207-chat-front-layer-haiku).
 // Every expected failure answers 200 { ok: false, reason }, so the app has one fallback path.
 
-export const FRONT_OPS = ["decide", "split", "brief"] as const;
+export const FRONT_OPS = ["decide", "split", "brief", "report"] as const;
 export type FrontOp = (typeof FRONT_OPS)[number];
 /** Longer text is refused, never cut. `split` is held to FRONT_SPLIT_TEXT_MAX: its prompt reads no more than that. */
 export const FRONT_TEXT_MAX = 6000;
@@ -955,6 +955,13 @@ export interface FrontDecision {
   route: "quick" | "do" | "plan" | null;
   reply: string;
 }
+/** `report`: one Report-an-issue text classified (kun#373). The verdict is the app's rule, never the model's. */
+export interface FrontReport {
+  class: "bug" | "support" | "feature" | "question" | "spam" | "destructive" | "unclear";
+  confidence: number;
+  reason_en: string;
+  reason_ar: string;
+}
 export interface FrontBrief {
   task: string;
   details: string[];
@@ -964,7 +971,8 @@ export type FrontResponse =
   | { ok: false; reason: FrontReason }
   | { ok: true; op: "decide"; decision: FrontDecision; why: string; ms: number }
   | { ok: true; op: "split"; steps: FrontStep[]; ms: number }
-  | { ok: true; op: "brief"; brief: FrontBrief; ms: number };
+  | { ok: true; op: "brief"; brief: FrontBrief; ms: number }
+  | { ok: true; op: "report"; report: FrontReport; ms: number };
 
 /** A fact proposed for the company brain (.claude/memory/facts/). Routes: /api/machine/brain/{proposals,decide,applied}. */
 export type BrainProposalType = "user" | "feedback" | "project" | "reference";
