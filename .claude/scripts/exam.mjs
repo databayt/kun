@@ -14,6 +14,7 @@
 //        --save stores it in .claude/memory/unit-scores.json (baselines.<name>); --compare exits 1 when a holdout pass count dropped
 //        after --save, run words.mjs: the docs pages print the newest baseline
 //   node .claude/scripts/exam.mjs gate <formula-id>         may it run unattended? exit 0 yes, 1 no
+//   node .claude/scripts/exam.mjs gate --all --json         the same answer for every formula with questions, from one run of the exam
 //
 // The spec is departments/_shared/unit.md ("The exam"); the blueprint is departments/_shared/exam.json.
 // The router under test is station.mjs `match`, the same call the Kun app makes. `board` adds its typed-text signal
@@ -697,7 +698,7 @@ function parseArgs(argv) {
   const a = { _: [], results: [] }
   for (let i = 0; i < argv.length; i++) {
     const t = argv[i]
-    if (t === "--json" || t === "--strict") a[t.slice(2)] = true
+    if (t === "--json" || t === "--strict" || t === "--all") a[t.slice(2)] = true
     else if (t === "--no-reader") a.noReader = true
     else if (["--dept", "--save", "--compare"].includes(t)) a[t.slice(2)] = argv[++i]
     // --results takes every file up to the next flag: a second file given without the flag was dropped in silence
@@ -785,9 +786,17 @@ async function main() {
       process.exit(cmp?.dropped.length ? 1 : 0)
     }
     if (cmd === "gate") {
-      if (!a._[1]) throw new Error("usage: gate <formula id>")
+      if (!a._[1] && !a.all) throw new Error("usage: gate <formula id> | gate --all")
       const ran = await runExam(root)
-      const g = gateOf(root, a._[1], mergeResults(ran.results, readResultFiles(a.results)))
+      const merged = mergeResults(ran.results, readResultFiles(a.results))
+      if (a.all) {
+        // One run answers for every formula: a caller that asks about many (autopilot) pays for the exam once.
+        const ids = [...new Set(loadBanks(root).questions.map((q) => q.formula).filter(Boolean))].sort()
+        const gates = Object.fromEntries(ids.map((id) => [id, gateOf(root, id, merged)]))
+        const yes = ids.filter((id) => gates[id].ok)
+        return say(a, { gates }, `${ids.length} formulas, ${yes.length} may run unattended${yes.length ? ": " + yes.join(", ") : ""}`)
+      }
+      const g = gateOf(root, a._[1], merged)
       say(a, g, `${g.formula}: near-misses ${g.near_misses} (wrong fires ${g.near_miss_wrong}), held-out ${g.holdout_pass}/${g.holdout} -> ${g.ok ? "yes, may run unattended" : "no"}${g.reasons.length ? `\n  ${g.reasons.join("\n  ")}` : ""}`)
       process.exit(g.ok ? 0 : 1)
     }

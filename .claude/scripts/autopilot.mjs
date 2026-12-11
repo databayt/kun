@@ -231,7 +231,7 @@ export function realCtx(root = ROOT) {
     try { return JSON.parse(r.stdout) } catch { return null }
   }
   let stationMod = null
-  const grades = new Map()
+  let grades // undefined: not asked yet · null: the exam could not be read · else { <formula id>: gate }
   return {
     root,
     cwd: () => process.cwd(),
@@ -257,15 +257,17 @@ export function realCtx(root = ROOT) {
       return { formulas }
     },
     board: (d) => station(["board", "--dept", d, "--json"]),
-    // May this formula run unattended? The exam answers, once per formula per process; an exam that cannot be read is a no.
+    // May this formula run unattended? The exam answers for all of them in one run per process; an exam that cannot be read is a no.
     examGate: (id) => {
-      if (!grades.has(id)) {
-        const r = spawnSync(process.execPath, [path.join(root, ".claude", "scripts", "exam.mjs"), "gate", id, "--json"], { encoding: "utf8", timeout: 120_000 })
-        let g = null
-        try { g = JSON.parse(r.stdout) } catch {}
-        grades.set(id, g && typeof g.ok === "boolean" ? { ok: g.ok, reasons: g.reasons ?? [] } : { ok: false, reasons: ["the exam could not be read"] })
+      if (grades === undefined) {
+        // One run of the exam answers for every formula (about 17 s); asking per formula cost that much each.
+        const r = spawnSync(process.execPath, [path.join(root, ".claude", "scripts", "exam.mjs"), "gate", "--all", "--json"], { encoding: "utf8", timeout: 180_000, maxBuffer: 32 * 1024 * 1024 })
+        try { const g = JSON.parse(r.stdout).gates; grades = g && typeof g === "object" ? g : null } catch { grades = null }
       }
-      return grades.get(id)
+      if (!grades) return { ok: false, reasons: ["the exam could not be read"] }
+      const g = grades[id]
+      if (!g || typeof g.ok !== "boolean") return { ok: false, reasons: ["the exam has no questions for this formula"] }
+      return { ok: g.ok, reasons: g.reasons ?? [] }
     },
     fill: (d, id) => station(["fill", id, "--dept", d, "--json"]) ?? { missing: ["station"] },
     readState: (d) => readJson(path.join(stateDir, `${d}.json`), {}),
