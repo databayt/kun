@@ -196,7 +196,7 @@ if (command === "list") {
 } else if (command === "answer") {
   if (!id) {
     console.error(
-      'Usage: answer <id> --ar <file> --en <file> [--media "url1,url2"]',
+      'Usage: answer <id> --ar <file> --en <file> [--media "url1,url2"] [--planned <ISO date>]',
     );
     process.exit(1);
   }
@@ -283,10 +283,23 @@ if (command === "list") {
     );
     process.exit(1);
   }
+  // --planned <ISO>: the slot the draft is meant for. It only places the card
+  // in the app's queue view; approving is still a person's yes.
+  const planned = flag("planned");
+  if (planned) {
+    const at = new Date(planned);
+    if (Number.isNaN(at.getTime())) {
+      console.error(`answered ${id}, but --planned "${planned}" is not a date; no slot set.`);
+      process.exit(1);
+    }
+    await sql`
+      UPDATE "SocialDraftRequest" SET "plannedFor" = ${at}
+       WHERE "id" = ${id} AND "status" = 'answered'`;
+  }
   console.log(
     `answered ${id} — ar ${ar.length} chars, en ${en.length} chars${
       media ? `, media ${media.length}` : ""
-    }`,
+    }${planned ? `, planned ${planned}` : ""}`,
   );
 } else if (command === "waiting") {
   // The refill's work list: answered drafts of a brand with no media yet,
