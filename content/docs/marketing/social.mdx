@@ -1,60 +1,113 @@
 ---
 title: "Social"
-description: "The posting rhythm, caption rules, the WhatsApp call to action, per-brand queues and the logged-out visibility check"
+description: "The social pipeline from the Kun app: how a post moves, the blocks it runs on, which platform gets which format, how the queue stays full, and the next platforms"
 ---
 
 # Social
 
-> Social owns the slot and the send. One video a week and two image or carousel posts, all at 20:30 Sudan time, each brand from its own queue. The post body carries no link: the call to action is the WhatsApp number as plain text, and the Page's Send WhatsApp message button does the rest. Every post is checked as a logged-out viewer, because on 2026-12-10 all auto-posts were found visible only to app roles.
+> One post goes to every platform of its brand: Facebook, Instagram and, for a reel, TikTok. A person approves it once in the Kun app, kun's queue holds the date, and the senders deliver. The queue never runs dry: every brand keeps three weeks of posts scheduled, and a weekly refill readies the next drafts for review. Balqalam (Hogwarts) runs first; Mkan joins on the same pipeline.
+
+The first post the app sent by itself was the Balqalam reel on 10 December 2026 at 20:30, and it was checked as a logged-out viewer. This page tracks the pipeline from there. Work: [#357](https://github.com/databayt/kun/issues/357).
+
+## The workflow
+
+| # | Stage | What happens | Owner (file or skill) |
+| --- | --- | --- | --- |
+| 1 | Supply | Copy drafts wait in review: the Balqalam editorial queue (90 numbered drafts) and Mkan's homes | `content/social/queue/balqalam/`, mkan `pnpm social:queue` |
+| 2 | Ready | A long draft becomes a short caption plus its slides | `marketing.queue.refill` formula, `render-carousel.mjs`, `social-drafts.mjs revise` |
+| 3 | Approve | A person reads it and picks a date in the Kun app (Marketing → Social) | `approveDraft` in `src/lib/social-core.ts` |
+| 4 | Fan out | Approving for a date writes one variant per platform of the brand | `withDefaultChannels` in `src/lib/social-channels.ts` |
+| 5 | Send | Facebook and Instagram: the Cloudflare drain every 15 minutes. TikTok: the Mac's Studio sender | `api/social/drain`, `scripts/social-tiktok-studio.mjs` |
+| 6 | Check | The post is opened as a logged-out viewer | [The visibility check](#the-visibility-check) |
+| 7 | Measure | Reach and plays per post and platform | `/measure`, `api/social/metrics` |
+
+Nothing is published without a person's yes. A post that may have gone out but did not answer (a timeout after the publish call) is never sent again: it is marked `unknown:` for a person to look.
+
+## The building blocks
+
+| Block | Where | Status |
+| --- | --- | --- |
+| Queue and schedule API | `api/machine/social/queue`, `schedule`, `approve` | Live |
+| Stock and floor | `api/machine/social/stock`, `src/lib/social-stock.ts` | Live (12-11) |
+| Fan-out by brand | `src/lib/social-channels.ts`, `config.ts` `DEFAULT_CHANNELS_BY_BRAND` | Live (12-11) |
+| Drain (Facebook, Instagram) | `src/app/api/social/drain/route.ts`, cron `*/15` | Live |
+| Facebook sender | `src/lib/facebook.ts` | Live: text, photos, video |
+| Instagram sender | `src/lib/instagram.ts` | Live (12-11): image, carousel up to 10, reel |
+| TikTok Studio sender | `scripts/social-tiktok-studio.mjs`, `api/machine/social/studio`, Chrome :9224 | Built; waits on the Balqalam TikTok account |
+| TikTok API sender | `src/lib/tiktok.ts` | Private posts only until TikTok's audit passes |
+| Carousel renderer | `scripts/render-carousel.mjs`, `src/components/root/carousel/` | Live (needs kun's dev server on :3000) |
+| Pack importer | `scripts/social-pack.mjs` | Live; writes a `.jpg` beside every `.png` |
+| Weekly refill | `scripts/refill-queue.sh`, Sundays 06:00 | Built (12-11) |
+| Mkan feeder | mkan `scripts/crm/social-queue.ts` | Plan mode only: waits on broker consent for Facebook and Instagram |
+| Kun app Social menu | machine repo | Released 0.3.10; stock banner owed |
+
+## Which platform gets what
+
+| Brand | Format | Facebook | Instagram | TikTok |
+| --- | --- | --- | --- | --- |
+| Balqalam | Single image | Live | Live | Not sent (video only) |
+| Balqalam | Carousel | Live | Live | Not sent yet (photo mode later) |
+| Balqalam | Reel | Live | Live | Studio lane, after the account |
+| Mkan | Reel | Next | Next | Its own daily lane in the mkan repo |
+| Mkan | Carousel | Next | Next | Its own daily lane |
+
+Instagram takes JPEG. Every PNG slide on the CDN has a same-name `.jpg`, and the Instagram sender uses it. On 11 December a live probe on @balqalamcom took a carousel and a reel to `FINISHED` without publishing either.
 
 ## The rhythm
 
-| Day | Post | Time |
+| Brand | Days | Time |
 | --- | --- | --- |
-| Tuesday | One video (reel) | 20:30 Sudan time |
-| Thursday | Image or carousel | 20:30 Sudan time |
-| Saturday | Image or carousel | 20:30 Sudan time |
+| Balqalam | Thursday video, Saturday and Monday image or carousel | 20:30 Sudan time |
+| Mkan | Three a week; the days are not decided yet | |
 
-Three posts a week for a small Page is a rhythm one person can keep. Meta publishes no posting frequency standard for Pages: unverified as an official figure. The cadence is ours and `/measure` will tell us whether to change it.
+The rhythm is ours ([#329](https://github.com/databayt/kun/issues/329)), and `/measure` will tell us whether to change it.
+
+## The stock
+
+**The floor is three weeks of scheduled posts per brand** (9 at three a week). `GET /api/machine/social/stock` returns, per brand, the posts scheduled ahead, `weeksLeft`, the `gap` to the floor, and the drafts waiting with and without media.
+
+Every Sunday at 06:00, `scripts/refill-queue.sh` reads the stock. When a brand is under the floor, a Claude session readies that many waiting drafts, up to six. For each one it writes a deck from the draft's own text, renders the slides, puts them on the CDN, and rewrites the caption to the feed rules. The drafts land in review. A person approves them, and approving fills the next free slot on every platform.
+
+On 11 December, Balqalam had 11 posts scheduled up to 7 January (3.7 weeks) and 89 copy drafts waiting with no media. Supply is not the limit. The work is the slides and short captions, and the refill does that. When the editorial queue is spent (around week 30 at three a week), a person writes the next 90 against `content/social/queue/balqalam/SPEC.md`.
 
 ## Caption rules
 
-- Hook line of 125 characters or less. Facebook cuts longer posts behind a See more link, so the hook has to land first. Meta's own page on this was not found; the 125 figure is third-party, see [What the research says](/docs/social/strategy#what-the-research-says).
-- About 300 characters in all.
-- Arabic first, English mirrored.
+- The hook is the first 125 characters or fewer. Facebook cuts longer posts behind See more. The 125 figure is third-party, see [What the research says](/docs/social/strategy#what-the-research-says).
+- The whole caption is 300 characters at most. The story goes on the slides, not in the caption. The craft gate's Arabic floor is 120 characters.
+- Arabic first, English as a sibling, never a translation.
 - No link in the body.
 
 ## The call to action
 
-The CTA is the WhatsApp number as plain text, for example `واتساب: <number>`, plus the Page's **Send WhatsApp message** button. A short wa.me link goes in the first comment once [#334](https://github.com/databayt/kun/issues/334) lands.
+The call to action is the WhatsApp number as plain text, for example `واتساب: <number>`, appended at send time, plus the Page's **Send WhatsApp message** button. A short wa.me link goes in the first comment once [#334](https://github.com/databayt/kun/issues/334) lands.
 
-Why no link in the body: Meta confirmed a test that limits link posts for Pages and professional-mode profiles that are not Meta Verified, to two a month, and said links in comments are not affected ([TechCrunch](https://techcrunch.com/2025/12/17/facebook-is-testing-a-link-posting-limit-for-professional-accounts-and-pages)). It is a limited test, so the rule is also a safe default.
-
-To show the button, connect the WhatsApp Business number to the Page: Page settings, Linked accounts, WhatsApp, or from the WhatsApp Business app under Facebook & Instagram. You must be a Page admin, and one Page links to one WhatsApp Business account ([Meta: connect your Page and WhatsApp](https://www.facebook.com/business/help/1583303048513172), [WhatsApp FAQ](https://faq.whatsapp.com/696845041357696/?cms_platform=android)).
-
-## One queue per brand
-
-| Brand | Queue | Notes |
-| --- | --- | --- |
-| Balqalam (Hogwarts) | its own list | Schools in Sudan and Sudanese schools in the Gulf |
-| Kun | its own list | |
-| Mkan | its own list | |
-| Databayt | its own list | |
-
-A draft is never moved between brands. Brand pages: [Balqalam](/docs/social/balqalam), [Mkan](/docs/social/mkan), [Databayt](/docs/social/databayt).
+There is no link in the body because Meta confirmed a test that limits link posts to two a month for Pages and professional-mode profiles that are not Meta Verified. Links in comments are not affected ([TechCrunch](https://techcrunch.com/2025/12/17/facebook-is-testing-a-link-posting-limit-for-professional-accounts-and-pages)).
 
 ## The visibility check
 
-On 2026-12-10 all auto-posts were found visible only to app roles, because the Meta app was in Development mode ([#326](https://github.com/databayt/kun/issues/326)). The post was live and nobody outside the team could see it.
+On 10 December every auto-post was visible only to app roles, because the Meta app was in Development mode ([#326](https://github.com/databayt/kun/issues/326)).
 
 After every publish:
 
-1. Open the post in a logged-out browser, or ask a person who is not a Page admin.
+1. Open the post in a logged-out browser, or ask someone who is not a Page admin.
 2. Confirm the text, the media and the button show.
-3. If not, the post is failed. Do not publish the next one until it is fixed.
+3. If not, the post has failed. Do not publish the next one until it is fixed.
+
+## Next platforms
+
+In order, for school owners, principals and parents in Sudan and the Gulf:
+
+| # | Platform | Why | What it needs |
+| --- | --- | --- | --- |
+| 1 | YouTube Shorts | The same reels, no extra production | Channels ([#313](https://github.com/databayt/kun/issues/313)); the lane is built but not wired |
+| 2 | WhatsApp Channel | Where the audience already is | No posting API: a copy-out from the Kun app |
+| 3 | LinkedIn | Databayt and Balqalam to companies | API review ([#311](https://github.com/databayt/kun/issues/311)) |
+| 4 | Telegram channel | A free bot API, an hour to wire | A channel per brand ([Telegram](/docs/social/channels/telegram)) |
+| 5 | X | Accounts only | No API spend (decided 12-10) |
 
 ## Related
 
 - [Marketing chain](/docs/marketing)
 - [Social strategy](/docs/social/strategy)
 - [Social automation](/docs/social)
+- [Instagram](/docs/social/channels/instagram) · [TikTok](/docs/social/channels/tiktok)
