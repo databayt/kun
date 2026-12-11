@@ -2035,6 +2035,159 @@ export function lintExtras(h, info = {}) {
   if (h.data !== undefined && !DATA_CLASSES.includes(h.data)) errs.push(`data must be one of ${DATA_CLASSES.join(", ")}`)
   return errs
 }
+// ---- the unit standard (departments/_shared/unit.md): card, one home, next, quick actions, coverage, collisions ----
+const CARD_KEYS = ["purpose", "purpose_ar", "owns", "not", "accountabilities", "in", "out", "metric", "cadence", "gates", "split_when"]
+const CADENCE_KEYS = ["id", "when", "what", "formula", "job"]
+const CADENCE_ID = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/
+const CADENCE_WHEN = /^(?:daily|weekly:(?:sun|mon|tue|wed|thu|fri|sat)|monthly:(?:[1-9]|1\d|2[0-8]|-[1-7]))$/
+const nes = (v) => typeof v === "string" && v.trim() !== ""
+const plainObj = (v) => !!v && typeof v === "object" && !Array.isArray(v)
+// One card (a department's or a sub's). `at` names it in a message; `ctx`: { unit, sub (a sub's card), known: Set of units,
+// formulaIds: Set of this department's formulas, jobKeys: Set | null }. Pure, so a test passes plain objects.
+export function lintCard(card, at, ctx) {
+  if (!plainObj(card)) return [`${at} is missing (every unit has a card: departments/_shared/unit.md)`]
+  const errs = []
+  const e = (m) => errs.push(`${at}: ${m}`)
+  for (const k of Object.keys(card)) if (!CARD_KEYS.includes(k)) e(`unknown key "${k}" (${CARD_KEYS.join(", ")})`)
+  if (!nes(card.purpose)) e("purpose must be a non-empty string")
+  else if (card.purpose.length > 160) e(`purpose is ${card.purpose.length} characters: one sentence, 160 at most`)
+  if (!nes(card.purpose_ar)) e("purpose_ar must be a non-empty string")
+  const list = (k, min, max) => {
+    const v = card[k]
+    if (!Array.isArray(v) || v.length < min || v.length > max || !v.every(nes)) e(`${k} must be ${min} to ${max} non-empty strings`)
+  }
+  list("owns", 1, 6)
+  list("accountabilities", 1, 5)
+  if (!Array.isArray(card.not)) e("not must be an array")
+  else {
+    if (ctx.sub && !card.not.length) e("not needs at least one entry for a sub (what it is not, and who owns that)")
+    card.not.forEach((n, i) => {
+      if (!plainObj(n) || !nes(n.what) || !nes(n.to)) return e(`not[${i}] must be { what, to }, both non-empty strings`)
+      if (n.to === ctx.unit) e(`not[${i}]: "to" is the unit itself`)
+      else if (!ctx.known.has(n.to)) e(`not[${i}]: "${n.to}" is not a unit (a department, a sub or ceo)`)
+    })
+  }
+  for (const [k, side] of [["in", "from"], ["out", "to"]]) {
+    if (!Array.isArray(card[k])) e(`${k} must be an array`)
+    else card[k].forEach((x, i) => { if (!plainObj(x) || !nes(x[side]) || !nes(x.what)) e(`${k}[${i}] must be { ${side}, what }, both non-empty strings`) })
+  }
+  const m = card.metric
+  if (!plainObj(m) || !nes(m.result) || !nes(m.leading)) e("metric must be { result, leading } (non-empty strings)")
+  else {
+    for (const k of Object.keys(m)) if (!["result", "leading", "source"].includes(k)) e(`metric: unknown key "${k}"`)
+    if (m.source !== undefined && typeof m.source !== "string") e("metric.source must be a string")
+  }
+  if (!Array.isArray(card.gates) || !card.gates.every(nes)) e("gates must be an array of non-empty strings")
+  if (card.split_when !== undefined && typeof card.split_when !== "string") e("split_when must be a string")
+  if (!Array.isArray(card.cadence)) e("cadence must be an array")
+  else {
+    const ids = new Set()
+    card.cadence.forEach((c, i) => {
+      const ce = (msg) => e(`cadence[${i}]${nes(c?.id) ? ` ${c.id}` : ""}: ${msg}`)
+      if (!plainObj(c)) return ce("must be an object")
+      for (const k of Object.keys(c)) if (!CADENCE_KEYS.includes(k)) ce(`unknown key "${k}"`)
+      if (!nes(c.id) || !CADENCE_ID.test(c.id)) ce("id must be lowercase, kebab or dotted")
+      else if (ids.has(c.id)) ce("duplicate id")
+      else ids.add(c.id)
+      if (!CADENCE_WHEN.test(String(c.when))) ce('when must be daily, weekly:<sun..sat> or monthly:<1..28 | -1..-7>')
+      if (!nes(c.what)) ce("what must be a non-empty string")
+      if (c.formula !== undefined && !ctx.formulaIds.has(c.formula)) ce(`formula "${c.formula}" is not a formula of this department`)
+      if (c.job !== undefined && (!nes(c.job) || (ctx.jobKeys && !ctx.jobKeys.has(c.job)))) ce(`job "${c.job}" is no job of engine.json or of this department's settings.json`)
+    })
+  }
+  return errs
+}
+// The whole unit standard on one pack. formulas: [{ id, header, file? }]. info: { dept, known: Set of units, allFormulaIds: Set (any department),
+// jobKeys: Set | null }. A pack with level "root" (ceo) may have no subs and needs neither sub coverage nor quick-action subs.
+export function lintUnit(pack, formulas, info) {
+  const errs = []
+  const subs = asList(pack.subs)
+  const root = pack.level === "root"
+  const ids = formulas.map((f) => f.id).filter((x) => typeof x === "string")
+  const idSet = new Set(ids)
+  if (pack.level !== undefined && pack.level !== "root") errs.push('pack.level must be "root" when present')
+  if (root) {
+    const en = pack.keywords?.en
+    if (!(Array.isArray(en) && en.length === 1 && en[0] === pack.name)) errs.push(`pack.keywords.en of the root unit must be exactly ["${pack.name}"]: it takes no words from the departments`)
+  }
+  // B. one home
+  const homes = new Map(ids.map((id) => [id, []]))
+  const listed = (where, list) => asList(list).forEach((id) => {
+    if (!idSet.has(id)) errs.push(`${where}: formula ${id} has no file`)
+    else homes.get(id).push(where === "pack.formulas" ? "pack" : where.replace(/^pack\.subs /, ""))
+  })
+  if (pack.formulas !== undefined && !Array.isArray(pack.formulas)) errs.push("pack.formulas must be an array")
+  listed("pack.formulas", pack.formulas)
+  for (const s of subs) listed(`pack.subs ${s.name}`, s.formulas)
+  for (const [id, h] of homes) {
+    if (!h.length) errs.push(`${id}: has no home (list it in one sub's formulas, or in pack.formulas)`)
+    else if (h.length > 1) errs.push(`${id}: has two homes: ${h.join(", ")}`)
+  }
+  const subNames = new Set(subs.map((s) => s.name))
+  for (const f of formulas) {
+    const h = f.header ?? {}
+    const e = (m) => errs.push(`${f.file ?? `${f.id}.md`}: ${m}`)
+    // A. next
+    if (h.next !== undefined) {
+      if (!Array.isArray(h.next) || h.next.length > 3 || !h.next.every((x) => typeof x === "string")) e("next must be a list of up to 3 formula ids")
+      else for (const n of h.next) {
+        if (n === f.id) e(`next: "${n}" is the formula itself`)
+        else if (!info.allFormulaIds.has(n)) e(`next: "${n}" is not a formula of any department`)
+      }
+    }
+    // 3. the header's `subs` is a filter that has to include the home sub
+    const home = homes.get(f.id) ?? []
+    if (home.length === 1 && subNames.has(home[0]) && Array.isArray(h.subs) && !h.subs.includes(home[0])) e(`subs must include its home sub "${home[0]}"`)
+  }
+  // C. cards
+  const ctx = { unit: info.dept ?? pack.name, known: info.known, formulaIds: idSet, jobKeys: info.jobKeys ?? null }
+  errs.push(...lintCard(pack.card, "pack.card", ctx))
+  for (const s of subs) errs.push(...lintCard(s.card, `pack.subs ${s.name} card`, { ...ctx, unit: s.name, sub: true }))
+  // D. quick actions
+  const qs = asList(pack.quickActions)
+  qs.forEach((q, i) => {
+    const e = (m) => errs.push(`pack.quickActions[${i}]${nes(q?.id) ? ` ${q.id}` : ""}: ${m}`)
+    if (!plainObj(q)) return e("must be an object")
+    const kinds = ["id", "open", "exec"].filter((k) => q[k] !== undefined)
+    if (kinds.length !== 1) e(`must be exactly one of a formula (id), a page (open) or a tool (exec); found ${kinds.join(" + ") || "none"}`)
+    if (q.id !== undefined) {
+      if (!idSet.has(q.id)) e(`id ${q.id} is not a formula`)
+      if (q.set !== undefined && !plainObj(q.set)) e("set must be an object")
+      for (const k of ["prompt", "label_en", "label_ar"]) if (!nes(q[k])) e(`a formula action needs a non-empty ${k}`)
+    }
+    if (q.open !== undefined && typeof q.open !== "string") e("open must be a string")
+    if (subs.length && !root && !(Array.isArray(q.subs) && q.subs.length && q.subs.every(nes))) e("subs must be a non-empty list of the subs it belongs to")
+  })
+  // E. coverage: three formulas and three quick actions per sub
+  if (!root) for (const s of subs) {
+    const own = [...homes.values()].filter((h) => h.length === 1 && h[0] === s.name).length
+    if (own < 3) errs.push(`pack.subs ${s.name}: ${own} of its formulas ${own === 1 ? "has" : "have"} it as home, at least 3 needed`)
+    const acts = qs.filter((q) => asList(q?.subs).includes(s.name)).length
+    if (acts < 3) errs.push(`pack.subs ${s.name}: ${acts} quick action${acts === 1 ? "" : "s"} ${acts === 1 ? "names" : "name"} it in subs, at least 3 needed`)
+  }
+  // F. two formulas of one department may not claim one phrase (after the router's own folding)
+  const claims = new Map()
+  for (const f of formulas) for (const p of [...asList(f.header?.triggers?.en), ...asList(f.header?.triggers?.ar)]) {
+    const k = norm(p)
+    if (!k) continue
+    if (!claims.has(k)) claims.set(k, { shown: String(p), ids: new Set() })
+    claims.get(k).ids.add(f.id)
+  }
+  for (const { shown, ids: who } of claims.values()) if (who.size > 1) {
+    const l = [...who].sort()
+    errs.push(`trigger "${shown}" is claimed by ${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`)
+  }
+  return errs
+}
+// The inputs lintUnit needs from the tree: every unit name, every formula id, the jobs a cadence may name.
+function unitLint(dept, pack, formulas) {
+  const all = departments()
+  const known = new Set(["ceo", ...all, ...all.flatMap((d) => asList(loadPack(d)?.subs).map((s) => s.name))])
+  const allFormulaIds = new Set(all.flatMap((d) => loadFormulas(d).formulas.map((f) => f.id)))
+  const engine = readJson(path.join(ROOT, ".claude", "engine.json"))?.jobs
+  const keys = [...(engine && typeof engine === "object" ? Object.keys(engine).filter((k) => !k.startsWith("$")) : []), ...asList(deptJson(dept, "settings.json")?.jobs).map((j) => j?.key)]
+  return lintUnit(pack, formulas, { dept, known, allFormulaIds, jobKeys: new Set(keys.filter(Boolean)) })
+}
 export function lint(dept) {
   const errors = []
   const pack = loadPack(dept)
@@ -2122,7 +2275,6 @@ export function lint(dept) {
     }
   }
   errors.push(...lintData(dept))
-  for (const q of asList(pack.quickActions)) if (q.id && !seen.has(q.id)) errors.push(`pack.quickActions: id ${q.id} is not a formula`)
   for (const [i, q] of asList(pack.quickActions).entries()) {
     for (const m of lintExtras({ subs: q.subs, blocks: q.blocks }, { subs: new Set(asList(pack.subs).map((x) => x.name)) })) errors.push(`pack.quickActions[${i}]: ${m}`)
     if (q.triggers !== undefined && !(Array.isArray(q.triggers?.en ?? []) && Array.isArray(q.triggers?.ar ?? []))) errors.push(`pack.quickActions[${i}]: triggers must be {en: [], ar: []}`)
@@ -2131,6 +2283,7 @@ export function lint(dept) {
     if (q.lane !== undefined && typeof q.lane !== "string") errors.push(`pack.quickActions[${i}]: lane must be a string`)
   }
   errors.push(...lintPackExtras(pack, { formulaIds: seen, sources: new Set(asList(deptJson(dept, "settings.json")?.tabs).map((t) => t.source).filter(Boolean)) }))
+  errors.push(...unitLint(dept, pack, formulas))
   const boardRoles = new Set(formulas.filter((f) => f.header.board).map((f) => f.header.role))
   for (const r of ROLES) if (!boardRoles.has(r)) errors.push(`no board formula with role "${r}"`)
   return errors
@@ -2847,6 +3000,8 @@ function runTests() {
     ok(lintSettings(x, info).length === 1, "tab key that is no choice")
   })
   // ---- plus rows, data class, departments without a production ledger ----
+  // the smallest valid card of the unit standard; fixtures spread it and override one key per test
+  const CARD = { purpose: "Do the mini thing.", purpose_ar: "افعل الشيء.", owns: ["the mini queue"], not: [{ what: "the bare thing", to: "bare" }], accountabilities: ["Do the thing"], in: [], out: [], metric: { result: "things done", leading: "things started" }, cadence: [], gates: [] }
   const withMini = (fn, { settings: withSettings = true, pack: packOver = {}, doc: docOver = {} } = {}) => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "station-mini-"))
     const prev = DEPT_DIR
@@ -2859,7 +3014,7 @@ function runTests() {
       return "---\n" + JSON.stringify(h, null, 2) + "\n---\n\n## Task\nDo it for {{who}}.\n\n## Context\n- x\n\n## References\n- x\n\n## Constraints\n- x\n\n## Deliverable\n- x\n\nDone when: x is there.\n"
     }
     const pack = {
-      name: "mini", title: "Mini", routes: [{ id: "plan" }], formula: { en: "## Task" }, data: "private",
+      name: "mini", title: "Mini", routes: [{ id: "plan" }], formula: { en: "## Task" }, data: "private", card: CARD, formulas: ["mini.a", "mini.b"],
       plus: [
         { kind: "attach", id: "image" },
         { kind: "action", id: "mini.a" },
@@ -2881,7 +3036,7 @@ function runTests() {
     try {
       wr("mini/pack.json", JSON.stringify(pack))
       wr("mini/formulas/mini.a.md", formula("mini.a", { label: { en: "Do A", ar: "افعل أ" }, icon: "Phone", role: "next" }))
-      wr("mini/formulas/mini.b.md", formula("mini.b", { role: "start", data: "own" }))
+      wr("mini/formulas/mini.b.md", formula("mini.b", { role: "start", data: "own", triggers: { en: ["start another"], ar: ["ابدا اخر"] } }))
       if (withSettings) wr("mini/settings.json", JSON.stringify(doc))
       wr("bare/pack.json", JSON.stringify({ name: "bare", title: "Bare", routes: [{ id: "plan" }], formula: { en: "## Task" } }))
       DEPT_DIR = tmp
@@ -2927,6 +3082,165 @@ function runTests() {
     eq(run({ label_en: "a", exec: { argv: ["bash", "-c", "ls"] } }).length, 1, "exec bash")
     eq(run({ label_en: "a", exec: { argv: ["node", "/tmp/x.mjs"] } }).length, 1, "exec elsewhere")
   })
+  // ---- the unit standard: each rule has a passing and a failing case (plain objects on lintUnit / lintCard) ----
+  const UF = (id, h = {}) => ({ id, file: `${id}.md`, header: { triggers: { en: [`${id} now`], ar: [`${id} الان`] }, ...h } })
+  const UIDS = ["d.x", "d.y", "d.z"]
+  const UINFO = { dept: "d", known: new Set(["ceo", "d", "a", "b", "bare"]), allFormulaIds: new Set([...UIDS, "e.out"]), jobKeys: new Set(["job.one"]) }
+  const qa = (id, subs) => ({ id, prompt: "p", label_en: "L", label_ar: "ل", ...(subs ? { subs } : {}) })
+  const UQ = (sub) => UIDS.map((id) => qa(id, [sub]))
+  // a valid department with one sub "a" that owns d.x d.y d.z and has three quick actions
+  const UP = (over = {}) => ({ name: "d", card: { ...CARD }, subs: [{ name: "a", formulas: [...UIDS], card: { ...CARD } }], quickActions: UQ("a"), ...over })
+  const UFS = (hs = {}) => UIDS.map((id) => UF(id, hs[id]))
+  const unit = (pack, formulas = UFS(), info = {}) => lintUnit(pack, formulas, { ...UINFO, ...info })
+  const hit = (list, re, msg) => ok(list.some((m) => re.test(m)), `${msg}: ${JSON.stringify(list)}`)
+  t("unit: a valid department passes every rule", () => eq(unit(UP()), []))
+  t("unit A: next is up to 3 formula ids of any department, never the formula itself", () => {
+    eq(unit(UP(), UFS({ "d.x": { next: ["d.y", "e.out"] }, "d.y": { next: [] } })), [])
+    hit(unit(UP(), UFS({ "d.x": { next: ["d.y", "d.z", "e.out", "d.y"] } })), /next must be a list of up to 3/, "four ids")
+    hit(unit(UP(), UFS({ "d.x": { next: "d.y" } })), /next must be a list/, "not an array")
+    hit(unit(UP(), UFS({ "d.x": { next: ["d.x"] } })), /the formula itself/, "own id")
+    hit(unit(UP(), UFS({ "d.x": { next: ["ghost.a"] } })), /not a formula of any department/, "unknown id")
+  })
+  t("unit B: every formula on disk has exactly one home, and a listed id has a file", () => {
+    eq(unit(UP({ formulas: ["d.x"], subs: [{ name: "a", formulas: ["d.y", "d.z"], card: CARD }] }), UFS(), {}).filter((m) => /has no home|two homes|no file/.test(m)), [])
+    hit(unit(UP({ subs: [{ name: "a", formulas: ["d.y", "d.z"], card: CARD }] })), /d\.x: has no home/, "no home")
+    hit(unit(UP({ formulas: ["d.x"] })), /d\.x: has two homes: pack, a/, "two homes")
+    hit(unit(UP({ subs: [{ name: "a", formulas: [...UIDS, "d.ghost"], card: CARD }] })), /d\.ghost has no file/, "no file")
+  })
+  t("unit B: a header's subs list has to include the home sub", () => {
+    eq(unit(UP(), UFS({ "d.x": { subs: ["a", "b"] } })), [])
+    hit(unit(UP(), UFS({ "d.x": { subs: ["b"] } })), /subs must include its home sub "a"/, "home missing")
+    eq(unit(UP({ formulas: ["d.x"], subs: [{ name: "a", formulas: ["d.y", "d.z"], card: CARD }] }), UFS({ "d.x": { subs: ["b"] } })).filter((m) => /home sub/.test(m)), [], "a pack-level home has no sub to include")
+  })
+  t("unit C: a card is required on the pack and on every sub, with its keys", () => {
+    const card = (c, over = {}) => lintCard({ ...CARD, ...c }, "card", { unit: "d", known: UINFO.known, formulaIds: new Set(UIDS), jobKeys: null, ...over })
+    eq(card({}), [])
+    hit(unit(UP({ card: undefined })), /^pack\.card is missing/, "pack card")
+    hit(unit(UP({ subs: [{ name: "a", formulas: UIDS }] })), /^pack\.subs a card is missing/, "sub card")
+    hit(card({ purpose: "" }), /purpose must be/, "empty purpose")
+    hit(card({ purpose: "x".repeat(161) }), /161 characters/, "long purpose")
+    eq(card({ purpose: "x".repeat(160) }), [])
+    hit(card({ purpose_ar: undefined }), /purpose_ar/, "no purpose_ar")
+    hit(card({ owns: [] }), /owns must be 1 to 6/, "no owns")
+    hit(card({ owns: Array(7).fill("x") }), /owns must be 1 to 6/, "seven owns")
+    hit(card({ accountabilities: Array(6).fill("x") }), /accountabilities must be 1 to 5/, "six accountabilities")
+    hit(card({ not: "x" }), /not must be an array/, "not not an array")
+    hit(card({ not: [{ what: "x" }] }), /not\[0\] must be/, "not entry without to")
+    hit(card({ in: [{ what: "x" }] }), /in\[0\] must be \{ from, what \}/, "in without from")
+    hit(card({ out: [{ to: "x" }] }), /out\[0\] must be \{ to, what \}/, "out without what")
+    eq(card({ in: [{ from: "a school", what: "a request" }], out: [{ to: "anyone", what: "a quote" }] }), [], "in and out are free text")
+    hit(card({ metric: { result: "x" } }), /metric must be/, "metric without leading")
+    eq(card({ metric: { result: "x", leading: "y", source: "a file" } }), [])
+    hit(card({ metric: { result: "x", leading: "y", source: 3 } }), /metric\.source/, "source not a string")
+    hit(card({ gates: [""] }), /gates must be/, "empty gate")
+    hit(card({ cadence: undefined }), /cadence must be an array/, "no cadence")
+    hit(card({ split_when: 3 }), /split_when must be a string/, "split_when")
+    eq(card({ split_when: "one more head" }), [])
+    hit(card({ purpse: "typo" }), /unknown key "purpse"/, "typo key")
+    hit(card({ not: [] }, { sub: true }), /not needs at least one entry for a sub/, "a sub needs a not")
+    eq(card({ not: [] }), [], "a department may have an empty not")
+  })
+  t("unit C: not.to is a known unit and not the unit itself", () => {
+    const card = (to, unit2 = "d") => lintCard({ ...CARD, not: [{ what: "x", to }] }, "card", { unit: unit2, known: UINFO.known, formulaIds: new Set(), jobKeys: null })
+    eq(card("ceo"), [])
+    eq(card("b"), [], "a sub of another pack")
+    eq(card("bare"), [], "a department folder")
+    hit(card("ghost"), /"ghost" is not a unit/, "unknown unit")
+    hit(card("d"), /the unit itself/, "itself")
+    hit(card("a", "a"), /the unit itself/, "a sub itself")
+  })
+  t("unit C: a cadence entry has a unique id, a valid when, and real formula and job", () => {
+    const cad = (c, extra = {}) => lintCard({ ...CARD, cadence: c }, "card", { unit: "d", known: UINFO.known, formulaIds: new Set(UIDS), jobKeys: new Set(["job.one"]), ...extra })
+    const e1 = { id: "weekly-review", when: "weekly:sun", what: "Review" }
+    eq(cad([e1, { id: "d.daily", when: "daily", what: "x", formula: "d.x", job: "job.one" }, { id: "m", when: "monthly:1", what: "x" }, { id: "m2", when: "monthly:-7", what: "x" }, { id: "m3", when: "monthly:28", what: "x" }]), [])
+    hit(cad([e1, e1]), /duplicate id/, "duplicate id")
+    hit(cad([{ ...e1, id: "Weekly" }]), /id must be lowercase/, "uppercase id")
+    for (const w of ["weekly:xyz", "monthly:29", "monthly:0", "monthly:-8", "hourly", "weekly"]) hit(cad([{ ...e1, when: w }]), /when must be/, w)
+    hit(cad([{ ...e1, what: "" }]), /what must be/, "empty what")
+    hit(cad([{ ...e1, formula: "d.ghost" }]), /formula "d\.ghost" is not a formula of this department/, "unknown formula")
+    hit(cad([{ ...e1, job: "job.two" }]), /job "job\.two" is no job/, "unknown job")
+    hit(cad([{ ...e1, extra: 1 }]), /unknown key "extra"/, "stray key")
+    // a department's settings.json jobs count, and so do the real engine jobs
+    withMini(() => {
+      const withJob = (job) => {
+        fs.writeFileSync(path.join(DEPT_DIR, "mini", "pack.json"), JSON.stringify({ ...loadPack("mini"), card: { ...CARD, cadence: [{ id: "c", when: "daily", what: "x", job }] } }))
+        return lint("mini").filter((m) => /cadence/.test(m))
+      }
+      eq(withJob("hermes:mini"), [], "settings.json lists hermes:mini")
+      eq(withJob("job.nothing").length, 1)
+      const real = Object.keys(readJson(path.join(ROOT, ".claude", "engine.json"))?.jobs ?? {}).find((k) => !k.startsWith("$"))
+      if (real) eq(withJob(real), [], `engine.json job ${real}`)
+    }, { doc: { jobs: [{ key: "hermes:mini", label: { en: "J", ar: "ج" } }] } })
+  })
+  t("unit D: a quick action is exactly one of a formula, a page or a tool", () => {
+    const run = (q) => unit(UP({ quickActions: [...UQ("a"), { subs: ["a"], ...q }] }))
+    eq(run({ open: "/x" }), [])
+    eq(run({ exec: { argv: ["node", "~/.claude/skills/produce/scripts/produce.mjs"] } }), [])
+    eq(run({ id: "d.x", prompt: "p", label_en: "L", label_ar: "ل", set: { who: "me" } }), [])
+    hit(run({}), /exactly one of/, "none")
+    hit(run({ id: "d.x", prompt: "p", label_en: "L", label_ar: "ل", open: "/x" }), /found id \+ open/, "two kinds")
+    hit(run({ open: "/x", exec: {} }), /found open \+ exec/, "open and exec")
+    hit(run({ id: "d.ghost", prompt: "p", label_en: "L", label_ar: "ل" }), /id d\.ghost is not a formula/, "id is not a formula")
+    hit(run({ id: "d.x", prompt: "p", label_en: "L", label_ar: "ل", set: "no" }), /set must be an object/, "set not an object")
+    hit(run({ prompt: "only a prompt" }), /exactly one of/, "a bare prompt is no kind")
+  })
+  t("unit D: every quick action names its subs, in packs that have subs", () => {
+    const run = (q, pack = {}) => unit(UP({ quickActions: [...UQ("a"), q], ...pack }))
+    eq(run({ open: "/x", subs: ["a"] }), [])
+    hit(run({ open: "/x" }), /subs must be a non-empty list/, "missing subs")
+    hit(run({ open: "/x", subs: [] }), /subs must be a non-empty list/, "empty subs")
+    // a pack without subs does not need the key
+    eq(unit({ name: "d", card: CARD, formulas: UIDS, quickActions: [{ open: "/x" }] }), [])
+    // the sub name is checked against the pack by lintExtras, in lint()
+    withMini(() => hit(lint("mini"), /quickActions\[0\]: subs: "ghost" is not a sub-department/, "unknown sub"), { pack: { quickActions: [{ open: "/x", subs: ["ghost"] }] } })
+  })
+  t("unit D: a formula action keeps prompt, label_en and label_ar", () => {
+    const run = (over) => unit(UP({ quickActions: [...UQ("a"), { ...qa("d.x", ["a"]), ...over }] }))
+    eq(run({}), [])
+    for (const k of ["prompt", "label_en", "label_ar"]) {
+      hit(run({ [k]: "" }), new RegExp(`non-empty ${k}`), `empty ${k}`)
+      hit(run({ [k]: undefined }), new RegExp(`non-empty ${k}`), `no ${k}`)
+    }
+    eq(unit(UP({ quickActions: [...UQ("a"), { open: "/x", subs: ["a"] }] })), [], "a page needs no prompt")
+  })
+  t("unit E: a sub has three formulas of its own and three quick actions", () => {
+    eq(unit(UP()), [])
+    hit(unit(UP({ subs: [{ name: "a", formulas: ["d.x", "d.y"], card: CARD }], formulas: ["d.z"] })), /pack\.subs a: 2 of its formulas have it as home, at least 3/, "two formulas")
+    hit(unit(UP({ subs: [{ name: "a", formulas: [], card: CARD }], formulas: UIDS })), /pack\.subs a: 0 of its formulas/, "none")
+    hit(unit(UP({ quickActions: UQ("a").slice(0, 2) })), /pack\.subs a: 2 quick actions name it in subs, at least 3/, "two actions")
+    hit(unit(UP({ quickActions: UQ("a").slice(0, 1) })), /1 quick action names it/, "one action")
+    eq(unit({ name: "d", card: CARD, formulas: UIDS }), [], "a pack with no subs has nothing to cover")
+  })
+  t("unit F: two formulas of a department may not claim one trigger phrase", () => {
+    const fs3 = (a, b) => [UF("d.x", { triggers: { en: a, ar: ["اول"] } }), UF("d.y", { triggers: { en: b, ar: ["ثان"] } }), UF("d.z")]
+    eq(unit(UP(), fs3(["make it"], ["build it"])), [])
+    hit(unit(UP(), fs3(["Make  it!"], ["make it"])), /^trigger "Make {2}it!" is claimed by d\.x and d\.y$/, "folded by norm")
+    const arabic = [UF("d.x", { triggers: { en: ["a1"], ar: ["أنشئ"] } }), UF("d.y", { triggers: { en: ["a2"], ar: ["انشئ"] } }), UF("d.z")]
+    hit(unit(UP(), arabic), /is claimed by d\.x and d\.y/, "Arabic folds too")
+    const both = [UF("d.x", { triggers: { en: ["same", "other"], ar: ["اول"] } }), UF("d.y", { triggers: { en: ["same", "other"], ar: ["ثان"] } }), UF("d.z")]
+    eq(unit(UP(), both).filter((m) => /claimed/.test(m)).length, 2, "one message per phrase")
+    eq(unit(UP(), [UF("d.x", { triggers: { en: ["same", "same"], ar: ["اول"] } }), UF("d.y"), UF("d.z")]), [], "one formula repeating itself is no collision")
+  })
+  t("unit G: a root pack may have no subs, and takes only its own name as keywords.en", () => {
+    const root = { name: "ceo", level: "root", card: CARD, formulas: UIDS, keywords: { en: ["ceo"], ar: ["المدير"] } }
+    eq(unit(root), [])
+    eq(unit({ ...root, subs: [{ name: "x", formulas: [], card: CARD }], quickActions: [{ open: "/x" }] }), [], "no coverage or quick-action subs for a root")
+    hit(unit({ ...root, keywords: { en: ["ceo", "sales"] } }), /keywords\.en of the root unit must be exactly \["ceo"\]/, "extra word")
+    hit(unit({ ...root, keywords: { en: [] } }), /exactly \["ceo"\]/, "no word")
+    hit(unit({ ...root, keywords: undefined }), /exactly \["ceo"\]/, "no keywords")
+    hit(unit({ ...root, level: "department" }), /pack\.level must be "root"/, "bad level")
+    hit(unit({ ...UP(), level: "sub" }), /pack\.level must be "root"/, "bad level on a department")
+    eq(unit({ ...root, quickActions: [{ open: "/x", subs: ["a"] }] }).filter((m) => /subs must be/.test(m)), [])
+    hit(unit({ ...root, card: undefined }), /pack\.card is missing/, "a root still needs a card")
+  })
+  t("unit: lint(dept) carries the unit rules; a throw-away department with a card and homes is clean", () =>
+    withMini(() => {
+      eq(lint("mini").filter((x) => !/board formula with role/.test(x)), [])
+      fs.writeFileSync(path.join(DEPT_DIR, "mini", "pack.json"), JSON.stringify({ ...loadPack("mini"), card: undefined, formulas: ["mini.a"] }))
+      const m = lint("mini")
+      hit(m, /^pack\.card is missing/, "card")
+      hit(m, /mini\.b: has no home/, "home")
+    }))
   t("lintPackExtras: each plus and data rule has a failing case", () => {
     const info = { formulaIds: new Set(["mini.a"]), sources: new Set(["leads"]) }
     const src = { kind: "source", id: "leads", label: { en: "L", ar: "ل" } }
@@ -3144,7 +3458,8 @@ function runTests() {
   })
   t("lint: a second default sub, a non-boolean default, bad when and bad jobs are each caught", () => {
     const tab = { id: "a", label: { en: "A", ar: "أ" }, source: "xa" }
-    const run = (pack, doc) => withMini(() => lint("mini"), { pack: { plus: undefined, ...pack }, doc: { tabs: [tab], ...doc } }).filter((m) => !/board formula with role/.test(m))
+    // the unit standard (cards, coverage of the sub fixtures) has its own tests: leave its messages out here
+    const run = (pack, doc) => withMini(() => { const u = unitLint("mini", loadPack("mini"), loadFormulas("mini").formulas); return lint("mini").filter((m) => !u.includes(m)) }, { pack: { plus: undefined, ...pack }, doc: { tabs: [tab], ...doc } }).filter((m) => !/board formula with role/.test(m))
     const subs = [{ name: "one", default: true }, { name: "two" }]
     eq(run({ subs }, {}), [])
     ok(run({ subs: [{ name: "one", default: true }, { name: "two", default: true }] }, {}).some((m) => /only one sub/.test(m)), "two defaults")
@@ -3320,7 +3635,7 @@ function runTests() {
       },
     }
     try {
-      wr("lane/pack.json", { name: "lane", title: "Lane", routes: [{ id: "plan" }], formula: { en: "## Task" } })
+      wr("lane/pack.json", { name: "lane", title: "Lane", routes: [{ id: "plan" }], formula: { en: "## Task" }, card: { purpose: "Make lanes.", purpose_ar: "اصنع.", owns: ["lanes"], not: [], accountabilities: ["Make"], in: [], out: [], metric: { result: "a", leading: "b" }, cadence: [], gates: [] }, formulas: ["lane.make"] })
       wr("lane/formulas/lane.make.md", formula)
       wr("lane/settings.json", settingsDoc)
       wr("lane/types.json", typesDoc)
@@ -3466,7 +3781,8 @@ function main() {
     return
   }
   if (cmd === "lint") {
-    const depts = a.dept ? [a.dept] : departments().filter((d) => fs.existsSync(path.join(ROOT, "departments", d, "formulas")))
+    const only = a.dept || a._[1]
+    const depts = only ? [only] : departments().filter((d) => fs.existsSync(path.join(ROOT, "departments", d, "formulas")))
     let bad = 0
     for (const d of depts) {
       const errs = lint(d)
