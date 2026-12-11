@@ -827,6 +827,7 @@
       "route": "plan"
     },
     {
+      "id": "quick.support.15",
       "subs": [
         "desk"
       ],
