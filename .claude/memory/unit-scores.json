@@ -1,0 +1,4319 @@
+{
+  "baselines": {
+    "A": {
+      "date": "2026-12-11",
+      "router": "station.match",
+      "git": "5cb208472be51e359d9d41b487073f5cf961741c",
+      "counts": {
+        "questions": 971,
+        "results": 896
+      },
+      "units": {
+        "company": {
+          "level": "company",
+          "questions": 171,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 3,
+                  "total": 78
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 18
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 64
+                },
+                "near-miss": {
+                  "pass": 3,
+                  "total": 32
+                }
+              },
+              "wrong_fires": 5
+            }
+          }
+        },
+        "company/business": {
+          "level": "department",
+          "questions": 48,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 36
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 12
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 36
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 12
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/business/vision": {
+          "level": "sub",
+          "questions": 40,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 29
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 11
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 30
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 10
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/business/vision/business.company.brief": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 3
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 5
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/business/vision/business.contract.draft": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/business/vision/business.cost.review": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/business/vision/business.lane.plan": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/business/vision/business.order.pickup": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/business/rhythm": {
+          "level": "sub",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/business/rhythm/business.member.onboard": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/image": {
+          "level": "department",
+          "questions": 24,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 21
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 3
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 18
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 6
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/image/graphics": {
+          "level": "sub",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/image/graphics/image.lane.plan": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/image/screenshots": {
+          "level": "sub",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 5
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 3
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/image/screenshots/image.pack.review": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 5
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 3
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/image/image.order.pickup": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/marketing": {
+          "level": "department",
+          "questions": 120,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 4,
+                  "total": 94
+                },
+                "holdout": {
+                  "pass": 1,
+                  "total": 26
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 2,
+                  "total": 90
+                },
+                "near-miss": {
+                  "pass": 3,
+                  "total": 30
+                }
+              },
+              "wrong_fires": 9
+            }
+          }
+        },
+        "company/marketing/social": {
+          "level": "sub",
+          "questions": 56,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 3,
+                  "total": 46
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 10
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 2,
+                  "total": 42
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 14
+                }
+              },
+              "wrong_fires": 5
+            }
+          }
+        },
+        "company/marketing/social/marketing.carousel.make": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 3,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 2,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/marketing/social/marketing.draft.approve": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/marketing/social/marketing.order.pickup": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/marketing/social/marketing.post.measure": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 4
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/marketing/social/marketing.post.publish": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/marketing/social/marketing.social.run": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/marketing/social/marketing.week.plan": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 5
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 3
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/marketing/content": {
+          "level": "sub",
+          "questions": 16,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 1,
+                  "total": 6
+                },
+                "train": {
+                  "pass": 1,
+                  "total": 10
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 12
+                },
+                "near-miss": {
+                  "pass": 2,
+                  "total": 4
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/marketing/content/marketing.draft.write": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 1,
+                  "total": 4
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/marketing/content/marketing.feature.post": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/marketing/brand": {
+          "level": "sub",
+          "questions": 16,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 15
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 12
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/marketing/brand/marketing.brand.account": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/marketing/brand/marketing.page.connect": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/marketing/campaigns": {
+          "level": "sub",
+          "questions": 24,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 16
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 18
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 6
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/marketing/campaigns/marketing.case.study": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 4
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/marketing/campaigns/marketing.relations.note": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/marketing/campaigns/marketing.share.kit": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/marketing/marketing.queue.refill": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/rnd": {
+          "level": "department",
+          "questions": 40,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 32
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 30
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 10
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/rnd/research": {
+          "level": "sub",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/rnd/research/rnd.lane.plan": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/rnd/benchmark": {
+          "level": "sub",
+          "questions": 16,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 15
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 12
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/rnd/benchmark/rnd.benchmark.sync": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/rnd/benchmark/rnd.engine.sweep": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/rnd/curriculum": {
+          "level": "sub",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/rnd/curriculum/rnd.curriculum.convert": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/rnd/rnd.order.pickup": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 4
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales": {
+          "level": "department",
+          "questions": 152,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 8,
+                  "total": 121
+                },
+                "holdout": {
+                  "pass": 2,
+                  "total": 31
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 2,
+                  "total": 114
+                },
+                "near-miss": {
+                  "pass": 8,
+                  "total": 38
+                }
+              },
+              "wrong_fires": 9
+            }
+          }
+        },
+        "company/sales/leads": {
+          "level": "sub",
+          "questions": 32,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 2,
+                  "total": 27
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 5
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 24
+                },
+                "near-miss": {
+                  "pass": 2,
+                  "total": 8
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/sales/leads/sales.lead.qualify": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/sales/leads/sales.lead.score": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/leads/sales.leads.find": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/leads/sales.shortlist.draw": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/sales/outreach": {
+          "level": "sub",
+          "questions": 32,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 2,
+                  "total": 26
+                },
+                "holdout": {
+                  "pass": 1,
+                  "total": 6
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 24
+                },
+                "near-miss": {
+                  "pass": 3,
+                  "total": 8
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/outreach/sales.followup.today": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/outreach/sales.funnel.why": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/outreach/sales.line.pause": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/outreach/sales.wave.approve": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 1,
+                  "total": 3
+                },
+                "train": {
+                  "pass": 1,
+                  "total": 5
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 2,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/chat": {
+          "level": "sub",
+          "questions": 16,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 11
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 5
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 12
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/sales/chat/sales.chat.takeover": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 4
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/sales/chat/sales.reply.log": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/sales/deals": {
+          "level": "sub",
+          "questions": 40,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 3,
+                  "total": 33
+                },
+                "holdout": {
+                  "pass": 1,
+                  "total": 7
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 1,
+                  "total": 30
+                },
+                "near-miss": {
+                  "pass": 3,
+                  "total": 10
+                }
+              },
+              "wrong_fires": 3
+            }
+          }
+        },
+        "company/sales/deals/sales.order.call": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/deals/sales.proposal.write": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 1,
+                  "total": 1
+                },
+                "train": {
+                  "pass": 1,
+                  "total": 7
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 1,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/deals/sales.quote.school": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 2,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 2,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/deals/sales.request.quote": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/sales/deals/sales.sprint.close": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/sales/payments": {
+          "level": "sub",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 1,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/payments/sales.payment.collect": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 1,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/jobs": {
+          "level": "sub",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 5
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 3
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/jobs/sales.jobs.apply": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 5
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 3
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/sales/sales.block.pitch": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/sales/sales.order.pickup": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/support": {
+          "level": "department",
+          "questions": 144,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 13,
+                  "total": 118
+                },
+                "holdout": {
+                  "pass": 3,
+                  "total": 26
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 1,
+                  "total": 108
+                },
+                "near-miss": {
+                  "pass": 15,
+                  "total": 36
+                }
+              },
+              "wrong_fires": 4
+            }
+          }
+        },
+        "company/support/desk": {
+          "level": "sub",
+          "questions": 80,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 9,
+                  "total": 61
+                },
+                "holdout": {
+                  "pass": 3,
+                  "total": 19
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 1,
+                  "total": 60
+                },
+                "near-miss": {
+                  "pass": 11,
+                  "total": 20
+                }
+              },
+              "wrong_fires": 3
+            }
+          }
+        },
+        "company/support/desk/support.auto.answer": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/support/desk/support.case.diagnose": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/desk/support.case.reply": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 2,
+                  "total": 4
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 1,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/desk/support.channel.health": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/support/desk/support.group.read": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 3
+                },
+                "train": {
+                  "pass": 2,
+                  "total": 5
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 2,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/desk/support.kb.record": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 2,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 2,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/desk/support.ledger.log": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 4
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/desk/support.loop.run": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 1,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 2,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/desk/support.report.decide": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                },
+                "train": {
+                  "pass": 2,
+                  "total": 6
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 2,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/desk/support.report.fix": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/support/knowledge": {
+          "level": "sub",
+          "questions": 16,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 14
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 12
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/knowledge/support.knowledge.gap": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/knowledge/support.knowledge.video": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/incidents": {
+          "level": "sub",
+          "questions": 24,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 3,
+                  "total": 22
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 18
+                },
+                "near-miss": {
+                  "pass": 3,
+                  "total": 6
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/support/incidents/support.deploy.sweep": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/incidents/support.domain.check": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/support/incidents/support.incident.open": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 2,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 2,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/success": {
+          "level": "sub",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/success/support.school.onboard": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/support.intake.classify": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/support/support.order.pickup": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/tech": {
+          "level": "department",
+          "questions": 72,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 2,
+                  "total": 58
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 14
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 54
+                },
+                "near-miss": {
+                  "pass": 2,
+                  "total": 18
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/tech/web": {
+          "level": "sub",
+          "questions": 16,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 14
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 12
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 4
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/tech/web/tech.web.build": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/tech/web/tech.web.fix": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/tech/mobile": {
+          "level": "sub",
+          "questions": 16,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 14
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 12
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/tech/mobile/tech.mobile.fix": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/tech/mobile/tech.mobile.release": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/tech/infra": {
+          "level": "sub",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/tech/infra/tech.repo.check": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/tech/desktop": {
+          "level": "sub",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/tech/desktop/tech.desktop.release": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/tech/quality": {
+          "level": "sub",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 3
+                },
+                "train": {
+                  "pass": 1,
+                  "total": 5
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/tech/quality/tech.quality.run": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 3
+                },
+                "train": {
+                  "pass": 1,
+                  "total": 5
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/tech/tech.lane.plan": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/tech/tech.order.pickup": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 5
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 3
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video": {
+          "level": "department",
+          "questions": 296,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 5,
+                  "total": 236
+                },
+                "holdout": {
+                  "pass": 2,
+                  "total": 60
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 1,
+                  "total": 222
+                },
+                "near-miss": {
+                  "pass": 6,
+                  "total": 74
+                }
+              },
+              "wrong_fires": 17
+            }
+          }
+        },
+        "company/video/production": {
+          "level": "sub",
+          "questions": 32,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 2,
+                  "total": 22
+                },
+                "holdout": {
+                  "pass": 1,
+                  "total": 10
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 24
+                },
+                "near-miss": {
+                  "pass": 3,
+                  "total": 8
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/video/production/video.film.continue": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 1,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 2,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/production/video.film.plan": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 4
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/production/video.film.run": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/video/production/video.script.only": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 5
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 3
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/production/video.versions.fanout": {
+          "level": "formula",
+          "questions": 0,
+          "layers": {}
+        },
+        "company/video/voiceover": {
+          "level": "sub",
+          "questions": 16,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 2,
+                  "total": 15
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 1,
+                  "total": 12
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 4
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/voiceover/video.order.voice": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 2,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 1,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/voiceover/video.stage.audio": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/edit": {
+          "level": "sub",
+          "questions": 40,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 29
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 11
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 30
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 10
+                }
+              },
+              "wrong_fires": 3
+            }
+          }
+        },
+        "company/video/edit/video.order.filmcraft": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 4
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/video/edit/video.order.motion": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/video/edit/video.reel.footage": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/edit/video.stage.edit": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 4
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/edit/video.stage.render": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/capture": {
+          "level": "sub",
+          "questions": 16,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 14
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 12
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 4
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/video/capture/video.order.capture": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/video/capture/video.stage.assets": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 1,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.gate.look": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/video/video.gate.publish": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.gate.script": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/video/video.gate.version": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.order.blender": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/video/video.order.clip": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.order.image": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.order.pickup": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.order.review": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.order.script": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 5
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 3
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/video/video.order.still": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/video/video.order.storyboard": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 1
+            }
+          }
+        },
+        "company/video/video.spec.stage": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 4
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/video/video.stage.approval": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 1,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 1,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.stage.brief": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.stage.cdn": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 3
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 5
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.stage.publish": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.stage.qa": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 4
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 4
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.stage.request": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 2
+            }
+          }
+        },
+        "company/video/video.stage.research": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 8
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.stage.script": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.stage.storyboard": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.stage.visual": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 2
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 6
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        },
+        "company/video/video.tools.check": {
+          "level": "formula",
+          "questions": 8,
+          "layers": {
+            "match": {
+              "split": {
+                "holdout": {
+                  "pass": 0,
+                  "total": 1
+                },
+                "train": {
+                  "pass": 0,
+                  "total": 7
+                }
+              },
+              "kind": {
+                "paraphrase": {
+                  "pass": 0,
+                  "total": 6
+                },
+                "near-miss": {
+                  "pass": 0,
+                  "total": 2
+                }
+              },
+              "wrong_fires": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}
