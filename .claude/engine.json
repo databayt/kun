@@ -352,6 +352,7 @@
   "mkan-mastering-reconcile": { "label": "com.databayt.mkan-mastering-reconcile", "cadence_hours": 24, "logs": ["~/Library/Logs/mkan-mastering-reconcile.log"], "owner": "mkan", "resume": "auto", "max_attempts": 3, "needs": ["network"], "max_wait": 120, "max_minutes": 60 },
   "mkan-mastering-relay": { "label": "com.databayt.mkan-mastering-relay", "kind": "trigger", "logs": ["~/Library/Logs/mkan-mastering-relay.log"], "owner": "mkan", "resume": "alert" },
   "mkan-mastering-webhook": { "label": "com.databayt.mkan-mastering-webhook", "cadence_hours": 0, "owner": "mkan", "resume": "heal" },
+  "issue-hygiene": { "label": "com.databayt.issue-hygiene", "cadence_hours": 168, "logs": ["~/.claude/logs/issue-hygiene-*.log"], "owner": "kun", "lane": "script", "resume": "auto", "max_attempts": 1, "needs": ["network", "github"], "max_wait": 120, "max_minutes": 15, "$comment": "databayt/kun#371: Sunday 07:30 `reset.mjs check --file` files one standing hygiene issue per ISO week (missing priority/dept/sub, legacy labels, stale, duplicates). Never relabels or closes. Plist source: scripts/issues/launchd/com.databayt.issue-hygiene.plist (not loaded by anything)." },
   "chrome-vault": { "label": "com.databayt.chrome-session", "cadence_hours": 0, "owner": "kun", "resume": "heal" },
   "remote-control": { "label": "com.databayt.claude-rc", "cadence_hours": 0, "owner": "kun", "resume": "heal" },
   "presence": { "label": "com.databayt.presence", "cadence_hours": 0, "owner": "kun", "resume": "heal" },
