@@ -167,7 +167,7 @@ export function norm(s) {
     .trim()
     .replace(/\s+/g, " ")
 }
-const hasPhrase = (text, phrase) => {
+export const hasPhrase = (text, phrase) => {
   const t = norm(text)
   const p = norm(phrase)
   if (!p) return false

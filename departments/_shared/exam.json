@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "salt": "kun-exam-2026-12-11-v1",
+  "seed": 20261211,
+  "levels": {
+    "formula": { "own": "all" },
+    "sub": { "per_formula": "all", "near_miss": "all" },
+    "department": { "per_sub": "all", "own": "all" },
+    "company": { "per_department": 12, "shared": "all" }
+  },
+  "gate": { "near_miss_wrong": 0, "holdout_pass": 5, "holdout_min": 5 }
+}
