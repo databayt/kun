@@ -16,7 +16,7 @@
   "slots": {
     "login": {
       "context": "login",
-      "ask": "the login of the reviewer who approves this gate, e.g. abdout",
+      "ask": "the login of the reviewer who approves this gate",
       "q": {
         "en": "Who is the reviewer (login)?",
         "ar": "من المراجع (اسم الدخول)؟"
@@ -130,3 +130,6 @@ Walk {{login}} through the publish gate of the film: present the publishing pack
 - A one-screen review: what is here · what I checked · what worries me · my recommendation.
 - The exact command to approve: `node ~/.claude/skills/produce/scripts/produce.mjs approve {{project}} --gate publish --version {{version}} --destination {{platform}} --by {{login}}`.
 - If the person asks for changes: list them as work for the owning stage and name the stage's formula.
+
+Done when: the publish gate is decided by the person and `produce status {{project}}` shows it approved for the named destination, or the changes they asked for are listed by stage formula.
+Stops at: the person's yes at the publish gate; the approve command is theirs to run, and nothing is posted by this formula.

@@ -68,7 +68,11 @@
     ]
   },
   "model": "sonnet",
-  "effort": "medium"
+  "effort": "medium",
+  "next": [
+    "video.stage.visual",
+    "video.order.capture"
+  ]
 }
 ---
 
@@ -97,3 +101,5 @@ Gather every asset the shot list needs: real captures, graphics, stills and soun
 - Deliverable file: `{{project_dir}}/05-assets/asset-manifest.json`.
 - Every asset is listed with its path, source, licence and the scene that uses it. Anything missing is listed as a request, with the order formula that would cover it (capture, Blender, voice).
 - When the deliverable exists, record it: `node ~/.claude/skills/produce/scripts/produce.mjs advance {{project}} assets --file <05-assets/asset-manifest.json>`.
+
+Done when: `05-assets/asset-manifest.json` lists every asset with path, source, licence and scene, and `produce status {{project}}` shows the assets stage done.

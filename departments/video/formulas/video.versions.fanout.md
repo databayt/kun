@@ -82,7 +82,11 @@
       "كل الاسواق",
       "نسخ بالتوازي"
     ]
-  }
+  },
+  "next": [
+    "video.stage.qa",
+    "video.gate.version"
+  ]
 }
 ---
 
@@ -106,3 +110,5 @@ Run the {{stage_now}} stage for every version of the film in parallel: one agent
 
 ## Deliverable
 - A table: version · deliverable path · checks · verdict. Then stop at the next gate; never approve.
+
+Done when: every version has a row with its deliverable path, checks and verdict, and `produce status {{project}}` shows the stage recorded for each variant.

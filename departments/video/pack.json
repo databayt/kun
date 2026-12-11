@@ -52,8 +52,153 @@
         "en": ["film production"],
         "ar": ["إنتاج فيلم"]
       },
-      "formulas": ["video.film.plan", "video.film.continue", "video.film.run", "video.script.only", "video.versions.fanout"],
+      "card": {
+        "purpose": "A planned film that moves from request to published, one gate at a time",
+        "purpose_ar": "فيلم مخطَّط ينتقل من الطلب إلى النشر، بوابةً بوابة",
+        "owns": [
+          "the film plan and its locked stage specs (00-plan)",
+          "the film's project folder and its 14-stage ledger",
+          "the film issue and the work orders under it",
+          "the look, version and publish gates",
+          "the QA, approval, CDN and publish stages",
+          "the market versions of a film (variants)"
+        ],
+        "not": [
+          {
+            "what": "The words, the shot list and the script gate: production runs the film, script writes it",
+            "to": "script"
+          },
+          {
+            "what": "Cutting, captioning and rendering the picture",
+            "to": "edit"
+          },
+          {
+            "what": "The post on a brand page after the publish gate",
+            "to": "social"
+          }
+        ],
+        "accountabilities": [
+          "Plan a film and lock the plan",
+          "Run the locked plan to the next gate, one version first and then every market in parallel",
+          "Walk the look, version and publish gates without approving",
+          "Ship the approved master to the CDN with its publishing package",
+          "Say which films are stalled and what slows the line"
+        ],
+        "in": [
+          {
+            "from": "script",
+            "what": "the signed script and the shot list"
+          },
+          {
+            "from": "edit",
+            "what": "a rendered master"
+          }
+        ],
+        "out": [
+          {
+            "to": "social",
+            "what": "an approved master and its publish-ready package"
+          }
+        ],
+        "metric": {
+          "result": "films approved and published",
+          "leading": "films stalled at a gate",
+          "source": "node ~/.claude/skills/produce/scripts/produce.mjs stalled"
+        },
+        "cadence": [
+          {
+            "id": "production-review",
+            "when": "weekly:sun",
+            "what": "The production line of the video review: films stalled at a gate and the friction filed",
+            "formula": "video.film.stalled"
+          }
+        ],
+        "gates": [
+          "The look, version and publish gates each wait for the person's yes; the approve command is theirs to run",
+          "Filing the friction draft as an issue waits for the person's yes"
+        ]
+      },
+      "formulas": ["video.film.plan", "video.film.continue", "video.film.run", "video.versions.fanout", "video.film.stalled", "video.stage.request", "video.gate.look", "video.gate.version", "video.gate.publish", "video.stage.qa", "video.stage.approval", "video.stage.cdn", "video.stage.publish", "video.order.review", "video.spec.stage"],
       "items": ["skill:blender"]
+    },
+    {
+      "name": "script",
+      "title": "Script",
+      "title_ar": "السكربت",
+      "keywords": {
+        "en": ["film script", "video script", "storyboard", "narration script", "shot list", "script sign-off"],
+        "ar": ["سكربت الفيلم", "نص الفيديو", "ستوري بورد", "سكربت التعليق", "قائمة اللقطات"]
+      },
+      "card": {
+        "purpose": "A signed script and shot list for every film, before any heavy stage runs",
+        "purpose_ar": "سكربت وقائمة لقطات موقَّعان لكل فيلم قبل أي مرحلة ثقيلة",
+        "owns": [
+          "the product research and the creative brief",
+          "the script and the voiceover text of a film",
+          "the shot list (shot-list.json)",
+          "the script gate",
+          "short script-only drafts",
+          "script and storyboard work orders"
+        ],
+        "not": [
+          {
+            "what": "The narration audio: script writes the words, voiceover reads them",
+            "to": "voiceover"
+          },
+          {
+            "what": "The film's plan and the look, version and publish gates",
+            "to": "production"
+          },
+          {
+            "what": "The caption and copy of a social post",
+            "to": "content"
+          }
+        ],
+        "accountabilities": [
+          "Research the product and write the creative brief",
+          "Write the script in the market's dialect",
+          "Turn the signed script into the shot list",
+          "Walk the script gate without signing",
+          "Say which films wait for a script"
+        ],
+        "in": [
+          {
+            "from": "production",
+            "what": "an opened film request and its plan"
+          }
+        ],
+        "out": [
+          {
+            "to": "voiceover",
+            "what": "the signed script"
+          },
+          {
+            "to": "capture",
+            "what": "the shot list with its capture scenes"
+          },
+          {
+            "to": "edit",
+            "what": "the shot list with its generated scenes"
+          }
+        ],
+        "metric": {
+          "result": "scripts approved at the gate first time",
+          "leading": "films waiting for a script"
+        },
+        "cadence": [
+          {
+            "id": "script-review",
+            "when": "weekly:sun",
+            "what": "The script line of the video review",
+            "formula": "video.script.waiting"
+          }
+        ],
+        "gates": [
+          "The script gate waits for the person's yes before any visual, audio, edit or render stage runs"
+        ]
+      },
+      "formulas": ["video.stage.brief", "video.stage.research", "video.stage.script", "video.stage.storyboard", "video.order.script", "video.order.storyboard", "video.gate.script", "video.script.only", "video.script.waiting"],
+      "items": ["skill:draft"]
     },
     {
       "name": "voiceover",
@@ -63,7 +208,64 @@
         "en": ["voiceover", "voice over"],
         "ar": ["التعليق الصوتي", "تعليق صوتي"]
       },
-      "formulas": ["video.order.voice", "video.stage.audio"]
+      "card": {
+        "purpose": "Narration in the market's dialect that passes QA",
+        "purpose_ar": "تعليق صوتي بلهجة السوق يجتاز فحص الجودة",
+        "owns": [
+          "the narration audio of each version (07-audio/voiceover)",
+          "the audio package: music bed, effects and loudness",
+          "the voice consent state of the house voice",
+          "voiceover work orders"
+        ],
+        "not": [
+          {
+            "what": "The words the narration reads",
+            "to": "script"
+          },
+          {
+            "what": "The picture cut, captions and render",
+            "to": "edit"
+          },
+          {
+            "what": "The QA verdict and the version approval",
+            "to": "production"
+          }
+        ],
+        "accountabilities": [
+          "Produce the narration of a version from the signed script",
+          "Assemble the audio package with its levels",
+          "Hand a voice piece to a person with a written order",
+          "Say which films wait for their voice"
+        ],
+        "in": [
+          {
+            "from": "script",
+            "what": "the signed script"
+          }
+        ],
+        "out": [
+          {
+            "to": "edit",
+            "what": "the audio package"
+          }
+        ],
+        "metric": {
+          "result": "audio stages passing QA",
+          "leading": "films waiting for voice"
+        },
+        "cadence": [
+          {
+            "id": "voiceover-review",
+            "when": "weekly:sun",
+            "what": "The voiceover line of the video review",
+            "formula": "video.voice.waiting"
+          }
+        ],
+        "gates": [
+          "A consented house voice is recorded or used only with the speaker's recorded yes; a stock voice needs no clone"
+        ]
+      },
+      "formulas": ["video.order.voice", "video.stage.audio", "video.voice.waiting"]
     },
     {
       "name": "edit",
@@ -73,7 +275,79 @@
         "en": ["edit", "editing", "rough cut", "timeline", "filmcraft", "montage", "captions", "subtitles"],
         "ar": ["المونتاج", "مونتاج", "قص الفيديو"]
       },
-      "formulas": ["video.order.filmcraft", "video.stage.edit", "video.stage.render", "video.reel.footage", "video.order.motion"],
+      "card": {
+        "purpose": "Masters that pass media QA the first time",
+        "purpose_ar": "نسخ رئيسية تجتاز فحص الوسائط من أول مرة",
+        "owns": [
+          "the look of the film: stills, clips, 3D scenes and motion graphics",
+          "the edit project and the captions",
+          "the render: master and delivery files",
+          "reels cut from existing footage",
+          "edit work orders"
+        ],
+        "not": [
+          {
+            "what": "Real product footage, the proof behind a claim",
+            "to": "capture"
+          },
+          {
+            "what": "The narration audio",
+            "to": "voiceover"
+          },
+          {
+            "what": "A designed still that is not for a film",
+            "to": "graphics"
+          },
+          {
+            "what": "The post that carries a reel to a page",
+            "to": "social"
+          }
+        ],
+        "accountabilities": [
+          "Build the look: keyframes, 3D scenes, generated clips and motion graphics",
+          "Assemble the cut with its captions",
+          "Render the master and its delivery files",
+          "Cut a reel from footage that already exists",
+          "Say which renders are waiting"
+        ],
+        "in": [
+          {
+            "from": "capture",
+            "what": "the filed footage and the asset manifest"
+          },
+          {
+            "from": "voiceover",
+            "what": "the audio package"
+          },
+          {
+            "from": "script",
+            "what": "the shot list"
+          }
+        ],
+        "out": [
+          {
+            "to": "production",
+            "what": "a rendered master for QA and approval"
+          }
+        ],
+        "metric": {
+          "result": "masters passing media QA first time",
+          "leading": "renders waiting"
+        },
+        "cadence": [
+          {
+            "id": "edit-review",
+            "when": "weekly:sun",
+            "what": "The edit line of the video review",
+            "formula": "video.render.waiting"
+          }
+        ],
+        "gates": [
+          "Clips and full renders wait for the look gate, which production holds",
+          "Generated scenes are shown as illustrative"
+        ]
+      },
+      "formulas": ["video.order.filmcraft", "video.stage.edit", "video.stage.render", "video.reel.footage", "video.order.motion", "video.order.blender", "video.stage.visual", "video.order.clip", "video.order.image", "video.order.still", "video.render.waiting"],
       "items": ["skill:edit", "skill:hyperframes", "skill:video-use", "skill:media-use"]
     },
     {
@@ -84,10 +358,139 @@
         "en": ["capture", "screen recording", "record the flow", "footage"],
         "ar": ["التصوير", "تسجيل الشاشة", "تصوير المنتج"]
       },
-      "formulas": ["video.order.capture", "video.stage.assets"],
+      "card": {
+        "purpose": "Usable footage of the real product, filed and current",
+        "purpose_ar": "لقطات صالحة للمنتج الحقيقي، مؤرشفة وحديثة",
+        "owns": [
+          "the recordings and stills of product flows (~/media/<repo>/<flow>)",
+          "the library manifest and its stale report",
+          "the asset manifest of a film (05-assets)",
+          "capture work orders"
+        ],
+        "not": [
+          {
+            "what": "Anything generated or animated: motion graphics, a 3D scene, an AI still or clip",
+            "to": "edit"
+          },
+          {
+            "what": "A designed still that is not for a film",
+            "to": "graphics"
+          },
+          {
+            "what": "The narration audio",
+            "to": "voiceover"
+          }
+        ],
+        "accountabilities": [
+          "Capture a product flow as real footage with demo data",
+          "Gather every asset a film's shot list needs, each with its source",
+          "Find the recordings that are out of date",
+          "Hand a capture to a person with a written order"
+        ],
+        "in": [
+          {
+            "from": "script",
+            "what": "the shot list with its capture scenes"
+          }
+        ],
+        "out": [
+          {
+            "to": "edit",
+            "what": "the filed footage and the asset manifest"
+          }
+        ],
+        "metric": {
+          "result": "usable captures per film",
+          "leading": "flows with a stale recording",
+          "source": "bash ~/.claude/scripts/record.sh stale"
+        },
+        "cadence": [
+          {
+            "id": "capture-review",
+            "when": "weekly:sun",
+            "what": "The capture line of the video review: stale flows to re-record",
+            "formula": "video.capture.stale"
+          }
+        ],
+        "gates": [
+          "A take that needs a real login or a one-time code waits for a person at the screen"
+        ]
+      },
+      "formulas": ["video.order.capture", "video.stage.assets", "video.capture.stale"],
       "items": ["skill:record", "skill:shoot"]
     }
   ],
+  "card": {
+    "purpose": "A brand's film goes from one line to an approved master, published.",
+    "purpose_ar": "فيلم العلامة ينتقل من سطر واحد إلى نسخة معتمدة منشورة.",
+    "owns": [
+      "the produce ledger and every film project under ~/media/_projects",
+      "the 14-stage line and its four human gates",
+      "each film's issue and its work orders",
+      "the readiness of the video tools (ffmpeg, Blender, FilmCraft, the voice model)",
+      "the friction log of the films"
+    ],
+    "not": [
+      {
+        "what": "A designed still or an image pack that is not for a film",
+        "to": "graphics"
+      },
+      {
+        "what": "The post that carries a finished film to a brand page, its calendar and its numbers",
+        "to": "social"
+      },
+      {
+        "what": "A how-to clip for a support answer: support asks for it, this department makes it",
+        "to": "knowledge"
+      }
+    ],
+    "accountabilities": [
+      "Plan each film and lock its plan before work starts",
+      "Take a film one stage at a time, or several up to its next gate",
+      "Stop at the script, look, version and publish gates and say who holds them",
+      "Hand each piece (script, capture, voice, scene, cut) to a person with a written order",
+      "Report the films stalled at a gate and what slows the line"
+    ],
+    "in": [
+      {
+        "from": "marketing",
+        "what": "a request for a brand film"
+      },
+      {
+        "from": "knowledge",
+        "what": "a request for a how-to clip"
+      }
+    ],
+    "out": [
+      {
+        "to": "social",
+        "what": "an approved master and its publish-ready package"
+      },
+      {
+        "to": "knowledge",
+        "what": "the finished how-to clip"
+      }
+    ],
+    "metric": {
+      "result": "films published this month",
+      "leading": "films stalled at a gate",
+      "source": "node ~/.claude/skills/produce/scripts/produce.mjs stalled"
+    },
+    "cadence": [
+      {
+        "id": "video-review",
+        "when": "weekly:sun",
+        "what": "The video review: each sub's two numbers and the oldest film waiting at a gate",
+        "formula": "video.film.stalled"
+      }
+    ],
+    "gates": [
+      "The person's yes at each of four gates: script, look, version and publish; no formula approves, and `produce approve` is run by a person",
+      "Publishing to a brand page needs the publish yes here before the post is made",
+      "Generated scenes are shown as illustrative; a product claim waits for a real capture"
+    ]
+  },
+  "formulas": ["video.order.pickup", "video.tools.check"],
  "constraints": [
     "Claims only from real captures; generated scenes are illustrative.",
     "No real student or parent data; brand name as the viewer sees it.",
@@ -116,6 +519,7 @@
   "quickActions": [
     {
       "id": "video.reel.footage",
+      "subs": ["edit"],
       "label_ar": "ريلز من فيديو",
       "label_en": "Reel from a video",
       "prompt": "Cut a short reel from the latest video in the work folder, with Arabic captions.",
@@ -124,6 +528,7 @@
     },
     {
       "id": "video.script.only",
+      "subs": ["script"],
       "label_ar": "سكربت فيديو",
       "label_en": "Video script",
       "prompt": "Write a 60-second video script for one hogwarts feature: the idea, the shots and the voiceover.",
@@ -132,6 +537,7 @@
     },
     {
       "id": "video.film.plan",
+      "subs": ["production"],
       "repos": ["hogwarts"],
       "label_ar": "فيلم تعريفي",
       "label_en": "Intro film",
@@ -142,6 +548,7 @@
     },
     {
       "id": "video.film.continue",
+      "subs": ["production"],
       "repos": ["hogwarts"],
       "label_ar": "متابعة الإنتاج",
       "label_en": "Continue production",
@@ -152,6 +559,7 @@
     },
     {
       "id": "video.tools.check",
+      "subs": ["production"],
       "repos": ["hogwarts"],
       "label_ar": "فحص الأدوات",
       "label_en": "Tools check",
@@ -159,6 +567,138 @@
       "description_ar": "Blender و FilmCraft و Claude: هل تعمل؟ جدول ✓/✗ مع الدليل",
       "description_en": "Blender, FilmCraft, Claude: do they work? A ✓/✗ table with proof",
       "route": "quick"
+    },
+    {
+      "id": "video.film.stalled",
+      "subs": [
+        "production"
+      ],
+      "label_ar": "أفلام عالقة",
+      "label_en": "Films stalled",
+      "prompt": "List the films waiting at a gate for more than 48 hours, with how long and which gate, and the friction that slowed the line. Read only; approve nothing.",
+      "description_en": "The films stuck at a gate, how long, and what slows the line.",
+      "description_ar": "الأفلام العالقة عند بوابة، ومنذ متى، وما يبطئ الخط.",
+      "route": "plan"
+    },
+    {
+      "id": "video.stage.script",
+      "subs": [
+        "script"
+      ],
+      "label_ar": "اكتب السكربت",
+      "label_en": "Write the script",
+      "prompt": "Write the script for the open film from its approved brief, ready for my sign-off. Do not sign it.",
+      "description_en": "The open film's script, ready for your sign-off.",
+      "description_ar": "سكربت الفيلم المفتوح جاهز لتوقيعك.",
+      "route": "do"
+    },
+    {
+      "id": "video.script.waiting",
+      "subs": [
+        "script"
+      ],
+      "label_ar": "سكربتات تنتظر",
+      "label_en": "Scripts waiting",
+      "prompt": "List the films waiting for a script or its sign-off, and how many scripts the gate approved first time. Read only.",
+      "description_en": "The films waiting for a script and the first-time approvals.",
+      "description_ar": "الأفلام التي تنتظر سكربتاً وعدد ما اعتُمد من أول مرة.",
+      "route": "plan"
+    },
+    {
+      "id": "video.order.capture",
+      "subs": [
+        "capture"
+      ],
+      "label_ar": "اطلب تصويرًا",
+      "label_en": "Order a capture",
+      "prompt": "Write the work order that hands one product flow capture of the film to a person, from the shot list. Draft only; create the issue after my yes.",
+      "description_en": "Hand one product flow to a person to record.",
+      "description_ar": "سلّم تصوير تدفق من المنتج إلى شخص ليسجّله.",
+      "route": "do"
+    },
+    {
+      "id": "video.stage.assets",
+      "subs": [
+        "capture"
+      ],
+      "label_ar": "اجمع الأصول",
+      "label_en": "Gather the assets",
+      "prompt": "Gather the assets the open film's shot list needs: real captures first, each with its source and licence, and list what is missing as orders.",
+      "description_en": "Every asset the shot list needs, with source and licence.",
+      "description_ar": "كل أصل تحتاجه قائمة اللقطات مع مصدره ورخصته.",
+      "route": "do"
+    },
+    {
+      "id": "video.capture.stale",
+      "subs": [
+        "capture"
+      ],
+      "label_ar": "تسجيلات قديمة",
+      "label_en": "Stale recordings",
+      "prompt": "List the product flows whose recording is older than the code that changed after it, and the one to re-record first. Read only.",
+      "description_en": "The flows whose recording no longer matches the product.",
+      "description_ar": "التدفقات التي لم يعد تسجيلها يطابق المنتج.",
+      "route": "plan"
+    },
+    {
+      "id": "video.order.voice",
+      "subs": [
+        "voiceover"
+      ],
+      "label_ar": "اطلب تعليقًا صوتيًا",
+      "label_en": "Order a voiceover",
+      "prompt": "Write the work order that hands the narration of one scene to a person, from the approved script. Draft only; create the issue after my yes.",
+      "description_en": "Hand the narration of one scene to a person.",
+      "description_ar": "سلّم التعليق الصوتي لمشهد إلى شخص.",
+      "route": "do"
+    },
+    {
+      "id": "video.stage.audio",
+      "subs": [
+        "voiceover"
+      ],
+      "label_ar": "حزمة الصوت",
+      "label_en": "Audio package",
+      "prompt": "Produce the audio package for the open film's version: narration in the market's dialect, the music bed and the effects.",
+      "description_en": "Narration, music and effects for one version.",
+      "description_ar": "التعليق والموسيقى والمؤثرات لنسخة واحدة.",
+      "route": "do"
+    },
+    {
+      "id": "video.voice.waiting",
+      "subs": [
+        "voiceover"
+      ],
+      "label_ar": "تعليق صوتي ينتظر",
+      "label_en": "Voice waiting",
+      "prompt": "List the films waiting for narration and how many audio stages passed QA. Read only.",
+      "description_en": "The films waiting for voice and the audio stages that passed QA.",
+      "description_ar": "الأفلام التي تنتظر تعليقاً والمراحل الصوتية التي اجتازت الفحص.",
+      "route": "plan"
+    },
+    {
+      "id": "video.stage.edit",
+      "subs": [
+        "edit"
+      ],
+      "label_ar": "ركّب المونتاج",
+      "label_en": "Assemble the edit",
+      "prompt": "Assemble the edit of the open film's version from the visuals, captures, audio and captions.",
+      "description_en": "The cut of one version, assembled.",
+      "description_ar": "مونتاج نسخة واحدة مركّبًا.",
+      "route": "do"
+    },
+    {
+      "id": "video.render.waiting",
+      "subs": [
+        "edit"
+      ],
+      "label_ar": "مونتاج ينتظر",
+      "label_en": "Renders waiting",
+      "prompt": "List the films waiting for an edit or a render and how many masters passed media QA first time. Read only.",
+      "description_en": "The renders waiting and the first-time QA passes.",
+      "description_ar": "ما ينتظر المونتاج أو الإخراج وما اجتاز الفحص من أول مرة.",
+      "route": "plan"
     }
   ],
   "cards": ["media", "voice"],

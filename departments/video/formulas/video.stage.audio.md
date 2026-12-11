@@ -106,7 +106,10 @@
       "مرحلة الصوت",
       "الصوت والموسيقى"
     ]
-  }
+  },
+  "next": [
+    "video.stage.edit"
+  ]
 }
 ---
 
@@ -137,3 +140,5 @@ Produce the audio package for one version: narration in the market's dialect, th
 - Voiceover in `07-audio/voiceover/`, music in `07-audio/music/`, effects in `07-audio/sound-effects/`, and the package JSON describing the timing.
 - Advance with the variant flag (below).
 - When the deliverable exists, record it: `node ~/.claude/skills/produce/scripts/produce.mjs advance {{project}} audio --file <07-audio/audio-package.json> --variant {{variant}}`.
+
+Done when: `07-audio/audio-package.json` exists for {{variant}} with the voiceover, music and effects files it names, and `produce status {{project}}` shows the audio stage done for that variant.

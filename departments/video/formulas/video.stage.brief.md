@@ -227,7 +227,10 @@
   "intro": {
     "en": "The creative brief for the {{brand}} film: one message, one call to action. Three quick questions to shape it.",
     "ar": "الملخص الإبداعي لفيلم {{brand_ar}}: رسالة واحدة ودعوة واحدة. ثلاثة أسئلة سريعة لنضبطه."
-  }
+  },
+  "next": [
+    "video.stage.script"
+  ]
 }
 ---
 
@@ -258,3 +261,5 @@ Write the creative brief that the script and every later stage will follow.
 - Deliverable file: `{{project_dir}}/01-brief/creative-brief.md`.
 - Sections: the one message · the viewer and what they do after · structure (for example problem → proof → call to action) · tone and visual language · must-show and must-not-show · length and destination · the versions (markets and languages) with price and currency.
 - When the deliverable exists, record it: `node ~/.claude/skills/produce/scripts/produce.mjs advance {{project}} brief --file <01-brief/creative-brief.md>`.
+
+Done when: `01-brief/creative-brief.md` has every section above and `produce status {{project}}` shows the brief stage done.

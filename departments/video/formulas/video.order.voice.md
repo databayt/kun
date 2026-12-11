@@ -108,7 +108,11 @@
       "سجل التعليق",
       "اعط التعليق الصوتي"
     ]
-  }
+  },
+  "next": [
+    "video.order.review",
+    "video.stage.edit"
+  ]
 }
 ---
 
@@ -131,10 +135,12 @@ Record the narration for {{scene}} in {{language}} with a {{dialect}} dialect, f
 ## Constraints
 - Read the approved script exactly; ask on the issue before changing a word.
 - Clean room, no background noise, same distance from the microphone for the whole take.
-- Never a voice that imitates a real, identifiable person.
+- Never a voice that imitates a real, identifiable person — the narration speaks for the brand, and a lookalike voice misleads the viewer and wrongs the person.
 - The order is one piece for one person. If something blocks you, say so on the issue instead of widening the work.
 
 ## Deliverable
 - `{{scene_slug}}-voice-{{lang}}.wav` (48 kHz, mono, no processing) and the timing of each line in a short note.
 - Submit through the Kun app: open this order and press Submit with the files attached. The app uploads them to `work/{{project}}/<issue number>/<file>` on the CDN and posts the receipt on this issue.
 - Reply on the issue with one line for the next person: what you did, what is left, anything they must know.
+
+Done when: `{{scene_slug}}-voice-{{lang}}.wav` and the line timing note are submitted through the Kun app and the order issue sits at status:review with your one-line reply.

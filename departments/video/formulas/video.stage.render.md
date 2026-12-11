@@ -129,7 +129,10 @@
     ]
   },
   "model": "sonnet",
-  "effort": "medium"
+  "effort": "medium",
+  "next": [
+    "video.stage.qa"
+  ]
 }
 ---
 
@@ -161,3 +164,5 @@ Render the master of one version and confirm it plays.
 - The master under `08-render/masters/` and the delivery file under `08-render/delivery/`, with the checks you ran and their numbers.
 - Advance with the variant flag (below).
 - When the deliverable exists, record it: `node ~/.claude/skills/produce/scripts/produce.mjs advance {{project}} render --file <08-render/masters/master.mp4> --variant {{variant}}`.
+
+Done when: `08-render/masters/master.mp4` plays at the planned duration and aspect with the numbers reported, and `produce status {{project}}` shows the render stage done for {{variant}}.

@@ -39,7 +39,10 @@
     ]
   },
   "model": "sonnet",
-  "effort": "medium"
+  "effort": "medium",
+  "next": [
+    "video.film.plan"
+  ]
 }
 ---
 
@@ -61,3 +64,5 @@ Check that the video line is ready on this computer, and say exactly what to fix
 
 ## Deliverable
 - A ✓/✗ table per tool with the evidence, then what needs fixing and the exact command for each.
+
+Done when: every tool has a ✓ or ✗ with evidence in the proof folder, and every ✗ has its fix command.

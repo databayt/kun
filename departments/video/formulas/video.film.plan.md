@@ -398,7 +398,12 @@
   "intro": {
     "en": "An intro film for {{brand}}, made from real app screens. Three quick questions to shape it.",
     "ar": "فيلم تعريفي ل{{brand_ar}} من شاشات حقيقية للتطبيق. ثلاثة أسئلة سريعة لنضبطه."
-  }
+  },
+  "next": [
+    "video.stage.request",
+    "video.film.run"
+  ],
+  "words": 900
 }
 ---
 
@@ -456,3 +461,6 @@ A lane question replaces any generic question about the same choice (audience, g
   "stages": { "<stage key>": { "decisions": { "<choice key>": "<value>" }, "tool": "<tool id>", "notes": "<one line>" } },
   "cost": ["<one line per capped resource, e.g. 9 stills in 1 Gemini window>", "$0"] }
 ```
+
+Done when: the plan is written after the person's answers (the brief in one line, the numbered journey, the commands that need a yes, the first step) and ends with one valid `kun-plan` block listing all 14 stages; no project is created.
+Stops at: the person's yes to "Shall I start with …?".

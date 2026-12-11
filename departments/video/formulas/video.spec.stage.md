@@ -82,7 +82,10 @@
     "stage"
   ],
   "model": "opus",
-  "effort": "medium"
+  "effort": "medium",
+  "next": [
+    "video.film.continue"
+  ]
 }
 ---
 
@@ -116,3 +119,5 @@ Discuss or revise the spec of ONE stage ({{stage}}) of the {{repo}} film {{proje
 ```
 
 - Say that the person presses Lock to record it; never write the spec file yourself.
+
+Done when: the reply ends with one valid `kun-spec` block for stage {{stage}} and no spec file was written.

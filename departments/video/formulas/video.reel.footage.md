@@ -235,3 +235,5 @@ Cut a reel of about {{reel_length}} from the latest video in the work folder, wi
 ## Deliverable
 - The reel under ~/media/ next to the source, named `<source>-reel-ar.mp4`, overwriting any earlier reel of the same source.
 - A short note: the time range cut, why that moment, and what was checked.
+
+Done when: `<source>-reel-ar.mp4` exists next to the source at about {{reel_length}} with Arabic captions, and the note names the time range cut.

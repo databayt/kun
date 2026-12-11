@@ -82,7 +82,10 @@
       "مرحلة البحث",
       "بحث المنتج"
     ]
-  }
+  },
+  "next": [
+    "video.stage.brief"
+  ]
 }
 ---
 
@@ -112,3 +115,5 @@ Write the product research for the film: what the product really does, what the 
 - Deliverable file: `{{project_dir}}/02-research/product-research.md`.
 - Sections: the product in plain words · the viewer's problem · claims that are safe and their sources · claims to avoid · references worth following · open questions.
 - When the deliverable exists, record it: `node ~/.claude/skills/produce/scripts/produce.mjs advance {{project}} research --file <02-research/product-research.md>`.
+
+Done when: `02-research/product-research.md` has every section above with each claim sourced, and `produce status {{project}}` shows the research stage done.

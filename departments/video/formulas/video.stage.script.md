@@ -127,7 +127,11 @@
       "مرحلة السكربت",
       "اكتب السكربت"
     ]
-  }
+  },
+  "next": [
+    "video.gate.script",
+    "video.stage.storyboard"
+  ]
 }
 ---
 
@@ -162,3 +166,6 @@ Write the film's script from the approved brief, in the language of the focus ve
 - Make the script a Claude Doc so the team can comment: run `produce doc {{project}} script --json`; if `existing` is set edit that doc, else Docs `batch` with `birth`, one `update` per `fills` item in order, then the `record` command with the URL. If the Docs tools are unavailable, say so and keep the Markdown file.
 - Stop at the script gate: tell the person the script is ready and give the exact command they would run to sign it (`produce approve {{project}} --gate script --version {{version}} --by <login>`). Never run it.
 - When the deliverable exists, record it: `node ~/.claude/skills/produce/scripts/produce.mjs advance {{project}} script --file <03-script/script.md>`.
+
+Done when: `03-script/script.md` exists, the script is a Claude Doc (or the Markdown is kept where the Docs tools are unavailable), and `produce status {{project}}` shows the script stage done and the gate waiting.
+Stops at: the person's yes at the script gate.

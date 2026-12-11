@@ -78,7 +78,11 @@
       "اعط القصة المصورة",
       "اكتب قائمة اللقطات لشخص"
     ]
-  }
+  },
+  "next": [
+    "video.stage.assets",
+    "video.order.capture"
+  ]
 }
 ---
 
@@ -109,3 +113,5 @@ Draft the shot list for {{scene}} from the approved script, as a `shot-list.json
 - `{{scene_slug}}-shot-list.json`: the scenes with source, timing and words, valid against the schema.
 - Submit through the Kun app: open this order and press Submit with the files attached. The app uploads them to `work/{{project}}/<issue number>/<file>` on the CDN and posts the receipt on this issue.
 - Reply on the issue with one line for the next person: what you did, what is left, anything they must know.
+
+Done when: `{{scene_slug}}-shot-list.json` passes the shot-list schema, is submitted through the Kun app and the order issue sits at status:review with your one-line reply.

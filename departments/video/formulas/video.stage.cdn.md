@@ -106,7 +106,10 @@
     ]
   },
   "model": "sonnet",
-  "effort": "medium"
+  "effort": "medium",
+  "next": [
+    "video.stage.publish"
+  ]
 }
 ---
 
@@ -132,3 +135,5 @@ Ship the approved version of one variant to the CDN and verify the public addres
 ## Deliverable
 - Open the public address and confirm the file plays, the poster loads and the captions load; report the three links and the archive link ({{archive_url}}).
 - `ship` records the stage; do not call `advance` by hand.
+
+Done when: `produce ship` recorded the stage and the public master, poster and captions links open and play, with the archive link reported.

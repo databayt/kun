@@ -70,7 +70,12 @@
   },
   "order": [],
   "model": "opus",
-  "effort": "high"
+  "effort": "high",
+  "next": [
+    "video.gate.script",
+    "video.gate.look",
+    "video.gate.version"
+  ]
 }
 ---
 
@@ -102,3 +107,5 @@ Run the locked plan of the open {{repo}} film from the next stage that is not do
 ## Deliverable
 - Where the run stopped and why: a gate that needs the person's yes (name it and show the files by path), or a failure (the stage, the piece, the error).
 - The stages finished in this run, one line each, and the next step with its tool.
+
+Done when: `produce status {{project}}` shows every stage from {{stage_now}} up to the stop recorded, and the stop (a named gate with the files by path, or the failed stage and its error) is stated; several stages in one go, where `video.film.continue` works one.

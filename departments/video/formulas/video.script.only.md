@@ -228,7 +228,10 @@
   "intro": {
     "en": "A 60-second script for one {{brand}} feature, built from what the product really has. Three quick questions to shape it.",
     "ar": "نص فيديو من ٦٠ ثانية لميزة واحدة في {{brand_ar}}، من واقع ما يقدمه المنتج. ثلاثة أسئلة سريعة لنضبطه."
-  }
+  },
+  "next": [
+    "video.film.plan"
+  ]
 }
 ---
 
@@ -255,3 +258,5 @@ Write a 60-second video script for one {{repo}} feature: the idea, the shots and
 
 ## Deliverable
 - The idea in one line · a shot table (time · what is shown · real capture or illustrative) · the voiceover, line by line · the call to action.
+
+Done when: the reply holds the idea, the shot table with every scene marked real capture or illustrative, the voiceover line by line and the call to action; no project is created.

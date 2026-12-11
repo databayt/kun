@@ -84,7 +84,11 @@
       "سجل التدفق",
       "اعط التصوير"
     ]
-  }
+  },
+  "next": [
+    "video.stage.assets",
+    "video.order.review"
+  ]
 }
 ---
 
@@ -116,3 +120,5 @@ Capture the product flow "{{flow}}" as real screen footage for the film.
 - A two-line note listing the steps in order.
 - Submit through the Kun app: open this order and press Submit with the files attached. The app uploads them to `work/{{project}}/<issue number>/<file>` on the CDN and posts the receipt on this issue.
 - Reply on the issue with one line for the next person: what you did, what is left, anything they must know.
+
+Done when: `{{flow_slug}}-ar.mp4` (and the result-screen still, if the flow has one) is submitted through the Kun app and the order issue sits at status:review with your one-line reply.

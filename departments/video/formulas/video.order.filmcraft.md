@@ -114,7 +114,11 @@
     "to"
   ],
   "model": "sonnet",
-  "effort": "medium"
+  "effort": "medium",
+  "next": [
+    "video.order.review",
+    "video.stage.render"
+  ]
 }
 ---
 
@@ -150,3 +154,5 @@ Assemble {{scene}} in FilmCraft from the shot list, over the source voiceover, a
 - A short note: the track layout, the shots that are still placeholders, and the total duration against the voiceover's.
 - Submit through the Kun app: open this order and press Submit with the files attached. The app uploads them to `work/{{project}}/<issue number>/<file>` on the CDN and posts the receipt on this issue.
 - Reply on the issue with one line for the next person: what you did, what is left, anything they must know.
+
+Done when: `{{scene_slug}}-filmcraft.zip` and `{{scene_slug}}-preview.mp4` are submitted through the Kun app and the order issue sits at status:review with your one-line reply.

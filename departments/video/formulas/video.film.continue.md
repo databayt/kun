@@ -91,7 +91,11 @@
   },
   "order": [],
   "model": "opus",
-  "effort": "high"
+  "effort": "high",
+  "next": [
+    "video.film.run",
+    "video.film.stalled"
+  ]
 }
 ---
 
@@ -113,3 +117,5 @@ Continue the open {{repo}} video production at its current stage ({{stage_now}})
 
 ## Deliverable
 - Where we stand in one line · what needs the person's decision · the next step with its tool and what it produces.
+
+Done when: the deliverable of the film's current stage exists and is recorded in the ledger (or the gate it waits at is named with the files by path), and the one-line status is shown; one stage only, so a plan to run several stages is `video.film.run`.

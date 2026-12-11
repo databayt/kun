@@ -110,7 +110,10 @@
       "مرحلة الاعتماد",
       "جهّز اعتماد النسخة"
     ]
-  }
+  },
+  "next": [
+    "video.gate.version"
+  ]
 }
 ---
 
@@ -131,10 +134,13 @@ Prepare the exact version of one variant for the person's approval, and stop at 
 
 ## Constraints
 - The approval is for one exact version of the file. Do not proceed if the QA verdict is not pass.
-- Never run `produce approve`.
+- Never run `produce approve` — the version yes is the person's, pinned to this master's checksum.
 - Work this one stage only, then stop. Append anything that slowed you down to `09-quality/friction.md` in the project.
 - Follow the locked spec. If the file is missing, stop and say so: the line is locked by accepting the plan, or with `produce lock {{project}} --all`.
 
 ## Deliverable
 - A review package: the master, its poster, the captions, the QA verdict and what changed since the last version.
 - Give the exact command the person would run: `produce approve {{project}} --gate version --version {{version}} --variant {{variant}} --by <login>`. Stop.
+
+Done when: the review package (master, poster, captions, QA verdict, what changed) is shown by path with the exact approve command, and no approval is recorded by you.
+Stops at: the person's yes at the version gate.

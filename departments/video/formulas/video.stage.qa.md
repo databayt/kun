@@ -106,7 +106,11 @@
       "مرحلة الفحص",
       "فحص الجودة"
     ]
-  }
+  },
+  "next": [
+    "video.stage.approval",
+    "video.stage.edit"
+  ]
 }
 ---
 
@@ -138,3 +142,5 @@ Check the rendered master of one version against the numbers and by eye, and wri
 - The report lists every check with pass or fail and evidence.
 - Advance with `--verdict pass` or `--verdict fail` and the variant flag (below). On a fail, name the stage to redo.
 - When the deliverable exists, record it: `node ~/.claude/skills/produce/scripts/produce.mjs advance {{project}} qa --file <09-quality/qa-report.md> --variant {{variant}}`.
+
+Done when: `09-quality/qa-report.md` lists every check with pass or fail and evidence, and the verdict is recorded for {{variant}} (on a fail, the stage to redo is named).

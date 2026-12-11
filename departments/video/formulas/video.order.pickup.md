@@ -45,7 +45,10 @@
     ]
   },
   "model": "sonnet",
-  "effort": "medium"
+  "effort": "medium",
+  "next": [
+    "video.order.review"
+  ]
 }
 ---
 
@@ -68,3 +71,5 @@ Do the work order assigned to {{login}}: read it, claim it, build the piece, sub
 
 ## Deliverable
 - The files the order names, submitted through the Kun app's Submit, and a one-line reply on the issue for the next person.
+
+Done when: every file the order names is submitted through the Kun app and the order issue sits at status:review with your one-line reply.

@@ -152,7 +152,10 @@
       "مرحلة النشر",
       "جهّز حزمة النشر"
     ]
-  }
+  },
+  "next": [
+    "video.gate.publish"
+  ]
 }
 ---
 
@@ -185,3 +188,6 @@ Prepare the publishing package of one variant for the destination and stop at th
 - The caption in the version's language, the hashtags, the link and the schedule suggestion.
 - Stop at the publish gate: give the exact command the person would run: `produce approve {{project}} --gate publish --version {{version}} --destination {{platform}} --by <login>`. Never run it, and never post.
 - When the deliverable exists, record it: `node ~/.claude/skills/produce/scripts/produce.mjs advance {{project}} publish --file <10-publishing/publishing-record.md> --variant {{variant}}`.
+
+Done when: `10-publishing/publishing-record.md` holds the caption, hashtags, link and schedule suggestion for {{variant}}, and nothing has been posted.
+Stops at: the person's yes at the publish gate.

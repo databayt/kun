@@ -126,7 +126,10 @@
       "افتح المشروع",
       "انشئ المشروع"
     ]
-  }
+  },
+  "next": [
+    "video.stage.research"
+  ]
 }
 ---
 
@@ -157,3 +160,5 @@ Open the production project for the {{film_label}} of {{brand}}: create it with 
 - Run `node ~/.claude/skills/produce/scripts/produce.mjs init --brand {{line}} --category {{film_type}} --subject {{subject}} --lang ar,en --markets {{markets}} --audience "{{audience}}" --objective "{{goal}}"`.
 - Deliverable: `01-brief/request.json` in the new project folder under ~/media/_projects/; `init` marks the stage done.
 - Report the project ID and the predicted CDN URLs (`produce url <ID>`). No gate on this stage.
+
+Done when: `01-brief/request.json` exists in a new project folder, `produce list` shows the project once, and the project ID and predicted CDN URLs are reported.

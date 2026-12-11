@@ -137,7 +137,10 @@
       "اعط المراجعة",
       "راجع النسخة لشخص"
     ]
-  }
+  },
+  "next": [
+    "video.stage.qa"
+  ]
 }
 ---
 
@@ -167,3 +170,5 @@ Review {{scene}} of the film against the checklist and report what passes and wh
 - `review-{{scene_slug}}.md`: a table of check · pass or fail · timecode · note, then your recommendation (ready for approval, or the stage to redo).
 - Submit through the Kun app: open this order and press Submit with the files attached. The app uploads them to `work/{{project}}/<issue number>/<file>` on the CDN and posts the receipt on this issue.
 - Reply on the issue with one line for the next person: what you did, what is left, anything they must know.
+
+Done when: `review-{{scene_slug}}.md` is submitted through the Kun app and the order issue sits at status:review with your one-line reply, with a pass or fail for every check and one recommendation.

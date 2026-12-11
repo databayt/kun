@@ -125,7 +125,10 @@
     "style"
   ],
   "model": "sonnet",
-  "effort": "medium"
+  "effort": "medium",
+  "next": [
+    "video.order.review"
+  ]
 }
 ---
 
@@ -168,3 +171,5 @@ Use the attached image only as a reference for how much room the logo needs.
 - `{{scene_slug}}.png`, cropped to 1080×1920. When the film takes it in, it is saved as `05-assets/images/{{scene_slug}}.png`.
 - Submit through the Kun app: open this order and press Submit with the files attached. The app uploads them to `work/{{project}}/<issue number>/<file>` on the CDN and posts the receipt on this issue.
 - Reply on the issue with one line for the next person: what you did, how many tries it took, anything they must know.
+
+Done when: `{{scene_slug}}.png` (1080×1920) is submitted through the Kun app and the order issue sits at status:review with your one-line reply.

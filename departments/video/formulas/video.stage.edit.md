@@ -129,7 +129,10 @@
     ]
   },
   "model": "sonnet",
-  "effort": "medium"
+  "effort": "medium",
+  "next": [
+    "video.stage.render"
+  ]
 }
 ---
 
@@ -162,3 +165,5 @@ Assemble the edit of one version from the visuals, captures, audio and captions.
 - The edit project and the per-variant editing files under `06-production/editing/`.
 - Advance with the variant flag (below).
 - When the deliverable exists, record it: `node ~/.claude/skills/produce/scripts/produce.mjs advance {{project}} edit --file <06-production/editing/edit-project.json> --variant {{variant}}`.
+
+Done when: `06-production/editing/edit-project.json` exists for {{variant}}, `produce build` ran without error, and `produce status {{project}}` shows the edit stage done for that variant.
