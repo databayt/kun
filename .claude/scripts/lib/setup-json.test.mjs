@@ -136,6 +136,21 @@ test("prune removes only manifest-listed items that left the source, and writes 
   assert.ok(!exists(manifest + ".tmp"));
 });
 
+test("prune drops a domain-rule folder that left rules-global and records the ones still shipped", () => {
+  const { kun, claude, manifest } = pruneFixture();
+  put(path.join(kun, ".claude/rules-global/next-16/a.md"), "a");
+  put(path.join(claude, "rules/next-16/a.md"), "a");
+  put(path.join(claude, "rules/gone-domain/b.md"), "b");
+  put(path.join(claude, "rules/my-domain/c.md"), "c");
+  put(manifest, JSON.stringify({ rule_dirs: ["next-16", "gone-domain"] }));
+  const r = run("prune", kun, claude, manifest);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.stdout.trim().split("\n"), ["1", "rules/gone-domain"]);
+  assert.ok(exists(path.join(claude, "rules/next-16/a.md")));
+  assert.ok(exists(path.join(claude, "rules/my-domain/c.md")), "a personal folder is not in the manifest");
+  assert.deepEqual(JSON.parse(fs.readFileSync(manifest, "utf8")).rule_dirs, ["next-16"]);
+});
+
 test("prune on the first run (no manifest) removes nothing and writes one", () => {
   const { kun, claude, manifest } = pruneFixture();
   const r = run("prune", kun, claude, manifest);
@@ -199,10 +214,12 @@ test("uninstall removes what the manifest lists, then the manifest, and leaves p
   put(path.join(claude, "rules/r.md"), "r");
   put(path.join(claude, "settings.json"), "{}");
   const manifest = path.join(claude, ".kun-manifest.json");
-  put(manifest, JSON.stringify({ skills: ["eng", "../x", "absent"], agents: ["eng.md"], workflows: ["w.js"], rules: ["r.md"] }));
+  put(path.join(claude, "rules/next-16/a.md"), "a");
+  put(manifest, JSON.stringify({ skills: ["eng", "../x", "absent"], agents: ["eng.md"], workflows: ["w.js"], rules: ["r.md"], rule_dirs: ["next-16"] }));
   const r = run("uninstall", claude, manifest);
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(r.stdout.trim().split("\n"), ["4", "skills/eng", "agents/eng.md", "workflows/w.js", "rules/r.md"]);
+  assert.deepEqual(r.stdout.trim().split("\n"), ["5", "skills/eng", "agents/eng.md", "workflows/w.js", "rules/r.md", "rules/next-16"]);
+  assert.ok(!exists(path.join(claude, "rules/next-16")));
   assert.ok(!exists(manifest));
   assert.ok(exists(path.join(claude, "skills/mine")));
   assert.ok(exists(path.join(claude, "agents/mine.md")));

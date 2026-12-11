@@ -58,7 +58,7 @@ Standing constraints veto adoption regardless of class:
 - **Main-only git** — nothing that reintroduces branches/worktrees/PRs (`.claude/rules-global/github-workflow.md`)
 - **Anthropic-native** — no third-party substitutes for anything Anthropic ships (`docs/CONFIG-BENCHMARK.md`)
 
-Stack findings diff against reality, not memory: product `package.json` versions + the rule corpus (`.claude/rules/<domain>/`, `since:` frontmatter). A breaking change with no matching rule → write the rule (ADOPT-SAFE). A version bump for products → ADOPT-DECIDE, executed via `/package`.
+Stack findings diff against reality, not memory: product `package.json` versions + the rule corpus (`.claude/rules-global/<domain>/`, `since:` frontmatter; never `.claude/rules/`, where a rule loads twice in kun sessions). A breaking change with no matching rule → write the rule (ADOPT-SAFE). A version bump for products → ADOPT-DECIDE, executed via `/package`.
 
 ### 3.5 Harness audit (on model releases only)
 

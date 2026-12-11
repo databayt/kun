@@ -116,10 +116,25 @@ AGENT_COUNT=$(ls "$CLAUDE_DIR/agents/"*.md 2>/dev/null | wc -l | tr -d ' ')
 info "agents ($AGENT_COUNT)"
 
 # Cross-repo rules ship from rules-global/ ONLY — they land in ~/.claude/rules
-# (loaded once, everywhere). Project rules (.claude/rules/) stay repo-side and are
-# NOT installed user-level: that duplicated them into every kun session (token tax).
+# (loaded once, everywhere). That includes the path-scoped domain folders (next-16/,
+# prisma-6/, rust/, ...): every product repo needs them and none carries its own copy.
+# Project rules (.claude/rules/, just engine-parity.md) stay repo-side and are NOT
+# installed: a rule in both places loads twice in every kun session (token tax).
+# A domain folder is engine-owned: it is replaced whole, so a deleted rule leaves too.
+# Files starting with _ (templates) are never installed — they would load as rules.
 if [ -d "$KUN_DIR/.claude/rules-global" ]; then
     cp "$KUN_DIR/.claude/rules-global/"*.md "$CLAUDE_DIR/rules/" 2>/dev/null || true
+    for d in "$KUN_DIR/.claude/rules-global/"*/; do
+        [ -d "$d" ] || continue
+        dn=$(basename "$d")
+        rm -rf "$CLAUDE_DIR/rules/$dn"
+        mkdir -p "$CLAUDE_DIR/rules/$dn"
+        for f in "$d"*.md; do
+            [ -e "$f" ] || continue
+            case "$(basename "$f")" in _*) continue ;; esac
+            cp "$f" "$CLAUDE_DIR/rules/$dn/"
+        done
+    done
 fi
 RULE_COUNT=$(ls "$CLAUDE_DIR/rules/"*.md 2>/dev/null | wc -l | tr -d ' ')
 info "rules ($RULE_COUNT)"

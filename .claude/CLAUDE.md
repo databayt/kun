@@ -17,7 +17,7 @@
 - **Commit footer**: the harness-supplied attribution (it names the model actually running) — never hardcode a model name
 
 > Project rules: `.claude/rules/engine-parity.md` (auto-loads, path-scoped). Cross-repo rules ship from
-> `.claude/rules-global/*.md` to `~/.claude/rules/` via setup.sh — loaded once at user level, never duplicated project-side.
+> `.claude/rules-global/` (the `*.md` rules and the path-scoped domain folders) to `~/.claude/rules/` via setup.sh — loaded once at user level, never duplicated project-side.
 
 ## Agents — the four lanes
 

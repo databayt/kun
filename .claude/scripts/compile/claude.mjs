@@ -25,6 +25,9 @@ export function installDrift(ctx) {
   };
   flat(join(ctx.kun, ".claude/agents"), join(home, "agents"), "agent");
   flat(join(ctx.kun, ".claude/rules-global"), join(home, "rules"), "rule");
+  // Domain folders (next-16/, rust/, ...): every rule file but the _templates, at the same relative path.
+  const rg = join(ctx.kun, ".claude/rules-global");
+  if (existsSync(rg)) for (const f of walk(rg).filter((f) => f.endsWith(".md") && f.includes("/") && !f.split("/").pop().startsWith("_"))) cmp(join(rg, f), join(home, "rules", f), `rule ${f}`);
   const sdir = join(ctx.kun, ".claude/skills");
   if (existsSync(sdir)) for (const s of walk(sdir)) { const id = s.split("/")[0]; if (!off.has(`skill:${id}`)) cmp(join(sdir, s), join(home, "skills", s), `skill ${s}`); }
   return bad;

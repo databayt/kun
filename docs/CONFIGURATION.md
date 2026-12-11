@@ -21,7 +21,7 @@ Kun's value is its configuration. This is the complete blueprint of every settin
 | Agents          | 19 project + 27 user               | .claude/agents/, ~/.claude/agents/       |
 | Skills          | 3 project + 23 user                | .claude/skills/, ~/.claude/skills/       |
 | MCP Servers     | 27 project + 19 user               | .claude/mcp.json, ~/.claude/mcp.json     |
-| Rules           | 3 project + 29 domain              | .claude/rules/                           |
+| Rules           | 1 project + domain folders         | .claude/rules/, .claude/rules-global/    |
 | Hooks           | 5 events                           | .claude/settings.json                    |
 | Workflows       | 2 executable                       | .claude/workflows/                       |
 | Pattern cards   | 11                                 | .claude/patterns/cards/                  |

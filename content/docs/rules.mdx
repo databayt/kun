@@ -80,11 +80,11 @@ The [quality keywords](/docs/keywords) each read a specific set of domains:
 
 | Scope | Path | Contains |
 |-------|------|----------|
-| Project | `.claude/rules/` | The 9 domain directories + `engine-parity.md` |
-| Portable | `.claude/rules-global/` | The 4 cross-repo rules, shipped by `setup.sh` |
-| User | `~/.claude/rules/` | The portable set, loaded once at user level |
+| Project | `.claude/rules/` | `engine-parity.md` only (kun's own rule) |
+| Portable | `.claude/rules-global/` | The cross-repo rules and the domain directories, shipped by `setup.sh` |
+| User | `~/.claude/rules/` | The portable set, loaded once at user level in every repo |
 
-Cross-repo rules live at user scope and are never duplicated project-side.
+Cross-repo and domain rules live at user scope and are never duplicated project-side: a rule in both places loads twice in every kun session.
 
 ## Adding a rule
 

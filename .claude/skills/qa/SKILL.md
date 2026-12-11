@@ -16,7 +16,7 @@ the verdict**, and **opens one GitHub issue** carrying only the minimal residual
 
 This is the gate between building and shipping — heavier than `/handover` (which reports), lighter on the
 human than a manual QA pass. It composes, it does not redefine: `/check` for the static gate, the 17 niche
-keywords (`.claude/agents/quality.md`), the rules' Fix sections (`.claude/rules/`), and `handover.js`'s
+keywords (`.claude/agents/quality.md`), the rules' Fix sections (`.claude/rules-global/`), and `handover.js`'s
 adversarial RECHECK.
 
 ## Usage

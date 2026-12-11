@@ -59,19 +59,20 @@ export function uninstall(claude, manifestPath, out = console.log) {
     return 0;
   }
   if (!isObject(m)) throw new Error("manifest is not an object");
-  const targets = { skills: true, agents: false, workflows: false, rules: false };
+  // manifest key → [folder under ~/.claude, entries are folders]; rule_dirs are the domain-rule folders in rules/
+  const targets = { skills: ["skills", true], agents: ["agents", false], workflows: ["workflows", false], rules: ["rules", false], rule_dirs: ["rules", true] };
   const safe = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
   const removed = [];
-  for (const [key, dirKind] of Object.entries(targets)) {
+  for (const [key, [sub, dirKind]] of Object.entries(targets)) {
     for (const name of m[key] || []) {
       if (typeof name !== "string" || !safe.test(name)) continue;
-      const target = path.join(claude, key, name);
+      const target = path.join(claude, sub, name);
       if (dirKind && isRealDir(target)) {
         rmDir(target);
-        removed.push(`${key}/${name}`);
+        removed.push(`${sub}/${name}`);
       } else if (!dirKind && isFile(target)) {
         fs.rmSync(target);
-        removed.push(`${key}/${name}`);
+        removed.push(`${sub}/${name}`);
       }
     }
   }
@@ -131,6 +132,7 @@ export function prune(kun, claude, manifestPath, out = console.log) {
     agents: names(path.join(kun, ".claude/agents"), ".md"),
     workflows: names(path.join(kun, ".claude/workflows"), ".js"),
     rules: names(path.join(kun, ".claude/rules-global"), ".md"),
+    rule_dirs: names(path.join(kun, ".claude/rules-global"), "dir"),
   };
   const pruned = [];
   if (isFile(manifestPath)) {
@@ -146,6 +148,7 @@ export function prune(kun, claude, manifestPath, out = console.log) {
       agents: [path.join(claude, "agents"), false],
       workflows: [path.join(claude, "workflows"), false],
       rules: [path.join(claude, "rules"), false],
+      rule_dirs: [path.join(claude, "rules"), true],
     };
     for (const [key, [base, dirKind]] of Object.entries(targets)) {
       for (const name of old[key] || []) {
@@ -154,10 +157,10 @@ export function prune(kun, claude, manifestPath, out = console.log) {
         const target = path.join(base, name);
         if (dirKind && isDir(target)) {
           rmDir(target);
-          pruned.push(`${key}/${name}`);
+          pruned.push(`${path.basename(base)}/${name}`);
         } else if (!dirKind && isFile(target)) {
           fs.rmSync(target);
-          pruned.push(`${key}/${name}`);
+          pruned.push(`${path.basename(base)}/${name}`);
         }
       }
     }

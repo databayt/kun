@@ -101,9 +101,9 @@ for f in "$ROOT"/.claude/rules/*.md; do copy_one "$f" "$CO/rules/$(basename "$f"
 # Cross-repo rules ship from rules-global/ (installed to ~/.claude/rules by setup.sh)
 for f in "$ROOT"/.claude/rules-global/*.md; do [ -e "$f" ] || continue; copy_one "$f" "$CO/rules/$(basename "$f")"; done
 # Rule corpus — domain subdirs (react-19/, next-16/, ...) with atomic severity-tagged rules
-for f in "$ROOT"/.claude/rules/*/*.md; do
+for f in "$ROOT"/.claude/rules-global/*/*.md; do
   [ -e "$f" ] || continue
-  rel="${f#$ROOT/.claude/rules/}"
+  rel="${f#$ROOT/.claude/rules-global/}"
   copy_one "$f" "$CO/rules/$rel"
 done
 # Workflows — saved multi-agent scripts the command verbs invoke (handover.js, qa.js).
