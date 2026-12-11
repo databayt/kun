@@ -44,9 +44,9 @@ steal ordinary sentences, and they are reached by **address** only:
   else the name is an ordinary word, also as a plain opening word: "run this script" and "product
   shot of the dashboard" stay where they were typed. Its `keywords` still route from anywhere, so
   they are phrases, never the bare name.
-- The root unit (`"level": "root"`). Any of its words opening the prompt addresses it ("ceo what
-  next"), and none of them routes from the middle of a sentence. A prompt typed inside it never
-  leaves, because its work names the departments all the time.
+- The root unit (`"level": "root"`), with every word it has: "ceo, what next" reaches it; "the CEO of
+  the school asked for a quote" stays in sales. A prompt typed inside it never leaves, because its
+  work names the departments all the time.
 
 An address wins over the words of the department the prompt was typed in. `exam.mjs stay` checks the
 other direction with which-department questions typed in their own department: the router may send

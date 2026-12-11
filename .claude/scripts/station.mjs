@@ -1595,10 +1595,10 @@ const DEPT_WORDS = {
   video: ["video", "فيديو", "الفيديو"],
 }
 // A unit whose own name is an everyday word routes by that name only when the prompt is addressed to it: the name alone,
-// or the name and a separator ("script: the intro film", "finance, where are we"). Anywhere else, and even as a plain
-// opening word, it is an ordinary word ("run this script", "product shot of the dashboard" stay where they were typed).
-// That is a sub that declares word: "door". The root unit is addressed by any of its words opening the prompt ("ceo what
-// next"), since nobody opens a sentence with its name by accident. A sub's keywords route from anywhere.
+// or the name and a separator ("script: the intro film", "ceo, what next"). Anywhere else, and even as a plain opening
+// word, it is an ordinary word ("run this script", "product shot of the dashboard", "the CEO of the school asked for a
+// quote" stay where they were typed). That is a sub that declares word: "door", and the root unit with every word it
+// has. A sub's keywords route from anywhere.
 const isRoot = (d) => (loadPack(d) || {}).level === "root"
 function deptWords(d) {
   const p = loadPack(d) || {}
@@ -1607,11 +1607,6 @@ function deptWords(d) {
   // a sub-department's words route to its parent (pack.subs)
   const sub = (p.subs ?? []).flatMap((s) => [...(s.word === "door" ? [] : [s.name, s.title_ar]), ...asList(s.keywords?.en), ...asList(s.keywords?.ar)])
   return [...new Set([d, ...asList(DEPT_WORDS[d]), ...asList(k.en), ...asList(k.ar), ...sub].filter(Boolean))]
-}
-const opensWith = (text, phrase) => {
-  const t = norm(text)
-  const p = norm(phrase)
-  return !!p && (t === p || t.startsWith(p + " "))
 }
 const namedFirst = (text, phrase) => {
   const p = norm(phrase)
@@ -1623,7 +1618,7 @@ const namedFirst = (text, phrase) => {
 // The department a prompt is addressed to by a door word, or null.
 function addressed(d, text) {
   const p = loadPack(d) || {}
-  if (p.level === "root") return [d, p.title_ar, ...asList(p.keywords?.en), ...asList(p.keywords?.ar)].filter(Boolean).some((w) => opensWith(text, w))
+  if (p.level === "root") return [d, p.title_ar, ...asList(p.keywords?.en), ...asList(p.keywords?.ar)].filter(Boolean).some((w) => namedFirst(text, w))
   return (p.subs ?? []).filter((s) => s.word === "door").flatMap((s) => [s.name, s.title_ar]).filter(Boolean).some((w) => namedFirst(text, w))
 }
 const hasDeptWord = (d, text) => deptWords(d).some((w) => hasPhrase(text, w))
