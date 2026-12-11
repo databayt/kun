@@ -55,7 +55,8 @@
       "التطبيق لا يعمل",
       "التطبيق معطل"
     ]
-  }
+  },
+  "next": ["tech.mobile.release", "tech.repo.check"]
 }
 ---
 
@@ -79,3 +80,5 @@ Fix the {{platform}} app of {{repo}}: {{symptom}}.
 
 ## Deliverable
 - The root cause and the fix on main with Refs #N, shown working on the platform named (a screenshot or a short recording).
+
+Done when: the symptom no longer reproduces on the platform named and the fix is on main with its evidence.

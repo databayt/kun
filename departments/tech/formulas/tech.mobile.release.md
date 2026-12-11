@@ -53,7 +53,8 @@
       "ارفع التطبيق",
       "ابن نسخة التطبيق"
     ]
-  }
+  },
+  "next": ["tech.mobile.review"]
 }
 ---
 
@@ -78,3 +79,7 @@ Prepare release {{version}} of the {{platform}} app of {{repo}}: build, sign, ch
 ## Deliverable
 - The signed build, its path and size, the version and build number, and what changed since the last release.
 - One line for the owner: what to approve to publish it.
+
+Done when: the signed build exists with its version, build number, size and change list, and the approval line is written.
+
+Stops at: the owner's yes before any upload to a store.

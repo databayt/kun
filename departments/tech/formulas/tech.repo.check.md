@@ -37,7 +37,8 @@
       "هل هو سليم",
       "فحص المستودع"
     ]
-  }
+  },
+  "next": ["tech.infra.deploy", "tech.quality.run", "tech.web.release"]
 }
 ---
 
@@ -54,7 +55,9 @@ Run the pre-ship gate on {{repo}}: typecheck, build, tests; report ready or bloc
 
 ## Constraints
 - Fix only mechanical errors the gate names; anything larger becomes an issue.
-- Never commit from this order.
+- Never commit from this order, because the check only reads the tree and a commit would hide what it found.
 
 ## Deliverable
 READY TO SHIP or BLOCKED, with the first failing command and its error.
+
+Done when: the verdict is stated, and a BLOCKED one names the first failing command with its error.

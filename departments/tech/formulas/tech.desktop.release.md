@@ -45,7 +45,8 @@
       "ابن تطبيق سطح المكتب",
       "أصدر تطبيق الجهاز"
     ]
-  }
+  },
+  "next": ["tech.desktop.review", "tech.infra.watch"]
 }
 ---
 
@@ -65,8 +66,12 @@ Prepare the {{version}} release of the Machine desktop app in {{repo}}: tests gr
 ## Constraints
 - Run cargo test in src-tauri and the front-end checks first; a red check blocks the release.
 - Keep the stable signing certificate; never create a new one.
-- Publishing the release and any update that reaches teammates waits for Abdout's yes.
+- Publishing the release and any update that reaches teammates waits for the owner's yes, because it reaches every teammate's machine.
 
 ## Deliverable
 - The checks that passed, the build artifacts per platform and the release notes.
-- The one line Abdout runs to publish, then the release watched after it goes out.
+- The one line the owner runs to publish, then the release watched after it goes out.
+
+Done when: the checks are green, the signed build artifacts exist per platform, the notes are written and the one publish line is handed over.
+
+Stops at: the owner's yes before the release is published.

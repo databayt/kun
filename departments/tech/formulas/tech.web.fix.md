@@ -52,7 +52,8 @@
       "مشكلة في الموقع",
       "الصفحة لا تفتح"
     ]
-  }
+  },
+  "next": ["tech.repo.check", "tech.web.release", "tech.infra.watch"]
 }
 ---
 
@@ -77,3 +78,5 @@ Fix {{page}} in {{repo}}: {{symptom}}.
 ## Deliverable
 - The root cause in one line, with the evidence that proves it.
 - The fix committed on main with Refs #N, the check that passed, and the page watched live after the deploy.
+
+Done when: the page works live after the deploy and the root cause and evidence are written on the issue.

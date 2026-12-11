@@ -45,7 +45,8 @@
       "هل هو جاهز للشحن",
       "فحص قبل العرض"
     ]
-  }
+  },
+  "next": ["tech.quality.url", "tech.quality.security", "tech.quality.signed"]
 }
 ---
 
@@ -66,8 +67,12 @@ Run the quality pass on {{block}} in {{repo}}: qa, check, tests and the security
 ## Constraints
 - Detect and verify before fixing; fix only the safe tiers on your own.
 - Anything left over goes into one signoff issue for a person; the pass never approves its own result.
-- Never touch production data.
+- Never touch production data, because a pass on a live school must not change what the school sees.
 
 ## Deliverable
 - A verdict: ready or blocked, with the evidence for each check.
 - Fixes committed with Refs #N, and one signoff issue for the rest.
+
+Done when: the verdict is stated with evidence for each check and the signoff issue exists for what was left.
+
+Stops at: the signoff, which a person gives.

@@ -82,8 +82,76 @@
   ],
   "prompt": "prompt.md",
   "defaultDriver": "claude",
+  "card": {
+    "purpose": "What the company sells works, ships and stays up.",
+    "purpose_ar": "ما تبيعه الشركة يعمل ويُشحن ويبقى قائمًا.",
+    "owns": [
+      "the code of the products on main (hogwarts, mkan, kun, codebase, the Kun app)",
+      "the pre-ship gate and the production deploy of each repo",
+      "the Android, iOS and desktop apps and their releases",
+      "the quality pass on a block before it ships",
+      "the health of the scheduled jobs and CI"
+    ],
+    "not": [
+      {
+        "what": "What to build and why: the idea, the spec and the acceptance",
+        "to": "rnd"
+      },
+      {
+        "what": "Deciding a user report: the fix is made here, the decision is the desk's",
+        "to": "desk"
+      },
+      {
+        "what": "Telling a school about an outage and keeping the incident record",
+        "to": "incidents"
+      }
+    ],
+    "accountabilities": [
+      "Build and fix the pages and flows of the web products",
+      "Take finished work to verified production, with the owner's yes",
+      "Keep the Android, iOS and desktop apps working and releasable",
+      "Keep hosting, deploys, jobs and CI green",
+      "Pass every block through quality before it ships"
+    ],
+    "in": [
+      {
+        "from": "rnd",
+        "what": "an approved spec with its acceptance"
+      },
+      {
+        "from": "desk",
+        "what": "a user report accepted as a defect"
+      }
+    ],
+    "out": [
+      {
+        "to": "desk",
+        "what": "a fix that is live, so the reporter can be told"
+      },
+      {
+        "to": "incidents",
+        "what": "a restored service, so the school can be told"
+      }
+    ],
+    "metric": {
+      "result": "accepted issues live this week",
+      "leading": "red on main (CI and deploys)"
+    },
+    "cadence": [],
+    "gates": [
+      "A production deploy and an app release wait for the owner's yes",
+      "Production data is touched only inside the agreed window, with the owner's yes",
+      "A QA signoff is given by a person, never by the pass that ran it"
+    ]
+  },
+  "formulas": ["tech.lane.plan", "tech.order.pickup"],
   "quickActions": [
     {
+      "id": "quick.tech.0",
+      "formula": "tech.repo.check",
+      "subs": [
+        "infra"
+      ],
       "label_ar": "افحص قبل الشحن",
       "label_en": "Pre-ship check",
       "prompt": "شغّل فحص ما قبل الشحن على المستودع الحالي وأعطني الحالة: جاهز أو محظور مع السبب.",
@@ -91,6 +159,11 @@
       "description_ar": "شغّل فحص ما قبل الشحن على المستودع الحالي واحصل على جاهز أو محظور مع السبب."
     },
     {
+      "id": "quick.tech.1",
+      "formula": "tech.repo.check",
+      "subs": [
+        "infra"
+      ],
       "label_ar": "أصلح الأخطاء",
       "label_en": "Fix errors",
       "prompt": "أصلح أخطاء TypeScript وlint والبناء حتى يصبح كل شيء أخضر.",
@@ -98,13 +171,183 @@
       "description_ar": "أصلح أخطاء TypeScript وlint والبناء في حلقة حتى يصبح كل شيء أخضر من جديد."
     },
     {
+      "id": "quick.tech.2",
+      "formula": "tech.infra.watch",
+      "subs": [
+        "infra"
+      ],
       "label_ar": "راقب الإنتاج",
       "label_en": "Watch production",
       "prompt": "تحقق من آخر نشر في الإنتاج: لقطة، أخطاء الكونسول والشبكة.",
       "description_en": "Check the latest production deploy: a screenshot, console and network errors.",
       "description_ar": "افحص آخر نشر في الإنتاج: لقطة شاشة وأخطاء الكونسول والشبكة."
     },
-    {"label_en": "Open my issues", "label_ar": "افتح مهامي", "open": "/issues", "icon": "ListChecks", "lane": "lookup", "description_en": "The issues generated for your lane, scored for you.", "description_ar": "المهام المولدة لمسارك، مرتبة لك."}
+    {"id": "quick.tech.3", "subs": ["web"], "label_en": "Open my issues", "label_ar": "افتح مهامي", "open": "/issues", "icon": "ListChecks", "lane": "lookup", "description_en": "The issues generated for your lane, scored for you.", "description_ar": "المهام المولدة لمسارك، مرتبة لك."},
+    {
+      "id": "tech.web.build",
+      "subs": [
+        "web"
+      ],
+      "label_ar": "ابنِ صفحة",
+      "label_en": "Build a page",
+      "prompt": "Build a new page on a web product: tell me the page and what a person does on it, and mirror an existing page.",
+      "description_en": "A new page, form or table that mirrors an existing one, in both languages.",
+      "description_ar": "صفحة أو نموذج أو جدول جديد يحاكي نمطًا قائمًا، بالعربية والإنجليزية."
+    },
+    {
+      "id": "tech.web.fix",
+      "subs": [
+        "web"
+      ],
+      "label_ar": "أصلح صفحة",
+      "label_en": "Fix a page",
+      "prompt": "Fix a broken page: reproduce it, name the root cause, make the smallest fix and watch it live.",
+      "description_en": "Reproduce, name the cause, fix it small and watch it live.",
+      "description_ar": "أعد المشكلة وسمِّ السبب وأصلحها بأصغر تعديل وراقبها في الإنتاج."
+    },
+    {
+      "id": "tech.web.release",
+      "subs": [
+        "web"
+      ],
+      "label_ar": "أصدر كتلة",
+      "label_en": "Release a block",
+      "prompt": "Release a finished block: run handover and check, then stop and ask before the production deploy.",
+      "description_en": "Handover and check first; the production step waits for your yes.",
+      "description_ar": "فحص التسليم والجودة أولًا؛ وخطوة الإنتاج تنتظر موافقتك."
+    },
+    {
+      "id": "tech.mobile.fix",
+      "subs": [
+        "mobile"
+      ],
+      "label_ar": "أصلح التطبيق",
+      "label_en": "Fix the app",
+      "prompt": "Fix a bug in the Android or iOS app: tell me the platform and what fails, and reproduce it before changing code.",
+      "description_en": "Reproduce on the platform, name the cause, fix it on main.",
+      "description_ar": "أعد المشكلة على المنصة وسمِّ السبب وأصلحها على main."
+    },
+    {
+      "id": "tech.mobile.release",
+      "subs": [
+        "mobile"
+      ],
+      "label_ar": "جهّز إصدار التطبيق",
+      "label_en": "Prepare app release",
+      "prompt": "Prepare the next app release: build, sign and check, then stop before the store.",
+      "description_en": "A signed build and one line to approve; nothing goes to a store.",
+      "description_ar": "نسخة موقّعة وسطر واحد للموافقة؛ لا شيء يصل إلى المتجر."
+    },
+    {
+      "id": "tech.mobile.review",
+      "subs": [
+        "mobile"
+      ],
+      "label_ar": "أرقام التطبيق",
+      "label_en": "App numbers",
+      "prompt": "Give me the mobile numbers this week: releases live in the stores and the open app defects.",
+      "description_en": "What is live in the stores and the open app defects.",
+      "description_ar": "ما هو منشور في المتاجر وأخطاء التطبيق المفتوحة."
+    },
+    {
+      "id": "tech.infra.deploy",
+      "subs": [
+        "infra"
+      ],
+      "label_ar": "انشر مستودعًا",
+      "label_en": "Deploy a repo",
+      "prompt": "Plan the production deploy of a repo and stop for my yes before the first command.",
+      "description_en": "The deploy plan with the restore point; nothing runs before your yes.",
+      "description_ar": "خطة النشر مع نقطة الاستعادة؛ لا شيء يعمل قبل موافقتك."
+    },
+    {
+      "id": "tech.infra.health",
+      "subs": [
+        "infra"
+      ],
+      "label_ar": "ما الأحمر",
+      "label_en": "What is red",
+      "prompt": "List what is red now: failing jobs, red CI and errored deploys, longest first.",
+      "description_en": "Red jobs and red CI, with the first error and the first fix.",
+      "description_ar": "الوظائف الحمراء وفحوص التكامل الفاشلة مع أول خطأ وأول إصلاح."
+    },
+    {
+      "id": "tech.desktop.release",
+      "subs": [
+        "desktop"
+      ],
+      "label_ar": "أصدر تطبيق كن",
+      "label_en": "Release the Kun app",
+      "prompt": "Prepare the next Kun app release: tests, signed builds and notes, then stop before publishing.",
+      "description_en": "Tested, signed and noted; publishing waits for your yes.",
+      "description_ar": "مُختبَر وموقّع ومدوَّن؛ والنشر ينتظر موافقتك."
+    },
+    {
+      "id": "tech.desktop.fix",
+      "subs": [
+        "desktop"
+      ],
+      "label_ar": "أصلح تطبيق كن",
+      "label_en": "Fix the Kun app",
+      "prompt": "Fix a bug in the Kun desktop app: tell me what fails and on which system, and name the cause first.",
+      "description_en": "Cause named, fix on main, tests green.",
+      "description_ar": "السبب مسمّى والإصلاح على main والاختبارات خضراء."
+    },
+    {
+      "id": "tech.desktop.review",
+      "subs": [
+        "desktop"
+      ],
+      "label_ar": "أرقام تطبيق كن",
+      "label_en": "Kun app numbers",
+      "prompt": "Give me the desktop numbers this week: who is on the current version and which machines are fully ready.",
+      "description_en": "Teammates on the current version and machines at full readiness.",
+      "description_ar": "من على النسخة الحالية والأجهزة الجاهزة بالكامل."
+    },
+    {
+      "id": "tech.quality.run",
+      "subs": [
+        "quality"
+      ],
+      "label_ar": "فحص الجودة",
+      "label_en": "Quality pass",
+      "prompt": "Run the quality pass on a block and say ready or blocked with the evidence.",
+      "description_en": "Ready or blocked, with the evidence and one signoff issue.",
+      "description_ar": "جاهز أو محظور مع الدليل ومسألة توقيع واحدة."
+    },
+    {
+      "id": "tech.quality.url",
+      "subs": [
+        "quality"
+      ],
+      "label_ar": "افحص رابطًا",
+      "label_en": "Check a URL",
+      "prompt": "Run the quality checks on one URL and list each failure with its fix.",
+      "description_en": "Every check with a verdict and the evidence for each failure.",
+      "description_ar": "كل فحص بحكمه والدليل لكل فشل."
+    },
+    {
+      "id": "tech.quality.security",
+      "subs": [
+        "quality"
+      ],
+      "label_ar": "فحص أمني",
+      "label_en": "Security pass",
+      "prompt": "Run a security pass on a repo and rank the findings; change no code.",
+      "description_en": "Ranked findings with file, cause and smallest fix.",
+      "description_ar": "نتائج مرتبة بالملف والسبب وأصغر إصلاح."
+    },
+    {
+      "id": "tech.quality.signed",
+      "subs": [
+        "quality"
+      ],
+      "label_ar": "الكتل الموقعة",
+      "label_en": "Signed blocks",
+      "prompt": "Show which blocks have a signed QA, which wait and which are blocked.",
+      "description_en": "The QA state of every block, from its signoff issue.",
+      "description_ar": "حالة الجودة لكل كتلة من مسألة توقيعها."
+    }
   ],
   "cards": [
     "claude-md",
@@ -138,7 +381,72 @@
         "en": ["web", "website", "web app", "frontend", "nextjs"],
         "ar": ["الويب", "تطبيق ويب", "الواجهة الأمامية"]
       },
-      "formulas": ["tech.web.fix", "tech.web.build"],
+      "card": {
+        "purpose": "Pages and flows on the web products that work for the people using them",
+        "purpose_ar": "صفحات ومسارات منتجات الويب تعمل لمن يستخدمها",
+        "owns": [
+          "the pages, forms and tables of the web products (hogwarts, mkan, codebase)",
+          "the fix of a broken page or flow, including inside the installed web app",
+          "the release of a finished block to the client"
+        ],
+        "not": [
+          {
+            "what": "The native Android and iOS apps and their store releases",
+            "to": "mobile"
+          },
+          {
+            "what": "Is the block ready to ship: the quality pass on a block",
+            "to": "quality"
+          },
+          {
+            "what": "The production deploy cycle and the health of the hosting",
+            "to": "infra"
+          },
+          {
+            "what": "What to build and why",
+            "to": "rnd"
+          }
+        ],
+        "accountabilities": [
+          "Build new pages, forms and tables to the mirror pattern",
+          "Fix a broken page or flow",
+          "Take a finished block to verified production"
+        ],
+        "in": [
+          {
+            "from": "rnd",
+            "what": "an approved spec with its acceptance"
+          },
+          {
+            "from": "desk",
+            "what": "an accepted report of a broken page"
+          },
+          {
+            "from": "quality",
+            "what": "a signed QA on the block"
+          }
+        ],
+        "out": [
+          {
+            "to": "quality",
+            "what": "a block ready for its quality pass"
+          },
+          {
+            "to": "desk",
+            "what": "a fix that is live"
+          }
+        ],
+        "metric": {
+          "result": "accepted issues live",
+          "leading": "days from issue to live"
+        },
+        "cadence": [],
+        "gates": [
+          "The production step of a release waits for the owner's yes"
+        ],
+        "split_when": "mkan's web and the school platform's web get a head of their own"
+      },
+      "formulas": ["tech.web.fix", "tech.web.build", "tech.web.release"],
       "items": ["skill:wire", "skill:atom", "skill:block", "skill:template"],
       "repos": ["hogwarts", "codebase", "mkan"],
       "lane": "build"
@@ -151,7 +459,69 @@
         "en": ["mobile", "mobile app", "ios", "android", "swift", "app store"],
         "ar": ["تطبيق الجوال", "أندرويد", "آيفون", "متجر التطبيقات"]
       },
-      "formulas": ["tech.mobile.fix", "tech.mobile.release"],
+      "card": {
+        "purpose": "The Android and iOS apps, working and live in the stores",
+        "purpose_ar": "تطبيقا أندرويد وآيفون يعملان ومنشوران في المتجرين",
+        "owns": [
+          "the Android app and its per-brand APK releases (databayt/android-app)",
+          "the iOS app and its TestFlight builds (databayt/ios-app)",
+          "the fix of a native app defect",
+          "the release builds, signed and waiting for the store"
+        ],
+        "not": [
+          {
+            "what": "A page that breaks inside the installed web app",
+            "to": "web"
+          },
+          {
+            "what": "Is the block ready to ship: the quality pass",
+            "to": "quality"
+          },
+          {
+            "what": "Hosting and the production deploy of the web side the app shows",
+            "to": "infra"
+          }
+        ],
+        "accountabilities": [
+          "Fix a defect in the Android or iOS app",
+          "Prepare a signed release and stop before the store",
+          "Read what is live in the stores and the open app defects"
+        ],
+        "in": [
+          {
+            "from": "web",
+            "what": "the pages the apps mirror, once live"
+          },
+          {
+            "from": "desk",
+            "what": "an accepted report about an app"
+          }
+        ],
+        "out": [
+          {
+            "to": "desk",
+            "what": "a fixed app version, so the reporter can be told"
+          }
+        ],
+        "metric": {
+          "result": "releases live in the stores",
+          "leading": "open app defects"
+        },
+        "cadence": [
+          {
+            "id": "mobile-review",
+            "when": "weekly:sun",
+            "what": "The mobile line in the weekly tech review: releases live and open app defects",
+            "formula": "tech.mobile.review"
+          }
+        ],
+        "gates": [
+          "Any upload to a store waits for the owner's yes",
+          "Signing keys stay in the Keychain"
+        ],
+        "split_when": "Android and iOS each get a head of their own"
+      },
+      "formulas": ["tech.mobile.fix", "tech.mobile.release", "tech.mobile.review"],
       "items": ["skill:pwa"],
       "repos": ["hogwarts", "mkan"],
       "lane": "build"
@@ -171,7 +541,117 @@
         ],
         "ar": ["البنية التحتية", "كلاودفلير", "الاستضافة"]
       },
-      "formulas": ["tech.repo.check"],
+      "card": {
+        "purpose": "Hosting, deploys and jobs that stay green",
+        "purpose_ar": "استضافة ونشر ووظائف تبقى سليمة",
+        "owns": [
+          "the pre-ship gate on a repo",
+          "the production deploy on Cloudflare Workers and Containers, with its database restore point",
+          "DNS, crons and logs of the products",
+          "the job table and the CI of the main repos",
+          "the upkeep of the engine machines: maintain, disk, live state, presence, heartbeat and backups"
+        ],
+        "not": [
+          {
+            "what": "Is the block ready to ship: the quality pass on a block",
+            "to": "quality"
+          },
+          {
+            "what": "Telling the school and keeping the incident record after an outage",
+            "to": "incidents"
+          },
+          {
+            "what": "A teammate's machine setup when someone joins",
+            "to": "rhythm"
+          },
+          {
+            "what": "Keeping the Kun app itself releasable",
+            "to": "desktop"
+          }
+        ],
+        "accountabilities": [
+          "Gate a repo before it ships",
+          "Deploy to production once the owner says yes",
+          "Confirm each deploy is live and healthy",
+          "Find what is red in jobs and CI and name the first fix"
+        ],
+        "in": [
+          {
+            "from": "web",
+            "what": "finished work on main, checked"
+          },
+          {
+            "from": "quality",
+            "what": "a signed QA on the block"
+          }
+        ],
+        "out": [
+          {
+            "to": "incidents",
+            "what": "a restored service, so the school can be told"
+          },
+          {
+            "to": "web",
+            "what": "a verified live deploy"
+          }
+        ],
+        "metric": {
+          "result": "uptime and green deploys",
+          "leading": "red jobs and red CI",
+          "source": "bash ~/.claude/scripts/runs.sh --json"
+        },
+        "cadence": [
+          {
+            "id": "infra-maintain",
+            "when": "daily",
+            "what": "The maintain heartbeat: updates, health and repair on every machine",
+            "job": "maintain"
+          },
+          {
+            "id": "infra-disk",
+            "when": "daily",
+            "what": "The disk watch, hourly: free space, cleaning and archive proposals",
+            "job": "disk"
+          },
+          {
+            "id": "infra-aware",
+            "when": "daily",
+            "what": "Live state of jobs, disk and spend, refreshed every half hour",
+            "job": "aware"
+          },
+          {
+            "id": "infra-presence",
+            "when": "daily",
+            "what": "The presence service runs all day so pushes wait while someone is at the Mac",
+            "job": "presence"
+          },
+          {
+            "id": "infra-heartbeat",
+            "when": "daily",
+            "what": "The four-hour heartbeat that shows the engine is alive",
+            "job": "hermes:databayt-4h-heartbeat"
+          },
+          {
+            "id": "infra-backup",
+            "when": "daily",
+            "what": "The CRM database backup",
+            "job": "twenty-backup"
+          },
+          {
+            "id": "infra-review",
+            "when": "weekly:sun",
+            "what": "The infra line in the weekly tech review: red jobs and red CI",
+            "formula": "tech.infra.health"
+          }
+        ],
+        "gates": [
+          "A production deploy waits for the owner's yes",
+          "A rollback or a DNS change waits for the owner's yes",
+          "Production data is touched only inside the agreed window"
+        ],
+        "split_when": "the engine machines' upkeep gets a head separate from the products' hosting"
+      },
+      "formulas": ["tech.repo.check", "tech.infra.deploy", "tech.infra.watch", "tech.infra.health"],
       "items": [
         "skill:ship",
         "skill:watch",
@@ -199,7 +679,70 @@
         ],
         "ar": ["تطبيق سطح المكتب", "تطبيق الجهاز", "تطبيق كن"]
       },
-      "formulas": ["tech.desktop.release"],
+      "card": {
+        "purpose": "The Kun desktop app, released and current for the team",
+        "purpose_ar": "تطبيق كن لسطح المكتب، مُصدَر ومحدَّث لدى الفريق",
+        "owns": [
+          "the Kun app (databayt/machine, Rust and Tauri 2)",
+          "its releases and the update feed",
+          "the fix of a defect in the app",
+          "the readiness catalog the app heals a machine against"
+        ],
+        "not": [
+          {
+            "what": "A teammate's machine setup when someone joins",
+            "to": "rhythm"
+          },
+          {
+            "what": "A user report about the app, decided",
+            "to": "desk"
+          },
+          {
+            "what": "The web products and their deploy",
+            "to": "web"
+          }
+        ],
+        "accountabilities": [
+          "Fix a defect in the Kun app",
+          "Prepare a release that is tested, signed and noted",
+          "Read who is on the current version and which machines are ready"
+        ],
+        "in": [
+          {
+            "from": "desk",
+            "what": "an accepted report about the app"
+          },
+          {
+            "from": "rhythm",
+            "what": "a new teammate whose machine must update cleanly"
+          }
+        ],
+        "out": [
+          {
+            "to": "rhythm",
+            "what": "a current app that installs and updates cleanly"
+          }
+        ],
+        "metric": {
+          "result": "teammates on the current version",
+          "leading": "machines at full readiness",
+          "source": "~/.claude/state/readiness.json"
+        },
+        "cadence": [
+          {
+            "id": "desktop-review",
+            "when": "weekly:sun",
+            "what": "The desktop line in the weekly tech review: current version and machine readiness",
+            "formula": "tech.desktop.review"
+          }
+        ],
+        "gates": [
+          "Publishing a release waits for the owner's yes",
+          "The stable signing identity is kept, never replaced"
+        ],
+        "split_when": "a second platform's builds (Windows or Linux) need a head of their own"
+      },
+      "formulas": ["tech.desktop.release", "tech.desktop.fix", "tech.desktop.review"],
       "items": ["agent:rust"],
       "repos": ["machine"],
       "lane": "build"
@@ -219,7 +762,80 @@
         ],
         "ar": ["ضمان الجودة", "الجودة", "فحص الجودة", "التسليم", "تدقيق أمني"]
       },
-      "formulas": ["tech.quality.run"],
+      "card": {
+        "purpose": "The quality pass before a block ships, with a person's signature",
+        "purpose_ar": "فحص الجودة قبل شحن الكتلة، وبتوقيع شخص",
+        "owns": [
+          "the block QA run and its signoff issue (qa-signoff or qa-blocked)",
+          "the per-URL quality checks",
+          "the security pass",
+          "the ready or blocked verdict on a block"
+        ],
+        "not": [
+          {
+            "what": "The mechanical gate on a repo: typecheck, build and tests",
+            "to": "infra"
+          },
+          {
+            "what": "Fixing a broken page the pass found",
+            "to": "web"
+          },
+          {
+            "what": "Deploying the block",
+            "to": "infra"
+          },
+          {
+            "what": "Deciding a user report",
+            "to": "desk"
+          }
+        ],
+        "accountabilities": [
+          "Run the quality pass on a block",
+          "Verify one URL before a demo or handoff",
+          "Run the security pass on a repo",
+          "Read which blocks have a signed QA"
+        ],
+        "in": [
+          {
+            "from": "web",
+            "what": "a block ready for its quality pass"
+          }
+        ],
+        "out": [
+          {
+            "to": "web",
+            "what": "a verdict with the findings to fix"
+          },
+          {
+            "to": "infra",
+            "what": "a signed QA, so the block can deploy"
+          }
+        ],
+        "metric": {
+          "result": "defects caught before release ÷ all defects",
+          "leading": "blocks with a signed QA"
+        },
+        "cadence": [
+          {
+            "id": "quality-scan",
+            "when": "weekly:mon",
+            "what": "The scheduled security scan of the school platform's code",
+            "job": "gh:databayt/hogwarts/codeql.yml"
+          },
+          {
+            "id": "quality-review",
+            "when": "weekly:sun",
+            "what": "The quality line in the weekly tech review: blocks with a signed QA",
+            "formula": "tech.quality.signed"
+          }
+        ],
+        "gates": [
+          "The signoff is a person's: the pass never approves its own result",
+          "Findings of a vulnerability stay out of public issues until fixed"
+        ],
+        "split_when": "a scheduled security scan, dependency upgrades and a security review at each release need a head of their own: a security sub"
+      },
+      "formulas": ["tech.quality.run", "tech.quality.url", "tech.quality.security", "tech.quality.signed"],
       "items": [
         "skill:qa",
         "skill:check",

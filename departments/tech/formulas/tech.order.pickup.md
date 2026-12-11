@@ -42,7 +42,8 @@
       "ابدأ طلب التقنية",
       "مهمة التقنية"
     ]
-  }
+  },
+  "next": ["tech.repo.check", "tech.web.release"]
 }
 ---
 
@@ -60,8 +61,10 @@ Do the tech work order assigned to {{login}}: read it, claim it, do the work and
 
 ## Constraints
 - Do only what the order says; if it is blocked, say so on the issue.
-- Keep to the department's rules; nothing reaches a person without the owner's yes.
+- Keep to the department's rules; nothing reaches a person without the owner's yes, because a message sent to a customer cannot be recalled.
 
 ## Deliverable
 - The work done as the order describes it, checked before you reply.
 - Reply on this issue with one line for the next person: what you did, the gate now, what is left.
+
+Done when: the work the order describes is done and the issue carries the one-line reply.

@@ -97,7 +97,8 @@
     ]
   },
   "model": "opus",
-  "effort": "high"
+  "effort": "high",
+  "next": ["tech.web.fix", "tech.web.build", "tech.quality.run"]
 }
 ---
 
@@ -138,3 +139,5 @@ Lane questions come first and replace any generic question about the same choice
 - Steps as a numbered list: step → tool → model lane → gate (tools and lanes from the recipe above).
 - The actions that need the person's yes, each with its exact command.
 - The first step and what it produces, ending with the question "Shall I start with ...?". Then stop.
+
+Done when: turn 1 is a `kun-questions` block with no plan, or turn 2 is a plan that names each action needing a yes and ends with the question.

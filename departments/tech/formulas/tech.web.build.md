@@ -51,7 +51,8 @@
       "أضف نموذج",
       "أضف جدول"
     ]
-  }
+  },
+  "next": ["tech.repo.check", "tech.web.release"]
 }
 ---
 
@@ -75,3 +76,5 @@ Build {{what}} in {{repo}}.
 
 ## Deliverable
 - The page on main with Refs #N, the build green, and screenshots in Arabic and English at desktop and mobile width.
+
+Done when: the page is on main, the build is green and the four screenshots show it in both languages and both widths.
