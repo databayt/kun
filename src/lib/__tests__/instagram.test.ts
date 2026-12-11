@@ -180,7 +180,7 @@ describe("PNG on the CDN", () => {
     ]);
     await vi.runAllTimersAsync();
     expect((await p).ok).toBe(true);
-    const urls = calls.filter((c) => c.body?.is_carousel_item).map((c) => c.body.image_url);
+    const urls = calls.filter((c) => c.body?.is_carousel_item).map((c) => c.body?.image_url);
     expect(urls).toEqual([
       "https://cdn.databayt.org/b/has-jpeg/01.jpg",
       "https://cdn.databayt.org/b/plain/02.png",
