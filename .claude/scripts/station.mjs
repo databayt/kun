@@ -1793,6 +1793,14 @@ export function sentenceIn(ctx, dept, text, { repo, focus = null, without = null
   }
   return out.sort((x, y) => y.score - x.score || (x.id < y.id ? -1 : 1))
 }
+// The reader's ranked list for the home's ranker: no threshold, no margin (the ranker decides), at most 8 rows, score 0..1.
+// [] when the reader is off or nothing shares a word. `without` leaves one train question out (leave-one-out, as the exam asks).
+export const READ_MAX = 8
+export function read(ctx, dept, text, { repo, focus = null, without = null } = {}) {
+  if (READER_OFF(ctx)) return []
+  const r = sentenceIn(ctx, dept, text, { repo, focus, without })
+  return r.slice(0, READ_MAX).map((x) => ({ id: x.id, score: Math.round(Math.min(1, Math.max(0, x.score)) * 1e4) / 1e4 }))
+}
 function matchIn(ctx, dept, text, repo, focus = null) {
   const { formulas } = loadFormulas(dept)
   const pack = focus ? loadPack(dept) : null
@@ -1857,12 +1865,15 @@ export function match(ctx, dept, text, repo, focusInput = null) {
   const other = door ?? (own ? null : (others.find((d) => hasDeptWord(d, text)) ?? null))
   const d = other ?? dept
   // a text that names another department keeps its phrase-only answer: the sentence reader reads only where it was typed
-  const r = matchIn(other ? { ...ctx, reader: false } : ctx, d, text, repo, other ? null : parseFocus({ ...focusInput, issue: "" }))
+  const focus = other ? null : parseFocus({ ...focusInput, issue: "" })
+  const r = matchIn(other ? { ...ctx, reader: false } : ctx, d, text, repo, focus)
   const lane = laneIn(d, text, repo)
-  if (!lane) return { id: r.id, confidence: r.confidence, dept: other, set: r.set, ...(r.by ? { by: r.by } : {}) }
+  // the reader's list for the home's ranker: the department the answer belongs to; none when the prompt was sent elsewhere
+  const list = other ? [] : read(ctx, d, text, { repo, focus, without: ctx?.without ?? null })
+  if (!lane) return { id: r.id, confidence: r.confidence, dept: other, set: r.set, ...(r.by ? { by: r.by } : {}), read: list }
   // the words name a lane: it sets its slot, and lands on its formula unless the words already chose that formula
   const id = lane.formula && lane.formula !== r.id ? lane.formula : r.id
-  return { id, confidence: Math.max(r.confidence ?? 0, 0.9), dept: other, set: { ...r.set, [lane.slot]: lane.id }, lane: lane.id }
+  return { id, confidence: Math.max(r.confidence ?? 0, 0.9), dept: other, set: { ...r.set, [lane.slot]: lane.id }, lane: lane.id, read: list }
 }
 // The lane a person's words name: its sentence, label or id (en or ar), or an alias of it; the longest phrase wins.
 export function laneIn(dept, text, repo) {
@@ -4006,6 +4017,28 @@ function runTests() {
       eq(top("wibble wobble quuxify"), null, "the holdout line is not read")
       ok(!JSON.stringify([...readerIndex("rd", loadFormulas("rd").formulas, { stem: 0 }).fs]).includes("quuxify"), "its words are nowhere in the index")
     }))
+  t("read: the reader's list, best first, no threshold; [] when off or nothing shares a word", () =>
+    withReader((ctx) => {
+      const r = read(ctx, "rd", "reticulate splines gizmo")
+      eq(r[0].id, "rd.one")
+      ok(r.length <= READ_MAX && r.every((x) => x.score > 0 && x.score <= 1) && r.every((x, i) => i === 0 || r[i - 1].score >= x.score), JSON.stringify(r))
+      ok(read(ctx, "rd", "reticulate").length > 0, "a weak read still lists (the ranker decides)")
+      eq(read(ctx, "rd", "reticulate splines gizmo", { without: "q.rd.1" }), [], "leave-one-out")
+      eq(read({ ...ctx, reader: false }, "rd", "reticulate splines gizmo"), [])
+      eq(read(ctx, "rd", "wibble wobble quuxify"), [], "the holdout line is not read")
+    }))
+  t("match: carries the read of its department, and changes nothing else", () =>
+    withReader((ctx) => {
+      const m = match(ctx, "rd", "reticulate the splines of that gizmo please", "")
+      eq([m.id, m.by, m.dept, m.set], ["rd.one", "sentence", null, {}])
+      eq(m.read, read(ctx, "rd", "reticulate the splines of that gizmo please"))
+      eq(match({ ...ctx, reader: false }, "rd", "reticulate the splines of that gizmo please", "").read, [])
+      eq(match(ctx, "rd", "please make a widget now", "").by, "phrase")
+    }))
+  t("match: a prompt sent to another department carries no read", () => {
+    const m = match(mk("none"), "tech", "video make an academy video for teachers", "")
+    eq([m.dept, m.read], ["video", []])
+  })
   t("norm: Arabic forms fold together", () => eq(norm("إنتاج  فيديو"), norm("انتاج فيديو")))
   console.log(`station: ${pass} passed, ${fails.length} failed`)
   return fails.length === 0
