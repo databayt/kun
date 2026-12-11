@@ -52,7 +52,8 @@
       "ابدأ حلقة الدعم",
       "شغل الحلقة"
     ]
-  }
+  },
+  "next": ["support.case.reply", "support.kb.record", "support.ledger.log"]
 }
 ---
 
@@ -77,3 +78,7 @@ Run one pass of the support loop for school {{school}}: read the groups, triage,
 - A table of the cases touched: case id, kind, priority, stage now.
 - The drafts held at the send gate, each marked DRAFT: not sent.
 - What needs the owner's decision first, in one line.
+
+Done when: the case table, the held drafts and the one line for the owner are written, and nothing has been sent.
+
+Stops at: the send gate, where each held reply waits for the owner's yes.

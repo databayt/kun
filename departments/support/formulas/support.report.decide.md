@@ -62,7 +62,8 @@
       "قائمة البلاغات",
       "البلاغات"
     ]
-  }
+  },
+  "next": ["support.report.fix"]
 }
 ---
 
@@ -91,3 +92,7 @@ Show {{login}} the open user reports in one numbered table, so each can be taken
 ## Deliverable
 - The numbered table: issue link, repo, one-line problem, lane, and your recommendation (take or reject, with the reason).
 - A question to the owner: which numbers to take and which to reject.
+
+Done when: every open report has a recommendation in the numbered table and the take-or-reject question is asked; no report is closed or worked.
+
+Stops at: the owner's decision on each report.

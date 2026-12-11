@@ -57,7 +57,8 @@
       "هل تحتاج الحالة تعديل في الكود",
       "فرز الحالات الواردة"
     ]
-  }
+  },
+  "next": ["support.case.reply", "support.report.decide"]
 }
 ---
 
@@ -86,3 +87,5 @@ Read case {{case_id}} (arrived through the {{door}} door) and decide what it nee
 Exactly one JSON object and nothing else:
 {"kind":"guide|change|both","topic":"<one of the existing topics: login, live-class, mic-camera, app, accounts, timetable, attendance-grades, fees, other>","tier":0-3,"guideSlug":"<slug or null>","confidence":0-1,"reason":"<one line>","formula":{"task":"","context":"","references":[""],"constraints":[""],"deliverable":"","acceptance":[""]}}
 The formula is the work order for the next agent: a task, its context (scrubbed wording), references (guide slugs, code paths), constraints, a deliverable, and acceptance checks that can be proven.
+
+Done when: the answer is one JSON object that parses and carries kind, topic, tier, guideSlug, confidence, reason and the work-order formula.

@@ -49,7 +49,8 @@
       "مجموعات المدرسة",
       "ما الجديد في المجموعات"
     ]
-  }
+  },
+  "next": ["support.case.diagnose", "support.intake.classify", "support.case.reply"]
 }
 ---
 
@@ -73,3 +74,5 @@ Read the WhatsApp groups of school {{school}} since the last run and list the ne
 ## Deliverable
 - The table: case id, kind (login, mic and camera, accounts, timetable, other), priority, and whether the knowledge base already has an answer.
 - One line for the owner: what needs a decision first.
+
+Done when: every new case is in the table with its kind, priority and knowledge-base answer, and the one line for the owner is written.

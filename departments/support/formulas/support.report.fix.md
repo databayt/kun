@@ -46,7 +46,8 @@
       "البلاغات قيد الإصلاح",
       "نفّذ إصلاح المقبول"
     ]
-  }
+  },
+  "next": ["support.report.decide"]
 }
 ---
 
@@ -68,3 +69,5 @@ Fix the open user reports that {{login}} has accepted, one by one, and say what 
 ## Deliverable
 - A table: issue link, repo, state (queued, fixing, in review, done), the commit.
 - One line for the owner: what is waiting for his yes.
+
+Done when: every accepted report is in the table with its state and commit, and each commit names its issue on main.

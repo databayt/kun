@@ -40,7 +40,8 @@
       "حالة الإنتاج",
       "تحقق من النشر"
     ]
-  }
+  },
+  "next": ["support.incident.open", "support.domain.check"]
 }
 ---
 
@@ -61,3 +62,5 @@ Sweep the deploys, uptime and spend of the databayt products once, and say what 
 ## Deliverable
 - A table: product, deploy, uptime, spend, with a green or red mark.
 - The red ones first, each with the one thing to check next.
+
+Done when: every product has a green or red mark and each red one names the next thing to check.

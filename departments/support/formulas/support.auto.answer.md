@@ -50,7 +50,8 @@
       "هل يرسل الرد تلقائياً",
       "بوابة الرد التلقائي"
     ]
-  }
+  },
+  "next": ["support.ledger.log", "support.case.reply"]
 }
 ---
 
@@ -58,7 +59,7 @@
 Decide whether the reply to case {{case_id}} of school {{school}} may be sent without a person. This is the decision record; it sends nothing itself.
 
 ## Context
-- The switches are `$support.auto` in .claude/engine.json: enabled (off until the bench passes and Abdout flips it), minScore, kbOnly, chat, quietHours.
+- The switches are `$support.auto` in .claude/engine.json: enabled (off until the bench passes and the owner flips it), minScore, kbOnly, chat, quietHours.
 - Today: {{today}}
 
 ## References
@@ -74,3 +75,7 @@ Decide whether the reply to case {{case_id}} of school {{school}} may be sent wi
 ## Deliverable
 - The decision: auto or held, with the six conditions each marked pass or fail.
 - When auto: the ledger line to write (case id, entry id, score, by:"auto"). When held: the draft for the owner.
+
+Done when: the decision is stated as auto or held, with each of the six conditions marked pass or fail.
+
+Stops at: the owner's yes on any reply that is held.

@@ -45,7 +45,8 @@
       "تجهيز مدرسة جديدة",
       "تبني المدرسة للنظام"
     ]
-  }
+  },
+  "next": ["support.school.adoption", "support.kb.record"]
 }
 ---
 
@@ -70,3 +71,7 @@ Take {{school}} from yes to live on {{repo}}: setup, data, training and the firs
 ## Deliverable
 - A go-live checklist: each step done, owner, and date.
 - The questions the school asked, recorded in the knowledge base.
+
+Done when: the go-live checklist shows each step with an owner and a date, and the questions the school asked are recorded in the knowledge base.
+
+Stops at: the owner's yes before anything is sent to the school.

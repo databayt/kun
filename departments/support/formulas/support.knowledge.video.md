@@ -48,7 +48,8 @@
       "فيديو للمساعدة",
       "مقطع شرح ناقص"
     ]
-  }
+  },
+  "next": ["support.knowledge.gap"]
 }
 ---
 
@@ -71,3 +72,5 @@ Say which support videos for school {{school}} are missing, by comparing the hel
 ## Deliverable
 - A table: guide or gap, clip present (yes, no, stale), reason.
 - A brief of at most six lines for the single most useful missing clip: the flow, the audience, the language, the length.
+
+Done when: every guide or gap has a clip status and the brief for the one most useful missing clip is written; nothing is recorded or published.

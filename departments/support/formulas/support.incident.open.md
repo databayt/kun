@@ -71,7 +71,8 @@
       "ابدأ حادثة",
       "استجابة للحادثة"
     ]
-  }
+  },
+  "next": ["support.deploy.sweep", "support.domain.check"]
 }
 ---
 
@@ -98,3 +99,7 @@ Open an incident for repo {{repo}}: {{what}}. Start at severity {{severity}} and
 ## Deliverable
 - The severity you confirm, the cause so far, and the next step with its risk.
 - The postmortem draft once recovery is verified, as a question for the owner before it is posted.
+
+Done when: the severity, the cause so far and the next step with its risk are stated, and no rollback or production change has been made.
+
+Stops at: the owner's yes on a rollback, a production change or posting the postmortem.

@@ -75,7 +75,8 @@
       "مدخل قاعدة المعرفة",
       "سجل الحل"
     ]
-  }
+  },
+  "next": ["support.knowledge.gap", "support.knowledge.video"]
 }
 ---
 
@@ -103,3 +104,5 @@ Turn the solved case {{case_id}} ({{case_kind}}) into one entry of the support k
 ## Deliverable
 - The entry in the knowledge base, with its kind, in Arabic first and English mirrored.
 - One line stating which case id it came from.
+
+Done when: the entry exists in the knowledge base in Arabic and English with its kind, and the case id it came from is stated.

@@ -98,7 +98,8 @@
       "أجب عن الحالات",
       "ردود الدعم"
     ]
-  }
+  },
+  "next": ["support.ledger.log", "support.kb.record"]
 }
 ---
 
@@ -131,3 +132,7 @@ Draft the replies for the open cases of school {{school}} that wait for an answe
 - A numbered list of drafts, each marked DRAFT: not sent, with its case id and the one-line reason for the answer.
 - The cases that have no answer yet, as questions for the owner.
 - One line saying where the drafts are held.
+
+Done when: every waiting case has a draft marked DRAFT: not sent in the draft folder, and none has been sent.
+
+Stops at: the owner's yes on each reply at the send gate.

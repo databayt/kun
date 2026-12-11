@@ -71,3 +71,5 @@ Do the work order assigned to {{login}}: read it, claim it, do what it asks, log
 ## Deliverable
 - The result logged where the order says.
 - Reply on this issue with one line for the next person: what you did, where it stands, what is left.
+
+Done when: the order's result is logged where the order says and the one-line reply is on the issue.

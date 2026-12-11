@@ -74,7 +74,8 @@
       "أعد إنتاج المشكلة",
       "افحص الحالة"
     ]
-  }
+  },
+  "next": ["support.case.reply", "support.kb.record"]
 }
 ---
 
@@ -103,3 +104,5 @@ Find the cause of case {{case_id}} ({{case_kind}}) for school {{school}} and say
 ## Deliverable
 - The cause in two lines, what you reproduced, and the fix with its risk.
 - If the fix needs a prod write or a code change, say so as a question for the owner. Write nothing.
+
+Done when: the cause is stated in two lines with what was reproduced, and any production write or code change is posed as a question to the owner.

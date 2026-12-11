@@ -40,7 +40,8 @@
       "صحة البريد",
       "أي نطاق يحتاج تجديدا"
     ]
-  }
+  },
+  "next": ["support.incident.open", "support.deploy.sweep"]
 }
 ---
 
@@ -60,3 +61,5 @@ Check the company domains once: expiry, renewal, DNS and mail records, and say w
 ## Deliverable
 - A table: domain, expiry date, auto-renew, mail records, with a green or red mark.
 - What needs renewing or fixing first, as a question for the owner.
+
+Done when: every domain has its expiry, auto-renew and mail records marked green or red, and the first renewal or fix is posed as a question to the owner.

@@ -51,7 +51,8 @@
       "أغلق الحالة",
       "سجل النتيجة"
     ]
-  }
+  },
+  "next": ["support.kb.record", "support.desk.review"]
 }
 ---
 
@@ -75,3 +76,5 @@ Log the outcome of case {{case_id}} for school {{school}} in the support ledger,
 ## Deliverable
 - The ledger updated: stage (old to new), date, outcome.
 - One line saying what is still open on the case.
+
+Done when: the ledger line holds the stage change, the date and the outcome, and one line says what is still open on the case.

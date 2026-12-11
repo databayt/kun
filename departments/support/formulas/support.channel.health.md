@@ -49,7 +49,8 @@
       "آخر الرسائل في القنوات",
       "هل القنوات تعمل"
     ]
-  }
+  },
+  "next": ["support.group.read", "support.desk.review"]
 }
 ---
 
@@ -73,3 +74,5 @@ Report the health of every support door of school {{school}} and the latest mess
 ## Deliverable
 - One table: door, state (live, off, failing), last message time, messages today, and the reason when it is not live.
 - One line for the owner: which door needs a person first.
+
+Done when: the table lists every door with its state and last message time, and one line names the door that needs a person first.

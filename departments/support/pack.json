@@ -1,8 +1,89 @@
 {
   "name": "support",
-  "autopilot": {"enabled": false, "decision": null, "allow": [], "max_runs_per_day": 2},
+  "autopilot": {
+    "enabled": false,
+    "decision": null,
+    "allow": [],
+    "max_runs_per_day": 2
+  },
   "title": "Support",
   "title_ar": "الدعم",
+  "card": {
+    "purpose": "A school that asks gets an answer, and the answer is kept.",
+    "purpose_ar": "المدرسة التي تسأل تحصل على جواب، والجواب يُحفظ.",
+    "owns": [
+      "the support cases from the school groups and the report dialog, and their ledger",
+      "the knowledge base and the help guides behind the chatbot",
+      "the incident records and the weekly deploy and domain checks",
+      "the go-live checklist of a signed school",
+      "the user-report queue: what was accepted, what is being fixed"
+    ],
+    "not": [
+      {
+        "what": "Finding, quoting and signing a school, and collecting its instalments",
+        "to": "sales"
+      },
+      {
+        "what": "Restoring a down service and writing the code fix for a report",
+        "to": "tech"
+      },
+      {
+        "what": "Making a how-to video",
+        "to": "video"
+      }
+    ],
+    "accountabilities": [
+      "Answer every school case and user report",
+      "Keep each answer in the knowledge base so it is found next time",
+      "Triage an outage, tell the school and keep the record",
+      "Take a signed school from yes to live and check it is used",
+      "Review the department's numbers each week"
+    ],
+    "in": [
+      {
+        "from": "sales",
+        "what": "a signed school, ready to go live"
+      },
+      {
+        "from": "ceo",
+        "what": "the owner's yes on every reply that reaches a person"
+      }
+    ],
+    "out": [
+      {
+        "to": "tech",
+        "what": "a decided user report and a case that needs a code change"
+      },
+      {
+        "to": "video",
+        "what": "a brief for a missing how-to video"
+      },
+      {
+        "to": "sales",
+        "what": "a school that is live and in use, and a school at risk"
+      }
+    ],
+    "metric": {
+      "result": "cases resolved ÷ cases opened this week",
+      "leading": "cases waiting for a person",
+      "source": "~/.claude/state/support/scorecard.json"
+    },
+    "cadence": [
+      {
+        "id": "support-review",
+        "when": "weekly:sun",
+        "what": "The support review: each sub's two numbers and the case that waited longest",
+        "formula": "support.desk.review"
+      }
+    ],
+    "gates": [
+      "Nothing reaches a school, a teacher or a parent until the owner says yes to that reply",
+      "A production write, a rollback or a renewal waits for the owner's yes",
+      "A user report is worked only after the owner has accepted it",
+      "Automatic answers stay off until the owner turns them on"
+    ],
+    "split_when": "school onboarding gets a head of its own once more than a handful of schools are live"
+  },
   "keywords": {
     "en": [
       "support",
@@ -46,48 +127,452 @@
       "default": true,
       "title": "Support desk",
       "title_ar": "مكتب الدعم",
-      "keywords": {
-        "en": ["desk", "help desk", "support desk", "ticket", "school groups", "channels", "whatsapp groups", "chatbot threads", "report dialog", "help center", "door health", "reports", "open reports", "accepted reports", "take or reject", "fix the reports"],
-        "ar": ["مكتب الدعم", "تذكرة", "مجموعات المدارس", "القنوات", "مجموعات واتساب", "الشات بوت", "نافذة البلاغ", "مركز المساعدة", "صحة القنوات", "البلاغات", "البلاغات المفتوحة", "البلاغات المقبولة", "أصلح البلاغات"]
+      "card": {
+        "purpose": "Every school case and user report gets an answer",
+        "purpose_ar": "كل حالة من مدرسة وكل بلاغ من مستخدم يحصل على جواب",
+        "owns": [
+          "the support cases and their ledger",
+          "the school WhatsApp groups and the chatbot threads as doors",
+          "the draft replies held at the send gate",
+          "the user-report queue: open, accepted, being fixed"
+        ],
+        "not": [
+          {
+            "what": "Many schools down at once, or production down: one school's problem is a case here, many schools or production is an incident, and the owner or the incidents seat decides which",
+            "to": "incidents"
+          },
+          {
+            "what": "Writing a solved answer into the knowledge base so it is found next time: answering the case is desk, keeping the answer is knowledge",
+            "to": "knowledge"
+          },
+          {
+            "what": "The code fix for a user report: desk decides and tracks the report, the fix itself is the web or mobile seat",
+            "to": "web"
+          }
+        ],
+        "accountabilities": [
+          "Read the school doors and sort each new case by kind and priority",
+          "Diagnose a case on the demo tenant and draft the reply",
+          "Log each case outcome in the ledger",
+          "Decide the open user reports and track the accepted ones to done",
+          "Review the desk's two numbers each week"
+        ],
+        "in": [
+          {
+            "from": "sales",
+            "what": "a school that pays and has a problem"
+          },
+          {
+            "from": "knowledge",
+            "what": "a live entry that answers the case"
+          }
+        ],
+        "out": [
+          {
+            "to": "knowledge",
+            "what": "a solved case to write down"
+          },
+          {
+            "to": "tech",
+            "what": "an accepted user report and a case that needs a code change"
+          },
+          {
+            "to": "incidents",
+            "what": "a case that turns out to hit many schools"
+          }
+        ],
+        "metric": {
+          "result": "cases resolved ÷ cases opened this week",
+          "leading": "replies waiting for a person",
+          "source": "~/.claude/state/support/scorecard.json"
+        },
+        "cadence": [
+          {
+            "id": "desk-ingest",
+            "when": "daily",
+            "what": "New asks from the school doors become cases, all day",
+            "job": "support:ingest"
+          },
+          {
+            "id": "desk-sla",
+            "when": "daily",
+            "what": "Cases waiting on a person are checked against their reply time, all day",
+            "job": "support:sla"
+          },
+          {
+            "id": "desk-digest",
+            "when": "daily",
+            "what": "The daily digest of open cases, waiting replies and SLA at risk",
+            "job": "support:digest"
+          },
+          {
+            "id": "desk-ledger",
+            "when": "weekly:thu",
+            "what": "The ledger of first-reply times is rebuilt from the groups",
+            "job": "support:ledger"
+          }
+        ],
+        "gates": [
+          "Every reply is a draft held at the send gate until the owner says yes, one by one",
+          "A reply goes only to the school's reply chat, never to a person in a direct message",
+          "A production write or a code change is a question for the owner, never done on a read",
+          "Automatic answers stay off until the owner turns them on"
+        ]
       },
-      "formulas": ["support.case.diagnose", "support.case.reply", "support.group.read", "support.kb.record", "support.ledger.log", "support.loop.run", "support.auto.answer", "support.channel.health", "support.report.decide", "support.report.fix"],
-      "items": ["skill:school-support", "agent:support", "skill:alabidae-support", "skill:report"],
-      "repos": ["hogwarts", "mkan", "kun"]
+      "keywords": {
+        "en": [
+          "desk",
+          "help desk",
+          "support desk",
+          "ticket",
+          "school groups",
+          "channels",
+          "whatsapp groups",
+          "chatbot threads",
+          "report dialog",
+          "help center",
+          "door health",
+          "reports",
+          "open reports",
+          "accepted reports",
+          "take or reject",
+          "fix the reports"
+        ],
+        "ar": [
+          "مكتب الدعم",
+          "تذكرة",
+          "مجموعات المدارس",
+          "القنوات",
+          "مجموعات واتساب",
+          "الشات بوت",
+          "نافذة البلاغ",
+          "مركز المساعدة",
+          "صحة القنوات",
+          "البلاغات",
+          "البلاغات المفتوحة",
+          "البلاغات المقبولة",
+          "أصلح البلاغات"
+        ]
+      },
+      "formulas": [
+        "support.case.diagnose",
+        "support.case.reply",
+        "support.group.read",
+        "support.intake.classify",
+        "support.ledger.log",
+        "support.loop.run",
+        "support.auto.answer",
+        "support.channel.health",
+        "support.report.decide",
+        "support.report.fix",
+        "support.desk.review"
+      ],
+      "items": [
+        "skill:school-support",
+        "agent:support",
+        "skill:alabidae-support",
+        "skill:report"
+      ],
+      "repos": [
+        "hogwarts",
+        "mkan",
+        "kun"
+      ]
     },
     {
       "name": "knowledge",
       "title": "Knowledge",
       "title_ar": "المعرفة",
-      "keywords": {
-        "en": ["knowledge", "answers", "kb", "help guides", "support videos", "knowledge gaps"],
-        "ar": ["المعرفة", "الإجابات", "الأدلة", "فيديوهات الدعم", "فجوات المعرفة"]
+      "card": {
+        "purpose": "An answer given once is found the next time",
+        "purpose_ar": "الجواب الذي يُعطى مرة واحدة يوجد في المرة التالية",
+        "owns": [
+          "the knowledge-base entries and their kinds",
+          "the help guides",
+          "the gap list: questions with no answer yet",
+          "the bench score of the answer lanes"
+        ],
+        "not": [
+          {
+            "what": "Answering the case itself and logging its outcome in the ledger",
+            "to": "desk"
+          },
+          {
+            "what": "Making a how-to video: knowledge notices the missing clip and writes the brief, the video department makes it",
+            "to": "video"
+          },
+          {
+            "what": "Replies that reach a person: an entry is not a send",
+            "to": "desk"
+          }
+        ],
+        "accountabilities": [
+          "Record each solved case as a scrubbed entry, Arabic first",
+          "Find the questions the knowledge base cannot answer, and rank them",
+          "Brief the support clip that is missing",
+          "Promote the drafted entries each day"
+        ],
+        "in": [
+          {
+            "from": "desk",
+            "what": "a solved case to write down"
+          }
+        ],
+        "out": [
+          {
+            "to": "desk",
+            "what": "a live entry that answers the next case"
+          },
+          {
+            "to": "video",
+            "what": "the brief for a missing how-to clip"
+          }
+        ],
+        "metric": {
+          "result": "questions answered from the knowledge base ÷ all questions",
+          "leading": "gaps open"
+        },
+        "cadence": [
+          {
+            "id": "knowledge-promote",
+            "when": "daily",
+            "what": "Drafted knowledge entries are promoted after the scrub",
+            "job": "support:promote"
+          },
+          {
+            "id": "knowledge-bench",
+            "when": "weekly:fri",
+            "what": "The answer lanes are scored against the labelled cases",
+            "job": "support:bench"
+          }
+        ],
+        "gates": [
+          "An entry holds no personal data: the user and the school, never a name, a number or message text",
+          "A recorded entry goes live only through the scrub gate",
+          "A clip is only a brief here: nothing is recorded or published"
+        ]
       },
-      "formulas": ["support.kb.record", "support.knowledge.gap", "support.knowledge.video"],
-      "items": ["skill:school-support"],
-      "repos": ["hogwarts"]
+      "keywords": {
+        "en": [
+          "knowledge",
+          "answers",
+          "kb",
+          "help guides",
+          "support videos",
+          "knowledge gaps"
+        ],
+        "ar": [
+          "المعرفة",
+          "الإجابات",
+          "الأدلة",
+          "فيديوهات الدعم",
+          "فجوات المعرفة"
+        ]
+      },
+      "formulas": [
+        "support.kb.record",
+        "support.knowledge.gap",
+        "support.knowledge.video"
+      ],
+      "items": [
+        "skill:school-support"
+      ],
+      "repos": [
+        "hogwarts"
+      ]
     },
     {
       "name": "incidents",
       "title": "Incidents",
       "title_ar": "الحوادث",
-      "keywords": {
-        "en": ["incidents", "incident", "outage", "downtime", "postmortem"],
-        "ar": ["الحوادث", "حادث", "انقطاع الخدمة"]
+      "card": {
+        "purpose": "An outage is triaged, the school is told, and the record is kept",
+        "purpose_ar": "الانقطاع يُفرز، والمدرسة تُخبر، والسجل يُحفظ",
+        "owns": [
+          "the incident issue and its postmortem",
+          "the deploy, uptime and spend sweep",
+          "the domain, DNS and mail health check"
+        ],
+        "not": [
+          {
+            "what": "Restoring the service: incidents triages, tells the school and keeps the record, the restore itself is infra",
+            "to": "infra"
+          },
+          {
+            "what": "One school's problem: a single school is a case, not an incident",
+            "to": "desk"
+          },
+          {
+            "what": "Renewing a domain or changing a record without the owner's yes",
+            "to": "ceo"
+          }
+        ],
+        "accountabilities": [
+          "Open and classify an incident from P0 to P3",
+          "Sweep deploys, uptime and spend, and hand each red to an incident",
+          "Check domain expiry, DNS and mail each week",
+          "Write the postmortem once recovery is verified"
+        ],
+        "in": [
+          {
+            "from": "desk",
+            "what": "a case that turns out to hit many schools"
+          },
+          {
+            "from": "infra",
+            "what": "the service restored"
+          }
+        ],
+        "out": [
+          {
+            "to": "infra",
+            "what": "the diagnosis and the restore to run"
+          },
+          {
+            "to": "desk",
+            "what": "the line to tell the schools"
+          }
+        ],
+        "metric": {
+          "result": "time to restore",
+          "leading": "red customer-facing checks"
+        },
+        "cadence": [
+          {
+            "id": "incidents-domains",
+            "when": "weekly:sun",
+            "what": "The domain and mail probe: expiry, DNS and mail records",
+            "job": "domains"
+          }
+        ],
+        "gates": [
+          "A rollback or a production change waits for the owner's yes",
+          "A renewal, a purchase or a DNS change waits for the owner's yes",
+          "The postmortem is posted only after the owner reads it"
+        ],
+        "split_when": "domain and mail health gets a seat of its own when it opens more than one issue a month"
       },
-      "formulas": ["support.incident.open", "support.deploy.sweep", "support.domain.check"],
-      "items": ["skill:incident", "skill:monitor", "skill:domains"]
+      "keywords": {
+        "en": [
+          "incidents",
+          "incident",
+          "outage",
+          "downtime",
+          "postmortem"
+        ],
+        "ar": [
+          "الحوادث",
+          "حادث",
+          "انقطاع الخدمة"
+        ]
+      },
+      "formulas": [
+        "support.incident.open",
+        "support.deploy.sweep",
+        "support.domain.check"
+      ],
+      "items": [
+        "skill:incident",
+        "skill:monitor",
+        "skill:domains"
+      ]
     },
     {
       "name": "success",
       "title": "Success",
       "title_ar": "نجاح العملاء",
-      "keywords": {
-        "en": ["success", "school onboarding", "adoption", "go live", "onboard a school", "customer success"],
-        "ar": ["نجاح العملاء", "تأهيل مدرسة", "الإطلاق", "تبني النظام", "بدء المدرسة"]
+      "card": {
+        "purpose": "A signed school goes live and keeps using the product",
+        "purpose_ar": "المدرسة التي وقّعت تبدأ العمل وتواصل استخدام النظام",
+        "owns": [
+          "the go-live checklist of each school",
+          "the usage report of a live school",
+          "the questions a new school asked in its first weeks"
+        ],
+        "not": [
+          {
+            "what": "Winning and signing the school: a signed school arrives from deals",
+            "to": "deals"
+          },
+          {
+            "what": "Collecting its instalments and recording a payment",
+            "to": "payments"
+          },
+          {
+            "what": "A live school's problem after the first weeks: that is a case",
+            "to": "desk"
+          }
+        ],
+        "accountabilities": [
+          "Take a signed school from yes to live",
+          "Check each live school is really using the product",
+          "Record the questions a new school asked in the knowledge base",
+          "Review the sub's two numbers each week"
+        ],
+        "in": [
+          {
+            "from": "deals",
+            "what": "a signed school, ready to go live"
+          }
+        ],
+        "out": [
+          {
+            "to": "payments",
+            "what": "a school that is live and in use, so its instalments can follow"
+          },
+          {
+            "to": "knowledge",
+            "what": "the questions a new school asked"
+          }
+        ],
+        "metric": {
+          "result": "schools live and paying",
+          "leading": "onboarding steps done per school",
+          "source": "~/hogwarts/scripts/crm/.data/sales-metrics.json"
+        },
+        "cadence": [
+          {
+            "id": "success-review",
+            "when": "weekly:sun",
+            "what": "The success line in the weekly support review: schools live and paying, steps done",
+            "formula": "support.success.review"
+          }
+        ],
+        "gates": [
+          "Nothing is sent to the school until the owner says yes",
+          "Production is touched only inside the agreed window, after school hours",
+          "The usage report reads the production database, so the owner says yes before it runs"
+        ],
+        "split_when": "more than five schools are in their first month at once"
       },
-      "formulas": ["support.school.onboard"],
-      "items": ["skill:school-support"],
-      "repos": ["hogwarts"]
+      "keywords": {
+        "en": [
+          "success",
+          "school onboarding",
+          "adoption",
+          "go live",
+          "onboard a school",
+          "customer success"
+        ],
+        "ar": [
+          "نجاح العملاء",
+          "تأهيل مدرسة",
+          "الإطلاق",
+          "تبني النظام",
+          "بدء المدرسة"
+        ]
+      },
+      "formulas": [
+        "support.school.onboard",
+        "support.school.adoption",
+        "support.success.review"
+      ],
+      "items": [
+        "skill:school-support"
+      ],
+      "repos": [
+        "hogwarts"
+      ]
     }
   ],
   "constraints": [
@@ -104,7 +589,12 @@
     "adapter": "none",
     "gates": [],
     "stages": [],
-    "signals": ["issues:dept:support", "sprint", "drive", "habit"]
+    "signals": [
+      "issues:dept:support",
+      "sprint",
+      "drive",
+      "habit"
+    ]
   },
   "items": [
     "skill:report",
@@ -114,13 +604,29 @@
     "skill:school-support",
     "agent:support"
   ],
-  "repos": ["hogwarts", "kun", "mkan"],
-  "docs": ["onboarding", "delivery", "email", "slack", "crm"],
+  "repos": [
+    "hogwarts",
+    "kun",
+    "mkan"
+  ],
+  "docs": [
+    "onboarding",
+    "delivery",
+    "email",
+    "slack",
+    "crm"
+  ],
   "prompt": "prompt.md",
   "defaultDriver": "claude",
+  "formulas": [
+    "support.order.pickup"
+  ],
   "quickActions": [
     {
       "id": "support.group.read",
+      "subs": [
+        "desk"
+      ],
       "label_ar": "اقرأ مجموعات المدرسة",
       "label_en": "Read the school groups",
       "prompt": "اقرأ مجموعات واتساب للمدرسة منذ آخر مرة، ولخّص الحالات الجديدة في جدول مرقّم مع الأولوية.",
@@ -129,6 +635,9 @@
     },
     {
       "id": "support.case.reply",
+      "subs": [
+        "desk"
+      ],
       "label_ar": "صغ الردود",
       "label_en": "Draft replies",
       "prompt": "صغ ردوداً قصيرة للحالات المفتوحة من قاعدة المعرفة، وأوقفها عند بوابة الإرسال لأراجعها.",
@@ -137,6 +646,9 @@
     },
     {
       "id": "support.loop.run",
+      "subs": [
+        "desk"
+      ],
       "label_ar": "شغّل حلقة الدعم",
       "label_en": "Run the support loop",
       "prompt": "شغّل حلقة الدعم الآن: اقرأ، صنّف، شخّص على الإنتاج، صغ الرد، وسجّل في الدفتر.",
@@ -145,6 +657,9 @@
     },
     {
       "id": "support.report.decide",
+      "subs": [
+        "desk"
+      ],
       "label_ar": "البلاغات المفتوحة",
       "label_en": "Open reports",
       "prompt": "اعرض البلاغات المفتوحة في جدول مرقّم لأختار منها.",
@@ -153,6 +668,9 @@
     },
     {
       "id": "support.deploy.sweep",
+      "subs": [
+        "incidents"
+      ],
       "label_ar": "فحص النشر",
       "label_en": "Deploy sweep",
       "prompt": "افحص النشر والتوفر والتكلفة لمنتجات databayt وصعّد أي أحمر.",
@@ -161,6 +679,9 @@
     },
     {
       "id": "support.domain.check",
+      "subs": [
+        "incidents"
+      ],
       "label_ar": "صحة النطاقات",
       "label_en": "Domain health",
       "prompt": "افحص انتهاء النطاقات وDNS والبريد وأخبرني بما يحتاج تجديداً.",
@@ -169,6 +690,10 @@
     },
     {
       "id": "support.channel.news",
+      "formula": "support.group.read",
+      "subs": [
+        "desk"
+      ],
       "label_ar": "ما الجديد في المجموعات؟",
       "label_en": "What is new in the groups",
       "prompt": "اقرأ مجموعات واتساب للمدرسة منذ آخر مرة، وقل لي ما الجديد في سطور قليلة مع رقم الحالة فقط.",
@@ -177,6 +702,9 @@
     },
     {
       "id": "support.channel.health",
+      "subs": [
+        "desk"
+      ],
       "label_ar": "صحة القنوات",
       "label_en": "Channel health",
       "prompt": "افحص صحة كل أبواب الدعم: واتساب والشات بوت ونافذة البلاغ ومركز المساعدة، مع آخر رسالة في كل باب.",
@@ -185,6 +713,10 @@
     },
     {
       "id": "support.channel.chatbot",
+      "formula": "support.channel.health",
+      "subs": [
+        "desk"
+      ],
       "label_ar": "رسائل الشات بوت اليوم",
       "label_en": "Chatbot messages today",
       "prompt": "اعرض رسائل الشات بوت اليوم في جدول مرقّم، وأي واحدة لم يجد لها جواباً.",
@@ -193,6 +725,9 @@
     },
     {
       "id": "support.knowledge.gap",
+      "subs": [
+        "knowledge"
+      ],
       "label_ar": "أي سؤال بلا جواب؟",
       "label_en": "Which question has no answer",
       "prompt": "اعرض الأسئلة التي لا تملك قاعدة المعرفة جواباً لها، مرتبة بعدد تكرارها.",
@@ -201,6 +736,9 @@
     },
     {
       "id": "support.kb.record",
+      "subs": [
+        "knowledge"
+      ],
       "label_ar": "احفظ جواباً",
       "label_en": "Save an answer",
       "prompt": "سجّل الحالة المحلولة كمدخل في قاعدة المعرفة بعد التنقية، واسألني عن رقم الحالة.",
@@ -209,6 +747,9 @@
     },
     {
       "id": "support.knowledge.video",
+      "subs": [
+        "knowledge"
+      ],
       "label_ar": "أي فيديو دعم ينقص؟",
       "label_en": "Which support video is missing",
       "prompt": "قارن أدلة المساعدة والفجوات بفيديوهات الدعم على الشبكة، وقل لي أي فيديو ينقص، واكتب موجزاً لأهمها.",
@@ -217,6 +758,9 @@
     },
     {
       "id": "support.report.fix",
+      "subs": [
+        "desk"
+      ],
       "label_ar": "أصلح المقبول",
       "label_en": "Fix the accepted",
       "prompt": "أصلح البلاغات التي قبلتها واحداً واحداً، وكل التزام يذكر رقم المسألة.",
@@ -225,6 +769,10 @@
     },
     {
       "id": "support.report.status",
+      "formula": "support.report.fix",
+      "subs": [
+        "desk"
+      ],
       "label_ar": "ما قيد الإصلاح؟",
       "label_en": "What is being fixed",
       "prompt": "اعرض البلاغات المقبولة وحالة كل منها: في الانتظار، قيد الإصلاح، قيد المراجعة، أو منتهية.",
@@ -233,15 +781,71 @@
     },
     {
       "id": "support.incident.open",
+      "subs": [
+        "incidents"
+      ],
       "label_ar": "افتح حادثاً",
       "label_en": "Open an incident",
       "prompt": "افتح حادثاً: صنّف الشدة من P0 إلى P3، وشخّص، وأخبرني بالإصلاح أو التراجع.",
       "description_en": "Open an incident: classify P0 to P3, diagnose, and say fix or roll back.",
       "description_ar": "افتح حادثاً: صنّف الشدة من P0 إلى P3، وشخّص، وقل إصلاح أم تراجع."
     },
-    {"label_en": "Open the support desk", "label_ar": "افتح مكتب الدعم", "open": "/support", "icon": "LifeBuoy", "lane": "lookup", "description_en": "The support inbox: cases, replies waiting, the ledger.", "description_ar": "صندوق الدعم: الحالات والردود المنتظرة والسجل."}
+    {
+      "id": "support.school.onboard",
+      "subs": [
+        "success"
+      ],
+      "label_ar": "أدخل مدرسة جديدة",
+      "label_en": "Onboard a school",
+      "prompt": "Take a signed school from yes to live: list the go-live steps with an owner and a date for each. Read only; send nothing to the school until I say yes.",
+      "description_en": "The go-live checklist of a signed school, each step with an owner and a date.",
+      "description_ar": "قائمة إطلاق المدرسة التي وقّعت، لكل خطوة مسؤول وتاريخ.",
+      "route": "plan"
+    },
+    {
+      "id": "support.school.adoption",
+      "subs": [
+        "success"
+      ],
+      "label_ar": "هل تستخدم المدرسة النظام؟",
+      "label_en": "Is the school using it",
+      "prompt": "Check whether a school that went live is really using the product: what it used this week and the next step. Ask me before reading production; send nothing.",
+      "description_en": "What a live school used this week, and the next step if it is not using the product.",
+      "description_ar": "ما استخدمته المدرسة التي أُطلقت هذا الأسبوع، والخطوة التالية إن لم تستخدم النظام.",
+      "route": "plan"
+    },
+    {
+      "id": "support.success.review",
+      "subs": [
+        "success"
+      ],
+      "label_ar": "أرقام نجاح العملاء",
+      "label_en": "Success numbers",
+      "prompt": "Read the success numbers: schools live and paying, and onboarding steps done per school. Report UNMEASURED where nothing is recorded; change nothing.",
+      "description_en": "Schools live and paying, and onboarding steps done per school.",
+      "description_ar": "المدارس العاملة والدافعة، وخطوات التأهيل المنجزة لكل مدرسة.",
+      "route": "plan"
+    },
+    {
+      "subs": [
+        "desk"
+      ],
+      "label_en": "Open the support desk",
+      "label_ar": "افتح مكتب الدعم",
+      "open": "/support",
+      "icon": "LifeBuoy",
+      "lane": "lookup",
+      "description_en": "The support inbox: cases, replies waiting, the ledger.",
+      "description_ar": "صندوق الدعم: الحالات والردود المنتظرة والسجل."
+    }
   ],
-  "cards": ["quality", "credentials", "connectors", "dispatch", "hooks"],
+  "cards": [
+    "quality",
+    "credentials",
+    "connectors",
+    "dispatch",
+    "hooks"
+  ],
   "data": "private",
   "plus": [
     {
