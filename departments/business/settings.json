@@ -69,6 +69,16 @@
         "en": "This files one public issue listing the week's hygiene gaps. Go on?",
         "ar": "سيفتح هذا مسألة عامة واحدة بثغرات ترتيب المسائل هذا الأسبوع. هل تتابع؟"
       }
+    },
+    {
+      "key": "cadence",
+      "label": { "en": "Review issues", "ar": "مسائل المراجعة" },
+      "subs": ["rhythm"],
+      "repos": null,
+      "confirm": {
+        "en": "This opens the review issues that are due: one per department per week or month. Go on?",
+        "ar": "سيفتح هذا مسائل المراجعة المستحقة: مسألة لكل قسم في الأسبوع أو الشهر. هل تتابع؟"
+      }
     }
   ],
   "tabs": [

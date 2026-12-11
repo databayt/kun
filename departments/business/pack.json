@@ -350,6 +350,12 @@
             "when": "daily",
             "what": "Run each department's autopilot, where enabled",
             "job": "autopilot"
+          },
+          {
+            "id": "cadence",
+            "when": "daily",
+            "what": "Open the review issues that are due",
+            "job": "cadence"
           }
         ],
         "gates": [
