@@ -702,7 +702,9 @@
         "en": "Replies",
         "ar": "الردود"
       },
-      "subs": null,
+      "subs": [
+        "chat"
+      ],
       "repos": [
         "hogwarts"
       ],
@@ -714,7 +716,9 @@
         "en": "Follow-up list",
         "ar": "قائمة المتابعة"
       },
-      "subs": null,
+      "subs": [
+        "outreach"
+      ],
       "repos": [
         "hogwarts"
       ],
@@ -767,7 +771,9 @@
         "en": "Sync CRM",
         "ar": "مزامنة العملاء"
       },
-      "subs": null,
+      "subs": [
+        "leads"
+      ],
       "repos": [
         "mkan"
       ],
@@ -779,7 +785,9 @@
         "en": "Clean CRM",
         "ar": "تنظيف السجلات"
       },
-      "subs": null,
+      "subs": [
+        "leads"
+      ],
       "repos": [
         "mkan"
       ],
@@ -791,7 +799,9 @@
         "en": "Match homes",
         "ar": "مطابقة المنازل"
       },
-      "subs": null,
+      "subs": [
+        "leads"
+      ],
       "repos": [
         "mkan"
       ],
@@ -834,7 +844,9 @@
         "en": "Opportunities",
         "ar": "الفرص"
       },
-      "subs": null,
+      "subs": [
+        "jobs"
+      ],
       "repos": [
         "kun"
       ],
@@ -853,6 +865,21 @@
         "kun"
       ],
       "confirm": null
+    },
+    {
+      "key": "hermes:hogwarts-snapshot-freshness",
+      "label": {
+        "en": "Watch CRM snapshot",
+        "ar": "مراقبة لقطة العملاء"
+      },
+      "subs": null,
+      "repos": [
+        "hogwarts"
+      ],
+      "confirm": {
+        "en": "This may post an alert to the team Slack. Go on?",
+        "ar": "قد يُرسل هذا تنبيهًا إلى سلاك الفريق. هل تتابع؟"
+      }
     }
   ]
 }

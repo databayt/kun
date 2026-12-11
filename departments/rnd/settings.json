@@ -2,6 +2,22 @@
   "$comment": "The rnd department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). `kind` is filled from types.json (the repo's lanes). No stages, so no choice names one. The menu follows Sales: the sub and block selects and at most six tabs on one row, the real work first (`open`), every choice of a new request on the one New tab, Jobs last. New carries no `when`: a conditional choice tab counts in compose only while it is open.",
   "dept": "rnd",
   "open": "issues",
+  "jobs": [
+    {
+      "key": "textbook",
+      "label": { "en": "Convert textbooks", "ar": "تحويل الكتب المدرسية" },
+      "subs": ["curriculum"],
+      "repos": null,
+      "confirm": null
+    },
+    {
+      "key": "harvest",
+      "label": { "en": "Mine real dispatches", "ar": "استخراج حالات التوجيه الفعلية" },
+      "subs": ["benchmark"],
+      "repos": null,
+      "confirm": null
+    }
+  ],
   "tabs": [
     {"id": "issues", "label": {"en": "Issues", "ar": "المسائل"}, "source": "dept-issues"},
     {"id": "kind", "label": {"en": "New", "ar": "جديد"}, "keys": ["kind"]}

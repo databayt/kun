@@ -2,6 +2,75 @@
   "$comment": "The business department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). `kind` is filled from types.json (the repo's lanes). No stages, so no choice names one. The menu follows Sales: the sub and block selects and at most six tabs on one row, the real work first (`open`), every choice of a new request on the one New tab, Jobs last. New carries no `when`: a conditional choice tab counts in compose only while it is open.",
   "dept": "business",
   "open": "issues",
+  "jobs": [
+    {
+      "key": "team-loop",
+      "label": { "en": "Read team group", "ar": "قراءة مجموعة الفريق" },
+      "subs": ["rhythm"],
+      "repos": null,
+      "confirm": {
+        "en": "This files issues from the tasks in the team group. Go on?",
+        "ar": "سيُنشئ هذا مسائل من مهام مجموعة الفريق. هل تتابع؟"
+      }
+    },
+    {
+      "key": "team-digest",
+      "label": { "en": "Team group digest", "ar": "ملخص مجموعة الفريق" },
+      "subs": ["rhythm"],
+      "repos": null,
+      "confirm": null
+    },
+    {
+      "key": "autopilot",
+      "label": { "en": "Run department autopilot", "ar": "تشغيل الطيار الآلي للأقسام" },
+      "subs": ["rhythm"],
+      "repos": null,
+      "confirm": {
+        "en": "This runs each enabled department's lead agent, which may file issues. Go on?",
+        "ar": "سيشغّل هذا وكيل كل قسم مفعَّل، وقد يفتح مسائل. هل تتابع؟"
+      }
+    },
+    {
+      "key": "accept",
+      "label": { "en": "Accept finished issues", "ar": "قبول المسائل المنجزة" },
+      "subs": ["rhythm"],
+      "repos": null,
+      "confirm": {
+        "en": "This closes the issues in review whose evidence holds, with a public comment. Go on?",
+        "ar": "سيغلق هذا المسائل قيد المراجعة التي تثبت أدلتها، مع تعليق عام. هل تتابع؟"
+      }
+    },
+    {
+      "key": "sprint-follow",
+      "label": { "en": "Add next sprint task", "ar": "إضافة مهمة السبرنت التالية" },
+      "subs": ["rhythm"],
+      "repos": null,
+      "confirm": {
+        "en": "This files the next task for each accepted one. Go on?",
+        "ar": "سيفتح هذا المهمة التالية لكل مهمة مقبولة. هل تتابع؟"
+      }
+    },
+    {
+      "key": "sprint-plan",
+      "label": { "en": "Plan next sprint", "ar": "تخطيط السبرنت القادم" },
+      "subs": ["rhythm"],
+      "repos": null,
+      "confirm": {
+        "en": "This writes the next sprint and mirrors it to GitHub. Go on?",
+        "ar": "سيكتب هذا السبرنت القادم وينسخه إلى جيت هب. هل تتابع؟"
+      }
+    },
+    {
+      "key": "issue-hygiene",
+      "label": { "en": "Weekly issue check", "ar": "فحص المسائل الأسبوعي" },
+      "subs": ["rhythm"],
+      "repos": null,
+      "confirm": {
+        "en": "This files one public issue listing the week's hygiene gaps. Go on?",
+        "ar": "سيفتح هذا مسألة عامة واحدة بثغرات ترتيب المسائل هذا الأسبوع. هل تتابع؟"
+      }
+    }
+  ],
   "tabs": [
     {"id": "issues", "label": {"en": "Issues", "ar": "المسائل"}, "source": "dept-issues"},
     {"id": "funding", "label": {"en": "Funding", "ar": "التمويل"}, "source": "sales-funding", "when": {"subs": ["vision"]}},

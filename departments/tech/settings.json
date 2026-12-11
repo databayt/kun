@@ -6,7 +6,7 @@
     {
       "key": "gh:databayt/hogwarts/codeql.yml",
       "label": { "en": "Security scan", "ar": "فحص الأمان" },
-      "subs": null,
+      "subs": ["quality"],
       "repos": ["hogwarts"],
       "confirm": null
     },
@@ -89,6 +89,78 @@
       "subs": ["web"],
       "repos": ["mkan"],
       "confirm": null
+    },
+    {
+      "key": "disk",
+      "label": { "en": "Guard the disk", "ar": "حراسة القرص" },
+      "subs": ["infra"],
+      "repos": null,
+      "confirm": null
+    },
+    {
+      "key": "maintain",
+      "label": { "en": "Maintain the engine", "ar": "صيانة المحرك" },
+      "subs": ["infra"],
+      "repos": null,
+      "confirm": {
+        "en": "This sends the health digest to Slack and the desktop. Go on?",
+        "ar": "سيرسل هذا ملخص الصحة إلى سلاك وسطح المكتب. هل تتابع؟"
+      }
+    },
+    {
+      "key": "twenty-backup",
+      "label": { "en": "Back up the CRM", "ar": "نسخ احتياطي لنظام العملاء" },
+      "subs": ["infra"],
+      "repos": null,
+      "confirm": null
+    },
+    {
+      "key": "aware",
+      "label": { "en": "Refresh live state", "ar": "تحديث الحالة الحية" },
+      "subs": ["infra"],
+      "repos": null,
+      "confirm": null
+    },
+    {
+      "key": "chrome-vault",
+      "label": { "en": "Keep session browser", "ar": "إبقاء متصفح الجلسة" },
+      "subs": ["infra"],
+      "repos": null,
+      "confirm": null
+    },
+    {
+      "key": "remote-control",
+      "label": { "en": "Remote control server", "ar": "خادم التحكم عن بُعد" },
+      "subs": ["infra"],
+      "repos": null,
+      "confirm": null
+    },
+    {
+      "key": "presence",
+      "label": { "en": "Keep Mac awake", "ar": "إبقاء الجهاز مستيقظًا" },
+      "subs": ["infra"],
+      "repos": null,
+      "confirm": null
+    },
+    {
+      "key": "hermes:databayt-4h-heartbeat",
+      "label": { "en": "Engine heartbeat", "ar": "نبض المحرك" },
+      "subs": ["infra"],
+      "repos": null,
+      "confirm": {
+        "en": "This posts a heartbeat report to Slack. Go on?",
+        "ar": "سينشر هذا تقرير النبض في سلاك. هل تتابع؟"
+      }
+    },
+    {
+      "key": "hermes:bridge",
+      "label": { "en": "Slack bridge", "ar": "جسر سلاك" },
+      "subs": ["infra"],
+      "repos": null,
+      "confirm": {
+        "en": "This lets Slack messages start Claude runs. Go on?",
+        "ar": "يتيح هذا لرسائل سلاك تشغيل مهام كلود. هل تتابع؟"
+      }
     }
   ],
   "tabs": [

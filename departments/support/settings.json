@@ -3,7 +3,14 @@
   "dept": "support",
   "open": "waiting",
   "jobs": [
-    {"key": "gh:databayt/kun/domains.yml", "label": {"en": "Domains and mail", "ar": "النطاقات والبريد"}, "subs": ["incidents"], "repos": null, "confirm": {"en": "A failing domain opens a public issue. Go on?", "ar": "إن تعطل نطاق فستُفتح مسألة عامة. هل نتابع؟"}}
+    {"key": "gh:databayt/kun/domains.yml", "label": {"en": "Domains and mail", "ar": "النطاقات والبريد"}, "subs": ["incidents"], "repos": null, "confirm": {"en": "A failing domain opens a public issue. Go on?", "ar": "إن تعطل نطاق فستُفتح مسألة عامة. هل نتابع؟"}},
+    {"key": "support:ingest", "label": {"en": "Read school chats", "ar": "قراءة محادثات المدارس"}, "subs": ["desk"], "repos": ["hogwarts"], "confirm": null},
+    {"key": "support:sla", "label": {"en": "Check reply deadlines", "ar": "فحص مواعيد الرد"}, "subs": ["desk"], "repos": ["hogwarts"], "confirm": null},
+    {"key": "support:digest", "label": {"en": "Write support digest", "ar": "كتابة ملخص الدعم"}, "subs": ["desk"], "repos": ["hogwarts"], "confirm": null},
+    {"key": "support:ledger", "label": {"en": "Count support asks", "ar": "إحصاء طلبات الدعم"}, "subs": ["desk"], "repos": ["hogwarts"], "confirm": null},
+    {"key": "support:promote", "label": {"en": "Add answers to knowledge", "ar": "إضافة الأجوبة إلى المعرفة"}, "subs": ["knowledge"], "repos": ["hogwarts"], "confirm": {"en": "This adds answered cases to the school knowledge base. Go on?", "ar": "سيضيف هذا الحالات المجابة إلى قاعدة معرفة المدرسة. هل تتابع؟"}},
+    {"key": "support:bench", "label": {"en": "Score answer lanes", "ar": "تقييم مسارات الجواب"}, "subs": ["knowledge"], "repos": ["hogwarts"], "confirm": null},
+    {"key": "domains", "label": {"en": "Check domains and mail", "ar": "فحص النطاقات والبريد"}, "subs": ["incidents"], "repos": null, "confirm": {"en": "A failing domain alerts the team. Go on?", "ar": "إن تعطل نطاق فسيُنبَّه الفريق. هل تتابع؟"}}
   ],
   "tabs": [
     {"id": "waiting", "label": {"en": "Waiting", "ar": "بانتظارك"}, "source": "support-panel", "when": {"subs": ["desk"], "repos": ["hogwarts"]}},

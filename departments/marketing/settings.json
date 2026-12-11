@@ -9,14 +9,14 @@
         "en": "Write waiting drafts",
         "ar": "كتابة المسودات المنتظرة"
       },
-      "subs": null,
+      "subs": ["content"],
       "repos": null,
       "confirm": null
     },
     {
       "key": "social-seed",
       "label": { "en": "This week's drafts", "ar": "مسودات هذا الأسبوع" },
-      "subs": null,
+      "subs": ["social"],
       "repos": null,
       "confirm": null
     },
@@ -91,6 +91,53 @@
       "subs": ["social"],
       "repos": ["mkan"],
       "confirm": null
+    },
+    {
+      "key": "social-refill",
+      "label": { "en": "Refill post queue", "ar": "تعبئة طابور المنشورات" },
+      "subs": ["social"],
+      "repos": null,
+      "confirm": null
+    },
+    {
+      "key": "social-nudge",
+      "label": { "en": "Nudge for review", "ar": "تذكير بالمراجعة" },
+      "subs": ["social"],
+      "repos": null,
+      "confirm": {
+        "en": "This messages the team about drafts waiting for review. Go on?",
+        "ar": "سيراسل هذا الفريق بشأن المسودات المنتظرة للمراجعة. هل تتابع؟"
+      }
+    },
+    {
+      "key": "hermes:databayt-weekly-social-plan",
+      "label": { "en": "Weekly social plan", "ar": "خطة التواصل الأسبوعية" },
+      "subs": ["social"],
+      "repos": null,
+      "confirm": {
+        "en": "This posts the week's social plan to Slack. Go on?",
+        "ar": "سينشر هذا خطة التواصل الأسبوعية في سلاك. هل تتابع؟"
+      }
+    },
+    {
+      "key": "hermes:databayt-daily-social-digest",
+      "label": { "en": "Daily social digest", "ar": "ملخص التواصل اليومي" },
+      "subs": ["social"],
+      "repos": null,
+      "confirm": {
+        "en": "This posts the social digest to Slack. Go on?",
+        "ar": "سينشر هذا ملخص التواصل في سلاك. هل تتابع؟"
+      }
+    },
+    {
+      "key": "social-digest",
+      "label": { "en": "Weekly social digest", "ar": "ملخص التواصل الأسبوعي" },
+      "subs": null,
+      "repos": null,
+      "confirm": {
+        "en": "This posts the weekly social digest to Slack. Go on?",
+        "ar": "سينشر هذا ملخص التواصل الأسبوعي في سلاك. هل تتابع؟"
+      }
     }
   ],
   "tabs": [
