@@ -2789,6 +2789,15 @@ function runTests() {
     eq(to("tech", "write the film script for the intro"), "video", "a keyword of the sub routes anywhere")
     eq(to("video", "script: the words for the intro"), null, "addressed to a sub of the department it was typed in")
   })
+  t("match: the root unit is reached by address, and a prompt typed in it never leaves", () => {
+    const m = (dept, text) => match(mk("none"), dept, text, "")
+    eq(m("business", "ceo, what next?").dept, "ceo", "addressed, even past the words of the department it was typed in")
+    eq(m("tech", "ceo: allocate the week across departments").id, "ceo.week.allocate", "the address, then its formula")
+    ok(m("sales", "the school's CEO asked for a quote").dept !== "ceo", "its name mid-sentence is an ordinary word")
+    ok(m("sales", "CEO of the school asked for a quote").dept !== "ceo", "a plain opening word is not an address")
+    const inside = m("ceo", "split this order across sales and tech")
+    eq([inside.id, inside.dept], ["ceo.order.split", null], "typed in the root unit, department words do not move it")
+  })
   t("--page: one sub-table per department that has formulas", () => {
     const all = matrixAll()
     ok(/### Video/.test(all) && /### Sales/.test(all), "a heading per department")

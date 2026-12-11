@@ -1,0 +1,248 @@
+{
+  "name": "ceo",
+  "level": "root",
+  "title": "CEO",
+  "title_ar": "الرئيس التنفيذي",
+  "keywords": {
+    "en": ["ceo"],
+    "ar": ["الرئيس التنفيذي", "المدير التنفيذي"]
+  },
+  "card": {
+    "purpose": "One company moving toward the North Star.",
+    "purpose_ar": "شركة واحدة تتحرك نحو النجم القطبي.",
+    "owns": [
+      "the week's allocation across the eight departments",
+      "the calls that cross departments",
+      "the reading of the company scorecard",
+      "the split of an order into one sub-issue per department"
+    ],
+    "not": [
+      {
+        "what": "Preparing strategy, funding and papers, and recording a decision",
+        "to": "vision"
+      },
+      {
+        "what": "Running the weekly beat, the sprint and onboarding",
+        "to": "rhythm"
+      },
+      {
+        "what": "Cash, costs and the month close",
+        "to": "finance"
+      },
+      {
+        "what": "A price or a quote for a school",
+        "to": "deals"
+      },
+      {
+        "what": "Building, shipping and fixing the products",
+        "to": "tech"
+      },
+      {
+        "what": "A school's case and its answer",
+        "to": "desk"
+      }
+    ],
+    "accountabilities": [
+      "Allocate the week across the departments",
+      "Lay out each cross-department call for the person's decision",
+      "Read every unit's two numbers and name what is red",
+      "Split an order across departments into one sub-issue each"
+    ],
+    "in": [
+      {
+        "from": "tech",
+        "what": "its two numbers and the calls it cannot make alone"
+      },
+      {
+        "from": "business",
+        "what": "its two numbers and the calls it cannot make alone"
+      },
+      {
+        "from": "sales",
+        "what": "its two numbers and the calls it cannot make alone"
+      },
+      {
+        "from": "marketing",
+        "what": "its two numbers and the calls it cannot make alone"
+      },
+      {
+        "from": "video",
+        "what": "its two numbers and the calls it cannot make alone"
+      },
+      {
+        "from": "image",
+        "what": "its two numbers and the calls it cannot make alone"
+      },
+      {
+        "from": "support",
+        "what": "its two numbers and the calls it cannot make alone"
+      },
+      {
+        "from": "rnd",
+        "what": "its two numbers and the calls it cannot make alone"
+      },
+      {
+        "from": "vision",
+        "what": "the prepared options and the premortem"
+      }
+    ],
+    "out": [
+      {
+        "to": "business",
+        "what": "the week's allocation, to turn into the sprint"
+      },
+      {
+        "to": "tech",
+        "what": "a split order's sub-issue for the department"
+      },
+      {
+        "to": "sales",
+        "what": "a split order's sub-issue for the department"
+      },
+      {
+        "to": "vision",
+        "what": "the decision taken, to record"
+      }
+    ],
+    "metric": {
+      "result": "active paying schools",
+      "leading": "units green on the scorecard",
+      "source": ".claude/memory/north_star.json (definition) and node .claude/scripts/exam.mjs tree (the grades)"
+    },
+    "cadence": [
+      {
+        "id": "week-allocation",
+        "when": "weekly:sun",
+        "what": "Allocate the week across the departments",
+        "formula": "ceo.week.allocate"
+      },
+      {
+        "id": "scorecard",
+        "when": "weekly:thu",
+        "what": "Read every unit's numbers and name what is red",
+        "formula": "ceo.scorecard.read"
+      },
+      {
+        "id": "captain-weekly",
+        "when": "weekly:mon",
+        "what": "The captain's Monday plan, run unattended and sent to the person",
+        "job": "captain-weekly"
+      }
+    ],
+    "gates": [
+      "Every call that spends, hires, prices, signs or changes direction waits for the person's yes",
+      "An allocation is a proposal until the person says yes; nothing is filed or posted before",
+      "No issue is created from a split order before the person approves the split"
+    ]
+  },
+  "formulas": ["ceo.week.allocate", "ceo.call.decide", "ceo.scorecard.read", "ceo.order.split"],
+  "description": "The calls across departments: where the week goes, yes or no on a decision, the scorecard, and how an order is split.",
+  "description_ar": "القرارات العابرة للأقسام: أين يذهب الأسبوع، نعم أو لا على قرار، بطاقة الأداء، وتقسيم الطلب.",
+  "items": [
+    "skill:captain",
+    "skill:weekly",
+    "skill:canon",
+    "skill:decide",
+    "skill:premortem",
+    "agent:ceo"
+  ],
+  "repos": ["kun"],
+  "defaultDriver": "claude",
+  "quickActions": [
+    {
+      "id": "ceo.week.allocate",
+      "label_ar": "وزّع الأسبوع",
+      "label_en": "Allocate the week",
+      "prompt": "اقترح توزيع الأسبوع على الأقسام الثمانية، مرتبطاً بعدد المدارس الدافعة. اقتراح فقط، دون إنشاء أي مهمة.",
+      "description_en": "Where the week goes across the eight departments, as a proposal.",
+      "description_ar": "أين يذهب الأسبوع بين الأقسام الثمانية، كاقتراح."
+    },
+    {
+      "id": "ceo.call.decide",
+      "label_ar": "اتخذ قراراً",
+      "label_en": "Decide a call",
+      "prompt": "جهّز هذا القرار المشترك بين الأقسام: الخيارات، المبدأ من المرجع، والتوصية. القرار لي.",
+      "description_en": "Options, one principle and a recommendation for a cross-department call.",
+      "description_ar": "الخيارات ومبدأ واحد وتوصية لقرار يمس أكثر من قسم."
+    },
+    {
+      "id": "ceo.scorecard.read",
+      "label_ar": "بطاقة الأداء",
+      "label_en": "Scorecard",
+      "prompt": "اقرأ بطاقة أداء الشركة: رقما كل قسم ودرجة امتحانه في جدول واحد، وما هو أحمر. اقرأ فقط.",
+      "description_en": "Every unit's two numbers and grade in one table, with what is red.",
+      "description_ar": "رقما كل قسم ودرجته في جدول واحد، وما هو أحمر."
+    },
+    {
+      "id": "ceo.order.split",
+      "label_ar": "قسّم الطلب",
+      "label_en": "Split an order",
+      "prompt": "قسّم هذا الطلب على الأقسام: مهمة أم ومهمة فرعية لكل قسم، مسودة فقط حتى أوافق.",
+      "description_en": "A parent issue and one sub-issue per department, drafted for a yes.",
+      "description_ar": "مهمة أم ومهمة فرعية لكل قسم، مسودة بانتظار الموافقة."
+    }
+  ],
+  "lead": "ceo",
+  "ledger": {
+    "adapter": "none",
+    "gates": [],
+    "stages": [],
+    "signals": ["issues:dept:business", "sprint", "drive"]
+  },
+  "constraints": [
+    "Cash flow first: when two options tie, the one closer to revenue wins.",
+    "This unit reads and decides; it never edits code and never sends anything in the company's name.",
+    "A call that spends, hires, prices, signs or changes direction waits for the person's explicit yes.",
+    "A number with no source is shown as UNMEASURED, never guessed."
+  ],
+  "formula": {
+    "ar": "## المهمة\nسطر واحد: القرار أو التوزيع أو القراءة المطلوبة، وأي الأقسام يمسّ.\n\n## السياق\nالأرقام المؤثرة، والخيارات المطروحة، والموعد النهائي، والتاريخ.\n\n## المراجع\nكل رابط يحتاجه المنفّذ، مع بيان ما هو. أمر العمل يحمل الروابط فقط، ولا يحمل مسارًا محليًا.\n\n## القيود\nما يجب أن يبقى صحيحًا: قواعد الوحدة (تُضاف تلقائيًا) وأي قيد خاص بهذه المهمة.\n\n## المُخرَج\nتوصية واحدة أو جدول واحد، والخطوة التالية. أي إنفاق أو توظيف أو تسعير أو توقيع أو تغيير اتجاه ينتظر موافقة الشخص.",
+    "en": "## Task\nOne line: the allocation, call or reading needed, and which departments it touches.\n\n## Context\nThe numbers that bear on it, the options on the table, the deadline, the date.\n\n## References\nEvery link the worker needs, each with what it is. A work order carries links only, never a local path.\n\n## Constraints\nWhat must hold: the unit's rules (appended automatically) and anything specific to this task.\n\n## Deliverable\nOne recommendation or one table and the next move. Anything that spends, hires, prices, signs or changes direction waits for the person's yes."
+  },
+  "run": {
+    "plan": { "model": "opus", "effort": "high", "agent": "ceo" },
+    "work": { "model": "opus", "effort": "medium", "agent": "ceo" }
+  },
+  "routes": [
+    {
+      "id": "plan",
+      "label_ar": "خطة أولاً",
+      "label_en": "Plan first",
+      "icon": "ListChecks",
+      "description_ar": "الرئيس التنفيذي يقرأ ويقرر، دون تعديل كود أو إرسال",
+      "description_en": "CEO reads and decides; edits no code and sends nothing",
+      "mode": "plan",
+      "lane": "judge",
+      "model": "opus",
+      "effort": "high",
+      "agent": "ceo"
+    },
+    {
+      "id": "do",
+      "label_ar": "نفّذ الآن",
+      "label_en": "Do it now",
+      "icon": "Play",
+      "description_ar": "الرئيس التنفيذي ينفّذ القراءة والتوزيع، وأي إرسال بموافقتك",
+      "description_en": "CEO runs the read or the split; anything sent waits for your yes",
+      "mode": "auto",
+      "lane": "work",
+      "model": "opus",
+      "effort": "medium",
+      "agent": "ceo"
+    },
+    {
+      "id": "quick",
+      "label_ar": "مسار سريع",
+      "label_en": "Quick lane",
+      "icon": "Zap",
+      "description_ar": "مهام صغيرة: بحث وقراءة",
+      "description_en": "Small jobs: lookups and reads",
+      "mode": "auto",
+      "lane": "research",
+      "model": "sonnet",
+      "effort": "low"
+    }
+  ],
+  "defaultRoute": "plan",
+  "data": "private"
+}
