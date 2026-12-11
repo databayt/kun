@@ -60,8 +60,13 @@ Everything a unit offers is a formula seen from another side.
 
 ### Quick actions
 
-- Each is one of three kinds: a formula (`id` is a formula id, optional `set` presets its slots), a
-  page (`open`), or a tool (`exec`). A bare prompt with no formula behind it is not a quick action.
+- Each is one of three kinds: a formula, a page (`open`), or a tool (`exec`). A bare prompt with no
+  formula behind it is not a quick action.
+- Each keeps its own `id`, unique in the pack: the station log keys on it, and the board drops an
+  action whose id is a formula already on the board. A formula action names its formula in
+  `formula`; when its id is itself the id of that formula, `formula` may be left out. `set` presets
+  slots. Two actions on one formula are two ids with the same `formula`.
+- A formula action keeps its `prompt` and labels: the released app sends the prompt on a tap.
 - Each names its home in `subs`. A sub has at least three.
 
 ### Jobs and issues

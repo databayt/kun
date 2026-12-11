@@ -2143,15 +2143,23 @@ export function lintUnit(pack, formulas, info) {
   const ctx = { unit: info.dept ?? pack.name, known: info.known, formulaIds: idSet, jobKeys: info.jobKeys ?? null }
   errs.push(...lintCard(pack.card, "pack.card", ctx))
   for (const s of subs) errs.push(...lintCard(s.card, `pack.subs ${s.name} card`, { ...ctx, unit: s.name, sub: true }))
-  // D. quick actions
+  // D. quick actions: each keeps its own id (the station log keys on it, and the board drops an action whose id is a
+  // board formula), and is one kind: a formula (named by `formula`, or by an id that is itself a formula), a page or a tool
   const qs = asList(pack.quickActions)
+  const seenQ = new Set()
   qs.forEach((q, i) => {
     const e = (m) => errs.push(`pack.quickActions[${i}]${nes(q?.id) ? ` ${q.id}` : ""}: ${m}`)
     if (!plainObj(q)) return e("must be an object")
-    const kinds = ["id", "open", "exec"].filter((k) => q[k] !== undefined)
-    if (kinds.length !== 1) e(`must be exactly one of a formula (id), a page (open) or a tool (exec); found ${kinds.join(" + ") || "none"}`)
-    if (q.id !== undefined) {
-      if (!idSet.has(q.id)) e(`id ${q.id} is not a formula`)
+    if (nes(q.id)) {
+      if (seenQ.has(q.id)) e(`id ${q.id} is used twice (keep each action its own id and name the formula it runs in "formula")`)
+      seenQ.add(q.id)
+    }
+    const formula = q.formula !== undefined ? q.formula : nes(q.id) && idSet.has(q.id) ? q.id : undefined
+    const kinds = [formula !== undefined ? "formula" : null, q.open !== undefined ? "open" : null, q.exec !== undefined ? "exec" : null].filter(Boolean)
+    if (!kinds.length) e(nes(q.id) ? `id ${q.id} is not a formula (name the formula it runs in "formula", or make it a page with open or a tool with exec)` : "must be exactly one of a formula (formula, or an id that is a formula), a page (open) or a tool (exec); found none")
+    if (kinds.length > 1) e(`must be exactly one of a formula, a page (open) or a tool (exec); found ${kinds.join(" + ")}`)
+    if (formula !== undefined) {
+      if (!nes(formula) || !idSet.has(formula)) e(`formula ${formula} is not a formula`)
       if (q.set !== undefined && !plainObj(q.set)) e("set must be an object")
       for (const k of ["prompt", "label_en", "label_ar"]) if (!nes(q[k])) e(`a formula action needs a non-empty ${k}`)
     }
@@ -3172,16 +3180,20 @@ function runTests() {
       if (real) eq(withJob(real), [], `engine.json job ${real}`)
     }, { doc: { jobs: [{ key: "hermes:mini", label: { en: "J", ar: "ج" } }] } })
   })
-  t("unit D: a quick action is exactly one of a formula, a page or a tool", () => {
+  t("unit D: a quick action has its own id and is exactly one of a formula, a page or a tool", () => {
     const run = (q) => unit(UP({ quickActions: [...UQ("a"), { subs: ["a"], ...q }] }))
+    const F = { prompt: "p", label_en: "L", label_ar: "ل" }
     eq(run({ open: "/x" }), [])
+    eq(run({ id: "d.page", open: "/x" }), [], "a page may carry its own id")
     eq(run({ exec: { argv: ["node", "~/.claude/skills/produce/scripts/produce.mjs"] } }), [])
-    eq(run({ id: "d.x", prompt: "p", label_en: "L", label_ar: "ل", set: { who: "me" } }), [])
+    eq(run({ id: "d.x.mine", formula: "d.x", ...F, set: { who: "me" } }), [], "a second action on one formula: its own id plus formula")
     hit(run({}), /exactly one of/, "none")
-    hit(run({ id: "d.x", prompt: "p", label_en: "L", label_ar: "ل", open: "/x" }), /found id \+ open/, "two kinds")
+    hit(run({ id: "d.x", ...F }), /id d\.x is used twice/, "two actions may not share an id")
+    hit(run({ id: "d.q", formula: "d.x", ...F, open: "/x" }), /found formula \+ open/, "two kinds")
     hit(run({ open: "/x", exec: {} }), /found open \+ exec/, "open and exec")
-    hit(run({ id: "d.ghost", prompt: "p", label_en: "L", label_ar: "ل" }), /id d\.ghost is not a formula/, "id is not a formula")
-    hit(run({ id: "d.x", prompt: "p", label_en: "L", label_ar: "ل", set: "no" }), /set must be an object/, "set not an object")
+    hit(run({ id: "d.ghost", ...F }), /id d\.ghost is not a formula/, "id is not a formula and names none")
+    hit(run({ id: "d.q", formula: "d.ghost", ...F }), /formula d\.ghost is not a formula/, "formula does not exist")
+    hit(run({ id: "d.q", formula: "d.x", ...F, set: "no" }), /set must be an object/, "set not an object")
     hit(run({ prompt: "only a prompt" }), /exactly one of/, "a bare prompt is no kind")
   })
   t("unit D: every quick action names its subs, in packs that have subs", () => {
@@ -3195,7 +3207,7 @@ function runTests() {
     withMini(() => hit(lint("mini"), /quickActions\[0\]: subs: "ghost" is not a sub-department/, "unknown sub"), { pack: { quickActions: [{ open: "/x", subs: ["ghost"] }] } })
   })
   t("unit D: a formula action keeps prompt, label_en and label_ar", () => {
-    const run = (over) => unit(UP({ quickActions: [...UQ("a"), { ...qa("d.x", ["a"]), ...over }] }))
+    const run = (over) => unit(UP({ quickActions: [...UQ("a"), { ...qa("d.x.again", ["a"]), formula: "d.x", ...over }] }))
     eq(run({}), [])
     for (const k of ["prompt", "label_en", "label_ar"]) {
       hit(run({ [k]: "" }), new RegExp(`non-empty ${k}`), `empty ${k}`)
