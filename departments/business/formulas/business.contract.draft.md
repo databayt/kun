@@ -51,7 +51,10 @@
       "اتفاقية العمولة",
       "شروط الترخيص"
     ]
-  }
+  },
+  "next": [
+    "business.decision.record"
+  ]
 }
 ---
 
@@ -70,9 +73,12 @@ Draft a {{kind}} contract with {{party}} from the approved terms.
 
 ## Constraints
 - Terms and prices only from approved sources; never invent a clause, a discount or a date.
-- A draft only: signing and sending wait for Abdout or Abobaker.
+- A draft only: signing and sending wait for the founder or the CEO.
 - A change to the terms themselves is a /decide first.
 
 ## Deliverable
 - The draft in Arabic with an English mirror, with every open point marked.
 - The decision or approval still needed before it is signed.
+
+Done when: the Arabic draft with its English mirror exists, every open point is marked and the approval still needed is named.
+Stops at: the founder's or the CEO's yes before anything is signed or sent.

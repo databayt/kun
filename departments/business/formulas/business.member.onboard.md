@@ -41,7 +41,10 @@
       "أضف عضواً",
       "جهّز عضواً جديداً"
     ]
-  }
+  },
+  "next": [
+    "business.machine.ready"
+  ]
 }
 ---
 
@@ -66,3 +69,6 @@ Onboard {{login}}: record the request, run the approved errands and check the ma
 ## Deliverable
 - A checklist: each errand done, failed or waiting on a person.
 - The teammate's machine readiness result and who still owes a step.
+
+Done when: every errand shows done, failed or waiting with its owner, and the machine readiness result is stated.
+Stops at: a lead's approval of each request before any errand runs.

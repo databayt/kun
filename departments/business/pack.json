@@ -38,6 +38,74 @@
       "نقطة التعادل"
     ]
   },
+  "card": {
+    "purpose": "The company knows where it is going, runs on one weekly beat, and stays solvent.",
+    "purpose_ar": "الشركة تعرف إلى أين تتجه، وتسير على إيقاع أسبوعي واحد، وتبقى قادرة على الوفاء بالتزاماتها.",
+    "owns": [
+      "the decision journal (.claude/memory/decisions)",
+      "the sprint file and its mirror (departments/sprint.json)",
+      "the team roster and the new-teammate errands",
+      "the company runway file (.claude/memory/runway.json)",
+      "the company contract drafts",
+      "the cost and plan-usage reads"
+    ],
+    "not": [
+      {
+        "what": "The call itself: what the company does this week, a yes or no on a decision, the split of an order",
+        "to": "ceo"
+      },
+      {
+        "what": "A price or a quote for a school",
+        "to": "deals"
+      },
+      {
+        "what": "Collecting one school's instalment",
+        "to": "payments"
+      },
+      {
+        "what": "Keeping the Kun desktop app itself releasable",
+        "to": "desktop"
+      }
+    ],
+    "accountabilities": [
+      "Prepare the options, the papers and the record for each company decision",
+      "Plan the sprint and read how much of it was accepted",
+      "Bring each new teammate to access and a ready machine",
+      "Keep the company's costs, cash and runway on one page each month"
+    ],
+    "in": [
+      {
+        "from": "ceo",
+        "what": "the decision and the week's allocation, to record and plan"
+      },
+      {
+        "from": "payments",
+        "what": "what was collected, for the month close"
+      }
+    ],
+    "out": [
+      {
+        "to": "ceo",
+        "what": "the options, the decision papers and the month-close page"
+      },
+      {
+        "to": "sales",
+        "what": "the sprint's tasks, each with an owner and a done-when"
+      }
+    ],
+    "metric": {
+      "result": "months of runway",
+      "leading": "sprint tasks accepted divided by planned this week",
+      "source": ".claude/memory/runway.json"
+    },
+    "cadence": [],
+    "gates": [
+      "Nothing is sent or signed in the company's name without the owner's yes",
+      "A sprint plan is a dry run until the person says apply",
+      "A change to the runway file waits for the founder's yes"
+    ]
+  },
+  "formulas": ["business.lane.plan", "business.order.pickup"],
   "subs": [
     {
       "name": "vision",
@@ -75,12 +143,81 @@
           "الترخيص"
         ]
       },
+      "card": {
+        "purpose": "Decisions are prepared, papered and on record, and the ones that were made held.",
+        "purpose_ar": "القرارات مُعدّة وموثّقة ومسجّلة، والتي اتُّخذت منها صمدت.",
+        "owns": [
+          "the decision journal and its review dates",
+          "company briefs",
+          "contract drafts for schools, reps and vendors",
+          "the legal entity and licensing papers"
+        ],
+        "not": [
+          {
+            "what": "The call itself: a yes or no on a decision, what the company does this week",
+            "to": "ceo"
+          },
+          {
+            "what": "A price or a quote for a school",
+            "to": "deals"
+          },
+          {
+            "what": "The company's cash, costs and invoices",
+            "to": "finance"
+          }
+        ],
+        "accountabilities": [
+          "Brief the state of the company and the one next action",
+          "Prepare the options and the premortem for a decision",
+          "Record each decision with its review date",
+          "Grade past decisions at their review date",
+          "Draft contracts from the approved terms"
+        ],
+        "in": [
+          {
+            "from": "ceo",
+            "what": "the decision taken, to record"
+          },
+          {
+            "from": "deals",
+            "what": "a signed deal that needs its contract paper"
+          }
+        ],
+        "out": [
+          {
+            "to": "ceo",
+            "what": "the options, the premortem and the graded decisions"
+          },
+          {
+            "to": "deals",
+            "what": "the contract draft behind a signed deal"
+          }
+        ],
+        "metric": {
+          "result": "decisions that held at review",
+          "leading": "decisions logged with a review date",
+          "source": ".claude/memory/decisions/"
+        },
+        "cadence": [
+          {
+            "id": "decision-review",
+            "when": "monthly:15",
+            "what": "Grade the decisions whose review date has passed",
+            "formula": "business.decision.review"
+          }
+        ],
+        "gates": [
+          "A journal entry is written only after the person confirms its text",
+          "A contract is a draft until the founder or the CEO signs",
+          "A change to approved terms is a decision first"
+        ],
+        "split_when": "legal and the entity get a head of their own, once a second registration or a recurring filing needs its own weekly owner"
+      },
       "formulas": [
         "business.company.brief",
-        "business.lane.plan",
-        "business.order.pickup",
-        "business.cost.review",
-        "business.contract.draft"
+        "business.contract.draft",
+        "business.decision.record",
+        "business.decision.review"
       ],
       "items": [
         "skill:captain",
@@ -124,7 +261,115 @@
           "تأهيل الفريق"
         ]
       },
-      "formulas": ["business.member.onboard"],
+      "card": {
+        "purpose": "Work orders and teammates keep one weekly beat, and each new teammate has access and a ready machine.",
+        "purpose_ar": "أوامر العمل والزملاء يسيرون على إيقاع أسبوعي واحد، ولكل زميل جديد صلاحيات وجهاز جاهز.",
+        "owns": [
+          "the sprint file and its GitHub mirror",
+          "the team group loop and its pending tasks",
+          "the onboarding requests and their errands",
+          "teammate machine readiness",
+          "the accept loop's verdicts"
+        ],
+        "not": [
+          {
+            "what": "Allocating the week and choosing between priorities",
+            "to": "ceo"
+          },
+          {
+            "what": "Keeping the Kun desktop app itself releasable",
+            "to": "desktop"
+          },
+          {
+            "what": "Company decisions and contract papers",
+            "to": "vision"
+          }
+        ],
+        "accountabilities": [
+          "Plan each sprint's tasks",
+          "Read accepted against planned and name the stall",
+          "Read the team group and file its tasks",
+          "Onboard each new teammate",
+          "Keep each teammate's machine ready"
+        ],
+        "in": [
+          {
+            "from": "ceo",
+            "what": "the week's allocation to turn into tasks"
+          },
+          {
+            "from": "vision",
+            "what": "the decision a task carries out"
+          }
+        ],
+        "out": [
+          {
+            "to": "ceo",
+            "what": "accepted over planned and the biggest stall"
+          },
+          {
+            "to": "finance",
+            "what": "the month's accepted work, for the ledger"
+          }
+        ],
+        "metric": {
+          "result": "sprint tasks accepted divided by planned",
+          "leading": "teammates with a ready machine",
+          "source": "departments/sprint.json"
+        },
+        "cadence": [
+          {
+            "id": "sprint-check",
+            "when": "weekly:thu",
+            "what": "Read accepted against planned for the sprint",
+            "formula": "business.sprint.check"
+          },
+          {
+            "id": "team-loop",
+            "when": "daily",
+            "what": "Read the team group and file its tasks",
+            "job": "team-loop"
+          },
+          {
+            "id": "team-digest",
+            "when": "daily",
+            "what": "The private end-of-day digest of the group",
+            "job": "team-digest"
+          },
+          {
+            "id": "sprint-plan",
+            "when": "daily",
+            "what": "Plan the next sprint when it starts within two days",
+            "job": "sprint-plan"
+          },
+          {
+            "id": "sprint-follow",
+            "when": "daily",
+            "what": "Give each accepted task its next task",
+            "job": "sprint-follow"
+          },
+          {
+            "id": "accept",
+            "when": "daily",
+            "what": "Close the issues in review whose evidence holds",
+            "job": "accept"
+          },
+          {
+            "id": "autopilot",
+            "when": "daily",
+            "what": "Run each department's autopilot, where enabled",
+            "job": "autopilot"
+          }
+        ],
+        "gates": [
+          "A lead approves each onboarding request before any errand runs",
+          "A sprint plan is a dry run until the person says apply",
+          "Pending group tasks wait for a yes before they become issues",
+          "Kun never posts in the team group"
+        ],
+        "split_when": "hiring and people matters get a head of their own, once there are open roles to fill each month"
+      },
+      "formulas": ["business.member.onboard", "business.sprint.plan", "business.sprint.check", "business.team.read", "business.machine.ready"],
       "items": [
         "skill:weekly",
         "skill:team",
@@ -135,6 +380,106 @@
         "skill:keychain"
       ],
       "repos": ["kun"]
+    },
+    {
+      "name": "finance",
+      "word": "door",
+      "title": "Finance",
+      "title_ar": "المالية",
+      "keywords": {
+        "en": [
+          "cash position",
+          "month close",
+          "company invoices",
+          "bookkeeping",
+          "payouts",
+          "company expenses"
+        ],
+        "ar": [
+          "الوضع النقدي",
+          "إقفال الشهر",
+          "فواتير الشركة",
+          "مسك الدفاتر",
+          "صرف المستحقات",
+          "مصاريف الشركة"
+        ]
+      },
+      "card": {
+        "purpose": "The company stays solvent: its costs, cash and runway are on one page each month.",
+        "purpose_ar": "الشركة تبقى قادرة على الوفاء بالتزاماتها: تكاليفها ونقدها ومدّتها المتبقية في صفحة واحدة كل شهر.",
+        "owns": [
+          "the monthly close page",
+          "the cost breakdown by service",
+          "the plan-usage read",
+          "the runway file (.claude/memory/runway.json)"
+        ],
+        "not": [
+          {
+            "what": "Collecting one school's instalment and recording a payment",
+            "to": "payments"
+          },
+          {
+            "what": "A price or a quote for a school",
+            "to": "deals"
+          },
+          {
+            "what": "Changing the engine's model and effort settings",
+            "to": "benchmark"
+          }
+        ],
+        "accountabilities": [
+          "Review the costs by service",
+          "Read plan and token usage against the plan",
+          "Close each month: costs, collected cash and runway"
+        ],
+        "in": [
+          {
+            "from": "payments",
+            "what": "what was collected this month"
+          },
+          {
+            "from": "rhythm",
+            "what": "the month's accepted work"
+          }
+        ],
+        "out": [
+          {
+            "to": "ceo",
+            "what": "the month-close page and the months of runway"
+          }
+        ],
+        "metric": {
+          "result": "months of runway",
+          "leading": "cost against plan this month (invoices due in 30 days stay UNMEASURED until an invoice file exists)",
+          "source": ".claude/memory/runway.json"
+        },
+        "cadence": [
+          {
+            "id": "month-close",
+            "when": "monthly:1",
+            "what": "Close the month: costs, collected, runway",
+            "formula": "business.month.close"
+          }
+        ],
+        "gates": [
+          "A change to the runway file waits for the founder's yes",
+          "Nothing is paid, bought or cancelled by a read",
+          "Money figures stay out of public places"
+        ],
+        "split_when": "invoices and payouts exist as files or a generator, and need their own weekly owner"
+      },
+      "formulas": [
+        "business.cost.review",
+        "business.usage.read",
+        "business.month.close"
+      ],
+      "items": [
+        "skill:costs",
+        "skill:economy"
+      ],
+      "repos": [
+        "kun"
+      ]
     }
   ],
  "description": "Set the week, decide with the canon, price and propose — the CEO-desk department.",
@@ -163,6 +508,9 @@
   "defaultDriver": "claude",
   "quickActions": [
     {
+      "id": "quick.business.0",
+      "formula": "business.company.brief",
+      "subs": ["vision"],
       "label_ar": "ماذا أعمل بعد؟",
       "label_en": "What next?",
       "prompt": "لخّص حالة الشركة واقترح أهم إجراء لهذا الأسبوع مرتبطاً بالتدفق النقدي.",
@@ -170,6 +518,9 @@
       "description_ar": "حالة الشركة باختصار وأهم إجراء هذا الأسبوع يحرّك التدفق النقدي."
     },
     {
+      "id": "quick.business.1",
+      "formula": "business.lane.plan",
+      "subs": ["rhythm"],
       "label_ar": "خطة الأسبوع",
       "label_en": "Weekly plan",
       "prompt": "جهّز خطة الأسبوع وتوزيع الفريق مع مقياس المدارس الدافعة.",
@@ -177,13 +528,24 @@
       "description_ar": "خطة الأسبوع: من يعمل على ماذا، مرتبطة بعدد المدارس الدافعة."
     },
     {
+      "id": "quick.business.2",
+      "formula": "business.decision.record",
+      "subs": ["vision"],
       "label_ar": "سجّل قراراً",
       "label_en": "Log a decision",
       "prompt": "سجّل هذا القرار: النوع، المخاطر، النتيجة المتوقعة وتاريخ المراجعة.",
       "description_en": "Record a decision with its type, risks, expected outcome and a review date.",
       "description_ar": "سجّل قراراً بنوعه ومخاطره والنتيجة المتوقعة وتاريخ مراجعته."
     },
-    {"label_en": "Order-chain scorecard", "label_ar": "بطاقة سلسلة الأوامر", "exec": {"argv": ["node", "~/kun/.claude/scripts/gabriel.mjs", "score", "--days", "7"]}, "icon": "Gauge", "lane": "lookup", "description_en": "Doors, gate, runs and steps over the last 7 days, no model.", "description_ar": "الأبواب والبوابة والتشغيلات والخطوات في آخر 7 أيام، دون نموذج."}
+    {"id": "quick.business.3", "subs": ["rhythm"], "label_en": "Order-chain scorecard", "label_ar": "بطاقة سلسلة الأوامر", "exec": {"argv": ["node", "~/kun/.claude/scripts/gabriel.mjs", "score", "--days", "7"]}, "icon": "Gauge", "lane": "lookup", "description_en": "Doors, gate, runs and steps over the last 7 days, no model.", "description_ar": "الأبواب والبوابة والتشغيلات والخطوات في آخر 7 أيام، دون نموذج."},
+    {"id": "business.decision.review.quick", "subs": ["vision"], "label_ar": "راجع القرارات", "label_en": "Review decisions", "prompt": "List the journal decisions whose review date has passed and grade each from evidence. Read only.", "description_en": "Which past decisions held, with the evidence.", "description_ar": "أي القرارات السابقة صمدت، مع الدليل.", "route": "plan", "formula": "business.decision.review"},
+    {"id": "business.contract.start", "subs": ["vision"], "label_ar": "اكتب عقداً", "label_en": "Draft a contract", "prompt": "Draft a contract from the approved terms: ask who it is with and the kind, then write the Arabic draft with an English mirror. Draft only.", "description_en": "A first contract draft from the approved terms.", "description_ar": "مسودة عقد أولى من الشروط المعتمدة.", "route": "plan", "formula": "business.contract.draft"},
+    {"id": "business.sprint.plan.quick", "subs": ["rhythm"], "label_ar": "خطّط السبرنت", "label_en": "Plan the sprint", "prompt": "Draft the next sprint's tasks as a dry run and show the counts against the policy. Apply nothing.", "description_en": "A dry-run draft of the next sprint's tasks.", "description_ar": "مسودة تجريبية لمهام السبرنت القادم.", "route": "plan", "formula": "business.sprint.plan"},
+    {"id": "business.sprint.check.quick", "subs": ["rhythm"], "label_ar": "افحص السبرنت", "label_en": "Check the sprint", "prompt": "Read the current sprint: accepted over planned, what is stuck and why. Read only.", "description_en": "Accepted over planned, and the one stall to act on.", "description_ar": "المقبول مقابل المخطط، والتعثر الأهم.", "route": "plan", "formula": "business.sprint.check"},
+    {"id": "business.member.onboard.quick", "subs": ["rhythm"], "label_ar": "أدخل عضواً", "label_en": "Onboard a teammate", "prompt": "Onboard a new teammate: record the request, run the approved errands and check the machine is ready.", "description_en": "Access and a ready machine for a new teammate.", "description_ar": "صلاحيات وجهاز جاهز لعضو جديد.", "route": "plan", "formula": "business.member.onboard"},
+    {"id": "business.cost.review.quick", "subs": ["finance"], "label_ar": "راجع المصروفات", "label_en": "Review the costs", "prompt": "Review this month's spend by service and name the one change worth making. Read only.", "description_en": "This month's spend by service and one change to make.", "description_ar": "مصروفات الشهر حسب الخدمة وتغيير واحد يستحق.", "route": "plan", "formula": "business.cost.review"},
+    {"id": "business.usage.read.quick", "subs": ["finance"], "label_ar": "استهلاك الخطة", "label_en": "Plan usage", "prompt": "Read the last 30 days of token and plan usage against the Max plan and name the one surface worth trimming. Read only.", "description_en": "Usage against the plan and one surface to trim.", "description_ar": "الاستهلاك مقابل الخطة وجانب واحد للتخفيف.", "route": "plan", "formula": "business.usage.read"},
+    {"id": "business.month.close.quick", "subs": ["finance"], "label_ar": "أقفل الشهر", "label_en": "Close the month", "prompt": "Close the month on one page: costs by service, collected cash and months of runway, each with its source or UNMEASURED.", "description_en": "One page: costs, collected, runway.", "description_ar": "صفحة واحدة: التكاليف والمحصّل والمدة المتبقية.", "route": "plan", "formula": "business.month.close"}
   ],
   "cards": ["captain", "team", "dispatch", "cowork", "memory"],
   "lead": "business",

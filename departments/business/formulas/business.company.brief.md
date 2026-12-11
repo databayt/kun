@@ -37,7 +37,11 @@
       "حالة الشركة",
       "لخّص لي"
     ]
-  }
+  },
+  "next": [
+    "business.decision.record",
+    "business.lane.plan"
+  ]
 }
 ---
 
@@ -58,3 +62,5 @@ Brief the state of the company and name the one action this week that moves cash
 
 ## Deliverable
 A five-line brief and the single next action, with the reason.
+
+Done when: the brief and the one action are written, each with its source and the reason it moves the paying-school number.

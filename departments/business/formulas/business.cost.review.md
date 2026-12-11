@@ -11,7 +11,8 @@
   },
   "route": "plan",
   "subs": [
-    "vision"
+    "vision",
+    "finance"
   ],
   "gate": null,
   "slots": {
@@ -45,7 +46,11 @@
       "تقرير المصروفات",
       "مراجعة التكاليف"
     ]
-  }
+  },
+  "next": [
+    "business.usage.read",
+    "business.month.close"
+  ]
 }
 ---
 
@@ -69,3 +74,5 @@ Review the {{period}} spend: infra, tools and the Anthropic plan, and name what 
 ## Deliverable
 - A short table: item, cost, source, keep or cut.
 - The one change worth making this period, with its saving.
+
+Done when: the table lists every cost line with its source and the one change is stated with its saving.

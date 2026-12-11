@@ -65,3 +65,5 @@ Do the business work order assigned to {{login}}: read it, claim it, do the work
 ## Deliverable
 - The work done as the order describes it, checked before you reply.
 - Reply on this issue with one line for the next person: what you did, the gate now, what is left.
+
+Done when: the work the order describes is done and the reply on the issue states what was done, the gate now and what is left.

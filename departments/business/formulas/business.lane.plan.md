@@ -77,7 +77,11 @@
     ]
   },
   "model": "opus",
-  "effort": "high"
+  "effort": "high",
+  "next": [
+    "business.decision.record",
+    "business.sprint.plan"
+  ]
 }
 ---
 
@@ -118,3 +122,5 @@ Lane questions come first and replace any generic question about the same choice
 - Steps as a numbered list: step → tool → model lane → gate (tools and lanes from the recipe above).
 - The actions that need the person's yes, each with its exact command.
 - The first step and what it produces, ending with the question "Shall I start with ...?". Then stop.
+
+Done when: the questions block is asked, and after the answers the plan ends with the first step and the question "Shall I start with ...?".
