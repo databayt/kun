@@ -4039,6 +4039,23 @@ function runTests() {
     const m = match(mk("none"), "tech", "video make an academy video for teachers", "")
     eq([m.dept, m.read], ["video", []])
   })
+  t("log: a shown line (empty id, ids, pos) is no pick, no dismissal, no run, and breaks nothing", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "station-shown-"))
+    try {
+      const ts = "2026-11-22T09:30:00Z"
+      const lines = [
+        { ts, dept: "video", id: "a.b", event: "pick", pos: 1 },
+        { ts, dept: "video", id: "", event: "shown", ids: ["a.b", "", "c.d"] },
+        { ts, dept: "video", id: "", event: "shown", ids: "x", pos: "y" },
+        { ts, dept: "video", id: "c.d", event: "dismiss" },
+        { ts, dept: "video", id: null, event: "run", ok: true },
+      ]
+      fs.writeFileSync(path.join(tmp, "log.jsonl"), lines.map((l) => JSON.stringify(l)).join("\n") + "\n")
+      eq(loadLog(makeCtx({ fixtures: tmp, today: "2026-11-23" }), "video"), { "a.b": 1, "c.d": -1 })
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  })
   t("norm: Arabic forms fold together", () => eq(norm("إنتاج  فيديو"), norm("انتاج فيديو")))
   console.log(`station: ${pass} passed, ${fails.length} failed`)
   return fails.length === 0
