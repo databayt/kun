@@ -109,7 +109,8 @@ export function policy() {
     require_label: l.require_label || null,
     salaries_file: (l.salaries_file || "~/.claude/state/team/salaries.json").replace(/^~/, HOME),
     people: {}, // names on the statement are kun logins; team.json is the source (no engine.json people)
-    skip_labels: Array.isArray(l.skip_labels) ? l.skip_labels : ["dispatch", "long", "queue"],
+    // engine.json may list its own skip_labels; the taxonomy's machine labels (incl. standing) always skip too
+    skip_labels: [...new Set([...(Array.isArray(l.skip_labels) ? l.skip_labels : ["dispatch", "long", "queue", "standing"]), ...(Array.isArray(lg.machine) ? lg.machine : [])])],
     proof_dir: l.proof_dir || "ledger",
     since: /^\d{4}-\d{2}-\d{2}$/.test(l.since || "") ? l.since : "2026-01-01", // where "all time" starts
   };
@@ -254,7 +255,7 @@ export function scoreIssues(issues, pol, closerOf = null, ctx = {}) {
   const accepted = [];
   const skipped = [];
   const machine = []; // machine issues that name a parent: that parent has machine evidence, nothing scores here
-  const skipLabels = pol.skip_labels || ["dispatch", "long", "queue"];
+  const skipLabels = pol.skip_labels || ["dispatch", "long", "queue", "standing"];
   const now = ctx.now ?? Date.now();
   const gh2kun = pol.gh2kun || {};
   let unrated = 0;
@@ -574,7 +575,7 @@ export function openIssueGaps(issues, tax) {
   const out = [];
   for (const i of issues) {
     const labels = labelNames(i);
-    if (labels.some((l) => (lg.machine || ["dispatch", "long", "queue"]).includes(l))) continue;
+    if (labels.some((l) => (lg.machine || ["dispatch", "long", "queue", "standing"]).includes(l))) continue;
     const missing = [];
     if (!labels.some((l) => pr.has(l) || pr.has(legacy[l]))) missing.push("P#");
     if (!labels.some((l) => l.startsWith(lg.rate_prefix || "rate:") || l.startsWith("cu:"))) missing.push("rate");
@@ -700,7 +701,7 @@ function test() {
   const zero = split(0, S);
   const p5 = Object.values(zero.paid).every((v) => v === 0) && zero.met.length === 0 && zero.above === 0;
   console.log(`${p5 ? "ok  " : "FAIL"} team money $0 → nobody is paid, no salary is met, nothing above the salaries`);
-  const pol0 = { rate_labels: ["rate:", "cu:"], require_label: null, people: {}, closers: ["abdout"], skip_labels: ["dispatch", "long", "queue"] };
+  const pol0 = { rate_labels: ["rate:", "cu:"], require_label: null, people: {}, closers: ["abdout"], skip_labels: ["dispatch", "long", "queue", "standing"] };
   const closedBy = (m) => (i) => m[i.number] || null;
   const T = [];
   const t = (name, pass) => {
@@ -711,6 +712,9 @@ function test() {
   t("holder:<login> and for:<login> stand in for a missing assignee (holder wins)", f1.people.sam.score === 10 && f1.people.lina.score === 2);
   const f2 = scoreIssues([{ number: 4, repo: "r", labels: ["rate:5", "dispatch"], assignees: ["x"] }, { number: 5, repo: "r", labels: ["long", "rate:5"], assignees: ["x"] }], pol0, closedBy({ 4: "abdout", 5: "abdout" }));
   t("a dispatch or long issue never scores and is listed as skipped", !Object.keys(f2.people).length && f2.skipped.length === 2);
+  const f2s = scoreIssues([{ number: 20, repo: "r", labels: ["rate:5", "standing", "for:x"], assignees: ["x"] }], pol0, closedBy({ 20: "abdout" }));
+  t("a standing issue scores nothing even with a rate label", !Object.keys(f2s.people).length && f2s.skipped.length === 1 && /standing/.test(f2s.skipped[0].why));
+  t("the real policy skips standing whatever engine.json lists", policy().skip_labels.includes("standing"));
   const f3 = scoreIssues([{ number: 6, repo: "r", labels: ["rate:5"], assignees: ["x"] }, { number: 7, repo: "r", labels: ["rate:3"], assignees: ["x"] }], pol0, closedBy({ 6: "github-actions[bot]", 7: "abdout" }));
   t("closed by someone outside closers does not score and is skipped", f3.people.x.score === 3 && f3.skipped.length === 1 && f3.skipped[0].issue === "r#6");
   const f4 = scoreIssues([{ number: 8, repo: "r", labels: ["rate:5"], assignees: ["x"] }], { ...pol0, closers: [] }, closedBy({ 8: "anyone" }));
@@ -789,7 +793,7 @@ function test() {
   t("summary: no sprint is null and no issues is empty people", sn.sprint === null && sn.month.total === 0 && Object.keys(sn.all.people).length === 0);
   // ── #214 acceptance rules ──
   const ID = identity({ people: [{ login: "abdout", github: "abdout", lead_of: ["tech"] }, { login: "sedon", github: "sedonlead", lead_of: ["video"] }, { login: "samia", github: "samia-gh", lead_of: [] }, { login: "aseel", github: null, lead_of: [] }, { login: "moed", github: "moed-gh", lead_of: ["voiceover"] }] });
-  const polA = { rate_labels: ["rate:", "cu:"], require_label: null, people: {}, skip_labels: ["dispatch", "long", "queue"], ...ID, owner_closers: ["abdout"], closers: ["abdout", "sedonlead", "moed-gh"], from: "2026-12-06", window_hours: 48, challenge_label: "challenge", accepted_by_prefix: "accepted-by:" };
+  const polA = { rate_labels: ["rate:", "cu:"], require_label: null, people: {}, skip_labels: ["dispatch", "long", "queue", "standing"], ...ID, owner_closers: ["abdout"], closers: ["abdout", "sedonlead", "moed-gh"], from: "2026-12-06", window_hours: 48, challenge_label: "challenge", accepted_by_prefix: "accepted-by:" };
   const NOW = Date.parse("2026-12-20T00:00:00Z");
   const old = "2026-12-10T00:00:00Z"; // 10 days before NOW: the window has passed
   const mkA = (number, labels, o = {}) => ({ number, repo: "r", labels: ["rate:3", ...labels], assignees: [], closed_at: old, body: "", ...o });

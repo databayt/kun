@@ -5,7 +5,7 @@
 //
 // DRY RUN by default: it prints, per active repo (pushed within --days), the canonical labels it
 // would create (P0..P3, type:*, dept:*, accepted, challenge, status:review, status:in-progress,
-// rated-late — all from .claude/issues.json) and the legacy labels on OPEN issues it would
+// rated-late, standing — all from .claude/issues.json) and the legacy labels on OPEN issues it would
 // relabel through issues.json -> legacy. With --apply it creates the missing labels, then adds
 // the canonical label to each such issue and removes the legacy one. It never deletes a label
 // from a repo, never closes or comments. rate:<n> / for:<login> labels stay lazy (ensure.mjs
@@ -34,6 +34,7 @@ export function canonicalLabels(tax, subs = subdepartments()) {
   out.push({ name: lg.accepted, color: "0e8a16", description: "accepted by a department lead or the accept loop" })
   out.push({ name: lg.challenge, color: "b60205", description: "holds an accepted issue out of the ledger until resolved" })
   for (const s of lg.status) out.push({ name: s, color: "c5def5", description: "work status" })
+  out.push({ name: lg.standing ?? "standing", color: lg.standing_color ?? "bfd4f2", description: lg.standing_description ?? "A recurring review: a rhythm, not priced work" })
   out.push({ name: lg.rated_late, color: "ededed", description: "rate label added after the work started" })
   return out
 }
@@ -118,7 +119,7 @@ function selfTest() {
   }
   const all = canonicalLabels(tax)
   const names = all.map((l) => l.name)
-  ok(["P0", "P3", "type:bug", "dept:rnd", "accepted", "challenge", "status:review", "status:in-progress", "rated-late", "sub:voiceover"].every((n) => names.includes(n)), "canonical set")
+  ok(["P0", "P3", "type:bug", "dept:rnd", "accepted", "challenge", "status:review", "status:in-progress", "rated-late", "standing", "sub:voiceover"].every((n) => names.includes(n)), "canonical set")
   ok(new Set(names).size === names.length, "no duplicates")
   ok(missingLabels(["p1", "Accepted", "bug"], tax).every((l) => l.name !== "P1" && l.name !== "accepted") && missingLabels([], tax).length === all.length, "missing is case-insensitive")
   const plan = relabelPlan([{ number: 1, labels: [{ name: "priority/p1" }, { name: "P1" }, { name: "type/feat" }] }, { number: 2, labels: ["enhancement", "documentation"] }, { number: 3, labels: ["P2"] }], tax)

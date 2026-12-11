@@ -8,9 +8,11 @@
 //
 //   node scripts/issues/ensure.mjs --repo kun --title "Fix the login redirect" \
 //        [--type bug] [--dept tech|<sub>] [--priority P1] [--rate 2] [--for aseel] \
-//        [--key login-redirect] [--parent databayt/hogwarts#40] [--body "..." | --body-file f|-] \
+//        [--standing] [--key login-redirect] [--parent databayt/hogwarts#40] [--body "..." | --body-file f|-] \
 //        [--label extra] [--assignee <github login>] [--json] [--dry-run]
 //
+// --standing files a recurring review: the `standing` label and NO rate label (it never scores;
+// --rate with --standing is an error).
 // --key makes it idempotent: an issue whose kun block carries task=<key> is returned instead
 // of a new one (open or closed). Without --key a key is derived from repo + title.
 // --for is the kun login (departments/team.json) who does the work; default: the person whose
@@ -71,8 +73,10 @@ export function plan(opts, tax, team, subs = subdepartments()) {
   const sub = where?.sub
   const priority = opts.priority ?? tax.priority.default
   if (!tax.priority.labels.includes(priority)) errors.push(`--priority must be one of ${tax.priority.labels.join(", ")}`)
-  const rate = opts.rate != null ? Number(opts.rate) : tax.ledger.rate_default_by_type[type] ?? 1
-  if (!(rate > 0) || !Number.isFinite(rate)) errors.push("--rate must be a positive number")
+  const standing = !!opts.standing
+  if (standing && opts.rate != null) errors.push("--rate cannot be combined with --standing: a standing review is never priced")
+  const rate = standing ? null : opts.rate != null ? Number(opts.rate) : tax.ledger.rate_default_by_type[type] ?? 1
+  if (!standing && (!(rate > 0) || !Number.isFinite(rate))) errors.push("--rate must be a positive number")
   const who = opts.for ?? null
   const logins = new Set((team.people ?? []).map((p) => p.login))
   if (!who) errors.push("no contributor: pass --for <kun login> (departments/team.json), or set github on your team.json entry")
@@ -86,7 +90,7 @@ export function plan(opts, tax, team, subs = subdepartments()) {
     tax.type.prefix + type,
     tax.dept.prefix + dept,
     ...(sub ? [(tax.sub?.prefix ?? "sub:") + sub] : []),
-    tax.ledger.rate_prefix + rate,
+    ...(standing ? [tax.ledger.standing ?? "standing"] : [tax.ledger.rate_prefix + rate]),
     tax.ledger.for_prefix + who,
     ...(opts.labels ?? []),
   ]
@@ -115,6 +119,7 @@ export function labelColor(name, tax) {
   if (name.startsWith(tax.type.prefix)) return tax.type.color
   if (name.startsWith(tax.dept.prefix)) return tax.dept.color
   if (tax.sub && name.startsWith(tax.sub.prefix)) return tax.sub.color
+  if (name === (tax.ledger.standing ?? "standing")) return tax.ledger.standing_color ?? "bfd4f2"
   if (name.startsWith(tax.ledger.rate_prefix)) return tax.ledger.rate_color
   if (name.startsWith(tax.ledger.for_prefix)) return tax.ledger.for_color
   return "ededed"
@@ -176,6 +181,7 @@ function parseArgs(argv) {
     else if (a === "--dept") o.dept = v()
     else if (a === "--priority") o.priority = v()?.toUpperCase()
     else if (a === "--rate") o.rate = v()
+    else if (a === "--standing") o.standing = true
     else if (a === "--for") o.for = v()
     else if (a === "--key") o.key = v()
     else if (a === "--parent") o.parent = v()
@@ -221,6 +227,13 @@ function selfTest() {
   ok(!plan({ repo: "kun", title: "z", for: "abdout", dept: "marketing" }, tax, team, subs).labels.some((l) => l.startsWith("sub:")), "a department has no sub label")
   ok(plan({ repo: "kun", title: "z", for: "abdout", dept: "poetry" }, tax, team, subs).errors.some((e) => /--dept/.test(e)), "unknown dept")
   ok(kunLoginFor("ABDOUT", team) === "abdout" && kunLoginFor("aseel", team) === "aseel" && kunLoginFor("zz", team) === null, "identity")
+  const st = plan({ repo: "kun", title: "Sales review", for: "abdout", type: "ops", standing: true, key: "cadence-sales-2026-w50" }, tax, team)
+  ok(!st.errors, "standing plan ok " + JSON.stringify(st.errors))
+  ok(st.labels.includes("standing") && !st.labels.some((l) => l.startsWith("rate:")) && st.rate === null, "standing: label, no rate " + st.labels)
+  ok(st.labels.includes("P2") && st.labels.includes("type:ops") && st.labels.includes("for:abdout") && /task=cadence-sales-2026-w50/.test(st.body), "standing keeps the rest " + st.labels)
+  ok(plan({ repo: "kun", title: "x", for: "abdout", standing: true, rate: 2 }, tax, team).errors.some((e) => /--standing/.test(e)), "--rate with --standing is an error")
+  ok(!plan({ repo: "kun", title: "x", for: "abdout" }, tax, team).labels.includes("standing"), "no standing label by default")
+  ok(labelColor("standing", tax) === tax.ledger.standing_color && tax.ledger.machine.includes("standing"), "standing colour and machine list")
   console.log("ensure.mjs: ok")
 }
 

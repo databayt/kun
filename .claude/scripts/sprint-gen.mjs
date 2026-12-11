@@ -354,9 +354,31 @@ const stripPrefix = (dept, title) => {
   const full = titleFor(dept, "x").slice(0, -1).trim() // "Sales:"
   return t.toLowerCase().startsWith(full.toLowerCase()) ? t.slice(full.length).trim() : t
 }
+// The sub whose pack list names a formula as its home (the unit standard: one home per formula), or null when
+// the formula belongs to the department itself. `packs` is an array of parsed pack.json; `dept` narrows the search.
+export function subOf(packs, formulaId, dept = null) {
+  if (!formulaId) return null
+  for (const p of packs ?? []) {
+    if (dept && p?.name !== dept) continue
+    for (const s of p?.subs ?? []) if (s?.name && (s.formulas ?? []).includes(formulaId)) return s.name
+  }
+  return null
+}
+export function loadPacks(root = ROOT) {
+  const dir = path.join(root, "departments")
+  let names = []
+  try {
+    names = fs.readdirSync(dir)
+  } catch {
+    return []
+  }
+  return names.map((d) => readJson(path.join(dir, d, "pack.json"))).filter(Boolean)
+}
 // A model object -> a sprint.json task. Fields it did not give stay null or empty; lint judges the result.
-export function toTask(raw, id) {
+export function toTask(raw, id, packs = null) {
   const dept = str(raw.dept)
+  const formula = str(raw.formula) || null
+  const sub = packs ? subOf(packs, formula, dept) : null
   return {
     id,
     dept,
@@ -368,7 +390,8 @@ export function toTask(raw, id) {
     priority: str(raw.priority),
     due: str(raw.due) || null,
     goal: str(raw.goal) || null,
-    formula: str(raw.formula) || null,
+    formula,
+    ...(sub ? { sub } : {}),
     crm: null,
     items: [],
     after: Array.isArray(raw.after) ? raw.after.filter((x) => typeof x === "string") : [],
@@ -484,13 +507,14 @@ export async function runPlan(ctx, { sprint: which, rebalance = false, dryRun = 
   const capped = rebalance && planSlots(existing, policy, { count }).length > slots.length
   if (!slots.length) return { action: "none", sprint: sprint.number, note: "Sprint " + sprint.number + " already sits inside the policy mix; nothing to add" }
   const taken = allIds(doc)
+  const packs = loadPacks(ctx.root)
   const build = (raws) => {
     const used = new Set(taken)
     return raws.map((r) => {
       const dept = str(r?.dept) || "x"
       const id = genId(sprint, dept, used)
       used.add(id)
-      return toTask(r ?? {}, id)
+      return toTask(r ?? {}, id, packs)
     })
   }
   const quota = { existing, rebalance, noMix: capped }
@@ -563,7 +587,7 @@ export async function runFollow(ctx, { since = null, dryRun = false }) {
           const o = v?.task ?? (Array.isArray(v) ? v[0] : v)
           if (!o || typeof o !== "object") return null
           decided = null
-          const task = toTask(o, nextId)
+          const task = toTask(o, nextId, loadPacks(ctx.root))
           task.after = [tid]
           task.line = closed.line || task.line
           if (task.due && !(task.due >= dest.start && task.due <= dest.end)) task.due = null
@@ -1046,6 +1070,17 @@ async function runTests() {
     const again = await runRestyle(ctx, { sprint: "4" })
     eq(again.restyled, [])
     eq(calls(), 2)
+  })
+  await t("subOf: a formula listed under a sub gives that sub; a department-level or unknown formula gives none; toTask carries it", () => {
+    const packs = [{ name: "sales", formulas: ["sales.sprint.close"], subs: [{ name: "leads", formulas: ["sales.lead.score"] }, { name: "chat", formulas: ["sales.chat.takeover"] }] }, { name: "support", subs: [{ name: "desk", formulas: ["sales.lead.score"] }] }]
+    eq(subOf(packs, "sales.lead.score", "sales"), "leads")
+    eq(subOf(packs, "sales.chat.takeover"), "chat")
+    eq(subOf(packs, "sales.sprint.close", "sales"), null)
+    eq(subOf(packs, null), null)
+    const raw = { dept: "sales", repo: "ops", title: "Score schools", formula: "sales.lead.score" }
+    eq(toTask(raw, "x", packs).sub, "leads")
+    ok(!("sub" in toTask({ ...raw, formula: "sales.sprint.close" }, "x", packs)), "no sub key for a department-level formula")
+    ok(!("sub" in toTask(raw, "x")), "no packs, no sub")
   })
   await t("the real departments/sprint.json still lints with the generator's rules", () => eq(lintSprints(loadSprints(), makeCtx()), []))
 

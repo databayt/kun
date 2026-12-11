@@ -10,7 +10,7 @@
 //   - issues closed as completed on/after accept.score_from (.claude/issues.json) that carry no
 //     verdict comment and were closed by a commit (`Closes #N`): they are REOPENED (never in
 //     --dry-run) and judged like the rest
-// Never judged: dispatch / long / queue (machine runs credit their PARENT, they never score) and
+// Never judged: dispatch / long / queue / standing (machine runs credit their PARENT, they never score) and
 // anything with an open `challenge` label — both are listed.
 //
 // Evidence, per issue
@@ -88,7 +88,7 @@ export const isReceiptWithArtifacts = (body = "") => body.includes("<!-- kun:rec
 export function evaluate(f, tx = tax()) {
   const labels = f.labels;
   const lg = tx.ledger || {};
-  const machine = lg.machine || ["dispatch", "long", "queue"];
+  const machine = lg.machine || ["dispatch", "long", "queue", "standing"];
   const m = labels.find((l) => machine.includes(l));
   if (m) return { skip: `labelled ${m}: machine runs never score and are never accepted (they credit their parent)` };
   if (labels.includes(lg.challenge || "challenge")) return { skip: "open challenge label" };
@@ -163,7 +163,7 @@ function onDefault(repo, sha) {
 
 function gather(c) {
   const t = tax();
-  const machine = t.ledger?.machine || ["dispatch", "long", "queue"];
+  const machine = t.ledger?.machine || ["dispatch", "long", "queue", "standing"];
   const base = `repos/${ORG}/${c.repo}/issues/${c.number}`;
   const comments = api(`${base}/comments`);
   const timeline = api(`${base}/timeline`);
@@ -290,7 +290,7 @@ function test() {
     console.log(`${c ? "ok  " : "FAIL"} ${name}`);
     if (!c) fails.push(name);
   };
-  const tx = { ledger: { rate_prefix: "rate:", for_prefix: "for:", holder_prefix: "holder:", machine: ["dispatch", "long", "queue"], challenge: "challenge" }, accept: { verdict_marker: "<!-- kun:accept-verdict -->", challenge_window_hours: 48 } };
+  const tx = { ledger: { rate_prefix: "rate:", for_prefix: "for:", holder_prefix: "holder:", machine: ["dispatch", "long", "queue", "standing"], challenge: "challenge" }, accept: { verdict_marker: "<!-- kun:accept-verdict -->", challenge_window_hours: 48 } };
   const t = { people: [{ login: "abdout", name: "Abdout", github: "abdout", lead_of: ["tech"] }, { login: "abobaker", name: "Abobaker", github: null, lead_of: ["business"] }] };
   const good = { repo: "kun", number: 1, labels: ["P1", "rate:3", "for:aseel", "dept:tech"], body: "## Acceptance\n- [x] a\n- [X] b", comments: [], commits: [{ sha: "abcdef1234", url: "https://github.com/databayt/kun/commit/abcdef1" }], ci: "success", assignees: [] };
   ok("checklist counts boxes", JSON.stringify(checklist("- [x] a\n  * [ ] b\ntext")) === '{"total":2,"done":1}' && checklist("none").total === 0);
@@ -307,6 +307,7 @@ function test() {
   ok("no rate holds", /no rate/.test(evaluate({ ...good, labels: ["for:x"] }, tx).missing[0]));
   ok("no contributor holds; an assignee is enough", !evaluate({ ...good, labels: ["rate:2"] }, tx).pass && evaluate({ ...good, labels: ["rate:2"], assignees: [{ login: "x" }] }, tx).pass);
   ok("machine labels are skipped", !!evaluate({ ...good, labels: [...good.labels, "long"] }, tx).skip && !!evaluate({ ...good, labels: [...good.labels, "dispatch"] }, tx).skip);
+  ok("a standing issue is skipped even with a rate label", /standing/.test(evaluate({ ...good, labels: [...good.labels, "standing"] }, tx).skip || ""));
   ok("a challenge label is skipped", /challenge/.test(evaluate({ ...good, labels: [...good.labels, "challenge"] }, tx).skip));
   ok("ci: status and checks combine", ciState({ total_count: 1, state: "success" }, { check_runs: [{ status: "completed", conclusion: "success" }] }) === "success" && ciState({ total_count: 0 }, { check_runs: [] }) === "none" && ciState({ total_count: 1, state: "success" }, { check_runs: [{ status: "completed", conclusion: "failure" }] }) === "failure" && ciState(null, { check_runs: [{ status: "in_progress" }] }) === "pending" && ciState({ total_count: 1, state: "pending" }, null) === "pending");
   ok("leads: @github when set, else the name", leadsFor("tech", t).join() === "@abdout" && leadsFor("business", t).join() === "Abobaker" && leadsFor("video", t).length === 0);

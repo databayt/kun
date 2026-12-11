@@ -66,7 +66,10 @@
     "accepted_by_prefix": "accepted-by:",
     "challenge": "challenge",
     "rated_late": "rated-late",
-    "machine": ["dispatch", "long", "long-step", "queue"]
+    "machine": ["dispatch", "long", "long-step", "queue", "standing"],
+    "standing": "standing",
+    "standing_color": "bfd4f2",
+    "standing_description": "A recurring review: a rhythm, not priced work"
   },
   "flow": {
     "report": "report",
