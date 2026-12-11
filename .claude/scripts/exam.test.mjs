@@ -227,3 +227,44 @@ test("import-labelled: public text, ids, splits and the ledger", () => {
   assert.equal(ex.readLedger(root)["q.shared.h01"], "holdout")
   assert.deepEqual(ex.lint(root).errors, [])
 })
+
+test("the sentence reader: a train question is asked leave-one-out, a holdout one is never in the index, --no-reader is phrase-only", async () => {
+  const bank = [
+    Q("q.alpha.one.s1", "alpha.one", "paraphrase", "reticulate splines gizmo", { split: "train" }),
+    Q("q.alpha.one.h1", "alpha.one", "paraphrase", "wibble wobble quuxify", { split: "holdout" }),
+    Q("q.alpha.one.h2", "alpha.one", "paraphrase", "wibble wobble quuxify twice", { split: "train" }),
+  ]
+  const root = mini({ alpha: bank })
+  const st = await ex.stationFor(root)
+  const fx = fs.mkdtempSync(path.join(os.tmpdir(), "exam-fx2-"))
+  roots.push(fx)
+  const ctx = { fixtures: fx, today: new Date("2026-12-11T12:00:00") }
+  // the index holds s1: its own words reach alpha.one, by the sentence, under the cap
+  const m = st.match(ctx, "alpha", "reticulate splines gizmo", undefined, null)
+  assert.deepEqual([m.id, m.by], ["alpha.one", "sentence"])
+  assert.ok(m.confidence <= 0.59 && m.confidence >= 0.3)
+  // leave-one-out: asked with its own id, nothing is left to read
+  assert.equal(st.match({ ...ctx, without: "q.alpha.one.s1" }, "alpha", "reticulate splines gizmo", undefined, null).id, null)
+  // the holdout line is not in the index: with h2 left out, h1's own words reach nothing
+  assert.equal(st.match({ ...ctx, without: "q.alpha.one.h2" }, "alpha", "wibble wobble quuxify", undefined, null).id, null)
+  assert.equal(st.match(ctx, "alpha", "wibble wobble quuxify", undefined, null).id, "alpha.one", "h2, a train line, is read")
+  // runExam passes each train question's own id
+  const r = await ex.runExam(root, { dept: "alpha" })
+  const by = Object.fromEntries(r.results.map((x) => [x.id, x]))
+  assert.equal(by["q.alpha.one.s1"].got, null)
+  assert.equal(by["q.alpha.one.s1"].split, "train")
+  assert.equal(by["q.alpha.one.h1"].split, "holdout")
+  assert.equal(by["q.alpha.one.h2"].got, null)
+  // --no-reader is phrase-only (STATION_READER=0), in process and on the command line
+  process.env.STATION_READER = "0"
+  try {
+    assert.equal(st.match(ctx, "alpha", "reticulate splines gizmo", undefined, null).id, null)
+  } finally {
+    delete process.env.STATION_READER
+  }
+  const off = await ex.runExam(root, { dept: "alpha", reader: false })
+  assert.equal(ex.summarize(off.results).by.sentence, 0)
+  const out = cli(root, "run", "--no-reader", "--dept", "alpha").stdout
+  assert.ok(out.includes("phrase only") && out.includes("answers from:"), out)
+  assert.ok(cli(root, "run", "--dept", "alpha").stdout.includes("phrase + sentence reader"))
+})

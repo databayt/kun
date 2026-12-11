@@ -1649,6 +1649,149 @@ export function handOver(text) {
   }).filter(([, n]) => n).sort((x, y) => x[2] - y[2] || y[1] - x[1])[0]?.[0]
   return kind ? { kind, piece, to: login } : null
 }
+// ---- the sentence reader (a fallback of matchIn) ------------------------------------------------------------------
+// Zero tokens, no model: plain word overlap. A formula's evidence is its trigger phrases, its label, its intent and the
+// prompts of the TRAIN questions of the bank that name it (a holdout question is never read: it is dropped at load, and
+// `without` leaves one more train question out, so the exam can ask a train question without its own text in the index).
+// Every word weighs by how rare it is across the department's formulas (idf over formulas, not phrases); a formula's
+// score is 0.3 x (a) the share of the typed words' weight its evidence covers + 0.7 x (b) the best single evidence
+// phrase's overlap with the typed words (weighted Dice). The top formula wins only above `threshold` and `margin` over the second.
+const READER_DEFAULTS = { threshold: 0.25, margin: 0.15, cap: 0.59 }
+export function readerConfig() {
+  const r = readJson(path.join(DEPT_DIR, "_shared", "exam.json"))?.reader
+  const num = (v, d) => (typeof v === "number" && Number.isFinite(v) ? v : d)
+  return { threshold: num(r?.threshold, READER_DEFAULTS.threshold), margin: num(r?.margin, READER_DEFAULTS.margin), cap: num(r?.cap, READER_DEFAULTS.cap) }
+}
+const READER_OFF = (ctx) => ctx?.reader === false || process.env.STATION_READER === "0"
+const STOP_EN = new Set("a an the of to for in on at by with and or is are was were be been it its this that these those me my i we you your our us do does did can could would should will shall please want need needs get give make write show tell about what which who how when where from as into so if then than also just some any all have has had not no there here let lets".split(" "))
+const STOP_AR = new Set("في من علي الي عن مع هذا هذه ذلك تلك التي الذي ما ماذا هل لي لنا لك لها له انا نحن هو هي هم و او ثم قد كل بعض ان كان يكون ايش اللي بس يا لو اذا عند كيف متي اين مثل ده دي دا ليه فيه".split(" "))
+export function readerTokens(text, stem = 1) {
+  const out = []
+  for (let w of norm(text).split(" ")) {
+    if (!w) continue
+    if (stem) {
+      if (/[؀-ۿ]/.test(w)) {
+        const m = /^(?:وال|بال|كال|فال|لل|ال)(.{3,})$/.exec(w)
+        if (m) w = m[1]
+      } else if (w.length > 3 && /[^s]s$/.test(w)) w = w.slice(0, -1)
+    }
+    if (w.length < 2 || STOP_EN.has(w) || STOP_AR.has(w)) continue
+    out.push(w)
+  }
+  return out
+}
+const bankCache = new Map()
+// the TRAIN questions of one bank file, read once per file state; a holdout (or unsplit) line is never kept
+function trainBank(file) {
+  let st
+  try {
+    st = fs.statSync(file)
+  } catch {
+    return []
+  }
+  const key = `${st.mtimeMs}:${st.size}`
+  const hit = bankCache.get(file)
+  if (hit?.key === key) return hit.rows
+  const rows = []
+  for (const line of (readText(file) ?? "").split("\n")) {
+    if (!line.trim()) continue
+    try {
+      const q = JSON.parse(line)
+      if (q && q.split === "train" && typeof q.id === "string" && typeof q.formula === "string" && typeof q.prompt === "string") rows.push({ id: q.id, formula: q.formula, prompt: q.prompt })
+    } catch {}
+  }
+  bankCache.set(file, { key, rows })
+  return rows
+}
+const indexCache = new Map()
+function readerIndex(dept, formulas, o) {
+  const train = [...trainBank(path.join(DEPT_DIR, dept, "bank.jsonl")), ...trainBank(path.join(DEPT_DIR, "_shared", "bank.jsonl"))]
+  const ids = new Set(formulas.map((f) => f.id))
+  const ev = new Map(formulas.map((f) => {
+    const h = f.header
+    const docs = [...asList(h.triggers?.en), ...asList(h.triggers?.ar), h.label?.en, h.label?.ar, typeof h.when?.intent === "string" ? h.when.intent : null].filter((x) => typeof x === "string" && x.trim())
+    return [f.id, docs.map((t) => ({ t }))]
+  }))
+  for (const q of train) if (ids.has(q.formula)) ev.get(q.formula).push({ t: q.prompt, q: q.id })
+  const key = JSON.stringify([...ev])
+  const slot = `${DEPT_DIR}|${dept}|${o.stem}`
+  const hit = indexCache.get(slot)
+  if (hit?.key === key) return hit.idx
+  const idx = { fs: new Map(), qs: new Map() }
+  for (const [id, docs] of ev) {
+    const ds = docs.map((d) => ({ toks: new Set(readerTokens(d.t, o.stem)), q: d.q })).filter((d) => d.toks.size)
+    idx.fs.set(id, ds)
+    for (const d of ds) if (d.q) idx.qs.set(d.q, id)
+  }
+  indexCache.set(slot, { key, idx })
+  return idx
+}
+const READER_OPTS = { stem: 0, lambda: 0.3, unknown: 0.5, bmode: "dice", tf: 0 }
+// -> [{ id, score }] best first, every formula in scope that shares at least one word with the text
+export function sentenceIn(ctx, dept, text, { repo, focus = null, without = null, opts = {} } = {}) {
+  const o = { ...READER_OPTS, ...opts }
+  const { formulas } = loadFormulas(dept)
+  // the department's own name is how a person addresses it, not what they ask for: "sales zzz" asks for nothing
+  const own = new Set([dept, ...asList(DEPT_WORDS[dept])].flatMap((w) => readerTokens(w, o.stem)))
+  const typed = [...new Set(readerTokens(text, o.stem))].filter((t) => o.keepDept || !own.has(t))
+  if (!typed.length) return []
+  const idx = readerIndex(dept, formulas, o)
+  const skip = without && idx.qs.has(without) ? without : null
+  // df: in how many formulas does the word occur (without the one left-out question)
+  const docsOf = (id) => (skip && idx.qs.get(skip) === id ? idx.fs.get(id).filter((d) => d.q !== skip) : idx.fs.get(id))
+  const df = new Map()
+  const union = new Map()
+  const tfm = new Map()
+  for (const f of formulas) {
+    const docs = docsOf(f.id) ?? []
+    const u = new Set()
+    const tf = new Map()
+    for (const d of docs) for (const t of d.toks) {
+      u.add(t)
+      tf.set(t, (tf.get(t) ?? 0) + 1)
+    }
+    union.set(f.id, u)
+    tfm.set(f.id, tf)
+    for (const t of u) df.set(t, (df.get(t) ?? 0) + 1)
+  }
+  const N = formulas.length || 1
+  const idf = (t) => Math.log(1 + N / (df.get(t) ?? 0.5))
+  const unk = Math.log(1 + N / 0.5) * o.unknown
+  const wt = (t) => (df.has(t) ? idf(t) : unk)
+  const total = typed.reduce((s, t) => s + wt(t), 0)
+  if (total <= 0) return []
+  let open = null
+  const out = []
+  for (const f of formulas) {
+    if (repo && f.header.repos && !f.header.repos.includes(repo)) continue
+    if (!passesFocus(focus, f.header)) continue
+    if (f.header.when?.stage_in) {
+      open = open ?? loadState(ctx, dept, { repo, set: {} }).open
+      if (!open.some((p) => f.header.when.stage_in.includes(p.next_stage))) continue
+    }
+    const u = union.get(f.id)
+    const tf = tfm.get(f.id)
+    let cov = 0
+    for (const t of typed) if (u.has(t)) cov += idf(t) * (o.tf ? 1 + Math.log(tf.get(t)) : 1)
+    const a = Math.min(1, cov / total)
+    let b = 0
+    for (const d of docsOf(f.id) ?? []) {
+      let hit = 0
+      let all = 0
+      for (const t of d.toks) {
+        const w = idf(t)
+        all += w
+        if (typed.includes(t)) hit += w
+      }
+      if (!hit) continue
+      const c = o.bmode === "dice" ? (2 * hit) / (all + total) : hit / all
+      if (c > b) b = c
+    }
+    if (!cov) continue
+    out.push({ id: f.id, score: o.lambda * a + (1 - o.lambda) * b, a, b })
+  }
+  return out.sort((x, y) => y.score - x.score || (x.id < y.id ? -1 : 1))
+}
 function matchIn(ctx, dept, text, repo, focus = null) {
   const { formulas } = loadFormulas(dept)
   const pack = focus ? loadPack(dept) : null
@@ -1665,7 +1808,7 @@ function matchIn(ctx, dept, text, repo, focus = null) {
         const c = slots.action.choice.find((x) => hasPhrase(ho.piece, x) || hasPhrase(ho.piece, x.split(" ")[0]))
         if (c) set.action = c
       }
-      return { id: f.id, confidence: ho.to ? 0.92 : 0.75, set }
+      return { id: f.id, confidence: ho.to ? 0.92 : 0.75, set, by: "hand-over" }
     }
   }
   let best = null
@@ -1690,7 +1833,17 @@ function matchIn(ctx, dept, text, repo, focus = null) {
     }
     if (!best || score > best.score) best = { id: f.id, confidence: Math.round(conf * 100) / 100, score }
   }
-  return best ? { id: best.id, confidence: best.confidence, set: {} } : { id: null, confidence: 0, set: {} }
+  if (best) return { id: best.id, confidence: best.confidence, set: {}, by: "phrase" }
+  // no phrase, no hand-over, no lane: read the sentence. Its confidence stays under the app's 0.6 bar on purpose.
+  if (!ho && !READER_OFF(ctx) && !laneIn(dept, text, repo)) {
+    const cfg = readerConfig()
+    const r = sentenceIn(ctx, dept, text, { repo, focus, without: ctx?.without ?? null })
+    if (r.length && r[0].score >= cfg.threshold && r[0].score - (r[1]?.score ?? 0) >= cfg.margin) {
+      const conf = clamp(0.3 + (cfg.cap - 0.3) * Math.min(1, r[0].score), 0.3, cfg.cap)
+      return { id: r[0].id, confidence: Math.round(conf * 100) / 100, set: {}, by: "sentence" }
+    }
+  }
+  return { id: null, confidence: 0, set: {} }
 }
 // Text that names another department is matched against THAT department's formulas: the answer carries
 // its best id and confidence together with `dept` (id null when nothing there matches).
@@ -1702,9 +1855,10 @@ export function match(ctx, dept, text, repo, focusInput = null) {
   const own = isRoot(dept) || addressed(dept, text) || hasDeptWord(dept, text)
   const other = door ?? (own ? null : (others.find((d) => hasDeptWord(d, text)) ?? null))
   const d = other ?? dept
-  const r = matchIn(ctx, d, text, repo, other ? null : parseFocus({ ...focusInput, issue: "" }))
+  // a text that names another department keeps its phrase-only answer: the sentence reader reads only where it was typed
+  const r = matchIn(other ? { ...ctx, reader: false } : ctx, d, text, repo, other ? null : parseFocus({ ...focusInput, issue: "" }))
   const lane = laneIn(d, text, repo)
-  if (!lane) return { id: r.id, confidence: r.confidence, dept: other, set: r.set }
+  if (!lane) return { id: r.id, confidence: r.confidence, dept: other, set: r.set, ...(r.by ? { by: r.by } : {}) }
   // the words name a lane: it sets its slot, and lands on its formula unless the words already chose that formula
   const id = lane.formula && lane.formula !== r.id ? lane.formula : r.id
   return { id, confidence: Math.max(r.confidence ?? 0, 0.9), dept: other, set: { ...r.set, [lane.slot]: lane.id }, lane: lane.id }
@@ -3798,6 +3952,57 @@ function runTests() {
     eq(match(mk("none"), "tech", "fix a bug on the login page", "hogwarts").set.lane, "bug")
     eq(laneIn("video", "a listing video", "hogwarts"), null, "per repo")
   })
+  // ---- the sentence reader: word overlap in a throw-away department, never the real banks ----
+  const withReader = (fn) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "station-reader-"))
+    const prev = DEPT_DIR
+    const put = (rel, text) => {
+      fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true })
+      fs.writeFileSync(path.join(tmp, rel), text)
+    }
+    const f = (id, en, ar) => put(`rd/formulas/${id}.md`, "---\n" + JSON.stringify({ id, label: { en: id, ar: id }, when: { intent: "x" }, triggers: { en, ar } }) + "\n---\n\n## Task\nx\n")
+    f("rd.one", ["make a widget"], [])
+    f("rd.two", ["open the vault"], [])
+    f("rd.three", ["call the ghost"], [])
+    put("rd/pack.json", JSON.stringify({ name: "rd" }))
+    const q = (id, formula, prompt, split) => JSON.stringify({ id, prompt, lang: "en", formula, kind: "paraphrase", split })
+    put("rd/bank.jsonl", [q("q.rd.1", "rd.one", "reticulate splines for the gizmo", "train"), q("q.rd.2", "rd.two", "polish brass doorknobs nightly", "train"), q("q.rd.h", "rd.three", "wibble wobble quuxify", "holdout")].join("\n") + "\n")
+    put("_shared/bank.jsonl", "")
+    try {
+      DEPT_DIR = tmp
+      fn(makeCtx({ fixtures: tmp, today: "2026-11-23" }))
+    } finally {
+      DEPT_DIR = prev
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  }
+  t("match: a whole trigger phrase still wins as before, now marked by phrase", () =>
+    withReader((ctx) => {
+      const m = match(ctx, "rd", "please make a widget now", "")
+      eq([m.id, m.by, m.confidence], ["rd.one", "phrase", 0.99])
+    }))
+  t("match: a paraphrase with no phrase reaches its formula by the sentence, under the 0.6 bar", () =>
+    withReader((ctx) => {
+      const m = match(ctx, "rd", "reticulate the splines of that gizmo please", "")
+      eq([m.id, m.by], ["rd.one", "sentence"])
+      ok(m.confidence <= 0.59 && m.confidence >= 0.3, `confidence ${m.confidence}`)
+      eq(m.set, {})
+      eq(match(ctx, "rd", "reticulate the splines of that gizmo please", "").dept, null)
+    }))
+  t("match: an unrelated sentence returns no formula, and the reader can be switched off", () =>
+    withReader((ctx) => {
+      eq(match(ctx, "rd", "what is the weather like in Kigali tomorrow", "").id, null)
+      eq(match({ ...ctx, reader: false }, "rd", "reticulate the splines of that gizmo please", "").id, null)
+    }))
+  t("sentenceIn: `without` removes one question from the index; a holdout question is never in it", () =>
+    withReader((ctx) => {
+      const top = (text, without) => sentenceIn(ctx, "rd", text, { without })[0]?.id ?? null
+      eq(top("reticulate splines gizmo"), "rd.one")
+      eq(top("reticulate splines gizmo", "q.rd.1"), null, "left out, no other line holds those words")
+      eq(top("polish brass doorknobs", "q.rd.1"), "rd.two", "another question stays")
+      eq(top("wibble wobble quuxify"), null, "the holdout line is not read")
+      ok(!JSON.stringify([...readerIndex("rd", loadFormulas("rd").formulas, { stem: 0 }).fs]).includes("quuxify"), "its words are nowhere in the index")
+    }))
   t("norm: Arabic forms fold together", () => eq(norm("إنتاج  فيديو"), norm("انتاج فيديو")))
   console.log(`station: ${pass} passed, ${fails.length} failed`)
   return fails.length === 0

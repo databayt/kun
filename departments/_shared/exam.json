@@ -8,5 +8,6 @@
     "department": { "per_sub": "all", "own": "all" },
     "company": { "per_department": 12, "shared": "all" }
   },
-  "gate": { "near_miss_wrong": 0, "holdout_pass": 5, "holdout_min": 5 }
+  "gate": { "near_miss_wrong": 0, "holdout_pass": 5, "holdout_min": 5 },
+  "reader": { "threshold": 0.25, "margin": 0.15, "cap": 0.59 }
 }

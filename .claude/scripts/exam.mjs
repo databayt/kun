@@ -5,7 +5,8 @@
 //   node .claude/scripts/exam.mjs lint [--strict] [--json]  every bank: schema errors (exit 1), then coverage lines (--strict: exit 1 too)
 //   node .claude/scripts/exam.mjs split                     give each question without a split one (salted hash), write-once ledger
 //   node .claude/scripts/exam.mjs control [--dept d]        positive control: each formula's own triggers through station match
-//   node .claude/scripts/exam.mjs run [--dept d] [--json]   the `match` layer for every question (state-driven formulas are skipped)
+//   node .claude/scripts/exam.mjs run [--dept d] [--json] [--no-reader]   the `match` layer for every question (state-driven formulas are skipped);
+//        a train question is asked leave-one-out (the sentence reader never sees its own line); --no-reader = phrase-only (STATION_READER=0)
 //   node .claude/scripts/exam.mjs stay [--dept d] [--json]  which-department questions typed in their own department: station match may send none elsewhere
 //   node .claude/scripts/exam.mjs grade --results <file>…   merge results from another runner (layer department | board); run output is accepted as is
 //   node .claude/scripts/exam.mjs tree [--dept d] [--results <file>…] [--save <name>] [--compare <name>] [--json]
@@ -364,9 +365,10 @@ function offlineCtx() {
   }
   return { fixtures: emptyFx, today: new Date("2026-12-11T12:00:00"), produceHome: emptyFx }
 }
-const ask = (st, dept, text) => {
-  const r = st.match(offlineCtx(), dept, text, undefined, null)
-  return { id: r.id ?? null, redirect: r.dept ?? null }
+// `without` is a train question's own id: the sentence reader leaves that one line out of its index (leave-one-out).
+const ask = (st, dept, text, without = null) => {
+  const r = st.match({ ...offlineCtx(), ...(without ? { without } : {}) }, dept, text, undefined, null)
+  return { id: r.id ?? null, redirect: r.dept ?? null, by: r.by ?? null }
 }
 
 // A question of the shared (which-department) bank, typed in the department it belongs to, must stay there: `match` sends a
@@ -388,7 +390,17 @@ export async function stay(root, { dept } = {}) {
   return { asked: rows.length, pass: rows.filter((x) => x.pass).length, results: rows }
 }
 
-export async function runExam(root, { dept } = {}) {
+export async function runExam(root, { dept, reader = true } = {}) {
+  const prevReader = process.env.STATION_READER
+  if (!reader) process.env.STATION_READER = "0"
+  try {
+    return await runExamIn(root, { dept })
+  } finally {
+    if (prevReader === undefined) delete process.env.STATION_READER
+    else process.env.STATION_READER = prevReader
+  }
+}
+async function runExamIn(root, { dept } = {}) {
   const world = loadWorld(root)
   const banks = loadBanks(root)
   const st = await stationFor(root)
@@ -410,8 +422,8 @@ export async function runExam(root, { dept } = {}) {
       skipped.state_driven++
       continue
     }
-    const got = ask(st, f.dept, q.prompt)
-    const r = { id: q.id, layer: "match", expected: q.formula, got: got.id, pass: got.id === q.formula && !got.redirect, wrong_fire: q.kind === "near-miss" && got.id === q.not }
+    const got = ask(st, f.dept, q.prompt, q.split === "train" ? q.id : null)
+    const r = { id: q.id, layer: "match", split: q.split ?? null, kind: q.kind, expected: q.formula, got: got.id, by: got.by, pass: got.id === q.formula && !got.redirect, wrong_fire: q.kind === "near-miss" && got.id === q.not }
     if (got.redirect) r.redirect = got.redirect
     results.push(r)
   }
@@ -419,6 +431,34 @@ export async function runExam(root, { dept } = {}) {
 }
 
 // The positive control: a formula's own triggers must return it. Never part of a grade.
+// pass / total per split and per kind, wrong fires per split, and where the answers came from
+export function summarize(results) {
+  const bag = () => ({ pass: 0, total: 0, wrong_fires: 0, wrong_answers: 0, answered: 0 })
+  const split = {}
+  const kind = {}
+  const by = { phrase: 0, sentence: 0, other: 0 }
+  for (const r of results) {
+    for (const [m, k] of [[split, r.split ?? "unsplit"], [kind, r.kind ?? "?"]]) {
+      const c = (m[k] ??= bag())
+      c.total++
+      if (r.pass) c.pass++
+      if (r.wrong_fire) c.wrong_fires++
+      if (r.got) c.answered++
+      if (r.got && !r.pass) c.wrong_answers++
+    }
+    if (r.got) by[r.by === "phrase" || r.by === "sentence" ? r.by : "other"]++
+  }
+  return { split, kind, by }
+}
+export function formatSummary(sm) {
+  const row = (name, c) => `  ${name.padEnd(11)} pass ${String(c.pass).padStart(4)}/${String(c.total).padEnd(4)} answered ${String(c.answered).padStart(4)}  wrong answers ${String(c.wrong_answers).padStart(4)}  wrong fires ${c.wrong_fires}`
+  return [
+    ...["train", "holdout"].filter((k) => sm.split[k]).map((k) => row(k, sm.split[k])),
+    ...Object.entries(sm.kind).map(([k, c]) => row(k, c)),
+    `  answers from: phrase ${sm.by.phrase}, sentence ${sm.by.sentence}${sm.by.other ? `, lane or hand-over ${sm.by.other}` : ""}`,
+  ].join("\n")
+}
+
 export async function control(root, { dept } = {}) {
   const world = loadWorld(root)
   const st = await stationFor(root)
@@ -500,7 +540,8 @@ const cell = () => ({ pass: 0, total: 0 })
 function tally(qs, idx) {
   const layers = {}
   for (const layer of LAYERS) {
-    const L = { split: {}, kind: {}, wrong_fires: 0 }
+    // sentence: passes the sentence reader gave. They sit under the app's 0.6 bar, so the app does not act on them yet.
+    const L = { split: {}, kind: {}, wrong_fires: 0, sentence: 0 }
     let any = false
     for (const q of qs) {
       const r = idx.get(`${q.id}|${layer}`)
@@ -513,6 +554,7 @@ function tally(qs, idx) {
         if (r.pass) bag[key].pass++
       }
       if (r.wrong_fire) L.wrong_fires++
+      if (r.pass && r.by === "sentence") L.sentence++
     }
     if (any) layers[layer] = L
   }
@@ -589,7 +631,7 @@ export function formatNode(n, depth = 0) {
     }
     const sp = Object.entries(L.split).map(([k, c]) => `${k} ${fr(c)}`).join(" ")
     const kd = Object.entries(L.kind).map(([k, c]) => `${k} ${fr(c)}`).join(" ")
-    parts.push(`${layer} [${sp}] (${kd})${L.wrong_fires ? ` wrong fires ${L.wrong_fires}` : ""}`)
+    parts.push(`${layer} [${sp}] (${kd})${L.wrong_fires ? ` wrong fires ${L.wrong_fires}` : ""}${L.sentence ? ` by sentence ${L.sentence}` : ""}`)
   }
   return `${head}  q=${n.questions}  ${parts.join("  ")}`
 }
@@ -640,7 +682,8 @@ export function gateOf(root, formulaId, results) {
   const near = qs.filter((q) => q.kind === "near-miss")
   const wrong = near.filter((q) => idx.get(q.id)?.wrong_fire).length
   const hold = qs.filter((q) => q.split === "holdout" && idx.has(q.id))
-  const holdPass = hold.filter((q) => idx.get(q.id).pass).length
+  // a pass the sentence reader gave is a guess under the app's bar: it never opens autopilot
+  const holdPass = hold.filter((q) => idx.get(q.id).pass && idx.get(q.id).by !== "sentence").length
   const reasons = []
   if (wrong > bp.near_miss_wrong) reasons.push(`${wrong} wrong fire(s) on near-misses, allowed ${bp.near_miss_wrong}`)
   if (hold.length < bp.holdout_min) reasons.push(`${hold.length} held-out prompts, need at least ${bp.holdout_min}`)
@@ -654,6 +697,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const t = argv[i]
     if (t === "--json" || t === "--strict") a[t.slice(2)] = true
+    else if (t === "--no-reader") a.noReader = true
     else if (["--dept", "--save", "--compare"].includes(t)) a[t.slice(2)] = argv[++i]
     else if (t === "--results") a.results.push(argv[++i])
     else a._.push(t)
@@ -706,8 +750,10 @@ async function main() {
       return say(a, r, [...r.results.filter((x) => !x.pass).map((x) => `MOVED ${x.id} [${x.dept}] -> ${x.moved_to}`), `stay: ${r.pass}/${r.asked} which-department questions stay where they were typed`].join("\n"))
     }
     if (cmd === "run") {
-      const r = await runExam(root, { dept: a.dept })
-      return say(a, r, [...r.results.map((x) => `${x.pass ? "pass" : "FAIL"} ${x.id}${x.pass ? "" : `  expected ${x.expected} got ${x.got ?? "none"}`}${x.wrong_fire ? "  WRONG FIRE" : ""}`), `ran ${r.meta.ran} of ${r.meta.questions} questions in the match layer`].join("\n"))
+      const r = await runExam(root, { dept: a.dept, reader: !a.noReader })
+      const sm = summarize(r.results)
+      r.summary = sm
+      return say(a, r, [...r.results.map((x) => `${x.pass ? "pass" : "FAIL"} ${x.id}${x.pass ? "" : `  expected ${x.expected} got ${x.got ?? "none"}`}${x.by === "sentence" ? "  (sentence)" : ""}${x.wrong_fire ? "  WRONG FIRE" : ""}`), `ran ${r.meta.ran} of ${r.meta.questions} questions in the match layer (${a.noReader ? "phrase only" : "phrase + sentence reader"})`, formatSummary(sm)].join("\n"))
     }
     if (cmd === "grade") {
       if (!a.results.length) throw new Error("usage: grade --results <file>")
