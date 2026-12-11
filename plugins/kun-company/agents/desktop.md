@@ -19,6 +19,8 @@ Nothing outside this list is yours: send anything else back to the `tech` lead a
 Formulas:
 
 - `tech.desktop.release` — Release the Kun app
+- `tech.desktop.fix` — Fix the Kun app
+- `tech.desktop.review` — Kun app this week
 
 Skills and agents:
 

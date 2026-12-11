@@ -70,10 +70,10 @@
   }
  },
  "counts": {
-  "project_agents": 91,
+  "project_agents": 94,
   "user_agents": 86,
   "commands": 0,
-  "project_skills": 104,
+  "project_skills": 105,
   "user_skills": 109,
   "pattern_cards": 16,
   "project_rules": 9,
@@ -81,11 +81,11 @@
   "project_mcp": 31,
   "user_mcp": 28,
   "hooks": 20,
-  "vocabulary_spells": 256,
+  "vocabulary_spells": 257,
   "workflows": 15,
   "$plugins_comment": "The two plugins are how the fleet reaches other machines. kun-company also carries the rules, pattern cards, hooks, and workflows. Since 2026-11-14 the stack fleet is in this repo too: .claude/agents holds the company agents and the 27 stack agents (kun-company skips the stack ones, and Explore), and every stack skill is also a company skill, so the union of both skill sets is 85.",
-  "plugin_kun_company_agents": 60,
-  "plugin_kun_company_skills": 85,
+  "plugin_kun_company_agents": 66,
+  "plugin_kun_company_skills": 105,
   "plugin_kun_stack_agents": 27,
   "plugin_kun_stack_skills": 15
  },

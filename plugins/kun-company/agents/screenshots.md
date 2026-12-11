@@ -20,6 +20,8 @@ Nothing outside this list is yours: send anything else back to the `image` lead 
 Formulas:
 
 - `image.pack.review` — Review an image set
+- `image.page.shoot` — Shoot a page
+- `image.screenshots.stale` — Stale stills
 
 Skills and agents:
 

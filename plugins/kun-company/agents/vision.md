@@ -20,10 +20,9 @@ Nothing outside this list is yours: send anything else back to the `business` le
 Formulas:
 
 - `business.company.brief` — What next?
-- `business.lane.plan` — New desk job
-- `business.order.pickup` — Start my business order
-- `business.cost.review` — Review the costs
 - `business.contract.draft` — Draft a contract
+- `business.decision.record` — Record a decision
+- `business.decision.review` — Review past decisions
 
 Skills and agents:
 

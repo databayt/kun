@@ -20,6 +20,7 @@ Formulas:
 
 - `marketing.page.connect` — Connect a Facebook Page
 - `marketing.brand.account` — Create or repair a brand account
+- `marketing.brand.review` — Channels wired, tokens expiring
 
 Skills and agents:
 

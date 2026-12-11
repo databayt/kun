@@ -20,6 +20,7 @@ Formulas:
 
 - `rnd.engine.sweep` — What is new?
 - `rnd.benchmark.sync` — Sync the engine
+- `rnd.scores.read` — Engine scores
 
 Skills and agents:
 

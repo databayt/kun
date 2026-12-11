@@ -21,6 +21,7 @@ Formulas:
 
 - `video.order.voice` — Voiceover
 - `video.stage.audio` — Audio
+- `video.voice.waiting` — Voice waiting
 
 Skills and agents:
 

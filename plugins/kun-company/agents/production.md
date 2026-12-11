@@ -22,8 +22,18 @@ Formulas:
 - `video.film.plan` — Intro film
 - `video.film.continue` — Continue production
 - `video.film.run` — Run the locked plan
-- `video.script.only` — Video script
 - `video.versions.fanout` — All versions at once
+- `video.film.stalled` — Films stalled
+- `video.stage.request` — Open the project
+- `video.gate.look` — Review the look (gate: `look`)
+- `video.gate.version` — Approve a version (gate: `version`)
+- `video.gate.publish` — Approve publishing (gate: `publish`)
+- `video.stage.qa` — Quality check
+- `video.stage.approval` — Version approval (gate: `version`)
+- `video.stage.cdn` — Ship to the CDN
+- `video.stage.publish` — Publish package (gate: `publish`)
+- `video.order.review` — Review of a version
+- `video.spec.stage` — Discuss a stage
 
 Skills and agents:
 

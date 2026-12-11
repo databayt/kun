@@ -21,13 +21,14 @@ Formulas:
 - `support.case.diagnose` — Diagnose a case
 - `support.case.reply` — Send the waiting replies
 - `support.group.read` — Read the school groups
-- `support.kb.record` — Record the answer
+- `support.intake.classify` — Classify an intake case
 - `support.ledger.log` — Log the case
 - `support.loop.run` — Run the support loop
 - `support.auto.answer` — Answer without a person
 - `support.channel.health` — Channel health
 - `support.report.decide` — Take or reject the reports
 - `support.report.fix` — Fix the accepted reports
+- `support.desk.review` — Review the desk
 
 Skills and agents:
 

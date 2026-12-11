@@ -19,10 +19,14 @@ Nothing outside this list is yours: send anything else back to the `rnd` lead ag
 Formulas:
 
 - `rnd.lane.plan` — New research job
+- `rnd.competitor.teardown` — Take a competitor apart
+- `rnd.market.scan` — Scan the market
+- `rnd.research.review` — Research this week
 
 Skills and agents:
 
 - agent `rnd`
+- skill `/reverse`
 
 ## Constraints of the rnd department
 

@@ -22,6 +22,8 @@ Formulas:
 - `sales.lead.qualify` — Qualify a reply
 - `sales.lead.score` — Score a lead
 - `sales.shortlist.draw` — Draw the shortlist
+- `sales.leads.gap` — Close the contact gap
+- `sales.leads.review` — Leads this week
 
 Skills and agents:
 

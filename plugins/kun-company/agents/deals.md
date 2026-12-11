@@ -23,6 +23,9 @@ Formulas:
 - `sales.proposal.write` — Write a proposal
 - `sales.sprint.close` — Close a sprint deal
 - `sales.order.call` — Call or visit order
+- `sales.block.pitch` — Pitch a block
+- `sales.deal.review` — Deals to close
+- `sales.trial.check` — Check a trial
 
 Skills and agents:
 

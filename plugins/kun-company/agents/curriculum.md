@@ -19,6 +19,9 @@ Nothing outside this list is yours: send anything else back to the `rnd` lead ag
 Formulas:
 
 - `rnd.curriculum.convert` — Convert the textbooks
+- `rnd.textbook.status` — Textbooks status
+- `rnd.textbook.adjudicate` — Adjudicate a twin
+- `rnd.file.convert` — Convert to Markdown
 
 Skills and agents:
 

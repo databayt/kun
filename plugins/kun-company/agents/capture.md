@@ -21,6 +21,7 @@ Formulas:
 
 - `video.order.capture` — Product capture
 - `video.stage.assets` — Assets
+- `video.capture.stale` — Stale recordings
 
 Skills and agents:
 

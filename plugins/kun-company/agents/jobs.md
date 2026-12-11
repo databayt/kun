@@ -19,6 +19,8 @@ Nothing outside this list is yours: send anything else back to the `sales` lead 
 Formulas:
 
 - `sales.jobs.apply` — Apply to opportunities
+- `sales.jobs.find` — Today's matches
+- `sales.jobs.followup` — Did anyone reply?
 
 Skills and agents:
 

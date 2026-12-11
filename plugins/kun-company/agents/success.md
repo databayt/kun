@@ -19,6 +19,8 @@ Nothing outside this list is yours: send anything else back to the `support` lea
 Formulas:
 
 - `support.school.onboard` — Onboard a school
+- `support.school.adoption` — Check adoption
+- `support.success.review` — Review success
 
 Skills and agents:
 

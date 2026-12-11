@@ -3991,6 +3991,19 @@ export const schools: School[] = [
         connects: ["sync", "learn"],
         depends: [],
       },
+      {
+        name: "ceo",
+        effect:
+          "The calls across departments — where the week goes, a yes or no, the scorecard, an order split",
+        order: [f("ceo"), s("/ceo")],
+        steps: [
+          'Address it by name: "ceo, where should the week go"',
+          "Open the ceo door: the board, or match your request to a formula",
+          "It reads and decides; the departments build",
+        ],
+        connects: ["captain", "weekly", "canon", "decide"],
+        depends: [],
+      },
     ],
   },
 ];

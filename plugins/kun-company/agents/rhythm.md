@@ -20,6 +20,10 @@ Nothing outside this list is yours: send anything else back to the `business` le
 Formulas:
 
 - `business.member.onboard` — Onboard a teammate
+- `business.sprint.plan` — Plan the sprint
+- `business.sprint.check` — Check the sprint
+- `business.team.read` — Read the team group
+- `business.machine.ready` — Check machine readiness
 
 Skills and agents:
 

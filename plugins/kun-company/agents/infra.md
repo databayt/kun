@@ -19,6 +19,9 @@ Nothing outside this list is yours: send anything else back to the `tech` lead a
 Formulas:
 
 - `tech.repo.check` — Is it green?
+- `tech.infra.deploy` — Deploy a repo
+- `tech.infra.watch` — Watch production
+- `tech.infra.health` — Red jobs and CI
 
 Skills and agents:
 
