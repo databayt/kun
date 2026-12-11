@@ -19,6 +19,8 @@ FOLDERS = ("INBOX", "Junk", "Junk Email", "Spam")
 LINK = re.compile(r"https?://[^\s<>\"')]+", re.I)
 LINK_HINT = re.compile(r"verif|confirm|activat|validat|token|signup|register|magic|auth", re.I)
 CODE_CTX = re.compile(r"(?:code|otp|pin|verification|one[- ]time|رمز)[^\d]{0,40}(\d{4,8})\b|\b(\d{4,8})\b[^\d]{0,40}(?:is your|code)", re.I)
+# TikTok for Business sends 6 capital letters/digits ("...on the verification page. ABC1DE").
+ALNUM_CODE = re.compile(r"(?i:verification page|verification code is|your code is)[.:]?\s+([A-Z0-9]{6})\b")
 ADDR_HEADERS = ("To", "Delivered-To", "X-Original-To", "Envelope-To", "X-Delivered-To", "Cc")
 
 
@@ -102,10 +104,10 @@ def main():
                     if want_to not in addrs:
                         continue
                 text = subject + "\n" + text_of(msg)
-                m = CODE_CTX.search(text)
+                m = CODE_CTX.search(text) or ALNUM_CODE.search(text)
                 key = when or datetime.min.replace(tzinfo=timezone.utc)
                 if m:
-                    hits.append((key, "code", m.group(1) or m.group(2)))
+                    hits.append((key, "code", next(g for g in m.groups() if g)))
                     continue
                 links = [html.unescape(u).rstrip(".,;") for u in LINK.findall(text) if LINK_HINT.search(u)]
                 if links:
