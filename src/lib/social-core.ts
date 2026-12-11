@@ -1057,10 +1057,14 @@ export async function approve(
 
   if (when) {
     try {
+      // Same fan-out as the composer's schedule: the review queue is where the
+      // refill's drafts are approved, so it must reach Instagram and TikTok too.
+      // The publish-now branch below stays as picked: TikTok goes out only
+      // through the Studio lane, never an immediate API send.
       const count = await createScheduledPiece(
         product,
         text,
-        channels,
+        withDefaultChannels(product, channels, mediaUrls),
         mediaUrls,
         when,
       );
