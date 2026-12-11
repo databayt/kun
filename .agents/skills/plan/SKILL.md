@@ -31,7 +31,7 @@ Require a `## Technical Spec` comment AND human approval (the `/spec` checkpoint
 
 ### 2. SURVEY — Find what to mirror
 
-Identify the closest existing feature to mirror (the spec usually names one). Read its `content.tsx` / `actions.ts` / `form.tsx` to lock the conventions this feature will follow. Note the canonical pattern cards that apply (`.claude/patterns/cards/`) and the domain rules (`.claude/rules/<domain>/`).
+Identify the closest existing feature to mirror (the spec usually names one). Read its `content.tsx` / `actions.ts` / `form.tsx` to lock the conventions this feature will follow. Note the canonical pattern cards that apply (`.claude/patterns/cards/`) and the domain rules (`~/.claude/rules/<domain>/`).
 
 ### 3. DESIGN — Generate the plan
 

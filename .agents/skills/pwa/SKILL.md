@@ -126,7 +126,7 @@ Gate: subscribe in Chrome → insert one Notification with `channels: [push]` �
 - **Every user-facing string goes through the dictionaries** — install card, offline page,
   permission copy. hogwarts and mkan both gate the build on it.
 
-### Learned executing hogwarts (2026-09-12)
+### Database and deploy gotchas (hogwarts)
 
 - **`prisma db execute` takes `--url` OR `--schema`, never both.** Local: `--schema prisma
   --file …`; prod: `--url "$DIRECT" --file …`.
@@ -156,7 +156,7 @@ Gate: subscribe in Chrome → insert one Notification with `channels: [push]` �
 - **Ask who requests the channel.** A push lane with no dispatcher asking for `"push"` is a queue
   that never fills; the cron schedule must also route to the processor (`cf/crons.json`).
 
-### Learned executing hogwarts (2026-09-13) — speed + offline exploration
+### Speed and offline (hogwarts)
 
 - **Measure the RSC, not the TTFB.** The dashboard's document TTFB was 250 ms; the page was slow
   because every open carried two 1.1 MB Server Action responses, 36 prefetches and 1 MB of CSS.
