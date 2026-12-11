@@ -1594,13 +1594,29 @@ const DEPT_WORDS = {
   rnd: ["rnd", "r&d", "بحث وتطوير"],
   video: ["video", "فيديو", "الفيديو"],
 }
+// A unit whose own name is an everyday word routes by that name only when it opens the prompt ("script: the intro film",
+// "ceo, what next"); anywhere else the word is an ordinary word ("run this script" stays where it was typed). That is a
+// sub that declares word: "door", and the root unit, whose every word is a door word. Keywords of a sub route anywhere.
+const isRoot = (d) => (loadPack(d) || {}).level === "root"
 function deptWords(d) {
   const p = loadPack(d) || {}
+  if (p.level === "root") return []
   const k = p.keywords ?? {}
   // a sub-department's words route to its parent (pack.subs)
-  const sub = (p.subs ?? []).flatMap((s) => [s.name, s.title_ar, ...asList(s.keywords?.en), ...asList(s.keywords?.ar)])
+  const sub = (p.subs ?? []).flatMap((s) => [...(s.word === "door" ? [] : [s.name, s.title_ar]), ...asList(s.keywords?.en), ...asList(s.keywords?.ar)])
   return [...new Set([d, ...asList(DEPT_WORDS[d]), ...asList(k.en), ...asList(k.ar), ...sub].filter(Boolean))]
 }
+function doorWords(d) {
+  const p = loadPack(d) || {}
+  if (p.level === "root") return [...new Set([d, p.title_ar, ...asList(p.keywords?.en), ...asList(p.keywords?.ar)].filter(Boolean))]
+  return (p.subs ?? []).filter((s) => s.word === "door").flatMap((s) => [s.name, s.title_ar]).filter(Boolean)
+}
+const opensWith = (text, phrase) => {
+  const t = norm(text)
+  const p = norm(phrase)
+  return !!p && (t === p || t.startsWith(p + " "))
+}
+const hasDeptWord = (d, text) => deptWords(d).some((w) => hasPhrase(text, w)) || doorWords(d).some((w) => opensWith(text, w))
 // A hand-over sentence: "give|hand|assign|send <piece> to <login>" or "اعط|أعط|سلّم|سلم|كلّف <piece> لـ|ل|إلى <login>".
 const HAND_EN = /\b(?:give|hand|assign|send)\s+(.+?)\s+to\s+@?([^\s.!?]+)\s*[.!?]*$/i
 const HAND_AR = /(?:[اأإآ]عط|سل\u0651?م|كل\u0651?ف)\s+(.+?)\s+(?:ل\u0640?|[إا]لى)\s*@?([^\s.!؟?]+)\s*[.!؟?]*$/
@@ -1674,8 +1690,9 @@ function matchIn(ctx, dept, text, repo, focus = null) {
 // Text that names another department is matched against THAT department's formulas: the answer carries
 // its best id and confidence together with `dept` (id null when nothing there matches).
 export function match(ctx, dept, text, repo, focusInput = null) {
-  const own = deptWords(dept).some((w) => hasPhrase(text, w))
-  const other = own ? null : departments().filter((d) => d !== dept).find((d) => deptWords(d).some((w) => hasPhrase(text, w))) ?? null
+  // typed in the root unit, a prompt stays there: its work is the cross-department call, so it names departments all the time
+  const own = isRoot(dept) || hasDeptWord(dept, text)
+  const other = own ? null : departments().filter((d) => d !== dept).find((d) => hasDeptWord(d, text)) ?? null
   const d = other ?? dept
   const r = matchIn(ctx, d, text, repo, other ? null : parseFocus({ ...focusInput, issue: "" }))
   const lane = laneIn(d, text, repo)
@@ -2142,6 +2159,7 @@ export function lintUnit(pack, formulas, info) {
   // C. cards
   const ctx = { unit: info.dept ?? pack.name, known: info.known, formulaIds: idSet, jobKeys: info.jobKeys ?? null }
   errs.push(...lintCard(pack.card, "pack.card", ctx))
+  for (const s of subs) if (s.word !== undefined && s.word !== "door") errs.push(`pack.subs ${s.name}: word must be "door" when present (its name routes only when it opens the prompt)`)
   for (const s of subs) errs.push(...lintCard(s.card, `pack.subs ${s.name} card`, { ...ctx, unit: s.name, sub: true }))
   // D. quick actions: each keeps its own id (the station log keys on it, and the board drops an action whose id is a
   // board formula), and is one kind: a formula (named by `formula`, or by an id that is itself a formula), a page or a tool
@@ -2751,6 +2769,12 @@ function runTests() {
     eq(n.dept, "sales")
     eq(n.id, null)
     eq(match(mk("none"), "video", "فيديو تعريفي", "").dept, null)
+  })
+  t("match: a sub whose name is an everyday word routes by it only when it opens the prompt", () => {
+    eq(match(mk("none"), "tech", "run this script and tell me what it prints", "").dept, null, "mid-sentence the name is an ordinary word")
+    eq(match(mk("none"), "tech", "شغّل هذا السكربت الآن", "").dept, null, "the Arabic title too")
+    eq(match(mk("none"), "tech", "script: the words for the intro", "").dept, "video", "the name opens the prompt")
+    eq(match(mk("none"), "tech", "write the film script for the intro", "").dept, "video", "a keyword of the sub routes anywhere")
   })
   t("--page: one sub-table per department that has formulas", () => {
     const all = matrixAll()

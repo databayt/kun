@@ -6,6 +6,7 @@
 //   node .claude/scripts/exam.mjs split                     give each question without a split one (salted hash), write-once ledger
 //   node .claude/scripts/exam.mjs control [--dept d]        positive control: each formula's own triggers through station match
 //   node .claude/scripts/exam.mjs run [--dept d] [--json]   the `match` layer for every question (state-driven formulas are skipped)
+//   node .claude/scripts/exam.mjs stay [--dept d] [--json]  which-department questions typed in their own department: station match may send none elsewhere
 //   node .claude/scripts/exam.mjs grade --results <file>…   merge results from another runner (layer department | board); run output is accepted as is
 //   node .claude/scripts/exam.mjs tree [--dept d] [--results <file>…] [--save <name>] [--compare <name>] [--json]
 //        company > department > sub > formula, pass/total per layer, split by split and by kind, never one number;
@@ -368,6 +369,22 @@ const ask = (st, dept, text) => {
   return { id: r.id ?? null, redirect: r.dept ?? null }
 }
 
+// A which-department question (formula null) typed in the department it belongs to must stay there: `match` sends a
+// prompt to another department when it holds one of that department's words and none of its own. This is the check
+// that a new sub's name (script, product, finance) does not pull ordinary sentences out of the place they were typed.
+export async function stay(root, { dept } = {}) {
+  const banks = loadBanks(root)
+  const st = await stationFor(root)
+  const rows = []
+  for (const q of banks.questions) {
+    if (typeof q.id !== "string" || q.formula != null || typeof q.dept !== "string") continue
+    if (dept && q.dept !== dept) continue
+    const got = ask(st, q.dept, q.prompt)
+    rows.push({ id: q.id, layer: "stay", dept: q.dept, kind: q.kind, moved_to: got.redirect, pass: !got.redirect })
+  }
+  return { asked: rows.length, pass: rows.filter((x) => x.pass).length, results: rows }
+}
+
 export async function runExam(root, { dept } = {}) {
   const world = loadWorld(root)
   const banks = loadBanks(root)
@@ -680,6 +697,10 @@ async function main() {
         r,
         [`control: ${r.pass}/${r.phrases} trigger phrases return their own formula (${r.formulas_clean}/${r.formulas} formulas clean, ${r.state_driven} state-driven skipped)`, ...r.collisions.map((c) => `  collision: "${c.phrase}" expected ${c.expected}, got ${c.got ?? "none"}${c.redirect ? ` (redirected to ${c.redirect})` : ""}`)].join("\n"),
       )
+    }
+    if (cmd === "stay") {
+      const r = await stay(root, { dept: a.dept })
+      return say(a, r, [...r.results.filter((x) => !x.pass).map((x) => `MOVED ${x.id} [${x.dept}] -> ${x.moved_to}`), `stay: ${r.pass}/${r.asked} which-department questions stay where they were typed`].join("\n"))
     }
     if (cmd === "run") {
       const r = await runExam(root, { dept: a.dept })

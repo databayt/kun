@@ -33,6 +33,21 @@ department, `ceo`) and in `subs[].card` (a sub). The head is not on the card: `d
 Write a card from what the unit does today (its formulas, jobs, issues and docs), not from a
 textbook. A card with nothing live behind a line is wrong: delete the line.
 
+### The unit's own word
+
+A unit's name is a word people can say to reach it. For most subs the name is rare enough to route
+from anywhere in a sentence ("voiceover", "curriculum"). Three kinds of unit have a name that is
+also an everyday word, and for them the name routes only when it **opens** the prompt:
+
+- A sub that declares `"word": "door"` (`script`, `finance`, `product`): "script: the intro film"
+  goes to it; "run this script" stays where it was typed. Its `keywords` still route from anywhere,
+  so they are phrases, never the bare name.
+- The root unit (`"level": "root"`): every word it has is a door word, and a prompt typed inside it
+  never leaves, because its work names the departments all the time.
+
+`exam.mjs stay` checks this with which-department questions typed in their own department: the
+router may send none of them elsewhere. A new unit adds its own probes (`q.shared.w…`) before it lands.
+
 ## The formula is the atom
 
 Everything a unit offers is a formula seen from another side.
