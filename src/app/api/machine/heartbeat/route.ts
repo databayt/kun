@@ -25,6 +25,10 @@ export async function POST(request: Request): Promise<Response> {
     data: {
       lastSeenAt: new Date(),
       appVersion: body.appVersion,
+      // Older apps omit these: keep what is stored. A newer app sends the state; an error only while failed.
+      ...(body.updateState
+        ? { updateState: body.updateState, updateError: body.updateError ?? null }
+        : {}),
       os: body.os,
       health: body.health,
       repos: body.repos,

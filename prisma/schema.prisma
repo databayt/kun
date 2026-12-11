@@ -569,6 +569,10 @@ model Machine {
   name        String
   os          String    @default("")
   appVersion  String    @default("")
+  /// up-to-date | available | staged | failed | unknown — from the app's heartbeat (machine#143)
+  updateState String?
+  /// the last update failure's message (max 200 chars), only while updateState is failed
+  updateError String?
   tokenHash   String    @unique
   lastSeenAt  DateTime?
   health      Json?

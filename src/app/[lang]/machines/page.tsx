@@ -82,7 +82,7 @@ export default async function MachinesPage({ params }: PageProps) {
           <table className="w-full text-start text-sm">
             <thead className="bg-muted/50 text-muted-foreground">
               <tr>
-                {[d.login, d.os, d.version, d.lastSeen, d.readiness, d.failing, d.health].map((h) => (
+                {[d.login, d.os, d.version, isRTL(locale) ? "التحديث" : "Update", d.lastSeen, d.readiness, d.failing, d.health].map((h) => (
                   <th key={h} className="px-3 py-2 text-start font-medium">
                     {h}
                   </th>
@@ -101,6 +101,12 @@ export default async function MachinesPage({ params }: PageProps) {
                   <td className="px-3 py-2">{m.os || "—"}</td>
                   <td className="px-3 py-2" dir="ltr">
                     {m.appVersion || "—"}
+                  </td>
+                  <td className="px-3 py-2 text-xs" dir="ltr">
+                    {(m as { updateState?: string | null }).updateState ?? "—"}
+                    {(m as { updateError?: string | null }).updateError && (
+                      <div className="text-destructive">{(m as { updateError?: string | null }).updateError}</div>
+                    )}
                   </td>
                   <td className="px-3 py-2">{relativeTime(m.lastSeenAt, d, now)}</td>
                   <td className="px-3 py-2">

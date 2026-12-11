@@ -395,8 +395,13 @@ export const shareSchema = z.object({
 export type Share = z.infer<typeof shareSchema>;
 
 /** POST /api/machine/heartbeat */
+export const UPDATE_STATES = ["up-to-date", "available", "staged", "failed", "unknown"] as const;
+
 export const heartbeatSchema = z.object({
   appVersion: z.string().max(40),
+  /** Optional: apps older than machine#143 do not send it. */
+  updateState: z.enum(UPDATE_STATES).optional(),
+  updateError: z.string().max(200).nullish(),
   os: z.string().max(40),
   health: z.object({
     checkedAt: z.string(),
