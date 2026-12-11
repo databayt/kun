@@ -103,9 +103,10 @@ export function findings(issues, tax, subs, now = Date.now()) {
     else if (subsOf[dept]?.length && !L.some((l) => l.startsWith(tax.sub.prefix))) out.push({ n: i.number, kind: "no-sub" })
     for (const l of L) if (tax.legacy[l] !== undefined) out.push({ n: i.number, kind: "legacy", label: l })
     if (i.updatedAt && now - Date.parse(i.updatedAt) > 30 * 864e5) out.push({ n: i.number, kind: "stale" })
-    const key = i.title.toLowerCase().replace(/^[a-z ]+:\s*/, "").replace(/\W+/g, " ").trim()
-    if (seen.has(key)) out.push({ n: i.number, kind: "duplicate", of: seen.get(key) })
-    else seen.set(key, i.number)
+    // Letters and digits of every script (Arabic titles are titles too); an empty key is never a duplicate.
+    const key = i.title.toLowerCase().replace(/^[a-z ]+:\s*/, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+    if (key && seen.has(key)) out.push({ n: i.number, kind: "duplicate", of: seen.get(key) })
+    else if (key) seen.set(key, i.number)
   }
   return out
 }
@@ -330,6 +331,8 @@ function selfTest() {
   assert(isoWeek(new Date("2026-12-11T10:00:00Z")) === "2026-w50" && isoWeek(new Date("2027-01-01T00:00:00Z")) === "2026-w53", "isoWeek")
   const hb = hygieneBody({ kun: { open: 3, findings: [{ n: 1, kind: "no-sub" }, { n: 2, kind: "stale" }] } })
   assert(hb.includes("| kun | 3 | 0 | 0 | 1 | 0 | 1 | 0 |") && hb.includes("- [ ] kun#1 no-sub") && !hb.includes("kun#2"), "hygieneBody " + hb)
+  const ar = findings([{ number: 3, title: "لا استطيع الدخول", labels: [] }, { number: 4, title: "اريد تعيين مشرف", labels: [] }], tax, {}, Date.now())
+  assert(!ar.some((x) => x.kind === "duplicate"), "arabic titles are not duplicates")
   console.log("reset.mjs self-test: ok")
 }
 

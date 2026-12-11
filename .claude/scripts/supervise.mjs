@@ -574,7 +574,10 @@ function escalate(jobs, row, sup, mode, log, owners, cfg, down, wake) {
         continue;
       }
       sh('gh', ['label', 'create', label, '--repo', o.repo, '--color', 'D93F0B', '--description', 'A scheduled job the supervisor could not fix']);
-      const r = sh('gh', ['issue', 'create', '--repo', o.repo, '--title', title, '--body', body, '--label', label, '--assignee', 'abdout']);
+      // Born routed (kun#371): the Machine Issues tab shows tech › infra these, like every ensure.mjs issue.
+      const routed = ['P1', 'type:ops', 'dept:tech', 'sub:infra', 'rate:1', 'for:abdout'];
+      for (const l of routed) sh('gh', ['label', 'create', l, '--repo', o.repo, '--color', 'ededed']);
+      const r = sh('gh', ['issue', 'create', '--repo', o.repo, '--title', title, '--body', body, '--label', [label, ...routed].join(','), '--assignee', 'abdout']);
       const m = /\/issues\/(\d+)/.exec(r.out);
       if (!m) {
         log('alert-failed', key, r.err || r.out);
