@@ -91,13 +91,6 @@
       "confirm": null
     },
     {
-      "key": "disk",
-      "label": { "en": "Guard the disk", "ar": "حراسة القرص" },
-      "subs": ["infra"],
-      "repos": null,
-      "confirm": null
-    },
-    {
       "key": "maintain",
       "label": { "en": "Maintain the engine", "ar": "صيانة المحرك" },
       "subs": ["infra"],

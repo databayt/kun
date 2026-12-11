@@ -608,12 +608,6 @@
             "job": "maintain"
           },
           {
-            "id": "infra-disk",
-            "when": "daily",
-            "what": "The disk watch, hourly: free space, cleaning and archive proposals",
-            "job": "disk"
-          },
-          {
             "id": "infra-aware",
             "when": "daily",
             "what": "Live state of jobs, disk and spend, refreshed every half hour",
