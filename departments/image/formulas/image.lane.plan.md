@@ -105,6 +105,7 @@
   "role": "start",
   "board": true,
   "record": "none",
+  "next": ["image.pack.make", "image.slides.render", "image.page.shoot"],
   "triggers": {
     "en": [
       "brand kit",
@@ -171,3 +172,6 @@ Lane questions come first and replace any generic question about the same choice
 - Steps as a numbered list: step → tool → model lane → gate (tools and lanes from the recipe above).
 - The actions that need the person's yes, each with its exact command.
 - The first step and what it produces, ending with the question "Shall I start with ...?". Then stop.
+
+Done when: the questions were asked in a `kun-questions` block, then a short plan was written in the reply with the brief in one line, the steps with their tools, and the actions that wait for a yes, ending with "Shall I start with ...?".
+Stops at: the person's yes on the first step.

@@ -61,6 +61,9 @@
   "defaultDriver": "claude",
   "quickActions": [
     {
+      "id": "quick.image.0",
+      "formula": "image.page.shoot",
+      "subs": ["screenshots"],
       "label_ar": "لقطات شاشة",
       "label_en": "Screenshots",
       "prompt": "خذ لقطات شاشة لصفحة الحضور في هوغورتس.",
@@ -68,6 +71,9 @@
       "description_ar": "لقطات شاشة نظيفة لصفحة الحضور في هوغورتس، جاهزة للنشر."
     },
     {
+      "id": "quick.image.1",
+      "formula": "image.lane.plan",
+      "subs": ["graphics"],
       "label_ar": "كاروسيل",
       "label_en": "Carousel",
       "prompt": "اصنع كاروسيل من ٥ شرائح بالعربية عن ميزة الحضور في هوغورتس.",
@@ -75,11 +81,64 @@
       "description_ar": "كاروسيل من خمس شرائح بالعربية عن ميزة الحضور في هوغورتس."
     },
     {
+      "id": "quick.image.2",
+      "formula": "image.lane.plan",
+      "subs": ["graphics"],
       "label_ar": "صورة رئيسية",
       "label_en": "Hero image",
       "prompt": "ولّد صورة رئيسية لصفحة هوغورتس: معلمة في فصل سوداني مع لوحة الحضور على الشاشة.",
       "description_en": "A generated hero image for the Hogwarts page, on brand and ready for review.",
       "description_ar": "صورة رئيسية مولّدة لصفحة هوغورتس، مطابقة للهوية وجاهزة للمراجعة."
+    },
+    {
+      "id": "image.screenshots.stale",
+      "subs": ["screenshots"],
+      "label_ar": "صور قديمة",
+      "label_en": "Stale stills",
+      "prompt": "List which pages and flows have a screenshot older than the code behind it. Read only; shoot nothing.",
+      "description_en": "Which stills need a re-shoot.",
+      "description_ar": "أي اللقطات تحتاج إعادة تصوير.",
+      "route": "plan"
+    },
+    {
+      "id": "image.pack.review",
+      "subs": ["screenshots"],
+      "label_ar": "راجع مجموعة",
+      "label_en": "Review a set",
+      "prompt": "Run media-qa over the set of pictures I name and report pass or the exact fixes. Read only.",
+      "description_en": "media-qa over a finished set: pass or fixes.",
+      "description_ar": "فحص مجموعة جاهزة: نجاح أو إصلاحات محددة.",
+      "route": "plan"
+    },
+    {
+      "id": "image.pack.make",
+      "subs": ["graphics"],
+      "label_ar": "اصنع الصور",
+      "label_en": "Make the pictures",
+      "prompt": "Make the pictures of the approved brief with the generators that are open today. Ask me before the run starts.",
+      "description_en": "Run an approved brief as a pack; it waits for your yes.",
+      "description_ar": "نفّذ ملخصًا معتمدًا كحزمة؛ تنتظر موافقتك.",
+      "route": "do"
+    },
+    {
+      "id": "image.slides.render",
+      "subs": ["graphics"],
+      "label_ar": "ارسم الشرائح",
+      "label_en": "Render the slides",
+      "prompt": "Render the slides of the deck I name at the right sizes in both languages. Upload nothing before my yes.",
+      "description_en": "Slides of an existing deck, rendered and checked.",
+      "description_ar": "شرائح مسوّدة جاهزة، مرسومة ومفحوصة.",
+      "route": "do"
+    },
+    {
+      "id": "image.graphics.review",
+      "subs": ["graphics"],
+      "label_ar": "أرقام التصميم",
+      "label_en": "Graphics numbers",
+      "prompt": "Read the graphics numbers: packs approved and drafts waiting for slides. Read only.",
+      "description_en": "Packs approved and drafts waiting for slides.",
+      "description_ar": "الحزم المعتمدة والمسودات التي تنتظر الشرائح.",
+      "route": "plan"
     }
   ],
   "cards": [
@@ -99,6 +158,75 @@
       "habit"
     ]
   },
+  "card": {
+    "purpose": "Every picture a brand shows is either real or approved.",
+    "purpose_ar": "كل صورة تعرضها العلامة إما حقيقية أو معتمدة.",
+    "owns": [
+      "the media library of stills (~/media/<repo>/)",
+      "generated packs and their run reports",
+      "the rendered slides of a deck",
+      "the screenshot manifest and its stale list",
+      "the listing-photo mastering queue of mkan"
+    ],
+    "not": [
+      {
+        "what": "A recording of a flow, a film, a reel, a motion graphic, or a frame of a film (a designed still for a film is made here when video orders it)",
+        "to": "video"
+      },
+      {
+        "what": "The words on a slide, the caption and the post around it, and publishing a picture",
+        "to": "marketing"
+      },
+      {
+        "what": "Approving a pack: media-qa checks a finished picture and returns pass or a fix list, and approval is a person's",
+        "to": "ceo"
+      }
+    ],
+    "accountabilities": [
+      "Plan each new pack from a brief, asking only the questions that change the work",
+      "Make the generated pictures with the generators that are open today",
+      "Render the slides of a deck and return them",
+      "Shoot real product pages and flows, framed one way",
+      "Run media-qa over every finished set before anyone sees it"
+    ],
+    "in": [
+      {
+        "from": "marketing",
+        "what": "the brief of a post that needs a picture, and a deck whose slides wait"
+      },
+      {
+        "from": "video",
+        "what": "an order for a designed still of a film"
+      }
+    ],
+    "out": [
+      {
+        "to": "marketing",
+        "what": "checked slides, stills and generated pictures, ready for the approval queue"
+      },
+      {
+        "to": "video",
+        "what": "the real stills and designed stills a film asks for"
+      },
+      {
+        "to": "tech",
+        "what": "a screen that cannot be shot cleanly"
+      }
+    ],
+    "metric": {
+      "result": "packs approved",
+      "leading": "stale screenshots",
+      "source": "bash ~/.claude/scripts/record.sh stale <repo>"
+    },
+    "cadence": [],
+    "gates": [
+      "Nothing reaches a person before media-qa passes and the owner approves it",
+      "Starting a generator run waits for the person's yes, because the seat's picture cap is shared",
+      "Pushing a still to the CDN or the docs manifest waits for the person's yes",
+      "Real captures come from the demo tenant only"
+    ]
+  },
+  "formulas": ["image.order.pickup"],
   "subs": [
     {
       "name": "graphics",
@@ -109,8 +237,82 @@
         "en": ["graphics", "graphic design", "brand kit", "moodboard", "infographic", "poster"],
         "ar": ["التصميم الجرافيكي", "هوية بصرية", "إنفوجرافيك"]
       },
-      "formulas": ["image.lane.plan"],
-      "items": ["skill:higgs", "skill:carousel"]
+      "formulas": ["image.lane.plan", "image.pack.make", "image.slides.render", "image.graphics.review"],
+      "items": ["skill:higgs", "skill:carousel"],
+      "card": {
+        "purpose": "Designed and generated pictures, ready for media-qa.",
+        "purpose_ar": "صور مصمَّمة ومولَّدة جاهزة لفحص الجودة.",
+        "owns": [
+          "generated packs (pack.json, the pictures, report.json)",
+          "rendered slides under ~/Downloads/carousels/<brand>/<slug>/",
+          "the listing-photo mastering queue of mkan"
+        ],
+        "not": [
+          {
+            "what": "The words on a slide and the post around it: marketing writes the deck, graphics plans the pack and renders the slides, then returns them",
+            "to": "content"
+          },
+          {
+            "what": "A still of the real product",
+            "to": "screenshots"
+          },
+          {
+            "what": "A film, a reel or a motion graphic, and a frame of a film",
+            "to": "production"
+          }
+        ],
+        "accountabilities": [
+          "Plan a new pack from a brief",
+          "Make the generated pictures from an approved brief",
+          "Render the slides of a deck that already exists",
+          "Read the sub's two numbers each week"
+        ],
+        "in": [
+          {
+            "from": "content",
+            "what": "a written deck whose slides wait, or a draft that waits for slides"
+          },
+          {
+            "from": "video",
+            "what": "an order for a designed still of a film"
+          }
+        ],
+        "out": [
+          {
+            "to": "content",
+            "what": "rendered slides with their captions, for the approval queue"
+          },
+          {
+            "to": "screenshots",
+            "what": "a finished pack, for media-qa"
+          }
+        ],
+        "metric": {
+          "result": "packs approved",
+          "leading": "drafts waiting for slides",
+          "source": "node scripts/social-drafts.mjs waiting --brand <id> (packs approved is UNMEASURED until approvals are recorded in one place)"
+        },
+        "cadence": [
+          {
+            "id": "graphics-review",
+            "when": "weekly:sun",
+            "what": "The graphics line of the image review: packs approved and drafts waiting for slides",
+            "formula": "image.graphics.review"
+          },
+          {
+            "id": "listing-photo-reconcile",
+            "when": "daily",
+            "what": "The stall clock over the mkan listing-photo mastering queue",
+            "job": "mkan-mastering-reconcile"
+          }
+        ],
+        "gates": [
+          "Starting a generator run waits for the person's yes, because the seat's picture cap is shared",
+          "Uploading slides or attaching them to a draft waits for the person's yes",
+          "A pack is approved by the owner after media-qa, never by the sub"
+        ],
+        "split_when": "mkan's listing-photo mastering gets its own sub once someone other than the graphics head reads its queue each week"
+      }
     },
     {
       "name": "screenshots",
@@ -120,8 +322,74 @@
         "en": ["screenshots", "screenshot", "shoot the page", "page capture"],
         "ar": ["لقطات الشاشة", "لقطة شاشة", "تصوير الصفحة"]
       },
-      "formulas": ["image.pack.review"],
-      "items": ["skill:shoot", "agent:media-qa"]
+      "formulas": ["image.pack.review", "image.page.shoot", "image.screenshots.stale"],
+      "items": ["skill:shoot", "agent:media-qa"],
+      "card": {
+        "purpose": "Real product stills, framed one way and checked.",
+        "purpose_ar": "لقطات حقيقية للمنتج بإطار واحد وبعد فحصها.",
+        "owns": [
+          "stills in the media library (~/media/<repo>/)",
+          "the stale list of stills",
+          "the media-qa verdict on a finished set"
+        ],
+        "not": [
+          {
+            "what": "A recording of a flow, and the stale list of recordings",
+            "to": "capture"
+          },
+          {
+            "what": "Anything designed or generated, and the slides of a deck",
+            "to": "graphics"
+          },
+          {
+            "what": "Publishing a picture to a brand page",
+            "to": "social"
+          }
+        ],
+        "accountabilities": [
+          "Shoot real pages and flows at the house frame",
+          "Find the stills that went stale and re-shoot the ones people will see",
+          "Run media-qa over a finished set before it goes out"
+        ],
+        "in": [
+          {
+            "from": "tech",
+            "what": "a merged change to a screen's source, which makes its still stale"
+          },
+          {
+            "from": "video",
+            "what": "an order for a real still of a page or flow"
+          }
+        ],
+        "out": [
+          {
+            "to": "social",
+            "what": "checked stills with their library ids, for a post"
+          },
+          {
+            "to": "tech",
+            "what": "a screen that cannot be shot cleanly"
+          }
+        ],
+        "metric": {
+          "result": "pages with a current screenshot",
+          "leading": "stale screenshots",
+          "source": "bash ~/.claude/scripts/record.sh stale <repo>"
+        },
+        "cadence": [
+          {
+            "id": "screenshots-review",
+            "when": "weekly:sun",
+            "what": "The stale list of stills and the pages with a current one",
+            "formula": "image.screenshots.stale"
+          }
+        ],
+        "gates": [
+          "Pushing a still to the CDN or the docs manifest waits for the person's yes",
+          "Stills come from the demo tenant only, never a real school's data",
+          "media-qa returns pass or a fix list; approval is the owner's"
+        ]
+      }
     }
   ],
   "constraints": [

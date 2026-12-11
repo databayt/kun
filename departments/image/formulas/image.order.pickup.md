@@ -31,6 +31,7 @@
   "role": "waiting",
   "board": true,
   "record": "none",
+  "next": ["image.lane.plan", "image.page.shoot"],
   "triggers": {
     "en": [
       "my image order",
@@ -65,3 +66,6 @@ Do the image work order assigned to {{login}}: read it, claim it, do the work an
 ## Deliverable
 - The work done as the order describes it, checked before you reply.
 - Reply on this issue with one line for the next person: what you did, the gate now, what is left.
+
+Done when: the work the order describes is done and checked, and the issue carries one reply line with what was done, the gate now and what is left.
+Stops at: the owner's yes before anything reaches a person.

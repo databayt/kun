@@ -28,6 +28,7 @@
   "role": "next",
   "board": true,
   "record": "none",
+  "next": ["image.page.shoot", "image.pack.make"],
   "triggers": {
     "en": [
       "review the images",
@@ -62,3 +63,5 @@ Run media-qa over {{set}} and report pass or the exact fixes.
 
 ## Deliverable
 A pass or a numbered fix list, one line per file, and the verdict: ready or blocked.
+
+Done when: media-qa has run over the set and the reply gives a pass or a numbered fix list, one line per file, with the verdict ready or blocked.
