@@ -288,6 +288,24 @@ if (command === "list") {
       media ? `, media ${media.length}` : ""
     }`,
   );
+} else if (command === "waiting") {
+  // The refill's work list: answered drafts of a brand with no media yet,
+  // editorial sequence first (requestedBy "queue:<brand>#NNN" sorts by seq).
+  //   node scripts/social-drafts.mjs waiting --brand balqalam [--limit 6]
+  const brand = flag("brand");
+  if (!brand) {
+    console.error("Usage: waiting --brand <brand> [--limit N]");
+    process.exit(1);
+  }
+  const limit = Math.max(1, Math.min(50, Number(flag("limit") ?? 6)));
+  const rows = await sql`
+    SELECT "id", "requestedBy", "brief", "feature"
+      FROM "SocialDraftRequest"
+     WHERE "brand" = ${brand} AND "status" = 'answered'
+       AND cardinality("mediaUrls") = 0
+     ORDER BY ("requestedBy" LIKE 'queue:%') DESC, "requestedBy", "createdAt"
+     LIMIT ${limit}`;
+  console.log(JSON.stringify(rows, null, 2));
 } else if (command === "revise") {
   // Tighten a draft that is already waiting in review (`answered`): the weekly
   // refill (departments/marketing/formulas/marketing.queue.refill.md) turns a

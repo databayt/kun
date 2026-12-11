@@ -13,7 +13,7 @@
 #   bash scripts/refill-queue.sh --run [--dry]   one pass (Sunday 06:00 from launchd)
 #   bash scripts/refill-queue.sh --install | --uninstall | --status
 #
-# Env: REFILL_BRANDS (default "balqalam"; mkan joins once broker consent for
+# Env: REFILL_COUNT (force a pass of N, ignoring the floor), REFILL_BRANDS (default "balqalam"; mkan joins once broker consent for
 # Facebook/Instagram is confirmed), REFILL_MAX (default 6 posts per brand per run).
 
 set -u
@@ -95,23 +95,31 @@ case "$MODE" in
 esac
 
 cd "$REPO" || exit 0
+FAILED=""
 TOKEN="$(security find-generic-password -s org.databayt.kun.machine -a abdout/KUN_MACHINE_TOKEN -w 2>/dev/null | tr -d '\n')"
 [ -n "$TOKEN" ] || { log "no machine token in the Keychain — cannot read the stock"; exit 1; }
 
 for brand in $BRANDS; do
     stock="$(curl -sf -H "Authorization: Bearer $TOKEN" "$API?brand=$brand")" || {
         log "$brand: stock read failed"; continue; }
-    read -r gap weeks copyOnly <<<"$(printf '%s' "$stock" | node -e '
+    read -r gap weeks copyOnly withMedia <<<"$(printf '%s' "$stock" | node -e '
         let d=""; process.stdin.on("data",c=>d+=c).on("end",()=>{
-          const b=JSON.parse(d).brands[0]; console.log(b.gap, b.weeksLeft, b.waitingCopyOnly); });')"
+          const b=JSON.parse(d).brands[0]; console.log(b.gap, b.weeksLeft, b.waitingCopyOnly, b.waitingWithMedia); });')"
     log "$brand: ${weeks} weeks scheduled, gap $gap, $copyOnly copy-only drafts waiting"
+    # REFILL_COUNT forces a pass of that size whatever the floor says (a manual test run).
+    [ -n "${REFILL_COUNT:-}" ] && gap="$REFILL_COUNT"
     [ "${gap:-0}" -gt 0 ] || { log "$brand: at or above the floor — nothing to do"; continue; }
     [ "${copyOnly:-0}" -gt 0 ] || { log "$brand: under the floor and NO waiting drafts — a person must write more"; continue; }
     count=$(( gap < MAX ? gap : MAX ))
     count=$(( count < copyOnly ? count : copyOnly ))
     if [ -n "$DRY" ]; then log "$brand: --dry — would ready $count draft(s)"; continue; fi
 
+    work="$(node scripts/social-drafts.mjs waiting --brand "$brand" --limit "$count" 2>>"$LOG_FILE")" || {
+        log "$brand: could not list waiting drafts"; FAILED=1; continue; }
+    before="${withMedia:-0}"
     prompt="Follow departments/marketing/formulas/marketing.queue.refill.md for brand $brand with count $count, today $(date +%F).
+Ready exactly these drafts, in this order (id, sequence, brief): $work
+Read each draft's current text from content/social/queue/$brand/<NNN>-*.md (NNN from the sequence).
 kun's dev server must answer on http://localhost:3000 for render-carousel.mjs: if it does not, start 'pnpm dev' in the background in $REPO, wait for Ready, and stop it when you finish.
 Never approve, schedule or publish. End with the deliverable: drafts readied (id, sequence, slides), skipped and why, stock before and after."
     log "$brand: readying $count draft(s) with Claude"
@@ -120,6 +128,15 @@ Never approve, schedule or publish. End with the deliverable: drafts readied (id
             "Bash(aws s3 cp*)" "Bash(sips *)" "Bash(curl *)" "Bash(pnpm dev*)" "Bash(lsof *)" \
             "Read" "Write" "Edit" "Glob" "Grep" \
         --max-turns 120 >> "$LOG_FILE" 2>&1 \
-        || log "$brand: the Claude run failed (see log)"
+        || log "$brand: the Claude run exited non-zero (see log)"
+    # The proof is in the queue, not the exit code: readied drafts carry media.
+    after="$(curl -sf -H "Authorization: Bearer $TOKEN" "$API?brand=$brand" | node -e '
+        let d=""; process.stdin.on("data",c=>d+=c).on("end",()=>console.log(JSON.parse(d).brands[0].waitingWithMedia));')"
+    if [ "${after:-0}" -gt "$before" ]; then
+        log "$brand: readied $(( after - before )) of $count (drafts with media $before → $after)"
+    else
+        log "$brand: FAILED — no draft gained media ($before → ${after:-?})"; FAILED=1
+    fi
 done
 log "refill end"
+[ -z "$FAILED" ] || exit 1

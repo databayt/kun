@@ -22,7 +22,7 @@ export interface BrandStock {
   /** The last scheduled send, ISO; null when nothing is scheduled. */
   lastAt: string | null;
   weeksLeft: number;
-  /** Posts to ready this week to get back to the floor. */
+  /** Posts to ready to reach the floor, counting readied drafts not yet approved. */
   gap: number;
   /** Drafts in review: ready to approve (with media) and copy-only. */
   waitingWithMedia: number;
@@ -44,7 +44,9 @@ export function stockOf(
     scheduled,
     lastAt: lastAt?.toISOString() ?? null,
     weeksLeft,
-    gap: Math.max(0, FLOOR_WEEKS * perWeek - scheduled),
+    // Drafts already readied (media attached) and waiting for a yes count:
+    // the refill must not ready six more every week while those sit unread.
+    gap: Math.max(0, FLOOR_WEEKS * perWeek - scheduled - waiting.withMedia),
     waitingWithMedia: waiting.withMedia,
     waitingCopyOnly: waiting.copyOnly,
   };

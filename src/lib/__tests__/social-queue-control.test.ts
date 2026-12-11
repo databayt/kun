@@ -57,6 +57,7 @@ beforeEach(() => {
 });
 
 const row = (o: Record<string, unknown> = {}) => ({
+  pieceId: `piece-${(o.id as string | undefined) ?? "v1"}`,
   id: "v1", channel: "facebook", status: "scheduled", text: "نص", mediaUrls: [],
   scheduledFor: new Date(from), publishedAt: null, createdAt: new Date("2026-12-01"),
   updatedAt: new Date("2026-12-01"), result: null, externalId: null, attempts: 0,
@@ -70,7 +71,24 @@ describe("queue read", () => {
     );
     const r = await listQueued();
     expect(r.variants?.map((v) => [v.id, v.kind])).toEqual([["v1", "scheduled"], ["p1", "published"]]);
-    expect(Object.keys(r.variants![0]).sort()).toEqual(["brand", "channel", "id", "kind", "mediaUrls", "text", "when"]);
+    // Additive only: a scheduled card also names every platform it goes to.
+    expect(Object.keys(r.variants![0]).sort()).toEqual(["brand", "channel", "channels", "id", "kind", "mediaUrls", "text", "when"]);
+    expect(Object.keys(r.variants![1]).sort()).toEqual(["brand", "channel", "id", "kind", "mediaUrls", "text", "when"]);
+  });
+
+  it("shows one card per scheduled post, with every platform, on its Facebook variant", async () => {
+    vFind.mockImplementation(async (a: { where: { status: string } }) =>
+      a.where.status === "scheduled"
+        ? [
+            row({ id: "ig", channel: "instagram", pieceId: "p" }),
+            row({ id: "fb", channel: "facebook", pieceId: "p" }),
+            row({ id: "tt", channel: "tiktok", pieceId: "p" }),
+          ]
+        : [],
+    );
+    const r = await listQueueRows();
+    expect(r.variants).toHaveLength(1);
+    expect(r.variants![0]).toMatchObject({ id: "fb", channels: ["instagram", "facebook", "tiktok"] });
   });
 
   it("queries scheduled on their own, so published rows cannot hide one", async () => {
@@ -141,7 +159,7 @@ describe("move", () => {
   const sched = (o = {}) => ({ kind: "scheduled", id: "v1", from, at: at(), ...o });
   const brands = () => {
     vFind.mockImplementation(async (a: { where: { id: { in: string[] } } }) =>
-      a.where.id.in.map((id) => ({ id, piece: { brand: "balqalam" } })),
+      a.where.id.in.map((id) => ({ id, pieceId: `piece-${id}`, piece: { brand: "balqalam" } })),
     );
     dFind.mockImplementation(async (a: { where: { id: { in: string[] } } }) =>
       a.where.id.in.map((id) => ({ id, brand: "balqalam" })),
@@ -154,7 +172,8 @@ describe("move", () => {
     const r = await changeQueue({ op: "move", items: [item] }, who);
     expect(r).toEqual({ ok: true, count: 1 });
     const w = vUpdate.mock.calls[0][0].where;
-    expect(w).toMatchObject({ id: "v1", status: "scheduled", scheduledFor: new Date(from) });
+    // The whole post moves: every platform's variant at that exact time.
+    expect(w).toMatchObject({ pieceId: "piece-v1", status: "scheduled", scheduledFor: new Date(from) });
     expect(JSON.stringify(w.OR)).toContain("unknown:");
     expect(vUpdate.mock.calls[0][0].data).toEqual({ scheduledFor: new Date(item.at) });
   });
@@ -261,6 +280,15 @@ describe("edit", () => {
 });
 
 describe("remove", () => {
+  it("takes the post off every platform still waiting, never a sent one", async () => {
+    vFindOne.mockResolvedValue({ pieceId: "p" });
+    const r = await changeQueue({ op: "remove", id: "v1" }, who);
+    expect(r.ok).toBe(true);
+    const sib = vUpdate.mock.calls[1][0];
+    expect(sib.where).toMatchObject({ pieceId: "p", id: { not: "v1" }, status: "scheduled" });
+    expect(JSON.stringify(sib.where.OR)).toContain("unknown:");
+    expect(sib.data).toEqual({ status: "rejected", result: "removed by huda" });
+  });
   it("rejects a scheduled row, leaving drafts alone", async () => {
     const r = await changeQueue({ op: "remove", id: "v1" }, who);
     expect(r.ok).toBe(true);

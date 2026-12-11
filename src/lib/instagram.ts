@@ -255,10 +255,10 @@ export async function sendInstagramPost(
   if (!igUserId || !token) {
     return { ok: false, error: notConfigured(product) };
   }
-  // Graph takes JPEG only; our slides are PNG. Every PNG on the company CDN
-  // ships with a same-name .jpg sibling (scripts/social-pack.mjs), so the
-  // variant keeps one media list and this lane asks for the sibling.
-  mediaUrls = mediaUrls.map(instagramImageUrl);
+  // Graph's docs say JPEG; our slides are PNG. A CDN PNG uploaded by the pack
+  // has a same-name .jpg (scripts/social-pack.mjs), and that is what we send.
+  // A PNG without one goes as it is: the 2026-12-11 probe saw Graph accept PNG.
+  mediaUrls = await Promise.all(mediaUrls.map(jpegIfPresent));
   if (mediaUrls.length === 0) {
     // deliverPost refuses earlier and by name; this guard is for any future
     // caller that reaches the client directly.
@@ -376,4 +376,16 @@ export function instagramImageUrl(url: string): string {
     // not a URL: leave it for Graph to refuse by name
   }
   return url;
+}
+
+/** The .jpg sibling when the CDN serves it, else the URL unchanged. */
+async function jpegIfPresent(url: string): Promise<string> {
+  const jpeg = instagramImageUrl(url);
+  if (jpeg === url) return url;
+  try {
+    const res = await fetch(jpeg, { method: "HEAD", signal: AbortSignal.timeout(5000) });
+    return res.ok ? jpeg : url;
+  } catch {
+    return url;
+  }
 }

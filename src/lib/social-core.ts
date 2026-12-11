@@ -1439,6 +1439,8 @@ export interface QueuedVariant {
   mediaUrls: string[];
   /** ISO — when it publishes (scheduled) or when it did (published). */
   when: string;
+  /** A scheduled post is one card: every platform it still goes to. */
+  channels?: string[];
 }
 
 export interface QueuedVariantsResult {
@@ -1465,6 +1467,7 @@ const QUEUE_SELECT = {
   updatedAt: true,
   result: true,
   externalId: true,
+  pieceId: true,
   piece: { select: { brand: true } },
 } as const;
 
@@ -1499,6 +1502,8 @@ export interface QueueRow {
   url: string | null;
   /** True when no change is allowed: sending, published, or an unknown outcome. */
   locked: boolean;
+  /** A scheduled post is one card: every platform it still goes to. */
+  channels?: string[];
 }
 
 export interface QueueRowsResult {
@@ -1518,6 +1523,7 @@ type QueueDbRow = {
   createdAt: Date;
   result: string | null;
   externalId: string | null;
+  pieceId: string;
   piece: { brand: string };
 };
 
@@ -1527,6 +1533,25 @@ export function isKnownBrand(brand: unknown): boolean {
     typeof brand === "string" &&
     (PRODUCT_IDS as readonly string[]).includes(brand)
   );
+}
+
+/**
+ * One card per scheduled post. Since kun#359 a post carries a variant per
+ * platform, and the queue controls act on the whole post (siblings follow), so
+ * the list shows the Facebook variant (else the first) with every channel.
+ */
+function onePerPost(rows: QueueDbRow[]): { row: QueueDbRow; channels: string[] }[] {
+  const byPiece = new Map<string, { row: QueueDbRow; channels: string[] }>();
+  for (const row of rows) {
+    const card = byPiece.get(row.pieceId);
+    if (!card) {
+      byPiece.set(row.pieceId, { row, channels: [row.channel] });
+      continue;
+    }
+    card.channels.push(row.channel);
+    if (row.channel === "facebook") card.row = row;
+  }
+  return [...byPiece.values()];
 }
 
 async function readQueueRows(
@@ -1570,9 +1595,14 @@ async function readQueueRows(
 export async function listQueued(brand?: string): Promise<QueuedVariantsResult> {
   try {
     const [scheduled, published] = await readQueueRows(false, brand);
-    const variants: QueuedVariant[] = [...scheduled, ...published].map((row) => {
+    const cards = [
+      ...onePerPost(scheduled),
+      ...published.map((row) => ({ row, channels: undefined as string[] | undefined })),
+    ];
+    const variants: QueuedVariant[] = cards.map(({ row, channels }) => {
       const isScheduled = row.status === "scheduled";
       return {
+        ...(channels ? { channels } : {}),
         id: row.id,
         kind: isScheduled ? ("scheduled" as const) : ("published" as const),
         brand: row.piece.brand,
@@ -1608,8 +1638,13 @@ export async function listQueueRows(brand?: string): Promise<QueueRowsResult> {
       brand,
     );
     const rows: QueueRow[] = [];
-    const push = (kind: QueueRow["kind"], list: QueueDbRow[]): void => {
+    const push = (
+      kind: QueueRow["kind"],
+      list: QueueDbRow[],
+      channelsOf?: Map<string, string[]>,
+    ): void => {
       for (const row of list) {
+        const channels = channelsOf?.get(row.id);
         const at =
           kind === "published"
             ? (row.publishedAt ?? row.createdAt)
@@ -1632,10 +1667,16 @@ export async function listQueueRows(brand?: string): Promise<QueueRowsResult> {
             kind === "sending" ||
             kind === "published" ||
             isUnknownResult(row.result),
+          ...(channels ? { channels } : {}),
         });
       }
     };
-    push("scheduled", scheduled);
+    const cards = onePerPost(scheduled);
+    push(
+      "scheduled",
+      cards.map((c) => c.row),
+      new Map(cards.map((c) => [c.row.id, c.channels])),
+    );
     push("sending", sending);
     push("failed", failed);
     push("published", published);
@@ -2098,7 +2139,7 @@ async function moveQueued(
       variantIds.length
         ? tx.socialVariant.findMany({
             where: { id: { in: variantIds } },
-            select: { id: true, piece: { select: { brand: true } } },
+            select: { id: true, pieceId: true, piece: { select: { brand: true } } },
           })
         : [],
       draftIds.length
@@ -2118,13 +2159,20 @@ async function moveQueued(
     if (brands.size > 1) {
       throw new QueueRefusal("Posts of different brands cannot be moved together.");
     }
+    const pieceOf = new Map(variants.map((v) => [v.id, v.pieceId]));
     for (const item of items) {
       const at = new Date(item.at);
       const from = item.from === null ? null : new Date(item.from);
+      // A scheduled post moves whole: every platform's variant at that time.
       const moved =
         item.kind === "scheduled"
           ? await tx.socialVariant.updateMany({
-              where: { id: item.id, status: "scheduled", scheduledFor: from, ...NOT_UNKNOWN },
+              where: {
+                pieceId: pieceOf.get(item.id),
+                status: "scheduled",
+                scheduledFor: from,
+                ...NOT_UNKNOWN,
+              },
               data: { scheduledFor: at },
             })
           : // A draft only gets a planned time. Moving never approves it.
@@ -2148,6 +2196,7 @@ async function editQueued(
       data: { text: op.text },
     });
     if (done.count === 0) throw new QueueRefusal(await whyRefused(op.id));
+    await followSiblings(op.id, { text: op.text });
     return { ok: true, count: 1 };
   }
   if (!op.lang) return { ok: false, error: "Say which language this text is." };
@@ -2174,12 +2223,33 @@ async function whyRefused(variantId: string): Promise<string> {
   return QUEUE_CHANGED;
 }
 
+/**
+ * The other platforms of the same post follow a change made to one of them —
+ * only those still waiting and not of unknown outcome; a sent one is history.
+ */
+async function followSiblings(
+  variantId: string,
+  data: { text?: string; status?: "rejected"; result?: string },
+  tx: Pick<typeof db, "socialVariant"> = db,
+): Promise<void> {
+  const row = await tx.socialVariant.findUnique({
+    where: { id: variantId },
+    select: { pieceId: true },
+  });
+  if (!row) return;
+  await tx.socialVariant.updateMany({
+    where: { pieceId: row.pieceId, id: { not: variantId }, status: "scheduled", ...NOT_UNKNOWN },
+    data,
+  });
+}
+
 async function removeQueued(id: string, who: string): Promise<QueueChangeResult> {
   const done = await db.socialVariant.updateMany({
     where: { id, status: "scheduled", ...NOT_UNKNOWN },
     data: { status: "rejected", result: `removed by ${who}` },
   });
   if (done.count === 0) throw new QueueRefusal(await whyRefused(id));
+  await followSiblings(id, { status: "rejected", result: `removed by ${who}` });
   // The draft it came from stays consumed: removing is a decision, not a return.
   return { ok: true, count: 1 };
 }
@@ -2211,15 +2281,19 @@ async function unscheduleQueued(id: string, who: string): Promise<QueueChangeRes
       data: { status: "rejected", result: `back to waiting by ${who}` },
     });
     if (moved.count === 0) throw new QueueRefusal(await whyRefused(id));
+    await followSiblings(id, { status: "rejected", result: `back to waiting by ${who}` }, tx);
 
     // Approving sends to every channel of the post, so a draft may come back
     // only when no other channel of this piece has gone out or still will: a
     // sibling that is scheduled, sending, published or of unknown outcome
     // would get the post a second time. Then the post is just taken off.
+    // Waiting siblings were just taken off with it (followSiblings); a sibling
+    // still counts when it is sending, sent, or of unknown outcome.
     const elsewhere = row.piece.variants.some(
       (v) =>
         v.id !== id &&
-        (["scheduled", "publishing", "published"].includes(v.status) ||
+        ((v.status === "scheduled" && isUnknownResult(v.result)) ||
+          ["publishing", "published"].includes(v.status) ||
           (v.status === "failed" && isUnknownResult(v.result))),
     );
     if (elsewhere) return { ok: true, count: 1, draft: "none" as const };

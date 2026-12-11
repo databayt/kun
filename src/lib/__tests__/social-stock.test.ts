@@ -14,4 +14,7 @@ describe("stockOf", () => {
     const s = stockOf("mkan", 0, null, { withMedia: 0, copyOnly: 12 });
     expect(s).toMatchObject({ weeksLeft: 0, gap: 9, lastAt: null, waitingCopyOnly: 12 });
   });
+  it("readied drafts waiting for a yes count toward the floor", () => {
+    expect(stockOf("balqalam", 5, null, { withMedia: 3, copyOnly: 80 }).gap).toBe(1);
+  });
 });

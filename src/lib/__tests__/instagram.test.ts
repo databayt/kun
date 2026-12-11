@@ -33,6 +33,10 @@ beforeEach(() => {
     vi.fn(async (input: string | URL, init?: RequestInit) => {
       const url = new URL(String(input));
       const method = init?.method ?? "GET";
+      if (method === "HEAD") {
+        // The CDN serves a .jpg sibling only for slides named *-has-jpeg.
+        return new Response(null, { status: url.pathname.includes("has-jpeg") ? 200 : 403 });
+      }
       const body = init?.body ? JSON.parse(String(init.body)) : null;
       calls.push({ method, path: url.pathname, body });
       if (method === "POST" && url.pathname.endsWith("/IG1/media")) {
@@ -165,5 +169,21 @@ describe("instagramImageUrl", () => {
     );
     expect(instagramImageUrl("https://example.com/a.png")).toBe("https://example.com/a.png");
     expect(instagramImageUrl("https://cdn.databayt.org/x/reel.mp4")).toBe("https://cdn.databayt.org/x/reel.mp4");
+  });
+});
+
+describe("PNG on the CDN", () => {
+  it("sends the .jpg sibling when it exists, else the PNG itself", async () => {
+    const p = sendInstagramPost("cap", "mkan", [
+      "https://cdn.databayt.org/b/has-jpeg/01.png",
+      "https://cdn.databayt.org/b/plain/02.png",
+    ]);
+    await vi.runAllTimersAsync();
+    expect((await p).ok).toBe(true);
+    const urls = calls.filter((c) => c.body?.is_carousel_item).map((c) => c.body.image_url);
+    expect(urls).toEqual([
+      "https://cdn.databayt.org/b/has-jpeg/01.jpg",
+      "https://cdn.databayt.org/b/plain/02.png",
+    ]);
   });
 });

@@ -59,7 +59,7 @@
 Ready {{count}} waiting {{brand}} drafts for review: a short caption and its slides each, so a person only has to approve them.
 
 ## Context
-- Read the stock first: `GET /api/machine/social/stock?brand=<id>` (machine token). `gap` is how many posts are owed to the three-week floor; `waitingCopyOnly` is the stock of copy with no media.
+- The stock: `GET /api/machine/social/stock?brand=<id>` (machine token). `gap` is how many posts are owed to the three-week floor, counting readied drafts not yet approved; `waitingCopyOnly` is the copy with no media. The weekly wrapper (`scripts/refill-queue.sh`) reads it and hands the session the exact draft ids; by hand, list them with `node scripts/social-drafts.mjs waiting --brand <id> --limit <n>`.
 - Balqalam's supply is the editorial queue: 89 numbered drafts in `content/social/queue/balqalam/` already sit in review as `answered`, copy-only, about 670 characters each. Take them in sequence order (`requestedBy` = `queue:balqalam#NNN`), lowest first.
 - Mkan's supply is its homes: `pnpm --dir ~/mkan social:queue --plan --count=<n>`, then the live run once Abdout confirms broker consent covers Facebook and Instagram.
 - Today: {{today}}.
