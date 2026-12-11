@@ -20,6 +20,8 @@ Formulas:
 
 - `sales.reply.log` — Log a reply
 - `sales.chat.takeover` — Take over a chat
+- `sales.chat.qualify` — Qualify a conversation
+- `sales.chat.waiting` — Chats waiting
 
 Skills and agents:
 

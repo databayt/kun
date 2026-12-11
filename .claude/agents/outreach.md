@@ -22,6 +22,8 @@ Formulas:
 - `sales.followup.today` — Who to follow up
 - `sales.funnel.why` — Why is it slow?
 - `sales.line.pause` — Pause or resume the line
+- `sales.wave.propose` — Propose the next wave
+- `sales.wave.report` — What the wave did
 
 Skills and agents:
 

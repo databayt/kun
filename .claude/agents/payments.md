@@ -19,6 +19,8 @@ Nothing outside this list is yours: send anything else back to the `sales` lead 
 Formulas:
 
 - `sales.payment.collect` — Collect a payment
+- `sales.payment.due` — Who owes us
+- `sales.payment.record` — Record a payment
 
 Skills and agents:
 

@@ -24,6 +24,12 @@ Formulas:
 - `video.stage.render` — Render
 - `video.reel.footage` — Reel from a video
 - `video.order.motion` — Motion graphic
+- `video.order.blender` — Blender scene
+- `video.stage.visual` — Visuals (gate: `look`)
+- `video.order.clip` — Clip for Veo
+- `video.order.image` — Image for ChatGPT
+- `video.order.still` — Still, Nano Banana
+- `video.render.waiting` — Renders waiting
 
 Skills and agents:
 

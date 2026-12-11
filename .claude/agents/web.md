@@ -20,6 +20,7 @@ Formulas:
 
 - `tech.web.fix` — Fix a broken page
 - `tech.web.build` — Build a page
+- `tech.web.release` — Release a block
 
 Skills and agents:
 

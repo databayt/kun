@@ -20,6 +20,9 @@ Nothing outside this list is yours: send anything else back to the `image` lead 
 Formulas:
 
 - `image.lane.plan` — New image pack
+- `image.pack.make` — Make the pictures
+- `image.slides.render` — Render the slides
+- `image.graphics.review` — Graphics numbers
 
 Skills and agents:
 

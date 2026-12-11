@@ -20,6 +20,7 @@ Formulas:
 
 - `tech.mobile.fix` — Fix the mobile app
 - `tech.mobile.release` — Prepare an app release
+- `tech.mobile.review` — App releases this week
 
 Skills and agents:
 

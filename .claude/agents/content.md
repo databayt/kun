@@ -20,6 +20,7 @@ Formulas:
 
 - `marketing.draft.write` — Draft a post
 - `marketing.feature.post` — Post about a feature
+- `marketing.content.review` — Draft quality this week
 
 Skills and agents:
 

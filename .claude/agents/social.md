@@ -23,8 +23,8 @@ Formulas:
 - `marketing.carousel.make` — Carousel
 - `marketing.draft.approve` — Review the drafts
 - `marketing.post.publish` — Publish the approved posts
-- `marketing.order.pickup` — Start my work order
 - `marketing.post.measure` — How did the posts do
+- `marketing.queue.refill` — Refill the post queue
 
 Skills and agents:
 
