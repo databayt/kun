@@ -1,0 +1,97 @@
+{
+  "brand": "balqalam",
+  "slug": "q004-absence-early-signal",
+  "block": "attendance",
+  "title": { "ar": "الغياب إشارة مبكرة", "en": "Absence is an early signal" },
+  "slides": [
+    {
+      "type": "cover",
+      "eyebrow": { "ar": "لمديري المدارس", "en": "For principals" },
+      "headline": {
+        "ar": "الغياب إشارة مبكرة",
+        "en": "Absence is an early signal"
+      },
+      "sub": {
+        "ar": "اقرأها كل أسبوع، قبل تقرير آخر الفصل",
+        "en": "Read it every week, before the term report"
+      },
+      "theme": "ivory",
+      "art": "People-Motion-01.svg"
+    },
+    {
+      "type": "point",
+      "kicker": { "ar": "ما وجدته الأبحاث", "en": "What the research says" },
+      "headline": {
+        "ar": "غياب أكثر، ونتائج أضعف في المتوسط",
+        "en": "More absence, weaker results on average"
+      },
+      "body": {
+        "ar": "الدليل على هذه العلاقة قوي، لكنها ارتباط لا يثبت أن الغياب وحده هو السبب.",
+        "en": "The evidence is strong, but this is an association. It doesn't prove absence alone is the cause."
+      },
+      "theme": "oat",
+      "art": "Hands-Stack.svg"
+    },
+    {
+      "type": "point",
+      "kicker": { "ar": "دليل أولي", "en": "Preliminary evidence" },
+      "headline": {
+        "ar": "التواصل مع الأسر أسلوب واعد",
+        "en": "Reaching families looks promising"
+      },
+      "body": {
+        "ar": "مراجعة سريعة للأدلة أجرتها مؤسسة الوقف التعليمي البريطانية EEF وجدت التواصل الموجّه مع الأسر من أكثر الأساليب الواعدة لرفع الحضور، مع أن الدراسات محدودة.",
+        "en": "A rapid evidence review by the Education Endowment Foundation (EEF) found targeted communication with families among the more promising ways to raise attendance. The studies are limited."
+      },
+      "theme": "ivory",
+      "art": "Hands-Document.svg"
+    },
+    {
+      "type": "point",
+      "kicker": { "ar": "في بالقلم", "en": "In Balqalam" },
+      "headline": {
+        "ar": "ترى الفصول التي لم يُرصد حضورها",
+        "en": "See which classes aren't marked yet"
+      },
+      "body": {
+        "ar": "المعلم يرصد الحضور من هاتفه، ويصل إلى الأسرة إشعار بغياب ابنها.",
+        "en": "Teachers mark from their phone, and families are notified of an absence."
+      },
+      "theme": "clay",
+      "art": "Abstract-Curves-01.svg"
+    },
+    {
+      "type": "point",
+      "headline": {
+        "ar": "قائمة إنذار مبكر، وكل متابعة مسجّلة",
+        "en": "An early-warning list, every follow-up logged"
+      },
+      "body": {
+        "ar": "ترتّب الطلاب حسب خطر الغياب، وأمام كل طالب سجل بما اتُّخذ معه: اتصال بالأسرة، أو زيارة منزلية، أو إحالة إلى المرشد.",
+        "en": "It sorts students by attendance risk and logs what was done for each one: a call home, a home visit or a counsellor referral."
+      },
+      "theme": "oat",
+      "art": "Scene-Complex-01.svg"
+    },
+    {
+      "type": "cta",
+      "headline": {
+        "ar": "نريكم قائمة الإنذار المبكر",
+        "en": "See the early-warning list for yourself"
+      },
+      "action": { "ar": "راسلونا على واتساب", "en": "Message us on WhatsApp" },
+      "url": "https://balqalam.com",
+      "theme": "dark"
+    }
+  ],
+  "captions": {
+    "base": {
+      "ar": "الغياب المتكرر يصل إلى تقرير آخر الفصل متأخرًا.\n\nمن يغيب أكثر تضعف نتائجه في المتوسط، وإن كان ذلك لا يثبت أن الغياب هو السبب.\n\nفي بالقلم يصل الأسرة إشعار بالغياب، وترى أنت قائمة إنذار مبكر تسجّل فيها كل متابعة.",
+      "en": "By the time chronic absence reaches the term report, the signs were already on the register.\n\nPupils who miss more school tend to achieve less. That's an association, not proof of cause.\n\nBalqalam notifies families of an absence. You get an early-warning list, with every follow-up logged."
+    },
+    "hashtags": ["#بالقلم"],
+    "link": "https://balqalam.com"
+  },
+  "createdAt": "2026-12-11",
+  "status": "draft"
+}
