@@ -63,7 +63,8 @@
       "هل شاهدها أحد",
       "أرقام المنشور"
     ]
-  }
+  },
+  "next": ["marketing.week.plan", "marketing.queue.refill"]
 }
 ---
 
@@ -75,6 +76,7 @@ Read back how the latest posts of brand {{brand}} did on {{channel}}: reach, eng
 
 ## References
 - Follow the measure skill: the numbers per post and per channel, and the kill criteria.
+- The stock of scheduled posts: `GET /api/machine/social/stock` (weeks left per brand, against the three-week floor).
 
 ## Constraints
 - Use the measure skill. Numbers only: write no copy and publish nothing.
@@ -87,3 +89,5 @@ Read back how the latest posts of brand {{brand}} did on {{channel}}: reach, eng
 - One line first: real posts published, drafts still waiting, conversations started.
 - A table: post, reach, engagement, visits.
 - What to do more of and what to stop, only where the data supports it.
+
+Done when: the first line gives real posts published, drafts waiting, conversations started (or "not counted") and the weeks of posts left in stock, and the table has one row per post with its numbers and their dates.

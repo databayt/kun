@@ -14,10 +14,7 @@
   "gate": null,
   "slots": {
     "school": {
-      "choice": [
-        "Al-Ibda"
-      ],
-      "default": "Al-Ibda"
+      "ask": "the paying school to tell, as its CRM record id"
     },
     "today": {
       "context": "today"
@@ -74,7 +71,8 @@
       "دليل نجاح للتسويق",
       "شهادة عميل"
     ]
-  }
+  },
+  "next": ["marketing.draft.approve", "marketing.share.kit"]
 }
 ---
 
@@ -107,3 +105,6 @@ Turn the paying school {{school}} into a Balqalam case study kit for outreach to
 ## Deliverable
 - The {{channel}} message (short, one call to action), the post, and the 5-slide outline, each Arabic first with the English mirror.
 - The source of every fact, and one question to the owner: send the wording to {{school}} for approval, with one question for it: "What almost stopped you from starting?"
+
+Done when: the message, the post and the 5-slide outline exist, each Arabic first with its English mirror, marked DRAFT, with the source of every fact.
+Stops at: the owner's yes on the wording, then {{school}}'s own yes before any of it is used.

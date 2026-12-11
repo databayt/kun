@@ -67,7 +67,8 @@
       "إعلان للمجتمع",
       "أخبر الصحافة عن"
     ]
-  }
+  },
+  "next": ["marketing.draft.approve"]
 }
 ---
 
@@ -90,3 +91,6 @@ Write a {{audience}} announcement for brand {{brand}} about: {{topic}}.
 ## Deliverable
 - The Arabic note and the English note, staged in the approve queue.
 - A one-line question to the owner: approve, change or drop.
+
+Done when: the Arabic note and the English note are staged in the approve queue, and nothing has been sent to anyone.
+Stops at: the owner's yes in the approve queue.

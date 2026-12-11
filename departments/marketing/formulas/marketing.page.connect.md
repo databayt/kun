@@ -53,7 +53,8 @@
       "وصل فيسبوك",
       "صفحة علامة جديدة"
     ]
-  }
+  },
+  "next": ["marketing.brand.review"]
 }
 ---
 
@@ -75,3 +76,5 @@ Connect the Facebook Page of brand {{brand}} to the publishing pipeline, or repa
 ## Deliverable
 - The state of the connection: connected, expired or missing a permission, and the date the token runs out.
 - What the owner must do next, if anything.
+
+Done when: the connection of {{brand}} is reported as connected, expired or missing a permission, with the date its token runs out, and the owner's next step is named if there is one.

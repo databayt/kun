@@ -76,7 +76,8 @@
       "سلايدات للانستغرام",
       "كاروسيل لعلامة"
     ]
-  }
+  },
+  "next": ["marketing.draft.approve"]
 }
 ---
 
@@ -104,3 +105,6 @@ Build a carousel for brand {{brand}} that explains: {{topic}}. Write the deck, t
 ## Deliverable
 - The slides and the deck text, marked DRAFT: not approved.
 - The files you read for any claim, and a question to the owner: ready for the queue?
+
+Done when: the deck text and the rendered slides of the carousel exist, marked DRAFT: not approved, with the files behind every claim.
+Stops at: the owner's yes in the approve queue.

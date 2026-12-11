@@ -88,7 +88,8 @@
       "إعلان ميزة",
       "منشور ميزة جديدة"
     ]
-  }
+  },
+  "next": ["marketing.draft.approve", "marketing.carousel.make"]
 }
 ---
 
@@ -116,3 +117,6 @@ Write a {{channel}} post for brand {{brand}} about the feature: {{topic}}. Arabi
 ## Deliverable
 - The draft, Arabic first, English mirrored, marked DRAFT: not approved.
 - The files that back each claim, and a question to the owner: ready for the review queue?
+
+Done when: a draft about the feature exists for {{brand}}, Arabic first with the English mirror, marked DRAFT, and the files that back each claim are listed.
+Stops at: the owner's yes in the approve queue.

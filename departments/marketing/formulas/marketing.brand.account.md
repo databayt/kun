@@ -68,7 +68,8 @@
       "حساب جديد على إنستغرام",
       "حساب جديد على تيك توك"
     ]
-  }
+  },
+  "next": ["marketing.page.connect", "marketing.brand.review"]
 }
 ---
 
@@ -94,3 +95,5 @@ Create the account of brand {{brand}} on {{platform}}, or repair it if it exists
 ## Deliverable
 - The state of the account: created, repaired, or blocked, with the handle and the date.
 - What a person must do next, if anything.
+
+Done when: the account of {{brand}} on {{platform}} is created, repaired or recorded as blocked, its handle is in content/docs/social/accounts.mdx, and anything a person must do is named.

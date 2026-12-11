@@ -103,7 +103,8 @@
       "مسودة منشور",
       "اكتب الكابشن"
     ]
-  }
+  },
+  "next": ["marketing.draft.approve", "marketing.carousel.make"]
 }
 ---
 
@@ -127,3 +128,6 @@ Write a {{format}} for brand {{brand}} on {{channel}} about: {{topic}}. Arabic f
 ## Deliverable
 - The draft: Arabic first, English mirrored, with the media brief, marked DRAFT: not approved.
 - The files you read for any claim, and one line: ready for the review queue.
+
+Done when: a {{format}} draft for {{brand}} on {{channel}} exists, Arabic first with the English mirror and the media brief, marked DRAFT: not approved.
+Stops at: the owner's yes in the approve queue.

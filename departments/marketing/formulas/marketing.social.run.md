@@ -88,7 +88,8 @@
       "انشر عن موضوع",
       "أتمتة المنشور"
     ]
-  }
+  },
+  "next": ["marketing.draft.approve", "marketing.post.publish"]
 }
 ---
 
@@ -115,3 +116,6 @@ Take one post for brand {{brand}} on {{channel}} about "{{topic}}" through the s
 ## Deliverable
 - The draft with its media in the review queue, marked DRAFT: not approved.
 - The slot you chose and why, and the question to the owner: approve, change or drop?
+
+Done when: the draft with its media is in the review queue marked DRAFT: not approved, and the chosen slot and the question to the owner are stated.
+Stops at: the owner's yes in the approve queue.

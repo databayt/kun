@@ -77,7 +77,8 @@
       "تقويم المحتوى",
       "أي علامة عليها دور"
     ]
-  }
+  },
+  "next": ["marketing.social.run", "marketing.queue.refill"]
 }
 ---
 
@@ -108,3 +109,5 @@ Plan what brand {{brand}} publishes this week: the topic, the channel and the da
 ## Deliverable
 - A table for the week: day, brand, channel, topic, the reader and the doubt it answers, and what it needs (copy, media, a check).
 - What slipped from last week, and the one question for the owner.
+
+Done when: the week has a table of slots (day, brand, channel, topic, the reader and the doubt it answers, what it needs), with what slipped from last week and the one question to the owner.

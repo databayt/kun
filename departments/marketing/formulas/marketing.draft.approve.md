@@ -55,7 +55,8 @@
       "ما ينتظر الاعتماد",
       "أرسل للمراجعة"
     ]
-  }
+  },
+  "next": ["marketing.post.publish"]
 }
 ---
 
@@ -72,9 +73,12 @@ Bring the drafts of brand {{brand}} that wait for a human yes to the review queu
 
 ## Constraints
 - Use the approve skill and stop at its gate. You stage drafts; only the owner records a yes or a no.
-- Never approve for the owner and never edit a draft after it is approved.
+- Never approve for the owner and never edit a draft after it is approved — only the owner's recorded yes makes a draft publishable, and a changed draft is no longer the one that was approved.
 - No real names, faces or data of students or parents in any draft.
 
 ## Deliverable
 - A numbered list: draft, channel, one-line summary, and any check it fails against the copy rules.
 - A question to the owner: which to approve, change or drop.
+
+Done when: every waiting draft of {{brand}} is listed with its channel, its one-line summary and any copy rule it fails, and the owner has been asked which to approve, change or drop.
+Stops at: the owner's yes or no on each draft, recorded in the approve queue.

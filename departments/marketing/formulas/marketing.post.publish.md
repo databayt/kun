@@ -55,7 +55,8 @@
       "أرسل المنشورات المعتمدة",
       "نشر المعتمد"
     ]
-  }
+  },
+  "next": ["marketing.post.measure"]
 }
 ---
 
@@ -78,3 +79,6 @@ Publish the approved drafts of brand {{brand}} to their channels, now or on the 
 ## Deliverable
 - A table: draft, channel, published or skipped, and the reason for a skip.
 - The link of each live post.
+
+Done when: every approved draft of {{brand}} is published or skipped with its reason, and each live post has its link.
+Stops at: the recorded yes of the owner on each draft; a draft without one is skipped, never sent.

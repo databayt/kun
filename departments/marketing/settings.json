@@ -28,6 +28,13 @@
       "confirm": null
     },
     {
+      "key": "gh:databayt/kun/social-canary.yml",
+      "label": { "en": "Token canary", "ar": "فحص التوكنات" },
+      "subs": ["brand"],
+      "repos": null,
+      "confirm": null
+    },
+    {
       "key": "hermes:mkan-tiktok-sweep",
       "label": { "en": "TikTok sweep", "ar": "مسح تيك توك" },
       "subs": ["social"],

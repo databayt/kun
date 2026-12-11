@@ -1,6 +1,11 @@
 {
   "name": "marketing",
-  "autopilot": {"enabled": false, "decision": null, "allow": [], "max_runs_per_day": 2},
+  "autopilot": {
+    "enabled": false,
+    "decision": null,
+    "allow": [],
+    "max_runs_per_day": 2
+  },
   "title": "Marketing",
   "title_ar": "التسويق",
   "keywords": {
@@ -44,45 +49,423 @@
       "title": "Social",
       "title_ar": "السوشيال ميديا",
       "keywords": {
-        "en": ["social queue", "post queue", "analytics", "metrics"],
-        "ar": ["السوشيال ميديا", "التحليلات"]
+        "en": [
+          "social queue",
+          "post queue",
+          "analytics",
+          "metrics"
+        ],
+        "ar": [
+          "السوشيال ميديا",
+          "التحليلات"
+        ]
       },
-      "formulas": ["marketing.week.plan", "marketing.social.run", "marketing.carousel.make", "marketing.draft.approve", "marketing.post.publish", "marketing.order.pickup", "marketing.post.measure"],
-      "items": ["skill:calendar", "skill:approve", "skill:publish", "skill:social", "skill:carousel", "skill:measure"]
+      "card": {
+        "purpose": "Every planned post is published on time and measured",
+        "purpose_ar": "كل منشور مخطط يُنشر في موعده ويُقاس",
+        "owns": [
+          "the week's slots per brand (the calendar)",
+          "the approval step in the review queue",
+          "the scheduled-post queue and its stock",
+          "carousel decks and rendered slides",
+          "the numbers of the published posts"
+        ],
+        "not": [
+          {
+            "what": "Writing the words of a post: social takes a written draft through approval, publishing and numbers",
+            "to": "content"
+          },
+          {
+            "what": "Creating or repairing a brand's account and connecting or renewing its page token: social only posts to it",
+            "to": "brand"
+          },
+          {
+            "what": "Making a film or a reel",
+            "to": "video"
+          }
+        ],
+        "accountabilities": [
+          "Plan the week's slots per brand",
+          "Keep three weeks of approved posts in stock",
+          "Take a post or a carousel through to the owner's yes",
+          "Publish the approved posts, and only those",
+          "Read the numbers back and say what to do more of"
+        ],
+        "in": [
+          {
+            "from": "content",
+            "what": "the draft, Arabic first with the English mirror and its media brief"
+          },
+          {
+            "from": "brand",
+            "what": "a connected page and a live token"
+          },
+          {
+            "from": "campaigns",
+            "what": "share kits and notes staged for approval"
+          }
+        ],
+        "out": [
+          {
+            "to": "chat",
+            "what": "the messages that start from a post"
+          },
+          {
+            "to": "ceo",
+            "what": "the weekly numbers and the owner's open yes list"
+          }
+        ],
+        "metric": {
+          "result": "inbound messages from posts",
+          "leading": "approved posts in stock",
+          "source": "GET /api/machine/social/stock"
+        },
+        "cadence": [
+          {
+            "id": "week-plan",
+            "when": "weekly:sun",
+            "what": "Plan the week's slots per brand",
+            "job": "hermes:databayt-weekly-social-plan",
+            "formula": "marketing.week.plan"
+          },
+          {
+            "id": "stock-refill",
+            "when": "weekly:sun",
+            "what": "Ready waiting drafts for review so the stock stays above three weeks",
+            "job": "social-refill",
+            "formula": "marketing.queue.refill"
+          },
+          {
+            "id": "draft-seed",
+            "when": "weekly:mon",
+            "what": "File the week's draft briefs from the content pillars",
+            "job": "social-seed"
+          },
+          {
+            "id": "backlog-nudge",
+            "when": "daily",
+            "what": "Say what has waited for a yes longer than three days",
+            "job": "social-nudge"
+          },
+          {
+            "id": "social-review",
+            "when": "weekly:fri",
+            "what": "The social line of the marketing review: messages from posts and the stock",
+            "formula": "marketing.post.measure"
+          }
+        ],
+        "gates": [
+          "A post is published only with the owner's recorded yes, through the publish skill",
+          "A draft changed after its approval is approved again before it goes",
+          "TikTok posts and uploads ask for a yes before they run"
+        ],
+        "split_when": "the TikTok line (sweeps, uploads and inbox) needs a head of its own"
+      },
+      "formulas": [
+        "marketing.week.plan",
+        "marketing.social.run",
+        "marketing.carousel.make",
+        "marketing.draft.approve",
+        "marketing.post.publish",
+        "marketing.post.measure",
+        "marketing.queue.refill"
+      ],
+      "items": [
+        "skill:calendar",
+        "skill:approve",
+        "skill:publish",
+        "skill:social",
+        "skill:carousel",
+        "skill:measure"
+      ]
     },
     {
       "name": "content",
       "title": "Content",
       "title_ar": "المحتوى",
       "keywords": {
-        "en": ["content", "copywriting", "translation"],
-        "ar": ["المحتوى", "كتابة المحتوى", "الترجمة"]
+        "en": [
+          "content",
+          "copywriting",
+          "translation"
+        ],
+        "ar": [
+          "المحتوى",
+          "كتابة المحتوى",
+          "الترجمة"
+        ]
       },
-      "formulas": ["marketing.draft.write", "marketing.feature.post"],
-      "items": ["skill:draft", "skill:airbnb-copy"]
+      "card": {
+        "purpose": "Arabic-first copy, English mirrored, that the owner approves as written",
+        "purpose_ar": "نص عربي أولًا بمرآة إنجليزية يعتمده المالك كما هو",
+        "owns": [
+          "the draft copy and the media brief of every post",
+          "the copy rules and the craft gate (content/docs/social/copy.mdx)",
+          "the draft drain that answers waiting asks"
+        ],
+        "not": [
+          {
+            "what": "Approving a draft and publishing an approved draft: two steps of the post's path",
+            "to": "social"
+          },
+          {
+            "what": "Choosing the topic and the day of a post",
+            "to": "social"
+          },
+          {
+            "what": "The brand's voice and kit, and its accounts",
+            "to": "brand"
+          }
+        ],
+        "accountabilities": [
+          "Write each post Arabic first with the English mirrored",
+          "Write a feature post from the code and docs, citing the file",
+          "Answer the waiting draft asks every day",
+          "Review first-time approval and the drafts waiting each week"
+        ],
+        "in": [
+          {
+            "from": "social",
+            "what": "the slot: brand, channel and topic"
+          },
+          {
+            "from": "tech",
+            "what": "a feature that ships, with its code and docs to read"
+          }
+        ],
+        "out": [
+          {
+            "to": "social",
+            "what": "the draft with its media brief, marked DRAFT"
+          }
+        ],
+        "metric": {
+          "result": "drafts approved first time",
+          "leading": "drafts waiting",
+          "source": "node scripts/social-digest.mjs --dry-run"
+        },
+        "cadence": [
+          {
+            "id": "draft-drain",
+            "when": "daily",
+            "what": "Answer the waiting draft asks",
+            "job": "social-drafts"
+          },
+          {
+            "id": "content-review",
+            "when": "weekly:fri",
+            "what": "The content line of the marketing review",
+            "formula": "marketing.content.review"
+          }
+        ],
+        "gates": [
+          "Every draft stays marked DRAFT until the owner approves it in the queue",
+          "A claim with no source in the code or the docs is cut"
+        ]
+      },
+      "formulas": [
+        "marketing.draft.write",
+        "marketing.feature.post",
+        "marketing.content.review"
+      ],
+      "items": [
+        "skill:draft",
+        "skill:airbnb-copy"
+      ]
     },
     {
       "name": "brand",
       "title": "Brand",
       "title_ar": "الهوية",
       "keywords": {
-        "en": ["brand", "brand kit", "voice", "accounts"],
-        "ar": ["الهوية", "الحسابات"]
+        "en": [
+          "brand",
+          "brand kit",
+          "voice",
+          "accounts"
+        ],
+        "ar": [
+          "الهوية",
+          "الحسابات"
+        ]
       },
-      "formulas": ["marketing.page.connect", "marketing.brand.account"],
-      "items": ["skill:facebook"]
+      "card": {
+        "purpose": "Each brand's kit, voice and accounts in place on every platform",
+        "purpose_ar": "هوية كل علامة وصوتها وحساباتها جاهزة على كل منصة",
+        "owns": [
+          "the brand kit and voice",
+          "the account map and the handles (content/docs/social/accounts.mdx)",
+          "the page tokens and platform connections"
+        ],
+        "not": [
+          {
+            "what": "Posting to a connected account",
+            "to": "social"
+          },
+          {
+            "what": "Writing the words of a post in the brand's voice",
+            "to": "content"
+          }
+        ],
+        "accountabilities": [
+          "Create or repair a brand's account on a platform",
+          "Connect a Facebook Page and renew its token",
+          "Keep the account map and the handles current",
+          "Review which channels are wired and which tokens expire soon"
+        ],
+        "in": [
+          {
+            "from": "social",
+            "what": "a post that failed for a connection reason"
+          },
+          {
+            "from": "ceo",
+            "what": "the owner's yes to open a new account"
+          }
+        ],
+        "out": [
+          {
+            "to": "social",
+            "what": "a connected page and a live token"
+          }
+        ],
+        "metric": {
+          "result": "brands with every channel wired",
+          "leading": "tokens expiring in 30 days",
+          "source": "GET /api/social/canary"
+        },
+        "cadence": [
+          {
+            "id": "token-canary",
+            "when": "daily",
+            "what": "Probe every wired Page and warn before a token or its grant expires",
+            "job": "gh:databayt/kun/social-canary.yml"
+          },
+          {
+            "id": "brand-review",
+            "when": "weekly:fri",
+            "what": "The brand line of the marketing review",
+            "formula": "marketing.brand.review"
+          }
+        ],
+        "gates": [
+          "A CAPTCHA, a phone code or a selfie check goes to a person",
+          "A test post to prove a connection waits for the owner's yes",
+          "Tokens and recovery codes stay in the Keychain, never in a message or a file"
+        ]
+      },
+      "formulas": [
+        "marketing.page.connect",
+        "marketing.brand.account",
+        "marketing.brand.review"
+      ],
+      "items": [
+        "skill:facebook"
+      ]
     },
     {
       "name": "campaigns",
       "title": "Campaigns",
       "title_ar": "الحملات",
       "keywords": {
-        "en": ["campaign", "seo", "newsletter", "ad copy", "relations", "press", "partners"],
-        "ar": ["حملة", "إعلان", "العلاقات العامة", "شركاء"]
+        "en": [
+          "campaign",
+          "seo",
+          "newsletter",
+          "ad copy",
+          "relations",
+          "press",
+          "partners"
+        ],
+        "ar": [
+          "حملة",
+          "إعلان",
+          "العلاقات العامة",
+          "شركاء"
+        ]
       },
-      "formulas": ["marketing.share.kit", "marketing.case.study", "marketing.relations.note"],
-      "items": ["skill:draft", "skill:carousel", "skill:higgs", "skill:approve"]
+      "card": {
+        "purpose": "Share kits, case studies and press notes behind one push at a time",
+        "purpose_ar": "حزم المشاركة وقصص النجاح والبيانات الصحفية خلف دفعة واحدة في كل مرة",
+        "owns": [
+          "share kits: the message, the image brief and the UTM link",
+          "case study kits",
+          "press and partner notes"
+        ],
+        "not": [
+          {
+            "what": "Sending a message to schools: marketing stages the kit, outreach sends it in an approved wave",
+            "to": "outreach"
+          },
+          {
+            "what": "A school's price, which a case study never states",
+            "to": "deals"
+          },
+          {
+            "what": "A single brand post on a page",
+            "to": "social"
+          }
+        ],
+        "accountabilities": [
+          "Make a share kit the team forwards from their own phones",
+          "Turn a paying school into a case study kit",
+          "Write press and partner notes",
+          "Stage every kit for approval and send none"
+        ],
+        "in": [
+          {
+            "from": "sales",
+            "what": "a paying school that agrees to be told"
+          },
+          {
+            "from": "social",
+            "what": "the week's share kit slot"
+          }
+        ],
+        "out": [
+          {
+            "to": "outreach",
+            "what": "the case study kit"
+          },
+          {
+            "to": "social",
+            "what": "a kit or note staged for approval and posting"
+          }
+        ],
+        "metric": {
+          "result": "leads traced to a campaign",
+          "leading": "campaigns live"
+        },
+        "cadence": [
+          {
+            "id": "share-kit-slot",
+            "when": "weekly:sun",
+            "what": "The week's share kit, useful to the reader even if they never buy",
+            "formula": "marketing.share.kit"
+          }
+        ],
+        "gates": [
+          "The school approves the wording of its own case study before any of it is used",
+          "The owner approves a kit before the team forwards it",
+          "A partner is named only with their approved wording"
+        ],
+        "split_when": "press and partner relations need a head of their own"
+      },
+      "formulas": [
+        "marketing.share.kit",
+        "marketing.case.study",
+        "marketing.relations.note"
+      ],
+      "items": [
+        "skill:draft",
+        "skill:carousel",
+        "skill:higgs",
+        "skill:approve"
+      ]
     }
+  ],
+  "formulas": [
+    "marketing.order.pickup"
   ],
   "constraints": [
     "Start from the calendar (topic, brand, day), then the draft: Arabic first, English mirrored.",
@@ -92,13 +475,101 @@
   ],
   "description": "Plan the calendar, draft Arabic-first posts, build carousels, get approval, publish and measure.",
   "description_ar": "تخطيط التقويم، كتابة منشورات عربية أولاً، تصميم الكاروسيل، الاعتماد، النشر وقياس الأداء.",
+  "card": {
+    "purpose": "The brands are seen every week, and being seen brings messages.",
+    "purpose_ar": "العلامات تُرى كل أسبوع، والظهور يجلب الرسائل.",
+    "owns": [
+      "the content calendar and the week's slots per brand",
+      "the draft queue and the review queue where the owner says yes",
+      "the scheduled-post queue and its three-week stock",
+      "each brand's kit, voice and platform accounts",
+      "share kits, case study kits and press notes",
+      "the numbers of the published posts"
+    ],
+    "not": [
+      {
+        "what": "A film or a reel: marketing asks for it and publishes it",
+        "to": "video"
+      },
+      {
+        "what": "A picture or a designed still: marketing asks for it and publishes it",
+        "to": "image"
+      },
+      {
+        "what": "A lead that replies to a post",
+        "to": "chat"
+      },
+      {
+        "what": "Planning the company's week: marketing plans the content week only",
+        "to": "rhythm"
+      }
+    ],
+    "accountabilities": [
+      "Plan each week's posts per brand and keep the stock above three weeks",
+      "Write Arabic-first drafts with the English mirrored, and take each to the owner's yes",
+      "Publish the approved posts and read the numbers back",
+      "Keep every brand's accounts and tokens wired",
+      "Run share kits, case studies and press notes as one push at a time"
+    ],
+    "in": [
+      {
+        "from": "ceo",
+        "what": "the owner's yes or no on each draft"
+      },
+      {
+        "from": "sales",
+        "what": "a paying school that agrees to be told, for a case study"
+      },
+      {
+        "from": "video",
+        "what": "a finished film or reel to publish"
+      },
+      {
+        "from": "image",
+        "what": "a finished still or pack to publish"
+      }
+    ],
+    "out": [
+      {
+        "to": "chat",
+        "what": "the messages that start from a post or a share kit"
+      },
+      {
+        "to": "outreach",
+        "what": "case study kits for the next wave"
+      }
+    ],
+    "metric": {
+      "result": "inbound messages and leads traced to marketing",
+      "leading": "posts published this week across the brands",
+      "source": "node scripts/social-digest.mjs --dry-run"
+    },
+    "cadence": [
+      {
+        "id": "marketing-review",
+        "when": "weekly:fri",
+        "what": "The marketing review: each sub's two numbers and the brand that went quiet",
+        "job": "social-digest"
+      }
+    ],
+    "gates": [
+      "Nothing reaches a public page before the owner's recorded yes in the approve queue",
+      "A case study's wording needs the school's own yes as well as the owner's",
+      "A CAPTCHA, a phone code or a selfie check goes to a person"
+    ]
+  },
   "lead": "marketing",
   "guard": "media-qa",
   "ledger": {
     "adapter": "none",
     "gates": [],
     "stages": [],
-    "signals": ["issues:dept:marketing", "sprint", "drive", "habit"]
+    "signals": [
+      "issues:dept:marketing",
+      "sprint",
+      "drive",
+      "habit"
+    ]
   },
   "items": [
     "skill:draft",
@@ -109,23 +580,37 @@
     "skill:approve",
     "skill:publish"
   ],
-  "repos": ["kun", "hogwarts", "mkan"],
-  "docs": ["social", "brand", "tweets", "voice", "media"],
+  "repos": [
+    "kun",
+    "hogwarts",
+    "mkan"
+  ],
+  "docs": [
+    "social",
+    "brand",
+    "tweets",
+    "voice",
+    "media"
+  ],
   "prompt": "prompt.md",
   "defaultDriver": "claude",
   "quickActions": [
     {
       "id": "marketing.case.study",
-      "subs": ["campaigns"],
+      "subs": [
+        "campaigns"
+      ],
       "label_ar": "قصة نجاح",
       "label_en": "Case study kit",
       "prompt": "حوّل مدرسة الإبداع إلى قصة نجاح لبالقلم: رسالة واتساب ومنشور وكاروسيل من ٥ شرائح، عربي أولاً، للمدارس التي لم نراسلها بعد.",
-      "description_en": "Turn Al-Ibda into a case study kit (WhatsApp message, post, 5 slides) for schools we have never messaged.",
-      "description_ar": "حوّل مدرسة الإبداع إلى قصة نجاح (رسالة واتساب، منشور، ٥ شرائح) للمدارس التي لم نراسلها."
+      "description_en": "Turn a paying school into a case study kit (WhatsApp message, post, 5 slides) for schools we have never messaged.",
+      "description_ar": "حوّل مدرسة تدفع إلى قصة نجاح (رسالة واتساب، منشور، ٥ شرائح) للمدارس التي لم نراسلها."
     },
     {
       "id": "marketing.share.kit",
-      "subs": ["campaigns"],
+      "subs": [
+        "campaigns"
+      ],
       "label_ar": "حزمة مشاركة",
       "label_en": "Share kit for the team",
       "prompt": "اكتب رسالة واتساب قصيرة وصورة واحدة يعيد كل عضو في الفريق توجيهها للمدارس التي يعرفها.",
@@ -134,7 +619,9 @@
     },
     {
       "id": "marketing.feature.post",
-      "subs": ["content"],
+      "subs": [
+        "content"
+      ],
       "label_ar": "منشور عن ميزة",
       "label_en": "Post about a feature",
       "prompt": "اكتب منشوراً عن ميزة الحضور في هوغورتس، عربي أولاً، بعد أن تقرأ الكود والوثائق.",
@@ -143,7 +630,9 @@
     },
     {
       "id": "marketing.week.plan",
-      "subs": ["social"],
+      "subs": [
+        "social"
+      ],
       "label_ar": "تقويم الأسبوع",
       "label_en": "This week's calendar",
       "prompt": "ما الذي ننشره هذا الأسبوع ولأي علامة؟ اقترح خطة من المنشورات.",
@@ -152,7 +641,9 @@
     },
     {
       "id": "marketing.carousel.make",
-      "subs": ["social"],
+      "subs": [
+        "social"
+      ],
       "label_ar": "كاروسيل",
       "label_en": "Carousel",
       "prompt": "صمّم كاروسيل من ٥ شرائح يشرح ميزة من هوغورتس لمدير مدرسة.",
@@ -161,15 +652,102 @@
     },
     {
       "id": "marketing.post.measure",
-      "subs": ["social"],
+      "subs": [
+        "social"
+      ],
       "label_ar": "أداء المنشورات",
       "label_en": "How did the posts do",
       "prompt": "كيف كان أداء آخر منشوراتنا؟ اعرض الوصول والتفاعل.",
       "description_en": "Reach and engagement for our latest posts, and what to do more of.",
       "description_ar": "الوصول والتفاعل لآخر منشوراتنا، وما الذي نكثر منه."
+    },
+    {
+      "id": "marketing.queue.refill",
+      "subs": [
+        "social"
+      ],
+      "label_ar": "عبّئ الطابور",
+      "label_en": "Refill the queue",
+      "prompt": "Check the stock of scheduled posts per brand and ready the waiting drafts that bring each brand back above three weeks: caption and slides, for review only. Approve and schedule nothing.",
+      "description_en": "Ready waiting drafts for review so each brand stays above three weeks of posts.",
+      "description_ar": "جهّز المسودات المنتظرة للمراجعة ليبقى لكل علامة مخزون أكثر من ثلاثة أسابيع."
+    },
+    {
+      "id": "marketing.draft.write",
+      "subs": [
+        "content"
+      ],
+      "label_ar": "اكتب منشوراً",
+      "label_en": "Write a post",
+      "prompt": "Write a post for one brand and channel about a topic I give you: Arabic first, English mirrored, with the media brief. Draft only.",
+      "description_en": "A draft for one brand and channel, Arabic first with the English mirror.",
+      "description_ar": "مسودة لعلامة وقناة، عربي أولاً وبمرآة إنجليزية."
+    },
+    {
+      "id": "marketing.content.review",
+      "subs": [
+        "content"
+      ],
+      "label_ar": "جودة المسودات",
+      "label_en": "Draft quality",
+      "prompt": "How many drafts were approved first time this week, how many wait for a yes, and which habit in the copy costs us most? Read only.",
+      "description_en": "Drafts approved first time, drafts waiting, and the habit to break.",
+      "description_ar": "المسودات المعتمدة من أول مرة والمنتظرة، والعادة التي نكسرها.",
+      "route": "plan"
+    },
+    {
+      "id": "marketing.page.connect",
+      "subs": [
+        "brand"
+      ],
+      "label_ar": "اربط صفحة",
+      "label_en": "Connect a Page",
+      "prompt": "Connect the Facebook Page of a brand to the publishing pipeline, or repair the connection if it is broken. Post nothing to test it.",
+      "description_en": "Wire a brand's Facebook Page to the pipeline, or repair its token.",
+      "description_ar": "اربط صفحة فيسبوك لعلامة بالنشر، أو أصلح توكنها."
+    },
+    {
+      "id": "marketing.brand.account",
+      "subs": [
+        "brand"
+      ],
+      "label_ar": "حساب علامة",
+      "label_en": "Brand account",
+      "prompt": "Create or repair one brand's account on one platform under the company address, and record its handle.",
+      "description_en": "Create or repair a brand's account on a platform, and record the handle.",
+      "description_ar": "أنشئ أو أصلح حساب علامة على منصة، وسجّل المعرّف."
+    },
+    {
+      "id": "marketing.brand.review",
+      "subs": [
+        "brand"
+      ],
+      "label_ar": "القنوات الموصولة",
+      "label_en": "Channels wired",
+      "prompt": "Which channels are wired for each brand, and which tokens expire in the next 30 days? Read only; repair nothing.",
+      "description_en": "Brand against channel, wired or not, and the tokens that expire soon.",
+      "description_ar": "العلامات مقابل القنوات، موصولة أم لا، والتوكنات التي تنتهي قريباً.",
+      "route": "plan"
+    },
+    {
+      "id": "marketing.relations.note",
+      "subs": [
+        "campaigns"
+      ],
+      "label_ar": "بيان صحفي",
+      "label_en": "Press note",
+      "prompt": "Write a press or partner announcement for one brand: Arabic first, English mirrored, staged for approval and sent to no one.",
+      "description_en": "A press or partner note, Arabic first with the English mirror, staged for approval.",
+      "description_ar": "بيان صحفي أو إعلان شراكة، عربي أولاً وبمرآة إنجليزية، يُرسل للاعتماد فقط."
     }
   ],
-  "cards": ["social-hub", "media", "tweets", "voice", "apps"],
+  "cards": [
+    "social-hub",
+    "media",
+    "tweets",
+    "voice",
+    "apps"
+  ],
   "data": "own",
   "plus": [
     {

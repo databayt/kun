@@ -76,7 +76,8 @@
       "منشور للمشاركة",
       "انشروا على واتساب"
     ]
-  }
+  },
+  "next": ["marketing.draft.approve"]
 }
 ---
 
@@ -101,10 +102,13 @@ Make one WhatsApp share kit for brand {{brand}} about: {{topic}} — a short mes
 - Start from a useful thing (a checklist, a message to copy, a question to ask), not from a feature.
 - Under 60 words, one link with UTM tags, one call to action.
 - No real names, faces or data of students or parents. No invented number, price or date.
-- Never post into a group we do not run (the Al-Ibda parents group is read-only). Each teammate decides where they forward.
+- Never post into a group we do not run (a school's parents group is read-only). Each teammate decides where they forward.
 - It stops at a draft; the owner approves before anyone forwards it.
 
 ## Deliverable
 - The message (Arabic, then English), the image brief, and the UTM link.
 - The two forward-test answers, one line each.
 - A one-line note for the team on who to forward it to, and a question to the owner: approve for the team?
+
+Done when: the message in Arabic then English, the image brief and the UTM link exist, with the two forward-test answers, marked DRAFT.
+Stops at: the owner's yes before the team forwards it.
