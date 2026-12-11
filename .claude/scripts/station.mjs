@@ -1594,9 +1594,11 @@ const DEPT_WORDS = {
   rnd: ["rnd", "r&d", "بحث وتطوير"],
   video: ["video", "فيديو", "الفيديو"],
 }
-// A unit whose own name is an everyday word routes by that name only when it opens the prompt ("script: the intro film",
-// "ceo, what next"); anywhere else the word is an ordinary word ("run this script" stays where it was typed). That is a
-// sub that declares word: "door", and the root unit, whose every word is a door word. Keywords of a sub route anywhere.
+// A unit whose own name is an everyday word routes by that name only when the prompt is addressed to it: the name alone,
+// or the name and a separator ("script: the intro film", "finance, where are we"). Anywhere else, and even as a plain
+// opening word, it is an ordinary word ("run this script", "product shot of the dashboard" stay where they were typed).
+// That is a sub that declares word: "door". The root unit is addressed by any of its words opening the prompt ("ceo what
+// next"), since nobody opens a sentence with its name by accident. A sub's keywords route from anywhere.
 const isRoot = (d) => (loadPack(d) || {}).level === "root"
 function deptWords(d) {
   const p = loadPack(d) || {}
@@ -1606,17 +1608,25 @@ function deptWords(d) {
   const sub = (p.subs ?? []).flatMap((s) => [...(s.word === "door" ? [] : [s.name, s.title_ar]), ...asList(s.keywords?.en), ...asList(s.keywords?.ar)])
   return [...new Set([d, ...asList(DEPT_WORDS[d]), ...asList(k.en), ...asList(k.ar), ...sub].filter(Boolean))]
 }
-function doorWords(d) {
-  const p = loadPack(d) || {}
-  if (p.level === "root") return [...new Set([d, p.title_ar, ...asList(p.keywords?.en), ...asList(p.keywords?.ar)].filter(Boolean))]
-  return (p.subs ?? []).filter((s) => s.word === "door").flatMap((s) => [s.name, s.title_ar]).filter(Boolean)
-}
 const opensWith = (text, phrase) => {
   const t = norm(text)
   const p = norm(phrase)
   return !!p && (t === p || t.startsWith(p + " "))
 }
-const hasDeptWord = (d, text) => deptWords(d).some((w) => hasPhrase(text, w)) || doorWords(d).some((w) => opensWith(text, w))
+const namedFirst = (text, phrase) => {
+  const p = norm(phrase)
+  if (!p) return false
+  if (norm(text) === p) return true
+  const m = /^\s*([^:,،\-—]+?)\s*[:,،\-—]/u.exec(String(text ?? ""))
+  return !!m && norm(m[1]) === p
+}
+// The department a prompt is addressed to by a door word, or null.
+function addressed(d, text) {
+  const p = loadPack(d) || {}
+  if (p.level === "root") return [d, p.title_ar, ...asList(p.keywords?.en), ...asList(p.keywords?.ar)].filter(Boolean).some((w) => opensWith(text, w))
+  return (p.subs ?? []).filter((s) => s.word === "door").flatMap((s) => [s.name, s.title_ar]).filter(Boolean).some((w) => namedFirst(text, w))
+}
+const hasDeptWord = (d, text) => deptWords(d).some((w) => hasPhrase(text, w))
 // A hand-over sentence: "give|hand|assign|send <piece> to <login>" or "اعط|أعط|سلّم|سلم|كلّف <piece> لـ|ل|إلى <login>".
 const HAND_EN = /\b(?:give|hand|assign|send)\s+(.+?)\s+to\s+@?([^\s.!?]+)\s*[.!?]*$/i
 const HAND_AR = /(?:[اأإآ]عط|سل\u0651?م|كل\u0651?ف)\s+(.+?)\s+(?:ل\u0640?|[إا]لى)\s*@?([^\s.!؟?]+)\s*[.!؟?]*$/
@@ -1690,9 +1700,12 @@ function matchIn(ctx, dept, text, repo, focus = null) {
 // Text that names another department is matched against THAT department's formulas: the answer carries
 // its best id and confidence together with `dept` (id null when nothing there matches).
 export function match(ctx, dept, text, repo, focusInput = null) {
-  // typed in the root unit, a prompt stays there: its work is the cross-department call, so it names departments all the time
-  const own = isRoot(dept) || hasDeptWord(dept, text)
-  const other = own ? null : departments().filter((d) => d !== dept).find((d) => hasDeptWord(d, text)) ?? null
+  // typed in the root unit, a prompt stays there: its work is the cross-department call, so it names departments all the
+  // time. Anywhere else a prompt addressed to a unit by its door word goes there, even past the department's own words.
+  const others = isRoot(dept) ? [] : departments().filter((d) => d !== dept)
+  const door = addressed(dept, text) ? null : (others.find((d) => addressed(d, text)) ?? null)
+  const own = isRoot(dept) || addressed(dept, text) || hasDeptWord(dept, text)
+  const other = door ?? (own ? null : (others.find((d) => hasDeptWord(d, text)) ?? null))
   const d = other ?? dept
   const r = matchIn(ctx, d, text, repo, other ? null : parseFocus({ ...focusInput, issue: "" }))
   const lane = laneIn(d, text, repo)
@@ -2770,11 +2783,16 @@ function runTests() {
     eq(n.id, null)
     eq(match(mk("none"), "video", "فيديو تعريفي", "").dept, null)
   })
-  t("match: a sub whose name is an everyday word routes by it only when it opens the prompt", () => {
-    eq(match(mk("none"), "tech", "run this script and tell me what it prints", "").dept, null, "mid-sentence the name is an ordinary word")
-    eq(match(mk("none"), "tech", "شغّل هذا السكربت الآن", "").dept, null, "the Arabic title too")
-    eq(match(mk("none"), "tech", "script: the words for the intro", "").dept, "video", "the name opens the prompt")
-    eq(match(mk("none"), "tech", "write the film script for the intro", "").dept, "video", "a keyword of the sub routes anywhere")
+  t("match: a sub whose name is an everyday word routes by it only when the prompt is addressed to it", () => {
+    const to = (dept, text) => match(mk("none"), dept, text, "").dept
+    eq(to("tech", "run this script and tell me what it prints"), null, "mid-sentence the name is an ordinary word")
+    eq(to("tech", "script fails on line three"), null, "a plain opening word is not an address")
+    eq(to("tech", "شغّل هذا السكربت الآن"), null, "the Arabic title too")
+    eq(to("tech", "script: the words for the intro"), "video", "the name and a separator")
+    eq(to("tech", "script"), "video", "the name alone")
+    eq(to("tech", "السكربت، اكتب المقدمة"), "video", "the Arabic title and a separator")
+    eq(to("tech", "write the film script for the intro"), "video", "a keyword of the sub routes anywhere")
+    eq(to("video", "script: the words for the intro"), null, "addressed to a sub of the department it was typed in")
   })
   t("--page: one sub-table per department that has formulas", () => {
     const all = matrixAll()

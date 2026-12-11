@@ -36,17 +36,21 @@ textbook. A card with nothing live behind a line is wrong: delete the line.
 ### The unit's own word
 
 A unit's name is a word people can say to reach it. For most subs the name is rare enough to route
-from anywhere in a sentence ("voiceover", "curriculum"). Three kinds of unit have a name that is
-also an everyday word, and for them the name routes only when it **opens** the prompt:
+from anywhere in a sentence ("voiceover", "curriculum"). Two kinds of unit have a name that would
+steal ordinary sentences, and they are reached by **address** only:
 
-- A sub that declares `"word": "door"` (`script`, `finance`, `product`): "script: the intro film"
-  goes to it; "run this script" stays where it was typed. Its `keywords` still route from anywhere,
-  so they are phrases, never the bare name.
-- The root unit (`"level": "root"`): every word it has is a door word, and a prompt typed inside it
-  never leaves, because its work names the departments all the time.
+- A sub that declares `"word": "door"` (`script`, `finance`, `product`). It is addressed by its name
+  alone, or its name and a separator: "script: the intro film", «السكربت، اكتب المقدمة». Anywhere
+  else the name is an ordinary word, also as a plain opening word: "run this script" and "product
+  shot of the dashboard" stay where they were typed. Its `keywords` still route from anywhere, so
+  they are phrases, never the bare name.
+- The root unit (`"level": "root"`). Any of its words opening the prompt addresses it ("ceo what
+  next"), and none of them routes from the middle of a sentence. A prompt typed inside it never
+  leaves, because its work names the departments all the time.
 
-`exam.mjs stay` checks this with which-department questions typed in their own department: the
-router may send none of them elsewhere. A new unit adds its own probes (`q.shared.w…`) before it lands.
+An address wins over the words of the department the prompt was typed in. `exam.mjs stay` checks the
+other direction with which-department questions typed in their own department: the router may send
+none of them elsewhere. A new unit adds its own probes (`q.shared.w…`) before it lands.
 
 ## The formula is the atom
 
