@@ -32,7 +32,7 @@ Nothing is published without a person's yes. A post that may have gone out but d
 | Fan-out by brand | `src/lib/social-channels.ts`, `config.ts` `DEFAULT_CHANNELS_BY_BRAND` | Live (12-11) |
 | Drain (Facebook, Instagram) | `src/app/api/social/drain/route.ts`, cron `*/15` | Live |
 | Facebook sender | `src/lib/facebook.ts` | Live: text, photos, video |
-| Instagram sender | `src/lib/instagram.ts` | Live (12-11): image, carousel up to 10, reel |
+| Instagram sender | `src/lib/instagram.ts` | Wired (12-11): image, carousel up to 10, reel; first scheduled send Sat 12 Dec 20:30 |
 | TikTok Studio sender | `scripts/social-tiktok-studio.mjs`, `api/machine/social/studio`, Chrome :9224 | Built; waits on the Balqalam TikTok account |
 | TikTok API sender | `src/lib/tiktok.ts` | Private posts only until TikTok's audit passes |
 | Carousel renderer | `scripts/render-carousel.mjs`, `src/components/root/carousel/` | Live (needs kun's dev server on :3000) |
@@ -45,13 +45,17 @@ Nothing is published without a person's yes. A post that may have gone out but d
 
 | Brand | Format | Facebook | Instagram | TikTok |
 | --- | --- | --- | --- | --- |
-| Balqalam | Single image | Live | Live | Not sent (video only) |
-| Balqalam | Carousel | Live | Live | Not sent yet (photo mode later) |
-| Balqalam | Reel | Live | Live | Studio lane, after the account |
+| Balqalam | Single image | Live | Wired | Not sent (video only) |
+| Balqalam | Carousel | Live | Wired | Not sent yet (photo mode later) |
+| Balqalam | Reel | Live | Wired | Studio lane, after the account |
 | Mkan | Reel | Next | Next | Its own daily lane in the mkan repo |
 | Mkan | Carousel | Next | Next | Its own daily lane |
 
-Instagram takes JPEG. Every PNG slide on the CDN has a same-name `.jpg`, and the Instagram sender uses it. On 11 December a live probe on @balqalamcom took a carousel and a reel to `FINISHED` without publishing either.
+Wired means the code and the account are ready but no scheduled post has gone through yet. It becomes Live after the first one passes the logged-out check.
+
+Meta's docs ask for JPEG. Pack slides get a same-name `.jpg` on the CDN, and the Instagram sender uses it when it exists; otherwise it sends the PNG, which the probe accepted. On 11 December a live probe on @balqalamcom took a carousel and a reel to `FINISHED` without publishing either.
+
+A scheduled post is one card in the app. Moving, editing or removing it changes every platform's copy that has not gone out yet.
 
 ## The rhythm
 
