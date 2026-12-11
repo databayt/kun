@@ -51,6 +51,7 @@ Read the company scorecard as of {{today}}: each unit's result number, its leadi
 
 ## References
 - Each department's card: the `card.metric` in `departments/<dept>/pack.json` (result, leading, source)
+- The scorecard: `node .claude/scripts/scorecard.mjs` (read only)
 - The scores: `.claude/scripts/ledger.mjs scores` (read only)
 - The exam grade per unit: `.claude/scripts/exam.mjs tree`
 - The live state: `~/.claude/state/aware.md`
