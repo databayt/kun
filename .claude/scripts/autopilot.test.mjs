@@ -11,7 +11,7 @@ const F = (id, header = {}) => ({ id, header: { id, label: { en: id }, route: "d
 const opt = (id, score, data = "own") => ({ id, score, data, role: "next" })
 const okFill = (extra = {}) => ({ prompt: "P", route: "do", data: "own", missing: [], ...extra })
 
-function mkCtx({ options, formulas, fills = {}, ap = {}, state = {}, lanes = {} } = {}) {
+function mkCtx({ options, formulas, fills = {}, ap = {}, state = {}, lanes = {}, exam = null } = {}) {
   const calls = { ensure: [], run: [], write: [] }
   const st = { ...state }
   return {
@@ -28,6 +28,7 @@ function mkCtx({ options, formulas, fills = {}, ap = {}, state = {}, lanes = {} 
     writeState: (_d, s) => { calls.write.push(s); Object.assign(st, s) },
     ensureIssue: (i) => { calls.ensure.push(i); return { number: 7, ref: "databayt/kun#7" } },
     runClaude: (...a) => { calls.run.push(a); return { status: 0 } },
+    ...(exam ? { examGate: (id) => exam[id] ?? { ok: true, reasons: [] } } : {}),
   }
 }
 
@@ -39,6 +40,17 @@ test("an empty allow-list runs nothing", () => {
 test("picks the highest eligible option", () => {
   const c = mkCtx({ options: [opt("a", 1), opt("b", 2)], formulas: [F("a"), F("b")] })
   assert.equal(planDept(c, "t").formula, "b")
+})
+
+test("a formula on the allow-list still needs the exam: a failed grade is skipped, with its reason", () => {
+  const exam = { b: { ok: false, reasons: ["1 held-out prompts, need at least 5"] } }
+  const c = mkCtx({ options: [opt("a", 1), opt("b", 2)], formulas: [F("a"), F("b")], exam })
+  const p = planDept(c, "t")
+  assert.equal(p.formula, "a")
+  assert.deepEqual(p.skipped, [["b", "exam: 1 held-out prompts, need at least 5"]])
+  const none = planDept(mkCtx({ options: [opt("b", 2)], formulas: [F("b")], exam }), "t")
+  assert.equal(none.action, "none")
+  assert.equal(statusRows(mkCtx({ options: [], formulas: [F("a"), F("b")], exam })).find((r) => r.dept === "tech").eligible, 1)
 })
 
 test("gated top option is the waiting path: one issue, no run", () => {

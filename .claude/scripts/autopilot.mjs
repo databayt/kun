@@ -12,7 +12,9 @@
 // department's board, takes the highest option that is ELIGIBLE, opens one ledger issue and runs the
 // lead agent headless through kun-claude.sh (job autopilot:<dept>: the one door — ledger, caps, parks).
 //   eligible = formula gate null · route not "plan" · every asked slot fillable (fill returns no
-//   `missing`) · private data only on a claude lane · named in pack.autopilot.allow (empty = nothing runs).
+//   `missing`) · private data only on a claude lane · named in pack.autopilot.allow (empty = nothing runs) ·
+//   passes the exam (`exam.mjs gate <id>`: no wrong fire on its near-misses, every held-out prompt right, enough of them).
+//   The allow-list is a person's yes and the exam is the evidence: a formula needs both.
 // When the TOP option is gated the department is waiting on a person: one issue for the head, nothing runs.
 // The agent never approves, publishes, sends, spends or deploys (the prompt says so; gates stay human).
 // Every side effect goes through ctx so the tests stub it. `run --dry-run` executes nothing.
@@ -80,7 +82,7 @@ export function staticReason(formula, ap) {
 export const asksPerson = (slot) => slot && typeof slot === "object" && slot.ask && !("default" in slot) && !("value" in slot) && !slot.context
 
 // Walk the board, best first. Returns {action:"waiting"|"pick"|"none", ...}. `fillOf(id)` is the station fill.
-export function choose({ options, formulas, ap, claude, fillOf }) {
+export function choose({ options, formulas, ap, claude, fillOf, examOf = null }) {
   const byId = new Map(formulas.map((f) => [f.id, f]))
   const ordered = options.map((o, i) => [o, i]).sort((a, b) => (b[0].score ?? 0) - (a[0].score ?? 0) || a[1] - b[1]).map(([o]) => o)
   const skipped = []
@@ -92,6 +94,9 @@ export function choose({ options, formulas, ap, claude, fillOf }) {
     if (!f) { skipped.push([o.id, "no formula"]); continue }
     const why = staticReason(f, ap)
     if (why) { skipped.push([o.id, why]); continue }
+    // asked only for a formula the allow-list names, so the exam runs for a handful at most
+    const grade = examOf ? examOf(o.id) : null
+    if (grade && !grade.ok) { skipped.push([o.id, `exam: ${grade.reasons?.[0] ?? "no grade"}`]); continue }
     const fill = fillOf(o.id)
     if (fill.missing?.length) { skipped.push([o.id, `missing ${fill.missing.join(", ")}`]); continue }
     if (fill.route === "plan") { skipped.push([o.id, "plan route"]); continue }
@@ -107,7 +112,7 @@ export function statusRows(ctx) {
     const ap = autopilotOf(ctx.pack(dept))
     const heads = headsOf(ctx.team(), dept, subs).map((p) => p.login)
     const { formulas } = ctx.formulas(dept)
-    const eligible = formulas.filter((f) => !staticReason(f, ap) && !Object.values(f.header?.slots ?? {}).some(asksPerson)).length
+    const eligible = formulas.filter((f) => !staticReason(f, ap) && !Object.values(f.header?.slots ?? {}).some(asksPerson) && (ctx.examGate ? ctx.examGate(f.id).ok : true)).length
     const st = ctx.readState(dept)
     const today = ymd(ctx.now())
     return { dept, mode: ap.enabled ? "autopilot" : "toolkit", heads, eligible, total: formulas.length, last: st.last ?? null, today: st.date === today ? st.count ?? 0 : 0, cap: ap.max_runs_per_day }
@@ -127,7 +132,7 @@ export function planDept(ctx, dept, { dryRun = false } = {}) {
   const claude = laneIsClaude(laneOfJob(ctx.engine(), job))
   const board = ctx.board(dept)
   const { formulas } = ctx.formulas(dept)
-  const picked = choose({ options: board?.options ?? [], formulas, ap, claude, fillOf: (id) => ctx.fill(dept, id) })
+  const picked = choose({ options: board?.options ?? [], formulas, ap, claude, fillOf: (id) => ctx.fill(dept, id), examOf: ctx.examGate ? (id) => ctx.examGate(id) : null })
   const heads = headsOf(ctx.team(), dept, ctx.subs())
   const forLogin = heads.find((p) => p.github)?.login ?? null
   if (picked.action === "none") return { dept, action: "none", skipped: picked.skipped, used, cap: ap.max_runs_per_day }
@@ -226,6 +231,7 @@ export function realCtx(root = ROOT) {
     try { return JSON.parse(r.stdout) } catch { return null }
   }
   let stationMod = null
+  const grades = new Map()
   return {
     root,
     cwd: () => process.cwd(),
@@ -251,6 +257,16 @@ export function realCtx(root = ROOT) {
       return { formulas }
     },
     board: (d) => station(["board", "--dept", d, "--json"]),
+    // May this formula run unattended? The exam answers, once per formula per process; an exam that cannot be read is a no.
+    examGate: (id) => {
+      if (!grades.has(id)) {
+        const r = spawnSync(process.execPath, [path.join(root, ".claude", "scripts", "exam.mjs"), "gate", id, "--json"], { encoding: "utf8", timeout: 120_000 })
+        let g = null
+        try { g = JSON.parse(r.stdout) } catch {}
+        grades.set(id, g && typeof g.ok === "boolean" ? { ok: g.ok, reasons: g.reasons ?? [] } : { ok: false, reasons: ["the exam could not be read"] })
+      }
+      return grades.get(id)
+    },
     fill: (d, id) => station(["fill", id, "--dept", d, "--json"]) ?? { missing: ["station"] },
     readState: (d) => readJson(path.join(stateDir, `${d}.json`), {}),
     writeState: (d, s) => {
