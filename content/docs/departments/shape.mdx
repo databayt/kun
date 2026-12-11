@@ -1,28 +1,82 @@
 ---
 title: "The shape"
-description: "Why eight departments and 30 subs, and how every tool gets one home"
+description: "Why nine units and 33 subs, what every unit carries, and how a unit is graded"
 ---
 
-We keep eight departments. We reshaped only the subs. This page says why.
+The company is one tree: `ceo`, then eight departments, then 33 subs. The eight departments did not change. This page says why the tree looks this way and what every unit in it carries.
 
 ## One axis per department
 
 Each department splits along one axis, so a person always knows where work lands.
 
 - Tech splits by **surface**: web, mobile, desktop. Each is a stream-aligned team in Team Topologies terms. Infra is the platform they share. Quality is the enabling team that helps all three ship.
-- Business is two flat subs: **vision** (where we go: strategy, money, contracts, decisions) and **rhythm** (how the week runs: the Sunday, Tuesday and Thursday cadence, teammates, access).
+- Business is three subs: **vision** (where we go: strategy, funding, contracts, decisions), **rhythm** (how the week runs: the Sunday, Tuesday and Thursday cadence, teammates, access) and **finance** (the company's cash, costs and month close).
 - Sales follows the left side of the Winning by Design bowtie, from leads to payments. Jobs is the income lane.
 - Marketing splits by **channel**: social, content, brand, campaigns.
-- Support is the right side of the bowtie. Desk answers, knowledge records, incidents repair, and success onboards schools.
-- Rnd splits by **question**: research, benchmark, curriculum.
+- Video splits by **craft**. Production owns each film from request to publish and holds its gates. Script, capture, voiceover and edit each serve the film with one craft.
+- Image splits by **source**: graphics are designed or generated, screenshots are real product stills.
+- Support is the right side of the bowtie. Desk answers, knowledge records, incidents repair, and success takes a school from yes to live.
+- Rnd splits by **question**: what does the market want (research), what do we build next (product), what is new upstream and how healthy is the engine (benchmark), and the textbooks (curriculum).
 
-## Why 30 subs
+## Why 33 subs
 
-Small teams work best when each person holds a few things well. Team Topologies calls this cognitive load. Shape Up uses teams of one to three people on six-week cycles. So a sub exists only where live work and a named person already exist. Marketing and support shrank because their extra subs had no separate owner.
+Small teams work best when each person holds a few things well. Team Topologies calls this cognitive load. So a sub exists only where live work and a named person already exist. Three subs were added on 2026-12-11, each for a reason the books agree on:
+
+- **finance**, under business. The money seat exists at any company size (Traction, Scaling Up). Collecting one school's instalment stays in sales `payments`; finance holds the company's cash.
+- **script**, under video. The words and the storyboard have their own gate, and the eight writing formulas had no home.
+- **product**, under rnd. Deciding what to build is a different job from building it (Inspired, Continuous Discovery Habits). Tech owns how; research owns the market evidence.
+
+A function with no separate owner stays a named duty on a card, with a line that says when it splits: legal and the company entity (vision), people and access (rhythm), security (quality).
+
+## The ceo unit
+
+`ceo` sits above the eight. It has no subs: its children are the departments. It makes the calls that cross them: where the week goes, a yes or no on a decision, the scorecard, and how one order is split between departments. `vision` prepares strategy and papers, and `rhythm` keeps the week running; `ceo` decides.
+
+## One anatomy for every unit
+
+The ceo unit, a department and a sub are the same thing at three sizes. Each has one **card** in its pack:
+
+| On the card | What it says |
+| --- | --- |
+| purpose | one sentence: why the unit exists |
+| owns | what is the unit's, at most six lines |
+| not | what people expect here and where it goes |
+| accountabilities | at most five verbs |
+| in, out | who hands it work, and who it hands to |
+| metric | two numbers: a result and a leading number that moves first |
+| cadence | what it does on a clock |
+| gates | what waits for a person |
+
+The card is written from what the unit does today. The head of a unit is in `departments/team.json`, one name per seat; a person may hold several seats.
+
+## The formula is the atom
+
+Everything a unit offers is a prompt formula seen from another side.
+
+| Surface | Is |
+| --- | --- |
+| Prompt formula | the atom: a ready request with blanks |
+| Quick action | a formula with its blanks preset, one tap |
+| Cron job | a formula on a clock |
+| Issue | a formula with an owner and a due date |
+| Inline suggestion | a formula noticed while you type |
+| Exam question | a prompt, and the formula that should win |
+
+Every formula has one home: one sub, or the department itself. Every sub has at least three formulas (a start, a follow-up and a review) and three quick actions.
+
+## How a unit is graded
+
+Each formula has exam questions: three English and three Arabic ways a person would ask for it, written without its trigger words, and two near-misses that belong to a neighbour. The person who writes a formula does not write its questions. One question in five is held out and never read by the router.
+
+The exam rolls up like a school subject: a formula's questions make its quiz, a sub's exam samples its formulas, a department's exam samples its subs, and the company exam samples the departments. The result is a tree, never one average, so a failing leaf stays visible. It runs with no model and no network.
+
+Three things are measured: does the prompt reach the right department, does it reach the right formula, and is the right option among the three the home screen shows. A change to the router is kept only if the held-out questions do not get worse. A formula may run on autopilot only with no wrong fire on its near-misses.
 
 ## One word
 
-One word is the keyword, the sub-agent and the label. `rhythm` is what you say, the `rhythm` agent that builds, and the `sub:rhythm` label on the issue. Every name is one lowercase word. The sub `quality` uses the hand-written `quality` agent.
+One word is the keyword, the sub-agent and the label. `rhythm` is what you say, the `rhythm` agent that builds, and the `sub:rhythm` label on the issue. Every name is one lowercase word.
+
+Some names are also ordinary words. "Run this script" is a tech request, and "the finance page will not open" is a support case. So `script`, `finance`, `product` and `ceo` are reached by address only: the name alone, or the name and a separator at the start, as in `script: the intro film` or `ceo, where should the week go`. Inside a sentence they are ordinary words. Their longer keywords, such as "film script" or "month close", still route from anywhere.
 
 ## One home per tool
 
@@ -30,23 +84,34 @@ A skill or agent is listed on a sub only when it clearly belongs there. Stack ag
 
 ## Sources
 
-- [Team Topologies key concepts](https://teamtopologies.com/key-concepts)
-- [Shape Up](https://basecamp.com/shapeup)
-- [37signals handbook](https://github.com/basecamp/handbook): disciplines for programmers, designers, QA, ops and support
-- [PostHog handbook](https://github.com/PostHog/posthog.com/tree/master/contents/handbook): growth, customer success, support, marketing, content, brand, people
-- [Winning by Design bowtie](https://www.winningbydesign.com/bowtie-data-model)
+Books: Traction (Gino Wickman), Scaling Up (Verne Harnish), The E-Myth Revisited (Michael Gerber), High Output Management (Andrew Grove), Team Topologies (Matthew Skelton, Manuel Pais), Inspired (Marty Cagan), Continuous Discovery Habits (Teresa Torres), Predictable Revenue (Aaron Ross), Holacracy (Brian Robertson).
 
-## Department to subs
+Pages, each opened on 2026-12-11:
 
-| Department | Subs |
+- [Team Topologies key concepts](https://teamtopologies.com/key-concepts): four team types, and cognitive load as the limit
+- [EOS accountability chart](https://www.eosworldwide.com/accountability-chart): every seat has one person accountable for it
+- [PostHog small teams](https://posthog.com/handbook/company/small-teams): two to six people, one lead, one owned area
+- [GitLab handbook: directly responsible individuals](https://handbook.gitlab.com/handbook/people-group/directly-responsible-individuals/)
+- [Shape Up](https://basecamp.com/shapeup): shaped work in fixed cycles
+- [Winning by Design bowtie](https://www.winningbydesign.com/bowtie-data-model): the revenue lifecycle from first touch through expansion
+- [KCS v6 practices guide](https://library.serviceinnovation.org/KCS/KCS_v6/KCS_v6_Practices_Guide): the solve loop and the evolve loop of a support desk
+- [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents): the simplest solution first, more structure only when needed
+- [How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system): a lead plans, and each helper gets an objective, a format and clear boundaries
+- [MetaGPT](https://arxiv.org/abs/2308.00352): standard operating procedures written into the prompts of each role
+- [37signals handbook](https://github.com/basecamp/handbook) and [PostHog handbook](https://github.com/PostHog/posthog.com/tree/master/contents/handbook): how two small software companies write their own structure down
+
+## Units and subs
+
+| Unit | Subs |
 | --- | --- |
+| ceo | none: its children are the eight departments |
 | tech | web, mobile, desktop, infra, quality |
-| business | vision, rhythm |
+| business | vision, rhythm, finance |
 | sales | leads, outreach, chat, deals, payments, jobs |
 | marketing | social, content, brand, campaigns |
-| video | production, voiceover, edit, capture |
+| video | production, script, capture, voiceover, edit |
 | image | graphics, screenshots |
 | support | desk, knowledge, incidents, success |
-| rnd | research, benchmark, curriculum |
+| rnd | research, product, benchmark, curriculum |
 
-Each department page lists its subs, formulas and tools. Those pages are generated from the packs. This page is written by hand.
+Each department page lists its subs, formulas and tools. Those pages are generated from the packs. This page is written by hand. The full standard is `departments/_shared/unit.md`.

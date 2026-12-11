@@ -56,14 +56,14 @@ none of them elsewhere. A new unit adds its own probes (`q.shared.w…`) before 
 
 Everything a unit offers is a formula seen from another side.
 
-| Surface           | Is                                       | One source                                                          |
-| ----------------- | ---------------------------------------- | ------------------------------------------------------------------- |
-| Prompt formula    | the atom                                 | `departments/<d>/formulas/<id>.md`, written to `_shared/formula.md` |
-| Quick action      | a formula with preset slots, one tap     | `pack.quickActions[]`                                               |
-| Cron job          | a formula on a clock                     | `.claude/engine.json → jobs`, with `dept` and `sub`                 |
-| Issue             | a formula with an owner and a due date   | sprint tasks with `sub`; review issues from `cadence`               |
-| Inline suggestion | a formula noticed while typing           | the lane's formulas                                                 |
-| Exam question     | a prompt and the formula that should win | `departments/<d>/bank.jsonl`                                        |
+| Surface           | Is                                       | One source                                                                                            |
+| ----------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Prompt formula    | the atom                                 | `departments/<d>/formulas/<id>.md`, written to `_shared/formula.md`                                   |
+| Quick action      | a formula with preset slots, one tap     | `pack.quickActions[]`                                                                                 |
+| Cron job          | a formula on a clock                     | registered in `.claude/engine.json → jobs`; shown by its unit in `settings.json → jobs[]` with `subs` |
+| Issue             | a formula with an owner and a due date   | sprint tasks with `sub`; review issues from `cadence`                                                 |
+| Inline suggestion | a formula noticed while typing           | the lane's formulas                                                                                   |
+| Exam question     | a prompt and the formula that should win | `departments/<d>/bank.jsonl`                                                                          |
 
 ### Formulas
 
