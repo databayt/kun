@@ -123,6 +123,16 @@ Read each draft's current text from content/social/queue/$brand/<NNN>-*.md (NNN 
 kun's dev server must answer on http://localhost:3000 for render-carousel.mjs: if it does not, start 'pnpm dev' in the background in $REPO, wait for Ready, and stop it when you finish.
 Never approve, schedule or publish. End with the deliverable: drafts readied (id, sequence, slides), skipped and why, stock before and after."
     log "$brand: readying $count draft(s) with Claude"
+    # The slides render on kun's dev server. Start it once if nothing holds :3000,
+    # and stop only the one this run started.
+    if [ -z "${DEV_PID:-}" ] && ! curl -s -o /dev/null --max-time 5 http://localhost:3000/en; then
+        (pnpm dev >> "$LOG_DIR/queue-refill-dev.log" 2>&1 &) ; sleep 2
+        DEV_PID="$(lsof -ti tcp:3000 -sTCP:LISTEN 2>/dev/null | head -1)"
+        for _ in $(seq 1 60); do curl -s -o /dev/null --max-time 5 http://localhost:3000/en && break; sleep 3; done
+        DEV_PID="$(lsof -ti tcp:3000 -sTCP:LISTEN 2>/dev/null | head -1)"
+        log "started kun dev on :3000 (pid ${DEV_PID:-?})"
+        DEV_STARTED=1
+    fi
     KUN_JOB=social:refill "$KUN_CLAUDE" -p "$prompt" \
         --allowedTools "Bash(node scripts/social-drafts.mjs*)" "Bash(node scripts/render-carousel.mjs*)" \
             "Bash(aws s3 cp*)" "Bash(sips *)" "Bash(curl *)" "Bash(pnpm dev*)" "Bash(lsof *)" \
@@ -150,6 +160,9 @@ Refs #360" -- $NEW_DECKS >> "$LOG_FILE" 2>&1 \
       && git push -q origin main >> "$LOG_FILE" 2>&1 \
       && log "committed $(echo "$NEW_DECKS" | wc -l | tr -d ' ') deck(s)" \
       || log "could not commit the new decks (left in the tree)"
+fi
+if [ -n "${DEV_STARTED:-}" ] && [ -n "${DEV_PID:-}" ]; then
+    kill "$DEV_PID" 2>/dev/null; log "stopped kun dev"
 fi
 log "refill end"
 [ -z "$FAILED" ] || exit 1
