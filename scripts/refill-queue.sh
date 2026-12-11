@@ -127,9 +127,9 @@ Never approve, schedule or publish. End with the deliverable: drafts readied (id
     # and stop only the one this run started.
     if [ -z "${DEV_PID:-}" ] && ! curl -s -o /dev/null --max-time 5 http://localhost:3000/en; then
         (pnpm dev >> "$LOG_DIR/queue-refill-dev.log" 2>&1 &) ; sleep 2
-        DEV_PID="$(lsof -ti tcp:3000 -sTCP:LISTEN 2>/dev/null | head -1)"
+        DEV_PID="$(/usr/sbin/lsof -ti tcp:3000 -sTCP:LISTEN 2>/dev/null | head -1)"
         for _ in $(seq 1 60); do curl -s -o /dev/null --max-time 5 http://localhost:3000/en && break; sleep 3; done
-        DEV_PID="$(lsof -ti tcp:3000 -sTCP:LISTEN 2>/dev/null | head -1)"
+        DEV_PID="$(/usr/sbin/lsof -ti tcp:3000 -sTCP:LISTEN 2>/dev/null | head -1)"
         log "started kun dev on :3000 (pid ${DEV_PID:-?})"
         DEV_STARTED=1
     fi
