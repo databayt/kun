@@ -700,7 +700,8 @@ function parseArgs(argv) {
     if (t === "--json" || t === "--strict") a[t.slice(2)] = true
     else if (t === "--no-reader") a.noReader = true
     else if (["--dept", "--save", "--compare"].includes(t)) a[t.slice(2)] = argv[++i]
-    else if (t === "--results") a.results.push(argv[++i])
+    // --results takes every file up to the next flag: a second file given without the flag was dropped in silence
+    else if (t === "--results") while (argv[i + 1] !== undefined && !argv[i + 1].startsWith("--")) a.results.push(argv[++i])
     else a._.push(t)
   }
   return a
