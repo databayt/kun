@@ -56,7 +56,10 @@
       "عرض سعر موقع",
       "عرض سعر تطبيق"
     ]
-  }
+  },
+  "next": [
+    "sales.deal.review"
+  ]
 }
 ---
 
@@ -84,3 +87,5 @@ Scope the request on CRM record {{record_id}} ({{kind}}) and draft the proposal 
 - The proposal draft in Arabic first, English mirrored, marked DRAFT: not sent.
 - The price line, or the question for the owner where no approved rate exists.
 - One line stating the CRM note written on record {{record_id}}, and the question "Shall I send it?".
+
+Done when: the scope, the proposal draft (not sent) and the price line or the owner's question are in the reply, with the CRM note stated.

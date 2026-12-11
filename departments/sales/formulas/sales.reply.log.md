@@ -61,7 +61,11 @@
       "سجل الرد",
       "رد العميل"
     ]
-  }
+  },
+  "next": [
+    "sales.chat.qualify",
+    "sales.chat.takeover"
+  ]
 }
 ---
 
@@ -87,3 +91,5 @@ Record the reply from the school on CRM record {{record_id}} and set its next st
 - The CRM record updated: gate (old to new), last-reply date and channel, a note, and the next step with its date (a reply is never left more than two days).
 - A one-line summary: the gate now, the next step and who owns it.
 - A drafted answer in the school's language, marked DRAFT: not sent.
+
+Done when: the CRM record shows the new gate, the reply date and channel, a note and the next step with its date, and the answer is a draft not sent.

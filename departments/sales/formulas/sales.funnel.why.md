@@ -45,7 +45,11 @@
       "أرقام القمع",
       "أين يتعطل القمع"
     ]
-  }
+  },
+  "next": [
+    "sales.followup.today",
+    "sales.line.pause"
+  ]
 }
 ---
 
@@ -66,3 +70,5 @@ Tell {{login}} why the funnel is slow: the top bottleneck, its lever and one act
 ## Deliverable
 - The top bottleneck in one line with its numbers, the lever the file names for it, and one action for this week.
 - One more line: the second bottleneck, if its score is close.
+
+Done when: the top bottleneck, its lever and one action are stated with the counts and intervals behind them.

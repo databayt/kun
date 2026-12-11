@@ -108,7 +108,11 @@
       "كلف احدا بالاتصال",
       "زيارة مدرسة"
     ]
-  }
+  },
+  "next": [
+    "sales.reply.log",
+    "sales.quote.school"
+  ]
 }
 ---
 
@@ -138,3 +142,5 @@ Make a {{action}} to one school to {{purpose}}, {{by}}, and log the result in th
 - Ask these and note the answers: who decides and when; how many students; what they use today; what would make them start this month; what stops them.
 - Reply on this issue with one line for the next person: what you did, the gate you moved the lead to, what is left. Do not put contact details or figures in the reply.
 - Reply on this issue within the time given; if you are blocked, say so there instead of widening the work.
+
+Done when: the result is logged on the CRM record and the issue carries the one-line reply, with no contact details or figures on it.

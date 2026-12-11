@@ -84,7 +84,11 @@
       "من ينتظر ردي",
       "العملاء المتأخرين"
     ]
-  }
+  },
+  "next": [
+    "sales.reply.log",
+    "sales.chat.takeover"
+  ]
 }
 ---
 
@@ -115,3 +119,5 @@ Tell {{login}} who to follow up today: at most {{limit}} leads, ranked, each wit
 - A numbered table of at most {{limit}} rows: CRM record id · gate · days since the last touch · why it is on the list · the channel · one line of what to say (Arabic first).
 - Under the table: the biggest stall in the funnel, in one line, and the single move that unsticks it.
 - End with the question "Shall I draft these for your approval?". Drafts wait for the owner's yes.
+
+Done when: the ranked table (at most {{limit}} rows) is in the reply with the biggest stall and the one move, and nothing was sent.

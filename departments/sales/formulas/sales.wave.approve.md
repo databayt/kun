@@ -50,7 +50,11 @@
       "الموجة القادمة",
       "موجة"
     ]
-  }
+  },
+  "next": [
+    "sales.wave.report",
+    "sales.followup.today"
+  ]
 }
 ---
 
@@ -74,3 +78,5 @@ Show {{login}} the pending wave proposal and record the one yes that covers it. 
 ## Deliverable
 - A short table: wave number, recipient count, segments, variants, caps, body hash.
 - The question "Approve wave N?". On a yes, run the approve command and reply on the proposal issue with the result.
+
+Done when: the wave table and the question are shown and, after a yes from the person who asked, the approval is recorded and answered on the proposal issue.

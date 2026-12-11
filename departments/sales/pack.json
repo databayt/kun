@@ -146,7 +146,68 @@
         "en": ["leads", "lead generation", "scrape", "enrich", "contact gap", "shortlist", "lead score"],
         "ar": ["العملاء المحتملون", "عملاء محتملين", "جمع العملاء", "القائمة المختصرة", "تقييم العميل"]
       },
-      "formulas": ["sales.leads.find", "sales.lead.qualify", "sales.lead.score", "sales.shortlist.draw"],
+      "card": {
+        "purpose": "A scored list of schools worth contacting",
+        "purpose_ar": "قائمة مرتّبة بالدرجات لمدارس تستحق التواصل",
+        "owns": [
+          "the contact-gap report (contact-gap.json)",
+          "lead scores",
+          "the shortlist",
+          "CRM school records before their first touch"
+        ],
+        "not": [
+          {
+            "what": "Approving and sending a wave: drawing the shortlist is leads, approving the wave is outreach",
+            "to": "outreach"
+          },
+          {
+            "what": "A reply and the conversation after it",
+            "to": "chat"
+          },
+          {
+            "what": "Posted opportunities that pay the company or the founder",
+            "to": "jobs"
+          }
+        ],
+        "accountabilities": [
+          "Measure the contact gap and close it",
+          "Find new schools once the gap is worked",
+          "Score and qualify each lead",
+          "Draw the shortlist for the next wave",
+          "Review the sub's two numbers each week"
+        ],
+        "in": [
+          {
+            "from": "outreach",
+            "what": "segment reply rates from past waves, to weigh the next shortlist"
+          }
+        ],
+        "out": [
+          {
+            "to": "outreach",
+            "what": "the shortlist"
+          }
+        ],
+        "metric": {
+          "result": "shortlisted leads with a contact",
+          "leading": "contact gap closed this week",
+          "source": "~/hogwarts/scripts/crm/.data/contact-gap.json"
+        },
+        "cadence": [
+          {
+            "id": "leads-review",
+            "when": "weekly:sun",
+            "what": "The leads line in the weekly sales review",
+            "formula": "sales.leads.review"
+          }
+        ],
+        "gates": [
+          "Moving a lead to SHORTLISTED waits for the owner's yes",
+          "Enrichment that writes contacts to the CRM waits for the owner's yes"
+        ],
+        "split_when": "mkan's host leads and databayt's website leads get a head of their own"
+      },
+      "formulas": ["sales.leads.find", "sales.lead.qualify", "sales.lead.score", "sales.shortlist.draw", "sales.leads.gap", "sales.leads.review"],
       "items": ["skill:scrape", "agent:lead"],
       "repos": ["kun", "hogwarts", "mkan"],
       "lane": "crm"
@@ -160,7 +221,76 @@
         "en": ["outreach", "waves", "openers", "sends", "cold outreach", "pause the line", "line controls", "stop the wave"],
         "ar": ["التواصل", "الموجات", "الافتتاحيات", "الإرسال", "إيقاف الخط", "إيقاف الموجة"]
       },
-      "formulas": ["sales.wave.approve", "sales.followup.today", "sales.funnel.why", "sales.line.pause"],
+      "card": {
+        "purpose": "Reach the shortlist in approved waves",
+        "purpose_ar": "الوصول إلى القائمة المختصرة عبر موجات معتمدة",
+        "owns": [
+          "the wave proposal and its ledger",
+          "the line controls (pause, daily cap, quiet hours)",
+          "the daily follow-up list (today.json)",
+          "the funnel numbers (sales-metrics.json)"
+        ],
+        "not": [
+          {
+            "what": "Finding, scoring and ranking the shortlist",
+            "to": "leads"
+          },
+          {
+            "what": "A reply once it has arrived",
+            "to": "chat"
+          },
+          {
+            "what": "Brand posts and campaigns that bring schools in",
+            "to": "marketing"
+          }
+        ],
+        "accountabilities": [
+          "Propose each week's wave",
+          "Take the one yes that approves a wave",
+          "Report what each wave did",
+          "Say who to follow up today",
+          "Explain where the funnel is slow and pause the line when asked"
+        ],
+        "in": [
+          {
+            "from": "leads",
+            "what": "the shortlist"
+          }
+        ],
+        "out": [
+          {
+            "to": "chat",
+            "what": "replies to a wave message"
+          }
+        ],
+        "metric": {
+          "result": "reply rate per wave",
+          "leading": "waves sent",
+          "source": "~/hogwarts/scripts/crm/.data/sales-metrics.json"
+        },
+        "cadence": [
+          {
+            "id": "followup-list",
+            "when": "daily",
+            "what": "The follow-up list: who needs a person today",
+            "job": "sales-daily",
+            "formula": "sales.followup.today"
+          },
+          {
+            "id": "wave-proposal",
+            "when": "weekly:thu",
+            "what": "Propose the next wave for approval",
+            "job": "sales-weekly",
+            "formula": "sales.wave.propose"
+          }
+        ],
+        "gates": [
+          "One recorded yes per wave covers its recipients and exact message bodies (the owner)",
+          "Resuming the line, starting a wave or raising the cap needs a yes",
+          "Touch 3 and later are drafts for a person, never sent by the loop"
+        ]
+      },
+      "formulas": ["sales.wave.approve", "sales.followup.today", "sales.funnel.why", "sales.line.pause", "sales.wave.propose", "sales.wave.report"],
       "items": ["skill:funnel", "agent:lead"],
       "repos": ["hogwarts", "mkan"],
       "lane": "crm"
@@ -173,7 +303,66 @@
         "en": ["sales chats", "school chats", "conversations", "take over", "takeover", "trial booking", "give back"],
         "ar": ["محادثات المبيعات", "محادثات المدارس", "المحادثات", "استلام المحادثة", "حجز التجربة"]
       },
-      "formulas": ["sales.reply.log", "sales.chat.takeover"],
+      "card": {
+        "purpose": "Turn a reply into a qualified conversation",
+        "purpose_ar": "تحويل الرد إلى محادثة مؤهَّلة",
+        "owns": [
+          "every reply from its arrival until it is qualified",
+          "who answers a chat, the agent or a person",
+          "the gate record of each conversation"
+        ],
+        "not": [
+          {
+            "what": "A conversation from the moment the school first asks for a price",
+            "to": "deals"
+          },
+          {
+            "what": "A school that already pays and has a problem",
+            "to": "desk"
+          },
+          {
+            "what": "Choosing who is messaged next",
+            "to": "outreach"
+          }
+        ],
+        "accountabilities": [
+          "Log every reply in the CRM",
+          "List the conversations waiting for a person",
+          "Qualify a conversation against the gates",
+          "Take a chat over from the agent, or give it back"
+        ],
+        "in": [
+          {
+            "from": "outreach",
+            "what": "replies to a wave message"
+          }
+        ],
+        "out": [
+          {
+            "to": "deals",
+            "what": "a qualified school, ready for a quote"
+          }
+        ],
+        "metric": {
+          "result": "qualified ÷ replied",
+          "leading": "first-response time",
+          "source": "~/hogwarts/scripts/crm/.data/sales-metrics.json"
+        },
+        "cadence": [
+          {
+            "id": "chats-waiting",
+            "when": "daily",
+            "what": "Conversations waiting for a person",
+            "job": "funnel",
+            "formula": "sales.chat.waiting"
+          }
+        ],
+        "gates": [
+          "A takeover or a give-back is the owner's yes in the conversation",
+          "Every answer to a school is a draft until the owner says yes"
+        ]
+      },
+      "formulas": ["sales.reply.log", "sales.chat.takeover", "sales.chat.qualify", "sales.chat.waiting"],
       "items": ["skill:funnel", "agent:funnel"],
       "repos": ["hogwarts"],
       "lane": "crm"
@@ -186,7 +375,68 @@
         "en": ["deals", "negotiation", "closing", "close the deal"],
         "ar": ["الصفقات", "التفاوض", "إغلاق الصفقة"]
       },
-      "formulas": ["sales.quote.school", "sales.request.quote", "sales.proposal.write", "sales.sprint.close", "sales.order.call"],
+      "card": {
+        "purpose": "Quote, propose and close at the approved price",
+        "purpose_ar": "تسعير وعرض وإغلاق الصفقة بالسعر المعتمد",
+        "owns": [
+          "quotes",
+          "proposals",
+          "the pitch of a product block",
+          "work orders for a call or a visit",
+          "the sprint deals"
+        ],
+        "not": [
+          {
+            "what": "A reply before the school first asks for a price",
+            "to": "chat"
+          },
+          {
+            "what": "Collecting an instalment after signature",
+            "to": "payments"
+          },
+          {
+            "what": "Taking a signed school live",
+            "to": "success"
+          }
+        ],
+        "accountabilities": [
+          "Quote a school from the approved price",
+          "Scope and quote a client request",
+          "Write the proposal",
+          "Pitch a block and take a deal to its close",
+          "Review the open deals and the schools in their trial"
+        ],
+        "in": [
+          {
+            "from": "chat",
+            "what": "a qualified school asking for a price"
+          }
+        ],
+        "out": [
+          {
+            "to": "payments",
+            "what": "a signed deal with its instalment schedule"
+          }
+        ],
+        "metric": {
+          "result": "SAR signed",
+          "leading": "quotes out",
+          "source": "~/hogwarts/scripts/crm/.data/sales-metrics.json"
+        },
+        "cadence": [
+          {
+            "id": "pipeline-line",
+            "when": "weekly:tue",
+            "what": "The pipeline line: open deals and what each needs",
+            "formula": "sales.deal.review"
+          }
+        ],
+        "gates": [
+          "A quote or a proposal is a draft until the owner says yes",
+          "A price comes only from the approved pricing source; changing it is a decision for the owner"
+        ]
+      },
+      "formulas": ["sales.quote.school", "sales.request.quote", "sales.proposal.write", "sales.sprint.close", "sales.order.call", "sales.block.pitch", "sales.deal.review", "sales.trial.check"],
       "items": ["skill:pricing", "skill:proposal", "agent:sales"],
       "repos": ["hogwarts", "mkan"]
     },
@@ -198,7 +448,66 @@
         "en": ["payments", "payment", "instalment", "installment", "collect", "overdue", "renewal"],
         "ar": ["التحصيل", "الدفعات", "الأقساط", "المتأخرات", "التجديد"]
       },
-      "formulas": ["sales.payment.collect"],
+      "card": {
+        "purpose": "Collect what is owed, instalment by instalment",
+        "purpose_ar": "تحصيل المستحق قسطًا بقسط",
+        "owns": [
+          "the instalment schedule (instalments.json)",
+          "the due list",
+          "payment reminders",
+          "the record of each payment received (payments.json)"
+        ],
+        "not": [
+          {
+            "what": "Quoting and signing the deal",
+            "to": "deals"
+          },
+          {
+            "what": "Company cash, costs and the runway",
+            "to": "business"
+          },
+          {
+            "what": "A paying school's problem with the product",
+            "to": "desk"
+          }
+        ],
+        "accountabilities": [
+          "List what is due this month and what is late",
+          "Draft the reminder for each late or due instalment",
+          "Record a payment once the owner confirms the money arrived"
+        ],
+        "in": [
+          {
+            "from": "deals",
+            "what": "a signed deal with its instalment schedule"
+          }
+        ],
+        "out": [
+          {
+            "to": "business",
+            "what": "collected SAR"
+          }
+        ],
+        "metric": {
+          "result": "collected ÷ due",
+          "leading": "days overdue",
+          "source": "~/.claude/state/sales/today.json (payment rows) and ~/hogwarts/scripts/crm/.data/sales-metrics.json"
+        },
+        "cadence": [
+          {
+            "id": "due-list",
+            "when": "monthly:-5",
+            "what": "The due list, five days before month-end",
+            "formula": "sales.payment.due"
+          }
+        ],
+        "gates": [
+          "A payment counts as collected only when the owner confirms the money arrived",
+          "A reminder is a draft until the owner says yes"
+        ],
+        "split_when": "in-app billing exists, so the schedule and the invoices stop being entered by hand"
+      },
+      "formulas": ["sales.payment.collect", "sales.payment.due", "sales.payment.record"],
       "items": ["skill:pricing", "agent:sales"],
       "repos": ["hogwarts", "mkan"]
     },
@@ -210,11 +519,144 @@
         "en": ["jobs", "find work", "gigs", "tenders", "grants", "opportunities", "apply for work"],
         "ar": ["الفرص", "الوظائف", "المناقصات", "المنح", "البحث عن عمل"]
       },
-      "formulas": ["sales.jobs.apply"],
+      "card": {
+        "purpose": "Income from posted jobs, gigs, tenders and grants",
+        "purpose_ar": "دخل من الوظائف والمهام والمناقصات والمنح المعلنة",
+        "owns": [
+          "the opportunities board (Twenty)",
+          "application and bid packets",
+          "the apply queue"
+        ],
+        "not": [
+          {
+            "what": "Outbound leads we go and find: schools and businesses",
+            "to": "leads"
+          },
+          {
+            "what": "Quoting a client's request to build something",
+            "to": "deals"
+          },
+          {
+            "what": "Funding strategy and the runway",
+            "to": "business"
+          }
+        ],
+        "accountabilities": [
+          "Find today's matches",
+          "Prepare and send applications after the founder's yes",
+          "Chase what is waiting for a reply"
+        ],
+        "in": [
+          {
+            "from": "ceo",
+            "what": "the lane's mode, jobs or contracts (jobs/loop.config.json)"
+          }
+        ],
+        "out": [
+          {
+            "to": "business",
+            "what": "an awarded contract or a funded grant"
+          }
+        ],
+        "metric": {
+          "result": "replies received",
+          "leading": "applications sent",
+          "source": "node scripts/seek/queue.mjs --summary"
+        },
+        "cadence": [
+          {
+            "id": "jobs-loop",
+            "when": "daily",
+            "what": "The jobs loop: discover, queue, send, read replies",
+            "job": "jobs",
+            "formula": "sales.jobs.find"
+          },
+          {
+            "id": "jobs-week",
+            "when": "weekly:fri",
+            "what": "The weekly report and its thread in the jobs channel",
+            "job": "jobs"
+          }
+        ],
+        "gates": [
+          "An application is sent only after the founder's yes",
+          "A tender or a bid is submitted by a person, never by the loop"
+        ]
+      },
+      "formulas": ["sales.jobs.apply", "sales.jobs.find", "sales.jobs.followup"],
       "items": ["skill:jobs", "skill:seek"],
       "repos": ["seek"]
     }
   ],
+  "card": {
+    "purpose": "Schools that fit become schools that pay.",
+    "purpose_ar": "المدارس المناسبة تصبح مدارس تدفع.",
+    "owns": [
+      "the CRM board of schools and the stage each one is at",
+      "the wave proposal, its ledger and its one yes",
+      "the daily follow-up list (today.json)",
+      "quotes and proposals at the approved price",
+      "the instalment schedule and the payments received",
+      "the opportunities board for posted jobs, gigs, tenders and grants"
+    ],
+    "not": [
+      {
+        "what": "Company cash, costs and the runway",
+        "to": "business"
+      },
+      {
+        "what": "A school that already pays and has a problem",
+        "to": "desk"
+      },
+      {
+        "what": "Taking a signed school live",
+        "to": "success"
+      }
+    ],
+    "accountabilities": [
+      "Find, rank and reach schools worth contacting, in approved waves",
+      "Turn each reply into a qualified conversation",
+      "Quote, propose and close at the approved price",
+      "Collect every instalment owed",
+      "Work the posted jobs, gigs, tenders and grants that pay the company or the founder"
+    ],
+    "in": [
+      {
+        "from": "ceo",
+        "what": "the approved price and each wave's one yes"
+      }
+    ],
+    "out": [
+      {
+        "to": "success",
+        "what": "a signed school, ready to go live"
+      },
+      {
+        "to": "business",
+        "what": "collected SAR and the pipeline numbers"
+      }
+    ],
+    "metric": {
+      "result": "SAR collected this month",
+      "leading": "qualified conversations this week",
+      "source": "~/hogwarts/scripts/crm/.data/sales-metrics.json"
+    },
+    "cadence": [
+      {
+        "id": "sales-review",
+        "when": "weekly:sun",
+        "what": "The sales review: each sub's two numbers and the biggest stall in the funnel",
+        "formula": "sales.funnel.why"
+      }
+    ],
+    "gates": [
+      "The owner's one yes per wave, before anything reaches a school",
+      "Every quote, proposal, reminder and answer is a draft until the owner says yes",
+      "A payment counts as collected only when the owner confirms the money arrived",
+      "Applications and bids wait for the founder's yes"
+    ]
+  },
+  "formulas": ["sales.order.pickup"],
   "constraints": [
     "Prices only from the approved pricing source (content/media/markets.json; terms in hogwarts pricing/rates.ts); never invent a price, a discount or a clause.",
     "Nothing reaches a school outside an approved wave: one recorded yes per wave covers its recipients and exact message bodies; replies, touches 3+ and anything off-template wait for a person.",
@@ -248,7 +690,46 @@
   "defaultDriver": "claude",
   "quickActions": [
     {
+      "id": "sales.leads.find",
+      "subs": [
+        "leads"
+      ],
+      "label_ar": "ابحث عن مدارس",
+      "label_en": "Find schools",
+      "prompt": "Propose ten new schools worth contacting this week: measure the contact gap first, then list the schools we can already reach with the reason each fits. Read only; change nothing.",
+      "description_en": "Ten schools worth contacting, reachable ones first, with the reason each fits.",
+      "description_ar": "عشر مدارس تستحق التواصل، المتاحة منها أولًا، مع سبب مناسبة كل واحدة.",
+      "route": "plan"
+    },
+    {
+      "id": "sales.leads.gap",
+      "subs": [
+        "leads"
+      ],
+      "label_ar": "أغلق فجوة التواصل",
+      "label_en": "Close the contact gap",
+      "prompt": "Report the contact gap from the census file with its date, and propose the cheapest move that makes the most unreachable schools reachable. Change nothing.",
+      "description_en": "How many schools we cannot reach yet, and the cheapest way to reach them.",
+      "description_ar": "كم مدرسة لا نستطيع الوصول إليها بعد، وأرخص طريقة للوصول إليها.",
+      "route": "plan"
+    },
+    {
+      "id": "sales.shortlist.draw",
+      "subs": [
+        "leads"
+      ],
+      "label_ar": "اسحب القائمة المختصرة",
+      "label_en": "Draw the shortlist",
+      "prompt": "Draw the shortlist of leads for the next wave, ranked by score, as CRM record ids only. Propose only; move no lead until I say yes.",
+      "description_en": "The ranked shortlist for the next wave; nothing moves before your yes.",
+      "description_ar": "القائمة المختصرة المرتّبة للموجة القادمة؛ لا يتحرك شيء قبل موافقتك.",
+      "route": "plan"
+    },
+    {
       "id": "sales.wave.approve",
+      "subs": [
+        "outreach"
+      ],
       "label_ar": "اعتمد الموجة",
       "label_en": "Approve the wave",
       "prompt": "Show the pending wave proposal: the recipients (CRM record ids only), the exact message bodies and their hash, the send caps. Ask for the one yes; on yes record it with next-wave.ts --approve <wave> --by <login>. Approve nothing without it.",
@@ -258,6 +739,9 @@
     },
     {
       "id": "sales.followup.today",
+      "subs": [
+        "outreach"
+      ],
       "label_ar": "من أتابع اليوم؟",
       "label_en": "Who to follow up",
       "prompt": "Tell me who to follow up today: read ~/.claude/state/sales/today.json (replied-and-stalled people first, then warm schools worked by people), each with what to say. Send nothing.",
@@ -266,7 +750,58 @@
       "route": "plan"
     },
     {
+      "id": "sales.funnel.why",
+      "subs": [
+        "outreach"
+      ],
+      "label_ar": "لماذا التباطؤ؟",
+      "label_en": "Why is it slow?",
+      "prompt": "Read ~/hogwarts/scripts/crm/.data/sales-metrics.json. Name the top bottleneck, its lever and one action, with the numbers and intervals behind them. Read only.",
+      "description_en": "The funnel's biggest bottleneck, its lever and one action, from the numbers.",
+      "description_ar": "أكبر عنق زجاجة في القمع، ورافعته، وخطوة واحدة، من الأرقام.",
+      "route": "plan"
+    },
+    {
+      "id": "sales.chat.waiting",
+      "subs": [
+        "chat"
+      ],
+      "label_ar": "محادثات تنتظر",
+      "label_en": "Chats waiting",
+      "prompt": "List the school conversations waiting for a person, longest wait first, as CRM record ids with what each waits for. Answer nothing.",
+      "description_en": "The conversations waiting for a person, longest wait first.",
+      "description_ar": "المحادثات التي تنتظر شخصًا، الأطول انتظارًا أولًا.",
+      "route": "plan"
+    },
+    {
+      "id": "sales.chat.takeover",
+      "subs": [
+        "chat"
+      ],
+      "label_ar": "استلم محادثة",
+      "label_en": "Take over a chat",
+      "prompt": "Take over one school chat from the agent, or give it back: read the chat first and tell me where it stands before changing who answers.",
+      "description_en": "Make a person answer one chat instead of the agent, or hand it back.",
+      "description_ar": "اجعل شخصًا يرد على محادثة بدل الوكيل، أو أعدها إليه.",
+      "route": "plan"
+    },
+    {
+      "id": "sales.reply.log",
+      "subs": [
+        "chat"
+      ],
+      "label_ar": "سجّل رداً",
+      "label_en": "Log a reply",
+      "prompt": "Log a school's reply in the CRM: ask for the record id and what they said, move the gate only if the reply supports it, and draft the answer without sending it.",
+      "description_en": "Record a school's reply in the CRM and draft the answer.",
+      "description_ar": "سجّل رد مدرسة في النظام وجهّز الجواب دون إرساله.",
+      "route": "do"
+    },
+    {
       "id": "sales.quote.school",
+      "subs": [
+        "deals"
+      ],
       "label_ar": "عرض سعر لمدرسة",
       "label_en": "Quote a school",
       "prompt": "Prepare a quote for one school: ask for the student count and the market, then price it from the approved pricing in content/media/markets.json. Draft only; send nothing.",
@@ -275,12 +810,99 @@
       "route": "do"
     },
     {
-      "id": "sales.funnel.why",
-      "label_ar": "لماذا التباطؤ؟",
-      "label_en": "Why is it slow?",
-      "prompt": "Read ~/hogwarts/scripts/crm/.data/sales-metrics.json. Name the top bottleneck, its lever and one action, with the numbers and intervals behind them. Read only.",
-      "description_en": "The funnel's biggest bottleneck, its lever and one action, from the numbers.",
-      "description_ar": "أكبر عنق زجاجة في القمع، ورافعته، وخطوة واحدة، من الأرقام.",
+      "id": "sales.proposal.write",
+      "subs": [
+        "deals"
+      ],
+      "label_ar": "اكتب عرضاً",
+      "label_en": "Write a proposal",
+      "prompt": "Write the proposal for one school from the approved price: ask for the CRM record id, the student count and the market. Draft only; send nothing.",
+      "description_en": "A proposal for one school from the approved price, as a draft.",
+      "description_ar": "عرض لمدرسة واحدة بالسعر المعتمد، كمسودة.",
+      "route": "do"
+    },
+    {
+      "id": "sales.deal.review",
+      "subs": [
+        "deals"
+      ],
+      "label_ar": "صفقات للإغلاق",
+      "label_en": "Deals to close",
+      "prompt": "Review the open deals: every school at demo, trial or quoted, what each needs next and which are nearest to closing. Read only.",
+      "description_en": "The open deals, what each needs, and the nearest to close.",
+      "description_ar": "الصفقات المفتوحة وما تحتاجه كل واحدة وأقربها إلى الإغلاق.",
+      "route": "plan"
+    },
+    {
+      "id": "sales.payment.due",
+      "subs": [
+        "payments"
+      ],
+      "label_ar": "من عليه دفعة",
+      "label_en": "Who owes us",
+      "prompt": "List what each school owes this month and what is already late, instalment by instalment, from the schedule. Read only; draft nothing.",
+      "description_en": "What each school owes this month and what is late.",
+      "description_ar": "ما على كل مدرسة هذا الشهر وما تأخر.",
+      "route": "plan"
+    },
+    {
+      "id": "sales.payment.collect",
+      "subs": [
+        "payments"
+      ],
+      "label_ar": "جهّز تذكيراً",
+      "label_en": "Draft a reminder",
+      "prompt": "Draft one reminder for each school whose instalment is late or due soon, in Arabic first. Draft only; send nothing.",
+      "description_en": "A reminder draft for each late or due instalment.",
+      "description_ar": "مسودة تذكير لكل قسط متأخر أو قريب الاستحقاق.",
+      "route": "plan"
+    },
+    {
+      "id": "sales.payment.record",
+      "subs": [
+        "payments"
+      ],
+      "label_ar": "سجّل دفعة",
+      "label_en": "Record a payment",
+      "prompt": "Record a payment received: ask for the CRM record id and the amount, show the dry-run first, and apply it only after I confirm the money arrived.",
+      "description_en": "Log a payment once you confirm the money arrived.",
+      "description_ar": "سجّل دفعة بعد أن تؤكد وصول المال.",
+      "route": "do"
+    },
+    {
+      "id": "sales.jobs.find",
+      "subs": [
+        "jobs"
+      ],
+      "label_ar": "فرص اليوم",
+      "label_en": "Today's matches",
+      "prompt": "Show today's best matches among the posted jobs, gigs, tenders and grants, ranked, from the opportunities board. Read only; apply to nothing.",
+      "description_en": "Today's ranked matches from the opportunities board.",
+      "description_ar": "أفضل فرص اليوم مرتّبة من لوحة الفرص.",
+      "route": "plan"
+    },
+    {
+      "id": "sales.jobs.apply",
+      "subs": [
+        "jobs"
+      ],
+      "label_ar": "قدّم على هذه",
+      "label_en": "Apply to this one",
+      "prompt": "Prepare the application for the opportunity I name from the real profile and documents. Draft only; send nothing before my yes.",
+      "description_en": "Prepare an application for one opportunity; nothing is sent before your yes.",
+      "description_ar": "جهّز طلب تقديم لفرصة واحدة؛ لا يُرسل شيء قبل موافقتك.",
+      "route": "do"
+    },
+    {
+      "id": "sales.jobs.followup",
+      "subs": [
+        "jobs"
+      ],
+      "label_ar": "هل رد أحد؟",
+      "label_en": "Did anyone reply?",
+      "prompt": "Find out whether anyone replied to the applications that went out and which silent ones to chase. Read only; send nothing.",
+      "description_en": "Whether anyone replied, and which silent applications to chase.",
+      "description_ar": "هل رد أحد على الطلبات، وأي الطلبات الصامتة تستحق المتابعة.",
       "route": "plan"
     }
   ],

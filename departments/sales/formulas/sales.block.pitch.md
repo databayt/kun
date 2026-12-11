@@ -92,7 +92,10 @@
       "عرض البلوك",
       "قدم البلوك"
     ]
-  }
+  },
+  "next": [
+    "sales.quote.school"
+  ]
 }
 ---
 
@@ -121,3 +124,5 @@ Prepare the pitch of one product block, {{block}}, for a lead: {{shape}}. Draft 
 - The draft: {{shape}}, in the language above.
 - One line naming the files you read to write it.
 - The question "Shall I log this on the CRM record?". Nothing is written until the owner says yes.
+
+Done when: the draft pitch is in the reply in the chosen shape and language, the files read are named, and nothing was sent or logged.

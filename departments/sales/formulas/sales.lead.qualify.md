@@ -67,7 +67,11 @@
       "هل العميل جاهز",
       "قيّم الرد"
     ]
-  }
+  },
+  "next": [
+    "sales.quote.school",
+    "sales.followup.today"
+  ]
 }
 ---
 
@@ -92,3 +96,5 @@ Qualify the reply on CRM record {{record_id}}: where the lead stands, what it ne
 - The verdict in two lines: the gate now, and the one thing that would move it.
 - A drafted answer in the lead's language, marked DRAFT: not sent.
 - The CRM note you would write on record {{record_id}}, and the question "Shall I log it and send?".
+
+Done when: the verdict, the draft answer marked not sent and the CRM note are in the reply, and nothing is logged before the owner says yes.

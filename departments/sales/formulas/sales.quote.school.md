@@ -137,7 +137,11 @@
       "كم السعر لمدرسة",
       "جهز عرض سعر"
     ]
-  }
+  },
+  "next": [
+    "sales.proposal.write",
+    "sales.deal.review"
+  ]
 }
 ---
 
@@ -175,3 +179,5 @@ Prepare a quote for one school: {{students}} students in {{market_name}}, priced
 - The quote in Arabic first, English mirrored: one result the school gets, the students and the per-student price, the total, the payment schedule and the free first month, and one line saying what the school does next.
 - The same quote as a two-line message ready to send, marked DRAFT: not sent. It goes out only after the owner's explicit yes.
 - One line stating the CRM note you wrote on record {{record_id}}.
+
+Done when: the quote and its two-line message are in the reply, marked not sent, and the CRM note logs a drafted quote with its total.

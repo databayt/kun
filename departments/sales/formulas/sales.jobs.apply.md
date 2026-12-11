@@ -48,12 +48,15 @@
       "مناقصات للتقديم",
       "منح مفتوحة"
     ]
-  }
+  },
+  "next": [
+    "sales.jobs.followup"
+  ]
 }
 ---
 
 ## Task
-Find the best open {{track}} for Abdout and prepare the applications.
+Find the best open {{track}} for the founder and prepare the applications.
 
 ## Context
 - Track: {{track}}
@@ -66,8 +69,10 @@ Find the best open {{track}} for Abdout and prepare the applications.
 ## Constraints
 - Opportunities someone posted only; never cold-contact a client from this lane.
 - Tailor each application from the real profile and documents; never invent experience.
-- Nothing is sent without Abdout's yes; follow-ups are logged.
+- Nothing is sent without the founder's yes; follow-ups are logged.
 
 ## Deliverable
 - A ranked list: opportunity, fit, deadline, and the prepared application.
 - What was sent after his yes and what is waiting for replies.
+
+Done when: the ranked list is in the reply with a prepared application for each match, and nothing was sent before the founder's yes.

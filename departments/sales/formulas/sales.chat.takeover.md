@@ -52,7 +52,11 @@
       "أرجع المحادثة",
       "أتحدث مع المدرسة بنفسي"
     ]
-  }
+  },
+  "next": [
+    "sales.reply.log",
+    "sales.chat.waiting"
+  ]
 }
 ---
 
@@ -77,3 +81,5 @@
 ## Deliverable
 - The chat's stage and mode before and after.
 - One line: who answers now, and the next step with its date.
+
+Done when: the chat's mode shows who answers now and the next step has its date.

@@ -54,7 +54,11 @@
       "حرك الصفقة",
       "أتم البيع"
     ]
-  }
+  },
+  "next": [
+    "sales.deal.review",
+    "sales.payment.due"
+  ]
 }
 ---
 
@@ -79,3 +83,5 @@ For {{login}}: take the sprint task on CRM record {{record_id}} to its close. Sa
 - Where it stands, the next touch with its date, and whether the quote is due, in a few lines.
 - A drafted touch, marked DRAFT: not sent, and the quote draft if one is due.
 - The question to the owner: what to log and what to send.
+
+Done when: where the deal stands, the next touch with its date and whether a quote is due are stated, with the draft marked not sent.

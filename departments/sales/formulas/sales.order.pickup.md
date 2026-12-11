@@ -67,3 +67,5 @@ Do the sales work order assigned to {{login}}: read it, claim it, do the call or
 ## Deliverable
 - The result logged on the CRM record named in the order.
 - Reply on this issue with one line for the next person: what you did, the gate now, what is left.
+
+Done when: the result is logged on the CRM record named in the order and the issue carries the one-line reply for the next person.

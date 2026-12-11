@@ -82,7 +82,10 @@
       "هل دفعوا",
       "تذكير بالدفع"
     ]
-  }
+  },
+  "next": [
+    "sales.payment.record"
+  ]
 }
 ---
 
@@ -108,7 +111,7 @@ For {{login}}: list every school instalment that is late or falls due in the nex
 ## Constraints
 - Amounts come only from the contract on the deal. Never invent an amount, a late fee, a discount or a new date. If the deal holds no contract total, say UNKNOWN and ask the owner.
 - A payment counts as collected only when the owner confirms the money arrived. A promise, a screenshot or "sent" is logged as a promise, not as paid.
-- Reminders are polite and short, and go in Arabic first on the school's own channel (per school, e.g. Al-Ibda only in its «مدرسة الابداع» group). No reminder before the due date unless the school asked for one.
+- Reminders are polite and short, and go in Arabic first on the school's own channel (per school: a school that set its own group is answered only there). No reminder before the due date unless the school asked for one.
 - Change nothing in the CRM and send nothing. The table and the drafts are the deliverable.
 
 ## Deliverable
@@ -116,3 +119,5 @@ For {{login}}: list every school instalment that is late or falls due in the nex
 - Under it, one DRAFT: not sent reminder per late or due row.
 - One line with the cash total due in the window and the total already late.
 - End with the questions "Which of these was paid?" (to log in the CRM as collected) and "Shall I send the reminders?". Each waits for the owner's yes.
+
+Done when: the table, the unsent drafts, the cash totals and the two questions are in the reply, and nothing was sent or changed in the CRM.

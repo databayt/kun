@@ -151,7 +151,11 @@
       "صياغة العرض",
       "جهز عرضا"
     ]
-  }
+  },
+  "next": [
+    "sales.deal.review",
+    "sales.sprint.close"
+  ]
 }
 ---
 
@@ -188,3 +192,5 @@ Write the proposal for one school ({{students}} students, {{market_name}}): the 
 - The proposal in Markdown, ready for PDF or Notion: the school's challenge · the solution and the features it uses · the price and payment schedule · the timeline from the free first month to go-live · why databayt.
 - The two-line message that would carry it, marked DRAFT: not sent.
 - One line stating the CRM note written, and the question "Shall I send it?". It goes only after the owner's explicit yes.
+
+Done when: the proposal is in the reply with its two-line message marked not sent, and the CRM note is logged as drafted.

@@ -49,7 +49,10 @@
       "تقييم العميل",
       "درجة العميل"
     ]
-  }
+  },
+  "next": [
+    "sales.shortlist.draw"
+  ]
 }
 ---
 
@@ -73,3 +76,5 @@ Score the lead on CRM record {{record_id}} from 0 to 100: how ready it is to be 
 - One line: the score and the band (hot 70+, warm 40-69, cold below 40).
 - Up to four reasons, each one a field of the record and what it added or took away.
 - The one missing field that would raise the score most, and who can fill it.
+
+Done when: the score, its band and up to four reasons are stated, and no note is written before the owner says yes.

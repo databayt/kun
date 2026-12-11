@@ -85,7 +85,11 @@
       "اقترح مدارس",
       "مدارس نتواصل معها"
     ]
-  }
+  },
+  "next": [
+    "sales.lead.score",
+    "sales.shortlist.draw"
+  ]
 }
 ---
 
@@ -116,3 +120,5 @@ Propose {{count}} new schools in {{market_name}} worth contacting this week, eac
 - One line: the contact gap now, and how many of the {{count}} come from each source.
 - A table of {{count}} rows (fewer, if the sources run out, and say so): CRM record id · source lane · channel and whether it is verified · why it fits · the first touch to make.
 - The one next action that would add the most reachable schools, with its expected yield.
+
+Done when: the contact-gap line and the table of schools (or the honest shortfall) are in the reply with the one next action, and the CRM is unchanged.

@@ -63,7 +63,10 @@
       "حدد السقف اليومي",
       "إيقاف الإرسال"
     ]
-  }
+  },
+  "next": [
+    "sales.wave.report"
+  ]
 }
 ---
 
@@ -80,9 +83,11 @@ Apply one line control for {{login}}: {{action}} (wave {{wave}}, cap {{cap}} whe
 
 ## Constraints
 - Ask {{login}} for a yes before any action that changes what is sent; state in one line what will change. Pause and stopWave may be done at once when {{login}} asked for them.
-- Never raise the cap past the ramp the approved wave allows, and never lift a pause that someone else set without telling them.
+- Never raise the cap past the ramp the approved wave allows, and never lift a pause that someone else set without telling them, because the ramp protects the sender's standing and the other person may have paused for a reason.
 - The line's secret never appears in the chat, an issue or a note.
 
 ## Deliverable
 - The line state before and after: paused, cap, quiet hours, stopped waves.
 - One line saying what was done and who asked.
+
+Done when: the line state before and after the action is shown, and one line says what was done and who asked.

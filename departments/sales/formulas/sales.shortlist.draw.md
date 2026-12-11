@@ -66,7 +66,11 @@
       "من يدخل الموجة القادمة",
       "اختر المدارس القادمة"
     ]
-  }
+  },
+  "next": [
+    "sales.wave.propose",
+    "sales.wave.approve"
+  ]
 }
 ---
 
@@ -91,3 +95,5 @@ Draw a shortlist of at most {{size}} leads from segment {{segment}} for {{login}
 - A numbered table of at most {{size}} rows: CRM record id · score · segment · why it made the list.
 - Under the table: how many were skipped and the top two reasons (no mobile, opted out, touched recently).
 - End with the question "Shortlist these?". Nothing moves without the yes.
+
+Done when: the table of at most {{size}} leads and the skipped-count line are in the reply, and no lead moved before the owner's yes.
