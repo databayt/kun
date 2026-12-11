@@ -10,8 +10,8 @@
     {
       "path": ".claude/skills/hogwarts/SKILL.md",
       "target": "skills/hogwarts/SKILL.md",
-      "sha256": "670ee83e7a480c439d715940f4a99ba0cdba39820673177ac9bc56c723176051"
+      "sha256": "fedf293c3b04ea0edfd38509a256b4c682844a2d9d377f39036c0a93fba3670e"
     }
   ],
-  "version": "25ea3dfeb60bfd894d2c100beb2938bb1dfbe46bf0924204a2112263784d1c82"
+  "version": "30a3b015ffa4588d89180c8cb2720c13caba6e53ce91c154af2df4d27aacc6a6"
 }

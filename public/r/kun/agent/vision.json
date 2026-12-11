@@ -1,0 +1,17 @@
+{
+  "id": "agent:vision",
+  "name": "vision",
+  "type": "kun:agent",
+  "title": "vision",
+  "description": "Vision — business sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/vision.md",
+      "target": "agents/vision.md",
+      "sha256": "f1d8e17f649186ff72ff51784a356f80faad242b0c321d3fe41e52d4171b70d0"
+    }
+  ],
+  "version": "4afa57c9bfe424ec333d5ffc607521edc601f5135e8cc15676e44533cb7b75db"
+}

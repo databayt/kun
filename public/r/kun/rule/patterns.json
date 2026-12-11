@@ -10,8 +10,8 @@
     {
       "path": ".claude/rules-global/patterns.md",
       "target": "rules/patterns.md",
-      "sha256": "8d701610f90ea41afb8b85f764bfa780c32a476d6bb8b0db1ab683b969240ef7"
+      "sha256": "6ab19cc21c1950299dc00c5500b2b3d987f104d57f83d6a25b131c795dbb9574"
     }
   ],
-  "version": "a21e4a7552805be1a6402141ed1530088d3a8f4b182fe8a220e4fc84dd94436b"
+  "version": "8d1052d20b9719a1deff0bdab3ec4876b344b1c742c79dd3b3f76b2ec8311a02"
 }

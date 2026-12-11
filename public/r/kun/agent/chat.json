@@ -1,0 +1,17 @@
+{
+  "id": "agent:chat",
+  "name": "chat",
+  "type": "kun:agent",
+  "title": "chat",
+  "description": "Chat — sales sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/chat.md",
+      "target": "agents/chat.md",
+      "sha256": "feb22162c09a2eece4498ff67f007f97d4c116bbf7f200d939bc9c83d56bc268"
+    }
+  ],
+  "version": "c96e2d470b4a2df23e015af855f54a0a74db6dab9d5b55af940f1f8fc63ed7c6"
+}

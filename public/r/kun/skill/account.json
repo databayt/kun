@@ -1,0 +1,106 @@
+{
+  "id": "skill:account",
+  "name": "account",
+  "type": "kun:skill",
+  "title": "account",
+  "description": "One door for accounts, keys and pages — sign up, log in, connect, share, renew",
+  "keywords": [
+    "account",
+    "accounts",
+    "connect <service>",
+    "create a page",
+    "create an account",
+    "get the API key",
+    "like cowork",
+    "log into X",
+    "not authenticated",
+    "official email",
+    "on my behalf",
+    "session expired",
+    "sign me in",
+    "sign up for",
+    "أنشئ حساب",
+    "حساب",
+    "سجل دخول",
+    "نيابة عني"
+  ],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/skills/account/references/connect.md",
+      "target": "skills/account/references/connect.md",
+      "sha256": "6756b26783c9ed62835d3cd12a0e0cf1f87af1eb454c7007d092d5499211d051"
+    },
+    {
+      "path": ".claude/skills/account/references/email.md",
+      "target": "skills/account/references/email.md",
+      "sha256": "16fd812b396d3c31b62585e09faa98bd437ca135f1883ca781d22a0917b4336f"
+    },
+    {
+      "path": ".claude/skills/account/references/identity.md",
+      "target": "skills/account/references/identity.md",
+      "sha256": "6d8c2c8b7f0a8a239afcc7b6722bb42a00519dc137fb54b998a58c69966b706b"
+    },
+    {
+      "path": ".claude/skills/account/references/login.md",
+      "target": "skills/account/references/login.md",
+      "sha256": "aa8a575985a7e127c259718ad11764636c105eeaba1947a94854ad96262e61f4"
+    },
+    {
+      "path": ".claude/skills/account/references/share.md",
+      "target": "skills/account/references/share.md",
+      "sha256": "6c10744d16242f5cc6236e3a6dfe46ab1e3c6237c83ab7613e6386e0c5db5282"
+    },
+    {
+      "path": ".claude/skills/account/references/signup.md",
+      "target": "skills/account/references/signup.md",
+      "sha256": "26e749a1865679b837d2b87aef60dff1c8e9b3df93fdc7404d6b0de60f9b1453"
+    },
+    {
+      "path": ".claude/skills/account/references/social.md",
+      "target": "skills/account/references/social.md",
+      "sha256": "facfa47a6271e32b5fa6dc3083d5bbdf693f20c5c0a98fc6c63a229dae035213"
+    },
+    {
+      "path": ".claude/skills/account/scripts/account-lib.mjs",
+      "target": "skills/account/scripts/account-lib.mjs",
+      "sha256": "a7328b42a1968c85df8dcd60dfcc1a9a6a50ae0399783e311d8293183d4cbaee"
+    },
+    {
+      "path": ".claude/skills/account/scripts/account.mjs",
+      "target": "skills/account/scripts/account.mjs",
+      "sha256": "25e6575fc8576256ca97f8b0f69918d37f7d41a8c638989dd31af371b9a971de"
+    },
+    {
+      "path": ".claude/skills/account/scripts/account.test.mjs",
+      "target": "skills/account/scripts/account.test.mjs",
+      "sha256": "d2a20633253342f5074018a7f3822547401745ae2f84f1dccce991ac0533817c"
+    },
+    {
+      "path": ".claude/skills/account/scripts/fixtures/entity.json",
+      "target": "skills/account/scripts/fixtures/entity.json",
+      "sha256": "66434020ad782f8d3c3b74cc2cdf613efb3fb252c84b47b0ddbc278c5368e09e"
+    },
+    {
+      "path": ".claude/skills/account/scripts/fixtures/ledger.json",
+      "target": "skills/account/scripts/fixtures/ledger.json",
+      "sha256": "dce3824ed773b83f27db229e07ead8f6c374bbe5f67d317b5041e70f4343ee48"
+    },
+    {
+      "path": ".claude/skills/account/scripts/fixtures/recipes/gadget.json",
+      "target": "skills/account/scripts/fixtures/recipes/gadget.json",
+      "sha256": "2026306c8b964199c286b48903d1876d06f263040af39b3457752442eb540919"
+    },
+    {
+      "path": ".claude/skills/account/scripts/fixtures/recipes/widget.json",
+      "target": "skills/account/scripts/fixtures/recipes/widget.json",
+      "sha256": "0b53590c85d1b2664972070b6c7341abd4e0a965f80fd6497bc023854e1bb26f"
+    },
+    {
+      "path": ".claude/skills/account/SKILL.md",
+      "target": "skills/account/SKILL.md",
+      "sha256": "1e0af9a553b26db4a96a5ddc8fc7899e80afe8d5b22db20c55dcff1d240a5d1f"
+    }
+  ],
+  "version": "1b62715a42375191f7b63837450a534fd54fe232fb7ec5755027e4bef3d9f492"
+}

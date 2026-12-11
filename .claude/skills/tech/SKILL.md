@@ -9,7 +9,7 @@ effort: medium
 
 # tech
 
-Build, check, ship and watch the products — the engineering department.
+Build, check, release and watch the products — the engineering department.
 
 Request: $ARGUMENTS — if it names a repo (kun · hogwarts · codebase · mkan), add `--repo <repo>` to every station call below.
 

@@ -1,0 +1,17 @@
+{
+  "id": "agent:mobile",
+  "name": "mobile",
+  "type": "kun:agent",
+  "title": "mobile",
+  "description": "Mobile — tech sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/mobile.md",
+      "target": "agents/mobile.md",
+      "sha256": "f80e8652fed19a10639834c61e42068e07c886b3a00cdfddc60da617e9aa535d"
+    }
+  ],
+  "version": "9d9409dc702be08a503875cbf36d9464b829fbbdc9bc1611aac787d840c274c4"
+}

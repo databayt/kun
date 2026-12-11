@@ -5,8 +5,8 @@ Opus. It does not grind through implementation that a cheaper lane can own. The 
 is `engine.json → lanes` (public view: `content/docs/lanes.mdx`); keywords and MCP phrases map
 to a lane in `lanes.$routes`, and the `<kun-route>` hint names it.
 
-- **After plan approval, or any build-lane work touching 2+ files**, spawn the lane's agent
-  with a written brief: goal, exact files in scope, the pattern to mirror, what is out of
+- **When the build work splits into separate pieces, each big enough to repay an agent's
+  start-up read** (usually after plan approval), spawn the lane's agent with a written brief: goal, exact files in scope, the pattern to mirror, what is out of
   scope, and the check that proves it done.
 - **build** → sonnet build agents (`block`, `nextjs`, `prisma`, `react`, `tailwind`, …) or
   `general-purpose` with `model: sonnet`.

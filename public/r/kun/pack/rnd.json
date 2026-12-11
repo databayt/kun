@@ -19,7 +19,7 @@
     {
       "path": "departments/rnd/pack.json",
       "target": "departments/rnd/pack.json",
-      "sha256": "f3e75ffc13b49ec35b721e681d9be06c9748fd03e0604ba348987e64bec2a56a"
+      "sha256": "d43d864cfb78468ea440466507e30088e7468305965cb58d8f6b38bd70f52480"
     },
     {
       "path": "departments/rnd/prompt.md",
@@ -27,5 +27,5 @@
       "sha256": "3c199fa7704f3bcea32ed87afab09fcab7023a3974c0a7de8276f27fca375731"
     }
   ],
-  "version": "aef33644614b6d8d5055b69e85155ce88f3d654b55bb832e4d3f2315f9547f03"
+  "version": "1724f026fd709c4c6c9395b4691f604aaa867e1bdf8150dbc1f323626d626184"
 }

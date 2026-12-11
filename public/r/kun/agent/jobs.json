@@ -1,0 +1,17 @@
+{
+  "id": "agent:jobs",
+  "name": "jobs",
+  "type": "kun:agent",
+  "title": "jobs",
+  "description": "Jobs — sales sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/jobs.md",
+      "target": "agents/jobs.md",
+      "sha256": "f2fda8e04b8e651d6d31b2f5f3bfd88032cf44f7abcc41a38397e0e6d94e1617"
+    }
+  ],
+  "version": "fa4088c36155e1549760ab6cb69660a448aa16a8a197658a8908397429f3558d"
+}

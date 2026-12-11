@@ -21,8 +21,8 @@
     {
       "path": ".claude/skills/reverse/SKILL.md",
       "target": "skills/reverse/SKILL.md",
-      "sha256": "c5d73a04e81eb077a6b4bb3ea15430bf0ab490047c077dbfa857c39870c82602"
+      "sha256": "03bec4649f42898fcd98f604a6a329adb3952eb4284361062cc2ebbee644a98d"
     }
   ],
-  "version": "164d6cdb625dc02ec53b4e8b417efc8b6afdca77e8a07cacc8cfad1f3be34571"
+  "version": "e94deaf8edf66ffa84f34cdc8fcd84d3f5b7dd8e27d98a646d388c4643335ca7"
 }

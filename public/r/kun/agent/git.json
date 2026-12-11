@@ -15,8 +15,8 @@
     {
       "path": ".claude/agents/git.md",
       "target": "agents/git.md",
-      "sha256": "39d49a1150ee67d4bd44cd7b71f8a7d182d6e3a68a3255221585b9570fe941ca"
+      "sha256": "a98af4c27d3226892cfbb5f103a7f4644897eae07f11ef35aa3ac4fd2d96333f"
     }
   ],
-  "version": "35ce69be77efb453aa07b5121c130b336c4d343c45db7db31623d3e97ad1e7b0"
+  "version": "4b6f72d105428c9e3f2035207d51c4d35099e9db7b3cedf0143987788f9dfa79"
 }

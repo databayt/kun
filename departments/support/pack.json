@@ -96,7 +96,7 @@
     "Answer in the customer's language, calm, with no promise we cannot keep; nothing reaches a person without the owner's explicit yes.",
     "No student or parent data outside the ticket; a note or an issue carries the case id only."
   ],
-  "description": "Triage reports, handle incidents, keep domains and deploys healthy — customer success.",
+  "description": "Triage reports, handle incidents, keep customer-facing domains and deploys healthy — customer success.",
   "description_ar": "فرز البلاغات، معالجة الحوادث، وصحة النطاقات والنشر — نجاح العملاء.",
   "lead": "support",
   "guard": "support",

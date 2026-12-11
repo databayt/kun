@@ -1,0 +1,17 @@
+{
+  "id": "agent:voiceover",
+  "name": "voiceover",
+  "type": "kun:agent",
+  "title": "voiceover",
+  "description": "Voiceover — video sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/voiceover.md",
+      "target": "agents/voiceover.md",
+      "sha256": "4b7b4c573d3055596d92cd0714603c92aa80d1c8741dd6218a9b032d0bb79cb8"
+    }
+  ],
+  "version": "8eb76e8ba76a27c7d1b177eb6e323744a1fb2dd227bcdb7a5f8bf6ae80cb1b2e"
+}

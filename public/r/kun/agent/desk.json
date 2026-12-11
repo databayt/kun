@@ -1,0 +1,17 @@
+{
+  "id": "agent:desk",
+  "name": "desk",
+  "type": "kun:agent",
+  "title": "desk",
+  "description": "Support desk — support sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/desk.md",
+      "target": "agents/desk.md",
+      "sha256": "6ab39068fc74c5dc2fc9db8b96270cdb3ff64e2f7494cc8d9d225ca471371d6f"
+    }
+  ],
+  "version": "734df18a1a72c368ca98ba7092b2f6c6ef834becf85f7ec2ba94651b704cd77a"
+}

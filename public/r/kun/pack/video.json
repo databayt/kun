@@ -26,7 +26,7 @@
     {
       "path": "departments/video/pack.json",
       "target": "departments/video/pack.json",
-      "sha256": "203338a9daf4a0929590763ced40971718fd0dd735898657e86ee94765e13706"
+      "sha256": "504f1f9addcbd4c3a021b826a5c1c57d20bd7f4f07931a1663ec32f85f1bc1ae"
     },
     {
       "path": "departments/video/prompt.md",
@@ -34,5 +34,5 @@
       "sha256": "982d40f7f358627ad3ca1e66ddb00338b9566e844cbeaa82987ba958a1bd69c0"
     }
   ],
-  "version": "0b188ff54459536a5653c9131a7d57817eb55b30f677c90d037e9321cc6b6fb0"
+  "version": "2e2ad6c428774165c46c6533bc88b7264a5bb042f226f19b5886e62a63a65c1e"
 }

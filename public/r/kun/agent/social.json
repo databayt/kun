@@ -1,0 +1,17 @@
+{
+  "id": "agent:social",
+  "name": "social",
+  "type": "kun:agent",
+  "title": "social",
+  "description": "Social — marketing sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/social.md",
+      "target": "agents/social.md",
+      "sha256": "0c07d49237f2b7f59d317177027d86d9db4edb57581714583adbda89d2f88cad"
+    }
+  ],
+  "version": "7acc9c5dba7e57815818eed3b1c6bc3c5606adde97fd965afe79d2f0bbd5728c"
+}

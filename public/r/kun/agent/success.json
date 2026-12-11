@@ -1,0 +1,17 @@
+{
+  "id": "agent:success",
+  "name": "success",
+  "type": "kun:agent",
+  "title": "success",
+  "description": "Success — support sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/success.md",
+      "target": "agents/success.md",
+      "sha256": "7f21977bf7b506378b9a667b5089af8f71cb4bbb9c6fc6d60bb0dd7d3385ad91"
+    }
+  ],
+  "version": "87867a47745c03975728f9877bfbc48f83232bdb99bd10bf83d50e81897c251a"
+}

@@ -27,8 +27,8 @@
     {
       "path": ".claude/agents/prisma.md",
       "target": "agents/prisma.md",
-      "sha256": "492395f7484e8e3027ad03d92a7ec9fc11d9acfc45dbd8015fc360a17092b3e8"
+      "sha256": "742a85051cfa3bb63ede607466b49a1d40993cd1e5971e1438975ec68da3b528"
     }
   ],
-  "version": "cd6d1c18a3d855e257bea28afad04e7497bdec4050bdf43ce0c492420880a49d"
+  "version": "064cf37b3de9bb01c62f067acc5ecc2fca7f685864f18ee06796db7df2570ca9"
 }

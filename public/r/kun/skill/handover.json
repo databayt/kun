@@ -17,8 +17,8 @@
     {
       "path": ".claude/skills/handover/SKILL.md",
       "target": "skills/handover/SKILL.md",
-      "sha256": "cd657a762ca97110a3dc6657355433d8ab43c468981059d91ab6e92d6548d9b9"
+      "sha256": "f1206b9eafeb04b87c7d2deaa8a0cfd906bc3627a42274bfc9af4bd82fa37cfe"
     }
   ],
-  "version": "0012cd67d1572fd2b4ee111b50a56841d5e278c01368f713c65a25511d6ece30"
+  "version": "6166d4202272bbe39f484570ebabad09f4c0e3a159689491d64d5328ebb57e5b"
 }

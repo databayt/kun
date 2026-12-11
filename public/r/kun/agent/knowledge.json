@@ -1,0 +1,17 @@
+{
+  "id": "agent:knowledge",
+  "name": "knowledge",
+  "type": "kun:agent",
+  "title": "knowledge",
+  "description": "Knowledge — support sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/knowledge.md",
+      "target": "agents/knowledge.md",
+      "sha256": "6092d79620122ca745d478063f31151b7c9aed3ebb85b71dd4a3ca752aece111"
+    }
+  ],
+  "version": "f10f261c3fa75a290814ef9add08fa2c239001e4466bf7467a84cf0881ee4774"
+}

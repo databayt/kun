@@ -1,0 +1,17 @@
+{
+  "id": "agent:rhythm",
+  "name": "rhythm",
+  "type": "kun:agent",
+  "title": "rhythm",
+  "description": "Rhythm — business sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/rhythm.md",
+      "target": "agents/rhythm.md",
+      "sha256": "4edad3b4e5fc8ecc75f4e2d326ab9f91c69fcc07c5a5f77b582768e6a9ea43be"
+    }
+  ],
+  "version": "e5ab878031fd093d7aa09350b86b329cf774693c1354b52bf374f021d855fc4e"
+}

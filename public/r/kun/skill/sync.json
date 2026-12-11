@@ -19,8 +19,8 @@
     {
       "path": ".claude/skills/sync/SKILL.md",
       "target": "skills/sync/SKILL.md",
-      "sha256": "20f5488409687d2746f99a73d2db3e0c83be27eb3fdece144304b5c3a1d1656c"
+      "sha256": "72bde1be7f71f0ec30dd44c293bd7289c31296224b29871a2a464034595bb48a"
     }
   ],
-  "version": "3042bd30866201b549006510bdadaa51664e77e55c455c63e1b50583b13faaf9"
+  "version": "c17d35354d93acd0f60dec6ba23ee49853dcce14678039a823d76aca91713e48"
 }

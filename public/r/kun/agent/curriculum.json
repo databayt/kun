@@ -1,0 +1,17 @@
+{
+  "id": "agent:curriculum",
+  "name": "curriculum",
+  "type": "kun:agent",
+  "title": "curriculum",
+  "description": "Curriculum — rnd sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/curriculum.md",
+      "target": "agents/curriculum.md",
+      "sha256": "2e56089044be856079f925f723628625d0556240e323d61a6c49492682de8160"
+    }
+  ],
+  "version": "15491111ee053ae9b8b4152d973da0ab45bbf984b55dc53c1f5dfc6a5de16cf6"
+}

@@ -10,8 +10,8 @@
     {
       "path": ".claude/rules-global/delegation.md",
       "target": "rules/delegation.md",
-      "sha256": "c5c5768b2cb8cddab7a55e4d12eb94fa2d2570ee51e057efebe5667894b817d9"
+      "sha256": "f308214302541b65f5d399e6b68028af36c8e4e862e3750c4b0cdbbeff466eff"
     }
   ],
-  "version": "e5b5bc59894b72b7326bca2b5a1387f684b5d662cd8d1a1c4d02e85b29978515"
+  "version": "afe627f98cb0ecbe8aed860e878a4143f421dae99d6f1dcf4057dd967c3dcce7"
 }

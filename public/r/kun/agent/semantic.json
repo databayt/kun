@@ -13,8 +13,8 @@
     {
       "path": ".claude/agents/semantic.md",
       "target": "agents/semantic.md",
-      "sha256": "b516d3c4d3ccf70f974c8af98772d6d8a3374612bca8000953692fd0416531cb"
+      "sha256": "9ab9c2e9732af8a6d2717a565dc221646588e04dd5e619f5c722011b389f70a2"
     }
   ],
-  "version": "12671a48259140158a6faa0254ecd093ece3bc22d86171ee4f52c90468fb2605"
+  "version": "71c6923c0d22617fb42ea924e99355fe379c296c5214d60870d298402b2df02a"
 }

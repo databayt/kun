@@ -3,7 +3,7 @@
   "name": "tech",
   "type": "kun:pack",
   "title": "Technology",
-  "description": "Build, check, ship and watch the products — the engineering department.",
+  "description": "Build, check, release and watch the products — the engineering department.",
   "title_ar": "التقنية",
   "description_ar": "بناء المنتجات وفحصها وشحنها ومراقبتها — قسم الهندسة.",
   "keywords": [],
@@ -22,7 +22,7 @@
     {
       "path": "departments/tech/pack.json",
       "target": "departments/tech/pack.json",
-      "sha256": "d7a1e57c8a19cc49f29e7dd5454d77a7c276318363e11a3c15254d29d0ad27a3"
+      "sha256": "e953f262cdaf01ecbef4c296928db2c7a9e6370b8bc1555b5bacb4a7a05ba5aa"
     },
     {
       "path": "departments/tech/prompt.md",
@@ -30,5 +30,5 @@
       "sha256": "197a67f7db572240337a680111456da8d3126f20771d7e234c623bed96c0901a"
     }
   ],
-  "version": "a2f8a0d5cf935e915c67a951f68e263814e2cde257001b9e6172db5daed4643a"
+  "version": "9058a6866dda0355d26689d9d0022c17c6278b25c5f93af9b08d89dc3a07af38"
 }

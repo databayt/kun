@@ -15,8 +15,8 @@
     {
       "path": ".claude/agents/sse.md",
       "target": "agents/sse.md",
-      "sha256": "ae623cf4d7ff2fba8dfec6499170b3829cc2d9636cbf60f7d7525d8fb06676e3"
+      "sha256": "3a610a49c64e4991752a91f35469f4e952c20abafdb791ef38e5bd8e712c8c33"
     }
   ],
-  "version": "edc2fc14c5a9def84786c5343ae8377867ebaa30fc0da6744fe1c94ea6681559"
+  "version": "ba4807327a998407e23c5be879861e532a0c4b1a5eaeb0df8443db934c6201a0"
 }

@@ -2,12 +2,12 @@
 
 ## Preferences
 
-- **Model**: the session default set with `/model`; the chain and agent tiers are canonical in `kun/.claude/engine.json`. Max $100/mo plan, subscription-only — no usage credits, no API-key spend.
+- **Model**: the session default set with `/model`; the chain and agent tiers are canonical in `kun/.claude/engine.json`. Max $100/mo plan, subscription-only — no paid usage credits; the capped included API credits in `kun/.claude/CLAUDE.md` are the only API use.
 - **Package Manager**: pnpm
 - **Stack**: Next.js 16, React 19, Prisma 6–7, TypeScript 5.9–6, Tailwind CSS 4, shadcn/ui (versions + security floor: `kun/docs/STACK.md`)
 - **Languages**: Arabic (RTL default), English (LTR)
-- **Port**: Always use port 3000 — NEVER switch to another port (Exceptions: in `/Users/abdout/apple`, we are cloning Apple and run on `localhost:3001` bypassing the rule of 3000 because it would be pussy for the time being; in `/Users/abdout/nike`, we are cloning Nike and run on `localhost:3002` bypassing the rule of 3000 because it would be pussy for the time being)
-- **Environment**: Only use central `.env` — NEVER create `.env.local`, `.env.development`, or any `.env.x` files (Note: `.env.local` is present in `/Users/abdout/apple` and `/Users/abdout/nike`)
+- **Port**: Always use port 3000 — NEVER switch to another port. A repo that needs another port says so in its own CLAUDE.md (the apple and nike clone projects do).
+- **Environment**: Only use central `.env` — NEVER create `.env.local`, `.env.development`, or any `.env.x` files (a repo's own CLAUDE.md names any exception)
 
 > Global rules auto-load from `~/.claude/rules/` (session-start, github-workflow, cowork-bridge,
 > org-refs, multi-repo, patterns, block-protocol + path-scoped domain rules) — no imports needed.

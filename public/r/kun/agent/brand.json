@@ -1,0 +1,17 @@
+{
+  "id": "agent:brand",
+  "name": "brand",
+  "type": "kun:agent",
+  "title": "brand",
+  "description": "Brand — marketing sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/brand.md",
+      "target": "agents/brand.md",
+      "sha256": "77e24ddbf2dea5abdb2e9b2514d6b484dea31ab4539ca5194c1ce151ecb8748c"
+    }
+  ],
+  "version": "1b917b2bab4e84218eca62b7362180ff4771e3163195b1e34122b09c06824aed"
+}

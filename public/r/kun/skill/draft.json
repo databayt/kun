@@ -34,8 +34,8 @@
     {
       "path": ".claude/skills/draft/SKILL.md",
       "target": "skills/draft/SKILL.md",
-      "sha256": "d9496c100531cb49552da6f2707d51f6051f819b8c5efcc244fe4d0d43b74932"
+      "sha256": "d77366e3647358104f1f57d062296ae5ce1d10b1e8ec6addcad1977207f75c8f"
     }
   ],
-  "version": "aee1f0ca91cf6b7323c475bdcc45d0f524d277b008c8607e66729faccb042d0b"
+  "version": "838183a4104a887c50ac2c3ffb1528cbdca49b25d00937e239b95a7ef1e67b5d"
 }

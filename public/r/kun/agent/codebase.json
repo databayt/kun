@@ -10,8 +10,8 @@
     {
       "path": ".claude/agents/codebase.md",
       "target": "agents/codebase.md",
-      "sha256": "e6aa4e32abbc9f59aad174fc3d3463092ad9797bc98ae228bc1281bbc2f582ae"
+      "sha256": "3de2a58f8751ceaf32592bf67a461827d6c3e653b4c23687d9aaf6185ce38e68"
     }
   ],
-  "version": "3f06be84fb8193cb4a3d6bc1a16f4fe565794079a0a4c8402e8db61628e6a0c1"
+  "version": "612cf54d18dc3386115e84d64933cc1e2e51ab6700ceba9e6988f9e9349d5e76"
 }

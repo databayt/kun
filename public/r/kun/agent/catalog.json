@@ -10,8 +10,8 @@
     {
       "path": ".claude/agents/catalog.md",
       "target": "agents/catalog.md",
-      "sha256": "a2b3d5c6d5d0e2c047a7287f220eac6c8411f4bf5b203de55766784e04b4650a"
+      "sha256": "427ac68f9b51928edc2683eaa15843fdd2dff68b2f1ed76b17e411a7c1916e54"
     }
   ],
-  "version": "85fa097471ff958c8b7074a06e149b51cd8f83aea9886574e01d77f979213c2e"
+  "version": "9bc6a66624511bd1d1b49c99532a50f4b2d2b90642b5f2dcd32ee0d263b3e96d"
 }

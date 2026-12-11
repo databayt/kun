@@ -1,0 +1,17 @@
+{
+  "id": "agent:web",
+  "name": "web",
+  "type": "kun:agent",
+  "title": "web",
+  "description": "Web — tech sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/web.md",
+      "target": "agents/web.md",
+      "sha256": "64b6c49e497c91dfe9b91d3097033de6ad8f3ee00f4d1a2840ecb35c01f20114"
+    }
+  ],
+  "version": "0203cd52bd34f2788e146c0373f397b61378510f994e326f137339fce250093d"
+}

@@ -12,8 +12,8 @@
     {
       "path": ".claude/agents/image.md",
       "target": "agents/image.md",
-      "sha256": "f172c36ea64d0e18a790fd8c1021f3f6dd11e7f1ed4873f87ddefed5e013a1b5"
+      "sha256": "e931dbf1a34fbe0d05658af016f3f5d48a83959166485af754637039ff8315f6"
     }
   ],
-  "version": "c808d8dfcf0fb75e5b347d1334711ea378efabe4f3361adcb8d47edae6fbd365"
+  "version": "233d74268870ffd42b982327d7c2f3a87f3c00f8920a40848f6aad437a62a7b2"
 }

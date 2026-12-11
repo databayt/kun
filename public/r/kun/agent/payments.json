@@ -1,0 +1,17 @@
+{
+  "id": "agent:payments",
+  "name": "payments",
+  "type": "kun:agent",
+  "title": "payments",
+  "description": "Payments — sales sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/payments.md",
+      "target": "agents/payments.md",
+      "sha256": "3eaf21340ec9abc2e3d0ac185761bc5fb168dabdf7b0aadac8542f410a93ac6b"
+    }
+  ],
+  "version": "deb84782eb62681293937c110e9737bb760f57c69ff437aca0f7a01fc3c96d35"
+}

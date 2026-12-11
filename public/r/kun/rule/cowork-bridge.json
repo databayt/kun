@@ -10,8 +10,8 @@
     {
       "path": ".claude/rules-global/cowork-bridge.md",
       "target": "rules/cowork-bridge.md",
-      "sha256": "def8f57c75100c47c2e3a91c58361317ff0f5ba12fc000c58b09789071bddc46"
+      "sha256": "4b88320d2aac0478c10c3c63a0b8891d97c7c16d4732abae91da29fb1f589516"
     }
   ],
-  "version": "876ce8f74b19c8959f3089852d1b6f22028dd1b5f0757c04e89f73925d1ffc3b"
+  "version": "e91af1963ecbfca0abdaf3b0ec38d6347078b8986e2609423fc50602c21dbd0f"
 }

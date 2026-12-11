@@ -12,8 +12,8 @@
     {
       "path": ".claude/agents/support.md",
       "target": "agents/support.md",
-      "sha256": "142d429a89ec3deb2f19c59232907c04a1574bc60138bdd61a55c7ab00ade333"
+      "sha256": "bc38666527b847f4eee96b7f943650c0a73aedfe8257c7b3fc408b495f80c667"
     }
   ],
-  "version": "6bb03485bfd351ae24ed1f18152bc1ace5b15fca6c87df0e71b9ab99a29a04f2"
+  "version": "64efd1232f5b06e67f02c3205ba2197169c95c6e4888ed87f9d1702fb1d294a7"
 }

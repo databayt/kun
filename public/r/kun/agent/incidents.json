@@ -1,0 +1,17 @@
+{
+  "id": "agent:incidents",
+  "name": "incidents",
+  "type": "kun:agent",
+  "title": "incidents",
+  "description": "Incidents — support sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/incidents.md",
+      "target": "agents/incidents.md",
+      "sha256": "429605d289b4fd65cd6aa5c4d55f906ff35ac96989629b81562ecc45f780b168"
+    }
+  ],
+  "version": "a2a1bb470d61ad18addc64e4997974983a2de7f7c380dbae60067bcd26d92909"
+}

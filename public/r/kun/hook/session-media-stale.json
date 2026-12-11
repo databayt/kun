@@ -12,8 +12,8 @@
     {
       "path": ".claude/hooks/session-media-stale.sh",
       "target": "hooks/session-media-stale.sh",
-      "sha256": "fa1bee2af600c032268f80ad1c36ca11162673952ef570397b8e3eaa5eb54562"
+      "sha256": "60b72356f6cd7a257d6b82841264f97b1cad7acc7f649bb6821e19b4cfc65370"
     }
   ],
-  "version": "a5593b228d3b5648925ce120b4bc76b8688ca933e16e6a892f6582b6765b5dbd"
+  "version": "dccc9a1221a41712fc73e0e13f0dae177266013b38e9fc079cb58a229ec9ae79"
 }

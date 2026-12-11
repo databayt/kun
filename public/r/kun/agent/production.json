@@ -1,0 +1,17 @@
+{
+  "id": "agent:production",
+  "name": "production",
+  "type": "kun:agent",
+  "title": "production",
+  "description": "Production — video sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/production.md",
+      "target": "agents/production.md",
+      "sha256": "e4f59835eb87771f4d8bf15103d64682615b277bb78ef0daff86e9b8110fbd9a"
+    }
+  ],
+  "version": "5cc16ce22399781eeba72b27c2fc31dd4663b6df0a8069b45ed944ad1a6a2f23"
+}

@@ -30,8 +30,8 @@
     {
       "path": ".claude/skills/pwa/SKILL.md",
       "target": "skills/pwa/SKILL.md",
-      "sha256": "ce947ba18b8a4c78d0abc26ecd07d0e992ff732cf7f03e7c02f565139d89e48d"
+      "sha256": "8c53d72bf5b8c04d742acf6a855e17f27c000ce777f54cb74e714d74b4a32c30"
     }
   ],
-  "version": "29ca89d23ce0e32a5cd1cb8345e5316782f605f93a2df1ca1d246aa1b230d4bb"
+  "version": "81674ae9210086c89539a6c8f0842fe77c41bf81301d7c9e9128701701dce71a"
 }

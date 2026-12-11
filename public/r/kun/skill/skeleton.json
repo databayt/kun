@@ -18,8 +18,8 @@
     {
       "path": ".claude/skills/skeleton/SKILL.md",
       "target": "skills/skeleton/SKILL.md",
-      "sha256": "65356c69a0bb285255ab8701d94a2e08a3b0daff0a9e861cfaeed86ddecb77a3"
+      "sha256": "5990230cc2a698239ee1103149f351107ecc4e713218a75924885cf8219206ce"
     }
   ],
-  "version": "2c5a1c683bcc38bc6c703727b1d945a1046f01ff56817ddaeca9a5bb674db47d"
+  "version": "1e34a1f192fdd150e7578bce66d47a41d285b636d5716be09c537832bbcf2c01"
 }

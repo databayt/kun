@@ -1,0 +1,17 @@
+{
+  "id": "agent:leads",
+  "name": "leads",
+  "type": "kun:agent",
+  "title": "leads",
+  "description": "Leads — sales sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/leads.md",
+      "target": "agents/leads.md",
+      "sha256": "501325cb6a6fcea76d320100d692d1a0c9e5aabbcd1cbe749521aaa06545a401"
+    }
+  ],
+  "version": "20e90e94eec509a11fa9a4004f04d249cb6c7124570ea98046a78461ca91c005"
+}

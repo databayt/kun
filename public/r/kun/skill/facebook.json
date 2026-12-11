@@ -19,8 +19,8 @@
     {
       "path": ".claude/skills/facebook/SKILL.md",
       "target": "skills/facebook/SKILL.md",
-      "sha256": "41341c8e6d07178a4f5c1087569b96adacd6ecc8fab1f714f3e17193bbc506ed"
+      "sha256": "30e5958cd9302db3a1dbe39506703b19c3054b04cf44e0ef532520a4325c118c"
     }
   ],
-  "version": "f249248065968ce21b4fed6f3dd01d332451650436ea3ab9eeb1a1871a0a2163"
+  "version": "6ac8cf7f292eabb8ad91b61861c99c1fc4da968f5c43721b376a049f76a45396"
 }

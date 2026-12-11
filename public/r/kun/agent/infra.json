@@ -1,0 +1,17 @@
+{
+  "id": "agent:infra",
+  "name": "infra",
+  "type": "kun:agent",
+  "title": "infra",
+  "description": "Infrastructure — tech sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/infra.md",
+      "target": "agents/infra.md",
+      "sha256": "384ec0076b57806341b78975bdb1d30d0a8eada85ec5a21d4f45e7d6d6db6f24"
+    }
+  ],
+  "version": "84489e804de3ac1358a25489bf2ea47efb421c17eceb985d1d165a69807efd91"
+}

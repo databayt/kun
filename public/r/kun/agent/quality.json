@@ -32,8 +32,8 @@
     {
       "path": ".claude/agents/quality.md",
       "target": "agents/quality.md",
-      "sha256": "09a5cc37b74344a4d1a93249ceb49de00bb94c001edbbd9fc4adb0c3ae322589"
+      "sha256": "8e62f165f8fe68d1d8da873e629dfa185e6bc6a495ee9d9152319ccb37d70588"
     }
   ],
-  "version": "4bfc1ebf955fd443f197d94d1740f53b833ad90db6551fefd9da2296e8dc2109"
+  "version": "e5995087957bef0adb58b6ffc8aa631118d1822985e80324a5f1b8dc0acc5a35"
 }

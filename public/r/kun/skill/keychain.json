@@ -1,0 +1,25 @@
+{
+  "id": "skill:keychain",
+  "name": "keychain",
+  "type": "kun:skill",
+  "title": "keychain",
+  "description": "API keys and secrets in the OS keychain — store, read, inject, list",
+  "keywords": [
+    "api key",
+    "credentials",
+    "keychain",
+    "secret",
+    "store the key",
+    "which keys do we have",
+    "مفتاح"
+  ],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/skills/keychain/SKILL.md",
+      "target": "skills/keychain/SKILL.md",
+      "sha256": "29d9b22310f8e226c19badf33a13e379413236b46f2a1f5ff09d49b1592f69ce"
+    }
+  ],
+  "version": "5fc74b71b9be7e772fce9222996a8dc28c46221d70087b983041c7f6eda782e0"
+}

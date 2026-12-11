@@ -3,7 +3,7 @@
   "name": "support",
   "type": "kun:pack",
   "title": "Support",
-  "description": "Triage reports, handle incidents, keep domains and deploys healthy — customer success.",
+  "description": "Triage reports, handle incidents, keep customer-facing domains and deploys healthy — customer success.",
   "title_ar": "الدعم",
   "description_ar": "فرز البلاغات، معالجة الحوادث، وصحة النطاقات والنشر — نجاح العملاء.",
   "keywords": [],
@@ -19,13 +19,13 @@
     {
       "path": "departments/support/pack.json",
       "target": "departments/support/pack.json",
-      "sha256": "00528b9ffc6432c4c491c467c9ec206a8bdba70e3aa82e653c6619e69760a022"
+      "sha256": "5a609bcb1c94de04b82b33d07d3f3dc0edcca1c86bf9ca262f2d9da4fbbd8680"
     },
     {
       "path": "departments/support/prompt.md",
       "target": "departments/support/prompt.md",
-      "sha256": "d5aa966be852b33e507c3ac04760192b30c86ffdd1229e5372ecfaedf5bdeb0c"
+      "sha256": "85a79f758d793132e5a42121973d7fbb01ef98c2e6db3f30638b7fa026a56fa7"
     }
   ],
-  "version": "60c09d03c8ae2806c1c522752c03870ea36b147e7204892ee0c6ef2899fabdef"
+  "version": "bc7301aa67a668cdf9c9236a4c4ad338a03caf45e3cd3a694c51117c37d128ee"
 }

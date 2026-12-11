@@ -17,8 +17,8 @@
     {
       "path": ".claude/agents/business.md",
       "target": "agents/business.md",
-      "sha256": "0cae5b7aac1d116f4359a416a51515fab1c5d18a33b4d64602a55bbc048a954b"
+      "sha256": "48d9a965437349ff29f71544052ff0a4b2871b54357dc79b16b059aca3efd2e5"
     }
   ],
-  "version": "acecd0d876ab24dcbbb9e4b3f697bb9d9c8c3cdaee83f66a1005a3cb858a23a1"
+  "version": "c243905505cf8c556d85221f04b59eed3658c55c91de2a9a61d2b201c9cd9031"
 }

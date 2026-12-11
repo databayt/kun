@@ -1,0 +1,17 @@
+{
+  "id": "agent:edit",
+  "name": "edit",
+  "type": "kun:agent",
+  "title": "edit",
+  "description": "Editing — video sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/edit.md",
+      "target": "agents/edit.md",
+      "sha256": "04b8ca5c54c4b8c3f351cae973b10f40baa99057a20aa6cdd6530698fe3476b3"
+    }
+  ],
+  "version": "04b34c81d7a7f96bf7fd9619676f6492c857f671123e7e5a6f7b84c672985789"
+}

@@ -39,8 +39,8 @@
     {
       "path": ".claude/skills/provision/SKILL.md",
       "target": "skills/provision/SKILL.md",
-      "sha256": "aca354c9b0a19d921f65730fbbac190359abe7e8c75ff82edc801cb73788edf2"
+      "sha256": "fac6c71679ed49b5bc866cb146261736ca601738748259cd2c7e5c0ed1941ab4"
     }
   ],
-  "version": "2c1f5e9b05f32f0c72ae374f4633f458fd14373cc47bc53d40a9cf10331996b6"
+  "version": "8de0c2d7250c94a68abafd06cbed77bfe8dbb1fa6c3e8dca9d308b38d6138810"
 }

@@ -1,0 +1,17 @@
+{
+  "id": "agent:capture",
+  "name": "capture",
+  "type": "kun:agent",
+  "title": "capture",
+  "description": "Capture — video sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/capture.md",
+      "target": "agents/capture.md",
+      "sha256": "ce72825e0dc97647c7ce3fd5e57023e1073d84df5a3c8fdc711f6986f31859e3"
+    }
+  ],
+  "version": "afb0789c84b94ea954f3b0de8bcfda3ba25d023de9e5cfd5415598324931c693"
+}

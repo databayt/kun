@@ -3,7 +3,7 @@
   "name": "marketing",
   "type": "kun:agent",
   "title": "marketing",
-  "description": "Content strategy, SEO, social, developer relations, community",
+  "description": "Marketing lead: calendar, drafts, carousels, approval, publish, measure",
   "keywords": [
     "approve",
     "calendar",
@@ -21,8 +21,8 @@
     {
       "path": ".claude/agents/marketing.md",
       "target": "agents/marketing.md",
-      "sha256": "0bbb29e7748c483c8472df376a55511bf15d4f75e1c67486d38088ccd09d26de"
+      "sha256": "bf801fc16ad6058ca67f5928ec5bb345c1ec54b98d17e9a851c07def9f16d0b3"
     }
   ],
-  "version": "99782e36fc793ae2cff8905c34ac0fbb5b3731f1c1e60fa6f3af4fbce3f8ad36"
+  "version": "f0d461958407cfe70fa0a2e9d34cb996f2e9fd96d437006d33aa7e003012d5a3"
 }

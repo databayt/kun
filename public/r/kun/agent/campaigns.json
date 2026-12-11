@@ -1,0 +1,17 @@
+{
+  "id": "agent:campaigns",
+  "name": "campaigns",
+  "type": "kun:agent",
+  "title": "campaigns",
+  "description": "Campaigns — marketing sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/campaigns.md",
+      "target": "agents/campaigns.md",
+      "sha256": "3ca9715964d845ca08aaa194fb2dcc48d30ed70b9edcc95c35b7b4769a49baf6"
+    }
+  ],
+  "version": "0daf596a47569deb22e8b0b40895c40115beec106c4cc400b75e56ca82d775de"
+}

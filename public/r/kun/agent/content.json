@@ -1,0 +1,17 @@
+{
+  "id": "agent:content",
+  "name": "content",
+  "type": "kun:agent",
+  "title": "content",
+  "description": "Content — marketing sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/content.md",
+      "target": "agents/content.md",
+      "sha256": "c47af6e0d0e9af32f638d3ed25d215f298e797e5fa4b4cacf99d70d5efee60d7"
+    }
+  ],
+  "version": "406b981a128a889a5018c3c4841b7c4951b6c02546b4aa99627348dd6ea6b3a2"
+}

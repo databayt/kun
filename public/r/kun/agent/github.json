@@ -19,8 +19,8 @@
     {
       "path": ".claude/agents/github.md",
       "target": "agents/github.md",
-      "sha256": "21b34e9b37404670dd3ef3c110fc3fabbc34b097998c3d70385c13bbaa532626"
+      "sha256": "d6b36a38a00d4e4450a7886192dcdac2f1f21b80fb5aed1ee62738486e161b2f"
     }
   ],
-  "version": "b8cde1dad630edc524de3173c3d255f5dc1cd2cc6c3458682eef40ae066fa675"
+  "version": "d212b14caa2287740ff613c8a32b10eb3d0e0141dfda93e914769aa1ecce807e"
 }

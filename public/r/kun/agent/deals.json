@@ -1,0 +1,17 @@
+{
+  "id": "agent:deals",
+  "name": "deals",
+  "type": "kun:agent",
+  "title": "deals",
+  "description": "Deals — sales sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/deals.md",
+      "target": "agents/deals.md",
+      "sha256": "d1e06e97b8ad17dffad503c36c78e9856564199f9c55fe45ad05b36b1c8d31cd"
+    }
+  ],
+  "version": "3ddfb4d69cfe3581615736f99571228df7aca693eaf95cf6f2bed3a5410bd92b"
+}

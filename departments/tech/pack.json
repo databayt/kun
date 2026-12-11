@@ -53,7 +53,7 @@
       "خطأ 500"
     ]
   },
-  "description": "Build, check, ship and watch the products — the engineering department.",
+  "description": "Build, check, release and watch the products — the engineering department.",
   "description_ar": "بناء المنتجات وفحصها وشحنها ومراقبتها — قسم الهندسة.",
   "items": [
     "skill:build",

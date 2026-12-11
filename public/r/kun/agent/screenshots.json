@@ -1,0 +1,17 @@
+{
+  "id": "agent:screenshots",
+  "name": "screenshots",
+  "type": "kun:agent",
+  "title": "screenshots",
+  "description": "Screenshots — image sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/screenshots.md",
+      "target": "agents/screenshots.md",
+      "sha256": "3b053e4f859116ab95dd1868dc255ddf2961c3d264ab388ee5552262a075533a"
+    }
+  ],
+  "version": "379b3f141f8e2137924649bad0bbc4b1626db84094d5d66a74f348fd7a2127db"
+}

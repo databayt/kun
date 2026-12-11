@@ -1,0 +1,17 @@
+{
+  "id": "agent:desktop",
+  "name": "desktop",
+  "type": "kun:agent",
+  "title": "desktop",
+  "description": "Desktop — tech sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/desktop.md",
+      "target": "agents/desktop.md",
+      "sha256": "1bd0ab8e9ea8ab166e90a70a200b3cda6f6168954a79d26df01edd70728215de"
+    }
+  ],
+  "version": "0a274b3064a2327d45b3de0eecb5e95731687ce64861e94025e4d4143951bd7f"
+}

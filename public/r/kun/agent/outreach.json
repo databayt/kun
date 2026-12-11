@@ -1,0 +1,17 @@
+{
+  "id": "agent:outreach",
+  "name": "outreach",
+  "type": "kun:agent",
+  "title": "outreach",
+  "description": "Outreach — sales sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/outreach.md",
+      "target": "agents/outreach.md",
+      "sha256": "d9f49369ad3abc948d2c17f463bd47b12acbf4b67828f76868e558a0d239e397"
+    }
+  ],
+  "version": "646ea7e3dd1d9e441562380f9c7ed32871479ab8d09e7592b333bc1bc390d4ed"
+}

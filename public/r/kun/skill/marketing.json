@@ -12,8 +12,8 @@
     {
       "path": ".claude/skills/marketing/SKILL.md",
       "target": "skills/marketing/SKILL.md",
-      "sha256": "116fbd6020a7d5bbd86182e41abffabfa08a06285b3e427d70bc90922d75f541"
+      "sha256": "c84c892bf3b6ace3ba76df67593964870328eef3898c9d2e518ffad8ad6b10a0"
     }
   ],
-  "version": "dcc0f76192e2ab6c3cbe2d0b7b3596a0cf2b3ee0a0186fa8596bb6d15a785a36"
+  "version": "4128ccf7ac31002700abd300d550022bce51efa8672d2a6544ea2d6699fee3cb"
 }

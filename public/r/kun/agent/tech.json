@@ -12,8 +12,8 @@
     {
       "path": ".claude/agents/tech.md",
       "target": "agents/tech.md",
-      "sha256": "6d6f0ddafef82cdd414a596f4eb18a786f18e29d4f1b60bcfd4c02df53328ded"
+      "sha256": "34645ac2195a21cd657585fa8fa4329948016ffb3bc6587f156a9739e241d338"
     }
   ],
-  "version": "3109375330fcd5606d5bb92099944f8663d542a859adf978b27d1f41dab04b61"
+  "version": "8b62c66406c64349160bbf5b295d1a8efac089bb1d42ceafc36054de272ed722"
 }

@@ -16,7 +16,7 @@ lanes — live in `kun/content/docs/cowork.mdx`; read it before planning Cowork 
 
 1. Read `~/.claude/bridge.md` (pointers only, under 3 KB) — act on any Cowork → Code line.
 2. `gh issue list --repo databayt/kun --state open --label priority/p0 --json title,number` — blockers.
-3. `gh issue list --repo databayt/kun --state open` — work the highest priority.
+3. `gh issue list --repo databayt/kun --state open` — show the top items; work one only when Abdout picks it or asks.
 
 ## Handoffs
 

@@ -1,0 +1,17 @@
+{
+  "id": "agent:benchmark",
+  "name": "benchmark",
+  "type": "kun:agent",
+  "title": "benchmark",
+  "description": "Benchmark — rnd sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/benchmark.md",
+      "target": "agents/benchmark.md",
+      "sha256": "00130d373d0b7d9545a7c87167747659e6fd501d4aa8a083c40bd8cd120de667"
+    }
+  ],
+  "version": "5d753b647784b1c340e849869dbd0066caedb5856ab52cae1339395869e548a5"
+}

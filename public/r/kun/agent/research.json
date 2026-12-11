@@ -1,0 +1,17 @@
+{
+  "id": "agent:research",
+  "name": "research",
+  "type": "kun:agent",
+  "title": "research",
+  "description": "Research — rnd sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/research.md",
+      "target": "agents/research.md",
+      "sha256": "c515a446c6a6dd8b58643d22548c05638464979c46abb423666326fe34bb5bf1"
+    }
+  ],
+  "version": "fb68f6dc1bec464b2874cd1f3327a4b7fee5ea66420deae07eb079e7be5bc350"
+}

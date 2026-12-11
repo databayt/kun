@@ -21,7 +21,7 @@
     {
       "path": "departments/business/pack.json",
       "target": "departments/business/pack.json",
-      "sha256": "8183351de8931e717c1e06a543913e919ad6f7d450f59c88bdeb2cc1b2518aba"
+      "sha256": "2c783f792ec2424d334c007cb224de5b07bde144ae2178fbc9e2119f9aed2518"
     },
     {
       "path": "departments/business/prompt.md",
@@ -29,5 +29,5 @@
       "sha256": "68c79a429623b9eb907faafd8266c627549bbfaff0ccb14c96916b82a5d021ed"
     }
   ],
-  "version": "264a33cc9a2a4ecf07b2adf3778ec364756b75ad6e83de1f599f34f4b1d53d5b"
+  "version": "908c8f1f62f6291360ef028479965f1b30a90882afc2002d519687f149529026"
 }

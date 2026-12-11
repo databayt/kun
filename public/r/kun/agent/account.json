@@ -1,0 +1,17 @@
+{
+  "id": "agent:account",
+  "name": "account",
+  "type": "kun:agent",
+  "title": "account",
+  "description": "Accounts, keys and pages — owns the lifecycle: create, connect, share, renew, retire",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/account.md",
+      "target": "agents/account.md",
+      "sha256": "a98b61db1f9709bf16dfa22b922c9961c40ba63277ed858d8042fb5f29138835"
+    }
+  ],
+  "version": "a9b05de115b2e042e58e0b7cf5ce7c6d4e4b0c79b9a1944b1366ed8ce7422d40"
+}

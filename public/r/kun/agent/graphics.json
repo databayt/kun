@@ -1,0 +1,17 @@
+{
+  "id": "agent:graphics",
+  "name": "graphics",
+  "type": "kun:agent",
+  "title": "graphics",
+  "description": "Graphic design — image sub-department",
+  "keywords": [],
+  "dependencies": [],
+  "files": [
+    {
+      "path": ".claude/agents/graphics.md",
+      "target": "agents/graphics.md",
+      "sha256": "20079533286aa5790ee43036a88898356877c6a0ccccd20db870ec8f37db8d1d"
+    }
+  ],
+  "version": "4035d0cdcfbe06fd072b61a0d96c6487fea88967e9c66fa0ba35273e99669dce"
+}

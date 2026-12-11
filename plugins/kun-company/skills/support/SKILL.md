@@ -9,7 +9,7 @@ effort: medium
 
 # support
 
-Triage reports, handle incidents, keep domains and deploys healthy — customer success.
+Triage reports, handle incidents, keep customer-facing domains and deploys healthy — customer success.
 
 Request: $ARGUMENTS — if it names a repo (hogwarts · kun · mkan), add `--repo <repo>` to every station call below.
 

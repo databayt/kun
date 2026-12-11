@@ -3,7 +3,7 @@
   "name": "rust",
   "type": "kun:agent",
   "title": "rust",
-  "description": "Rust + Tauri 2 — the machine desktop shell, feature-colocated rust.rs",
+  "description": "Rust + Tauri 2 — the machine desktop shell, Rust beside each feature's UI",
   "keywords": [
     "catalog",
     "machine",
@@ -15,8 +15,8 @@
     {
       "path": ".claude/agents/rust.md",
       "target": "agents/rust.md",
-      "sha256": "ba97f55d77189bd06af9b5b54d10f8aeb0de62345b0c36883e45a05ebda1d8ef"
+      "sha256": "da7cbfed13d2a0c1e92b184454e58fb9b32e7ef13cd788a7b04998c7ffc67fb5"
     }
   ],
-  "version": "d8c0f04077a208cb7c4a74d29fc971744c13b754ac6f9cd0b30fce712e3e580a"
+  "version": "7c91ae06339eca37e6a9857d11cdb949f392a85b585d7a8701cee51dac13b426"
 }
