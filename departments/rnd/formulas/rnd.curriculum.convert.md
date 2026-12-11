@@ -45,7 +45,11 @@
       "تحويل كتب الصف",
       "تحقق من النسخة"
     ]
-  }
+  },
+  "next": [
+    "rnd.textbook.status",
+    "rnd.textbook.adjudicate"
+  ]
 }
 ---
 
@@ -70,3 +74,5 @@ Convert {{book}} in {{repo}} to a verified Markdown twin.
 ## Deliverable
 - The twin with its agreement score and the pages that needed adjudication.
 - The twin landed in the catalog repo with Refs #N.
+
+Done when: the twin of {{book}} exists with its agreement score, every disputed page is adjudicated, and it is landed in the catalog repo with Refs #N, or the reply says which gate held it back.

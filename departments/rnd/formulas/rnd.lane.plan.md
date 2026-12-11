@@ -72,7 +72,12 @@
     ]
   },
   "model": "opus",
-  "effort": "high"
+  "effort": "high",
+  "next": [
+    "rnd.competitor.teardown",
+    "rnd.market.scan",
+    "rnd.curriculum.convert"
+  ]
 }
 ---
 
@@ -89,7 +94,7 @@ Plan a new {{lane}} job for {{repo}} in two turns: first ask the questions that 
 {{recipe}}
 
 ## References
-- Memory index: ~/.claude/projects/-Users-abdout-kun/memory/MEMORY.md (read before researching a topic we already know).
+- Memory index: `MEMORY.md` under `~/.claude/projects/` (the kun project memory) (read before researching a topic we already know).
 - The research skills: `reverse`, `learn`, `textbook`, `sync`; the `rnd` agent for market work.
 
 ## Constraints
@@ -111,3 +116,5 @@ Lane questions come first and replace any generic question about the same choice
 - Steps as a numbered list: step → tool → model lane → gate (tools and lanes from the recipe above).
 - The actions that need the person's yes, each with its exact command.
 - The first step and what it produces, ending with the question "Shall I start with ...?". Then stop.
+
+Done when: turn 1 asked its questions in a `kun-questions` block, and after the answers the reply holds the plan with its steps and the actions that need a yes, ending with the question "Shall I start with ...?".

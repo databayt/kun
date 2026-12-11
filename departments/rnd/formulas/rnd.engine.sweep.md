@@ -37,7 +37,11 @@
       "مسح الإصدارات",
       "حدّث المحرك"
     ]
-  }
+  },
+  "next": [
+    "rnd.benchmark.sync",
+    "rnd.scores.read"
+  ]
 }
 ---
 
@@ -58,3 +62,5 @@ Sweep the latest Anthropic and stack releases against the engine and list what t
 
 ## Deliverable
 A short list: adopt now, propose, ignore, each with its source.
+
+Done when: the reply holds the adopt-now, propose and ignore lists, each item citing the release note it came from.

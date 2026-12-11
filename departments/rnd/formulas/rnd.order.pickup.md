@@ -65,3 +65,5 @@ Do the rnd work order assigned to {{login}}: read it, claim it, do the work and 
 ## Deliverable
 - The work done as the order describes it, checked before you reply.
 - Reply on this issue with one line for the next person: what you did, the gate now, what is left.
+
+Done when: the work order is done as written and the issue carries the one-line reply, or the issue says what blocks it.

@@ -64,6 +64,9 @@
   "defaultDriver": "claude",
   "quickActions": [
     {
+      "id": "quick.rnd.0",
+      "formula": "rnd.engine.sweep",
+      "subs": ["benchmark"],
       "label_ar": "ما الجديد؟",
       "label_en": "What's new?",
       "prompt": "افحص إصدارات Anthropic والمكدس واقترح ما نعتمده الآن.",
@@ -71,6 +74,9 @@
       "description_ar": "إصدارات Anthropic والمكدس الجديدة، وما الذي نعتمده منها الآن."
     },
     {
+      "id": "quick.rnd.1",
+      "formula": "rnd.scores.read",
+      "subs": ["benchmark"],
       "label_ar": "قِس المحرك",
       "label_en": "Bench the engine",
       "prompt": "شغّل قياس توجيه المهارات واذكر الإخفاقات.",
@@ -78,11 +84,123 @@
       "description_ar": "قِس دقة توجيه المهارات إلى الطلب الصحيح، واذكر كل إخفاق."
     },
     {
+      "id": "quick.rnd.2",
+      "formula": "rnd.file.convert",
+      "subs": ["curriculum"],
       "label_ar": "حوّل ملفاً",
       "label_en": "Convert a file",
       "prompt": "حوّل هذا الملف أو الرابط إلى Markdown نظيف.",
       "description_en": "Turn a file or a link into clean Markdown you can read, search and reuse.",
       "description_ar": "حوّل ملفاً أو رابطاً إلى Markdown نظيف تقرؤه وتبحث فيه وتعيد استخدامه."
+    },
+    {
+      "id": "rnd.competitor.teardown",
+      "subs": [
+        "research"
+      ],
+      "label_ar": "فكّك منافسًا",
+      "label_en": "Tear down a competitor",
+      "prompt": "Take apart how a competitor builds one feature I name, from public evidence only: the requests, what each returns, the unknowns, and one recommended move.",
+      "description_en": "How a competitor builds a feature, with the evidence and the unknowns.",
+      "description_ar": "كيف يبني منافس ميزة، مع الأدلة وما يبقى مجهولًا.",
+      "route": "do"
+    },
+    {
+      "id": "rnd.market.scan",
+      "subs": [
+        "research"
+      ],
+      "label_ar": "امسح السوق",
+      "label_en": "Scan the market",
+      "prompt": "Scan public sources for what buyers ask for and what competitors charge in the market I name, with a source and a date for every claim.",
+      "description_en": "What buyers ask for and what competitors charge, each with source and date.",
+      "description_ar": "ما يطلبه المشترون وما يتقاضاه المنافسون، لكلٍّ مصدر وتاريخ.",
+      "route": "plan"
+    },
+    {
+      "id": "rnd.research.review",
+      "subs": [
+        "research"
+      ],
+      "label_ar": "البحث هذا الأسبوع",
+      "label_en": "Research this week",
+      "prompt": "Read the research sub's two numbers for this week: the decisions that cite a finding and the customer conversations. Say UNMEASURED where no record exists. Read only.",
+      "description_en": "Decisions that cite a finding and conversations held, or UNMEASURED.",
+      "description_ar": "القرارات التي استندت إلى نتيجة وعدد المحادثات، أو غير مقيس.",
+      "route": "plan"
+    },
+    {
+      "id": "rnd.idea.capture",
+      "subs": [
+        "product"
+      ],
+      "label_ar": "سجّل طلبًا",
+      "label_en": "Capture a request",
+      "prompt": "Capture this feature request as one deduplicated issue with a user story and testable acceptance criteria. Capture only; write no spec.",
+      "description_en": "One issue with a user story and acceptance criteria, no duplicates.",
+      "description_ar": "مهمة واحدة بقصة مستخدم ومعايير قبول قابلة للاختبار، بلا تكرار.",
+      "route": "do"
+    },
+    {
+      "id": "rnd.spec.write",
+      "subs": [
+        "product"
+      ],
+      "label_ar": "اكتب المواصفات",
+      "label_en": "Write the spec",
+      "prompt": "Write the spec for the approved idea issue I name and post it on the issue for my approval. Stop there: no plan, schema or code.",
+      "description_en": "A spec on the issue with acceptance criteria, waiting for your approval.",
+      "description_ar": "مواصفات على المهمة بمعايير قبول، تنتظر موافقتك.",
+      "route": "do"
+    },
+    {
+      "id": "rnd.product.review",
+      "subs": [
+        "product"
+      ],
+      "label_ar": "المُسلَّم مقابل المطلوب",
+      "label_en": "Shipped vs asked",
+      "prompt": "Compare the features closed this week with their acceptance lists: how many shipped as specified, and which missed. Read only.",
+      "description_en": "Features shipped as specified against what was asked, and the misses.",
+      "description_ar": "الميزات المسلّمة كما وُصفت مقابل المطلوب، وما فاتها.",
+      "route": "plan"
+    },
+    {
+      "id": "rnd.engine.sync",
+      "formula": "rnd.benchmark.sync",
+      "subs": [
+        "benchmark"
+      ],
+      "label_ar": "حدّث المحرك",
+      "label_en": "Sync the engine",
+      "prompt": "Check the engine's health and its own run evidence, adopt only the mechanical wins, and propose the rest with their evidence.",
+      "description_en": "Safe fixes adopted and the rest proposed, each with its evidence.",
+      "description_ar": "إصلاحات آمنة مُعتمدة والباقي مقترح، لكلٍّ دليله.",
+      "route": "plan"
+    },
+    {
+      "id": "rnd.textbook.status",
+      "subs": [
+        "curriculum"
+      ],
+      "label_ar": "حالة الكتب",
+      "label_en": "Books status",
+      "prompt": "Say how many textbook twins are verified for the grade I name, which pages wait for adjudication, and which book the loop takes next. Read only.",
+      "description_en": "Twins verified, pages waiting, and the next book.",
+      "description_ar": "النسخ المتحقق منها والصفحات المنتظرة والكتاب التالي.",
+      "route": "plan"
+    },
+    {
+      "id": "rnd.textbook.adjudicate",
+      "subs": [
+        "curriculum"
+      ],
+      "label_ar": "افصل في الصفحات",
+      "label_en": "Adjudicate pages",
+      "prompt": "Settle the pages of the textbook I name where two blind reads disagree, against the scan, and report the new agreement score. Do not land the twin.",
+      "description_en": "Disputed pages settled against the scan, with the agreement score.",
+      "description_ar": "صفحات الخلاف محسومة على المسح، مع درجة الاتفاق.",
+      "route": "do"
     }
   ],
   "cards": [
@@ -115,8 +233,149 @@
         "en": ["research", "market research", "teardown", "competitors"],
         "ar": ["البحث", "بحث", "تحليل السوق"]
       },
-      "formulas": ["rnd.lane.plan"],
-      "items": ["agent:rnd"],
+            "card": {
+        "purpose": "Findings that a decision can cite",
+        "purpose_ar": "نتائج بحث يمكن لقرار أن يستند إليها",
+        "owns": [
+          "competitor teardowns and their evidence",
+          "market and pricing scans",
+          "plans for new research jobs",
+          "the research jobs filed under dept:rnd"
+        ],
+        "not": [
+          {
+            "what": "Finding and contacting schools: research studies the market and contacts nobody",
+            "to": "leads"
+          },
+          {
+            "what": "Deciding what to build from a finding: the idea and the spec",
+            "to": "product"
+          },
+          {
+            "what": "The company's direction and the final call",
+            "to": "vision"
+          }
+        ],
+        "accountabilities": [
+          "Plan a new research job before it starts",
+          "Take apart how a competitor builds a feature, with evidence",
+          "Scan the market and competitor prices from public sources",
+          "Say each week which decisions cited a finding"
+        ],
+        "in": [
+          {
+            "from": "product",
+            "what": "an idea that needs market evidence"
+          },
+          {
+            "from": "vision",
+            "what": "a direction question that needs evidence"
+          }
+        ],
+        "out": [
+          {
+            "to": "product",
+            "what": "findings that back or kill an idea"
+          },
+          {
+            "to": "vision",
+            "what": "findings and options for a decision"
+          }
+        ],
+        "metric": {
+          "result": "decisions that cite a finding",
+          "leading": "customer conversations a week"
+        },
+        "cadence": [
+          {
+            "id": "research-review",
+            "when": "weekly:sun",
+            "what": "The research line of the rnd review; a number with no record says UNMEASURED",
+            "formula": "rnd.research.review"
+          }
+        ],
+        "gates": [
+          "A logged-in capture of a competitor waits for the founder's yes",
+          "A paid source waits for the founder's yes",
+          "A seat is sent public material only"
+        ]
+      },
+      "formulas": ["rnd.lane.plan", "rnd.competitor.teardown", "rnd.market.scan", "rnd.research.review"],
+      "items": ["agent:rnd", "skill:reverse"],
+      "lane": "research"
+    },
+    {
+      "name": "product",
+      "word": "door",
+      "title": "Product",
+      "title_ar": "المنتج",
+      "keywords": {
+        "en": ["roadmap", "product spec", "feature spec", "acceptance criteria", "what do we build next", "feature request"],
+        "ar": ["خارطة الطريق", "مواصفات الميزة", "معايير القبول", "ماذا نبني بعد", "طلب ميزة"]
+      },
+            "card": {
+        "purpose": "A ranked list of what to build next, each with a spec the person approved",
+        "purpose_ar": "قائمة مرتّبة بما نبنيه تاليًا، لكلٍّ منه مواصفات وافق عليها صاحب القرار",
+        "owns": [
+          "the feature ideas filed as issues before they are built",
+          "specs and their acceptance criteria",
+          "the triage of requests the desk hands over",
+          "the roadmap across hogwarts, mkan and kun"
+        ],
+        "not": [
+          {
+            "what": "How a feature is built: the plan, the schema, the code and the release",
+            "to": "tech"
+          },
+          {
+            "what": "A report that something is broken: decided in the desk and fixed in tech",
+            "to": "desk"
+          },
+          {
+            "what": "The market evidence behind an idea",
+            "to": "research"
+          }
+        ],
+        "accountabilities": [
+          "Capture and triage each request as a deduplicated issue",
+          "Write the spec for an approved idea and stop at the person's approval",
+          "Compare what shipped with what was asked every week"
+        ],
+        "in": [
+          {
+            "from": "desk",
+            "what": "requests for something new, handed over"
+          },
+          {
+            "from": "research",
+            "what": "findings that back or kill an idea"
+          }
+        ],
+        "out": [
+          {
+            "to": "tech",
+            "what": "an approved spec on its issue"
+          }
+        ],
+        "metric": {
+          "result": "specs shipped as specified",
+          "leading": "ideas and requests triaged"
+        },
+        "cadence": [
+          {
+            "id": "product-review",
+            "when": "weekly:sun",
+            "what": "The product line of the rnd review: shipped as specified and requests triaged",
+            "formula": "rnd.product.review"
+          }
+        ],
+        "gates": [
+          "The spec waits for the person's approval before any plan, schema or code",
+          "A request's priority is set by the person; the formula only suggests one"
+        ]
+      },
+      "formulas": ["rnd.idea.capture", "rnd.spec.write", "rnd.product.review"],
+      "items": ["agent:product", "skill:idea", "skill:spec"],
       "lane": "research"
     },
     {
@@ -147,7 +406,83 @@
           "وضع طويل"
         ]
       },
-      "formulas": ["rnd.engine.sweep", "rnd.benchmark.sync"],
+            "card": {
+        "purpose": "A number for how well the engine routes and runs, and every upstream change read before it surprises us",
+        "purpose_ar": "رقم يقول كم يُوجَّه المحرك ويعمل جيدًا، وكل تغيير في المصادر يُقرأ قبل أن يفاجئنا",
+        "owns": [
+          "the routing exam and its baselines (unit-scores.json)",
+          "the bench scores (skill-scores.json)",
+          "the sync stamps and their cadence (engine.json sync)",
+          "the release sweep and the sync proposals",
+          "the harvest of real dispatches into bench cases"
+        ],
+        "not": [
+          {
+            "what": "Deploying and keeping services up",
+            "to": "infra"
+          },
+          {
+            "what": "What the engine and its services cost",
+            "to": "business"
+          },
+          {
+            "what": "A competitor's product or the market: benchmark reads the engine's own world",
+            "to": "research"
+          }
+        ],
+        "accountabilities": [
+          "Sweep upstream releases against the engine on each tier's cycle",
+          "Sync the engine from its own run evidence",
+          "Read the exam and bench scores and their trend every week"
+        ],
+        "in": [
+          {
+            "from": "tech",
+            "what": "run failures and drift from the run ledger"
+          }
+        ],
+        "out": [
+          {
+            "to": "tech",
+            "what": "mechanical fixes adopted into the engine"
+          },
+          {
+            "to": "ceo",
+            "what": "proposed engine changes, each for a decision"
+          }
+        ],
+        "metric": {
+          "result": "exam and bench score trend",
+          "leading": "sync tiers overdue",
+          "source": ".claude/memory/unit-scores.json"
+        },
+        "cadence": [
+          {
+            "id": "tier-sweep",
+            "when": "weekly:sun",
+            "what": "Sweep the anthropic and self tiers (7-day cycle); stack and services follow on 14 days, practice on 30",
+            "formula": "rnd.engine.sweep"
+          },
+          {
+            "id": "bench-read",
+            "when": "weekly:sun",
+            "what": "The benchmark line of the rnd review: score trend and overdue tiers",
+            "formula": "rnd.scores.read"
+          },
+          {
+            "id": "harvest",
+            "when": "daily",
+            "what": "Mine real dispatches from session transcripts into bench cases (the job runs every 30 minutes)",
+            "job": "harvest"
+          }
+        ],
+        "gates": [
+          "Anything adopted into the engine goes through a decision, not a silent edit",
+          "A change that alters behavior is proposed, never applied, by the sweep and the sync",
+          "A fresh bench run is proposed by the scores read, never started by it"
+        ]
+      },
+      "formulas": ["rnd.engine.sweep", "rnd.benchmark.sync", "rnd.scores.read"],
       "items": [
         "skill:bench",
         "skill:sync",
@@ -185,7 +520,68 @@
           "بنك الأسئلة"
         ]
       },
-      "formulas": ["rnd.curriculum.convert"],
+            "card": {
+        "purpose": "Every textbook has a Markdown twin that two blind reads agree on",
+        "purpose_ar": "لكل كتاب مدرسي نسخة ماركداون تتفق عليها قراءتان مستقلتان",
+        "owns": [
+          "the textbook twins and their agreement scores (textbook-scores.json)",
+          "the transcription contract of each book",
+          "the nightly textbook loop",
+          "the Markdown standard for machine-made text"
+        ],
+        "not": [
+          {
+            "what": "The catalog's content inside the school product once converted: it belongs to the product's own repo and is built by tech",
+            "to": "tech"
+          },
+          {
+            "what": "What schools want from a curriculum: a market question",
+            "to": "research"
+          },
+          {
+            "what": "Serving the twin: the CDN and the Worker",
+            "to": "infra"
+          }
+        ],
+        "accountabilities": [
+          "Convert each textbook into a Markdown twin",
+          "Settle the pages where two reads disagree",
+          "Convert one file or link into clean Markdown",
+          "Read the twins verified and the pages waiting every week"
+        ],
+        "in": [],
+        "out": [
+          {
+            "to": "tech",
+            "what": "a verified twin landed in the catalog repo, ready for the school product"
+          }
+        ],
+        "metric": {
+          "result": "textbook twins verified",
+          "leading": "pages waiting for adjudication",
+          "source": ".claude/memory/textbook-scores.json"
+        },
+        "cadence": [
+          {
+            "id": "textbook-loop",
+            "when": "daily",
+            "what": "The nightly loop takes the next book one step",
+            "job": "textbook"
+          },
+          {
+            "id": "twins-review",
+            "when": "weekly:sun",
+            "what": "The curriculum line of the rnd review: twins verified and pages waiting",
+            "formula": "rnd.textbook.status"
+          }
+        ],
+        "gates": [
+          "A twin lands in the catalog only when the twin gate passes",
+          "A failed preflight canary aborts the run; it is reported, never worked around",
+          "Nobody edits a book's pages-md outside the workflow"
+        ]
+      },
+      "formulas": ["rnd.curriculum.convert", "rnd.textbook.status", "rnd.textbook.adjudicate", "rnd.file.convert"],
       "items": [
         "skill:textbook",
         "skill:convert",
@@ -199,6 +595,82 @@
       "lane": "research"
     }
   ],
+    "card": {
+    "purpose": "The company learns before it builds: the market, the next thing to build, the engine's health, and the books.",
+    "purpose_ar": "تتعلّم الشركة قبل أن تبني: السوق، وما نبنيه تاليًا، وصحة المحرك، والكتب.",
+    "owns": [
+      "the research findings and competitor teardowns",
+      "the feature ideas and specs before they are built",
+      "the engine's exam and bench scores",
+      "the sync stamps and the upstream sweep (engine.json sync)",
+      "the textbook twins and their scores (textbook-scores.json)"
+    ],
+    "not": [
+      {
+        "what": "How a feature is built, shipped and kept up",
+        "to": "tech"
+      },
+      {
+        "what": "Finding and contacting schools: rnd studies the market and contacts nobody",
+        "to": "sales"
+      },
+      {
+        "what": "A report that something is broken",
+        "to": "desk"
+      },
+      {
+        "what": "The company's direction, and the final call on a build",
+        "to": "vision"
+      }
+    ],
+    "accountabilities": [
+      "Find what the market wants and what competitors do",
+      "Write the spec for what to build next, and stop at the person's approval",
+      "Measure the engine and sweep upstream releases",
+      "Turn textbooks into verified Markdown twins",
+      "Read the department's result every week"
+    ],
+    "in": [
+      {
+        "from": "desk",
+        "what": "requests for something new that the desk hands over"
+      },
+      {
+        "from": "ceo",
+        "what": "the question the company needs answered, or the call on a proposed build"
+      }
+    ],
+    "out": [
+      {
+        "to": "tech",
+        "what": "a spec the person approved, ready to plan and build"
+      },
+      {
+        "to": "vision",
+        "what": "findings and options for a decision"
+      }
+    ],
+    "metric": {
+      "result": "specs shipped as specified",
+      "leading": "sync tiers overdue",
+      "source": ".claude/engine.json (sync, sync.cadence_days)"
+    },
+    "cadence": [
+      {
+        "id": "rnd-result",
+        "when": "weekly:sun",
+        "what": "The department's result number: closed features against their acceptance lists",
+        "formula": "rnd.product.review"
+      }
+    ],
+    "gates": [
+      "A spec waits for the person's approval before any plan, schema or code",
+      "Anything adopted into the engine goes through a decision, not a silent edit",
+      "A twin lands in the catalog only when the twin gate passes",
+      "A paid source and a logged-in capture wait for the founder's yes"
+    ]
+  },
+  "formulas": ["rnd.order.pickup"],
   "constraints": [
     "Every claim carries its source or its evidence; no unsourced numbers.",
     "Textbook twins: never touch a book's pages-md outside the textbook workflow.",

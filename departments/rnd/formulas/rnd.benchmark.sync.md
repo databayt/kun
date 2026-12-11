@@ -42,7 +42,11 @@
       "صحة المحرك",
       "ماذا يحسّن كن"
     ]
-  }
+  },
+  "next": [
+    "rnd.scores.read",
+    "rnd.engine.sweep"
+  ]
 }
 ---
 
@@ -66,3 +70,5 @@ Check the engine's health and its run evidence, then adopt the safe fixes and pr
 ## Deliverable
 - What was adopted, what is proposed and what was ignored, each with its evidence.
 - The health result before and after.
+
+Done when: the reply lists what was adopted, proposed and ignored with evidence, and states the health result before and after.
