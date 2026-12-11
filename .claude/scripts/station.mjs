@@ -70,6 +70,30 @@ const CDN_HOST = "cdn.databayt.org"
 const GATES = ["script", "look", "version", "publish"]
 const ROLES = ["waiting", "next", "start"]
 const HEADINGS = ["Task", "Context", "References", "Constraints", "Deliverable"]
+// ---- the prompt standard (departments/_shared/formula.md): what a formula body may not carry -------------
+// Anthropic's "Unhobbling agent harnesses" (2026-12-08): boosters, verification rituals, scripted reasoning and
+// mandatory delegation cost tokens and buy no accuracy on current models. Deterministic, no model.
+const BOOSTER = /\b(MUST|NEVER|ALWAYS|IMPORTANT|CRITICAL|REQUIRED)\b|be extra careful|be very careful/
+const RITUALS = [
+  [/double[- ]check|re-?verify|verify each|check (it|everything) again|re-check/i, "verification ritual: one `Done when:` check on the finished work instead"],
+  [/think (step by step|out loud|carefully)|restate (this|the task|it)|<(brainstorm|thinking|reasoning)>/i, "scripted reasoning: drop it, the model thinks natively (raise effort instead)"],
+  [/\b(must|always) (use|spawn|delegate to) (a |an )?(sub-?agent|specialist)|delegate (this|it|each) to (a |an |the )?\w*\s*(sub-?agent|agent)/i, "mandatory delegation: name the skill; delegating is the runner's choice"],
+]
+const NEVER_REASON = /—|–| - |because|since|so that|, so |: |;|\(| or | unless |until|instead/i
+export function lintPrompt(header, body) {
+  const out = []
+  const text = body.replace(/`[^`]*`/g, "``")
+  if (BOOSTER.test(text)) out.push(`booster "${text.match(BOOSTER)[0]}": state the rule with its reason; raise effort, not emphasis`)
+  for (const [re, why] of RITUALS) if (re.test(text)) out.push(why)
+  const section = (name) => (body.split(new RegExp(`^## ${name}\\s*$`, "m"))[1] ?? "").split(/^## /m)[0]
+  for (const l of section("Constraints").split(/\r?\n/))
+    if (/^- \s*never\b/i.test(l) && !NEVER_REASON.test(l.replace(/^- \s*never\b/i, ""))) out.push(`constraint without its reason: "${l.slice(2, 60)}…" (say why, after a dash or "because")`)
+  if (!/^Done when:/m.test(section("Deliverable"))) out.push('Deliverable needs a plain line starting "Done when:" (the completion check)')
+  const words = body.split(/\s+/).filter(Boolean).length
+  const limit = typeof header.words === "number" ? header.words : 600
+  if (words > limit) out.push(`body is ${words} words (limit ${limit}; set "words" in the header only when the length is earned)`)
+  return out
+}
 const DONE_STATUS = new Set(["done", "published", "archived", "cancelled", "closed"])
 // What the Video ledger (the produce adapter) offers. A pack names its own under `ledger`; a pack whose
 // `line` is "produce" and which declares none gets this (so Video needs no change). Any other pack gets
@@ -2075,6 +2099,7 @@ export function lint(dept) {
       if (h.record === "issue" && k === "context" && /^(project\.dir|media\.)/.test(s.context)) e(`record issue: slot "${n}" is a local path`)
     }
     for (const m of lintExtras(h, { subs: new Set(asList(pack.subs).map((x) => x.name)) })) e(m)
+    for (const m of lintPrompt(h, f.body)) e(m)
     if (h.record === "issue" && LOCAL_PATH.test(f.body)) e("record issue: the body names a local path; use links")
     if (h.record === "issue") {
       // submit: "cdn" (default) = files go to work/<project>/<issue>/<file>; "comment" = the result is a reply on the issue
@@ -2831,7 +2856,7 @@ function runTests() {
     }
     const formula = (id, extra) => {
       const h = { id, label: { en: id, ar: id }, icon: "Star", when: { intent: "x" }, route: "plan", gate: null, slots: { who: { ask: "Who?" } }, drive: 0.5, weight: 1, role: "next", board: true, record: "none", triggers: { en: ["make a thing"], ar: ["اصنع شيئا"] }, ...extra }
-      return "---\n" + JSON.stringify(h, null, 2) + "\n---\n\n## Task\nDo it for {{who}}.\n\n## Context\n- x\n\n## References\n- x\n\n## Constraints\n- x\n\n## Deliverable\n- x\n"
+      return "---\n" + JSON.stringify(h, null, 2) + "\n---\n\n## Task\nDo it for {{who}}.\n\n## Context\n- x\n\n## References\n- x\n\n## Constraints\n- x\n\n## Deliverable\n- x\n\nDone when: x is there.\n"
     }
     const pack = {
       name: "mini", title: "Mini", routes: [{ id: "plan" }], formula: { en: "## Task" }, data: "private",
@@ -3275,7 +3300,7 @@ function runTests() {
     }
     const header = { id: "lane.make", label: { en: "Make", ar: "اصنع" }, icon: "Star", when: { intent: "x" }, route: "plan", gate: null, drive: 0.5, weight: 1, role: "next", board: true, record: "none", triggers: { en: ["make a thing"], ar: ["اصنع شيئا"] },
       slots: { lane_type: { choice: ["a", "b"], default: "a" }, recipe: { lane: "recipe", of: "lane_type", default: "no recipe" }, lane_questions: { lane: "questions", of: "lane_type", default: "none" } } }
-    const formula = "---\n" + JSON.stringify(header, null, 2) + "\n---\n\n## Task\nMake {{lane_type}}.\n\n## Context\n- The lane:\n\n{{recipe}}\n\n- Lane questions: {{lane_questions}}\n\n## References\n- x\n\n## Constraints\n- x\n\n## Deliverable\n- x\n"
+    const formula = "---\n" + JSON.stringify(header, null, 2) + "\n---\n\n## Task\nMake {{lane_type}}.\n\n## Context\n- The lane:\n\n{{recipe}}\n\n- Lane questions: {{lane_questions}}\n\n## References\n- x\n\n## Constraints\n- x\n\n## Deliverable\n- x\n\nDone when: x is there.\n"
     const bil = (en, ar) => ({ en, ar })
     const settingsDoc = {
       tabs: [{ id: "kind", label: bil("Kind", "النوع"), keys: ["kind"] }, { id: "tone", label: bil("Tone", "النبرة"), keys: ["tone"] }],
