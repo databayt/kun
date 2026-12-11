@@ -255,3 +255,20 @@ export const MANUAL_CHANNEL_IDS: ChannelId[] = CHANNELS.filter(
 export const METRIC_CHANNEL_IDS: ChannelId[] = CHANNELS.filter(
   (c) => "metrics" in c && c.metrics,
 ).map((c) => c.id);
+
+/**
+ * Where a scheduled post goes by default, per brand. Scheduling a piece adds a
+ * variant for each of these the piece does not already carry (see `schedule`
+ * in lib/social-core.ts). Listing a channel is intent, not wiring: an unwired
+ * channel's variant waits visibly in `scheduled` until its lane is flipped.
+ * TikTok is video-only, so its variant is created only for exactly one video.
+ */
+export const DEFAULT_CHANNELS_BY_BRAND: Record<string, readonly ChannelId[]> = {
+  balqalam: ["facebook", "instagram", "tiktok"],
+  mkan: ["facebook", "instagram"],
+};
+
+/** A brand with no entry posts to Facebook only. */
+export function defaultChannels(brand: string): readonly ChannelId[] {
+  return DEFAULT_CHANNELS_BY_BRAND[brand] ?? ["facebook"];
+}

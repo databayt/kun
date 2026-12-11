@@ -53,6 +53,14 @@ const isFacebookVideo = (
   urls: string[],
 ): boolean => channel === "facebook" && splitMedia(urls).videos.length > 0;
 
+// An Instagram carousel or reel whose media_publish may have landed. There is
+// no account lookup like the Facebook Page one, so it is never resent: it
+// fails with an "unknown:" note for a person to check.
+const isInstagramMulti = (channel: string, urls: string[]): boolean => {
+  const { images, videos } = splitMedia(urls);
+  return channel === "instagram" && (videos.length > 0 || images.length >= 2);
+};
+
 /** 5 min, then 25 — long enough for a transient platform outage to pass. */
 function backoffMs(attempts: number): number {
   return 5 * 60_000 * Math.pow(5, Math.max(0, attempts - 1));
@@ -121,7 +129,17 @@ async function reapStuck(): Promise<DrainOutcome[]> {
       resolveMediaUrls(row.mediaUrls, row.mediaUrl),
     );
     const note = "reaped: the video may be on the page";
-    const data = video
+    const igMulti = isInstagramMulti(
+      row.channel,
+      resolveMediaUrls(row.mediaUrls, row.mediaUrl),
+    );
+    const data = igMulti
+      ? {
+          status: "failed" as const,
+          result:
+            "unknown: reaped mid-publish: the post may be on Instagram — look at the account before sending again",
+        }
+      : video
       ? decision.status === "pending"
         ? {
             status: "failed" as const,
@@ -309,6 +327,21 @@ export async function GET(request: Request): Promise<Response> {
     // unknown and falls through to the ordinary retry below.
     if (!result.ok && result.unknown) {
       const error = result.error ?? "unknown outcome";
+      if (variant.channel === "instagram") {
+        // media_publish was called and never answered, and Instagram has no
+        // Page-style lookup to settle it: stop here, never resend.
+        const note = `unknown: the post may be on Instagram — look at the account before sending again (${error})`;
+        await db.socialVariant.update({
+          where: { id: variant.id },
+          data: { status: "failed", result: note },
+        });
+        results.push({ ...base, status: "failed", detail: note });
+        await sendReview(
+          `⚠️ An Instagram post may or may not be live — ${variant.piece.brand}. Look at the account; it was NOT resent. ${error}`,
+          `social drain: ${variant.piece.brand}`,
+        );
+        continue;
+      }
       await db.socialVariant.update({
         where: { id: variant.id },
         data: {

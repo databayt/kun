@@ -171,3 +171,15 @@ describe("reaper: video rows stuck in publishing", () => {
     expect(variantUpdateMany.mock.calls[0][0].data.status).toBe("scheduled");
   });
 });
+
+describe("drain: an Instagram publish with no answer", () => {
+  it("is never resent: failed with an unknown note", async () => {
+    setup([row({ channel: "instagram", mediaUrls: ["https://cdn.example/a.jpg", "https://cdn.example/b.jpg"] })]);
+    deliver.mockResolvedValue({ ok: false, unknown: true, error: "network down", results: [] });
+    const out = await run();
+    expect(out.results[0]).toMatchObject({ channel: "instagram", status: "failed" });
+    expect(lastUpdate().data.status).toBe("failed");
+    expect(lastUpdate().data.result).toMatch(/^unknown:/);
+    expect(deliver).toHaveBeenCalledTimes(1);
+  });
+});

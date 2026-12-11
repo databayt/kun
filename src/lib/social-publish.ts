@@ -300,9 +300,9 @@ export async function deliverPost({
     [
       facebookChannels.length > 0 ? sendFacebook(utm("facebook")) : null,
       instagramChannels.length > 0
-        ? // Single image only — the channel is gated (kun#141); when it
-          // unlocks, video and carousel need their own container branches.
-          sendInstagramPost(utm("instagram"), product, mediaUrls[0])
+        ? // The whole set: one image, a 2–10 carousel, or one reel — the
+          // client picks the container flow from the media shape.
+          sendInstagramPost(utm("instagram"), product, mediaUrls)
         : null,
       linkedinChannels.length > 0
         ? sendLinkedInPost({ product, text: utm("linkedin"), mediaUrls })
@@ -346,6 +346,8 @@ export async function deliverPost({
       ok: Boolean(instagramOut?.ok),
       error: instagramOut?.error,
       externalId: instagramOut?.externalId,
+      // media_publish got no answer: the post may be live (see the drain).
+      ...(instagramOut?.unknown ? { unknown: true } : {}),
     })),
     ...(
       [
