@@ -25,7 +25,8 @@ const SELF = fileURLToPath(import.meta.url)
 const ROOT = path.resolve(path.dirname(SELF), "../..")
 export const DEFAULT_SUBS = ["sales.outreach", "marketing.social"]
 const PRIORITIES = ["P0", "P1", "P2", "P3"]
-const TERMINAL = ["queue:done", "queue:failed", "queue:refused", "queue:running", "queue:asked", "status:review", "in-progress"]
+// `needs:human` is a durable human gate (a QR scan, a delete, a deploy): the cron never picks it and never re-adds `auto`.
+const TERMINAL = ["queue:done", "queue:failed", "queue:refused", "queue:running", "queue:asked", "status:review", "in-progress", "needs:human"]
 const WANT = ["queue", "auto"]
 
 const readJson = (p, d = null) => {

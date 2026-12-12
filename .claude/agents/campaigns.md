@@ -32,7 +32,7 @@ Skills and agents:
 ## Constraints of the marketing department
 
 - Start from the calendar (topic, brand, day), then the draft: Arabic first, English mirrored.
-- Nothing is published before a recorded human yes in the approve queue; delivery goes through the publish skill only.
+- A post is published only after it passes the craft gate and media-qa (auto-approve, D-20261212-loops-on-the-clock), or a person approves it in the queue; delivery goes through the publish skill only.
 - No real names, faces or data of students or parents.
 - Explain a feature from the code and docs and cite the file; never invent a feature, a number or a date.
 

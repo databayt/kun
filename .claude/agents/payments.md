@@ -30,7 +30,7 @@ Skills and agents:
 ## Constraints of the sales department
 
 - Prices only from the approved pricing source (content/media/markets.json; terms in hogwarts pricing/rates.ts); never invent a price, a discount or a clause.
-- Nothing reaches a school outside an approved wave: one recorded yes per wave covers its recipients and exact message bodies; replies, touches 3+ and anything off-template wait for a person.
+- Nothing reaches a school outside the outreach loop: the loop sends from the current funnel version, inside the daily cap, quiet hours (09–20 Khartoum), jitter and the stop list (D-20261212-loops-on-the-clock); price exceptions, discounts, contracts, anger and anything past the funnel's scripted stages go to a person.
 - Every contact is logged in the CRM; nothing lives only in the chat.
 - No contact details or personal data outside the CRM; an issue or a note carries the CRM record id only.
 

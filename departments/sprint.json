@@ -4185,7 +4185,9 @@
           "id": "s3o-line-pair",
           "dept": "sales",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Pair the Balqalam sales line on the WhatsApp bridge in the hogwarts container (carries hogwarts#596)",
           "owner": "abdout",
           "points": 2,
@@ -4199,13 +4201,23 @@
           "private": false,
           "issue": "hogwarts#611",
           "state": "open",
-          "story": "sales-s0"
+          "story": "sales-s0",
+          "outcome": "The sales line is paired and can send.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "Abdout names the existing company number and scans the QR (human gate, one `!` step)",
+            "A test message reaches an internal phone with a receipt",
+            "hogwarts#596 closed as carried here"
+          ],
+          "gate": "human"
         },
         {
           "id": "s3o-clock",
           "dept": "sales",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Replace waves with the clock: stock floor, one-in-one-out, pause and digest every 10 sends (carries hogwarts#597, #599)",
           "owner": "abdout",
           "points": 3,
@@ -4221,13 +4233,23 @@
           "private": false,
           "issue": "hogwarts#613",
           "state": "open",
-          "story": "sales-s1"
+          "story": "sales-s1",
+          "outcome": "Sends run continuously inside caps; every 10 sends the loop pauses, digests and bumps the funnel version.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "next-wave/tick send from the ranking with no proposal or yes, inside cap, quiet hours 09–20 Khartoum and jitter",
+            "Every 10 sends: pause (config pauseMinutes), write learned.md, write funnel vN+1",
+            "w1/w2 proposals closed as superseded",
+            "Numbers read from /api/machine/loops/outreach/config"
+          ]
         },
         {
           "id": "s3o-unwave",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Remove the wave wording: formula titles, settings tabs (Waves → Queue), pack autopilot and constraints per D-20261212",
           "owner": "abdout",
           "points": 1,
@@ -4241,13 +4263,22 @@
           "private": false,
           "issue": "kun#377",
           "state": "open",
-          "story": "sales-s1"
+          "story": "sales-s1",
+          "outcome": "Nobody sees 'wave 1, wave 2' anywhere.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "departments/sales/{pack,settings}.json and formula titles say Queue/clock",
+            "words.mjs re-run; formula ids unchanged",
+            "Exam still passes for the sales formulas"
+          ]
         },
         {
           "id": "s3o-queue-view",
           "dept": "sales",
           "repo": "machine",
-          "needs": [],
+          "needs": [
+            "machine"
+          ],
           "title": "Machine: the Waves tab becomes the outreach Queue (per brand, next sends, paused state, version)",
           "owner": "abdout",
           "points": 2,
@@ -4261,13 +4292,21 @@
           "private": false,
           "issue": "machine#177",
           "state": "open",
-          "story": "sales-s1"
+          "story": "sales-s1",
+          "outcome": "The app shows the live outreach queue instead of waves.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "waves-view.tsx replaced by queue-view.tsx",
+            "Shows brand, next sends, funnel version, pause"
+          ]
         },
         {
           "id": "s3o-funnel-v1",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Write funnel v1 for hogwarts: opener → reply → qualify → value/demo → price → objection → close → payments (AR + EN)",
           "owner": "abdout",
           "points": 3,
@@ -4281,13 +4320,22 @@
           "private": false,
           "issue": "kun#378",
           "state": "open",
-          "story": "sales-s2"
+          "story": "sales-s2",
+          "outcome": "departments/sales/funnel/hogwarts/v1.json covers every stage.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "Each stage: goal, AR+EN template, who answers (agent/person), exit signal",
+            "Price from the approved hogwarts price (D-20261129)",
+            "Built from scripts/sales/outreach.md touches 1–4"
+          ]
         },
         {
           "id": "s3o-chat-agent",
           "dept": "sales",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "The chat agent answers replies from funnel v1 and hands price exceptions, discounts, contracts and anger to a person (carries hogwarts#598)",
           "owner": "abdout",
           "points": 3,
@@ -4304,13 +4352,22 @@
           "private": false,
           "issue": "hogwarts#615",
           "state": "open",
-          "story": "sales-s2"
+          "story": "sales-s2",
+          "outcome": "Every reply gets an answer within minutes and lands in Twenty.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "Agent reads the funnel version in use",
+            "Hand-off rules enforced",
+            "Reply + stage logged in Twenty by record id"
+          ]
         },
         {
           "id": "s3o-scrape-sub",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Scrape substitutes: each send pulls one new school into the stock (sales → leads)",
           "owner": "abdout",
           "points": 2,
@@ -4324,13 +4381,22 @@
           "private": false,
           "issue": "kun#381",
           "state": "open",
-          "story": "sales-s3"
+          "story": "sales-s3",
+          "outcome": "The stock floor holds without batches.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "scripts/sales/leads.ts substitute mode",
+            "Dedupe on phone",
+            "Writes through scripts/lib/twenty-object.mjs"
+          ]
         },
         {
           "id": "s3o-scrape-refresh",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Refresh existing schools weekly: names, phones, emails, decision maker (leads.ts --refresh) and optimise the scrape skill",
           "owner": "abdout",
           "points": 2,
@@ -4344,13 +4410,22 @@
           "private": false,
           "issue": "kun#382",
           "state": "open",
-          "story": "sales-s3"
+          "story": "sales-s3",
+          "outcome": "CRM contact data stays current.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "leads.ts --refresh updates existing records only when the source is newer",
+            "scrape skill: one brief per source, output CSV + inline findings",
+            "Weekly job homed at sales.leads"
+          ]
         },
         {
           "id": "s3o-crm-kun",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Twenty: back up and delete the معلمي workspace, create the kun workspace in its slot",
           "owner": "abdout",
           "points": 2,
@@ -4364,13 +4439,23 @@
           "private": false,
           "issue": "kun#385",
           "state": "open",
-          "story": "sales-s4"
+          "story": "sales-s4",
+          "outcome": "kun has its own CRM; معلمي is gone.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "backup-twenty.sh dump verified before delete",
+            "Abdout runs the delete as one `!` line",
+            "kun workspace key in Keychain; crm-api lists it"
+          ],
+          "gate": "human"
         },
         {
           "id": "s3o-crm-workflows",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Twenty workflows: stage change → follow-up task, stall clock, reply → chat owner, won → payments",
           "owner": "abdout",
           "points": 2,
@@ -4384,13 +4469,21 @@
           "private": false,
           "issue": "kun#386",
           "state": "open",
-          "story": "sales-s4"
+          "story": "sales-s4",
+          "outcome": "The CRM moves work along by itself.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "Four workflows on in the hogwarts workspace, then copied to mkan/kun",
+            "The docs chart card for this step turns live"
+          ]
         },
         {
           "id": "s3o-mkan-app",
           "dept": "sales",
           "repo": "machine",
-          "needs": [],
+          "needs": [
+            "machine"
+          ],
           "title": "Wire the mkan CRM workspace into the Machine sales screens (crm-board, mkan-view via sales-sync)",
           "owner": "abdout",
           "points": 2,
@@ -4404,13 +4497,21 @@
           "private": false,
           "issue": "machine#178",
           "state": "open",
-          "story": "sales-s4"
+          "story": "sales-s4",
+          "outcome": "mkan's mature CRM is visible and editable from the app.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "Board and records load for mkan",
+            "No double tenants (match by profile id)"
+          ]
         },
         {
           "id": "s3o-home-chat",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Home chat drives sales: follow up X, move X to a stage, pause the line, what is stalled",
           "owner": "abdout",
           "points": 3,
@@ -4424,13 +4525,22 @@
           "private": false,
           "issue": "kun#388",
           "state": "open",
-          "story": "sales-s5"
+          "story": "sales-s5",
+          "outcome": "Sales is controlled from the chat input.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "Four formulas matched by the gate",
+            "Writes through src/lib/machine/sales.ts logTouch/planTouch",
+            "Exam passes for the new formulas"
+          ]
         },
         {
           "id": "s3o-docs-live",
           "dept": "sales",
           "repo": "machine",
-          "needs": [],
+          "needs": [
+            "machine"
+          ],
           "title": "Keep the outreach docs line true: turn each card live as its task lands",
           "owner": "abdout",
           "points": 1,
@@ -4447,13 +4557,21 @@
           "private": false,
           "issue": "machine#179",
           "state": "open",
-          "story": "sales-s5"
+          "story": "sales-s5",
+          "outcome": "The clickable outreach line matches reality.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "No card marked planned for a shipped step",
+            "The docs chart card for this step turns live"
+          ]
         },
         {
           "id": "s3o-mkan-funnel",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "mkan funnel v1 (landlords and brokers, broker care rules kept)",
           "owner": "abdout",
           "points": 2,
@@ -4469,13 +4587,21 @@
           "private": false,
           "issue": "kun#391",
           "state": "open",
-          "story": "sales-s6"
+          "story": "sales-s6",
+          "outcome": "mkan runs on the same clock from its own v1.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "departments/sales/funnel/mkan/v1.json",
+            "≤2 broker messages/day, stop is permanent"
+          ]
         },
         {
           "id": "s3o-kun-funnel",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "kun funnel v1",
           "owner": "abdout",
           "points": 2,
@@ -4491,13 +4617,21 @@
           "private": false,
           "issue": "kun#392",
           "state": "open",
-          "story": "sales-s6"
+          "story": "sales-s6",
+          "outcome": "kun has its own v1.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "departments/sales/funnel/kun/v1.json",
+            "The docs chart card for this step turns live"
+          ]
         },
         {
           "id": "s3o-databayt-funnel",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "databayt funnel v1",
           "owner": "abdout",
           "points": 2,
@@ -4513,7 +4647,13 @@
           "private": false,
           "issue": "kun#393",
           "state": "open",
-          "story": "sales-s6"
+          "story": "sales-s6",
+          "outcome": "databayt has its own v1.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "departments/sales/funnel/databayt/v1.json",
+            "The docs chart card for this step turns live"
+          ]
         }
       ]
     },
@@ -4612,7 +4752,9 @@
           "id": "s3s-rewrite",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Per-platform rewrite at fan-out: rule table (tweak/share/skip, length, hashtags, tone, media) on withDefaultChannels; LinkedIn and X join",
           "owner": "abdout",
           "points": 3,
@@ -4626,13 +4768,22 @@
           "private": false,
           "issue": "kun#396",
           "state": "open",
-          "story": "soc-s1"
+          "story": "soc-s1",
+          "outcome": "Each variant is written for its platform when it is created.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "Rule table per channel with tests",
+            "Haiku rewrite under the included-credit cap, socialCaption fallback",
+            "Enabled networks read from /api/machine/loops/social/config"
+          ]
         },
         {
           "id": "s3s-autoapprove",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Auto-approve: a readied draft that passes the craft gate and media-qa is approved with no human yes (D-20261212)",
           "owner": "abdout",
           "points": 2,
@@ -4646,13 +4797,21 @@
           "private": false,
           "issue": "kun#399",
           "state": "open",
-          "story": "soc-s2"
+          "story": "soc-s2",
+          "outcome": "The queue fills without waiting on a person.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "marketing pack constraints edited, words.mjs re-run",
+            "Failed gate → stays in review with the reason"
+          ]
         },
         {
           "id": "s3s-substitute",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Substitute refill: each publish readies one waiting draft (deck + caption); /draft writes new ones when a brand runs out",
           "owner": "abdout",
           "points": 3,
@@ -4668,13 +4827,22 @@
           "private": false,
           "issue": "kun#400",
           "state": "open",
-          "story": "soc-s2"
+          "story": "soc-s2",
+          "outcome": "Stock per brand × platform stays above the floor.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "refill-queue.sh triggered per publish, not weekly",
+            "Floor read from loop config",
+            "GET /api/machine/social/stock shows ≥ 7 days"
+          ]
         },
         {
           "id": "s3s-digest",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Digest every ten published posts: read the metrics, write learned.md, bump the post template version per brand",
           "owner": "abdout",
           "points": 2,
@@ -4690,13 +4858,21 @@
           "private": false,
           "issue": "kun#411",
           "state": "open",
-          "story": "soc-s2"
+          "story": "soc-s2",
+          "outcome": "The posts get better on a clock.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "departments/marketing/social/<brand>/vN.json",
+            "Digest reads /measure numbers"
+          ]
         },
         {
           "id": "s3s-paused",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Add the paused status to social variants; queue API for edit, pause, resume and change date",
           "owner": "abdout",
           "points": 2,
@@ -4710,13 +4886,22 @@
           "private": false,
           "issue": "kun#403",
           "state": "open",
-          "story": "soc-s3"
+          "story": "soc-s3",
+          "outcome": "Any post can be paused, edited or moved.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "Additive Prisma migration",
+            "Drain skips paused",
+            "Routes under /api/machine/social/{queue,schedule}"
+          ]
         },
         {
           "id": "s3s-queue-ui",
           "dept": "marketing",
           "repo": "machine",
-          "needs": [],
+          "needs": [
+            "machine"
+          ],
           "title": "Social queue UI: platform select, width of the chat input (max-w-3xl), compact rows, media first then text, editor with pause and date",
           "owner": "abdout",
           "points": 3,
@@ -4732,13 +4917,22 @@
           "private": false,
           "issue": "machine#180",
           "state": "open",
-          "story": "soc-s3"
+          "story": "soc-s3",
+          "outcome": "The queue is simple and controllable.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "Platform selector replaces the chip wall",
+            "Department and repo filters kept",
+            "Media at top of each row, text after"
+          ]
         },
         {
           "id": "s3s-multi",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Test: one piece to several brands × platforms at once, each with its own variant (share where the rules say)",
           "owner": "abdout",
           "points": 1,
@@ -4754,13 +4948,21 @@
           "private": false,
           "issue": "kun#406",
           "state": "open",
-          "story": "soc-s4"
+          "story": "soc-s4",
+          "outcome": "Multi-brand, multi-platform send proven.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "One run, ≥ 2 brands × ≥ 2 platforms",
+            "Logged-out visibility check per post"
+          ]
         },
         {
           "id": "s3s-hog-fbig",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Rollout 1: hogwarts (balqalam) FB + IG on the loop",
           "owner": "abdout",
           "points": 1,
@@ -4776,13 +4978,21 @@
           "private": false,
           "issue": "kun#407",
           "state": "open",
-          "story": "soc-s4"
+          "story": "soc-s4",
+          "outcome": "First brand on the loop.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "First looped post live and measured on FB and IG",
+            "The docs chart card for this step turns live"
+          ]
         },
         {
           "id": "s3s-mkan-fbig",
           "dept": "marketing",
           "repo": "mkan",
-          "needs": [],
+          "needs": [
+            "mkan"
+          ],
           "title": "Rollout 2: mkan FB + IG on the loop (after broker consent)",
           "owner": "abdout",
           "points": 1,
@@ -4798,13 +5008,21 @@
           "private": false,
           "issue": "mkan#137",
           "state": "open",
-          "story": "soc-s4"
+          "story": "soc-s4",
+          "outcome": "Second brand on the loop.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "Broker consent recorded",
+            "First looped post live and measured"
+          ]
         },
         {
           "id": "s3s-kun-fbig",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Rollout 3: kun FB + IG on the loop",
           "owner": "abdout",
           "points": 1,
@@ -4820,13 +5038,21 @@
           "private": false,
           "issue": "kun#408",
           "state": "open",
-          "story": "soc-s4"
+          "story": "soc-s4",
+          "outcome": "Third brand on the loop.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "First looped post live and measured",
+            "The docs chart card for this step turns live"
+          ]
         },
         {
           "id": "s3s-databayt-fbig",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Rollout 4: databayt FB + IG on the loop",
           "owner": "abdout",
           "points": 1,
@@ -4842,13 +5068,21 @@
           "private": false,
           "issue": "kun#409",
           "state": "open",
-          "story": "soc-s4"
+          "story": "soc-s4",
+          "outcome": "Fourth brand on the loop.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "First looped post live and measured",
+            "The docs chart card for this step turns live"
+          ]
         },
         {
           "id": "s3s-next-platform",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Rollout 5: the next platform per brand (LinkedIn, then TikTok once the SIM exists, then X)",
           "owner": "abdout",
           "points": 2,
@@ -4864,13 +5098,21 @@
           "private": false,
           "issue": "kun#410",
           "state": "open",
-          "story": "soc-s4"
+          "story": "soc-s4",
+          "outcome": "Every brand climbs platform by platform.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "One sub-issue per brand × platform filed by the sprint maker",
+            "The docs chart card for this step turns live"
+          ]
         },
         {
           "id": "s3s-docs-live",
           "dept": "marketing",
           "repo": "machine",
-          "needs": [],
+          "needs": [
+            "machine"
+          ],
           "title": "Keep the social docs line true: turn each card live as its task lands",
           "owner": "abdout",
           "points": 1,
@@ -4886,7 +5128,13 @@
           "private": false,
           "issue": "machine#181",
           "state": "open",
-          "story": "soc-s4"
+          "story": "soc-s4",
+          "outcome": "The clickable social line matches reality.",
+          "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
+          "acceptance": [
+            "No card marked planned for a shipped step",
+            "The docs chart card for this step turns live"
+          ]
         }
       ]
     }

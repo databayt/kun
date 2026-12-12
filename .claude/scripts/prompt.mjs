@@ -135,7 +135,8 @@ export function compile(issue, formula = null, opts = {}) {
   const own = fill("Constraints")
   const constraints = [
     ...(own ? [own] : (pack?.constraints ?? []).map((c) => "- " + c)),
-    "- Nothing is sent to a person, published, deployed or paid unattended: a message, post or contract is a draft waiting for the owner's yes.",
+    "- This run builds and tests; it does not itself send to a person, publish, deploy, pay or delete. Live sends happen only inside the loops, under their caps, quiet hours and gates (D-20261212-loops-on-the-clock). A step that needs a person (a QR, a deploy, a delete) ends the run with one `!` line in a comment and the `needs:human` label.",
+    "- Green before push: typecheck and tests pass on main, or stop at the first red and report it.",
     "- A client is named by its CRM record id only; no phone numbers, emails or keys in the issue or the reply.",
   ]
   const deliverable = [

@@ -606,7 +606,7 @@ export function toSubSprint(raw, base, taken = new Set(), { keepIds = false } = 
       id: idOf.get(key),
       dept,
       repo: str(x?.repo) || base.repo || "hogwarts",
-      needs: [],
+      needs: strs(x?.needs),
       title: oneLine(x?.title),
       owner: str(x?.owner) || null,
       points: typeof x?.points === "string" ? Number(x.points) : x?.points ?? 2,
@@ -622,6 +622,13 @@ export function toSubSprint(raw, base, taken = new Set(), { keepIds = false } = 
       state: null,
       story: str(x?.story) || null,
       ...(strs(x?.dod).length ? { dod: strs(x.dod) } : {}),
+      // the issue-standard fields survive the insert (a task's own acceptance becomes its Definition of done)
+      ...(str(x?.outcome) ? { outcome: str(x.outcome) } : {}),
+      ...(str(x?.why) ? { why: str(x.why) } : {}),
+      ...(str(x?.scope) ? { scope: str(x.scope) } : {}),
+      ...(strs(x?.acceptance).length ? { acceptance: strs(x.acceptance) } : {}),
+      ...(str(x?.evidence) ? { evidence: str(x.evidence) } : {}),
+      ...(x?.gate === "human" ? { gate: "human" } : {}),
     }
   })
   const goal = r.goal && typeof r.goal === "object" ? { en: str(r.goal.en), ar: str(r.goal.ar) } : typeof r.goal === "string" ? { en: str(r.goal), ar: str(r.goal) } : base.goal ?? { en: "", ar: "" }
