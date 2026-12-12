@@ -14,6 +14,7 @@ import { createApprovalToken } from "@/lib/social-token";
 import { parseUnknownMark } from "@/lib/social-reap";
 import { listRenderedBriefs } from "@/lib/social-media-brief";
 import { db } from "@/lib/db";
+import { adEligibleVariant, adMarks, type AdMark } from "@/lib/social-ads";
 import {
   briefAsAsset,
   getShowroomData,
@@ -1455,6 +1456,10 @@ export interface QueuedVariant {
   when: string;
   /** A scheduled post is one card: every platform it still goes to. */
   channels?: string[];
+  /** The paid boost on this post's Facebook variant, when it has one (kun#422). */
+  ad?: AdMark;
+  /** True when this post can take an ad: a Facebook video, waiting or live. */
+  adEligible?: boolean;
 }
 
 export interface QueuedVariantsResult {
@@ -1518,6 +1523,10 @@ export interface QueueRow {
   locked: boolean;
   /** A scheduled post is one card: every platform it still goes to. */
   channels?: string[];
+  /** The paid boost on this post's Facebook variant, when it has one (kun#422). */
+  ad?: AdMark;
+  /** True when this post can take an ad: a Facebook video, waiting or live. */
+  adEligible?: boolean;
 }
 
 export interface QueueRowsResult {
@@ -1614,6 +1623,18 @@ async function readQueueRows(
   ]);
 }
 
+/** The ad fields of a queue card: only present when they say something, so older readers see the same rows. */
+function adFields(
+  row: QueueDbRow,
+  marks: Map<string, AdMark>,
+): { ad?: AdMark; adEligible?: boolean } {
+  const ad = row.channel === "facebook" ? marks.get(row.id) : undefined;
+  return {
+    ...(ad ? { ad } : {}),
+    ...(adEligibleVariant(row) ? { adEligible: true } : {}),
+  };
+}
+
 export async function listQueued(brand?: string): Promise<QueuedVariantsResult> {
   try {
     const [scheduled, published] = await readQueueRows(false, brand);
@@ -1621,10 +1642,14 @@ export async function listQueued(brand?: string): Promise<QueuedVariantsResult> 
       ...onePerPost(scheduled),
       ...published.map((row) => ({ row, channels: undefined as string[] | undefined })),
     ];
+    const marks = await adMarks(
+      cards.filter((c) => c.row.channel === "facebook").map((c) => c.row.id),
+    );
     const variants: QueuedVariant[] = cards.map(({ row, channels }) => {
       const isScheduled = row.status === "scheduled";
       return {
         ...(channels ? { channels } : {}),
+        ...adFields(row, marks),
         id: row.id,
         kind: isScheduled ? ("scheduled" as const) : ("published" as const),
         brand: row.piece.brand,
@@ -1660,6 +1685,12 @@ export async function listQueueRows(brand?: string): Promise<QueueRowsResult> {
       brand,
     );
     const rows: QueueRow[] = [];
+    const marks = await adMarks(
+      [scheduled, paused ?? [], sending, failed, published]
+        .flat()
+        .filter((r) => r.channel === "facebook")
+        .map((r) => r.id),
+    );
     const push = (
       kind: QueueRow["kind"],
       list: QueueDbRow[],
@@ -1690,6 +1721,7 @@ export async function listQueueRows(brand?: string): Promise<QueueRowsResult> {
             kind === "published" ||
             isUnknownResult(row.result),
           ...(channels ? { channels } : {}),
+          ...adFields(row, marks),
         });
       }
     };

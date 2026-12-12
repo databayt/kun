@@ -5978,6 +5978,33 @@
             "Pre-flight: resolve the brand and its wired DISTRIBUTION_CHANNELS; refuse Slack as a destination and say why",
             "Stage 1 /calendar — pick the slot from pillars.json (skipped when the topic arrived as an argument)",
             "Stage 2 /draft — the FULL draft: Arabic-first core piece, platform-native variants, and its media set",
+            "publish"
+          ]
+        },
+        {
+          "name": "ad",
+          "effect": "Boost a published video post as a paid ad — budget, on/off, spend and reach, through kun",
+          "order": [
+            {
+              "type": "familiar",
+              "name": "marketing"
+            },
+            {
+              "type": "skill",
+              "name": "/ad"
+            }
+          ],
+          "steps": [
+            "posts: pick an eligible published video post and its variant id",
+            "add with whole dollars and 1-30 days (at most $50), then on only after Abdout's yes",
+            "list/numbers read state, spend, reach and plays; off pauses at once",
+            "Sudan is refused by Meta (#2641) — never work around it; never type card details"
+          ],
+          "connects": [
+            "measure",
+            "publish"
+          ],
+          "depends": [
             "Stage 3 media — pick from library.json first; generate only on a miss (/higgs text-free, /carousel text-bearing), then attach; a failure downgrades to a text post, it does not stop the chain",
             "Stage 4 /approve — HARD STOP. The review queue on /social/publish is the primary gate; a signed link covers a remote approver. No human yes, no publish, ever",
             "Stage 5 /publish — drain lane (now or scheduled), hermes lane, or a copy-out block for whatsapp",

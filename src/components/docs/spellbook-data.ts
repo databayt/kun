@@ -3068,6 +3068,20 @@ export const schools: School[] = [
           "Stage 5 /publish — drain lane (now or scheduled), hermes lane, or a copy-out block for whatsapp",
           "Stage 6 /measure — deferred; numbers do not exist for an hour",
         ],
+      {
+        name: "ad",
+        effect:
+          "Boost a published video post as a paid ad — budget, on/off, spend and reach, through kun",
+        order: [f("marketing"), s("/ad")],
+        steps: [
+          "posts: pick an eligible published video post and its variant id",
+          "add with whole dollars and 1-30 days (at most $50), then on only after Abdout's yes",
+          "list/numbers read state, spend, reach and plays; off pauses at once",
+          "Sudan is refused by Meta (#2641) — never work around it; never type card details",
+        ],
+        connects: ["measure", "publish"],
+        depends: ["publish"],
+      },
         connects: [
           "calendar",
           "draft",

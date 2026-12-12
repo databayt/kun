@@ -1,11 +1,51 @@
 ---
 title: "Campaigns"
-description: "The ads plan: a Click-to-WhatsApp campaign on the best organic reel, an Instant Form ad set, kill rules, and a budget that /decide sets"
+description: "Paid boosts of Facebook video posts are live (the recipe, limits, Sudan blocked), plus the ads plan: Click-to-WhatsApp, Instant Form, kill rules"
 ---
 
 # Campaigns
 
-> Ads are strategy only until a `/decide` sets a budget ([#333](https://github.com/databayt/kun/issues/333)). The plan is one Click-to-WhatsApp campaign behind the best organic reel of the week, aimed at school owners and principals in Sudan and at Sudanese schools in Saudi Arabia, with a second ad set that uses an Instant Form asking one question. Kill rules decide what stops. The budget is set by `/decide`, not here.
+> Boosting a Facebook video post is live ([#422](https://github.com/databayt/kun/issues/422)): see [Ad](#ad). The rest of this page is the campaign plan, which stays strategy until a `/decide` sets a budget ([#333](https://github.com/databayt/kun/issues/333)). The plan is one Click-to-WhatsApp campaign behind the best organic reel of the week, aimed at school owners and principals in Sudan and at Sudanese schools in Saudi Arabia, with a second ad set that uses an Instant Form asking one question. Kill rules decide what stops. The budget is set by `/decide`, not here.
+
+## Ad
+
+A team member puts money behind one Balqalam video post, from the Kun app or the `ad` skill ([/docs/marketing/campaigns#ad](/docs/marketing/campaigns#ad)). The server is `src/lib/social-ads.ts`; the only file that talks to Meta is `src/lib/meta-ads.ts`.
+
+| Where | What you do |
+| --- | --- |
+| Kun app, Ads tab | Add, switch on or off, change dollars and days, remove; see spend, reach and plays |
+| Kun app, queue | A post that can take an ad shows an AD marker; a planned or live ad shows its state |
+| `ad` skill | The same operations from a terminal |
+| API | `GET /api/machine/social/ads?brand=`, `POST /api/machine/social/ads` (ops `add`, `enable`, `disable`, `budget`, `remove`) |
+
+A post scheduled for later can carry a planned ad: the drain publishes the post, then launches the ad on the same run.
+
+### Limits (enforced on the server)
+
+| Rule | Value |
+| --- | --- |
+| Budget | Whole dollars, the TOTAL for the run, 1 to 50 |
+| Days | Whole days, 1 to 30 |
+| Daily floor | At least $1 a day, so dollars >= days |
+| Eligible post | A Facebook variant with a video, scheduled, paused or published |
+| Per post | One ad at a time; an ended or failed ad can be replaced |
+| Countries | `META_ADS_COUNTRIES`, default `SA` |
+| Sudan | Blocked: Meta refuses `SD` with error #2641 |
+
+### The recipe (proven live)
+
+| Step | Call |
+| --- | --- |
+| Campaign | `POST /{act}/campaigns`: `OUTCOME_ENGAGEMENT`, `special_ad_categories=[]`, `is_adset_budget_sharing_enabled=false` |
+| Ad set | `POST /{act}/adsets`: `lifetime_budget` in cents, `start_time` and `end_time` in unix seconds (ISO strings were refused as "end date in the past"), `IMPRESSIONS`, `THRUPLAY`, `ON_VIDEO`, `LOWEST_COST_WITHOUT_CAP`, ages 25 to 65, Advantage audience off |
+| Creative | `POST /{act}/adcreatives` with `object_story_id=<pageId>_<postId>` on the existing post; no button, a call to action is not possible on an existing post |
+| Ad | `POST /{act}/ads` |
+| Change | `POST /{id}` with `status` `ACTIVE`, `PAUSED` or `DELETED`; budget and end on the ad set |
+| Numbers | `GET /{ad}/insights`: spend, reach, impressions, ThruPlays; refreshed by the daily metrics cron |
+
+A video post's stored id may be the video id; the post id comes from `GET /{video}?fields=post_id`. The credentials are `META_ADS_TOKEN` and `META_AD_ACCOUNT_ID`; without the token every ad call answers "Ads are not connected". When Meta refuses a change, its own sentence is shown.
+
+Every launch spends real money from a real card. A planned ad launches only once, and a failed launch keeps Meta's sentence on the ad.
 
 ## Budget
 

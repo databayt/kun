@@ -27,6 +27,7 @@ import { db } from "@/lib/db";
 import { getFacebookPostMetrics } from "@/lib/facebook-metrics";
 import type { MetricsFailure } from "@/lib/facebook-metrics";
 import { sendReview } from "@/lib/social-review";
+import { refreshNumbers } from "@/lib/social-ads";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -270,6 +271,14 @@ export async function GET(request: Request): Promise<Response> {
     await sendReview(message, "social metrics");
   }
 
+  // Paid-ad numbers ride the same cron. Guarded: never breaks the organic read.
+  let ads: { read: number; ended: number } | undefined;
+  try {
+    ads = await refreshNumbers();
+  } catch (err: unknown) {
+    console.error("[social/metrics] ads", err instanceof Error ? err.message : err);
+  }
+
   if (results.length) {
     console.log(
       `[social/metrics] ${results.map((r) => `${r.brand}:${r.status}`).join(" ")}`,
@@ -281,6 +290,7 @@ export async function GET(request: Request): Promise<Response> {
     due: due.length,
     fetched: results.filter((r) => r.status === "fetched").length,
     deferred: due.length - processed,
+    ...(ads ? { ads } : {}),
     results,
   });
 }

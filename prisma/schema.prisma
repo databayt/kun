@@ -99,6 +99,8 @@ model SocialVariant {
   updatedAt DateTime @updatedAt
 
   metrics SocialMetric[]
+  /// A paid boost on this (Facebook) variant, if any.
+  ad      SocialAd?
 
   /// The drain query: due, eligible work in scheduled order.
   @@index([status, scheduledFor])
@@ -825,4 +827,41 @@ model SocialCredential {
   updatedAt    DateTime  @updatedAt
 
   @@unique([brand, channel])
+}
+
+/// A paid Facebook boost on one Facebook variant (kun#422). budgetCents is the
+/// TOTAL lifetime budget; `planned` waits for the drain to publish the post,
+/// then launchPlanned() creates the campaign. Money-bearing: the live ids are
+/// kept so a person can pause or remove it.
+model SocialAd {
+  id        String        @id @default(cuid())
+  variant   SocialVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  variantId String        @unique
+
+  budgetCents Int
+  days        Int
+  countries   String[] @default(["SA"])
+  /// planned | active | paused | ended | failed
+  state       String
+
+  /// Resolved page-post id (object_story_id suffix).
+  postId     String?
+  campaignId String?
+  adSetId    String?
+  adId       String?
+  startAt    DateTime?
+  endAt      DateTime?
+
+  spentCents  Int       @default(0)
+  reach       Int?
+  impressions Int?
+  plays       Int?
+  numbersAt   DateTime?
+  error       String?
+
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([state])
 }

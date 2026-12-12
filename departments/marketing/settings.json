@@ -187,6 +187,13 @@
       "when": { "subs": ["social"] }
     },
     {
+      "id": "ads",
+      "label": { "en": "Ads", "ar": "الإعلانات" },
+      "source": "social-ads",
+      "plain": true,
+      "when": { "subs": ["social", "campaigns"] }
+    },
+    {
       "id": "kind",
       "label": { "en": "New", "ar": "جديد" },
       "keys": ["kind", "brand", "channel", "format", "voice"],

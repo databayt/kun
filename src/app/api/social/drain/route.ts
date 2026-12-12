@@ -27,6 +27,7 @@ import {
   videoCheckDecision,
 } from "@/lib/social-reap";
 import { sendReview } from "@/lib/social-review";
+import { launchPlanned } from "@/lib/social-ads";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -403,6 +404,16 @@ export async function GET(request: Request): Promise<Response> {
     );
   }
 
+  // Planned ads launch right after their post is on Facebook. Guarded: an ads
+  // failure must never break the drain.
+  let ads: { launched: number; failed: number } | undefined;
+  try {
+    ads = await launchPlanned();
+    if (ads.launched || ads.failed) console.log(`[social/drain] ads launched:${ads.launched} failed:${ads.failed}`);
+  } catch (err: unknown) {
+    console.error("[social/drain] ads", err instanceof Error ? err.message : err);
+  }
+
   if (results.length || reaped.length) {
     console.log(
       `[social/drain] ${[...reaped, ...results].map((r) => `${r.channel}:${r.status}${r.status === "reaped" ? r.detail : ""}`).join(" ")}`,
@@ -418,6 +429,7 @@ export async function GET(request: Request): Promise<Response> {
     reaped: reaped.length,
     expiredAsks,
     deferred: due.length - processed,
+    ...(ads ? { ads } : {}),
     results: [...reaped, ...results],
   });
 }

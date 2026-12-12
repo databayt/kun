@@ -18,6 +18,7 @@
     "status": "bash scripts/status.sh",
     "carousel:render": "node scripts/render-carousel.mjs",
     "web": "node scripts/web/web.mjs",
+    "ad": "node scripts/ad.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
