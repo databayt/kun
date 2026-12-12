@@ -48,6 +48,9 @@ enum VariantStatus {
   published
   failed
   rejected
+  /// Held back by a person from the queue. The drain reads only `scheduled`,
+  /// so a paused post never goes out; resume returns it to `scheduled`.
+  paused
 }
 
 /// One platform-native adaptation of a piece. The unit that actually publishes.

@@ -887,7 +887,7 @@ export async function claimSentDraft(
       piece: { brand: product },
       text: { in: [...new Set([text, wanted])] },
       OR: [
-        { status: { in: ["scheduled", "publishing"] } },
+        { status: { in: ["scheduled", "paused", "publishing"] } },
         { status: "published", publishedAt: { gte: since } },
         {
           status: "failed",
@@ -1492,7 +1492,7 @@ function readableError(result: string | null | undefined): string | null {
 /** The app's full queue row (`?all=1`). */
 export interface QueueRow {
   id: string;
-  kind: "scheduled" | "sending" | "published" | "failed";
+  kind: "scheduled" | "paused" | "sending" | "published" | "failed";
   brand: string;
   channel: string;
   text: string;
@@ -1587,6 +1587,14 @@ async function readQueueRows(
             take: 100,
             select: QUEUE_SELECT,
           }),
+          // Paused posts stay in the app's queue (never in the public list):
+          // the drain ignores them, a person resumes them.
+          db.socialVariant.findMany({
+            where: { status: "paused", ...byBrand },
+            orderBy: { scheduledFor: "asc" },
+            take: SCHEDULED_CAP,
+            select: QUEUE_SELECT,
+          }),
         ]
       : []),
   ]);
@@ -1633,7 +1641,7 @@ export async function listQueued(brand?: string): Promise<QueuedVariantsResult> 
 /** Everything the app shows: waiting, sending, failed (30 days), and the newest published. */
 export async function listQueueRows(brand?: string): Promise<QueueRowsResult> {
   try {
-    const [scheduled, published, sending, failed] = await readQueueRows(
+    const [scheduled, published, sending, failed, paused] = await readQueueRows(
       true,
       brand,
     );
@@ -1658,7 +1666,7 @@ export async function listQueueRows(brand?: string): Promise<QueueRowsResult> {
           mediaUrls: row.mediaUrls,
           when: at.toISOString(),
           // A scheduled row that was tried before carries why it is retrying.
-          error: kind === "failed" || kind === "scheduled" ? readableError(row.result) : null,
+          error: kind === "failed" || kind === "scheduled" || kind === "paused" ? readableError(row.result) : null,
           url:
             kind === "published" && row.channel === "facebook" && row.externalId
               ? `https://www.facebook.com/${row.externalId}`
@@ -1676,6 +1684,12 @@ export async function listQueueRows(brand?: string): Promise<QueueRowsResult> {
       "scheduled",
       cards.map((c) => c.row),
       new Map(cards.map((c) => [c.row.id, c.channels])),
+    );
+    const pausedCards = onePerPost(paused ?? []);
+    push(
+      "paused",
+      pausedCards.map((c) => c.row),
+      new Map(pausedCards.map((c) => [c.row.id, c.channels])),
     );
     push("sending", sending);
     push("failed", failed);
@@ -1876,7 +1890,7 @@ export async function calendarSlots(brand?: unknown): Promise<CalendarResult> {
       ? ((await db.socialVariant.findMany({
           where: {
             piece: { brand: { in: brands } },
-            status: { in: ["scheduled", "publishing", "published"] },
+            status: { in: ["scheduled", "paused", "publishing", "published"] },
             text: {
               in: consumed.flatMap((d) =>
                 [d.ar, d.en].flatMap((t) => (t ? [t.trim()] : [])),
@@ -2059,6 +2073,10 @@ const queueText = z
   .min(1, "Post content cannot be empty.")
   .max(4000, "Post is too long (max 4000 characters).");
 
+const mediaUrlList = z
+  .array(z.string().trim().url("A media link is not a valid URL.").max(2000))
+  .max(10, "At most 10 media files per post.");
+
 const moveItem = z
   .object({
     kind: z.enum(["scheduled", "draft"]),
@@ -2084,6 +2102,15 @@ const queueOpSchema = z.discriminatedUnion("op", [
     id: z.string().min(1, "Missing id."),
     text: queueText,
     lang: z.enum(["ar", "en"]).optional(),
+    // Scheduled or paused posts only: replaces the media of the whole post.
+    mediaUrls: mediaUrlList.optional(),
+  }),
+  z.object({ op: z.literal("pause"), id: z.string().min(1, "Missing id.") }),
+  z.object({ op: z.literal("resume"), id: z.string().min(1, "Missing id.") }),
+  z.object({
+    op: z.literal("date"),
+    id: z.string().min(1, "Missing id."),
+    at: isoDate,
   }),
   z.object({ op: z.literal("unschedule"), id: z.string().min(1, "Missing id.") }),
   z.object({ op: z.literal("remove"), id: z.string().min(1, "Missing id.") }),
@@ -2114,6 +2141,12 @@ export async function changeQueue(
         return await moveQueued(op.items);
       case "edit":
         return await editQueued(op);
+      case "pause":
+        return await pauseQueued(op.id);
+      case "resume":
+        return await resumeQueued(op.id);
+      case "date":
+        return await redateQueued(op.id, op.at);
       case "unschedule":
         return await unscheduleQueued(op.id, who);
       case "remove":
@@ -2191,12 +2224,16 @@ async function editQueued(
   op: Extract<z.infer<typeof queueOpSchema>, { op: "edit" }>,
 ): Promise<QueueChangeResult> {
   if (op.kind === "scheduled") {
+    const data = {
+      text: op.text,
+      ...(op.mediaUrls ? { mediaUrls: op.mediaUrls } : {}),
+    };
     const done = await db.socialVariant.updateMany({
-      where: { id: op.id, status: "scheduled", ...NOT_UNKNOWN },
-      data: { text: op.text },
+      where: { id: op.id, status: { in: HELD }, ...NOT_UNKNOWN },
+      data,
     });
     if (done.count === 0) throw new QueueRefusal(await whyRefused(op.id));
-    await followSiblings(op.id, { text: op.text });
+    await followSiblings(op.id, data);
     return { ok: true, count: 1 };
   }
   if (!op.lang) return { ok: false, error: "Say which language this text is." };
@@ -2229,8 +2266,16 @@ async function whyRefused(variantId: string): Promise<string> {
  */
 async function followSiblings(
   variantId: string,
-  data: { text?: string; status?: "rejected"; result?: string },
+  data: {
+    text?: string;
+    mediaUrls?: string[];
+    status?: "rejected" | "paused" | "scheduled";
+    scheduledFor?: Date;
+    result?: string;
+  },
   tx: Pick<typeof db, "socialVariant"> = db,
+  /** Which siblings follow: those in this status (default: waiting to go out). */
+  from: "scheduled" | "paused" = "scheduled",
 ): Promise<void> {
   const row = await tx.socialVariant.findUnique({
     where: { id: variantId },
@@ -2238,9 +2283,70 @@ async function followSiblings(
   });
   if (!row) return;
   await tx.socialVariant.updateMany({
-    where: { pieceId: row.pieceId, id: { not: variantId }, status: "scheduled", ...NOT_UNKNOWN },
+    where: { pieceId: row.pieceId, id: { not: variantId }, status: from, ...NOT_UNKNOWN },
     data,
   });
+}
+
+/** Statuses a person may still edit or re-date: waiting for the drain, or held back. */
+const HELD: ("scheduled" | "paused")[] = ["scheduled", "paused"];
+
+/** Pause holds the whole post: the drain only reads `scheduled`, so nothing goes out. */
+async function pauseQueued(id: string): Promise<QueueChangeResult> {
+  const done = await db.socialVariant.updateMany({
+    where: { id, status: "scheduled", ...NOT_UNKNOWN },
+    data: { status: "paused" },
+  });
+  if (done.count === 0) throw new QueueRefusal(await whyRefused(id));
+  await followSiblings(id, { status: "paused" });
+  return { ok: true, count: 1 };
+}
+
+/** Resume returns a paused post to `scheduled`; a time already past moves to just ahead so it is not sent the instant it is released unseen. */
+async function resumeQueued(id: string): Promise<QueueChangeResult> {
+  const row = await db.socialVariant.findUnique({
+    where: { id },
+    select: { status: true, scheduledFor: true },
+  });
+  if (!row || row.status !== "paused") throw new QueueRefusal(QUEUE_CHANGED);
+  const data = {
+    status: "scheduled" as const,
+    ...(resumeTime(row.scheduledFor, new Date())
+      ? { scheduledFor: resumeTime(row.scheduledFor, new Date()) }
+      : {}),
+  };
+  const done = await db.socialVariant.updateMany({
+    where: { id, status: "paused", ...NOT_UNKNOWN },
+    data,
+  });
+  if (done.count === 0) throw new QueueRefusal(await whyRefused(id));
+  await followSiblings(id, data, db, "paused");
+  return { ok: true, count: 1 };
+}
+
+/** Pure: the new time for a resumed post, or undefined to keep its own. */
+export function resumeTime(scheduledFor: Date | null, now: Date): Date | undefined {
+  if (scheduledFor && scheduledFor.getTime() >= now.getTime() + MIN_LEAD_MS) return undefined;
+  return new Date(now.getTime() + MIN_LEAD_MS);
+}
+
+/** Change the time of one waiting or paused post; its platforms follow. */
+async function redateQueued(id: string, at: string): Promise<QueueChangeResult> {
+  const when = new Date(at);
+  if (when.getTime() < Date.now() + MIN_LEAD_MS) {
+    return { ok: false, error: "Pick a time at least 2 minutes from now." };
+  }
+  const row = await db.socialVariant.findUnique({ where: { id }, select: { status: true } });
+  if (!row || (row.status !== "scheduled" && row.status !== "paused")) {
+    throw new QueueRefusal(await whyRefused(id));
+  }
+  const done = await db.socialVariant.updateMany({
+    where: { id, status: row.status, ...NOT_UNKNOWN },
+    data: { scheduledFor: when },
+  });
+  if (done.count === 0) throw new QueueRefusal(await whyRefused(id));
+  await followSiblings(id, { scheduledFor: when }, db, row.status);
+  return { ok: true, count: 1 };
 }
 
 async function removeQueued(id: string, who: string): Promise<QueueChangeResult> {
