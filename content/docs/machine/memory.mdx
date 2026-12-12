@@ -1,17 +1,20 @@
 ---
 title: Memory
-description: Three memory scopes — me, team, org — one fact per file, read and written by every agent on every machine
+description: One memory for driving and operating databayt — every agent and chat model feeds it, one index, one list
 ---
 
 # Memory
 
-> Memory has three scopes. **Me** is private to your Mac. **Team** is private to the company: every teammate's app can read it, and the department only decides what recall brings up. **Org** is public and lives in `kun/.claude/memory`. Nothing secret goes in the public one.
+> There is one memory. No scopes to choose between: the Kun app indexes every piece below into one store, shows it as one list in **Settings → Memory** (each fact tagged by where it came from), and serves it to every agent through the `memory` MCP. New facts are written to the shared team folder by default. Nothing secret, ever. The map of the pieces is `kun/.claude/memory/MAP.md`; the skill is `memory`.
 
-| Scope | Where it lives | Who sees it | Status |
-| --- | --- | --- | --- |
-| me | `~/.kun/memory/me/*.md`; also reads Claude Code's `~/.claude/projects/*/memory` read-only | You, and never leaves the Mac | Native |
-| team | `~/.kun/machine/notes/memory/*.md`, carried by the notes sync (kun's `MachineNote` table) | Every teammate; `dept` filters recall, it is not a wall | Native |
-| org | `kun/.claude/memory/facts` in git | Everyone: public | Live |
+| Source tag | Where it lives | Read as |
+| --- | --- | --- |
+| team | `~/.kun/machine/notes/memory/*.md`, carried by the notes sync to every teammate | read/write, the default write target |
+| mac | `~/.kun/memory/me/*.md` | read/write, only when no notes folder exists |
+| kun | `kun/.claude/memory` in git (public) | read only |
+| claude | `~/.claude/projects/*/memory` (Claude Code) | read only |
+| codex · gemini | `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` | read only, one fact per `##` section |
+| import | `~/.kun/memory/import/` — a chat model's memory export dropped by hand | read only, one fact per `##` section |
 
 The research behind this design is in [Memory research](/docs/machine/memory-research).
 
