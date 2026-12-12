@@ -17,5 +17,9 @@ to a lane in `lanes.$routes`, and the `<kun-route>` hint names it.
 - The main loop **reviews the diff** the agent returns — read it, run the check, then land it.
   A brief is not a hand-off of responsibility.
 - **Hand-edit only** one-file or one-line changes; a brief costs more than the edit.
+- **free** → a bounded coding task with a test that proves it (a fix, tests for pure functions,
+  lint and type fixes, docs) on our own code goes to the pool for $0 through Bash:
+  `kun-free-work.sh --scope <paths> --check "<cmd>" "<brief>"`. Review its diff like an
+  agent's. Never client data, secrets, prod, migrations or judgment calls.
 - **Parallel** independent agents go in one message, each with a **non-overlapping file scope**.
 - **Never Fable in subagents or headless runs** — it bills usage credits with no consent prompt.

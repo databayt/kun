@@ -98,6 +98,7 @@ if [ -n "$CHECK" ]; then
 fi
 echo "== diff (scope)"
 git --no-pager diff --stat -- "${SC[@]}"
+git --no-pager diff -- "${SC[@]}" | head -"${KUN_FREE_WORK_DIFF_LINES:-400}"
 git ls-files --others --exclude-standard -- "${SC[@]}" | sed 's/^/  new: /'
 [ -n "$OUT" ] && exit 3
 [ "$RC" = 0 ] && [ "$CHECK_RC" = 0 ] || exit 1

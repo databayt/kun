@@ -22,8 +22,9 @@ cat > "$T/free" <<'EOF'
 echo "free ${KUN_FREE_COMBO:-?}" >> "$STUB_LOG"
 case "$STUB_FREE" in
   ok) echo '{"type":"result","result":"done","num_turns":3,"modelUsage":{"long":{"contextWindow":200000}}}' ;;
+  ratelimit) echo "API Error: 429 rate limit" >&2; exit 1 ;;
   maxturns) echo '{"type":"result","subtype":"error_max_turns","is_error":true,"num_turns":61,"modelUsage":{"long":{"contextWindow":200000}}}'; exit 1 ;;
-  second-ok) if [ "$KUN_FREE_COMBO" = nvidia/nemo ]; then echo '{"type":"result","result":"done","num_turns":3}'; else echo '{"type":"result","subtype":"error_max_turns","is_error":true,"num_turns":41}'; exit 1; fi ;;
+  second-ok) if [ "$KUN_FREE_COMBO" = nvidia/nemo ]; then echo '{"type":"result","result":"done","num_turns":3}'; else echo "API Error: 429 rate limit" >&2; exit 1; fi ;;
 esac
 EOF
 cat > "$T/claude" <<'EOF'
@@ -52,8 +53,13 @@ expect "free ok: one free attempt, no plan" grep -qx "free long" "$T/log"
 expect "free ok: exit 0, result printed" test "$RC" = 0 -a "$OUT" = done
 
 run t:a maxturns
-expect "max turns is named, not contextWindow" grep -q "second (nvidia/nemo): max turns (61)" "$T/runs.jsonl"
-expect "second try pins another provider's model" grep -qx "free nvidia/nemo" "$T/log"
+expect "max turns is named, not contextWindow" grep -q "fallback: max turns (61)" "$T/runs.jsonl"
+expect "max turns with a fallback at hand: no second try" bash -c "! grep -q 'free nvidia' '$T/log'"
+expect "then the plan fallback on haiku" grep -q "claude .*--model haiku" "$T/log"
+expect "two ledger rows" test "$(wc -l < "$T/runs.jsonl" | tr -d ' ')" = 2
+
+run t:a ratelimit
+expect "a quick failure tries the second model first" grep -qx "free nvidia/nemo" "$T/log"
 expect "then the plan fallback on haiku" grep -q "claude .*--model haiku" "$T/log"
 expect "three ledger rows" test "$(wc -l < "$T/runs.jsonl" | tr -d ' ')" = 3
 

@@ -27,7 +27,8 @@
 #      get a ledger row. Own data and internal output only — client data and secrets never go free.
 #      Since 2026-12-12 (databayt/kun#425) a failed free run first tries ONE other pool model (the
 #      class's first member from another provider), then the fallback lane; while Max is parked
-#      the second free try still runs and only the plan fallback waits.
+#      the second free try still runs and only the plan fallback waits. With a fallback at hand
+#      the second try is skipped after a max-turns stop or a first attempt over 5 minutes.
 #   8. the check (2026-12-12, databayt/kun#428): engine.json → jobs.<job>.check (or $KUN_CHECK), a
 #      shell command run in the caller's folder after a run that exited 0. It grades the output:
 #      a failing check fails the run (and sends a free run down its retry chain); the ledger row
@@ -434,7 +435,8 @@ CHECK_CMD="${KUN_CHECK:-$(python3 -c "import json,sys;j=json.load(open('$ENGINE'
 graded() {  # sets CHECK_STATE (pass|fail|"") and CHECK_WHY; a failed check makes RC 1
     CHECK_STATE=""; CHECK_WHY=""
     if [ -n "$CHECK_CMD" ] && [ "$RC" = 0 ]; then
-        if timeout "${KUN_CHECK_TIMEOUT:-600}" bash -c "$CHECK_CMD" </dev/null >>"$ERRF" 2>&1; then CHECK_STATE=pass
+        local T=(); command -v timeout >/dev/null 2>&1 && T=(timeout "${KUN_CHECK_TIMEOUT:-600}")  # macOS may lack it
+        if ${T[@]+"${T[@]}"} bash -c "$CHECK_CMD" </dev/null >>"$ERRF" 2>&1; then CHECK_STATE=pass
         else CHECK_STATE=fail; CHECK_WHY="check failed: $(printf '%s' "$CHECK_CMD" | cut -c1-80)"; RC=1; fi
     fi
     export KUN_CHECK_STATE="$CHECK_STATE"
@@ -451,7 +453,14 @@ run_all() {
         return 0
     fi
     WHY=$(why_failed); [ -n "$WHY" ] || return 0
-    SECOND=$(second_model)
+    # The second try costs a whole run. When the plan can still rescue it, skip it after a
+    # max-turns stop (another model under the same cap mostly stops there too) or a long first
+    # attempt (seek:google failed after 575 s under a 20-minute caller timeout: two free runs and
+    # Haiku would not fit). Parked, or with no fallback, the second try is the only rescue left.
+    SECOND=""
+    if ! can_fall_back || { [ "${WHY#max turns}" = "$WHY" ] && [ $(( $(date +%s) - STARTED )) -lt "${KUN_FREE_SECOND_WITHIN:-300}" ]; }; then
+        SECOND=$(second_model)
+    fi
     if [ -n "$SECOND" ]; then
         record "$RC" "$TMP" "$STARTED" "free→second ($SECOND): $WHY" free
         echo "kun-claude: $JOB free lane failed ($WHY) — trying once more on $SECOND" >&2
