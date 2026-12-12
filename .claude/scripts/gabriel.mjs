@@ -340,6 +340,10 @@ export function askOf(issue) {
   return { repo, lane, text };
 }
 
+// The mandate judges what an issue asks to DO. A standard issue's "## Metric" section only names what is measured
+// ("Publish success rate"), not an action, so it is left out of the check (databayt/kun#376).
+export const mandateText = (text) => String(text || "").replace(/^##[ \t]*Metrics?[ \t]*$[\s\S]*?(?=^##[ \t]|(?![\s\S]))/gim, "");
+
 export const fingerprint = (issue) => createHash("sha256").update(`${issue.title}\n${issue.body || ""}`).digest("hex").slice(0, 10);
 const FP = /^Gabriel: asked the owner\. Ask fingerprint `([0-9a-f]{10})`/;
 // Pure: what should happen to one ask. No I/O — the fixture tests call this through tick().
@@ -355,7 +359,7 @@ export function decide(issue, comments, permission, pol, ranToday, opts = {}) {
   if (has("done") || has("failed") || has("refused") || has("running")) return { action: "skip" };
   if (!["admin", "maintain", "write"].includes(permission)) return { action: "refuse", reason: `@${issue.author} has no write access to ${pol.repo}; the queue is for the team` };
   const ask = askOf(issue);
-  const kept = pol.ask_patterns.find((p) => p.re.test(ask.text));
+  const kept = pol.ask_patterns.find((p) => p.re.test(mandateText(ask.text)));
   if (kept) return { action: "refuse", reason: `the mandate keeps this for the owner — ${kept.rule}. It is his to do himself, in his own session` };
   if (isAutoAsk(issue, pol, opts.engine)) {
     const autoCap = pol.daily_cap_auto ?? 4;

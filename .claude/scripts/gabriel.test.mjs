@@ -10,7 +10,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bodyFp } from "./lib/fingerprint.mjs";
 import { PROMPT_MARK } from "./prompt.mjs";
-import { decide, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { content: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -371,6 +371,17 @@ test("auto: the mandate still refuses, and a closed-out issue is skipped", () =>
   assert.equal(decide(autoIssue({ labels: ["queue", "auto", "queue:done"] }), [], "admin", pol, 0, { engine: "abdout" }).action, "skip");
   const d = decide(autoIssue({ title: "Deploy to production" }), [], "admin", pol, 0, { engine: "abdout" });
   assert.ok(["refuse", "ask"].includes(d.action));
+});
+test("auto: a metric that names publishing is not an ask to publish", () => {
+  const title = "Call the top three schools";
+  const text = "## Goal\nRewrite variants per platform\n\n## Metric\n- Publish success rate\n\n## Formula\n-";
+  const cs = [{ login: "abdout", body: `${PROMPT_MARK}\n## Task\nx` }];
+  const ok = decide(autoIssue({ body: `${text}\n\n<!-- kun: task=s3-x; sub=marketing.social; fp=${bodyFp(title, text)} -->` }), cs, "admin", pol, 0, { engine: "abdout", autoRan: 0 });
+  assert.equal(ok.action, "run");
+  const bad = decide(autoIssue({ title: "Publish the post to the page" }), cs, "admin", pol, 0, { engine: "abdout", autoRan: 0 });
+  assert.equal(bad.action, "refuse");
+  assert.equal(mandateText("## Goal\nA\n\n## Metric\n- publish\n\n## Parent\nB").includes("publish"), false);
+  assert.ok(mandateText("## Goal\nA\n\n## Metric\n- publish\n\n## Parent\nB").includes("## Parent"));
 });
 test("cli: queue tick against a fixture runs an auto issue and asks for a stranger's", () => {
   const stateDir = mkdtempSync(join(tmpdir(), "gabriel-state-"));
