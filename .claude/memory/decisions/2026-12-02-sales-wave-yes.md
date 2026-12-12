@@ -4,7 +4,7 @@
 **Date**: 2026-12-02
 **Decided by**: founder (Abdout)
 **Type**: 2 (reversible: turn autopilot off in departments/sales/pack.json and `tick` sends nothing)
-**Status**: executing
+**Status**: superseded by D-20261212-loops-on-the-clock
 **Amends**: funnel agent rule 6 (a drafted touch never sends without a recorded human yes), now per wave
 **Reviewed-by**: 2027-01-15
 **Tags**: #sales #funnel #autopilot #drive
