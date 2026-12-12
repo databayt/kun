@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { JOBS_VERSION, applyPaused, buildCatalog, humanCalendar, humanCron, humanInterval, keyForPlist, makeCtx, nextPaused, normCron, parsePlist, parseSchedule, rewriteCalendar, reschedulePaths, reloadCommands, timeOf, parseWorkflow, parseWrangler, planCommands, publicRow, tailText, validateAction } from './jobs.mjs';
+import { modeFields, nextOverride, parseMode, rewriteInterval, rewriteToCalendar, JOBS_VERSION, applyPaused, buildCatalog, humanCalendar, humanCron, humanInterval, keyForPlist, makeCtx, nextPaused, normCron, parsePlist, parseSchedule, rewriteCalendar, reschedulePaths, reloadCommands, timeOf, parseWorkflow, parseWrangler, planCommands, publicRow, tailText, validateAction } from './jobs.mjs';
 
 const F = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'jobs');
 const fx = (n) => readFileSync(join(F, n), 'utf8');
@@ -163,4 +163,36 @@ test('list --json carries time for a launchd job', () => {
   assert.equal(cal.time, '09:00');
   assert.equal(publicRow(cal).time, cal.time);
   assert.equal(rows.find((r) => r.platform === 'launchd' && r.schedule.startsWith('every')).time, null);
+});
+
+test('parseMode: auto | time HH:MM | every N', () => {
+  assert.deepEqual(parseMode(['auto']), { mode: 'auto' });
+  assert.equal(parseMode(['time', '8:30']).at, '08:30');
+  assert.deepEqual(parseMode(['every', '4']), { mode: 'interval', every_hours: 4 });
+  assert.ok(parseMode(['every', '0']).error && parseMode(['time', '25:00']).error && parseMode(['sometimes']).error && parseMode([]).error);
+});
+
+test('nextOverride keeps other keys and replaces the mode fields', () => {
+  assert.deepEqual(nextOverride({ x: 1, schedule: { at: '09:00', auto: { idle_minutes: 5 } } }, { mode: 'interval', every_hours: 6 }), { x: 1, schedule: { at: '09:00', auto: { idle_minutes: 5 }, mode: 'interval', every_hours: 6 } });
+});
+
+test('rewriteInterval swaps the calendar for StartInterval, and rewriteToCalendar the other way', () => {
+  const cal = fx('plist-calendar.json') && `<?xml version="1.0"?>\n<plist version="1.0">\n<dict>\n\t<key>Label</key>\n\t<string>x</string>\n\t<key>StartCalendarInterval</key>\n\t<dict>\n\t\t<key>Hour</key>\n\t\t<integer>7</integer>\n\t\t<key>Minute</key>\n\t\t<integer>0</integer>\n\t</dict>\n\t<key>RunAtLoad</key>\n\t<true/>\n</dict>\n</plist>\n`;
+  const a = rewriteInterval(cal, 14400);
+  assert.ok(!/StartCalendarInterval/.test(a.xml) && /<key>StartInterval<\/key>\s*<integer>14400<\/integer>/.test(a.xml) && /RunAtLoad/.test(a.xml));
+  assert.equal(rewriteInterval(a.xml, 7200).xml.match(/<integer>7200<\/integer>/).length, 1);
+  const b = rewriteToCalendar(a.xml, { hour: 8, minute: 5, weekday: null });
+  assert.ok(!/StartInterval/.test(b.xml) && /<integer>8<\/integer>/.test(b.xml) && /<integer>5<\/integer>/.test(b.xml));
+  assert.ok(rewriteToCalendar(cal, { hour: 9, minute: 0, weekday: null }).xml.includes('<integer>9</integer>'));
+});
+
+test('modeFields: a modes job reads schedule + status, a plain job its plist', () => {
+  const e = { modes: ['auto', 'time', 'interval'], schedule: { mode: 'auto', at: '08:00', every_hours: 4 } };
+  const f = modeFields('sub-tick', e, { interval: 900 }, { override: { schedule: { mode: 'time', at: '09:30' } }, status: { go: false, why: 'waiting: on battery', lastRun: '2026-12-12T08:00:00.000Z' } }, null);
+  assert.deepEqual(f, { modes: e.modes, mode: 'time', at: '09:30', every: 4, waiting: 'waiting: on battery', lastRun: '2026-12-12T08:00:00.000Z' });
+  assert.equal(modeFields('sub-tick', e, { interval: 900 }, { status: { go: true, why: 'go: x' } }, null).waiting, null);
+  const p = modeFields('cadence', {}, { calendar: { Hour: 7, Minute: 30 } }, null, { ts: '2026-12-12T07:30:00Z' });
+  assert.deepEqual(p, { mode: 'time', at: '07:30', every: null, waiting: null, lastRun: '2026-12-12T07:30:00Z' });
+  assert.equal(modeFields('x', {}, { interval: 21600 }, null, null).every, 6);
+  assert.ok(!('modes' in p));
 });

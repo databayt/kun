@@ -17,14 +17,14 @@
 		<string>--</string>
 		<string>/bin/bash</string>
 		<string>-c</string>
-		<string>/opt/homebrew/bin/node /Users/abdout/kun/.claude/scripts/sub-tick.mjs tick; a=$?; /opt/homebrew/bin/node /Users/abdout/kun/.claude/scripts/gabriel.mjs queue tick; b=$?; [ "$a" -ne 0 ] &amp;&amp; exit "$a"; exit "$b"</string>
+		<string>/opt/homebrew/bin/node /Users/abdout/kun/.claude/scripts/sub-tick.mjs tick; a=$?; [ "$a" -eq 75 ] &amp;&amp; exit 0; /opt/homebrew/bin/node /Users/abdout/kun/.claude/scripts/gabriel.mjs queue tick; b=$?; [ "$a" -ne 0 ] &amp;&amp; exit "$a"; exit "$b"</string>
 	</array>
 	<key>StandardErrorPath</key>
 	<string>/Users/abdout/.claude/logs/sub-tick-launchd.err</string>
 	<key>StandardOutPath</key>
 	<string>/Users/abdout/.claude/logs/sub-tick-launchd.out</string>
 	<key>StartInterval</key>
-	<integer>14400</integer>
+	<integer>900</integer>
 	<key>RunAtLoad</key>
 	<true/>
 	<key>WorkingDirectory</key>

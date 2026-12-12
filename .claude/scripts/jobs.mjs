@@ -11,6 +11,13 @@
 //       rewrites StartCalendarInterval in ~/Library/LaunchAgents/<label>.plist and in the repo source plist
 //       (scripts/**/launchd/<label>.plist) and prints the launchctl bootout/bootstrap it would run; --apply runs them.
 //       --dry-run writes nothing. A launchd row's JSON carries `time` (HH:MM, or null when it is not one daily slot).
+//   node jobs.mjs mode <key> auto | time HH:MM | every <N> [--apply] [--dry-run] [--json]
+//       how a job decides when to run. A job whose engine.json entry lists `modes` (sub-tick) keeps its schedule in
+//       engine.json and a per-machine override ~/.claude/state/<key>/config.json ({schedule:{mode,at,every_hours}}):
+//       `mode` writes that file, no plist change. Any other launchd job: `time HH:MM` = reschedule; `every N` rewrites
+//       the plist to StartInterval N*3600 (drops StartCalendarInterval) like reschedule; `auto` is refused.
+//       list --json rows add: modes (array|absent), mode (auto|time|interval|null), at (HH:MM|null), every (hours|null),
+//       waiting (why the job is holding, or null), lastRun (ISO|null).
 //   node jobs.mjs version                      JOBS_VERSION (the Machine app sniffs it)
 //
 // It judges nothing: health comes from runs.sh --json (the judge) and supervise.json (cloud rows,
@@ -23,6 +30,7 @@
 // and the supervisor leaves the job alone.
 import { execFileSync } from 'node:child_process';
 import { closeSync, existsSync, globSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { mergeSchedule, configFile, statusFile } from './job-schedule.mjs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -197,6 +205,64 @@ export function rewriteCalendar(xml, spec) {
   const dict = `<dict>\n${lines.join('\n')}\n${ind}</dict>`;
   return { xml: xml.replace(re, `${ind}<key>StartCalendarInterval</key>${nl}${dict}`), replaced: entries };
 }
+/** The scheduling fields of a launchd row: a `modes` job reads its merged schedule + status.json; any other job reads its plist + ledger. */
+export function modeFields(key, e, pl, st, ledger) {
+  const timeAt = timeOf(pl.calendar);
+  if (Array.isArray(e?.modes) && e.modes.length) {
+    const sch = mergeSchedule(e.schedule, st?.override?.schedule);
+    const status = st?.status ?? {};
+    return { modes: e.modes, mode: sch.mode, at: sch.at ?? null, every: Number(sch.every_hours) || null, waiting: status.go === false && status.why ? status.why : null, lastRun: status.lastRun ?? null };
+  }
+  return { mode: timeAt ? 'time' : pl.interval ? 'interval' : null, at: timeAt, every: pl.interval ? Math.round((pl.interval / 3600) * 100) / 100 : null, waiting: null, lastRun: ledger?.ts ?? null };
+}
+
+// ── mode (pure parts) ─────────────────────────────────────────────────────────────────────────
+/** ["auto"] | ["time","08:00"] | ["every","4"] → { mode, at?, every_hours? } or { error }. */
+export function parseMode(args) {
+  const a = (args ?? []).map((x) => String(x).trim()).filter(Boolean);
+  const usage = 'usage: mode <key> auto | time HH:MM | every <N hours>';
+  if (a[0] === 'auto' && a.length === 1) return { mode: 'auto' };
+  if (a[0] === 'time' && a.length === 2) {
+    const t = parseSchedule([a[1]]);
+    return t.error ? { error: t.error } : { mode: 'time', at: hhmm(t.hour, t.minute), spec: t };
+  }
+  if (a[0] === 'every' && a.length === 2) {
+    const n = Number(a[1]);
+    return Number.isFinite(n) && n > 0 && n <= 168 ? { mode: 'interval', every_hours: n } : { error: `"${a[1]}" is not a number of hours (0 < N <= 168)` };
+  }
+  return { error: usage };
+}
+/** The override file's next content: the old file with schedule.mode (+ at / every_hours) replaced. Pure. */
+export function nextOverride(old, m) {
+  const sch = { ...(old?.schedule ?? {}), mode: m.mode };
+  if (m.at) sch.at = m.at;
+  if (m.every_hours) sch.every_hours = m.every_hours;
+  return { ...(old ?? {}), schedule: sch };
+}
+/** plist XML → XML with StartCalendarInterval removed and StartInterval = seconds. Pure. { xml, replaced, error }. */
+export function rewriteInterval(xml, seconds) {
+  const cal = /[ \t]*<key>StartCalendarInterval<\/key>\s*(?:<dict>[\s\S]*?<\/dict>|<array>[\s\S]*?<\/array>)[ \t]*\n?/;
+  const had = cal.test(xml);
+  let out = xml.replace(cal, '');
+  const si = /(<key>StartInterval<\/key>\s*)<integer>\d+<\/integer>/;
+  if (si.test(out)) out = out.replace(si, `$1<integer>${seconds}</integer>`);
+  else {
+    const i = out.lastIndexOf('</dict>');
+    if (i < 0) return { error: 'the plist has no closing </dict>' };
+    out = `${out.slice(0, i)}\t<key>StartInterval</key>\n\t<integer>${seconds}</integer>\n${out.slice(i)}`;
+  }
+  return { xml: out, replaced: had ? 1 : 0 };
+}
+/** Like rewriteCalendar, but a plist that runs on StartInterval gets the calendar instead (StartInterval removed). Pure. */
+export function rewriteToCalendar(xml, spec) {
+  const r = rewriteCalendar(xml, spec);
+  if (!r.error) return r;
+  const stripped = xml.replace(/[ \t]*<key>StartInterval<\/key>\s*<integer>\d+<\/integer>[ \t]*\n?/, '');
+  const i = stripped.lastIndexOf('</dict>');
+  if (i < 0) return { error: 'the plist has no closing </dict>' };
+  const body = [`\t<key>StartCalendarInterval</key>`, `\t<dict>`, `\t\t<key>Hour</key>`, `\t\t<integer>${spec.hour}</integer>`, `\t\t<key>Minute</key>`, `\t\t<integer>${spec.minute}</integer>`, ...(spec.weekday != null ? [`\t\t<key>Weekday</key>`, `\t\t<integer>${spec.weekday}</integer>`] : []), `\t</dict>`].join('\n');
+  return { xml: `${stripped.slice(0, i)}${body}\n${stripped.slice(i)}`, replaced: 0 };
+}
 /** The plist files a reschedule touches: the live LaunchAgent plus the repo source(s). */
 export function reschedulePaths(ctx, label, glob = globSync) {
   const live = join(ctx.la, `${label}.plist`);
@@ -337,6 +403,12 @@ export function buildCatalog(inp, now = Date.now()) {
     logs: o.logs ?? null,
     paused: false,
     actions: [],
+    modes: o.modes,
+    mode: o.mode ?? null,
+    at: o.at ?? null,
+    every: o.every ?? null,
+    waiting: o.waiting ?? null,
+    lastRun: o.lastRun ?? null,
     _id: o.id,
     _plist: o.plist,
     _file: o.file,
@@ -383,6 +455,7 @@ export function buildCatalog(inp, now = Date.now()) {
         owner: e?.owner ?? 'kun',
         schedule,
         time: timeOf(pl.calendar),
+        ...modeFields(key, e, pl, (inp.modeState ?? {})[key], (inp.ledger ?? {})[key]),
         next: matchers ? nextFire(matchers, now, 62) : null,
         state,
         why,
@@ -673,7 +746,11 @@ export function gather(ctx, opts = {}) {
   }
   const sup = readJson(ctx.sup, {});
   const issues = opts.gh ? ghIssues(ctx, engine) : {};
-  return { engine, plists, hermes, hermesLogs, runsRows, sup, paused: readJson(ctx.paused, {}), workflows, wranglers, cronMaps, launchctl, disabled, logs, ledger, issues };
+  const modeState = {};
+  for (const [k, v] of Object.entries(jobs)) {
+    if (!k.startsWith('$') && Array.isArray(v?.modes)) modeState[k] = { override: readJson(configFile(k, ctx.home), {}), status: readJson(statusFile(k, ctx.home), {}) };
+  }
+  return { engine, plists, modeState, hermes, hermesLogs, runsRows, sup, paused: readJson(ctx.paused, {}), workflows, wranglers, cronMaps, launchctl, disabled, logs, ledger, issues };
 }
 
 /** Open job-health issues by key, from GitHub: opt-in (--gh), cached 5 minutes. */
@@ -730,11 +807,16 @@ function fail(msg, json, extra = {}) {
 function reschedule(ctx, rest, pos, flag, json) {
   const key = pos[0];
   const spec = parseSchedule(pos.slice(1));
-  if (!key || spec.error) return fail(spec?.error ?? 'usage: reschedule <key> <HH:MM | weekday HH:MM>', json, { key, action: 'reschedule' });
+  if (!key || spec.error) return fail(spec?.error ?? 'usage: reschedule <key> <HH:MM | weekday HH:MM>', json, { key, action });
+  const when = `${spec.weekday != null ? DOW[spec.weekday] + ' ' : ''}${hhmm(spec.hour, spec.minute)}`;
+  return rewriteJob(ctx, key, flag, json, 'reschedule', (xml) => rewriteCalendar(xml, spec), when);
+}
+/** Rewrite every plist of a launchd job with `rewrite(xml)` and print or run the reload. */
+function rewriteJob(ctx, key, flag, json, action, rewrite, when) {
   const rows = catalog(ctx);
   const row = rows.find((r) => r.key === key);
-  if (!row) return fail(`no such job "${key}"`, json, { key, action: 'reschedule' });
-  if (row.platform !== 'launchd' || !row.label) return fail(`${key} is a ${row.platform} job: only launchd jobs are rescheduled here`, json, { key, action: 'reschedule' });
+  if (!row) return fail(`no such job "${key}"`, json, { key, action });
+  if (row.platform !== 'launchd' || !row.label) return fail(`${key} is a ${row.platform} job: only launchd jobs are rescheduled here`, json, { key, action });
   const dry = flag('--dry-run');
   const touched = [];
   for (const file of reschedulePaths(ctx, row.label)) {
@@ -742,15 +824,15 @@ function reschedule(ctx, rest, pos, flag, json) {
       touched.push({ file, status: 'missing' });
       continue;
     }
-    const r = rewriteCalendar(readFileSync(file, 'utf8'), spec);
-    if (r.error) return fail(`${file}: ${r.error}`, json, { key, action: 'reschedule' });
+    const r = rewrite(readFileSync(file, 'utf8'));
+    if (r.error) return fail(`${file}: ${r.error}`, json, { key, action });
     if (!dry) {
       const tmp = `${file}.tmp-${process.pid}`;
       writeFileSync(tmp, r.xml);
       const lint = sh('plutil', ['-lint', tmp]);
       if (!lint.ok && !/ENOENT/.test(lint.err ?? '')) {
         sh('rm', ['-f', tmp]);
-        return fail(`plutil refused the rewritten ${file}: ${lint.out || lint.err}`, json, { key, action: 'reschedule' });
+        return fail(`plutil refused the rewritten ${file}: ${lint.out || lint.err}`, json, { key, action });
       }
       renameSync(tmp, file);
     }
@@ -758,18 +840,41 @@ function reschedule(ctx, rest, pos, flag, json) {
   }
   const plan = reloadCommands(row.label, touched[0]?.file ?? join(ctx.la, `${row.label}.plist`), ctx.uid);
   const shown = plan.map((p) => [p.cmd, ...p.argv].join(' '));
-  const when = `${spec.weekday != null ? DOW[spec.weekday] + ' ' : ''}${hhmm(spec.hour, spec.minute)}`;
   if (flag('--apply') && !dry) {
     for (const p of plan) {
       const r = sh(p.cmd, p.argv);
-      if (!r.ok && !(p.argv[0] === 'bootout' && /not (found|loaded)|No such process|Could not find/i.test(`${r.err}${r.out}`))) return fail(`${shown.join('; ')} failed at ${p.argv[0]}: ${r.err || r.out}`, json, { key, action: 'reschedule', touched, commands: shown });
+      if (!r.ok && !(p.argv[0] === 'bootout' && /not (found|loaded)|No such process|Could not find/i.test(`${r.err}${r.out}`))) return fail(`${shown.join('; ')} failed at ${p.argv[0]}: ${r.err || r.out}`, json, { key, action, touched, commands: shown });
     }
   }
   const applied = flag('--apply') && !dry;
-  if (json) return console.log(JSON.stringify({ ok: true, key, action: 'reschedule', time: when, dry_run: dry, applied, touched, commands: shown }));
+  if (json) return console.log(JSON.stringify({ ok: true, key, action, time: when, dry_run: dry, applied, touched, commands: shown }));
   for (const t of touched) console.log(`${t.status}: ${t.file}${t.replaced > 1 ? ` (replaced ${t.replaced} entries with one)` : ''}`);
   console.log(`${key} now fires ${when}`);
   console.log(applied ? `ran: ${shown.join('; ')}` : `${dry ? 'would run' : 'to load it, run (or add --apply)'}: ${shown.join('; ')}`);
+}
+
+function setMode(ctx, rest, pos, flag, json) {
+  const key = pos[0];
+  const m = parseMode(pos.slice(1));
+  const fl = { key, action: 'mode' };
+  if (!key || m.error) return fail(m?.error ?? 'usage: mode <key> auto | time HH:MM | every <N>', json, fl);
+  const row = catalog(ctx).find((r) => r.key === key);
+  if (!row) return fail(`no such job "${key}"`, json, fl);
+  const dry = flag('--dry-run');
+  const modes = readJson(join(ctx.kun, '.claude', 'engine.json'), {})?.jobs?.[key]?.modes;
+  if (Array.isArray(modes) && modes.length) {
+    const want = m.mode;
+    if (!modes.includes(want)) return fail(`${key} does not offer mode "${want}" (${modes.join(', ')})`, json, fl);
+    const file = configFile(key, ctx.home);
+    const next = nextOverride(readJson(file, {}), m);
+    if (!dry) writeJsonAtomic(file, next);
+    if (json) return console.log(JSON.stringify({ ok: true, key, action: 'mode', mode: m.mode, at: m.at ?? null, every: m.every_hours ?? null, file, dry_run: dry, wrote: next }));
+    return console.log(`${dry ? 'would write' : 'wrote'} ${file}: ${JSON.stringify(next.schedule)} (no plist change)`);
+  }
+  if (m.mode === 'auto') return fail(`${key} is a plain launchd job with no auto mode: use "mode ${key} time HH:MM" or "mode ${key} every N"`, json, fl);
+  if (row.platform !== 'launchd' || !row.label) return fail(`${key} is a ${row.platform} job: only launchd jobs change mode here`, json, fl);
+  if (m.mode === 'time') return rewriteJob(ctx, key, flag, json, 'mode', (xml) => rewriteToCalendar(xml, m.spec), m.at);
+  return rewriteJob(ctx, key, flag, json, 'mode', (xml) => rewriteInterval(xml, Math.round(m.every_hours * 3600)), `every ${m.every_hours} h`);
 }
 
 function main(argv) {
@@ -779,7 +884,7 @@ function main(argv) {
   const json = flag('--json');
   const ctx = makeCtx();
   if (!cmd || cmd === 'help' || cmd === '--help') {
-    console.log('usage: jobs.mjs list [--json|--md] [--gh] | run|pause|resume <key> [--dry-run] [--json] | reschedule <key> <HH:MM | weekday HH:MM> [--apply] [--dry-run] | log <key> [--lines N] | version');
+    console.log('usage: jobs.mjs list [--json|--md] [--gh] | run|pause|resume <key> [--dry-run] [--json] | reschedule <key> <HH:MM | weekday HH:MM> [--apply] [--dry-run] | mode <key> auto | time HH:MM | every <N> [--apply] [--dry-run] | log <key> [--lines N] | version');
     return;
   }
   if (cmd === 'version') return console.log(JOBS_VERSION);
@@ -789,6 +894,7 @@ function main(argv) {
     return console.log(flag('--md') ? renderMd(rows) : renderTable(rows));
   }
   if (cmd === 'reschedule') return reschedule(ctx, rest, pos, flag, json);
+  if (cmd === 'mode') return setMode(ctx, rest, pos, flag, json);
   const rows = catalog(ctx);
   const key = pos[0];
   const v = validateAction(rows, key, cmd);

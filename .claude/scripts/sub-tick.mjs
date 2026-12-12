@@ -6,8 +6,11 @@
 //       find its sub-sprint for today (departments/sprint.json), pick the next open task issue, compile its
 //       prompt onto the issue (prompt.mjs compile --post) and add the labels `queue` + `auto` if missing.
 //       gabriel.mjs then runs it on its own queue tick (the launchd plist runs `gabriel.mjs queue tick` right
-//       after this). One issue per sub per interval (jobs.sub-tick.every_hours, default 24; state: ~/.claude/state/sub-tick.json). Exit 0 when there is
-//       nothing to do; exit 1 only when a step failed.
+//       after this). The job is a 15-minute heartbeat: before picking, the gate (job-schedule.mjs decide) reads the
+//       merged schedule (engine.json jobs.sub-tick.schedule <- ~/.claude/state/sub-tick/config.json), gathers facts
+//       and decides auto | time | interval. Not now -> prints why, writes ~/.claude/state/sub-tick/status.json and
+//       exits 75 (job-run.sh records `defer`, not a failure). One issue per sub per go (state: ~/.claude/state/sub-tick.json).
+//       Exit 0 when there is nothing to do; exit 1 only when a step failed.
 //
 // The pick: tasks that have an issue and are still open, whose `after` tasks are all closed; highest priority
 // first (P0..P3), then the order in the sprint file. An issue that already carries a terminal queue label
@@ -20,6 +23,9 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { loadSprints, currentSubSprints, today as todayStr } from "./sprint.mjs"
 import { compileIssue, makeGh } from "./prompt.mjs"
+import { decide, gatherFacts, loadSchedule, mergeSchedule, parseDf, parseIdle, parsePower, statusFile } from "./job-schedule.mjs"
+
+export { decide }
 
 const SELF = fileURLToPath(import.meta.url)
 const ROOT = path.resolve(path.dirname(SELF), "../..")
@@ -40,10 +46,10 @@ export const enrolledSubs = (root = ROOT) => {
   const s = readJson(path.join(root, ".claude", "engine.json"), {})?.jobs?.["sub-tick"]?.subs
   return Array.isArray(s) && s.length ? s.filter((x) => typeof x === "string") : DEFAULT_SUBS
 }
-// How often a sub may take its next task (engine.json -> jobs.sub-tick.every_hours; default 24 = once a day).
+// The interval of the `interval` mode (engine.json -> jobs.sub-tick.schedule.every_hours; default 4).
 export const everyHours = (root = ROOT) => {
-  const h = Number(readJson(path.join(root, ".claude", "engine.json"), {})?.jobs?.["sub-tick"]?.every_hours)
-  return Number.isFinite(h) && h > 0 ? h : 24
+  const h = Number(loadSchedule("sub-tick", root).every_hours)
+  return Number.isFinite(h) && h > 0 ? h : 4
 }
 export const stateFile = () => process.env.SUB_TICK_STATE || path.join(os.homedir(), ".claude", "state", "sub-tick.json")
 const prioRank = (p) => (PRIORITIES.includes(p) ? PRIORITIES.indexOf(p) : 9)
@@ -235,13 +241,74 @@ function runTests() {
     const r = tick({ doc: d, subs: ["sales.outreach"], io })
     ok(r.errors.length === 1 && calls.labels.length === 0 && !st["sales.outreach"], "nothing half-done")
   })
+  const D = (...a) => new Date(2026, 11, 12, ...a)
+  const okF = { idleSec: 1800, onAC: true, network: true, loadPerCore: 0.2, freeGb: 100, harness: true, running: false }
+  const auto = (over = {}) => ({ mode: "auto", auto: over })
+  t("decide time: once per local day, after `at`", () => {
+    const s = { mode: "time", at: "08:00" }
+    ok(!decide({ schedule: s, now: D(7, 59), last: null, facts: {} }).go, "before at")
+    ok(decide({ schedule: s, now: D(8, 0), last: null, facts: {} }).go, "at")
+    ok(!decide({ schedule: s, now: D(15, 0), last: D(8, 1), facts: {} }).go, "already today")
+    ok(decide({ schedule: s, now: D(9, 0), last: new Date(2026, 11, 11, 8, 1), facts: {} }).go, "yesterday's run does not count")
+  })
+  t("decide interval: every_hours minus half an hour of slack", () => {
+    const s = { mode: "interval", every_hours: 4 }
+    ok(decide({ schedule: s, now: D(12), last: null, facts: {} }).go, "never ran")
+    ok(!decide({ schedule: s, now: D(12), last: D(9), facts: {} }).go, "3 h: no")
+    ok(decide({ schedule: s, now: D(12, 40), last: D(9), facts: {} }).go, "3.67 h: yes")
+    ok(/every 4 h/.test(decide({ schedule: s, now: D(10), last: D(9), facts: {} }).why), "why")
+  })
+  t("decide auto: all conditions met -> go, with a plain why", () => {
+    const r = decide({ schedule: auto(), now: D(14), last: null, facts: okF })
+    ok(r.go && r.why === "go: you have been idle 30 min, on power", r.why)
+    ok(decide({ schedule: auto(), now: D(2), last: null, facts: { ...okF, idleSec: 5 } }).why === "go: night shift, on power", "night overrides active")
+  })
+  t("decide auto: night window wraps midnight", () => {
+    const a = { ...okF, idleSec: 0 }
+    for (const h of [23, 0, 3, 6]) ok(decide({ schedule: auto(), now: D(h, 30), last: null, facts: a }).go, h + ":30 is night")
+    for (const h of [7, 12, 22]) ok(!decide({ schedule: auto(), now: D(h, 0), last: null, facts: a }).go, h + ":00 is not")
+    ok(decide({ schedule: auto({ night: "01:00-05:00" }), now: D(2), last: null, facts: a }).go, "plain window")
+  })
+  t("decide auto: each condition failing says why and waits", () => {
+    const bad = (facts, now, last, re, over) => {
+      const r = decide({ schedule: auto(over), now: now ?? D(14), last: last ?? null, facts: { ...okF, ...facts } })
+      ok(!r.go && re.test(r.why), re + " vs " + JSON.stringify(r))
+    }
+    bad({ idleSec: 180 }, null, null, /^waiting: you are active \(idle 3 min\)$/)
+    bad({ onAC: false }, null, null, /on battery/)
+    ok(decide({ schedule: auto({ need_power: false }), now: D(14), last: null, facts: { ...okF, onAC: false } }).go, "need_power false ignores the battery")
+    bad({ network: false }, null, null, /no network/)
+    bad({ loadPerCore: 0.9 }, null, null, /busy/)
+    bad({ freeGb: 5 }, null, null, /low disk \(5 GB/)
+    bad({ harness: false }, null, null, /harness/)
+    bad({}, D(14), D(13, 30), /minimum gap/)
+    ok(decide({ schedule: auto(), now: D(14), last: D(12, 50), facts: okF }).go, "gap passed")
+    bad({ running: true }, null, null, /still running/)
+    bad({ idleSec: undefined }, null, null, /cannot tell/)
+    bad({ network: undefined }, null, null, /no network/)
+  })
+  t("mergeSchedule: defaults <- engine <- machine override; auto merges key by key", () => {
+    const m = mergeSchedule({ mode: "time", at: "09:00" }, { mode: "interval", every_hours: 6, auto: { idle_minutes: 5 } })
+    ok(m.mode === "interval" && m.at === "09:00" && m.every_hours === 6 && m.auto.idle_minutes === 5 && m.auto.min_disk_gb === 15, JSON.stringify(m))
+    ok(mergeSchedule({ mode: "nonsense" }).mode === "auto", "unknown mode -> auto")
+    ok(mergeSchedule().auto.night === "23:00-07:00", "defaults")
+  })
+  t("probe parsers: idle, power, df", () => {
+    ok(parseIdle('| |   "HIDIdleTime" = 3000000000\n') === 3, "idle ns -> s")
+    ok(parsePower("Now drawing from 'AC Power'") === true && parsePower("Now drawing from 'Battery Power'") === false && parsePower("") === null, "power")
+    ok(Math.round(parseDf("Filesystem 1024-blocks Used Available Capacity\n/dev/disk3s1 1000 1 2097152 1% /")) === 2, "df")
+  })
+  t("everyHours and loadSchedule read engine.json", () => {
+    ok(everyHours("/nonexistent") === 4 && loadSchedule("sub-tick", "/nonexistent").mode === "auto", "defaults")
+    ok(loadSchedule("sub-tick", ROOT).auto.min_gap_hours === 1, "engine.json schedule present")
+  })
   t("enrolledSubs defaults, and reads engine.json", () => {
     ok(enrolledSubs("/nonexistent").join() === DEFAULT_SUBS.join(), "default")
   })
   console.log("sub-tick: " + pass + " passed, " + fails.length + " failed")
   return fails.length === 0
 }
-function main() {
+async function main() {
   const argv = process.argv.slice(2)
   if (argv.includes("--test")) process.exit(runTests() ? 0 : 1)
   if (argv[0] !== "tick") {
@@ -253,6 +320,24 @@ function main() {
   if (!doc) {
     console.error("sub-tick: departments/sprint.json is missing or not valid JSON")
     process.exit(1)
+  }
+  // The gate: is now the moment? Not now -> say why, record it, exit 75 (deferred, not failed).
+  const schedule = loadSchedule("sub-tick", ROOT)
+  const sf = statusFile("sub-tick")
+  const prev = readJson(sf, {}) ?? {}
+  const now = Date.now()
+  const facts = schedule.mode === "auto" ? await gatherFacts() : {}
+  const gate = decide({ schedule, now, last: prev.lastRun ?? null, facts })
+  const save = (extra) => {
+    if (dry) return
+    fs.mkdirSync(path.dirname(sf), { recursive: true })
+    fs.writeFileSync(sf, JSON.stringify({ ...prev, checkedAt: new Date(now).toISOString(), why: gate.why, mode: schedule.mode, go: gate.go, ...extra }, null, 2) + "\n")
+  }
+  console.log("sub-tick gate (" + schedule.mode + "): " + gate.why)
+  if (argv.includes("--json") && schedule.mode === "auto") console.log(JSON.stringify(facts))
+  if (!gate.go) {
+    save({})
+    process.exit(75)
   }
   const gh = makeGh()
   const file = stateFile()
@@ -274,7 +359,8 @@ function main() {
       },
     },
   }
-  const { rows, errors } = tick({ doc, subs: enrolledSubs(), io, dry, every: everyHours() })
+  const { rows, errors } = tick({ doc, subs: enrolledSubs(), io, dry, every: 0 }) // the gate owns the pacing
+  save({ lastRun: new Date(now).toISOString() })
   console.log(argv.includes("--json") ? JSON.stringify({ rows, errors }, null, 2) : render(rows, dry))
   for (const e of errors) console.error("sub-tick: " + e)
   process.exit(errors.length ? 1 : 0)

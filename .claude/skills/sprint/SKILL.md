@@ -1,7 +1,7 @@
 ---
 name: sprint
 description: Turn a talk about one sub-department into its sprint — epics, stories, standard sub-issues, compiled prompts — and let the morning cron run it
-when_to_use: "Use when a conversation about a sub-department (sales → outreach, marketing → social, …) should become its sprint: definition of done, success metrics, epics → stories → tasks, filed as linked GitHub sub-issues that the 4-hourly sub-tick runs one a day through the issue door. Unlike /issue (one issue) or /plan (one feature's architecture). Triggers on: sprint, write a sprint, sprint for <sub>, epics and stories, file the sprint, سبرنت, خطة السبرنت."
+when_to_use: "Use when a conversation about a sub-department (sales → outreach, marketing → social, …) should become its sprint: definition of done, success metrics, epics → stories → tasks, filed as linked GitHub sub-issues that the self-scheduling sub-tick runs through the issue door. Unlike /issue (one issue) or /plan (one feature's architecture). Triggers on: sprint, write a sprint, sprint for <sub>, epics and stories, file the sprint, سبرنت, خطة السبرنت."
 argument-hint: <dept.sub> [notes]
 lane: judge
 effort: high
@@ -54,7 +54,7 @@ This turns the issue into the five headings: Task, Context, References, Constrai
 
 ## 4. Run (the sixth door)
 
-The `sub-tick` job runs every 4 hours (`engine.json → jobs.sub-tick`; change its time on the Machine Jobs screen). For each enrolled sub it takes the next open task and compiles its prompt. Then `gabriel.mjs queue tick` runs it with no yes, as long as the author and the fingerprint still match. An edited body loses `auto` and waits for a yes again.
+The `sub-tick` job is a 15-minute heartbeat that decides by itself when to work (`engine.json → jobs.sub-tick.schedule`). It has three modes, and the Machine Jobs screen sets the mode (`jobs.mjs mode sub-tick auto | time HH:MM | every N`, written to `~/.claude/state/sub-tick/config.json`). **Auto**, the default, is a night shift: it goes when you are idle 20 min or it is 23:00-07:00, on power, network up, load per core at most 0.7, 15 GB free, the Claude harness ready, at least 1 h since the last run and no auto task running; otherwise it records why in `~/.claude/state/sub-tick/status.json` and exits 75 (deferred). **Time** goes once a day at the set hour. **Interval** goes every N hours. For each enrolled sub it takes the next open task and compiles its prompt. Then `gabriel.mjs queue tick` runs it with no yes, as long as the author and the fingerprint still match. An edited body loses `auto` and waits for a yes again.
 
 Code must be green before it is pushed. Deploys, launchd loads and hogwarts production are left as one `!` line in a `needs:abdout` comment.
 
