@@ -23,6 +23,8 @@ import {
   DISTRIBUTION_CHANNEL_IDS,
 } from "@/components/root/social/config";
 import { withDefaultChannels } from "@/lib/social-channels";
+import { readLoopConfig } from "@/lib/machine/loop-config-store";
+import { enabledNetworks } from "@/lib/machine/loops";
 
 export { withDefaultChannels };
 import {
@@ -759,6 +761,18 @@ export async function recordPublishedPiece(
   }
 }
 
+/** The networks switched on for a brand in the social loop config (kun#376); undefined keeps the brand's defaults. Never fails a schedule. */
+async function configuredNetworks(product: string): Promise<string[] | undefined> {
+  try {
+    return enabledNetworks((await readLoopConfig("social")).config, product) ?? undefined;
+  } catch (err: unknown) {
+    console.error(
+      `[social] loop config unread, using the brand defaults: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    return undefined;
+  }
+}
+
 // One piece, variants straight to `scheduled` — the drain delivers them.
 // Shared by schedulePost (composer) and approveDraft (review queue).
 export async function createScheduledPiece(
@@ -1038,7 +1052,7 @@ export async function approve(
       const count = await createScheduledPiece(
         product,
         text,
-        withDefaultChannels(product, channels, mediaUrls),
+        withDefaultChannels(product, channels, mediaUrls, await configuredNetworks(product)),
         mediaUrls,
         when,
       );
@@ -1177,7 +1191,7 @@ export async function schedule(
     const count = await createScheduledPiece(
       product,
       text,
-      withDefaultChannels(product, channels, mediaUrls),
+      withDefaultChannels(product, channels, mediaUrls, await configuredNetworks(product)),
       mediaUrls,
       when,
     );

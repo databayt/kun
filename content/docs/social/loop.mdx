@@ -94,7 +94,7 @@ On the Machine docs page each station is a card. A card shows the setting of its
 | **Model per step** | Stations 3, 4 and 8 | Variant rewrite, the gate, the digest |
 | **Numbers** | Stations 5, 7 and 8 | Stock floor, digest every N, pause length, daily cap, cron time |
 
-Stored at `GET/PUT /api/machine/loops/social/config` (**built 12-12, not yet deployed**; PUT needs the marketing department): versioned, with who and when. The defaults seed from `src/components/root/social/config.ts` `defaultChannels`. `withDefaultChannels` accepts its enabled networks (wiring the scheduler to it is a sprint task); `refill-queue.sh` and the clock will read it too. Controls are mapped in `machine/src/components/docs/loop-switches-pure.ts` (planned), and its test checks that every control maps to a real config key.
+Stored at `GET/PUT /api/machine/loops/social/config` (**built 12-12, not yet deployed**; PUT needs the marketing department): versioned, with who and when. The defaults seed from `src/components/root/social/config.ts` `defaultChannels`. Scheduling and approving read its enabled networks (kun#396, on `main`, not yet deployed); `refill-queue.sh` and the clock will read it too. Controls are mapped in `machine/src/components/docs/loop-switches-pure.ts` (planned), and its test checks that every control maps to a real config key.
 
 ## Definition of done
 

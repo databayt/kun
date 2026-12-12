@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const pieceCreate = vi.fn();
+const configRow = vi.fn();
 vi.mock("@/lib/db", () => ({
-  db: { socialPiece: { create: (a: unknown) => pieceCreate(a) }, socialDraftRequest: { findMany: vi.fn(async () => []), updateMany: vi.fn() } },
+  db: { loopConfig: { findUnique: () => configRow() }, socialPiece: { create: (a: unknown) => pieceCreate(a) }, socialDraftRequest: { findMany: vi.fn(async () => []), updateMany: vi.fn() } },
 }));
 vi.mock("@/lib/social-publish", () => ({ deliverPost: vi.fn() }));
 vi.mock("@/lib/google-draft", () => ({ CRAFT_REFUSED_PREFIX: "craft-refused:", inlineDraftEnabled: () => false, draftWithGeminiFree: vi.fn() }));
@@ -42,7 +43,30 @@ describe("withDefaultChannels", () => {
 });
 
 describe("schedule creates the default variants", () => {
-  beforeEach(() => pieceCreate.mockReset());
+  beforeEach(() => {
+    pieceCreate.mockReset();
+    configRow.mockReset().mockResolvedValue(null);
+  });
+  const channels = () => pieceCreate.mock.calls[0][0].data.variants.create.map((v: { channel: string }) => v.channel);
+  const post = () =>
+    schedule({ product: "mkan", text: "hello", channels: ["facebook"], mediaUrls: ["https://c/a.jpg"], scheduledFor: at() });
+  it("follows the networks switched on in the loop config", async () => {
+    pieceCreate.mockResolvedValue({ variants: [{}] });
+    configRow.mockResolvedValue({
+      version: 1,
+      updatedAt: new Date(),
+      updatedBy: "t",
+      config: { brands: { mkan: { networks: { instagram: { on: false }, linkedin: { on: true } } } } },
+    });
+    await post();
+    expect(channels()).toEqual(["facebook", "linkedin"]);
+  });
+  it("keeps the brand defaults when the config cannot be read", async () => {
+    pieceCreate.mockResolvedValue({ variants: [{}] });
+    configRow.mockRejectedValue(new Error("down"));
+    await post();
+    expect(channels()).toEqual(["facebook", "instagram"]);
+  });
   it("writes one scheduled variant per default channel with the same text and media", async () => {
     pieceCreate.mockResolvedValue({ variants: [{}, {}] });
     await schedule({ product: "mkan", text: "hello", channels: ["facebook"], mediaUrls: ["https://c/a.jpg"], scheduledFor: at() });

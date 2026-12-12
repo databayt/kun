@@ -3,13 +3,11 @@
 // outreach -> sales); 409 { error: "version_conflict", current } when baseVersion is not the stored version.
 import { db } from "@/lib/db";
 import { authenticate, isResponse, json } from "@/lib/machine/auth";
+import { readLoopConfig } from "@/lib/machine/loop-config-store";
 import {
-  defaultConfig,
   isLoopId,
-  mergeConfig,
   putLoopConfigSchema,
   validateConfig,
-  type LoopConfigDoc,
   type LoopId,
 } from "@/lib/machine/loops";
 
@@ -24,19 +22,6 @@ const DEPARTMENT: Record<LoopId, "marketing" | "sales"> = {
 const isUnique = (e: unknown): boolean =>
   typeof e === "object" && e !== null && (e as { code?: unknown }).code === "P2002";
 
-async function read(loop: LoopId): Promise<LoopConfigDoc> {
-  const row = await db.loopConfig.findUnique({ where: { loop } });
-  if (!row)
-    return { loop, version: 0, updatedAt: null, updatedBy: null, config: defaultConfig(loop) };
-  return {
-    loop,
-    version: row.version,
-    updatedAt: row.updatedAt.toISOString(),
-    updatedBy: row.updatedBy,
-    config: mergeConfig(loop, row.config),
-  };
-}
-
 export async function GET(
   request: Request,
   ctx: { params: Promise<{ loop: string }> },
@@ -45,7 +30,7 @@ export async function GET(
   if (isResponse(auth)) return auth;
   const { loop } = await ctx.params;
   if (!isLoopId(loop)) return json({ error: "unknown_loop" }, 404);
-  return json(await read(loop));
+  return json(await readLoopConfig(loop));
 }
 
 export async function PUT(
@@ -69,7 +54,7 @@ export async function PUT(
   if (!v.ok) return json({ error: "bad_request", details: v.errors }, 400);
 
   const { baseVersion } = shape.data;
-  const conflict = async () => json({ error: "version_conflict", current: await read(loop) }, 409);
+  const conflict = async () => json({ error: "version_conflict", current: await readLoopConfig(loop) }, 409);
   try {
     if (baseVersion === 0) {
       await db.loopConfig.create({
@@ -86,5 +71,5 @@ export async function PUT(
     if (isUnique(e)) return conflict();
     throw e;
   }
-  return json(await read(loop));
+  return json(await readLoopConfig(loop));
 }
