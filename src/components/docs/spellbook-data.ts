@@ -3055,20 +3055,6 @@ export const schools: School[] = [
         depends: ["publish"],
       },
       {
-        name: "social",
-        effect:
-          "One spell — calendar, draft, media, approve, publish, measure for a brand post. Eight distribution channels reach an audience; Slack is the one internal channel",
-        order: [f("marketing"), s("/social")],
-        steps: [
-          "Pre-flight: resolve the brand and its wired DISTRIBUTION_CHANNELS; refuse Slack as a destination and say why",
-          "Stage 1 /calendar — pick the slot from pillars.json (skipped when the topic arrived as an argument)",
-          "Stage 2 /draft — the FULL draft: Arabic-first core piece, platform-native variants, and its media set",
-          "Stage 3 media — pick from library.json first; generate only on a miss (/higgs text-free, /carousel text-bearing), then attach; a failure downgrades to a text post, it does not stop the chain",
-          "Stage 4 /approve — HARD STOP. The review queue on /social/publish is the primary gate; a signed link covers a remote approver. No human yes, no publish, ever",
-          "Stage 5 /publish — drain lane (now or scheduled), hermes lane, or a copy-out block for whatsapp",
-          "Stage 6 /measure — deferred; numbers do not exist for an hour",
-        ],
-      {
         name: "ad",
         effect:
           "Boost a published video post as a paid ad — budget, on/off, spend and reach, through kun",
@@ -3082,6 +3068,20 @@ export const schools: School[] = [
         connects: ["measure", "publish"],
         depends: ["publish"],
       },
+      {
+        name: "social",
+        effect:
+          "One spell — calendar, draft, media, approve, publish, measure for a brand post. Eight distribution channels reach an audience; Slack is the one internal channel",
+        order: [f("marketing"), s("/social")],
+        steps: [
+          "Pre-flight: resolve the brand and its wired DISTRIBUTION_CHANNELS; refuse Slack as a destination and say why",
+          "Stage 1 /calendar — pick the slot from pillars.json (skipped when the topic arrived as an argument)",
+          "Stage 2 /draft — the FULL draft: Arabic-first core piece, platform-native variants, and its media set",
+          "Stage 3 media — pick from library.json first; generate only on a miss (/higgs text-free, /carousel text-bearing), then attach; a failure downgrades to a text post, it does not stop the chain",
+          "Stage 4 /approve — HARD STOP. The review queue on /social/publish is the primary gate; a signed link covers a remote approver. No human yes, no publish, ever",
+          "Stage 5 /publish — drain lane (now or scheduled), hermes lane, or a copy-out block for whatsapp",
+          "Stage 6 /measure — deferred; numbers do not exist for an hour",
+        ],
         connects: [
           "calendar",
           "draft",
