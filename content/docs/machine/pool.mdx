@@ -54,6 +54,8 @@ Free sources are public: the privacy class in `providers.json` is `public`, and 
 | sales | market research, public company lookups (`fast`) | CRM, follow-ups, warm and cold outreach, email replies (`crm` lane) |
 | support | reading public docs, reproducing a bug on a demo tenant (`code`) | WhatsApp messages, user accounts, replies to schools (`build` lane) |
 
+Bench of 12 Dec (`lane test --model`, one bug-fix task each, OpenRouter and Cloudflare skipped as spent for the day): all eight members passed. Gemini 2.5 Flash 15 s, Gemini 3 Flash 19 s, Solar Mini 21 s, MiniMax M3.1 Flash and Nemotron 3.5 Lightning 22 s, Nemotron 3.5 Super 25 s, Nemotron 3 Ultra 32 s, Gemini 3.1 Flash Lite 136 s. `code` and `long` now open on Gemini 2.5 Flash, so Nous is no longer every class's only first choice. A result older than 14 days counts as unbenched: re-run monthly. A run that fails on quota or a rate limit is no longer stored as a failed bench.
+
 ## The sources
 
 `.claude/machine/providers.json` is the catalog: tier, sign-up link, the keychain name of the key, limits, privacy class, best models per role.
@@ -84,7 +86,17 @@ Free-tier terms bind the account holder, so every key is the teammate's own and 
 
 ## Scheduled jobs on the pool
 
-A scheduled job opts in through the `free` lane in `.claude/engine.json`: name it in `jobs.$lanes` (a prefix) or set `jobs.<job>.lane` to `free`. `kun-claude.sh` then runs the job through `kun-free.sh` on combo `long` instead of the Max plan, writes the ledger row with lane `free` and cost 0, and keeps running while the plan is parked. If the free run fails, it retries once on haiku. Same data rule as above: only jobs that touch no client data or secrets belong on it. See [Lanes](/docs/lanes).
+A scheduled job opts in through the `free` lane in `.claude/engine.json`: name it in `jobs.$lanes` (a prefix) or set `jobs.<job>.lane` to `free`. `kun-claude.sh` then runs the job through `kun-free.sh` on combo `long` instead of the Max plan, writes the ledger row with lane `free` and cost 0, and keeps running while the plan is parked. If the free run fails, it first tries one other model of the class from another provider, then once on haiku; while the plan is parked it stops after the second free try and names why. A job can declare a `check` (a shell command) so a run is graded on its output, not only its exit code. Same data rule as above: only jobs that touch no client data or secrets belong on it. See [Lanes](/docs/lanes).
+
+## From a Claude session
+
+Subagents cannot change endpoint, so a session delegates to the pool through Bash:
+
+```bash
+kun-free-work.sh --scope src/lib/coupon.ts --check "node test.js" "Fix the rounding in pct()"
+```
+
+It runs on the `code` class for $0 with no plan fallback (the session is the fallback), lists every path the run changed, flags any outside `--scope` (exit 3), reruns the check and prints the diff of the scope. It never commits, stages or reverts. The session reviews the diff and lands it. First real run, 12 Dec: a planted bug fixed and checked in 13 s.
 
 ## Limits
 
@@ -196,7 +208,8 @@ The last step is marked experimental: a hosted runner may refuse an interactive 
 
 ## Known traps
 
-- OmniRoute assumes a 32,768-token window for any model its catalog lacks, and Claude Code's prompt alone is about 34k. `providers.json` carries the real `context` window.
+- A free run that stops at `--max-turns` used to be logged as a context overflow: the result JSON carries a `contextWindow` key on every run, and the failure check read the raw JSON. The three "context" failures of 10–11 Dec were max-turns stops (60→61, 40→41). Since 12 Dec the check reads only the result text and stderr and names `max turns (N)` (databayt/kun#424). Free models take more turns than Claude for the same job; give free jobs headroom.
+- OmniRoute assumes a 32,768-token window for any model its catalog lacks, and Claude Code's prompt alone is about 34k. `providers.json` carries the real `context` window. Since 12 Dec it covers every class member: Gemini (1,048,576) and Cloudflare GLM-4.7-Flash (131,072) were missing.
 - A 410 on one model (Cloudflare retired `kimi-k2.6`) locks the whole connection for 24 hours. Keep dead models out of `roles`; `harvest.mjs` unlocks and names the model.
 - Free periods end without notice (Nous `hy4-flash:free`, 2026-12). A provider's "use this slug instead" points to the paid model: never follow it. A renamed model needs `POST /api/providers/<id>/sync-models` before OmniRoute serves it (`harvest` does this daily).
 - Nous's Anthropic endpoint wants `Authorization: Bearer`, not `x-api-key`.
