@@ -243,11 +243,11 @@ describe("move", () => {
 });
 
 describe("edit", () => {
-  it("edits a scheduled row's text where it is still scheduled and not locked", async () => {
+  it("edits a scheduled or paused row's text where it is not locked", async () => {
     const r = await changeQueue({ op: "edit", kind: "scheduled", id: "v1", text: "  new  " }, who);
     expect(r.ok).toBe(true);
     const c = vUpdate.mock.calls[0][0];
-    expect(c.where).toMatchObject({ id: "v1", status: "scheduled" });
+    expect(c.where).toMatchObject({ id: "v1", status: { in: ["scheduled", "paused"] } });
     expect(JSON.stringify(c.where.OR)).toContain("unknown:");
     expect(c.data).toEqual({ text: "new" });
     expect(c.data).not.toHaveProperty("attempts");
