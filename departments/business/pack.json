@@ -104,7 +104,7 @@
       "A change to the runway file waits for the founder's yes"
     ]
   },
-  "formulas": ["business.lane.plan", "business.order.pickup"],
+  "formulas": ["business.lane.plan"],
   "subs": [
     {
       "name": "vision",

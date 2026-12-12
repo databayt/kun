@@ -619,7 +619,6 @@
   "prompt": "prompt.md",
   "defaultDriver": "claude",
   "formulas": [
-    "support.order.pickup"
   ],
   "quickActions": [
     {

@@ -465,7 +465,6 @@
     }
   ],
   "formulas": [
-    "marketing.order.pickup"
   ],
   "constraints": [
     "Start from the calendar (topic, brand, day), then the draft: Arabic first, English mirrored.",

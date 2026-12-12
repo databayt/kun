@@ -491,7 +491,7 @@
       "Generated scenes are shown as illustrative; a product claim waits for a real capture"
     ]
   },
-  "formulas": ["video.order.pickup", "video.tools.check"],
+  "formulas": ["video.tools.check"],
  "constraints": [
     "Claims only from real captures; generated scenes are illustrative.",
     "No real student or parent data; brand name as the viewer sees it.",

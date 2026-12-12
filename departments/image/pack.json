@@ -237,7 +237,7 @@
       "Real captures come from the demo tenant only"
     ]
   },
-  "formulas": ["image.order.pickup"],
+  "formulas": [],
   "subs": [
     {
       "name": "graphics",

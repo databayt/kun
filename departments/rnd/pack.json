@@ -685,7 +685,7 @@
       "A paid source and a logged-in capture wait for the founder's yes"
     ]
   },
-  "formulas": ["rnd.order.pickup"],
+  "formulas": [],
   "constraints": [
     "Every claim carries its source or its evidence; no unsourced numbers.",
     "Textbook twins: never touch a book's pages-md outside the textbook workflow.",

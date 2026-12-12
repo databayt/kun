@@ -144,7 +144,7 @@
       "A QA signoff is given by a person, never by the pass that ran it"
     ]
   },
-  "formulas": ["tech.lane.plan", "tech.order.pickup"],
+  "formulas": ["tech.lane.plan"],
   "quickActions": [
     {
       "id": "tech.ship.check",
