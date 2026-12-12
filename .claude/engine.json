@@ -281,7 +281,7 @@
   "repo": "databayt/kun",
   "label": "queue",
   "approver": "abdout",
-  "auto": false,
+  "auto": true,
   "daily_cap": 5,
   "daily_cap_auto": 12,
   "lane_default": "build",
