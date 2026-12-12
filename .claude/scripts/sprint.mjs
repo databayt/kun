@@ -10,6 +10,8 @@
 //       then write "issue" and "state" back into departments/sprint.json (the only file it edits)
 //   node .claude/scripts/sprint.mjs render [--sprint N] [--file <path>]... [--stdout]
 //       the Markdown block for the docs page; rewrites only the text between the sprint:begin / sprint:end markers
+//   node .claude/scripts/sprint.mjs carry --from N --to M (--ids a,b,c | --open) [--write]
+//       move unfinished tasks to a later sprint (id, issue kept; carried_from recorded); dry run without --write
 //   node .claude/scripts/sprint.mjs --test
 //       golden cases against a fake gh and temp files, no network
 //
@@ -215,6 +217,7 @@ export function lintSprints(doc, ctx) {
       lintRich(t, tt, e)
       lintToolkit(t, ctx, tt, e)
       if (t.state != null && t.state !== "open" && t.state !== "closed") e(tt + ": state must be null, open or closed")
+      if (t.carried_from != null && !(Number.isInteger(t.carried_from) && t.carried_from < s.number)) e(tt + ": carried_from must be an earlier sprint number")
       if (ctx.privateRepo) {
         if (t.private === true && t.repo !== ctx.privateRepo) e(tt + ": a private task's repo must be " + ctx.privateRepo)
         if (t.private === false && t.repo === ctx.privateRepo) e(tt + ": a public task cannot live in the private repo " + ctx.privateRepo)
@@ -467,6 +470,45 @@ function printDraft(sprint, res, create) {
   }
   lines.push(res.counts.create + " to create, " + res.counts.update + " to update, " + res.counts.same + " unchanged" + (res.counts.refused ? ", " + res.counts.refused + " refused" : "") + (res.links ? ", " + res.links + " sub-issue links" : ""))
   return lines.join("\n")
+}
+
+// ── carry ──────────────────────────────────────────────────────────────────
+// Unfinished work moves to the next sprint instead of being re-planned: the task keeps its id and issue, and
+// records carried_from. A due date outside the new sprint and a goal the new sprint lacks are cleared.
+// A parent takes its children along; a child that moves alone loses its parent. Closed tasks never move.
+// mirror then moves each issue to the new milestone (title, labels, milestone only; the body stays).
+export function carryTasks(doc, from, to, pick) {
+  const src = sprintsOf(doc).find((s) => s.number === Number(from))
+  const dst = sprintsOf(doc).find((s) => s.number === Number(to))
+  if (!src) return { error: "no sprint " + from }
+  if (!dst) return { error: "no sprint " + to + " (add its header first)" }
+  if (!(dst.number > src.number)) return { error: "carry goes forward only (" + from + " -> " + to + ")" }
+  const byId = new Map(src.tasks.map((t) => [t.id, t]))
+  const want = new Set()
+  if (pick === "open") {
+    for (const t of src.tasks) if (t.state !== "closed") want.add(t.id)
+  } else for (const id of pick) {
+    const t = byId.get(id)
+    if (!t) return { error: "task " + id + " is not in sprint " + from }
+    if (t.state === "closed") return { error: "task " + id + " is closed; closed work stays where it was done" }
+    want.add(id)
+  }
+  for (const t of src.tasks) if (t.parent && want.has(t.parent) && t.state !== "closed") want.add(t.id)
+  const goalIds = new Set((dst.goals ?? []).map((g) => g.id))
+  const moved = []
+  const notes = []
+  for (const t of src.tasks.filter((x) => want.has(x.id))) {
+    const c = { ...t, carried_from: t.carried_from ?? src.number }
+    if (c.due != null && !(c.due >= dst.start && c.due <= dst.end)) (notes.push(t.id + ": due " + c.due + " cleared"), (c.due = null))
+    if (c.goal != null && !goalIds.has(c.goal)) (notes.push(t.id + ": goal " + c.goal + " cleared"), (c.goal = null))
+    if (c.parent != null && !want.has(c.parent)) (notes.push(t.id + ": parent " + c.parent + " stays behind, link cleared"), (c.parent = null))
+    moved.push(c)
+  }
+  // a closed child whose parent moved keeps a dangling parent: drop the link in the old sprint
+  for (const t of src.tasks) if (!want.has(t.id) && t.parent && want.has(t.parent)) (notes.push(t.id + ": closed, parent " + t.parent + " moved, link cleared"), (t.parent = null))
+  src.tasks = src.tasks.filter((t) => !want.has(t.id))
+  dst.tasks.push(...moved)
+  return { moved: moved.map((t) => t.id), points: moved.reduce((n, t) => n + t.points, 0), notes }
 }
 
 // ── render ─────────────────────────────────────────────────────────────────
@@ -860,6 +902,36 @@ function runTests() {
     eq(r.status, 0, r.stderr)
     ok(fs.readFileSync(f, "utf8").includes("**Sprint 3 ·"), "not rendered")
   })
+  const lint2ctx = (d) => lintSprints(d, ctx)
+  t("carry: open tasks move with id and issue, closed ones stay; due and goal outside the new sprint clear", () => {
+    const d = mkdoc()
+    const s2 = d.sprints[1]
+    s2.goals = [{ id: "old", en: "Old", ar: "قديم" }]
+    s2.tasks = [
+      task({ id: "c1", issue: "hogwarts#9", state: "open", due: "2026-12-01", goal: "old" }),
+      task({ id: "c2", state: "closed" }),
+      task({ id: "c3", state: null }),
+    ]
+    const r = carryTasks(d, 2, 4, "open")
+    eq(r.moved, ["c1", "c3"])
+    eq(s2.tasks.map((x) => x.id), ["c2"])
+    const c1 = sprint4(d).tasks.find((x) => x.id === "c1")
+    eq([c1.issue, c1.carried_from, c1.due, c1.goal], ["hogwarts#9", 2, null, null])
+    eq(lint2ctx(d), [])
+  })
+  t("carry: by ids; a parent takes its children; a lone child drops its parent; closed refuses", () => {
+    const d = mkdoc()
+    const s2 = d.sprints[1]
+    s2.tasks = [task({ id: "p1" }), task({ id: "k1", parent: "p1" }), task({ id: "p2" }), task({ id: "k2", parent: "p2" }), task({ id: "x", state: "closed" })]
+    eq(carryTasks(d, 2, 4, ["p1", "k2"]).moved, ["p1", "k1", "k2"])
+    eq(sprint4(d).tasks.find((x) => x.id === "k2").parent, null)
+    eq(sprint4(d).tasks.find((x) => x.id === "k1").parent, "p1")
+    ok(/closed/.test(carryTasks(d, 2, 4, ["x"]).error), "closed must refuse")
+    ok(/forward/.test(carryTasks(d, 4, 2, ["p2"]).error), "backward must refuse")
+    ok(/no sprint 9/.test(carryTasks(d, 2, 9, "open").error), "missing target")
+    eq(lint2ctx(d), [])
+  })
+  t("lint: carried_from must be an earlier sprint", () => has(withTask({ carried_from: 4 }), /carried_from/))
   fs.rmSync(tmp, { recursive: true, force: true })
 
   t("departments/sprint.json itself passes lint, and its format is stable", () => {
@@ -885,7 +957,7 @@ function runTests() {
 // ── cli ────────────────────────────────────────────────────────────────────
 function parseArgs(argv) {
   const a = { _: [], file: [] }
-  const val = new Set(["date", "sprint", "file"])
+  const val = new Set(["date", "sprint", "file", "from", "to", "ids"])
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i]
     if (x.startsWith("--") && val.has(x.slice(2))) {
@@ -976,7 +1048,25 @@ function main() {
     }
     process.exit(bad ? 1 : 0)
   }
-  console.error("usage: sprint.mjs current|lint|mirror|render|--test  (see the header of this file)")
+  if (cmd === "carry") {
+    if (!a.from || !a.to || (!a.ids && !a.open)) {
+      console.error("usage: sprint.mjs carry --from N --to M (--ids a,b,c | --open) [--write]")
+      process.exit(2)
+    }
+    const r = carryTasks(doc, a.from, a.to, a.open ? "open" : String(a.ids).split(",").map((x) => x.trim()).filter(Boolean))
+    if (r.error) {
+      console.error("sprint carry: " + r.error)
+      process.exit(1)
+    }
+    const bad = lintSprints(doc, makeCtx())
+    for (const e of bad) console.error("sprint lint: " + e)
+    if (bad.length) process.exit(1)
+    if (a.write) saveSprints(ROOT, doc)
+    console.log("sprint carry: " + r.moved.length + " tasks, " + r.points + " points, " + a.from + " -> " + a.to + (a.write ? " (written; run mirror --sprint " + a.to + " --create)" : " (dry run; add --write)"))
+    for (const n of r.notes) console.log("  " + n)
+    return
+  }
+  console.error("usage: sprint.mjs current|lint|mirror|render|carry|--test  (see the header of this file)")
   process.exit(2)
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === SELF) main()
