@@ -129,6 +129,7 @@ async function toRawTasks(
     body: i.body ?? "",
     updatedAt: i.updated_at,
     createdAt: i.created_at,
+    labels: labelNames(i),
     sprintDue: i.milestone?.due_on ?? null,
   }));
 }
@@ -217,7 +218,7 @@ export async function readTask(
   const issue = (await res.json()) as Issue;
   const [raw] = await toRawTasks([issue], p.repo);
   if (!raw) return null; // not a task (no dept label) or a pull request
-  const { createdAt: _c, sprintDue: _d, ...rest } = raw;
+  const { sprintDue: _d, ...rest } = raw;
   return { task: { ...rest, order: 0 }, labels: labelNames(issue) };
 }
 

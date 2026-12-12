@@ -575,5 +575,9 @@
   "preview_px": 1600,
   "cache_days": 7,
   "disk_floor_gb": 10
- }
+ },
+  "issues": {
+    "cutoff": "2026-12-12",
+    "$comment": "Machine Issues tab shows only issues created on/after this date (Abdout 2026-12-12, kun#376); also hides standing/supervisor/hygiene labels. Mirrored as ISSUES_CUTOFF in src/lib/machine/tasks.ts (tasks.test.ts checks they match)."
+  }
 }

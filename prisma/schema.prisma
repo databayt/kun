@@ -717,6 +717,15 @@ model MachineKv {
   updatedBy String?
 }
 
+/// The tunable config of an unattended loop (kun#376): which networks each brand posts to, the model per step, the numbers. One row per loop ("social" | "outreach"); no row = the defaults in src/lib/machine/loops.ts. `version` is the optimistic-lock counter the PUT checks.
+model LoopConfig {
+  loop      String   @id
+  version   Int      @default(1)
+  config    Json
+  updatedAt DateTime @updatedAt
+  updatedBy String
+}
+
 /// A fact a teammate's Machine app proposes for the company brain (.claude/memory/facts/). A lead accepts or rejects it; the Mac applies accepted ones to git (scripts/machine/brain-sync.mjs).
 model BrainProposal {
   id         String    @id @default(cuid())

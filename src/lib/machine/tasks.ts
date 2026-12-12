@@ -148,11 +148,38 @@ export function parseLabels(names: string[]): ParsedLabels {
   return r;
 }
 
-/** A task plus the sort keys the contract does not expose. */
+/** A task plus the sort key the contract does not expose. */
 export type RawTask = Omit<Task, "order"> & {
-  createdAt: string;
   sprintDue: string | null;
 };
+
+/**
+ * The Machine Issues tab shows only issues created on/after this date (Abdout 2026-12-12, kun#376).
+ * Mirrors `.claude/engine.json` -> `issues.cutoff` (not imported: the Worker should not bundle the 75 KB
+ * engine file); tasks.test.ts fails when the two drift.
+ */
+export const ISSUES_CUTOFF = "2026-12-12";
+
+/** Rhythm and supervisor issues, not work: `standing` (recurring reviews and the weekly hygiene issue, ensure.mjs / reset.mjs),
+ *  `job-health` (supervise.mjs failure issues, engine.json jobs.$supervise.issue_label), plus `supervisor`, `hygiene`, `job-failure`. */
+export const NON_WORK_LABELS: readonly string[] = [
+  "standing",
+  "supervisor",
+  "hygiene",
+  "job-health",
+  "job-failure",
+];
+
+/** True when the Issues tab should list this task: created on/after the cutoff and not a standing/supervisor/hygiene issue. */
+export function showsOnIssuesTab(
+  t: Pick<Task, "createdAt" | "labels">,
+  cutoff: string = ISSUES_CUTOFF,
+): boolean {
+  const created = Date.parse(t.createdAt);
+  if (!Number.isFinite(created) || created < Date.parse(`${cutoff}T00:00:00Z`))
+    return false;
+  return !t.labels.some((l) => NON_WORK_LABELS.includes(l.trim().toLowerCase()));
+}
 
 const cmpNullLast = <T>(
   a: T | null,
@@ -179,7 +206,7 @@ export function orderTasks(tasks: RawTask[]): Task[] {
     if (s) return s;
     return a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
   });
-  return sorted.map(({ createdAt: _c, sprintDue: _d, ...t }, order) => ({
+  return sorted.map(({ sprintDue: _d, ...t }, order) => ({
     ...t,
     order,
   }));

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { RECEIPT_MARKER, receiptSchema, uploadSchema } from "./contract";
 import {
@@ -10,6 +11,9 @@ import {
   parseLabels,
   receiptIdMarker,
   receiptRefusal,
+  showsOnIssuesTab,
+  ISSUES_CUTOFF,
+  NON_WORK_LABELS,
   sanitizeFileName,
   uploadKey,
   wipLimitFor,
@@ -48,6 +52,7 @@ const raw = (o: Partial<RawTask> & { id: string }): RawTask => ({
   body: "",
   updatedAt: "",
   createdAt: "2026-01-01",
+  labels: [],
   sprintDue: null,
   ...o,
 });
@@ -597,5 +602,33 @@ describe("upload", () => {
         async () => "u",
       ),
     ).toBeNull();
+  });
+});
+
+describe("Issues tab cutoff (kun#376)", () => {
+  const t = (createdAt: string, labels: string[] = []) => ({ createdAt, labels });
+
+  it("keeps the real createdAt on ordered tasks", () => {
+    const [x] = orderTasks([raw({ id: "x", createdAt: "2026-12-13T08:00:00Z" })]);
+    expect(x.createdAt).toBe("2026-12-13T08:00:00Z");
+  });
+
+  it("drops issues created before the cutoff, keeps the cutoff day on", () => {
+    expect(showsOnIssuesTab(t("2026-12-11T23:59:59Z"))).toBe(false);
+    expect(showsOnIssuesTab(t("2026-12-12T00:00:00Z"))).toBe(true);
+    expect(showsOnIssuesTab(t("2027-01-03T10:00:00Z"))).toBe(true);
+    expect(showsOnIssuesTab(t("not a date"))).toBe(false);
+  });
+
+  it("hides standing, supervisor, hygiene and job issues even when new", () => {
+    for (const l of NON_WORK_LABELS)
+      expect(showsOnIssuesTab(t("2026-12-20T00:00:00Z", ["P1", l]))).toBe(false);
+    expect(showsOnIssuesTab(t("2026-12-20T00:00:00Z", ["Standing"]))).toBe(false);
+    expect(showsOnIssuesTab(t("2026-12-20T00:00:00Z", ["P1", "dept:tech"]))).toBe(true);
+  });
+
+  it("ISSUES_CUTOFF mirrors .claude/engine.json issues.cutoff", () => {
+    const engine = JSON.parse(readFileSync(".claude/engine.json", "utf8"));
+    expect(engine.issues.cutoff).toBe(ISSUES_CUTOFF);
   });
 });

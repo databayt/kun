@@ -135,6 +135,10 @@ export interface Task {
   afterOpen: string[];
   body: string;
   updatedAt: string;
+  /** GitHub `created_at` of the issue (ISO). The Issues tab cutoff reads it; the queue age tiebreak too. */
+  createdAt: string;
+  /** Every GitHub label on the issue, verbatim. */
+  labels: string[];
 }
 
 export interface Sprint {
