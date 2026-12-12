@@ -25,6 +25,13 @@
 #      working when Max is limited). A failed run (non-zero, 429/rate-limit/context errors, empty
 #      result) retries ONCE on lanes.free.fallback through the normal claude path; both attempts
 #      get a ledger row. Own data and internal output only — client data and secrets never go free.
+#      Since 2026-12-12 (databayt/kun#425) a failed free run first tries ONE other pool model (the
+#      class's first member from another provider), then the fallback lane; while Max is parked
+#      the second free try still runs and only the plan fallback waits.
+#   8. the check (2026-12-12, databayt/kun#428): engine.json → jobs.<job>.check (or $KUN_CHECK), a
+#      shell command run in the caller's folder after a run that exited 0. It grades the output:
+#      a failing check fails the run (and sends a free run down its retry chain); the ledger row
+#      carries check: pass|fail. A job without a check is graded on its exit code, as before.
 # Output contract: text mode (the default) still prints only the result text on stdout;
 # a caller that passes --output-format json gets the JSON untouched; stream-json is passed
 # through unparsed (logged without tokens). Exit code is claude's own, except 75 (capped/parked).
@@ -227,6 +234,7 @@ if jf and os.path.exists(jf):
 u = r.get("usage") or {}
 tokens = sum(int(u.get(k) or 0) for k in ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
 ok = rc == "0" and not r.get("is_error")
+check = os.environ.get("KUN_CHECK_STATE") or ""
 # `model` is what the run was ASKED for (an alias, since the lane fill never "default");
 # model_actual is what answered, from the result's per-model usage — the heaviest model
 # when subagents ran on others. Empty when the CLI's JSON carries no modelUsage.
@@ -256,6 +264,7 @@ line = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "kind": "claud
         "cost_usd": 0 if free else round(float(r.get("total_cost_usd") or 0), 4), "turns": r.get("num_turns"),
         "duration_s": round(time.time() - float(started)), "summary": note or ("" if ok else failure(rc, r)),
         "needs_human": False}
+if check: line["check"] = check
 os.makedirs(os.path.dirname(ledger), exist_ok=True)
 with open(ledger, "a") as f:
     f.write(json.dumps(line) + "\n")
@@ -359,6 +368,7 @@ if [ -n "${FB_MODEL:-}" ] && [ "$FB_MODEL" != "-" ]; then
 fi
 attempt() {  # attempt <free|claude> <claude args…>
     local kind="$1"; shift
+    : > "$ERRF"  # this attempt's stderr only: a retry is judged on its own errors
     # Two API retries, not claude's default ten: a dead pool must reach the fallback in seconds.
     # stderr still reaches the caller; a copy goes to $ERRF so a failed run's ledger row can say why.
     if [ "$kind" = free ]; then CLAUDE_CODE_MAX_RETRIES="${CLAUDE_CODE_MAX_RETRIES:-2}" KUN_FREE_COMBO="${KUN_FREE_COMBO:-$FREE_COMBO}" "$FREE_BIN" "$@" 2> >(tee -a "$ERRF" >&2)
@@ -375,7 +385,16 @@ try:
 except Exception:
     r = {}
 res = str(r.get("result") or "")
-text = (res or raw)[-2000:]
+# The result text and this attempt's stderr, never the raw JSON once it parsed: its modelUsage
+# carries a `contextWindow` key on every run, which read as a context overflow on 12-10/11 when
+# the runs had really stopped at --max-turns (databayt/kun#424).
+try:
+    err = "\n".join(open(os.environ.get("KUN_ERRF", "")).read().splitlines()[-20:])
+except Exception:
+    err = ""
+text = ((res if r else raw)[-2000:] + "\n" + err)
+if r.get("subtype") == "error_max_turns":
+    print(f"max turns ({r.get('num_turns')})"); sys.exit(0)
 bad = re.search(r"\b429\b|rate.?limit|too many requests|context.{0,20}(length|window)|maximum context|prompt is too long|overloaded|quota", text, re.I)
 if rc != "0": print(f"exit {rc}" + (f" ({bad.group(0)})" if bad else ""))
 elif r.get("is_error"): print("error result" + (f" ({bad.group(0)})" if bad else ""))
@@ -389,7 +408,66 @@ to_fallback() {  # to_fallback <why> — the free attempt is ledgered as failed;
     RUNNER=claude; LANE="$FB_LANE"; MODEL="$FB_MODEL"; EFFORT="${FB_EFFORT:-default}"; NOTE="free→fallback"
     STARTED=$(date +%s)
 }
-can_fall_back() { [ -n "${FB_MODEL:-}" ] && [ -z "$FREE_PARKED" ]; }
+# KUN_NO_FALLBACK=1: the caller is a person's session that reviews the result itself
+# (kun-free-work.sh) — a failed free run comes back failed instead of spending the plan.
+can_fall_back() { [ -n "${FB_MODEL:-}" ] && [ -z "$FREE_PARKED" ] && [ -z "${KUN_NO_FALLBACK:-}" ]; }
+
+# The second free try (databayt/kun#425): one other model of the same class, from another
+# provider, pinned through the pool — the class itself already fails over on quota, so retrying
+# the class would repeat the same model. Nothing when the pool is not ready.
+second_model() {
+    [ -z "${KUN_FREE_NO_SECOND:-}" ] || return 0
+    python3 - "${KUN_HARVEST:-$HOME/.claude/state/harvest.json}" "${KUN_FREE_COMBO:-$FREE_COMBO}" <<'PY' 2>/dev/null
+import json, sys
+try: h = json.load(open(sys.argv[1]))
+except Exception: sys.exit(0)
+c = (h.get("combos") or {}).get(sys.argv[2]) or {}
+m = c.get("members") or []
+if not h.get("pool_ready") or not c.get("ready") or len(m) < 2: sys.exit(0)
+first = m[0].split("/")[0]
+print(next((x for x in m[1:] if x.split("/")[0] != first), ""))
+PY
+}
+
+# The check (databayt/kun#428): the job's own test of its output, run after an exit-0 attempt.
+CHECK_CMD="${KUN_CHECK:-$(python3 -c "import json,sys;j=json.load(open('$ENGINE')).get('jobs',{});e=j.get(sys.argv[1]) or j.get(sys.argv[1].replace(':','-')) or {};print(e.get('check','') if isinstance(e,dict) else '')" "$JOB" 2>/dev/null)}"
+graded() {  # sets CHECK_STATE (pass|fail|"") and CHECK_WHY; a failed check makes RC 1
+    CHECK_STATE=""; CHECK_WHY=""
+    if [ -n "$CHECK_CMD" ] && [ "$RC" = 0 ]; then
+        if timeout "${KUN_CHECK_TIMEOUT:-600}" bash -c "$CHECK_CMD" </dev/null >>"$ERRF" 2>&1; then CHECK_STATE=pass
+        else CHECK_STATE=fail; CHECK_WHY="check failed: $(printf '%s' "$CHECK_CMD" | cut -c1-80)"; RC=1; fi
+    fi
+    export KUN_CHECK_STATE="$CHECK_STATE"
+}
+why_failed() { if [ "$CHECK_STATE" = fail ]; then echo "$CHECK_WHY"; else free_failure "$RC" "$TMP"; fi; }
+
+# run_all [extra args] — MAIN (the caller's args) plus the extras: the run, then for the free
+# lane a second free model, then the plan's fallback lane (not while Max is parked).
+# Leaves RC, and the last attempt's output in $TMP.
+run_all() {
+    attempt "$RUNNER" "${MAIN[@]}" "$@" > "$TMP"; RC=$?; graded
+    if [ "$RUNNER" != free ]; then
+        [ "$CHECK_STATE" = fail ] && NOTE="$CHECK_WHY"
+        return 0
+    fi
+    WHY=$(why_failed); [ -n "$WHY" ] || return 0
+    SECOND=$(second_model)
+    if [ -n "$SECOND" ]; then
+        record "$RC" "$TMP" "$STARTED" "free→second ($SECOND): $WHY" free
+        echo "kun-claude: $JOB free lane failed ($WHY) — trying once more on $SECOND" >&2
+        STARTED=$(date +%s); NOTE="free second: $SECOND"
+        KUN_FREE_ROUTE=pool KUN_FREE_COMBO="$SECOND" attempt free "${MAIN[@]}" "$@" > "$TMP"; RC=$?; graded
+        WHY=$(why_failed); [ -n "$WHY" ] || return 0
+    fi
+    if can_fall_back; then
+        to_fallback "$WHY"; attempt claude "${FB_ARGS[@]}" "$@" > "$TMP"; RC=$?; graded
+        [ "$CHECK_STATE" = fail ] && NOTE="free→fallback: $CHECK_WHY"
+    else
+        NOTE="free failed ($WHY)${FREE_PARKED:+; Claude parked until ${FREE_PARKED%%	*}, no plan fallback}"
+        echo "kun-claude: $JOB $NOTE" >&2
+        [ "$RC" = 0 ] && RC=1
+    fi
+}
 
 NOTE=""
 STARTED=$(date +%s)
@@ -404,25 +482,13 @@ case "$FORMAT" in
         record "$RC" "" "$STARTED" "$NOTE" "$([ "$RUNNER" = free ] && echo free)"; exit $RC ;;
     json)
         TMP=$(mktemp -t kun-claude.XXXXXX)
-        attempt "$RUNNER" "$@" > "$TMP"; RC=$?
-        if [ "$RUNNER" = free ]; then
-            WHY=$(free_failure "$RC" "$TMP")
-            if [ -n "$WHY" ] && can_fall_back; then
-                to_fallback "$WHY"; attempt claude "${FB_ARGS[@]}" > "$TMP"; RC=$?
-            fi
-        fi
+        MAIN=("$@"); run_all
         cat "$TMP"; record "$RC" "$TMP" "$STARTED" "$NOTE" "$([ "$RUNNER" = free ] && echo free)"
         [ "$RUNNER" != free ] && [ "$(limit_check "$RC" "$TMP")" = 75 ] && { echo "kun-claude: plan limit — every headless job parks until the reset (~/.claude/state/claude-park/_plan.json)" >&2; RC=75; }
         rm -f "$TMP"; exit $RC ;;
     *)
         TMP=$(mktemp -t kun-claude.XXXXXX)
-        attempt "$RUNNER" "$@" --output-format json > "$TMP"; RC=$?
-        if [ "$RUNNER" = free ]; then
-            WHY=$(free_failure "$RC" "$TMP")
-            if [ -n "$WHY" ] && can_fall_back; then
-                to_fallback "$WHY"; attempt claude "${FB_ARGS[@]}" --output-format json > "$TMP"; RC=$?
-            fi
-        fi
+        MAIN=("$@"); run_all --output-format json
         # Text-mode contract: print what `claude -p` would have printed — the result text.
         python3 -c "
 import json,sys

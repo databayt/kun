@@ -159,7 +159,12 @@
       },
       "source": "sharbel way 3",
       "enabled": true,
-      "note": "gemini-2.5-flash-lite is closed to new users (404)."
+      "note": "gemini-2.5-flash-lite is closed to new users (404).",
+      "context": {
+        "gemini-3-flash-preview": 1048576,
+        "gemini-2.5-flash": 1048576,
+        "gemini-3.1-flash-lite-preview": 1048576
+      }
     },
     {
       "id": "groq",
@@ -262,6 +267,9 @@
           60000,
           90909
         ]
+      },
+      "context": {
+        "@cf/zai-org/glm-4.7-flash": 131072
       }
     },
     {
