@@ -1,0 +1,200 @@
+/**
+ * The live voice brain (machine#183, kun#421): Haiku 5.5 on the front lane's key and monthly cap, streamed as spoken-style text.
+ *
+ * Contract: /Users/abdout/machine/src/components/voice/CONVERSE.md, "Brain". One call streams `delta` events, optionally one
+ * `handoff` (the model's `handoff` tool: real work goes to a department), then `done`; any failure is one `error` event.
+ * Money is the front lane's: same FrontSpend month row, same cap, same reserve-then-settle. Only the daily call limit is its own.
+ * Words are never logged or stored. Everything outside this file is injected, so the tests run with no key and no network.
+ */
+import Anthropic from "@anthropic-ai/sdk";
+import { DEPARTMENTS, talkRequestSchema } from "./contract";
+import type { Department, TalkErrorReason, TalkEvent } from "./contract";
+import { FRONT_MODEL, capMicro, classify, costMicro, defaultScrub, estimateMicro, frontEnabled } from "./front";
+import type { Env, FrontStore, Usage } from "./front";
+
+export const TALK_MAX_TOKENS = 300;
+export const TALK_TIMEOUT_MS = 15_000;
+/** The most a login may start in one UTC day (its own counter, apart from the front lane's 200). */
+export const TALK_DAILY_CALLS = 400;
+
+export const TALK_SYSTEM = [
+  "You are Kun, databayt's assistant, speaking aloud to a person. Your words are read out by a voice, so write for the ear.",
+  "Answer in 1 to 3 short sentences. Reply in the language the person used; Arabic is the default when it is unclear.",
+  "No markdown, no lists, no headings, no emoji, no URLs. Be warm and direct.",
+  "When the person asks for real work to be done (open an issue, build, fix, send, schedule), call the handoff tool with the department that owns it and the request restated in one clear sentence, and also say one short sentence such as: I'll send that to tech.",
+  "Do not call the tool for questions, chat or advice: just answer.",
+].join(" ");
+
+export const HANDOFF_TOOL = {
+  name: "handoff",
+  description: "Send a request for real work (open an issue, build, fix, send, schedule) to the department that owns it.",
+  input_schema: {
+    type: "object",
+    properties: {
+      dept: { type: "string", enum: [...DEPARTMENTS], description: "The department that owns the work." },
+      text: { type: "string", description: "The request, restated in one clear sentence in the person's language." },
+    },
+    required: ["dept", "text"],
+  },
+} as const;
+
+type Message = { role: "user" | "assistant"; content: string };
+
+/** The raw stream events the lane reads (a subset of the API's). */
+export interface TalkStreamEvent {
+  type: string;
+  message?: { usage?: Usage | null };
+  index?: number;
+  content_block?: { type: string; name?: string };
+  delta?: { type: string; text?: string; partial_json?: string };
+  usage?: Usage | null;
+}
+export type TalkStream = (params: Record<string, unknown>, opts: { timeout: number }) => Promise<AsyncIterable<TalkStreamEvent>>;
+
+export interface TalkDeps {
+  env: Env;
+  stream: () => TalkStream | null;
+  store: FrontStore;
+  now: () => Date;
+  scrub?: (text: string) => string | null;
+  log?: (line: Record<string, unknown>) => void;
+}
+
+const bytes = (s: string) => new TextEncoder().encode(s).length;
+const isDept = (v: unknown): v is Department => typeof v === "string" && (DEPARTMENTS as readonly string[]).includes(v);
+
+export function buildTalkParams(messages: Message[], lang: "ar" | "en" | null, dept?: string, repo?: string): Record<string, unknown> {
+  const hints = [
+    lang ? `The person is speaking ${lang === "ar" ? "Arabic" : "English"}.` : "",
+    dept ? `They are working in the ${dept} department.` : "",
+    repo ? `Their repo is ${repo}.` : "",
+  ].filter(Boolean);
+  return {
+    model: FRONT_MODEL,
+    max_tokens: TALK_MAX_TOKENS,
+    system: [TALK_SYSTEM, ...hints].join(" "),
+    messages,
+    tools: [HANDOFF_TOOL],
+    stream: true,
+  };
+}
+
+/** History cleaned for the API: the first turn is the person's, and neighbours of one role merge. */
+function turns(history: { role: "user" | "assistant"; text: string }[], text: string): Message[] {
+  const out: Message[] = [];
+  for (const h of [...history, { role: "user" as const, text }]) {
+    if (!h.text.trim()) continue;
+    if (out.length === 0 && h.role !== "user") continue;
+    const last = out[out.length - 1];
+    if (last && last.role === h.role) last.content += `\n${h.text}`;
+    else out.push({ role: h.role, content: h.text });
+  }
+  return out;
+}
+
+const err = (reason: TalkErrorReason): TalkEvent => ({ type: "error", reason });
+
+/** One spoken turn. Never throws: every failure is a single `error` event, and the stream ends. */
+export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): AsyncGenerator<TalkEvent> {
+  const started = Date.now();
+  const log = deps.log ?? ((l) => console.info("[talk]", JSON.stringify(l)));
+  const note = (reason: string, extra: Record<string, unknown> = {}) => log({ login, reason, ms: Date.now() - started, ...extra });
+
+  if (!frontEnabled(deps.env)) return yield err("off");
+  const parsed = talkRequestSchema.safeParse(raw);
+  if (!parsed.success) return note("invalid"), yield err("invalid");
+  const input = parsed.data;
+
+  const scrub = deps.scrub ?? defaultScrub;
+  const text = scrub(input.text);
+  const history: { role: "user" | "assistant"; text: string }[] = [];
+  for (const h of input.history) {
+    const t = scrub(h.text);
+    if (t === null) return note("invalid", { why: "secret" }), yield err("invalid");
+    history.push({ role: h.role, text: t });
+  }
+  if (text === null) return note("invalid", { why: "secret" }), yield err("invalid");
+
+  const open = deps.stream();
+  if (!open) return yield err("off");
+
+  const params = buildTalkParams(turns(history, text), input.lang, input.dept, input.repo);
+  const estimate = estimateMicro(bytes(JSON.stringify(params)));
+  const now = deps.now().toISOString();
+  const monthKey = `month:${now.slice(0, 7)}`; // the front lane's row: one shared cap
+  const dayKey = `talkday:${now.slice(0, 10)}:${login}`;
+  const cap = capMicro(deps.env);
+
+  try {
+    if (!(await deps.store.reserveDay(dayKey, TALK_DAILY_CALLS))) return note("daily"), yield err("cap");
+  } catch {
+    return note("ledger"), yield err("model_error");
+  }
+  const giveBackDay = () => deps.store.releaseDay(dayKey).catch(() => undefined);
+  try {
+    if (!(await deps.store.reserveMonth(monthKey, estimate, cap))) {
+      await giveBackDay();
+      return note("capped"), yield err("cap");
+    }
+  } catch {
+    await giveBackDay();
+    return note("ledger"), yield err("model_error");
+  }
+  const settle = (actual: number) => deps.store.adjustMonth(monthKey, actual - estimate).catch(() => undefined);
+
+  const usage: Usage = {};
+  let seenUsage = false;
+  let tool: { json: string } | null = null;
+  let sawEvent = false;
+  try {
+    const events = await open(params, { timeout: TALK_TIMEOUT_MS });
+    for await (const ev of events) {
+      sawEvent = true;
+      if (ev.type === "message_start" && ev.message?.usage) {
+        Object.assign(usage, ev.message.usage);
+        seenUsage = true;
+      } else if (ev.type === "message_delta" && ev.usage) {
+        Object.assign(usage, ev.usage);
+        seenUsage = true;
+      } else if (ev.type === "content_block_start") {
+        tool = ev.content_block?.type === "tool_use" && ev.content_block.name === "handoff" ? { json: "" } : null;
+      } else if (ev.type === "content_block_delta") {
+        if (ev.delta?.type === "text_delta" && ev.delta.text) yield { type: "delta", text: ev.delta.text };
+        else if (ev.delta?.type === "input_json_delta" && tool) tool.json += ev.delta.partial_json ?? "";
+      } else if (ev.type === "content_block_stop" && tool) {
+        const pending = tool;
+        tool = null;
+        try {
+          const v = JSON.parse(pending.json || "{}") as { dept?: unknown; text?: unknown };
+          if (isDept(v.dept) && typeof v.text === "string" && v.text.trim()) yield { type: "handoff", dept: v.dept, text: v.text.trim() };
+        } catch {
+          // a malformed tool call is dropped: the spoken sentence already went out
+        }
+      }
+    }
+  } catch (error) {
+    const f = classify(error);
+    if (f.released && !sawEvent) {
+      await settle(0);
+      await giveBackDay();
+    }
+    if (f.reason === "billing") await deps.store.closeMonth(monthKey).catch(() => undefined);
+    note(f.reason, { status: f.status, estimate });
+    return yield err(f.reason === "billing" ? "billing" : "model_error");
+  }
+
+  const cost = seenUsage ? costMicro(usage) : estimate;
+  if (seenUsage) await settle(cost);
+  note("ok", { cost, estimate, inTokens: usage.input_tokens ?? null, outTokens: usage.output_tokens ?? null });
+  yield { type: "done" };
+}
+
+/** The real client: the front lane's own key, never the plain one; no retries (the app falls back to the on-device model). */
+let client: Anthropic | null = null;
+export function realStream(env: Env): TalkStream | null {
+  const apiKey = env.FRONT_ANTHROPIC_API_KEY?.trim() ?? "";
+  if (!apiKey) return null;
+  client ??= new Anthropic({ apiKey, authToken: null, baseURL: "https://api.anthropic.com", maxRetries: 0, timeout: TALK_TIMEOUT_MS });
+  const c = client;
+  return (params, opts) => c.messages.create(params as unknown as Anthropic.MessageCreateParamsStreaming, opts) as unknown as Promise<AsyncIterable<TalkStreamEvent>>;
+}

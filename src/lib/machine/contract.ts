@@ -978,6 +978,40 @@ export type FrontResponse =
   | { ok: true; op: "brief"; brief: FrontBrief; ms: number }
   | { ok: true; op: "report"; report: FrontReport; ms: number };
 
+// ---- live voice: the talk endpoint (machine#183, kun#421) ----------------------------------------------
+// POST /api/machine/talk streams Haiku's spoken-style reply as server-sent events. The body carries words and context only;
+// the prompt, the tool, the model and the cap are the server's (the front lane's key and monthly cap).
+
+export const TALK_TEXT_MAX = 2000;
+export const TALK_HISTORY_MAX = 20;
+
+export const talkRequestSchema = z.object({
+  text: z
+    .string()
+    .min(1)
+    .max(TALK_TEXT_MAX)
+    .refine((t) => t.trim().length > 0),
+  lang: z.enum(["ar", "en"]).nullable(),
+  history: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(TALK_TEXT_MAX) }))
+    .max(TALK_HISTORY_MAX),
+  dept: z.enum(DEPARTMENTS).optional(),
+  repo: z
+    .string()
+    .regex(/^[A-Za-z0-9._/-]{1,100}$/)
+    .optional(),
+});
+export type TalkRequest = z.infer<typeof talkRequestSchema>;
+
+export const TALK_ERROR_REASONS = ["off", "cap", "billing", "model_error", "invalid"] as const;
+export type TalkErrorReason = (typeof TALK_ERROR_REASONS)[number];
+
+export type TalkEvent =
+  | { type: "delta"; text: string }
+  | { type: "handoff"; dept: Department; text: string }
+  | { type: "done" }
+  | { type: "error"; reason: TalkErrorReason };
+
 /** A fact proposed for the company brain (.claude/memory/facts/). Routes: /api/machine/brain/{proposals,decide,applied}. */
 export type BrainProposalType = "user" | "feedback" | "project" | "reference";
 export type BrainProposalStatus = "pending" | "accepted" | "rejected" | "applied";

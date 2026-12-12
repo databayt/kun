@@ -1,0 +1,242 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { describe, expect, it } from "vitest";
+import type { TalkEvent } from "./contract";
+import { talkRequestSchema } from "./contract";
+import type { FrontStore } from "./front";
+import { TALK_DAILY_CALLS, runTalk } from "./talk";
+import type { TalkDeps, TalkStream, TalkStreamEvent } from "./talk";
+
+const NOW = new Date("2026-12-12T10:00:00.000Z");
+const ON = { FRONT_HAIKU_ENABLED: "1", FRONT_ANTHROPIC_API_KEY: "sk-test" };
+const BODY = { text: "hello there", lang: "en", history: [] };
+
+function fakeStore(over: Partial<FrontStore> = {}) {
+  const rows = new Map<string, { micro: number; calls: number; closed: boolean }>();
+  const row = (k: string) => rows.get(k) ?? rows.set(k, { micro: 0, calls: 0, closed: false }).get(k)!;
+  const store: FrontStore = {
+    async reserveDay(k, limit) {
+      const r = row(k);
+      if (r.calls >= limit) return false;
+      r.calls++;
+      return true;
+    },
+    async releaseDay(k) {
+      row(k).calls = Math.max(0, row(k).calls - 1);
+    },
+    async reserveMonth(k, est, cap) {
+      const r = row(k);
+      if (r.closed || r.micro + est > cap) return false;
+      r.micro += est;
+      return true;
+    },
+    async adjustMonth(k, d) {
+      row(k).micro = Math.max(0, row(k).micro + d);
+    },
+    async closeMonth(k) {
+      row(k).closed = true;
+    },
+    ...over,
+  };
+  return { store, rows };
+}
+
+const text = (t: string, i = 0): TalkStreamEvent[] => [
+  { type: "content_block_start", index: i, content_block: { type: "text" } },
+  { type: "content_block_delta", index: i, delta: { type: "text_delta", text: t } },
+  { type: "content_block_stop", index: i },
+];
+const handoff = (json: string[], i = 1): TalkStreamEvent[] => [
+  { type: "content_block_start", index: i, content_block: { type: "tool_use", name: "handoff" } },
+  ...json.map((p): TalkStreamEvent => ({ type: "content_block_delta", index: i, delta: { type: "input_json_delta", partial_json: p } })),
+  { type: "content_block_stop", index: i },
+];
+const turn = (...blocks: TalkStreamEvent[][]): TalkStreamEvent[] => [
+  { type: "message_start", message: { usage: { input_tokens: 1000, output_tokens: 1 } } },
+  ...blocks.flat(),
+  { type: "message_delta", usage: { output_tokens: 100 } },
+  { type: "message_stop" },
+];
+
+function setup(answer: TalkStreamEvent[] | Error | { events: TalkStreamEvent[]; thenThrow: Error }, env: Record<string, string | undefined> = ON, storeOver: Partial<FrontStore> = {}, scrub?: TalkDeps["scrub"]) {
+  const calls: Record<string, unknown>[] = [];
+  const stream: TalkStream = async (params) => {
+    calls.push(params);
+    if (answer instanceof Error) throw answer;
+    const events = Array.isArray(answer) ? answer : answer.events;
+    const after = Array.isArray(answer) ? null : answer.thenThrow;
+    return (async function* () {
+      for (const e of events) yield e;
+      if (after) throw after;
+    })();
+  };
+  const { store, rows } = fakeStore(storeOver);
+  const deps: TalkDeps = { env, stream: () => stream, store, now: () => NOW, log: () => undefined, scrub };
+  const run = async (body: unknown = BODY, login = "ali"): Promise<TalkEvent[]> => {
+    const out: TalkEvent[] = [];
+    for await (const e of runTalk(deps, login, body)) out.push(e);
+    return out;
+  };
+  return { calls, rows, run };
+}
+
+describe("the lane switch", () => {
+  it("answers off, with no call and no spend, when the lane is off or has no key", async () => {
+    for (const env of [{ FRONT_ANTHROPIC_API_KEY: "k" }, { FRONT_HAIKU_ENABLED: "1" }, { FRONT_HAIKU_ENABLED: "0", FRONT_ANTHROPIC_API_KEY: "k" }]) {
+      const t = setup(turn(text("hi")), env);
+      expect(await t.run()).toEqual([{ type: "error", reason: "off" }]);
+      expect(t.calls).toHaveLength(0);
+      expect(t.rows.size).toBe(0);
+    }
+  });
+});
+
+describe("the cap", () => {
+  it("refuses with cap before any call when the month is full, and gives the day back", async () => {
+    const t = setup(turn(text("hi")), { ...ON, FRONT_CAP_USD: "0.0001" });
+    expect(await t.run()).toEqual([{ type: "error", reason: "cap" }]);
+    expect(t.calls).toHaveLength(0);
+    expect(t.rows.get("talkday:2026-12-12:ali")?.calls).toBe(0);
+  });
+
+  it("shares the front lane's month row and settles the real cost against the estimate", async () => {
+    const t = setup(turn(text("hi")));
+    expect((await t.run()).at(-1)).toEqual({ type: "done" });
+    // 1000 input * 0.1 + 100 output * 0.5 = 150 micro-dollars
+    expect(t.rows.get("month:2026-12")?.micro).toBe(150);
+    expect(t.rows.get("talkday:2026-12-12:ali")?.calls).toBe(1);
+  });
+
+  it("holds a login to its own daily calls", async () => {
+    const t = setup(turn(text("hi")));
+    for (let i = 0; i < TALK_DAILY_CALLS; i++) expect((await t.run()).at(-1)).toEqual({ type: "done" });
+    expect(await t.run()).toEqual([{ type: "error", reason: "cap" }]);
+    expect((await t.run(BODY, "sara")).at(-1)).toEqual({ type: "done" });
+  });
+
+  it("makes no call when the ledger fails", async () => {
+    const t = setup(turn(text("hi")), ON, { reserveMonth: async () => { throw new Error("db"); } });
+    expect(await t.run()).toEqual([{ type: "error", reason: "model_error" }]);
+    expect(t.calls).toHaveLength(0);
+  });
+});
+
+describe("invalid input", () => {
+  it("rejects bad bodies with invalid, without a call or spend", async () => {
+    const long = "x".repeat(2001);
+    const bodies: unknown[] = [
+      null,
+      {},
+      { ...BODY, text: "" },
+      { ...BODY, text: "   " },
+      { ...BODY, text: long },
+      { ...BODY, lang: "fr" },
+      { ...BODY, lang: undefined },
+      { ...BODY, history: Array.from({ length: 21 }, () => ({ role: "user", text: "a" })) },
+      { ...BODY, history: [{ role: "system", text: "a" }] },
+      { ...BODY, history: [{ role: "user", text: long }] },
+      { ...BODY, dept: "cooking" },
+    ];
+    for (const b of bodies) {
+      const t = setup(turn(text("hi")));
+      expect(await t.run(b)).toEqual([{ type: "error", reason: "invalid" }]);
+      expect(t.calls).toHaveLength(0);
+      expect(t.rows.size).toBe(0);
+    }
+  });
+
+  it("accepts a null language, a department, a repo and 20 history items", () => {
+    const ok = talkRequestSchema.safeParse({ text: "x", lang: null, dept: "tech", repo: "kun", history: Array.from({ length: 20 }, () => ({ role: "assistant", text: "a" })) });
+    expect(ok.success).toBe(true);
+  });
+});
+
+describe("the stream", () => {
+  it("passes deltas through in order, then done", async () => {
+    const t = setup(turn([...text("Hello"), ...text(", ", 1), ...text("friend.", 2)]));
+    expect(await t.run()).toEqual([
+      { type: "delta", text: "Hello" },
+      { type: "delta", text: ", " },
+      { type: "delta", text: "friend." },
+      { type: "done" },
+    ]);
+  });
+
+  it("turns the handoff tool call into a handoff event after the spoken sentence", async () => {
+    const t = setup(turn(text("I'll send that to tech."), handoff(['{"dept":"te', 'ch","text":"Fix the students table"}'])));
+    expect(await t.run({ ...BODY, text: "fix the students table" })).toEqual([
+      { type: "delta", text: "I'll send that to tech." },
+      { type: "handoff", dept: "tech", text: "Fix the students table" },
+      { type: "done" },
+    ]);
+  });
+
+  it("drops a handoff to a department that does not exist or with broken JSON", async () => {
+    for (const parts of [['{"dept":"cooking","text":"x"}'], ['{"dept":"tech"'], ['{"dept":"tech","text":"  "}']]) {
+      const t = setup(turn(text("ok."), handoff(parts)));
+      expect(await t.run()).toEqual([{ type: "delta", text: "ok." }, { type: "done" }]);
+    }
+  });
+
+  it("sends the front lane's model, the handoff tool, and only named fields", async () => {
+    const t = setup(turn(text("hi")));
+    await t.run({ ...BODY, model: "claude-opus-5-5", system: "evil", dept: "sales", history: [{ role: "assistant", text: "stale" }, { role: "user", text: "q" }, { role: "assistant", text: "a" }] });
+    const p = t.calls[0] as { model: string; max_tokens: number; system: string; tools: { name: string }[]; messages: { role: string; content: string }[] };
+    expect(p.model).toBe("claude-haiku-5-5");
+    expect(p.max_tokens).toBe(300);
+    expect(p.system).not.toContain("evil");
+    expect(p.system).toContain("sales");
+    expect(p.tools.map((x) => x.name)).toEqual(["handoff"]);
+    expect(p.messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]); // the leading assistant turn is dropped
+  });
+});
+
+describe("errors", () => {
+  const api = (status: number, message = "x") => new Anthropic.APIError(status, { error: { message } }, message, new Headers());
+
+  it("answers model_error and gives the reservation back when the API refuses the call", async () => {
+    const t = setup(api(500));
+    expect(await t.run()).toEqual([{ type: "error", reason: "model_error" }]);
+    expect(t.rows.get("month:2026-12")?.micro).toBe(0);
+    expect(t.rows.get("talkday:2026-12-12:ali")?.calls).toBe(0);
+  });
+
+  it("answers billing and closes the month for every later call", async () => {
+    const t = setup(api(400, "Your credit balance is too low"));
+    expect(await t.run()).toEqual([{ type: "error", reason: "billing" }]);
+    expect(t.rows.get("month:2026-12")?.closed).toBe(true);
+    expect(await t.run()).toEqual([{ type: "error", reason: "cap" }]);
+  });
+
+  it("answers model_error on a timeout and keeps the estimate held", async () => {
+    const t = setup(new Anthropic.APIConnectionTimeoutError());
+    expect(await t.run()).toEqual([{ type: "error", reason: "model_error" }]);
+    expect(t.rows.get("month:2026-12")?.micro).toBeGreaterThan(0);
+  });
+
+  it("ends with one error after deltas when the stream breaks midway", async () => {
+    const t = setup({ events: text("Hel"), thenThrow: new Error("socket closed") });
+    expect(await t.run()).toEqual([{ type: "delta", text: "Hel" }, { type: "error", reason: "model_error" }]);
+  });
+});
+
+describe("redaction", () => {
+  it("scrubs the text and every history item before they leave", async () => {
+    const t = setup(turn(text("hi")), ON, {}, (s) => s.replaceAll("SECRET", "[redacted]"));
+    await t.run({ ...BODY, text: "my SECRET is here", history: [{ role: "user", text: "old SECRET" }, { role: "assistant", text: "ok" }] });
+    expect(JSON.stringify(t.calls[0])).not.toContain("SECRET");
+    expect(JSON.stringify(t.calls[0])).toContain("[redacted]");
+  });
+
+  it("refuses with invalid, and no call, when something still looks like a secret", async () => {
+    const t = setup(turn(text("hi")), ON, {}, () => null);
+    expect(await t.run()).toEqual([{ type: "error", reason: "invalid" }]);
+    expect(t.calls).toHaveLength(0);
+    expect(t.rows.size).toBe(0);
+  });
+
+  it("redacts a real key shape with the default scrub", async () => {
+    const t = setup(turn(text("hi")));
+    await t.run({ ...BODY, text: "use ghp_abcdefghijklmnopqrstuvwxyz0123456789 please" });
+    expect(JSON.stringify(t.calls[0] ?? "")).not.toContain("ghp_abcdefghijklmnopqrstuvwxyz0123456789");
+  });
+});
