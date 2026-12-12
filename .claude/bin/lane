@@ -63,8 +63,10 @@ smoke() { # smoke <lane> → one row
     [ "$r" = PASS ] || r="FAIL  ($(grep -m1 -iE 'error|not eligible|expired|limit' "$dir/out.txt" | cut -c1-90))"
     printf '%-2s %4ss  %s\n' "$l" "$e" "$r"
     # a named model: keep the evidence for the class ranking (rank.mjs)
-    # (nothing is stored when the lane produced no output at all: that is a harness failure, not evidence)
-    if [ -n "${LANE_MODEL:-}" ] && [ -s "$dir/out.txt" ]; then
+    # (nothing is stored when the lane produced no output at all: that is a harness failure, not evidence;
+    # nor when it failed on quota or a rate limit: that says the source is spent today, not that the model is bad)
+    if [ -n "${LANE_MODEL:-}" ] && [ -s "$dir/out.txt" ] \
+        && ! { [ "${r%% *}" != PASS ] && grep -qiE '\b429\b|rate.?limit|quota|too many requests|exhausted|limit (reached|exceeded)' "$dir/out.txt"; }; then
         node "$HOME/kun/.claude/scripts/harvest/rank.mjs" record "$LANE_MODEL" "$([ "${r%% *}" = PASS ] && echo 1 || echo 0)" "$e" >/dev/null
     fi
     rm -rf "$dir"
