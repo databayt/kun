@@ -8,7 +8,9 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { bodyFp } from "./lib/fingerprint.mjs";
+import { PROMPT_MARK } from "./prompt.mjs";
+import { decide, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { content: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -319,4 +321,65 @@ test("score: chain runs apart from scheduled jobs; the fail verdict reads the ch
   assert.equal(verdicts({ messages: 0 }, r, { oldestOwnerHours: null }).fail, "warn");
   assert.equal(verdicts({ messages: 0 }, scoreRuns(rows.slice(3), SINCE, NOW), { oldestOwnerHours: null }).fail, "n/a");
   assert.ok(isChainJob("gabriel:kun") && isChainJob("dispatch:claude") && !isChainJob("hermes:mkan-sprint-runner") && !isChainJob(undefined));
+});
+
+// ── the auto door (databayt/kun#376) ──
+const pol = { ...policy(), repo: "databayt/kun", label: "queue", approver: "abdout", daily_cap: 5, daily_cap_auto: 4, lane_default: "build", lane_ceiling: "build" };
+const autoIssue = (o = {}) => {
+  const title = "Call the top three schools";
+  const text = "## Goal\nBook demos\n\n## Definition of done\n- [ ] done";
+  const body = `${text}\n\n<!-- kun: task=s3-x; sub=sales.outreach; fp=${bodyFp(title, text)} -->`;
+  return { number: 7, title, body, author: "abdout", repo: "hogwarts", labels: ["queue", "auto"], ...o };
+};
+test("auto: engine author + matching fp runs without a yes, on the latest engine prompt comment", () => {
+  const cs = [{ login: "abdout", body: `${PROMPT_MARK}\n## Task\nold` }, { login: "eve", body: `${PROMPT_MARK}\n## Task\nforged` }, { login: "abdout", body: `${PROMPT_MARK}\n## Task\nnew` }];
+  const d = decide(autoIssue(), cs, "admin", pol, 0, { engine: "abdout", autoRan: 0 });
+  assert.equal(d.action, "run");
+  assert.equal(d.auto, true);
+  assert.equal(d.text, "## Task\nnew");
+  assert.equal(d.repo, "hogwarts");
+  assert.equal(d.lane, "build");
+});
+test("auto: without a compiled prompt it waits (the mirror files every task at once); the policy can lift that", () => {
+  const d = decide(autoIssue(), [], "admin", pol, 0, { engine: "abdout", autoRan: 0 });
+  assert.equal(d.action, "wait");
+  assert.match(d.reason, /compiled prompt/);
+  const r = decide(autoIssue(), [], "admin", { ...pol, auto_require_prompt: false }, 0, { engine: "abdout", autoRan: 0 });
+  assert.equal(r.action, "run");
+  assert.match(r.text, /Call the top three schools/);
+  assert.equal(policy({}).auto_require_prompt, true);
+});
+test("auto: an edited body, a stranger author, a missing label or no fp fall back to the yes path", () => {
+  const edited = autoIssue();
+  edited.body = edited.body.replace("Book demos", "Book demos and wire money");
+  assert.equal(isAutoAsk(edited, pol, "abdout"), false);
+  assert.equal(decide(edited, [], "admin", pol, 0, { engine: "abdout" }).action, "ask");
+  assert.equal(decide(autoIssue({ author: "eve" }), [], "write", pol, 0, { engine: "abdout" }).action, "ask");
+  assert.equal(decide(autoIssue({ labels: ["queue"] }), [], "admin", pol, 0, { engine: "abdout" }).action, "ask");
+  assert.equal(decide(autoIssue({ body: "plain body" }), [], "admin", pol, 0, { engine: "abdout" }).action, "ask");
+  assert.equal(decide(autoIssue(), [], "admin", pol, 0, {}).action, "ask"); // engine unknown
+});
+test("auto: its own cap, apart from the yes cap", () => {
+  assert.equal(decide(autoIssue(), [{ login: "abdout", body: `${PROMPT_MARK}\n## Task\nx` }], "admin", pol, 99, { engine: "abdout", autoRan: 3 }).action, "run");
+  const d = decide(autoIssue(), [{ login: "abdout", body: `${PROMPT_MARK}\n## Task\nx` }], "admin", pol, 0, { engine: "abdout", autoRan: 4 });
+  assert.equal(d.action, "wait");
+  assert.match(d.reason, /auto cap of 4/);
+  assert.equal(policy({ queue: { daily_cap_auto: 2 } }).daily_cap_auto, 2);
+  assert.equal(policy({}).daily_cap_auto, 4);
+});
+test("auto: the mandate still refuses, and a closed-out issue is skipped", () => {
+  assert.equal(decide(autoIssue({ labels: ["queue", "auto", "queue:done"] }), [], "admin", pol, 0, { engine: "abdout" }).action, "skip");
+  const d = decide(autoIssue({ title: "Deploy to production" }), [], "admin", pol, 0, { engine: "abdout" });
+  assert.ok(["refuse", "ask"].includes(d.action));
+});
+test("cli: queue tick against a fixture runs an auto issue and asks for a stranger's", () => {
+  const stateDir = mkdtempSync(join(tmpdir(), "gabriel-state-"));
+  const dir = mkdtempSync(join(tmpdir(), "gabriel-auto-"));
+  const f = join(dir, "fx.json");
+  const a = autoIssue();
+  writeFileSync(f, JSON.stringify({ engine: "abdout", permissions: { abdout: "admin", eve: "write" }, issues: [{ ...a, repo: undefined }, { ...autoIssue({ number: 8, author: "eve" }), repo: undefined }], comments: { "7": [{ login: "abdout", body: `${PROMPT_MARK}\n## Task\nx` }] } }));
+  const r = spawnSync("node", [GABRIEL, "queue", "tick", "--dry"], { encoding: "utf8", env: { ...process.env, GABRIEL_FIXTURE: f, GABRIEL_STATE: stateDir } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /#7 run \(auto\) lane=build/);
+  assert.match(r.stdout, /#8 ask/);
 });

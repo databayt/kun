@@ -7,6 +7,10 @@
 //   node jobs.mjs pause <key> [--dry-run] [--json]
 //   node jobs.mjs resume <key> [--dry-run] [--json]
 //   node jobs.mjs log <key> [--lines N] [--json]
+//   node jobs.mjs reschedule <key> <HH:MM | weekday HH:MM> [--apply] [--dry-run] [--json]
+//       rewrites StartCalendarInterval in ~/Library/LaunchAgents/<label>.plist and in the repo source plist
+//       (scripts/**/launchd/<label>.plist) and prints the launchctl bootout/bootstrap it would run; --apply runs them.
+//       --dry-run writes nothing. A launchd row's JSON carries `time` (HH:MM, or null when it is not one daily slot).
 //   node jobs.mjs version                      JOBS_VERSION (the Machine app sniffs it)
 //
 // It judges nothing: health comes from runs.sh --json (the judge) and supervise.json (cloud rows,
@@ -151,6 +155,62 @@ export function parsePlist(p) {
   };
 }
 
+/** The one HH:MM a StartCalendarInterval fires at, or null (no calendar, several different times, or hourly). */
+export function timeOf(calendar) {
+  if (!calendar) return null;
+  const list = Array.isArray(calendar) ? calendar : [calendar];
+  const times = new Set(list.map((e) => (e && e.Hour !== undefined ? hhmm(e.Hour, e.Minute) : null)));
+  return times.size === 1 && !times.has(null) ? [...times][0] : null;
+}
+
+// ── reschedule (pure parts) ────────────────────────────────────────────────────────────────────
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+/** ["08:00"] or ["mon","08:00"] / ["Monday","8:30"] → { hour, minute, weekday|null } or { error }. */
+export function parseSchedule(args) {
+  const a = (args ?? []).map((x) => String(x).trim()).filter(Boolean);
+  if (a.length < 1 || a.length > 2) return { error: 'usage: reschedule <key> <HH:MM | weekday HH:MM>' };
+  let weekday = null;
+  if (a.length === 2) {
+    const w = a[0].toLowerCase();
+    const i = /^[0-7]$/.test(w) ? Number(w) % 7 : WEEKDAYS.findIndex((d) => d === w || (w.length >= 3 && d.startsWith(w)));
+    if (i < 0) return { error: `"${a[0]}" is not a weekday (sun..sat)` };
+    weekday = i;
+  }
+  const m = /^(\d{1,2}):(\d{2})$/.exec(a[a.length - 1]);
+  if (!m) return { error: `"${a[a.length - 1]}" is not a time (HH:MM, 24 h)` };
+  const hour = Number(m[1]);
+  const minute = Number(m[2]);
+  if (hour > 23 || minute > 59) return { error: `${a[a.length - 1]} is not a valid time` };
+  return { hour, minute, weekday };
+}
+/** plist XML → XML with StartCalendarInterval replaced by one dict. Pure. { xml, replaced, error }. */
+export function rewriteCalendar(xml, spec) {
+  const re = /([ \t]*)<key>StartCalendarInterval<\/key>(\s*)(<dict>[\s\S]*?<\/dict>|<array>[\s\S]*?<\/array>)/;
+  const m = re.exec(xml);
+  if (!m) return { error: 'the plist has no StartCalendarInterval (it runs on an interval or at load)' };
+  const ind = m[1];
+  const nl = m[2].includes('\n') ? m[2] : '\n' + ind;
+  const entries = (m[3].match(/<dict>/g) ?? []).length;
+  const t = '\t';
+  const lines = [`${ind}${t}<key>Hour</key>`, `${ind}${t}<integer>${spec.hour}</integer>`, `${ind}${t}<key>Minute</key>`, `${ind}${t}<integer>${spec.minute}</integer>`];
+  if (spec.weekday != null) lines.push(`${ind}${t}<key>Weekday</key>`, `${ind}${t}<integer>${spec.weekday}</integer>`);
+  const dict = `<dict>\n${lines.join('\n')}\n${ind}</dict>`;
+  return { xml: xml.replace(re, `${ind}<key>StartCalendarInterval</key>${nl}${dict}`), replaced: entries };
+}
+/** The plist files a reschedule touches: the live LaunchAgent plus the repo source(s). */
+export function reschedulePaths(ctx, label, glob = globSync) {
+  const live = join(ctx.la, `${label}.plist`);
+  let src = [];
+  try {
+    src = glob(`scripts/**/launchd/${label}.plist`, { cwd: ctx.kun }).map((f) => join(ctx.kun, f));
+  } catch {
+    src = [];
+  }
+  return [live, ...src];
+}
+/** The launchctl commands that reload one job: [{cmd, argv}]. */
+export const reloadCommands = (label, plist, uid) => [{ cmd: 'launchctl', argv: ['bootout', `gui/${uid}/${label}`] }, { cmd: 'launchctl', argv: ['bootstrap', `gui/${uid}`, plist] }];
+
 /** label → key. engine.json's label wins; then the job-run.sh argv; then the label without its prefix. */
 export function keyForPlist(pl, labelToKey) {
   if (labelToKey[pl.label]) return labelToKey[pl.label];
@@ -191,6 +251,7 @@ export const PURPOSES = {
   jobs: 'Income loop: opportunities for Abdout and Databayt',
   funnel: 'Funnel loop: qualify, nurture and follow up replied leads',
   textbook: 'Textbook PDF to Markdown conversion loop',
+  disk: 'Hourly disk guard: prunes by free-space tier, lists repos at risk',
   maintain: 'Daily engine maintenance and health digest',
   'social-drafts': 'Drains the social draft queue',
   'social-nudge': 'Daily nudge about social drafts waiting for review',
@@ -263,6 +324,7 @@ export function buildCatalog(inp, now = Date.now()) {
     repo: o.repo,
     owner: o.owner,
     schedule: o.schedule,
+    time: o.time ?? null,
     cron: o.cron ?? null,
     next: o.next ? iso(o.next) : null,
     purpose: eng(o.key)?.purpose ?? PURPOSES[o.key] ?? o.purpose ?? '',
@@ -320,6 +382,7 @@ export function buildCatalog(inp, now = Date.now()) {
         repo: repoOf(e?.owner ?? 'kun'),
         owner: e?.owner ?? 'kun',
         schedule,
+        time: timeOf(pl.calendar),
         next: matchers ? nextFire(matchers, now, 62) : null,
         state,
         why,
@@ -664,6 +727,51 @@ function fail(msg, json, extra = {}) {
   process.exit(1);
 }
 
+function reschedule(ctx, rest, pos, flag, json) {
+  const key = pos[0];
+  const spec = parseSchedule(pos.slice(1));
+  if (!key || spec.error) return fail(spec?.error ?? 'usage: reschedule <key> <HH:MM | weekday HH:MM>', json, { key, action: 'reschedule' });
+  const rows = catalog(ctx);
+  const row = rows.find((r) => r.key === key);
+  if (!row) return fail(`no such job "${key}"`, json, { key, action: 'reschedule' });
+  if (row.platform !== 'launchd' || !row.label) return fail(`${key} is a ${row.platform} job: only launchd jobs are rescheduled here`, json, { key, action: 'reschedule' });
+  const dry = flag('--dry-run');
+  const touched = [];
+  for (const file of reschedulePaths(ctx, row.label)) {
+    if (!existsSync(file)) {
+      touched.push({ file, status: 'missing' });
+      continue;
+    }
+    const r = rewriteCalendar(readFileSync(file, 'utf8'), spec);
+    if (r.error) return fail(`${file}: ${r.error}`, json, { key, action: 'reschedule' });
+    if (!dry) {
+      const tmp = `${file}.tmp-${process.pid}`;
+      writeFileSync(tmp, r.xml);
+      const lint = sh('plutil', ['-lint', tmp]);
+      if (!lint.ok && !/ENOENT/.test(lint.err ?? '')) {
+        sh('rm', ['-f', tmp]);
+        return fail(`plutil refused the rewritten ${file}: ${lint.out || lint.err}`, json, { key, action: 'reschedule' });
+      }
+      renameSync(tmp, file);
+    }
+    touched.push({ file, status: dry ? 'would rewrite' : 'rewritten', replaced: r.replaced });
+  }
+  const plan = reloadCommands(row.label, touched[0]?.file ?? join(ctx.la, `${row.label}.plist`), ctx.uid);
+  const shown = plan.map((p) => [p.cmd, ...p.argv].join(' '));
+  const when = `${spec.weekday != null ? DOW[spec.weekday] + ' ' : ''}${hhmm(spec.hour, spec.minute)}`;
+  if (flag('--apply') && !dry) {
+    for (const p of plan) {
+      const r = sh(p.cmd, p.argv);
+      if (!r.ok && !(p.argv[0] === 'bootout' && /not (found|loaded)|No such process|Could not find/i.test(`${r.err}${r.out}`))) return fail(`${shown.join('; ')} failed at ${p.argv[0]}: ${r.err || r.out}`, json, { key, action: 'reschedule', touched, commands: shown });
+    }
+  }
+  const applied = flag('--apply') && !dry;
+  if (json) return console.log(JSON.stringify({ ok: true, key, action: 'reschedule', time: when, dry_run: dry, applied, touched, commands: shown }));
+  for (const t of touched) console.log(`${t.status}: ${t.file}${t.replaced > 1 ? ` (replaced ${t.replaced} entries with one)` : ''}`);
+  console.log(`${key} now fires ${when}`);
+  console.log(applied ? `ran: ${shown.join('; ')}` : `${dry ? 'would run' : 'to load it, run (or add --apply)'}: ${shown.join('; ')}`);
+}
+
 function main(argv) {
   const [cmd, ...rest] = argv;
   const flag = (f) => rest.includes(f);
@@ -671,7 +779,7 @@ function main(argv) {
   const json = flag('--json');
   const ctx = makeCtx();
   if (!cmd || cmd === 'help' || cmd === '--help') {
-    console.log('usage: jobs.mjs list [--json|--md] [--gh] | run|pause|resume <key> [--dry-run] [--json] | log <key> [--lines N] | version');
+    console.log('usage: jobs.mjs list [--json|--md] [--gh] | run|pause|resume <key> [--dry-run] [--json] | reschedule <key> <HH:MM | weekday HH:MM> [--apply] [--dry-run] | log <key> [--lines N] | version');
     return;
   }
   if (cmd === 'version') return console.log(JOBS_VERSION);
@@ -680,6 +788,7 @@ function main(argv) {
     if (json) return console.log(JSON.stringify(rows.map(publicRow)));
     return console.log(flag('--md') ? renderMd(rows) : renderTable(rows));
   }
+  if (cmd === 'reschedule') return reschedule(ctx, rest, pos, flag, json);
   const rows = catalog(ctx);
   const key = pos[0];
   const v = validateAction(rows, key, cmd);

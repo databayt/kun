@@ -52,6 +52,15 @@
 // body, and a yes counts only if it comes after that fingerprint and the ask still matches
 // it. An ask edited after it was approved is asked again, never run.
 //
+// The auto door (databayt/kun#376). An issue labelled `queue` + `auto`, in any databayt repo, runs
+// WITHOUT the owner's yes when (1) its author is the engine's own gh login (the account gh runs as
+// on this Mac) and (2) the `fp=` in its kun marker still equals sha256(title + body without the
+// marker): the engine wrote it and nobody has edited it since. Anything else falls back to the
+// yes path above. Auto runs have their own cap, queue.daily_cap_auto (default 4). The run prompt is
+// the latest `<!-- kun-prompt -->` comment the engine posted (prompt.mjs compile --post). Because the
+// sprint mirror files every task of a sub-sprint at once, an auto issue with no such comment yet waits
+// (sub-tick.mjs compiles one a day); queue.auto_require_prompt: false lets it run on the ask itself.
+//
 // Nodes. Any machine with ~/.claude/.kun-node.json is a node: its owner, the runner it uses
 // (`c` Claude Code on the owner's own plan, `d` the DeepSeek lane with the owner's own key),
 // the lanes it may take, the hours its owner offers, and a nightly budget. GitHub is the
@@ -70,6 +79,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { subdepartments } from "../../scripts/issues/depts.mjs";
+import { bodyFp, fpOf } from "./lib/fingerprint.mjs";
+import { latestPrompt, promptText } from "./prompt.mjs";
 
 const HOME = os.homedir();
 const KUN = process.env.KUN_DIR || path.join(HOME, "kun");
@@ -103,6 +114,8 @@ export function policy(e = engine()) {
     label: q.label || "queue",
     approver: q.approver || "abdout",
     daily_cap: q.daily_cap ?? 5,
+    daily_cap_auto: q.daily_cap_auto ?? 4,
+    auto_require_prompt: q.auto_require_prompt ?? true,
     lane_default: q.lane_default || "build",
     lane_ceiling: q.lane_ceiling || "build",
     turns: q.turns ?? 40,
@@ -268,6 +281,7 @@ function backend(pol, dry) {
       issues: () => fx.issues || [],
       night: () => fx.night || [],
       comments: (n) => (fx.comments || {})[String(n)] || [],
+      engine: () => fx.engine,
       permission: (login) => (fx.permissions || {})[login] || "none",
       children: (ref) => (fx.children || {})[ref] || [],
       parentState: (ref) => (fx.parents || {})[ref] || "open",
@@ -280,15 +294,21 @@ function backend(pol, dry) {
     issues: () => {
       const r = sh("gh", ["issue", "list", "--repo", pol.repo, "--label", pol.label, "--state", "open", "--limit", "50", "--json", "number,title,body,author,labels,createdAt,url"]);
       if (!r.ok) throw new Error(`gh issue list failed: ${r.err.slice(0, 200)}`);
-      return JSON.parse(r.out || "[]").map((i) => ({ ...i, author: i.author?.login, labels: (i.labels || []).map((l) => l.name) }));
+      const home = pol.repo.split("/")[1];
+      const own = JSON.parse(r.out || "[]").map((i) => ({ ...i, repo: home, author: i.author?.login, labels: (i.labels || []).map((l) => l.name) }));
+      // the auto door: engine-written issues labelled queue + auto may sit in any repo of the org
+      const a = sh("gh", ["search", "issues", "--owner", pol.repo.split("/")[0], "--label", pol.label, "--label", "auto", "--state", "open", "--limit", "50", "--json", "number,title,body,author,labels,repository,url,createdAt"]);
+      const seen = new Set(own.map((i) => `${i.repo}#${i.number}`));
+      const more = a.ok ? JSON.parse(a.out || "[]").map((i) => ({ ...i, repo: i.repository?.name, author: i.author?.login, labels: (i.labels || []).map((l) => l.name) })).filter((i) => i.repo && !seen.has(`${i.repo}#${i.number}`)) : [];
+      return [...own, ...more];
     },
     night: () => {
       const r = sh("gh", ["search", "issues", "--owner", pol.repo.split("/")[0], "--label", "night-ok", "--state", "open", "--no-assignee", "--limit", "40", "--json", "number,title,body,labels,repository,assignees,url"]);
       if (!r.ok) throw new Error(`gh search failed: ${r.err.slice(0, 200)}`);
       return JSON.parse(r.out || "[]").map((i) => ({ number: i.number, title: i.title, body: i.body || "", url: i.url, repo: i.repository?.name, labels: (i.labels || []).map((l) => l.name), assignees: (i.assignees || []).map((a) => a.login) }));
     },
-    comments: (n) => {
-      const r = sh("gh", ["api", `repos/${pol.repo}/issues/${n}/comments`, "--paginate", "-q", ".[] | {login: .user.login, body: .body, at: .created_at}"]);
+    comments: (n, repo = null) => {
+      const r = sh("gh", ["api", `repos/${repo && !repo.includes("/") ? `${pol.repo.split("/")[0]}/${repo}` : repo || pol.repo}/issues/${n}/comments`, "--paginate", "-q", ".[] | {login: .user.login, body: .body, at: .created_at}"]);
       return r.ok ? r.out.split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
     },
     permission: (login) => sh("gh", ["api", `repos/${pol.repo}/collaborators/${login}/permission`, "-q", ".permission"]).out || "none",
@@ -314,7 +334,7 @@ function backend(pol, dry) {
 // The ask's own lines: "repo: mkan" and "lane: build" anywhere in the body.
 export function askOf(issue) {
   const body = issue.body || "";
-  const repo = /^\s*repo:\s*([A-Za-z0-9_.-]+)\s*$/im.exec(body)?.[1]?.toLowerCase() || "kun";
+  const repo = /^\s*repo:\s*([A-Za-z0-9_.-]+)\s*$/im.exec(body)?.[1]?.toLowerCase() || String(issue.repo || "kun").toLowerCase();
   const lane = /^\s*lane:\s*([a-z_]+)\s*$/im.exec(body)?.[1] || null;
   const text = `${issue.title.replace(/^queue:\s*/i, "")}\n\n${body.replace(/^\s*(repo|lane):.*$/gim, "").replace(/\n-{3,}\s*$/m, "").trim()}`.trim();
   return { repo, lane, text };
@@ -323,7 +343,13 @@ export function askOf(issue) {
 export const fingerprint = (issue) => createHash("sha256").update(`${issue.title}\n${issue.body || ""}`).digest("hex").slice(0, 10);
 const FP = /^Gabriel: asked the owner\. Ask fingerprint `([0-9a-f]{10})`/;
 // Pure: what should happen to one ask. No I/O — the fixture tests call this through tick().
-export function decide(issue, comments, permission, pol, ranToday) {
+// opts.engine = the gh login this Mac runs as; opts.autoRan = auto runs so far today.
+export const isAutoAsk = (issue, pol, engine) => {
+  const labels = issue.labels || [];
+  const fp = fpOf(issue.body);
+  return !!engine && labels.includes(pol.label) && labels.includes("auto") && issue.author === engine && !!fp && fp === bodyFp(issue.title, issue.body);
+};
+export function decide(issue, comments, permission, pol, ranToday, opts = {}) {
   const labels = issue.labels || [];
   const has = (l) => labels.includes(`${pol.label}:${l}`);
   if (has("done") || has("failed") || has("refused") || has("running")) return { action: "skip" };
@@ -331,6 +357,17 @@ export function decide(issue, comments, permission, pol, ranToday) {
   const ask = askOf(issue);
   const kept = pol.ask_patterns.find((p) => p.re.test(ask.text));
   if (kept) return { action: "refuse", reason: `the mandate keeps this for the owner — ${kept.rule}. It is his to do himself, in his own session` };
+  if (isAutoAsk(issue, pol, opts.engine)) {
+    const autoCap = pol.daily_cap_auto ?? 4;
+    if ((opts.autoRan ?? 0) >= autoCap) return { action: "wait", reason: `today's auto cap of ${autoCap} runs is used`, auto: true };
+    const want = LANE_ORDER.includes(ask.lane) ? ask.lane : pol.lane_default;
+    const lane = LANE_ORDER.indexOf(want) > LANE_ORDER.indexOf(pol.lane_ceiling) ? pol.lane_ceiling : want;
+    const prompt = latestPrompt(comments, opts.engine);
+    // The sprint mirror files every task with queue + auto at once; sub-tick.mjs paces them by compiling a prompt
+    // for one a day. An auto issue with no compiled prompt yet is not its turn.
+    if (!prompt && pol.auto_require_prompt !== false) return { action: "wait", reason: "waiting for its compiled prompt (prompt.mjs compile --post)", auto: true };
+    return { action: "run", auto: true, lane, repo: ask.repo, text: prompt ? promptText(prompt) : ask.text, clamped: lane !== want ? want : null, prompted: !!prompt };
+  }
   // A verdict counts only after the latest fingerprint Gabriel posted: each time the ask is
   // (re)asked, earlier answers stop counting.
   const fp = fingerprint(issue);
@@ -362,25 +399,26 @@ export function decide(issue, comments, permission, pol, ranToday) {
   return { action: "run", lane, repo: ask.repo, text: ask.text, clamped: !granted && lane !== want ? want : null };
 }
 
-function ranToday() {
+function ranToday(auto = false) {
   const s = readJSON(path.join(STATE, "queue.json"), {});
   const day = new Date().toISOString().slice(0, 10);
-  return s.day === day ? s.runs || 0 : 0;
+  return s.day === day ? (auto ? s.auto_runs : s.runs) || 0 : 0;
 }
-function countRun() {
+function countRun(auto = false) {
   const day = new Date().toISOString().slice(0, 10);
   fs.mkdirSync(STATE, { recursive: true });
-  fs.writeFileSync(path.join(STATE, "queue.json"), JSON.stringify({ day, runs: ranToday() + 1 }));
+  fs.writeFileSync(path.join(STATE, "queue.json"), JSON.stringify({ day, runs: ranToday() + (auto ? 0 : 1), auto_runs: ranToday(true) + (auto ? 1 : 0) }));
 }
 
 function tick(dry) {
   const pol = policy();
   const be = backend(pol, dry);
   const lock = path.join(STATE, "tick.lock");
+  let me = null;
   if (!process.env.GABRIEL_FIXTURE) {
     // The queue spends the owner's plan, so only the owner's machine drives it: the one
     // whose gh login is the approver.
-    const me = sh("gh", ["api", "user", "-q", ".login"], { timeout: 20000 }).out;
+    me = sh("gh", ["api", "user", "-q", ".login"], { timeout: 20000 }).out;
     if (me !== pol.approver) return console.log(`gabriel: the queue runs on ${pol.approver}'s machine only (this one is signed in to GitHub as ${me || "nobody"})`);
   }
   if (!process.env.GABRIEL_FIXTURE && !dry) {
@@ -396,30 +434,35 @@ function tick(dry) {
   }
   try {
     let ran = ranToday();
+    let autoRan = ranToday(true);
+    const engine = process.env.GABRIEL_FIXTURE ? be.engine?.() ?? pol.approver : me;
+    const home = pol.repo.split("/")[1];
     for (const issue of be.issues()) {
-      const d = decide(issue, be.comments(issue.number), be.permission(issue.author), pol, ran);
+      const d = decide(issue, be.comments(issue.number, issue.repo), be.permission(issue.author), pol, ran, { engine, autoRan });
       const n = issue.number;
+      const rp = issue.repo && issue.repo !== home ? issue.repo : null; // an auto issue may live in any databayt repo
       if (d.action === "skip") continue;
       if (d.action === "refuse") {
-        be.act("comment", n, `Gabriel: not run — ${d.reason}.`);
-        be.act("label", n, `${pol.label}:refused`);
-        be.act("close", n, "not planned");
+        be.act("comment", n, `Gabriel: not run — ${d.reason}.`, rp);
+        be.act("label", n, `${pol.label}:refused`, rp);
+        be.act("close", n, "not planned", rp);
       } else if (d.action === "ask") {
-        be.act("comment", n, `Gabriel: asked the owner. Ask fingerprint \`${d.fp}\`${d.reason ? ` — ${d.reason}` : ""}. It runs only after @${pol.approver} answers "yes" below.`);
-        be.act("label", n, `${pol.label}:asked`);
+        be.act("comment", n, `Gabriel: asked the owner. Ask fingerprint \`${d.fp}\`${d.reason ? ` — ${d.reason}` : ""}. It runs only after @${pol.approver} answers "yes" below.`, rp);
+        be.act("label", n, `${pol.label}:asked`, rp);
         be.act("notify", n, `#${n} from ${issue.author}: ${issue.title} — reply "yes" on the issue to run it (${issue.url || pol.repo})`);
       } else if (d.action === "run") {
-        be.act("label", n, `${pol.label}:running`);
-        const r = process.env.GABRIEL_FIXTURE || dry ? { ok: true, dry: true, result: "(dry run)", lane: d.lane } : runTask({ repo: d.repo, lane: d.lane, job: `queue:${n}` }, d.text);
-        if (!r.dry) countRun();
-        ran++;
-        const tail = r.dry ? "" : `\n\n— lane ${d.lane}${d.clamped ? ` (asked for ${d.clamped}; the queue's ceiling is ${pol.lane_ceiling})` : ""} · ${(r.models || []).join(", ") || "model unknown"} · ${r.turns ?? "?"} turns · $${r.cost?.toFixed?.(3) ?? "?"}\n— evidence: ${r.noteWritten ? "progress note on the owner's Mac" : "no progress note was written — treat this as unverified"}; ledger job \`queue:${n}\``;
-        be.act("comment", n, `Gabriel${r.ok ? "" : " (the run did not finish)"}:\n\n${String(r.error || r.result).slice(0, 3000)}${tail}`);
-        be.act("unlabel", n, `${pol.label}:running`);
-        be.act("label", n, `${pol.label}:${r.ok ? "done" : "failed"}`);
-        if (r.ok) be.act("close", n, "completed");
+        be.act("label", n, `${pol.label}:running`, rp);
+        const r = process.env.GABRIEL_FIXTURE || dry ? { ok: true, dry: true, result: "(dry run)", lane: d.lane } : runTask({ repo: d.repo, lane: d.lane, job: rp ? `queue:${rp}#${n}` : `queue:${n}` }, d.text);
+        if (!r.dry) countRun(!!d.auto);
+        if (d.auto) autoRan++;
+        else ran++;
+        const tail = r.dry ? "" : `\n\n— ${d.auto ? "auto (engine-written, fingerprint matched) · " : ""}lane ${d.lane}${d.clamped ? ` (asked for ${d.clamped}; the queue's ceiling is ${pol.lane_ceiling})` : ""} · ${(r.models || []).join(", ") || "model unknown"} · ${r.turns ?? "?"} turns · $${r.cost?.toFixed?.(3) ?? "?"}\n— evidence: ${r.noteWritten ? "progress note on the owner's Mac" : "no progress note was written — treat this as unverified"}; ledger job \`queue:${rp ? `${rp}#${n}` : n}\``;
+        be.act("comment", n, `Gabriel${r.ok ? "" : " (the run did not finish)"}:\n\n${String(r.error || r.result).slice(0, 3000)}${tail}`, rp);
+        be.act("unlabel", n, `${pol.label}:running`, rp);
+        be.act("label", n, `${pol.label}:${r.ok ? "done" : "failed"}`, rp);
+        if (r.ok) be.act(d.auto ? "label" : "close", n, d.auto ? "status:review" : "completed", rp); // an auto sprint task waits for its verdict, never closes itself
       }
-      if (process.env.GABRIEL_FIXTURE || dry) console.log(`#${n} ${d.action}${d.lane ? ` lane=${d.lane}` : ""}${d.reason ? ` — ${d.reason}` : ""}${d.clamped ? ` (asked ${d.clamped})` : ""}`);
+      if (process.env.GABRIEL_FIXTURE || dry) console.log(`#${n} ${d.action}${d.auto ? " (auto)" : ""}${d.lane ? ` lane=${d.lane}` : ""}${d.reason ? ` — ${d.reason}` : ""}${d.clamped ? ` (asked ${d.clamped})` : ""}`);
     }
   } finally {
     if (!process.env.GABRIEL_FIXTURE && !dry) {

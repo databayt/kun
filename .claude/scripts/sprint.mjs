@@ -2,12 +2,15 @@
 // sprint.mjs — the one sprint file (departments/sprint.json): read it, lint it, mirror it to GitHub, render it for the docs.
 //
 //   node .claude/scripts/sprint.mjs current [--date YYYY-MM-DD] [--json]
-//       the sprint whose start..end holds the date (today by default), and the next one
+//       the company sprint whose start..end holds the date (today by default), and the next one; --json adds
+//       the sub-sprints (entries with `sub: "<dept>.<sub>"`, dod, metrics, epics, stories) running that day
 //   node .claude/scripts/sprint.mjs lint
 //       exit 1, one line per error
-//   node .claude/scripts/sprint.mjs mirror [--sprint N | --next] [--create] [--json]
+//   node .claude/scripts/sprint.mjs mirror [--sprint N | --next] [--sub <dept.sub>] [--create] [--dry-run] [--json]
 //       without --create: print the draft (milestones, issues to create or change). With --create: do it,
-//       then write "issue" and "state" back into departments/sprint.json (the only file it edits)
+//       then write "issue" and "state" back into departments/sprint.json (the only file it edits).
+//       --sub sales.outreach mirrors that sub-sprint instead: epic -> story -> task issues through
+//       scripts/issues/ensure.mjs (labels sprint:<n>, auto, queue on tasks; fp=<hex12> in each kun marker)
 //   node .claude/scripts/sprint.mjs render [--sprint N] [--file <path>]... [--stdout]
 //       the Markdown block for the docs page; rewrites only the text between the sprint:begin / sprint:end markers
 //   node .claude/scripts/sprint.mjs carry --from N --to M (--ids a,b,c | --open) [--write]
@@ -27,6 +30,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { spawnSync } from "node:child_process"
 import { refusePublic, CRM_ID } from "./lib/public-guard.mjs"
+import { bodyFp, fpOf } from "./lib/fingerprint.mjs"
 import { buildBody, titleFor, loadCatalog, resolveToolkit, parseToolkit, KINDS, URL_KINDS } from "../../scripts/issues/body.mjs"
 
 const SELF = fileURLToPath(import.meta.url)
@@ -64,13 +68,26 @@ export const today = () => {
 }
 const sprintsOf = (doc) => (Array.isArray(doc?.sprints) ? doc.sprints : [])
 
-// The sprint holding the date, start and end both inclusive.
-export const currentSprint = (doc, date = today()) => sprintsOf(doc).find((s) => s.start <= date && date <= s.end) ?? null
-// The earliest sprint that starts after the date.
+// A sub-sprint (databayt/kun#376) is an entry with `sub: "<dept>.<sub>"`; it shares the company sprint's
+// dates and number. Every company-level lookup below ignores it.
+export const isSub = (s) => typeof s?.sub === "string" && s.sub !== ""
+const companyOf = (doc) => sprintsOf(doc).filter((s) => !isSub(s))
+// The sprint holding the date, start and end both inclusive. Always the company sprint.
+export const currentSprint = (doc, date = today()) => companyOf(doc).find((s) => s.start <= date && date <= s.end) ?? null
+// The earliest company sprint that starts after the date.
 export const nextSprint = (doc, date = today()) =>
-  sprintsOf(doc)
+  companyOf(doc)
     .filter((s) => s.start > date)
     .sort((a, b) => (a.start < b.start ? -1 : 1))[0] ?? null
+// Every sub-sprint holding the date (all of them, one per enrolled sub), optionally one sub only.
+export const currentSubSprints = (doc, date = today(), sub = null) => sprintsOf(doc).filter((s) => isSub(s) && s.start <= date && date <= s.end && (!sub || s.sub === sub))
+// The sub-sprint of one sub holding the date, else the earliest one that starts after it.
+export const subSprintFor = (doc, sub, date = today()) =>
+  currentSubSprints(doc, date, sub)[0] ??
+  sprintsOf(doc)
+    .filter((s) => isSub(s) && s.sub === sub && s.start > date)
+    .sort((a, b) => (a.start < b.start ? -1 : 1))[0] ??
+  null
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 const ymd = (s) => s.split("-").map(Number)
@@ -92,9 +109,11 @@ export const goalLine = (s) => "Sprint " + s.number + ", " + rangeEn(s.start, s.
 // ── the kun block ──────────────────────────────────────────────────────────
 // The hidden last line of every issue body; the Machine app reads it (src/lib/machine/tasks.ts parseKunBlock).
 // parentRef (<repo>#<n>) is added only for a sub-task whose parent issue already exists.
-export function kunBlock(t, parentRef = null) {
+// extra: more key=value pairs for a sub-sprint task (sub, story, fp); empty values are left out.
+export function kunBlock(t, parentRef = null, extra = {}) {
   const j = (a) => (Array.isArray(a) ? a.join(",") : "")
-  return "<!-- kun: task=" + t.id + "; repos=" + j(t.needs) + "; items=" + j(t.items) + "; after=" + j(t.after) + "; formula=" + (t.formula || "") + "; weight=" + t.points + "; due=" + (t.due || "") + "; crm=" + (t.crm || "") + (parentRef ? "; parent=" + parentRef : "") + " -->"
+  const more = Object.entries(extra).filter(([, v]) => v).map(([k, v]) => "; " + k + "=" + v).join("")
+  return "<!-- kun: task=" + t.id + "; repos=" + j(t.needs) + "; items=" + j(t.items) + "; after=" + j(t.after) + "; formula=" + (t.formula || "") + "; weight=" + t.points + "; due=" + (t.due || "") + "; crm=" + (t.crm || "") + (parentRef ? "; parent=" + parentRef : "") + more + " -->"
 }
 export function parseBlock(body) {
   const m = /<!--\s*kun:([\s\S]*?)-->/i.exec(body ?? "")
@@ -167,15 +186,24 @@ export function lintSprints(doc, ctx) {
   const e = (m) => errs.push(m)
   if (!doc || typeof doc !== "object" || !Array.isArray(doc.sprints)) return ["sprint.json: expected an object with a sprints array"]
   const numbers = new Set()
+  const subKeys = new Set()
   const taskIds = new Set()
   for (const s of doc.sprints) {
-    const at = "sprint " + s?.number
+    const at = "sprint " + s?.number + (isSub(s) ? " " + s.sub : "")
     if (!Number.isInteger(s?.number) || s.number < 1) {
       e("sprint: number must be a positive integer")
       continue
     }
-    if (numbers.has(s.number)) e(at + ": duplicate sprint number")
-    numbers.add(s.number)
+    if (isSub(s)) {
+      const key = s.number + "|" + s.sub
+      if (subKeys.has(key)) e(at + ": duplicate sub-sprint")
+      subKeys.add(key)
+      lintSubLevels(s, ctx, at, e)
+    } else {
+      if (s.sub != null) e(at + ": sub must be a non-empty string or absent")
+      if (numbers.has(s.number)) e(at + ": duplicate sprint number")
+      numbers.add(s.number)
+    }
     if (typeof s.title !== "string" || !s.title) e(at + ": title must be a non-empty string")
     if (!isoOk(s.start)) e(at + ": start must be an ISO date")
     if (!isoOk(s.end)) e(at + ": end must be an ISO date")
@@ -214,6 +242,11 @@ export function lintSprints(doc, ctx) {
       for (const k of ["items", "after"]) if (!Array.isArray(t[k])) e(tt + ": " + k + " must be an array")
       if (typeof t.private !== "boolean") e(tt + ": private must be true or false")
       if (t.issue != null && !/^[a-z0-9][a-z0-9-]*#\d+$/.test(t.issue)) e(tt + ": issue must be null or <repo>#<n>")
+      if (t.dod != null && !(Array.isArray(t.dod) && t.dod.every((d) => typeof d === "string" && d.trim()))) e(tt + ": dod must be an array of non-empty strings")
+      if (t.story != null) {
+        if (!isSub(s)) e(tt + ": story is only for a sub-sprint's tasks")
+        else if (!(s.stories ?? []).some((x) => x?.id === t.story)) e(tt + ": story " + t.story + " is not one of the sub-sprint's stories")
+      }
       lintRich(t, tt, e)
       lintToolkit(t, ctx, tt, e)
       if (t.state != null && t.state !== "open" && t.state !== "closed") e(tt + ": state must be null, open or closed")
@@ -240,9 +273,54 @@ export function lintSprints(doc, ctx) {
       else if (home(p) !== home(t)) e(tt + ": parent " + p.id + " lives in " + home(p) + ", not " + home(t))
     }
   }
-  const sorted = doc.sprints.filter((s) => isoOk(s?.start) && isoOk(s?.end)).sort((a, b) => (a.start < b.start ? -1 : 1))
+  const sorted = doc.sprints.filter((s) => !isSub(s) && isoOk(s?.start) && isoOk(s?.end)).sort((a, b) => (a.start < b.start ? -1 : 1))
   for (let i = 1; i < sorted.length; i++) if (sorted[i].start <= sorted[i - 1].end) errs.push("sprints " + sorted[i - 1].number + " and " + sorted[i].number + " overlap")
+  // one sub never has two sub-sprints at once; different subs share dates freely
+  const bySub = new Map()
+  for (const s of doc.sprints.filter((x) => isSub(x) && isoOk(x?.start) && isoOk(x?.end))) bySub.set(s.sub, [...(bySub.get(s.sub) ?? []), s])
+  for (const [sub, list] of bySub) {
+    list.sort((a, b) => (a.start < b.start ? -1 : 1))
+    for (let i = 1; i < list.length; i++) if (list[i].start <= list[i - 1].end) errs.push(sub + ": sub-sprints " + list[i - 1].number + " and " + list[i].number + " overlap")
+  }
   return errs
+}
+
+// The levels above a task in a sub-sprint: sub, dod, metrics, epics, stories (databayt/kun#376).
+const SUB_RE = /^([a-z][a-z0-9-]*)\.([a-z][a-z0-9-]*)$/
+const ID_RE = /^[a-z0-9][a-z0-9-]*$/
+function lintSubLevels(s, ctx, at, e) {
+  const m = SUB_RE.exec(s.sub)
+  if (!m) e(at + ": sub must look like <dept>.<sub>")
+  else if (!ctx.departments.includes(m[1])) e(at + ": sub " + s.sub + " names a department that is not in departments/team.json")
+  const strs = (k) => {
+    if (s[k] == null) return
+    if (!Array.isArray(s[k]) || !s[k].every((x) => typeof x === "string" && x.trim())) e(at + ": " + k + " must be an array of non-empty strings")
+  }
+  strs("dod")
+  strs("metrics")
+  const epicIds = new Set()
+  if (s.epics != null && !Array.isArray(s.epics)) e(at + ": epics must be an array")
+  for (const x of Array.isArray(s.epics) ? s.epics : []) {
+    if (typeof x?.id !== "string" || !ID_RE.test(x.id)) e(at + ": an epic needs an id of lowercase letters, digits and dashes")
+    else if (epicIds.has(x.id)) e(at + ": duplicate epic id " + x.id)
+    else epicIds.add(x.id)
+    if (typeof x?.title !== "string" || !x.title.trim()) e(at + " epic " + x?.id + ": title is empty")
+    if (typeof x?.goal !== "string" || !x.goal.trim()) e(at + " epic " + x?.id + ": goal is empty")
+    if (x?.issue != null && !/^[a-z0-9][a-z0-9-]*#\d+$/.test(x.issue)) e(at + " epic " + x.id + ": issue must be null or <repo>#<n>")
+  }
+  const storyIds = new Set()
+  if (s.stories != null && !Array.isArray(s.stories)) e(at + ": stories must be an array")
+  for (const x of Array.isArray(s.stories) ? s.stories : []) {
+    const sid = at + " story " + x?.id
+    if (typeof x?.id !== "string" || !ID_RE.test(x.id)) e(at + ": a story needs an id of lowercase letters, digits and dashes")
+    else if (storyIds.has(x.id)) e(sid + ": duplicate story id")
+    else storyIds.add(x.id)
+    if (!epicIds.has(x?.epic)) e(sid + ": epic " + x?.epic + " is not one of the sub-sprint's epics")
+    if (typeof x?.title !== "string" || !x.title.trim()) e(sid + ": title is empty")
+    if (x?.dod != null && !(Array.isArray(x.dod) && x.dod.every((d) => typeof d === "string" && d.trim()))) e(sid + ": dod must be an array of non-empty strings")
+    if (x?.issue != null && !/^[a-z0-9][a-z0-9-]*#\d+$/.test(x.issue)) e(sid + ": issue must be null or <repo>#<n>")
+  }
+  if (m) for (const t of s.tasks ?? []) if (t?.dept && t.dept !== m[1]) e(at + " task " + t.id + ": dept " + t.dept + " is not the sub-sprint's department " + m[1])
 }
 
 // ── mirror ─────────────────────────────────────────────────────────────────
@@ -261,7 +339,7 @@ export const bodyFor = (t, s, parentRef = null, catalog = undefined) => {
 let catalogCache = null
 // A rich task's issue title starts with its department ("Sales: ..."); any other keeps its title as written.
 export const issueTitle = (t) => (isRich(t) ? titleFor(t.dept, t.title) : t.title)
-export const labelsFor = (t) => ["dept:" + t.dept, t.priority, "rate:" + t.points, ...(t.owner ? ["for:" + t.owner] : [])]
+export const labelsFor = (t) => ["dept:" + t.dept, ...(t.sub ? ["sub:" + t.sub] : []), t.priority, "rate:" + t.points, ...(t.owner ? ["for:" + t.owner] : [])]
 const ownedLabel = (l) => /^(dept:|rate:|for:)/.test(l) || PRIORITIES.includes(l)
 
 // The one door to GitHub. Tests replace it with an in-memory fake.
@@ -470,6 +548,152 @@ function printDraft(sprint, res, create) {
   }
   lines.push(res.counts.create + " to create, " + res.counts.update + " to update, " + res.counts.same + " unchanged" + (res.counts.refused ? ", " + res.counts.refused + " refused" : "") + (res.links ? ", " + res.links + " sub-issue links" : ""))
   return lines.join("\n")
+}
+
+// ── sub-sprint mirror ──────────────────────────────────────────────────────
+// A sub-sprint (databayt/kun#376) files three levels of issue through scripts/issues/ensure.mjs: one epic
+// issue per epic, a story issue per story (parent = its epic), a task issue per task (parent = its story, or
+// the epic when the task has no story). Every issue carries `sprint:<number>` and `auto`; a task also `queue`.
+// Epics and stories are `--standing` containers: they never score, only their tasks do. ensure.mjs is
+// idempotent by --key, so a second run finds the same issues. Each issue's kun marker carries
+// `fp=<hex12>` = sha256(title + body without the marker): gabriel.mjs runs the task unattended only while
+// the live issue still matches it. The `issue` pointers are written back like the flat mirror does.
+export const slugKey = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "task"
+const subPrefix = (sp) => slugKey(sp.sub.replace(".", "-") + "-s" + sp.number)
+export const epicKey = (sp, e) => slugKey(subPrefix(sp) + "-" + e.id)
+export const storyKey = (sp, st) => slugKey(subPrefix(sp) + "-" + st.id)
+const list = (a) => (Array.isArray(a) && a.length ? a : [])
+// The standard body of every sub-sprint issue, marker not included: Goal, Definition of done, Metric, Formula, Parent.
+export function subIssueText({ goal, dod = [], metrics = [], formula = null, parent = null, title = "" }) {
+  const checks = list(dod).length ? dod : [title || "Done"]
+  return [
+    "## Goal",
+    String(goal || title || "").trim(),
+    "",
+    "## Definition of done",
+    ...checks.map((d) => "- [ ] " + d),
+    "",
+    "## Metric",
+    list(metrics).length ? list(metrics).map((m) => "- " + m).join("\n") : "—",
+    "",
+    "## Formula",
+    formula ? "`" + formula + "`" : "—",
+    "",
+    "## Parent",
+    parent || "—",
+  ].join("\n")
+}
+const subMarker = (head, fp) => "<!-- kun: " + head + "; fp=" + fp + " -->"
+// Epic, story or task -> { title, body, key, kind } for the sprint. parent is "<repo>#<n>" or null.
+export function subIssue(sp, kind, item, parent = null) {
+  const sub = sp.sub
+  if (kind === "epic") {
+    const title = item.title
+    const text = subIssueText({ goal: item.goal, dod: item.dod ?? sp.dod, metrics: sp.metrics, parent, title })
+    const fp = bodyFp(title, text)
+    return { kind, key: epicKey(sp, item), title, body: text + "\n\n" + subMarker("task=" + epicKey(sp, item) + "; sub=" + sub + "; kind=epic" + (parent ? "; parent=" + parent : ""), fp) }
+  }
+  if (kind === "story") {
+    const epic = (sp.epics ?? []).find((x) => x.id === item.epic)
+    const title = item.title
+    const text = subIssueText({ goal: epic?.goal ? item.title + " — " + epic.goal : item.title, dod: item.dod, metrics: sp.metrics, parent, title })
+    const fp = bodyFp(title, text)
+    return { kind, key: storyKey(sp, item), title, body: text + "\n\n" + subMarker("task=" + storyKey(sp, item) + "; sub=" + sub + "; kind=story; epic=" + item.epic + (parent ? "; parent=" + parent : ""), fp) }
+  }
+  const story = (sp.stories ?? []).find((x) => x.id === item.story)
+  const title = isRich(item) ? issueTitle(item) : item.title
+  const text = subIssueText({ goal: item.outcome || item.title, dod: item.dod?.length ? item.dod : isRich(item) ? item.acceptance : story?.dod?.length ? story.dod : [item.title], metrics: sp.metrics, formula: item.formula, parent, title })
+  const fp = bodyFp(title, text)
+  return { kind: "task", key: item.id, title, body: text + "\n\n" + kunBlock(item, parent, { sub, story: item.story, fp }) }
+}
+const rankP = (p) => PRIORITIES.indexOf(p)
+// The args scripts/issues/ensure.mjs takes for one sub-sprint issue.
+export function ensureArgs(sp, it, { repo, parent = null, who, priority = "P2", type = "feature", rate = null, dryRun = false }) {
+  const [, sub] = /^[^.]+\.(.+)$/.exec(sp.sub) ?? []
+  const a = ["--repo", repo, "--title", it.title, "--type", type, "--dept", sub, "--priority", priority, "--for", who, "--key", it.key, "--body-file", "-", "--label", "sprint:" + sp.number, "--label", "auto"]
+  if (it.kind === "task") a.push("--rate", String(rate ?? 1), "--label", "queue")
+  else a.push("--standing")
+  if (parent) a.push("--parent", "databayt/" + parent)
+  a.push("--json")
+  if (dryRun) a.push("--dry-run")
+  return a
+}
+// The one door to ensure.mjs. Tests replace it. (args, body) -> { repo, number, created } or, on --dry-run, its plan.
+export function makeEnsure() {
+  return (args, body) => {
+    const r = spawnSync("node", [path.join(ROOT, "scripts", "issues", "ensure.mjs"), ...args], { input: body, encoding: "utf8", timeout: 90000, maxBuffer: 16 * 1024 * 1024 })
+    if (r.error || r.status !== 0) throw new Error("ensure: " + String(r.stderr || r.error?.message || "failed").trim().split("\n").filter(Boolean).slice(-1)[0])
+    return JSON.parse(r.stdout)
+  }
+}
+// Plans (create:false) or does (create:true) the mirror of one sub-sprint.
+export function runSubMirror({ doc, sprint, ensure, ctx, create = false, onChange = () => {} }) {
+  const rows = []
+  const errors = []
+  const counts = { create: 0, existing: 0, refused: 0 }
+  const priv = ctx.privateRepo
+  const who = sprint.owner && ctx.logins.includes(sprint.owner) ? sprint.owner : ctx.logins[0]
+  const tasksOf = (pred) => sprint.tasks.filter(pred)
+  const homeOf = (t) => (t.private ? priv ?? t.repo : t.repo)
+  const modal = (arr, d) => {
+    const n = {}
+    for (const x of arr) n[x] = (n[x] ?? 0) + 1
+    return Object.entries(n).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? d
+  }
+  const bestPriority = (ts) => ts.map((t) => t.priority).filter((p) => rankP(p) >= 0).sort((a, b) => rankP(a) - rankP(b))[0] ?? "P2"
+  const ownerOf = (ts) => modal(ts.map((t) => t.owner).filter((o) => o && ctx.logins.includes(o)), who)
+  const file = (kind, item, repo, parent, extra) => {
+    const par = kind === "epic" ? null : parent ?? (create ? null : repo + "#1") // a dry run has no parent issue yet
+    const it = subIssue(sprint, kind, item, par)
+    const label = kind + " " + (item.id ?? "")
+    if (kind !== "task" || !item.private) {
+      const why = refusePublic({ title: it.title, body: it.body })
+      if (why) {
+        counts.refused++
+        errors.push(label + ": " + why)
+        rows.push({ id: item.id, kind, repo, action: "refused", note: why })
+        return null
+      }
+    }
+    const args = ensureArgs(sprint, it, { repo, parent: par, who: extra.who, priority: extra.priority, type: extra.type, rate: extra.rate, dryRun: !create })
+    try {
+      const out = ensure(args, it.body)
+      const ref = create ? out.repo + "#" + out.number : null
+      if (out.created === false) counts.existing++
+      else counts.create++
+      rows.push({ id: item.id, kind, repo, action: create ? (out.created === false ? "existing" : "create") : "plan", title: it.title, labels: create ? null : out.labels, ref, fp: fpOf(it.body) })
+      if (create) {
+        item.issue = ref
+        if (kind === "task") item.state = out.state ?? "open"
+        onChange(item)
+      }
+      return create ? ref : repo + "#1"
+    } catch (err) {
+      errors.push(label + ": " + err.message)
+      rows.push({ id: item.id, kind, repo, action: "error", note: err.message })
+      return null
+    }
+  }
+  // epics first, then their stories, then the tasks, each under its parent
+  for (const e of sprint.epics ?? []) {
+    const ts = tasksOf((t) => (sprint.stories ?? []).some((s) => s.id === t.story && s.epic === e.id))
+    const repo = e.repo ?? modal(ts.filter((t) => !t.private).map((t) => t.repo), modal(tasksOf((t) => !t.private).map((t) => t.repo), "kun"))
+    const eref = file("epic", e, repo, null, { who: ownerOf(ts), priority: bestPriority(ts) })
+    for (const s of (sprint.stories ?? []).filter((x) => x.epic === e.id)) {
+      const sts = tasksOf((t) => t.story === s.id)
+      const srepo = s.repo ?? modal(sts.filter((t) => !t.private).map((t) => t.repo), repo)
+      const sref = eref ? file("story", s, srepo, eref, { who: ownerOf(sts), priority: bestPriority(sts) }) : null
+      for (const t of sts) if (sref || !create) file("task", t, homeOf(t), sref, { who: t.owner && ctx.logins.includes(t.owner) ? t.owner : ownerOf(sts), priority: t.priority, type: t.type ?? "chore", rate: t.points })
+    }
+  }
+  for (const t of tasksOf((x) => !x.story || !(sprint.stories ?? []).some((s) => s.id === x.story))) file("task", t, homeOf(t), null, { who: t.owner && ctx.logins.includes(t.owner) ? t.owner : who, priority: t.priority, type: t.type ?? "chore", rate: t.points })
+  return { rows, counts, errors }
+}
+function printSubDraft(sp, res, create) {
+  const L = ["Sub-sprint " + sp.sub + " · Sprint " + sp.number + " (" + sp.start + " .. " + sp.end + ") " + (create ? "mirror" : "draft, nothing written")]
+  for (const r of res.rows) L.push("  " + String(r.action).padEnd(8) + r.kind.padEnd(6) + (r.repo ?? "").padEnd(10) + String(r.id ?? "").padEnd(34) + (r.ref ?? r.title ?? r.note ?? "") + (r.fp ? "  fp=" + r.fp : ""))
+  L.push(res.counts.create + " to create, " + res.counts.existing + " already filed" + (res.counts.refused ? ", " + res.counts.refused + " refused" : ""))
+  return L.join("\n")
 }
 
 // ── carry ──────────────────────────────────────────────────────────────────
@@ -950,6 +1174,116 @@ function runTests() {
     eq(goalLine(currentSprint(d, "2026-11-30")).startsWith("Sprint 2, 22 November – 5 December 2026: "), true)
     eq(rangeEn("2026-11-08", "2026-11-21"), "8–21 November 2026")
   })
+  // ── sub-sprints (databayt/kun#376) ──
+  const subSprint = (o = {}) => ({
+    number: 3, sub: "sales.outreach", title: "Sprint 3 · sales.outreach", start: "2026-12-06", end: "2026-12-19",
+    goal: { en: "Reach schools", ar: "الوصول للمدارس" }, goals: [], dod: ["Ten schools reached"], metrics: ["replies per week"],
+    epics: [{ id: "e1", title: "Warm list", goal: "A list worth calling" }],
+    stories: [{ id: "st1", epic: "e1", title: "Rank the list", dod: ["Ranked by fit"] }],
+    tasks: [task({ id: "o-1", title: "Rank the leads", story: "st1", formula: "sales.followup.today" }), task({ id: "o-2", title: "Call the top three", story: "st1", priority: "P0", private: false })],
+    ...o,
+  })
+  const withSub = (sub = subSprint()) => ({ sprints: [{ number: 3, title: "Sprint 3", start: "2026-12-06", end: "2026-12-19", goal: { en: "Three", ar: "ثلاثة" }, goals: [], tasks: [] }, sub, { ...subSprint({ sub: "sales.leads", epics: [], stories: [], tasks: [] }) }] })
+  t("sub-sprints: the company sprint stays the current one, subs list apart, shared dates do not overlap", () => {
+    const d = withSub()
+    eq(currentSprint(d, "2026-12-10")?.sub, undefined)
+    eq(currentSubSprints(d, "2026-12-10").map((s) => s.sub), ["sales.outreach", "sales.leads"])
+    eq(currentSubSprints(d, "2026-12-10", "sales.leads").length, 1)
+    eq(currentSubSprints(d, "2026-12-25"), [])
+    eq(nextSprint(d, "2026-12-01")?.sub, undefined)
+    eq(lint(d), [])
+  })
+  t("sub-sprint lint: story.epic, task.story, sub shape, dept match", () => {
+    const d = withSub()
+    d.sprints[1].stories[0].epic = "nope"
+    has(lint(d), /story st1: epic nope is not one of/)
+    const d2 = withSub()
+    d2.sprints[1].tasks[0].story = "ghost"
+    has(lint(d2), /task o-1: story ghost is not one of/)
+    const d3 = withSub()
+    d3.sprints[1].sub = "outreach"
+    has(lint(d3), /sub must look like/)
+    const d4 = withSub()
+    d4.sprints[1].sub = "nowhere.thing"
+    has(lint(d4), /not in departments\/team.json/)
+    const d5 = withSub()
+    d5.sprints[1].tasks[0].dept = "tech"
+    has(lint(d5), /is not the sub-sprint's department sales/)
+    const d6 = withSub()
+    d6.sprints[0].tasks.push(task({ id: "plain", story: "st1" }))
+    has(lint(d6), /story is only for a sub-sprint/)
+    const d7 = withSub()
+    d7.sprints.push(subSprint({ start: "2026-12-10", end: "2026-12-20", number: 9 }))
+    has(lint(d7), /sales.outreach: sub-sprints 3 and 9 overlap/)
+    const d8 = withSub()
+    d8.sprints.push(subSprint())
+    has(lint(d8), /duplicate sub-sprint/)
+    const d9 = withSub()
+    d9.sprints[1].epics.push({ id: "e1", title: "x", goal: "y" })
+    has(lint(d9), /duplicate epic id e1/)
+  })
+  const fakeEnsure = () => {
+    const made = new Map()
+    const calls = []
+    const fn = (args, body) => {
+      const get = (k) => args[args.indexOf(k) + 1]
+      calls.push({ args, body })
+      if (args.includes("--dry-run")) return { repo: get("--repo"), labels: ["sprint:" + args[args.indexOf("sprint:3") ?? 0], ...args.flatMap((x, i) => (args[i - 1] === "--label" ? [x] : []))] }
+      const key = get("--key")
+      if (made.has(key)) return { ...made.get(key), created: false }
+      const n = 100 + made.size
+      const out = { repo: get("--repo"), number: n, url: "u", state: "open", created: true }
+      made.set(key, { repo: out.repo, number: n, url: "u", state: "open" })
+      return out
+    }
+    fn.calls = calls
+    return fn
+  }
+  const mctx = { ...ctx, logins: ["abdout"], catalog: undefined }
+  t("sub mirror: epic -> story -> task with parents, labels, fp; second run files nothing new", () => {
+    const d = withSub()
+    const sp = d.sprints[1]
+    const ens = fakeEnsure()
+    const r1 = runSubMirror({ doc: d, sprint: sp, ensure: ens, ctx: mctx, create: true })
+    eq(r1.errors, [])
+    eq(r1.counts.create, 4)
+    ok(/^hogwarts#\d+$/.test(sp.epics[0].issue) && /^hogwarts#\d+$/.test(sp.stories[0].issue), "pointers written back")
+    const order = ens.calls.map((c) => c.args[c.args.indexOf("--key") + 1])
+    eq(order, ["sales-outreach-s3-e1", "sales-outreach-s3-st1", "o-1", "o-2"])
+    const [epic, story, t1] = ens.calls
+    ok(epic.args.includes("--standing") && !epic.args.includes("--parent"), "epic is a standing root")
+    eq(story.args[story.args.indexOf("--parent") + 1], "databayt/" + sp.epics[0].issue)
+    eq(t1.args[t1.args.indexOf("--parent") + 1], "databayt/" + sp.stories[0].issue)
+    ok(t1.args.includes("queue") && t1.args.includes("auto") && t1.args.includes("sprint:3"), "task labels")
+    ok(!story.args.includes("queue") && story.args.includes("auto") && story.args.includes("sprint:3"), "story labels")
+    ok(t1.args.includes("--dept") && t1.args[t1.args.indexOf("--dept") + 1] === "outreach", "dept is the sub name")
+    for (const sec of ["## Goal", "## Definition of done", "## Metric", "## Formula", "## Parent"]) ok(t1.body.includes(sec), "body has " + sec)
+    ok(t1.body.includes("- [ ] Call the schools") || t1.body.includes("- [ ] Ranked by fit"), "dod checklist")
+    const fp = /fp=([0-9a-f]{12})/.exec(t1.body)?.[1]
+    ok(fp, "fp in marker")
+    eq(fp, bodyFp(t1.args[t1.args.indexOf("--title") + 1], t1.body), "fp matches sha256(title+body without marker)")
+    ok(parseBlock(t1.body).task === "o-1" && parseBlock(t1.body).sub === "sales.outreach" && parseBlock(t1.body).story === "st1", "marker task/sub/story")
+    const r2 = runSubMirror({ doc: d, sprint: sp, ensure: ens, ctx: mctx, create: true })
+    eq(r2.counts.create, 0)
+    eq(r2.counts.existing, 4)
+  })
+  t("sub mirror: a dry run files nothing and writes no pointer", () => {
+    const d = withSub()
+    const sp = d.sprints[1]
+    const ens = fakeEnsure()
+    const r = runSubMirror({ doc: d, sprint: sp, ensure: ens, ctx: mctx, create: false })
+    eq(r.errors, [])
+    ok(ens.calls.every((c) => c.args.includes("--dry-run")), "every call is a dry run")
+    eq(sp.epics[0].issue ?? null, null)
+    eq(sp.tasks[0].issue, null)
+  })
+  t("sub mirror: a refused public title stops that issue only", () => {
+    const d = withSub()
+    d.sprints[1].tasks[0].title = "Mail someone@example.com about it"
+    const r = runSubMirror({ doc: d, sprint: d.sprints[1], ensure: fakeEnsure(), ctx: mctx, create: true })
+    eq(r.counts.refused, 1)
+    eq(r.counts.create, 3)
+  })
   console.log("sprint: " + pass + " passed, " + fails.length + " failed")
   return fails.length === 0
 }
@@ -957,7 +1291,7 @@ function runTests() {
 // ── cli ────────────────────────────────────────────────────────────────────
 function parseArgs(argv) {
   const a = { _: [], file: [] }
-  const val = new Set(["date", "sprint", "file", "from", "to", "ids"])
+  const val = new Set(["date", "sprint", "file", "from", "to", "ids", "sub"])
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i]
     if (x.startsWith("--") && val.has(x.slice(2))) {
@@ -970,6 +1304,13 @@ function parseArgs(argv) {
   return a
 }
 function pickSprint(doc, a) {
+  if (a.sub) {
+    const date = a.date || today()
+    const subs = sprintsOf(doc).filter((s) => isSub(s) && s.sub === a.sub)
+    if (a.sprint) return subs.find((s) => String(s.number) === String(a.sprint)) ?? null
+    if (a.next) return subs.filter((s) => s.start > date).sort((x, y) => (x.start < y.start ? -1 : 1))[0] ?? null
+    return subSprintFor(doc, a.sub, date)
+  }
   if (a.sprint) return sprintsOf(doc).find((s) => String(s.number) === String(a.sprint)) ?? null
   if (a.next) return nextSprint(doc, a.date || today())
   return currentSprint(doc, a.date || today())
@@ -987,7 +1328,7 @@ function main() {
     const date = a.date || today()
     const cur = currentSprint(doc, date)
     const nxt = nextSprint(doc, date)
-    if (a.json) return void console.log(JSON.stringify({ current: cur, next: nxt }, null, 2))
+    if (a.json) return void console.log(JSON.stringify({ current: cur, next: nxt, subs: currentSubSprints(doc, date).map((s) => ({ sub: s.sub, number: s.number, tasks: s.tasks.length })) }, null, 2))
     const one = (label, s) => label + ": " + (s ? "Sprint " + s.number + " (" + s.start + " .. " + s.end + ") " + s.goal.en : "none")
     return void console.log(one("current", cur) + "\n" + one("next", nxt))
   }
@@ -1000,7 +1341,7 @@ function main() {
   if (cmd === "mirror") {
     const sprint = pickSprint(doc, a)
     if (!sprint) {
-      console.error("sprint mirror: no such sprint (use --sprint N, --next, or run inside a sprint)")
+      console.error("sprint mirror: no such sprint (use --sprint N, --next, --sub <dept.sub>, or run inside a sprint)")
       process.exit(1)
     }
     const ctx = makeCtx()
@@ -1009,6 +1350,15 @@ function main() {
       for (const e of bad) console.error("sprint lint: " + e)
       console.error("sprint mirror: fix the lint errors first")
       process.exit(1)
+    }
+    if (isSub(sprint)) {
+      const create = !!a.create && !a["dry-run"]
+      const res = runSubMirror({ doc, sprint, ensure: makeEnsure(), ctx, create, onChange: () => create && saveSprints(ROOT, doc) })
+      if (create) saveSprints(ROOT, doc)
+      if (a.json) console.log(JSON.stringify({ sprint: sprint.number, sub: sprint.sub, ...res }, null, 2))
+      else console.log(printSubDraft(sprint, res, create))
+      for (const e of res.errors) console.error("sprint mirror: " + e)
+      process.exit(res.errors.length ? 1 : 0)
     }
     // save as we go so a crash never loses a pointer to an issue that already exists
     const res = runMirror({ doc, sprint, gh: makeGh(), ctx, create: !!a.create, onChange: () => a.create && saveSprints(ROOT, doc) })

@@ -8,6 +8,14 @@
 //       once with the errors. Then it appends the tasks to departments/sprint.json and mirrors the sprint.
 //       `next` is a no-op unless the next sprint starts within 2 days and has no tasks yet (the daily launchd tick).
 //       --rebalance counts the sprint's open tasks and fills the gap to the policy mix; nothing is ever removed.
+//       When sub-sprints (entries with `sub: "<dept>.<sub>"`) are seeded for the next period and enrolled
+//       (engine.json -> jobs.sub-tick.subs), `next` writes their tasks instead of a flat company sprint;
+//       with none seeded it behaves exactly as above.
+//   node .claude/scripts/sprint-gen.mjs plan --sub <dept.sub> (--from-talk <notes file> | --from-json <file>) [--sprint N|next] [--dry-run]
+//       One sub-department's sprint (databayt/kun#376): goal, dod, metrics, epics -> stories -> tasks, sharing the
+//       company sprint's number and dates. --from-talk makes ONE headless Claude call on the notes; --from-json takes a
+//       sub-sprint already written (no model call). Both are validated, then appended to departments/sprint.json. The
+//       issues come from `sprint.mjs mirror --sub <dept.sub> --create`.
 //   node .claude/scripts/sprint-gen.mjs follow [--since ISO] [--dry-run]
 //       A task closed as completed AND accepted gets at most one next task in the same line (id <closed>-next,
 //       after=<closed>). Default window: since the last tick (~/.claude/state/sprint-follow.json).
@@ -29,7 +37,7 @@ import { fileURLToPath } from "node:url"
 import { spawnSync } from "node:child_process"
 import { refusePublic } from "./lib/public-guard.mjs"
 import { buildBody, loadCatalog, resolveToolkit, titleFor } from "../../scripts/issues/body.mjs"
-import { loadSprints, saveSprints, makeCtx, lintSprints, runMirror, makeGh, bodyFor, legacyBodyFor, issueTitle, isRich, parseBlock, hasTaskBlock, currentSprint, nextSprint, today as todayStr, fakeGh } from "./sprint.mjs"
+import { loadSprints, saveSprints, makeCtx, lintSprints, runMirror, makeGh, bodyFor, legacyBodyFor, issueTitle, isRich, parseBlock, hasTaskBlock, currentSprint, nextSprint, today as todayStr, fakeGh, isSub, subSprintFor } from "./sprint.mjs"
 
 const SELF = fileURLToPath(import.meta.url)
 const ROOT = path.resolve(path.dirname(SELF), "../..")
@@ -411,7 +419,7 @@ export function toTask(raw, id, packs = null) {
 export async function checkTasks(ctx, doc, sprint, tasks, st, { quota = null } = {}) {
   const errs = []
   const clone = JSON.parse(JSON.stringify(doc))
-  const target = clone.sprints.find((s) => s.number === sprint.number)
+  const target = clone.sprints.find((s) => s.number === sprint.number && (s.sub ?? null) === (sprint.sub ?? null))
   target.tasks.push(...JSON.parse(JSON.stringify(tasks)))
   const lintErrs = lintSprints(clone, ctx.mctx)
   for (const t of tasks) {
@@ -474,7 +482,7 @@ function commit(ctx, doc, sprint, tasks, dryRun) {
 // It lands in the file only when the plan writes; a dry run or a refused plan leaves no skeleton behind.
 const isoOf = (n) => new Date(n * DAY).toISOString().slice(0, 10)
 export function openNextSprint(doc, today, policy) {
-  const last = [...(doc.sprints ?? [])].sort((a, b) => (a.end < b.end ? -1 : 1)).at(-1)
+  const last = [...(doc.sprints ?? []).filter((s) => !isSub(s))].sort((a, b) => (a.end < b.end ? -1 : 1)).at(-1)
   if (!last || dayNum(last.end) + 1 - dayNum(today) > policy.next_sprint_within_days) return null
   const start = dayNum(last.end) + 1
   const number = Number(last.number) + 1
@@ -487,7 +495,7 @@ export async function runPlan(ctx, { sprint: which, rebalance = false, dryRun = 
   if (!doc) throw new Error("departments/sprint.json is missing or not valid JSON")
   const t = ctx.today()
   const isNext = String(which) === "next"
-  let sprint = isNext ? nextSprint(doc, t) : (doc.sprints ?? []).find((s) => String(s.number) === String(which))
+  let sprint = isNext ? nextSprint(doc, t) : (doc.sprints ?? []).find((s) => !isSub(s) && String(s.number) === String(which))
   if (!sprint && isNext) sprint = openNextSprint(doc, t, loadPolicy(ctx.root))
   if (!sprint) return { action: "none", note: isNext ? "no next sprint is defined in departments/sprint.json" : "no sprint " + which }
   const policy = loadPolicy(ctx.root)
@@ -495,6 +503,14 @@ export async function runPlan(ctx, { sprint: which, rebalance = false, dryRun = 
   if (isNext && !rebalance) {
     const days = dayNum(sprint.start) - dayNum(t)
     if (days > policy.next_sprint_within_days) return { action: "none", sprint: sprint.number, note: "Sprint " + sprint.number + " starts in " + days + " days; waiting until it is within " + policy.next_sprint_within_days }
+  }
+  // Sub-sprints seeded for this period replace the flat company plan: each enrolled one with no tasks gets them
+  // written from its own epics and stories. No sub-sprint for the period: the flat plan below runs as before.
+  if (isNext && !rebalance) {
+    const subs = pendingSubs(doc, sprint, ctx.root)
+    if (subs.length) return runPlanSubs(ctx, subs, { dryRun })
+    const seeded = (doc.sprints ?? []).filter((x) => isSub(x) && x.number === sprint.number && x.start === sprint.start)
+    if (seeded.length) return { action: "none", sprint: sprint.number, note: "Sprint " + sprint.number + " is planned per sub-department (" + seeded.map((x) => x.sub).join(", ") + "); the flat company plan is skipped" }
   }
   if (!rebalance && (sprint.tasks ?? []).length) return { action: "none", sprint: sprint.number, note: "Sprint " + sprint.number + " already has " + sprint.tasks.length + " tasks (use --rebalance to fill a gap)" }
   const st = gatherState(ctx, doc, sprint)
@@ -534,6 +550,212 @@ export async function runPlan(ctx, { sprint: which, rebalance = false, dryRun = 
   if (points > st.capacity) warnings.push("the sprint carries " + points + " points, capacity is " + st.capacity)
   const { mirrored } = commit(ctx, doc, sprint, out.tasks, dryRun)
   return { action: dryRun ? "dry-run" : "planned", sprint: sprint.number, added: out.tasks, slots, warnings, mirrored }
+}
+
+// ── sub-sprints (databayt/kun#376) ─────────────────────────────────────────
+// A sub-sprint is one sub-department's sprint: goal, dod, metrics, epics -> stories -> tasks, sharing the company
+// sprint's number and dates. It is built from a talk (one model call), from a JSON someone already wrote (no call),
+// or, for `next`, by writing the tasks of a seeded skeleton. It lands in departments/sprint.json only; the issues
+// come from `sprint.mjs mirror --sub <dept.sub> --create`.
+const SUB_SHAPE = `{"goal":{"en":"one sentence","ar":"جملة واحدة"},"dod":["what must be true when the sprint is done"],"metrics":["a number the sprint moves"],"epics":[{"id":"e1","title":"...","goal":"..."}],"stories":[{"id":"st1","epic":"e1","title":"...","dod":["2 to 4 checks"]}],"tasks":[{"key":"short-slug","story":"st1","repo":"hogwarts","title":"imperative outcome","dod":["checks"],"owner":"<login or null>","points":2,"priority":"P1","due":"YYYY-MM-DD or null","formula":"<formula id or null>","after":["<key of an earlier task>"]}]}`
+const SUB_RULES = `Rules:
+- Epics hold stories, stories hold tasks. Every story names an existing epic, every task an existing story; ids are lowercase letters, digits and dashes.
+- A task is one thing a person can finish in a day: a title that starts with a verb, 2 to 4 dod checks anyone can verify, points 1 to 5, priority P0 to P3, due inside the sprint or null.
+- "after" lists task keys that must finish first; order the tasks in the order they should run.
+- Name a client by its CRM id only (twenty:<type>:<uuid>), never by name. No phone numbers, emails other than databayt.org, quoted chats, keys, or commission terms.
+- owner is a login from the team list or null. formula is an id from the formula list or null.
+Reply with JSON only, no prose and no code fence.`
+export function subPlanPrompt({ base, notes, st, tasksOnly = false, errors = null, previous = null }) {
+  const [dept, sub] = base.sub.split(".")
+  const parts = [
+    "You are the sprint planner for databayt. Write the sprint of the " + dept + " sub-department \"" + sub + "\" for Sprint " + base.number + " (" + base.start + " to " + base.end + ").",
+    tasksOnly ? "The goal, dod, metrics, epics and stories are already set (below). Reply with ONE object {\"tasks\":[...]} only: the tasks, each under an existing story." : "Reply with ONE object like:\n" + SUB_SHAPE,
+    tasksOnly ? "Each task is like:\n" + JSON.stringify(JSON.parse(SUB_SHAPE).tasks[0]) : "",
+    SUB_RULES,
+    (tasksOnly ? "The sprint so far:\n" : "The talk, notes or brief to turn into the sprint:\n") + String(notes).slice(0, 12000),
+    "## Formulas (id: label)\n" + st.formulas.filter((f) => f.id.startsWith(dept + ".")).map((f) => f.id + ": " + f.label).join("\n"),
+    "## Team logins (departments)\n" + teamText(st.team),
+    "## North Star\n" + (st.northStar || "(unavailable)"),
+  ]
+  if (errors) parts.push("Your previous answer broke these rules. Fix every one and return the full corrected object.\n" + errors.map((e) => "- " + e).join("\n") + "\n\nPrevious answer:\n" + JSON.stringify(previous))
+  return parts.filter(Boolean).join("\n\n")
+}
+const strs = (a) => (Array.isArray(a) ? a.map((x) => str(x)).filter(Boolean) : [])
+// Raw object (model or file) -> a sub-sprint entry. base fills what the raw lacks: number, sub, start, end, and for a
+// skeleton its own goal, dod, metrics, epics, stories. Task ids are s<N>-<sub>-<key>; "after" keys map to those ids.
+export function toSubSprint(raw, base, taken = new Set(), { keepIds = false } = {}) {
+  const r = raw && typeof raw === "object" ? raw : {}
+  const sub = base.sub
+  const pre = "s" + base.number + "-" + sub.replace(".", "-") + "-"
+  const dept = sub.split(".")[0]
+  const rawTasks = Array.isArray(r) ? r : Array.isArray(r.tasks) ? r.tasks : []
+  const used = new Set(taken)
+  const idOf = new Map()
+  rawTasks.forEach((x, i) => {
+    const key = (str(x?.id ?? x?.key) || "t" + (i + 1)).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "t" + (i + 1)
+    let id = keepIds ? key : key.startsWith(pre) ? key : pre + key
+    while (used.has(id)) id += "x"
+    used.add(id)
+    idOf.set(str(x?.id ?? x?.key) || "t" + (i + 1), id)
+    idOf.set(key, id)
+    idOf.set(id, id)
+  })
+  const tasks = rawTasks.map((x, i) => {
+    const key = str(x?.id ?? x?.key) || "t" + (i + 1)
+    return {
+      id: idOf.get(key),
+      dept,
+      repo: str(x?.repo) || base.repo || "hogwarts",
+      needs: [],
+      title: oneLine(x?.title),
+      owner: str(x?.owner) || null,
+      points: typeof x?.points === "string" ? Number(x.points) : x?.points ?? 2,
+      priority: str(x?.priority) || "P2",
+      due: str(x?.due) || null,
+      goal: null,
+      formula: str(x?.formula) || null,
+      crm: null,
+      items: [],
+      after: strs(x?.after).map((k) => idOf.get(k) ?? k),
+      private: x?.private === true,
+      issue: null,
+      state: null,
+      story: str(x?.story) || null,
+      ...(strs(x?.dod).length ? { dod: strs(x.dod) } : {}),
+    }
+  })
+  const goal = r.goal && typeof r.goal === "object" ? { en: str(r.goal.en), ar: str(r.goal.ar) } : typeof r.goal === "string" ? { en: str(r.goal), ar: str(r.goal) } : base.goal ?? { en: "", ar: "" }
+  return {
+    number: base.number,
+    sub,
+    title: str(r.title) || "Sprint " + base.number + " · " + sub,
+    start: base.start,
+    end: base.end,
+    ...(base.owner || r.owner ? { owner: str(r.owner) || base.owner } : {}),
+    goal,
+    goals: [],
+    dod: strs(r.dod).length ? strs(r.dod) : base.dod ?? [],
+    metrics: strs(r.metrics).length ? strs(r.metrics) : base.metrics ?? [],
+    epics: Array.isArray(r.epics) && r.epics.length ? r.epics.map((e) => ({ id: str(e?.id), title: oneLine(e?.title), goal: oneLine(e?.goal) })) : base.epics ?? [],
+    stories: Array.isArray(r.stories) && r.stories.length ? r.stories.map((x) => ({ id: str(x?.id), epic: str(x?.epic), title: oneLine(x?.title), dod: strs(x?.dod) })) : base.stories ?? [],
+    tasks,
+  }
+}
+// Everything Node checks about a candidate sub-sprint, before anything is written. -> [error lines]
+export function checkSubSprint(ctx, doc, sp) {
+  const errs = []
+  const clone = JSON.parse(JSON.stringify(doc))
+  clone.sprints = clone.sprints.filter((s) => !(s.number === sp.number && s.sub === sp.sub))
+  clone.sprints.push(JSON.parse(JSON.stringify(sp)))
+  for (const e of lintSprints(clone, ctx.mctx)) if (e.startsWith("sprint " + sp.number + " " + sp.sub) || e.startsWith(sp.sub + ":")) errs.push(e)
+  if (!sp.epics.length) errs.push("the sub-sprint has no epics")
+  if (!sp.stories.length) errs.push("the sub-sprint has no stories")
+  if (!sp.tasks.length) errs.push("the sub-sprint has no tasks")
+  if (!sp.goal.en) errs.push("goal.en is empty")
+  if (!sp.goal.ar) errs.push("goal.ar is empty")
+  if (!sp.dod.length) errs.push("dod is empty")
+  const ids = new Set(sp.tasks.map((t) => t.id))
+  for (const t of sp.tasks) {
+    for (const a of t.after) if (!ids.has(a)) errs.push("task " + t.id + ": after " + a + " is not a task of this sub-sprint")
+    if (!t.story) errs.push("task " + t.id + ": story is empty")
+    if (!t.private) {
+      const why = refusePublic({ title: t.title, body: (t.dod ?? []).join("\n") })
+      if (why) errs.push("task " + t.id + ": not public-safe: " + why)
+    }
+  }
+  for (const e of [...sp.epics.map((x) => ({ title: x.title, body: x.goal })), ...sp.stories.map((x) => ({ title: x.title, body: (x.dod ?? []).join("\n") }))]) {
+    const why = refusePublic(e)
+    if (why) errs.push("not public-safe: " + why)
+  }
+  const used = new Set()
+  for (const t of sp.tasks) {
+    if (used.has(oneLine(t.title).toLowerCase())) errs.push("task " + t.id + ": title duplicates another task in the sub-sprint")
+    used.add(oneLine(t.title).toLowerCase())
+  }
+  // a task id may not already live in another sprint
+  for (const s of doc.sprints) if (!(s.number === sp.number && s.sub === sp.sub)) for (const t of s.tasks ?? []) if (ids.has(t.id)) errs.push("task id " + t.id + " already exists in sprint " + s.number)
+  return errs
+}
+// The company sprint a sub-sprint belongs to: the number asked for, else the one holding the date, else the next.
+function companyFor(doc, ctx, which) {
+  const company = (doc.sprints ?? []).filter((s) => !isSub(s))
+  if (which && String(which) !== "next") return company.find((s) => String(s.number) === String(which)) ?? null
+  const t = ctx.today()
+  return which === "next" ? nextSprint(doc, t) : currentSprint(doc, t) ?? nextSprint(doc, t)
+}
+// plan --sub <dept.sub> (--from-talk <file> | --from-json <file>) [--sprint N|next] [--dry-run]
+export async function runPlanSub(ctx, { sub, fromTalk = null, fromJson = null, sprint: which = null, dryRun = false }) {
+  const doc = loadSprints(ctx.root)
+  if (!doc) throw new Error("departments/sprint.json is missing or not valid JSON")
+  if (!/^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/.test(sub ?? "")) return { action: "refused", errors: ["--sub must look like <dept>.<sub>, for example sales.outreach"] }
+  if (!fromTalk && !fromJson) return { action: "refused", errors: ["give --from-talk <notes file> or --from-json <sub-sprint file>"] }
+  const co = companyFor(doc, ctx, which)
+  if (!co) return { action: "none", note: "no company sprint to attach " + sub + " to (use --sprint N)" }
+  if ((doc.sprints ?? []).some((s) => s.number === co.number && s.sub === sub)) return { action: "none", sprint: co.number, sub, note: sub + " already has a sub-sprint " + co.number + " (edit departments/sprint.json to change it)" }
+  const base = { number: co.number, sub, start: co.start, end: co.end }
+  const taken = allIds(doc)
+  let sp
+  if (fromJson) {
+    const raw = readJson(fromJson)
+    if (!raw) return { action: "refused", sprint: co.number, sub, errors: ["cannot read a JSON object from " + fromJson] }
+    // a hand-written file keeps its own task ids
+    sp = toSubSprint(raw, { ...base, ...(raw.owner ? { owner: raw.owner } : {}) }, taken, { keepIds: true })
+    const errs = checkSubSprint(ctx, doc, sp)
+    if (errs.length) return { action: "refused", sprint: co.number, sub, errors: errs }
+  } else {
+    const notes = readText(fromTalk)
+    if (!notes.trim()) return { action: "refused", sprint: co.number, sub, errors: ["the notes file " + fromTalk + " is empty or unreadable"] }
+    const st = gatherState({ ...ctx, search: () => [] }, doc, co)
+    const out = await askAndCheck(ctx, {
+      job: "sprint:plan-sub",
+      prompt: () => subPlanPrompt({ base, notes, st }),
+      reprompt: (errors, previous) => subPlanPrompt({ base, notes, st, errors, previous }),
+      parse: (v) => (v && typeof v === "object" && !Array.isArray(v) ? toSubSprint(v, base, taken) : null),
+      check: async (c) => checkSubSprint(ctx, doc, c),
+    })
+    if (out.errors) return { action: "refused", sprint: co.number, sub, errors: out.errors }
+    sp = out.tasks
+  }
+  if (!dryRun) {
+    doc.sprints.push(sp)
+    saveSprints(ctx.root, doc)
+  }
+  return { action: dryRun ? "dry-run" : "planned", sprint: co.number, sub, subSprint: sp, added: sp.tasks, note: "next: node .claude/scripts/sprint.mjs mirror --sub " + sub + " --sprint " + co.number + " --create" }
+}
+// The enrolled sub-sprints of a company sprint that still need their tasks: seeded (epics and stories), no tasks yet.
+export function pendingSubs(doc, company, root = ROOT) {
+  const enrolled = readJson(path.join(root, ".claude", "engine.json"), {})?.jobs?.["sub-tick"]?.subs
+  return (doc.sprints ?? []).filter((s) => isSub(s) && s.number === company.number && s.start === company.start && (s.tasks ?? []).length === 0 && (s.epics ?? []).length && (s.stories ?? []).length && (!Array.isArray(enrolled) || enrolled.includes(s.sub)))
+}
+async function runPlanSubs(ctx, subs, { dryRun }) {
+  const out = { action: dryRun ? "dry-run" : "planned", sprint: subs[0].number, subs: [], added: [], errors: [], note: "sub-sprints for this period: " + subs.map((s) => s.sub).join(", ") + " (the flat company plan is skipped)" }
+  for (const target of subs) {
+    const doc = loadSprints(ctx.root)
+    const cur = doc.sprints.find((s) => s.number === target.number && s.sub === target.sub)
+    const st = gatherState({ ...ctx, search: () => [] }, doc, cur)
+    const base = { ...cur, tasks: [] }
+    const notes = JSON.stringify({ goal: cur.goal, dod: cur.dod, metrics: cur.metrics, epics: cur.epics, stories: cur.stories }, null, 1)
+    const taken = allIds(doc)
+    const res = await askAndCheck(ctx, {
+      job: "sprint:plan-sub",
+      prompt: () => subPlanPrompt({ base, notes, st, tasksOnly: true }),
+      reprompt: (errors, previous) => subPlanPrompt({ base, notes, st, tasksOnly: true, errors, previous }),
+      parse: (v) => (v && typeof v === "object" ? toSubSprint(Array.isArray(v) ? { tasks: v } : v, base, taken) : null),
+      check: async (c) => checkSubSprint(ctx, doc, c),
+    })
+    if (res.errors) {
+      out.errors.push(...res.errors.map((e) => target.sub + ": " + e))
+      continue
+    }
+    out.subs.push(target.sub)
+    out.added.push(...res.tasks.tasks)
+    if (!dryRun) {
+      cur.tasks = res.tasks.tasks
+      saveSprints(ctx.root, doc)
+    }
+  }
+  if (out.errors.length) out.action = "refused"
+  return out
 }
 
 // ── follow ─────────────────────────────────────────────────────────────────
@@ -636,7 +858,7 @@ export async function runFollow(ctx, { since = null, dryRun = false }) {
 export async function runRestyle(ctx, { sprint: which, dryRun = false }) {
   const doc = loadSprints(ctx.root)
   if (!doc) throw new Error("departments/sprint.json is missing or not valid JSON")
-  const sprint = (doc.sprints ?? []).find((s) => String(s.number) === String(which))
+  const sprint = (doc.sprints ?? []).find((s) => !isSub(s) && String(s.number) === String(which))
   if (!sprint) return { action: "none", note: "no sprint " + which }
   const byId = new Map(sprint.tasks.map((t) => [t.id, t]))
   const eligible = []
@@ -744,6 +966,7 @@ function printResult(cmd, r) {
   const L = []
   if (r.note) L.push(r.note)
   if (cmd === "plan") {
+    if (r.sub) L.push("  " + (r.action === "dry-run" ? "would add" : "added") + " sub-sprint " + r.sub + " (Sprint " + r.sprint + "): " + (r.subSprint?.epics?.length ?? 0) + " epics, " + (r.subSprint?.stories?.length ?? 0) + " stories")
     for (const t of r.added ?? []) L.push("  " + (r.action === "dry-run" ? "would add " : "added ") + t.id + "  " + t.repo + "  " + t.dept + "  " + t.points + "pt  " + t.title)
     for (const w of r.warnings ?? []) L.push("  warning: " + w)
     for (const e of r.errors ?? []) L.push("  refused: " + e)
@@ -766,7 +989,7 @@ const summaryOf = (cmd, r) => cmd + ": " + (r.note ? r.note : (r.added?.length ?
 
 function parseArgs(argv) {
   const a = { _: [] }
-  const val = new Set(["sprint", "since"])
+  const val = new Set(["sprint", "since", "sub", "from-talk", "from-json"])
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i]
     if (x.startsWith("--") && val.has(x.slice(2))) a[x.slice(2)] = argv[++i]
@@ -780,17 +1003,18 @@ async function main() {
   const cmd = a._[0]
   if (a.test) return process.exit((await runTests()) ? 0 : 1)
   if (!["plan", "follow", "restyle"].includes(cmd)) {
-    console.error("usage: sprint-gen.mjs plan --sprint N|next [--rebalance] | follow [--since ISO] | restyle --sprint N  [--dry-run] [--json] | --test")
+    console.error("usage: sprint-gen.mjs plan --sprint N|next [--rebalance] | plan --sub <dept.sub> (--from-talk <file> | --from-json <file>) [--sprint N|next] | follow [--since ISO] | restyle --sprint N  [--dry-run] [--json] | --test")
     process.exit(2)
   }
-  if ((cmd === "plan" || cmd === "restyle") && !a.sprint) {
+  if (cmd === "plan" && a.sub && !a.sprint) a.sprint = null
+  else if ((cmd === "plan" || cmd === "restyle") && !a.sprint) {
     console.error("sprint-gen " + cmd + ": --sprint is required")
     process.exit(2)
   }
   const ctx = makeContext()
   const job = "sprint-" + cmd
   try {
-    const r = cmd === "plan" ? await runPlan(ctx, { sprint: a.sprint, rebalance: !!a.rebalance, dryRun: !!a["dry-run"] }) : cmd === "follow" ? await runFollow(ctx, { since: a.since ?? null, dryRun: !!a["dry-run"] }) : await runRestyle(ctx, { sprint: a.sprint, dryRun: !!a["dry-run"] })
+    const r = cmd === "plan" && a.sub ? await runPlanSub(ctx, { sub: a.sub, fromTalk: a["from-talk"] ?? null, fromJson: a["from-json"] ?? null, sprint: a.sprint ?? null, dryRun: !!a["dry-run"] }) : cmd === "plan" ? await runPlan(ctx, { sprint: a.sprint, rebalance: !!a.rebalance, dryRun: !!a["dry-run"] }) : cmd === "follow" ? await runFollow(ctx, { since: a.since ?? null, dryRun: !!a["dry-run"] }) : await runRestyle(ctx, { sprint: a.sprint, dryRun: !!a["dry-run"] })
     console.log(a.json ? JSON.stringify(r, null, 2) : printResult(cmd, r))
     const failed = r.action === "refused" || (r.errors?.length ?? 0) > 0
     if (!a["dry-run"]) ctx.ledger(job, r.deferred ? "defer" : failed ? "fail" : "ok", summaryOf(cmd, r))

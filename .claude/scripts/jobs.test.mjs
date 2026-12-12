@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { JOBS_VERSION, applyPaused, buildCatalog, humanCalendar, humanCron, humanInterval, keyForPlist, makeCtx, nextPaused, normCron, parsePlist, parseWorkflow, parseWrangler, planCommands, publicRow, tailText, validateAction } from './jobs.mjs';
+import { JOBS_VERSION, applyPaused, buildCatalog, humanCalendar, humanCron, humanInterval, keyForPlist, makeCtx, nextPaused, normCron, parsePlist, parseSchedule, rewriteCalendar, reschedulePaths, reloadCommands, timeOf, parseWorkflow, parseWrangler, planCommands, publicRow, tailText, validateAction } from './jobs.mjs';
 
 const F = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'jobs');
 const fx = (n) => readFileSync(join(F, n), 'utf8');
@@ -106,4 +106,61 @@ test('pause record round trip, tail, ctx, version', () => {
   assert.deepEqual(tailText('1\n2\n3\n', 2), ['2', '3']);
   assert.equal(makeCtx({ JOBS_HOME: '/h' }).la, '/h/Library/LaunchAgents');
   assert.equal(JOBS_VERSION, '1');
+});
+
+const CAL = `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+\t<key>Label</key>
+\t<string>com.databayt.cadence</string>
+\t<key>StartCalendarInterval</key>
+\t<dict>
+\t\t<key>Hour</key>
+\t\t<integer>7</integer>
+\t\t<key>Minute</key>
+\t\t<integer>30</integer>
+\t</dict>
+\t<key>WorkingDirectory</key>
+\t<string>/Users/abdout/kun</string>
+</dict>
+</plist>
+`;
+test('reschedule: parseSchedule reads HH:MM and weekday HH:MM, and refuses nonsense', () => {
+  assert.deepEqual(parseSchedule(['08:00']), { hour: 8, minute: 0, weekday: null });
+  assert.deepEqual(parseSchedule(['8:05']), { hour: 8, minute: 5, weekday: null });
+  assert.deepEqual(parseSchedule(['Mon', '06:30']), { hour: 6, minute: 30, weekday: 1 });
+  assert.deepEqual(parseSchedule(['sunday', '23:59']), { hour: 23, minute: 59, weekday: 0 });
+  assert.deepEqual(parseSchedule(['7', '01:00']), { hour: 1, minute: 0, weekday: 0 });
+  for (const bad of [[], ['25:00'], ['08:60'], ['08'], ['funday', '08:00'], ['mon', 'tue', '08:00']]) assert.ok(parseSchedule(bad).error, JSON.stringify(bad));
+});
+test('reschedule: rewriteCalendar swaps the one dict, keeps the rest byte for byte', () => {
+  const r = rewriteCalendar(CAL, { hour: 8, minute: 0, weekday: null });
+  assert.equal(r.replaced, 1);
+  assert.equal(r.xml, CAL.replace('<integer>7</integer>', '<integer>8</integer>').replace('<integer>30</integer>', '<integer>0</integer>'));
+  const w = rewriteCalendar(CAL, { hour: 9, minute: 15, weekday: 5 });
+  assert.match(w.xml, /<key>Weekday<\/key>\n\t\t<integer>5<\/integer>\n\t<\/dict>\n\t<key>WorkingDirectory/);
+  const arr = CAL.replace(/<dict>\n\t\t<key>Hour[\s\S]*?<\/dict>/, '<array>\n\t\t<dict><key>Hour</key><integer>1</integer></dict>\n\t\t<dict><key>Hour</key><integer>2</integer></dict>\n\t</array>');
+  const a = rewriteCalendar(arr, { hour: 8, minute: 0, weekday: null });
+  assert.equal(a.replaced, 2);
+  assert.doesNotMatch(a.xml, /<array>/);
+  assert.ok(rewriteCalendar('<plist><dict><key>StartInterval</key><integer>60</integer></dict></plist>', { hour: 1, minute: 0, weekday: null }).error);
+});
+test('reschedule: files touched and the reload commands', () => {
+  const ctx = { la: '/la', kun: '/kun' };
+  assert.deepEqual(reschedulePaths(ctx, 'com.databayt.x', () => ['scripts/issues/launchd/com.databayt.x.plist']), ['/la/com.databayt.x.plist', '/kun/scripts/issues/launchd/com.databayt.x.plist']);
+  assert.deepEqual(reschedulePaths(ctx, 'com.databayt.x', () => []), ['/la/com.databayt.x.plist']);
+  const c = reloadCommands('com.databayt.x', '/la/com.databayt.x.plist', 501);
+  assert.deepEqual(c.map((x) => [x.cmd, ...x.argv].join(' ')), ['launchctl bootout gui/501/com.databayt.x', 'launchctl bootstrap gui/501 /la/com.databayt.x.plist']);
+});
+test('list --json carries time for a launchd job', () => {
+  assert.equal(timeOf({ Hour: 7, Minute: 30 }), '07:30');
+  assert.equal(timeOf({ Hour: 9, Minute: 0, Weekday: 1 }), '09:00');
+  assert.equal(timeOf([{ Hour: 1, Minute: 30 }, { Hour: 4, Minute: 30 }]), null);
+  assert.equal(timeOf({ Minute: 0 }), null);
+  assert.equal(timeOf(null), null);
+  const rows = buildCatalog(inputs(), NOW);
+  const cal = rows.find((r) => r.platform === 'launchd' && r.schedule === 'Thu 09:00');
+  assert.equal(cal.time, '09:00');
+  assert.equal(publicRow(cal).time, cal.time);
+  assert.equal(rows.find((r) => r.platform === 'launchd' && r.schedule.startsWith('every')).time, null);
 });
