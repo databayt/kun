@@ -71,7 +71,7 @@
       "login": "huwaida",
       "name": "هويدا",
       "departments": ["sales", "marketing", "video", "image", "business"],
-      "github": null,
+      "github": "hwydabdalltyf665-source",
       "lead_of": ["business", "campaigns", "rhythm"]
     }
   ]
