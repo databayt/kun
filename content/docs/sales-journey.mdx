@@ -1,14 +1,14 @@
 ---
 title: The sales journey
-description: From a cold lead to a paying school — who owns each stage, the script that runs it, the number it is judged by, and the one yes that starts a wave
+description: From a cold lead to a paying school — who owns each stage, the script that runs it, the number it is judged by, and the clock that replaced the wave yes
 ---
 
 # The sales journey
 
-One path, eight stages, one human yes per wave. The [sales department](/docs/departments/sales) declares it
+One path, eight stages, no yes per batch. Since 2026-12-12 outreach runs on a clock with a stock floor, caps and quiet hours, and numbered waves are retired: see [The Outreach line](/docs/sales/outreach). The [sales department](/docs/departments/sales) declares it
 (`departments/sales/pack.json`, ledger adapter `funnel`); the funnel engine in hogwarts (`scripts/funnel`)
 runs it; the [Funnel](/docs/funnel) page explains the conversion design behind it. Decision:
-`D-20261202-sales-wave-yes`. Price: `D-20261129` (1-month trial, 24 SAR per student per year, 6,000 SAR
+`D-20261212-loops-on-the-clock`, which supersedes `D-20261202-sales-wave-yes` (one yes per wave). Price: `D-20261129` (1-month trial, 24 SAR per student per year, 6,000 SAR
 minimum, four instalments of 25%).
 
 ## The stages
@@ -16,25 +16,22 @@ minimum, four instalments of 25%).
 | Stage | What happens | Owner | Runs it | Metric | Gate to the next |
 | --- | --- | --- | --- | --- | --- |
 | **Lead** | A school enters the CRM with a verified channel. | loop | `/scrape`, contact-gap census | reachable, unmessaged count | a verified mobile or email |
-| **Wave proposal** | The weekly job picks recipients and the exact bodies and files one issue: "Wave N proposal — approve?". | loop | `pnpm crm:funnel-weekly` → `next-wave.ts --propose` | recipients, caps, body hash | the proposal issue exists |
-| **One yes** | A person reviews recipients and bodies and approves. | person | Machine home, Sales selected, gear → Wave, or `next-wave.ts --approve <wave> --by <login>` | wave approved (who, when, hash) | a recorded yes; a changed body voids it |
-| **Touch 1–2** | Delivered automatically, inside the ramp caps. | loop | `tick.ts` (sends only approved waves whose body hash matches) | reached → delivered | delivered |
+| **Draw** | The clock draws the next school from the fit ranking, bottom first. Each send pulls one scraped substitute in. | loop | `draw.ts`, `fit.ts`; stock floor planned | ready schools per brand (at least 20) | a school is drawn |
+| **Touch 1–2** | Delivered automatically, inside the daily cap, quiet hours (09–20 Khartoum), jitter and the stop list, with the current template version. No yes. | loop | `tick.ts`, `send.ts` | reached → delivered | delivered |
 | **Reply** | Any reply stops the clock and goes to a person. | person | inbox sync, Follow up list | delivered → replied, reply time | a human answers |
 | **Qualify** | Student count, market, decision maker, segment. | person | `/funnel`, `gates.ts` | replied → qualified | the gate state in the CRM |
 | **Tenant / trial** | The school gets a tenant and a one-month trial. | person | hogwarts provisioning | qualified → tenant → trial | a tenant exists, then a live trial |
 | **Quote** | A quote from the approved price, then the proposal. | person | `/pricing`, `/proposal` | trial → quoted, quoted SAR | a sent quote |
 | **Paid** | First instalment collected. | person | `sales.payment.collect` | quoted → paid, collected SAR | money received |
-| **Dormant / re-entry** | Four touches with no reply: DORMANT for 90 days, then eligible for a new wave. Touches 3+ are drafted for a person, never sent by the loop. | loop (clock) · person (touch 3+) | `gates.ts`, `queue.ts` | dormant count, re-entries | the 90 days elapse |
+| **Dormant / re-entry** | Four touches with no reply: DORMANT for 90 days, then eligible to be drawn again. Touches 3+ are drafted for a person, never sent by the loop. | loop (clock) · person (touch 3+) | `gates.ts`, `queue.ts` | dormant count, re-entries | the 90 days elapse |
 
-Warm schools are worked by people and tracked on Follow up. The loop never messages them, and the first wave is
-the cold queue.
+Warm schools are worked by people and tracked on Follow up. The loop never messages them, and the clock starts from the cold queue.
 
-## The weekly rhythm
+## The rhythm
 
-- **Thursday** — `pnpm crm:funnel-weekly` runs gates → metrics → learn → `next-wave --propose` and opens
-  one issue, "Wave N proposal — approve?".
-- **Sunday** — the wave goes. The yes is given before it (Machine Sales, or the issue); `tick` then sends
-  touches 1 and 2 in the caps. Touch 3+ never leaves without a person.
+- **Continuously** — `tick` sends touches 1 and 2 inside the caps; each send pulls a substitute in. Touch 3+ never leaves without a person.
+- **Every 10 sends** — the loop pauses for an hour, scores the last 10 by replies, writes `learned.md` and bumps the funnel to the next version (**planned**; see [The Outreach line](/docs/sales/outreach#station-8-digest-every-10)).
+- **08:00 daily** — the `sub-tick` job runs one sub-issue of the sales sprint (**planned**).
 - **Every day, 07:00** — `sales-daily` writes `~/.claude/state/sales/today.json` and pushes only when a person
   is needed (a reply waiting, a quote due, a stalled warm school).
 
@@ -43,7 +40,7 @@ the cold queue.
 - **Conversion** at a stage is `k / n` (reached the next stage over reached this one), always shown with its counts.
 - **Wilson 95% interval** for `k` of `n`, with `z = 1.96`, `p = k / n`:
   `(p + z²/2n ± z·sqrt(p(1−p)/n + z²/4n²)) / (1 + z²/n)`. It stays honest at small `n`, where a plain
-  percentage lies. At n = 10 waves the report is counts and intervals only.
+  percentage lies. At n = 10 sends the report is counts and intervals only.
 - **Velocity** is the median days from one stage to the next; the **stall clock** is days since the last touch
   or reply for a lead that has not moved.
 - **Pipeline value** is `sum over open schools of (quote SAR × probability of paying from that stage)`. The
@@ -65,38 +62,37 @@ the cold queue.
 ## The learning loop
 
 `learn.ts` compares message variants and segments. **A variant gets a verdict only at 10 sends per arm
-(MIN_SAMPLE = 10)**, pooled across waves. After three waves, a variant that won its pooled test is promoted to
-the standard template set; until then it is a counted experiment. The Thursday proposal carries the verdicts.
+(MIN_SAMPLE = 10)**, pooled across digests. After three digests, a variant that won its pooled test is promoted to
+the standard template set; until then it is a counted experiment. Each digest carries the verdicts into the next version.
 
 ## Silent jobs
 
 | Job | When | Does |
 | --- | --- | --- |
-| `funnel` | every 30 minutes | gates, ticks the approved wave, refreshes the metrics |
+| `funnel` | every 30 minutes | gates, ticks the send clock, refreshes the metrics |
 | `sales-daily` | 07:00 | writes today.json; pushes only when a person is needed |
-| `sales-weekly` | Thursday | gates → metrics → learn → the wave proposal issue |
+| `sales-weekly` | Thursday | gates → metrics → learn; it no longer proposes anything to approve |
 
 ## Sales in Machine
 
 On the home page, with **Sales** as the selected department, the gear beside the chat box opens the sales
-views: **Funnel** (the six steps with true counts and the math to one paying school), **Waves** (every open wave, its
-schools and messages, one Approve button each, then each school sent by hand), **Follow up** (who needs a person),
+views: **Funnel** (the six steps with true counts and the math to one paying school), **Queue** (the schools waiting to be drawn and the touches sent, per brand; replaces the old Waves tab, **planned**), **Follow up** (who needs a person),
 **Board** (the CRM by stage) and **Jobs**. Tracked in [machine#20](https://github.com/databayt/machine/issues/20). The same
-actions are words: _"approve the wave"_, _"why is it slow"_, _"who to follow up"_.
+actions are words: _"pause the hogwarts line"_, _"why is it slow"_, _"who to follow up"_.
 
 ## Funding
 
 The Funding & Programs board in the Databayt CRM (grants, credits, incubators, accelerators, competitions, investors,
-sponsors) is worked like the schools: **a wave of 10 programs, one yes**. `pnpm funding:wave --propose` picks ten
+sponsors) is worked like the schools: **a batch of 10 programs, one yes**. `pnpm funding:wave --propose` picks ten
 (ELIGIBLE before TO_REVIEW, deadline soonest with rolling last, ladder rung ascending, Databayt and Hogwarts before
 Founder; past deadlines are skipped) and writes `jobs/funding/waves/fN.proposal.json` (program ids, the opener per
 type, body hashes). `--approve fN --by <login>` records the yes and refuses if an opener changed since. `--score`
-writes the wave's counts to `fN.score.json`.
+writes the batch's counts to `fN.score.json`.
 
 The statuses a person moves a program through in Machine: **Preparing, Submitted, Interview, Accepted or Rejected,
 Claimed**. The tab reads `GET /api/machine/sales/funding` and moves a card with `POST /api/machine/sales/funding/status`;
 the Worker holds the Databayt CRM key (`TWENTY_DATABAYT_API_KEY`), so a teammate machine never sees it. The Mac's
-`sales-sync` pushes the newest funding wave with the sales state.
+`sales-sync` pushes the newest funding batch with the sales state.
 
 The opener family (`jobs/funding/templates.json`, body-hashed like the school variants): sponsor / CSR, investor /
 angel, accelerator / incubator, grant (credits, competitions and fellowships too), each in Arabic and English, under
@@ -111,11 +107,11 @@ see [CRM](/docs/crm).
 
 ## Safety rules
 
-1. Nothing reaches a school outside an approved wave. One recorded yes covers its recipients and exact bodies.
-2. The yes is bound to the body hash: edit a body and `tick` refuses it until it is approved again.
+1. Nothing reaches a school outside the caps, quiet hours (09–20 Khartoum), jitter and the stop list, and only the current template version sends.
+2. A body is bound to its version: a changed body is a new version, and `tick` sends only the current one.
 3. Any reply stops the clock and goes to a person. Touches 3+ and anything off-template wait for a person.
 4. Four touches with no reply: DORMANT for 90 days.
-5. Ramp caps limit sends per day, so a new number is never burned in one wave.
+5. Ramp caps limit sends per day, so a new number is never burned in one day.
 6. Prices only from the approved source; no invented discount or clause.
 7. Every contact is logged in the CRM, and an issue or note carries the CRM record id only, never a name,
    number or address.

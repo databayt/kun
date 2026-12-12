@@ -1,0 +1,138 @@
+---
+title: The Outreach line
+description: "Eight stations from an order to the next funnel version. Outreach runs on a clock with a stock floor, caps and quiet hours, not in numbered waves and not behind a yes per wave. What each station calls today, what is built, what is planned."
+---
+
+# The Outreach line
+
+> Outreach is a loop that refills itself. A school is drawn from the fit ranking (bottom first), sent an opener inside the caps, and replaced by a newly scraped school the moment it is sent. A reply goes into a scripted chat funnel up to the close. Every 10 sends the loop pauses, scores them, and moves the funnel to the next version. Decision: `D-20261212-loops-on-the-clock`. It supersedes `D-20261202-sales-wave-yes`, the yes per wave.
+
+Tracking issue: [kun#376](https://github.com/databayt/kun/issues/376). Owner: sales → outreach (the send clock). Scraping, substitution and contact refresh belong to sales → leads. Brand order: hogwarts (Balqalam), mkan, kun, databayt. Paths are in the kun repo unless they start with `hogwarts/` or `machine/`. Numbered waves are retired.
+
+**Planned** means the code does not exist yet and its card in the Machine docs carries a `planned` or `gap` mark.
+
+## The eight stations at a glance
+
+| # | Station | What it does | State |
+| --- | --- | --- | --- |
+| 1 | Order in | The home chat, or the 08:00 sub-tick, starts work | Chat built. Sub-tick planned |
+| 2 | Stock floor and substitutes | Keep at least 20 ready schools per brand | Partly built. The floor and refresh are planned |
+| 3 | Draw | Pick the next school from the fit ranking, bottom first | Built |
+| 4 | Caps, quiet hours, line | Daily cap, 09-20 Khartoum, the WhatsApp line | Caps built. The line is blocked on a human gate |
+| 5 | Opener vN | Send the template of the current version | Built for touches 1-4 only. No version yet |
+| 6 | Reply and chat funnel | Qualify, value or demo, price, objection, close, payments handoff | Planned. Only the opener is scripted |
+| 7 | Twenty writes and workflows | Every contact and stage change lands in the CRM | Partly built. Workflows planned |
+| 8 | Digest every 10 | Score the last 10, write `learned.md`, bump to v+1 | Planned |
+
+## Station 1: order in
+
+- **Home chat.** The Machine home chat takes "follow up X", "move X to WARM", "pause hogwarts line" or "what's stalled". The gate matches a sales formula, which writes through `src/lib/machine/sales.ts` (`logTouch`, `planTouch`). The formulas for follow-up, stage move, pause and stalled are **planned**.
+- **08:00 sub-tick.** The morning job takes one sub-issue of the sales sprint per enrolled sub and runs it (see [Sprint, the sixth door](/docs/machine/order/doors#trace-the-sprint-door)). This week only `sales.outreach` is enrolled. `sales.leads` and `sales.chat` join next week.
+
+## Station 2: stock floor and scraped substitutes
+
+Each brand keeps at least 20 ready schools. Each send pulls one substitute in: a newly scraped school, with no batches. The sales → leads sub owns this.
+
+- Built: `scripts/sales/leads.ts` finds and enriches leads. The [scrape](/docs/scrape) skill and agents write to Twenty through `scripts/lib/twenty-object.mjs`.
+- **Planned:** `leads.ts --refresh` re-reads existing records weekly (names, phones, emails, decision maker). One brief per source, dedupe on phone. The state lives in `~/.claude/state/sales/<brand>/clock.json`.
+
+## Station 3: draw from the fit ranking
+
+The loop starts from the bottom of the fit ranking (Abdout's 2026-12-10 choice) and works up.
+
+- Code: `hogwarts/scripts/funnel/fit.ts` (the ranking), `draw.ts` (the pick), `gates.ts` (reachable and unmessaged census), `queue.ts` (the stall clock and dormant schools).
+- Warm schools are worked by people on Follow up. The loop never messages them.
+
+## Station 4: caps, quiet hours, line
+
+These replace the human yes:
+
+| Guard | Value |
+| --- | --- |
+| Daily cap and ramp caps | Per number, so a new number is never burned in one day |
+| Quiet hours | 09-20 Khartoum for schools |
+| Jitter | A random gap between sends |
+| Stop list | A stop is permanent |
+| Template version | Only the current version sends |
+| mkan broker care | At most 2 a day, value first, no disturbance |
+
+The send path is `hogwarts/scripts/funnel/tick.ts` and `send.ts`. Transport is the Evolution bridge in the hogwarts container, paired to the existing Balqalam sales number ([hogwarts#596](https://github.com/databayt/hogwarts/issues/596), kun#236). **Human gate:** Abdout names the number and scans the QR. Until then nothing downstream sends by WhatsApp. Email from sales@databayt.org carries what it can, and the cron works on the stories that need no transport.
+
+## Station 5: opener vN
+
+The opener templates are `scripts/sales/outreach.md` (touches 1-4) plus `hogwarts/scripts/funnel/templates`. A version is a file: `departments/sales/funnel/<brand>/v<N>.json`. v1 is the minimum. Each brand starts at its own v1. The body hash is recorded at send, and a changed body is a new version.
+
+Built: touches 1-4 as text. **Planned:** the versioned `v1.json` for hogwarts first, then mkan, kun and databayt.
+
+## Station 6: reply and the chat funnel
+
+Any reply stops the clock. A chat agent (the hogwarts chatbot Haiku lane, [hogwarts#598](https://github.com/databayt/hogwarts/issues/598)) walks the stages in AR and EN:
+
+`reply → qualify → value or demo → price → objection → close → payments handoff`
+
+- The price comes only from the approved source (`/pricing`: 24 SAR per student per year, 6,000 SAR minimum, four instalments).
+- **A person takes:** price exceptions, discounts, contracts, anger, and any reply past the scripted stages.
+- Code today: `hogwarts/scripts/funnel/inbox.ts`, `apply-inbox.ts`, `gates.ts`, and the [funnel](/docs/funnel) design. The agent and the stage templates are **planned**.
+
+## Station 7: Twenty writes and workflows
+
+Every touch is logged in the CRM (`logTouch` in `src/lib/machine/sales.ts`, `src/lib/machine/sales-line.ts`). Workspaces: hogwarts, mkan, and the new **kun** workspace. The Moallimee workspace is backed up and removed, and kun takes its slot. Seek keeps the old Sijillee slot.
+
+- **Planned workflows:** stage change makes a follow-up task, a stall clock, reply goes to the chat owner, won goes to payments.
+- **Planned:** the mkan workspace wired into the Machine app (`machine/src/components/sales/crm-board.tsx`, `mkan-view.tsx`) through `scripts/machine/sales-sync.mjs`. The Machine tab "Waves" (`waves-view.tsx`) becomes "Queue" (`queue-view.tsx`).
+- The workspace deletion is a destructive step. It runs only after the backup is verified, and Abdout runs the final command.
+
+## Station 8: digest every 10
+
+After every 10 sends the loop pauses for an hour (configurable), scores the last 10 by replies, writes `learned.md`, and bumps the funnel version. `sales.clock.report` reads the numbers. **Planned.** The older `learn.ts` and `metrics.ts` (stage counts with Wilson intervals, reply rate by variant) are the base.
+
+## Controls on the cards
+
+As on the [Social line](/docs/social/loop#controls-on-the-cards), each card on the Machine docs page shows and changes its own step's setting: networks and lines per brand, the model for the chat agent and for enrich, and the numbers (stock floor, digest every N, pause length, daily cap, quiet hours, cron time). Stored at `GET/PUT /api/machine/loops/outreach/config` (**built 12-12, not yet deployed**; PUT needs the sales department), seeded from `departments/sales/pack.json`.
+
+## Definition of done
+
+- The loop runs daily with no waves. Each school contacted is replaced by a newly scraped one, and every 10 sends trigger a digest and a version bump.
+- A versioned chat funnel v1 per brand covers opener to payments handoff, with templates in AR and EN at each stage.
+- Scraping finds new schools and refreshes existing records weekly.
+- Twenty has its workflows. The kun workspace is live and mkan is wired into the app.
+- The Machine app shows the sales queue per brand, and the home chat can follow up, move a stage, pause a line and list what is stalled.
+- Every chart card has turned from `planned` to live.
+
+The definition counts only what has shipped.
+
+## Success metrics
+
+| Metric | Target |
+| --- | --- |
+| Ready schools per brand | at least 20, never empty |
+| Opener reply rate per version | each version at least equals the one before |
+| Contacts refreshed per week | measured |
+| Median days from reply to qualified | falling |
+| Deals closed or SAR collected per sprint | measured |
+| Sends outside caps or quiet hours | zero |
+
+## Status today
+
+On 2026-12-12 zero openers have reached a school since August, because every lane stalled at a human press. Built: scraping, the fit draw, the send tick with caps, inbox sync, the CRM writes. Planned: the clock module and digest, the versioned funnel, the chat agent, the refresh scrape, the workflows, the sales formulas on the home chat. Open carried items: hogwarts#596 (line), #597 (auto-send), #598 (chat agent), #599 (digest). The unapproved w1 and w2 proposals are closed as superseded. Order of work: transport, clock, hogwarts funnel v1, scraping, CRM, home chat, then the mkan, kun and databayt funnels.
+
+## Blockers
+
+| | Blocker | State |
+| --- | --- | --- |
+| 1 | The WhatsApp line is not paired (hogwarts#596, kun#236) | Human gate: Abdout names the number and scans the QR |
+| 2 | mkan outreach needs broker consent and keeps the 2-a-day care | Open |
+| 3 | The Moallimee workspace delete is destructive | Waits for a verified backup and Abdout's command |
+| 4 | The Machine release (Queue tab, controls) and the kun deploy | Need Abdout's `!` line. Not shipped |
+
+## Check it
+
+```bash
+node ~/kun/.claude/scripts/sub-tick.mjs --dry-run            # one issue per enrolled sub (after the job lands)
+cd ~/hogwarts && pnpm crm:funnel-gates                       # reachable, unmessaged census
+cd ~/hogwarts && pnpm crm:funnel-metrics                     # stage counts, reply rate by variant
+ls ~/.claude/state/sales/*/clock.json                        # empty until the clock exists
+grep -n "planTouch\|logTouch" ~/kun/src/lib/machine/sales.ts
+```
+
+See also: [The sales journey](/docs/sales-journey), [Funnel](/docs/funnel), [Scrape](/docs/scrape), [CRM](/docs/crm), [The Social line](/docs/social/loop).

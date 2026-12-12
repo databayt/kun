@@ -79,7 +79,6 @@ in this table as a peer, which put a team chat in a marketing-reach denominator.
 |---------|:-----:|:----------:|:----:|---------|
 | **Facebook** — hogwarts · mkan · databayt | ✅ | ✅ | **✅** | — |
 | **Telegram** | ✅ | ❌ | ❌ | **Deferred by decision 2026-07-30** — the channel focus is Facebook + Instagram. Bot valid, code ready; two env variables whenever the focus widens |
-| **Facebook** — sijillee · moallimee | ✅ | ❌ | ❌ | No Facebook Page created yet |
 | **Instagram** | ✅ *(gated)* | ❌ | ❌ | **The lane shipped 2026-07-30** (`lib/instagram.ts`, two-step Graph publish, image required, health row) behind `wired: false`. The gate is the ~10-minute [Standard-Access test](/docs/social/channels/instagram#standard-access-hypothesis) via Mkan plus a token re-minted with `instagram_content_publish` and `INSTAGRAM_USER_ID_MKAN` — runbook on [kun#141](https://github.com/databayt/kun/issues/141). If the test fails, verification via [Ownership](/docs/social/ownership) is the long pole |
 | **LinkedIn** | registry only | ❌ | ❌ | Community Management API approval |
 | **X** | registry only | ❌ | ❌ | Pay-per-use since Feb 2026 — needs `/decide` |
@@ -102,8 +101,6 @@ most often misread as "App Review":
 | Mkan مكان | ✅ | `@mkan.sd` | ✅ |
 | Hogwarts | ✅ | `@osmanabdout` | ❌ — 5 failed web attempts; needs the IG mobile app |
 | Databayt داتابيت | ✅ | — | ⛔ Page sits in a different business portfolio |
-| Moallimee | ❌ | ❌ | ❌ |
-| Sijillee | ❌ | ❌ | ❌ |
 
 The per-brand link is the cheap half. The expensive half is shared: Business Verification, which
 verifies a *legal business*, and the portfolio currently has no legal name, no address and no
@@ -134,6 +131,8 @@ and deliberately unbuilt: [Groups & Destinations](/docs/social/channels/groups).
 should stay last until Facebook is live for all five brands.
 
 ## Loops
+
+> **Update 2026-12-12.** The weekly rhythm and the per-post yes are retired (`D-20261212-loops-on-the-clock`). The line is now eight stations on a clock: stock floor, substitute refill, digest every 10, template v+1. What is built and what is planned is on [The Social line](/docs/social/loop). The table below is the 2026-08 snapshot of the three publish paths.
 
 The three publish paths are described in [Architecture & Loops](/docs/social/architecture).
 Their current state:

@@ -6,7 +6,7 @@ description: "You pick the brand, the feature, the channels and the shape. Those
 **Social** makes a post. You pick a few things — the brand, the feature, the channels, the
 shape — and say the topic in a few words. Those picks are not a form: **each one is a
 paragraph of context handed to the writer.** Claude writes it in Arabic and English, a craft
-check reads it before you do, and nothing goes out until you say so.
+check reads it before you do. Posts go out on a clock with a stock floor: each send readies a substitute, and every 10 posts the template moves to the next version. See [The Social line](/docs/social/loop).
 
 ## The pages
 
@@ -126,12 +126,12 @@ finish a post on its own. One glass bar: the field, a ⊕ on one side, a seat on
 **2 · Set the post.** One row behind the seat, four answers, and none of them a form field
 — each is a paragraph of context handed to the writer.
 
-- **Brand** · Balqalam, Mkan, databayt, Sijillee, Moallimee. (Hogwarts writes through
+- **Brand** · Balqalam, Mkan, Kun, databayt. (Hogwarts writes through
   Balqalam, its Arabic face, so it is not in the picker.) The biggest single pick — see
   [why](#why-this-beats-writing-it-yourself) below.
 - **Feature** · which part of the product the post is about: Admission, Attendance, Exams,
   Grades… That brand's own block registry, narrowed to the blocks a post can be about —
-  twelve for Balqalam, six for Mkan, four for databayt, none yet for Sijillee or Moallimee.
+  twelve for Balqalam, six for Mkan, four for databayt.
   Optional, and it is the difference between a post about a school system and a post about
   attendance in one.
 - **Channel** · where it is going. A channel is offered only when both the transport and
@@ -578,8 +578,7 @@ live on its page:
 - [Kun](/docs/social/kun) — the engine and the desktop app: run a company with Claude Code
 - [Hogwarts](/docs/social/hogwarts) — school management SaaS (B2B schools + B2C parents)
 - [Mkan](/docs/social/mkan) — property rentals (B2C renters + B2B hosts)
-- [Moallimee](/docs/social/moallimee) — teachers & tutoring *(pre-launch)*
-- [Sijillee](/docs/social/sijillee) — Sudan business accounting *(pre-launch)* (B2B)
+- Moallimee and Sijillee are retired: their workspaces are gone, and Sijillee's slot is now Seek's CRM.
 
 > Souq and Shifa are live SaaS products but are not in the current priority-5 social push. When
 > they join, they get a page on this same template.
@@ -599,7 +598,7 @@ full draft queues for a human on `/social/publish`.
 | **Plan** | `calendar` skill · `weekly` cadence · `marketing` agent pillars | What to say, to whom, when. `content/social/pillars.json` IS the recurring calendar — the Monday seeder rotates it into the draft queue, and `/social/calendar` renders it with a **Queue now** button |
 | **Draft** | `draft` skill — **Claude, natively** — the agent window on `/social/draft`, or **the composer itself** on `/social/publish` | Arabic-first bilingual copy against [Brand & Voice](/docs/brand), **plus the media half**. Three askers, one queue: all of them file a `SocialDraftRequest`, the inline Gemini lane answers in ~11s where it can, and a Claude Code session on the Max pool answers the rest — the API lane of D-20260730 has no funded key, so drafting stays on the subscription. Contributor-gated |
 | **Media** | `media` keyword → `/higgs` (text-free) · `/carousel` (text-bearing) | **Pick before you generate**: `library.json` by brand + type, or the brief's `(library: id)` hint. New renders register in the library, then attach to the draft (`social-drafts.mjs attach`, or the showroom's **Attach**) |
-| **Approve** | `approve` skill → human (Abdout / Ali / Samia) | The gate — the **review queue** on `/social/publish` is the primary lane; a signed 12h link covers a remote approver. See [Autonomy ladder](#autonomy-ladder) |
+| **Approve** | `approve` skill → human today (Abdout / Ali / Samia); the craft gate plus media-qa once the auto-approve gate lands (planned, see [The Social line](/docs/social/loop#station-4-auto-approve-gate)) | The gate — the **review queue** on `/social/publish` is the primary lane; a signed 12h link covers a remote approver. See [Autonomy ladder](#autonomy-ladder) |
 | **Schedule** | `SocialVariant.scheduledFor` + `/api/social/drain` | The review queue's approve-mode setting: publish right away, or schedule and delegate to the drain, which publishes due variants, driven by a Cloudflare cron every 15 minutes (GitHub Actions is the backup). No keyword of its own — it is `publish`'s second verb ("schedule it for tomorrow") |
 | **Publish** | `publish` skill → **egress layer** — Telegram + Facebook direct APIs · Hermes-transport channels via the [gateway](/docs/hermes) · WhatsApp as a copy-out block | Egress only — dumb relays, never the LLM. Media routes by shape: text · one photo · 2–10 album/carousel · one video; mixed kinds are refused by name |
 | **Measure** | `measure` skill → `/api/social/metrics` → `SocialMetric` | Facebook reach + engagement, six-hourly. UTM tags are applied but not yet consumed — no PostHog in the app |
@@ -726,6 +725,8 @@ roadmap. Per-brand channel priorities are on each [brand page](#brand-pages).
 
 ## Autonomy ladder
 
+> Since 2026-12-12 (`D-20261212-loops-on-the-clock`) the target is a clock, not a ladder: posts go out inside caps, with the craft gate and media-qa in place of the human yes. See [The Social line](/docs/social/loop). The levels below describe how we got here and what each one meant.
+
 The north star is fully autonomous publishing. We climb to it in stages — not because autonomy
 is hard to code, but because handing a public brand account to an unsupervised bot needs
 guardrails first. We are at **L2 on Facebook** — the one live channel: compose or schedule in the
@@ -777,13 +778,13 @@ The Social Hub at [`/social`](/social) is multi-product (Phase 3, 2026-07-23):
 
 - **Works** — bilingual (en/ar, RTL) composer with a config-driven channel registry (8
   distribution channels, plus Slack as the one communication channel, which the picker does not
-  offer) **× a product registry** (hogwarts · mkan · databayt · sijillee · moallimee). A product
+  offer) **× a product registry** (hogwarts · mkan · kun · databayt). A product
   select — same visual language as the shadcn theme selector — scopes the whole page: channel
   toggles, health checks, and publish all carry the chosen brand.
 - **Per-product Facebook** — each brand has its own Page and its own permanent Page token, read
   from `FACEBOOK_PAGE_ID_<PRODUCT>` / `FACEBOOK_PAGE_ACCESS_TOKEN_<PRODUCT>`. The Egress panel
   names the Page the token resolved to, which is how you catch a crossed token before publishing.
-  Live for hogwarts, mkan, and databayt; sijillee and moallimee have no Page yet.
+  Live for hogwarts, mkan, and databayt.
 - **Per-product wiring** — a channel is publishable only when the global transport *and* that
   brand's own destination are wired (`productChannelWired`). Telegram stays `databayt`-only: there
   is exactly one Telegram channel, org-level, so claiming it for a product brand would post "as

@@ -1,118 +1,142 @@
 ---
-title: The loop
-description: "Seven steps run every week. Six are machines, one is you — and everything after your step is waiting on it. What the loop does, where you stand in it, and what happens when nobody says yes."
+title: The Social line
+description: "Eight stations from an order to the next template version. Posts run on a clock with a stock floor, not in weekly batches and not behind a per-post yes. What each station calls today, what is built, what is planned, and the controls on each card."
 ---
 
-**Social runs on a weekly rhythm, not on someone remembering.** Three timers file the
-week's topics, write them, check them, send them and read the numbers back. Exactly one
-step has no timer on it: **you.**
+# The Social line
 
-The one rule that outranks speed: **nothing reaches a brand page without your yes.** That
-is deliberate — it is the only thing standing between a draft and a public page. It is
-also the step everything else queues behind, which is why the rest of this page is mostly
-about that one box.
+> Social runs on a clock. A master post is made once, adapted per platform, checked by a gate, queued, sent, and replaced by a substitute the moment it goes out. Every 10 posts the line pauses, reads what the last 10 did, and moves the post template to the next version. There are no weekly batches and no yes on each post. Decision: `D-20261212-loops-on-the-clock`, which replaces the old rule "nothing is published before a recorded human yes".
 
-## How a post travels
+Tracking issue: [kun#376](https://github.com/databayt/kun/issues/376). Owner: marketing → social. Brand order: hogwarts (Balqalam), mkan, kun, databayt, then the fifth page. Platforms: Facebook and Instagram first, every other network after. Paths are in the kun repo unless they start with `machine/`.
 
-Seven steps. You touch one of them (4); the rest happen on their own.
+Built means it runs today. **Planned** means the code does not exist yet and the card in the Machine docs shows a `planned` or `gap` mark.
 
-```mermaid
-graph TD
-    S1["1 · Monday 07:00<br/>the week's topics are picked<br/>for all four brands"]
-    S2["2 · Every 60 seconds<br/>the agent writes it —<br/>Arabic first, English mirrored"]
-    S3["3 · A craft check reads it<br/>before you do —<br/>tone, length, invented numbers"]
-    S4["4 · You read it and say yes<br/>post now, or pick a time"]
-    S5["5 · Every 15 minutes<br/>it goes out to<br/>the Facebook page"]
-    S6["6 · Every 6 hours<br/>it reads the numbers back"]
-    S7["7 · Friday 09:00<br/>a digest lands in Slack:<br/>what shipped, what is waiting"]
+## The eight stations at a glance
 
-    S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7
-    S7 -. "next week" .-> S1
+| # | Station | What it does | State |
+| --- | --- | --- | --- |
+| 1 | Order in | A chat order, the calendar, or the clock asks for a post | Built (chat, calendar). The clock trigger is planned |
+| 2 | Master post | One bilingual draft, Arabic first, with media | Built |
+| 3 | Per-platform variants | A rule per network: **tweak**, **share** or **skip** | Partly built. Fan-out exists, the rewrite is planned |
+| 4 | Auto-approve gate | The craft check plus media-qa replace the human yes | Planned. Today a person approves |
+| 5 | Queue per platform | One queue per network, with pause, edit and date | Partly built. No `paused` status yet |
+| 6 | Publish drain | Sends what is due | Built |
+| 7 | Substitute refill | Each send readies one replacement | Planned. Today the refill is weekly |
+| 8 | Digest every 10 | Score the last 10, write `learned.md`, bump to v+1 | Planned |
 
-    classDef you fill:#3b2f1e,stroke:#b58a3c,color:#f5e6c8;
-    classDef live fill:#12312e,stroke:#2f7d72,color:#c6e8e2;
-    class S4 you;
-    class S5 live;
-```
+## Station 1: order in
 
-### What each box means
+Three things start a post: a typed or spoken order in the Machine chat, a slot on the calendar, and (planned) the clock itself when a queue drops under its floor.
 
-| Box | In plain words |
-| --- | --- |
-| **1 · Pick** | *Monday 07:00.* Reads this week's briefs from the content pillars and files one ask per brand — four brands, two topics each. Runs on this Mac. |
-| **2 · Write** | *Every 60 seconds.* An agent answers each ask on the Max plan: Arabic written natively, English mirrored from it. Costs nothing per draft. Runs on this Mac. |
-| **3 · Check** | *With the draft.* Runs the craft rules — register, length, hollow phrases, and any number that was not in the brief. Today it **advises** rather than refuses. |
-| **4 · Approve** | *Once a week, whenever you sit down.* You open the queue, read what was written, and say yes — publish now, or pick a time. **This is the only human step, and the only one with no timer on it.** |
-| **5 · Send** | *Every 15 minutes.* Delivers to the brand's Facebook page. Retries up to three times and never double-posts. Runs on GitHub Actions, so it keeps going with the laptop shut. |
-| **6 · Measure** | *Every 6 hours.* Reads reach, views, reactions, comments and shares back from Facebook. Also GitHub Actions. |
-| **7 · Report** | *Friday 09:00.* A digest in Slack: what was planned, what shipped, the numbers, and **what is still waiting on you**. Runs on this Mac. |
+- Chat and calendar: `POST /api/machine/social/draft` and `/api/machine/social/calendar` file a draft request. Pillars live in `content/social/pillars.json`.
+- Clock: planned. The 08:00 `sub-tick` job (see [Sprint, the sixth door](/docs/machine/order/doors#trace-the-sprint-door)) enrols `marketing.social` and takes one sub-issue a day from the social sprint.
 
-## When nobody says yes
+## Station 2: master post
 
-This is the failure worth understanding, because it already happened — for **27 days**.
+The `draft` skill writes one master: Arabic written natively, English mirrored, media picked from `library.json` or rendered by `/higgs` and `/carousel`. The result is a `SocialPiece` with its media.
 
-```mermaid
-graph TD
-    F1["A draft is ready<br/>written and checked"]
-    F2["It waits for you<br/>you were told once, on the day"]
-    F3["Nothing is ever scheduled"]
-    F4["The sender looks for work<br/>and finds an empty queue"]
-    F5["It reports success<br/>every light stays green"]
+- Code: `scripts/social-drafts.mjs` (`revise`, `attach`), `prisma/schema.prisma` `SocialPiece`.
+- The 89 Balqalam drafts under `content/social/queue/balqalam/` are the first supply. They need a short caption and slides, not new writing.
 
-    F1 --> F2 --> F3 --> F4 --> F5
+## Station 3: per-platform variants
 
-    classDef you fill:#3b2f1e,stroke:#b58a3c,color:#f5e6c8;
-    classDef bad fill:#2e1a16,stroke:#a6432f,color:#f0d2c9;
-    class F2 you;
-    class F3,F4,F5 bad;
-```
+A `SocialPiece` has one `SocialVariant` per channel. A rule table decides what each network gets:
 
-Nothing broke. Every job ran, and every job honestly reported success — because each one
-truthfully emptied a queue that nothing had ever reached. **Green meant "nothing to do",
-not "it worked."** Three finished posts sat unread for close to a month while the
-dashboards stayed clean.
-
-## Why it cannot go quiet again
-
-The old alert fired **once**, the moment a draft arrived. Miss that message and nothing
-ever mentioned that draft again — there was no second reminder, ever.
-
-Two things changed:
-
-- **A check runs every morning at 09:00.** If anything has been waiting more than three
-  days — long enough to mean a weekly session was missed — it says so in Slack, and keeps
-  saying so until the queue is clear.
-- **The Friday digest leads with the backlog.** It used to report only what shipped. It now
-  opens with what is waiting and how old the oldest item is.
-
-The nudge stays **silent when nothing is waiting**. A message that arrives every day
-whether or not it matters stops being read, which is the exact failure it exists to
-prevent.
-
-## The one thing to get right
-
-When you approve, **open each draft from the queue** — do not retype its text into an
-empty box.
-
-| If you… | What happens |
-| --- | --- |
-| **Open it from the queue** | The system still knows which request the words came from. It marks that request finished, and the loop closes. |
-| **Retype it into an empty box** | The post still goes out — but the original request is never closed, so the loop looks like it never ran. |
-
-This is not a technicality. It is how the loop recorded **zero completed passes in its
-first month** while posts were going out: things were published, but none of them were
-published *through* the loop.
-
-## Where your step lives
-
-Everything waiting for you is on one page: **`/social/publish`**.
-
-| You are | You start at | What is there for you |
+| Rule | Meaning | Example |
 | --- | --- | --- |
-| Writing the next post | `/social/calendar` → **Write it** | The concept card: the slot's angle and the feature's [spotlight](/docs/social/spotlight), then **Kick off with AI** |
-| Making media | `/social/media` | Upload finished images and videos for a brand and feature; the feature's real screens are already there |
-| Publishing | `/social/publish` | *Due from the calendar*, the recommended screens and uploads, the AR / EN / Both toggle, **Reject** with a reason |
+| **tweak** | The text is rewritten for the network's length, tone and hashtags | LinkedIn, X |
+| **share** | A close network reuses another's variant | Instagram reuses the Facebook caption |
+| **skip** | The network gets nothing for this piece | TikTok when the piece has no video |
 
-The four brands that publish weekly are **hogwarts**, **mkan**, **balqalam** and
-**databayt**. Two more brands exist in the registry — sijillee and moallimee — but neither
-has a Facebook page yet, so nothing can be scheduled for them.
+Built today: `withDefaultChannels` in `src/lib/social-channels.ts` adds Instagram when a Facebook post has media, and TikTok when it has exactly one video. The text is stored raw and shaped only at send time by `socialCaption`, so there is no real per-platform rewrite.
+
+**Planned** (the first social story): the rule table per channel, applied when the variant is created, so the stored text is already shaped. LinkedIn and X join the fan-out. Haiku does the rewrite under the included-credit cap, with `socialCaption` as the fallback. Unit tests cover the table.
+
+## Station 4: auto-approve gate
+
+A draft passes without a person when it passes two checks: the craft rules (register, length, hollow phrases, any number not in the brief) and `media-qa` (Arabic shaping, RTL, brand, safe areas).
+
+- Today the craft check only advises, and every full draft waits for a person on `/social/publish`. This is the gate that held the queue for 27 days.
+- **Planned:** a pass moves the variant to `scheduled` with no yes. A fail goes back to the review queue with the reason. The marketing pack constraint is edited, then `words.mjs` is re-run.
+- Kept: mkan stays blocked on Facebook and Instagram until broker consent is recorded.
+
+## Station 5: queue per platform
+
+One queue per brand and network. The Machine queue is `machine/src/components/social/queue-manager.tsx`, fed by `GET /api/machine/social/queue` and `/api/machine/social/schedule`.
+
+- Built: list, approve, reschedule through the schedule route.
+- **Planned:** a `paused` value on `VariantStatus` (an additive Prisma migration), edit routes for text, media and date, a platform selector instead of a chip wall, and a layout as wide as the chat column (`max-w-3xl`), media first and then the text. The drain skips paused variants.
+
+## Station 6: publish drain
+
+`/api/social/drain` publishes due variants. A Cloudflare cron fires it every 15 minutes, with GitHub Actions as the backup. It retries up to three times and never double-posts. Facebook is live. Instagram needs its connection checked per brand. See [Status](/docs/social/status).
+
+## Station 7: substitute refill
+
+Each publish readies one replacement, so the queue holds its floor (target: at least 7 days of posts per brand and network).
+
+- Today: `scripts/refill-queue.sh` runs weekly on Sunday 06:00 (launchd `com.databayt.social-refill`, kun#360). It reads `GET /api/machine/social/stock`, and only when a brand is under the three-week floor runs one headless session on the `marketing.queue.refill` formula for the gap. It is review only.
+- **Planned:** the same script runs per publish and readies exactly one draft (`social-drafts.mjs revise`: deck plus caption). A pass at station 4 schedules it. With no drafts left, `/draft` writes new ones.
+
+## Station 8: digest every 10
+
+After every 10 published posts for a brand and network, the line pauses for an hour (configurable), reads engagement from `/api/machine/social/measure`, writes `learned.md` next to the template, and bumps the version: `departments/marketing/social/<brand>/v<N>.json`. v1 is the minimum. Each brand and network starts at its own v1. The digest can roll back to v(N-1).
+
+State lives in `~/.claude/state/marketing/<brand>/clock.json`. **Planned.** Nothing writes it yet.
+
+## Controls on the cards
+
+On the Machine docs page each station is a card. A card shows the setting of its own step, and changing it is the change itself, not a copy. The pattern is the Chat chart's switches (`machine/src/components/docs/switches-pure.ts`) and model buttons (`model-panel.tsx`).
+
+| Control | Where | Examples |
+| --- | --- | --- |
+| **Networks per brand** | Stations 3 and 6 | Facebook, Instagram, TikTok, LinkedIn, X on or off; which networks share a variant |
+| **Model per step** | Stations 3, 4 and 8 | Variant rewrite, the gate, the digest |
+| **Numbers** | Stations 5, 7 and 8 | Stock floor, digest every N, pause length, daily cap, cron time |
+
+Stored at `GET/PUT /api/machine/loops/social/config` (**built 12-12, not yet deployed**; PUT needs the marketing department): versioned, with who and when. The defaults seed from `src/components/root/social/config.ts` `defaultChannels`. `withDefaultChannels` accepts its enabled networks (wiring the scheduler to it is a sprint task); `refill-queue.sh` and the clock will read it too. Controls are mapped in `machine/src/components/docs/loop-switches-pure.ts` (planned), and its test checks that every control maps to a real config key.
+
+## Definition of done
+
+- One master post is adapted automatically into a variant per platform, by the rule table.
+- One queue per platform, refilled each time a post goes out. Every 10 published posts trigger a digest and the next template version.
+- The Machine queue has a platform selector, is as wide as the chat input, shows media first, and has an editor, pause and a changeable date.
+- A multi-brand test passes: the same piece goes to several platforms in one go, each with its own variant.
+- Every chart card has turned from `planned` to live.
+
+The definition counts only what has shipped: the kun deploy and the Machine release.
+
+## Success metrics
+
+| Metric | Target |
+| --- | --- |
+| Days of stock per brand and network | at least 7 |
+| Variants generated per piece | one per live network |
+| Publish success rate | measured per week |
+| Engagement per template version | rises or holds |
+| Platforms live per brand | Facebook and Instagram for all five first, then LinkedIn, TikTok, X |
+
+## Status today
+
+On 2026-12-12 the line is half old, half new. Built: fan-out, the queue API, the drain, the weekly refill, and the stock read. Planned: the rule-table rewrite, the auto-approve gate, `paused`, the per-publish refill, the clock and the digest, the config store and the card controls. The rollout is one sub-issue per step: hogwarts Facebook and Instagram first, then mkan, kun, databayt, the fifth page, then the next network for each brand in the same order. Each step's check is "first post live and measured". The old week-by-week loop (Monday pick, Friday digest, a yes on every post) is retired. Its 27-day silent stall is the reason the gate is automatic now.
+
+## Blockers
+
+| | Blocker | State |
+| --- | --- | --- |
+| 1 | TikTok has no account: the SIM for its verification is missing | Open. TikTok waits |
+| 2 | mkan Facebook and Instagram need recorded broker consent | Open. mkan posts hold |
+| 3 | Instagram link uses the default-profile session, so switch first | Known. See [accounts](/docs/social/accounts) |
+| 4 | The kun deploy (queue API, `paused` migration) and the Machine release | Need Abdout's `!` line. Not shipped |
+
+## Check it
+
+```bash
+bash ~/kun/scripts/refill-queue.sh --run --dry               # stock read, what a refill would ask for
+curl -s https://kun.databayt.org/api/machine/social/stock    # days of stock per brand (needs the token)
+grep -n "withDefaultChannels" ~/kun/src/lib/social-channels.ts
+node --test ~/kun/.claude/scripts/sub-tick.test.mjs          # after the sub-tick job lands
+ls ~/.claude/state/marketing/*/clock.json                    # empty until the clock exists
+```
+
+See also: [Social index](/docs/social), [Status](/docs/social/status), [Architecture](/docs/social/architecture), [the sales Outreach line](/docs/sales/outreach).
