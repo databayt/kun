@@ -235,7 +235,7 @@ if command -v gh >/dev/null 2>&1; then
     # Profile → the Kun app's settings (machines/<login>.json), so it opens as the right person.
     if [[ -n "$GH_LOGIN" ]]; then
         state_set githubLogin "$GH_LOGIN"
-        zt_profile_write "$GH_LOGIN" "$HOME/kun" || true
+        zt_profile_write "$(zt_machine_login "$GH_LOGIN" "$HOME/kun")" "$HOME/kun" || true
     fi
 fi
 

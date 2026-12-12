@@ -524,6 +524,15 @@ if ($HogwartsDev -and (Test-Path $HOGWARTS_DIR)) {
 Step "8" "Kun app profile"
 
 function ReadJson($p) { Get-Content -LiteralPath $p -Raw -Encoding UTF8 | ConvertFrom-Json }
+# GitHub login -> machine profile login: machines\<login>.json, else the profile whose "github" matches.
+function Resolve-MachineLogin($gh) {
+    $gh = $gh.Trim().ToLower()
+    if (Test-Path "$KUN_DIR\machines\$gh.json") { return $gh }
+    foreach ($f in Get-ChildItem "$KUN_DIR\machines\*.json" -ErrorAction SilentlyContinue) {
+        try { $p = ReadJson $f.FullName; if ($p.github -and $p.github.ToLower() -eq $gh) { return $f.BaseName } } catch { }
+    }
+    return $gh
+}
 function Write-MachineSettings($login) {
     # Same logic as setup.ps1 -Machine: machines\<login>.json, else departments\team.json.
     $login = $login.Trim().ToLower()
@@ -560,7 +569,7 @@ function Write-MachineSettings($login) {
 }
 
 if ($ghLogin) {
-    if (-not (Write-MachineSettings $ghLogin)) { Info "No kun profile for '$ghLogin' yet - the app asks who you are on first run" }
+    if (-not (Write-MachineSettings (Resolve-MachineLogin $ghLogin))) { Info "No kun profile for '$ghLogin' yet - the app asks who you are on first run" }
 } else {
     Info "Skipped profile (no GitHub login)"
 }

@@ -153,6 +153,15 @@ else {
 }
 
 function ReadJson($p) { Get-Content -LiteralPath $p -Raw -Encoding UTF8 | ConvertFrom-Json }
+# GitHub login -> machine profile login: machines\<login>.json, else the profile whose "github" matches.
+function Resolve-MachineLogin($gh) {
+    $gh = $gh.Trim().ToLower()
+    if (Test-Path "$KUN_DIR\machines\$gh.json") { return $gh }
+    foreach ($f in Get-ChildItem "$KUN_DIR\machines\*.json" -ErrorAction SilentlyContinue) {
+        try { $p = ReadJson $f.FullName; if ($p.github -and $p.github.ToLower() -eq $gh) { return $f.BaseName } } catch { }
+    }
+    return $gh
+}
 function Write-MachineSettings($login) {
     $login = $login.Trim().ToLower()
     $name = $null; $dept = $null; $drv = $null
@@ -185,7 +194,7 @@ function Write-MachineSettings($login) {
     [IO.File]::WriteAllText("$machineDir\settings.json", ($settings | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
     return $true
 }
-if ($ghLogin -and (Write-MachineSettings $ghLogin)) { Ok "profile" }
+if ($ghLogin -and (Write-MachineSettings (Resolve-MachineLogin $ghLogin))) { Ok "profile" }
 else { Write-Output "STEP_FAIL:profile:no machine profile written - the Kun app will ask who you are" }
 
 Write-Output "DONE"

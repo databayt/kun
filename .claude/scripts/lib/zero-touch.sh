@@ -167,6 +167,21 @@ zt_claude_logged_in() {
 # Mirrors setup.ps1 -Machine: machines/<login>.json (fallback departments/team.json)
 # → <KUN_HOME or ~/.kun>/machine/settings.json with login, person, department, driver.
 # Same path the Machine app reads (machine/src/components/pack/rust.rs machine_dir).
+# GitHub login -> machine profile login: machines/<login>.json, else the profile whose
+# "github" field matches (case-insensitive). Prints the login to use.
+zt_machine_login() {
+    local gh kun_home="${2:-$HOME/kun}" f
+    gh=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+    if [[ -f "$kun_home/machines/$gh.json" ]]; then printf '%s\n' "$gh"; return 0; fi
+    for f in "$kun_home"/machines/*.json; do
+        [[ -f "$f" ]] || continue
+        if [[ "$(jq -r '.github // "" | ascii_downcase' "$f" 2>/dev/null)" == "$gh" ]]; then
+            basename "$f" .json; return 0
+        fi
+    done
+    printf '%s\n' "$gh"
+}
+
 zt_profile_write() {
     local login="$1" kun_home="${2:-$HOME/kun}" profile
     profile="$kun_home/machines/$login.json"
