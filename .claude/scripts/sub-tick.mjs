@@ -6,7 +6,7 @@
 //       find its sub-sprint for today (departments/sprint.json), pick the next open task issue, compile its
 //       prompt onto the issue (prompt.mjs compile --post) and add the labels `queue` + `auto` if missing.
 //       gabriel.mjs then runs it on its own queue tick (the launchd plist runs `gabriel.mjs queue tick` right
-//       after this). One issue per sub per day (state: ~/.claude/state/sub-tick.json). Exit 0 when there is
+//       after this). One issue per sub per interval (jobs.sub-tick.every_hours, default 24; state: ~/.claude/state/sub-tick.json). Exit 0 when there is
 //       nothing to do; exit 1 only when a step failed.
 //
 // The pick: tasks that have an issue and are still open, whose `after` tasks are all closed; highest priority
@@ -39,6 +39,11 @@ const readJson = (p, d = null) => {
 export const enrolledSubs = (root = ROOT) => {
   const s = readJson(path.join(root, ".claude", "engine.json"), {})?.jobs?.["sub-tick"]?.subs
   return Array.isArray(s) && s.length ? s.filter((x) => typeof x === "string") : DEFAULT_SUBS
+}
+// How often a sub may take its next task (engine.json -> jobs.sub-tick.every_hours; default 24 = once a day).
+export const everyHours = (root = ROOT) => {
+  const h = Number(readJson(path.join(root, ".claude", "engine.json"), {})?.jobs?.["sub-tick"]?.every_hours)
+  return Number.isFinite(h) && h > 0 ? h : 24
 }
 export const stateFile = () => process.env.SUB_TICK_STATE || path.join(os.homedir(), ".claude", "state", "sub-tick.json")
 const prioRank = (p) => (PRIORITIES.includes(p) ? PRIORITIES.indexOf(p) : 9)
@@ -87,8 +92,11 @@ export function pickNext(sprint, view, ticked = []) {
 }
 
 // One tick. io: { gh, compile, today, state: {read(), write(obj)} }. Returns { rows, errors }.
-export function tick({ doc, subs, io, dry = false }) {
+export function tick({ doc, subs, io, dry = false, every = 24 }) {
   const day = io.today()
+  const now = io.now ? io.now() : Date.now()
+  // launchd may fire a few minutes early or late: half an hour of slack under the interval
+  const gapMs = Math.max(0, every - 0.5) * 3600000
   const st = io.state.read()
   const rows = []
   const errors = []
@@ -99,8 +107,10 @@ export function tick({ doc, subs, io, dry = false }) {
       continue
     }
     const mine = st[sub] ?? { day: null, ticked: [] }
-    if (mine.day === day && mine.issue) {
-      rows.push({ sub, action: "skip", reason: "already ran today (" + mine.issue + ")", issue: mine.issue })
+    const last = mine.at ? Date.parse(mine.at) : null
+    const recent = every >= 24 ? mine.day === day && !!mine.issue : last != null && now - last < gapMs
+    if (recent) {
+      rows.push({ sub, action: "skip", reason: (every >= 24 ? "already ran today (" : "ran under " + every + " h ago (") + mine.issue + ")", issue: mine.issue })
       continue
     }
     try {
@@ -116,7 +126,7 @@ export function tick({ doc, subs, io, dry = false }) {
       if (!dry) {
         io.compile(ref) // the prompt first, then the labels
         if (missing.length) io.gh.addLabels(ref, missing)
-        st[sub] = { day, issue: refStr(ref), ticked: [...(mine.ticked ?? []), refStr(ref)] }
+        st[sub] = { day, at: new Date(now).toISOString(), issue: refStr(ref), ticked: [...(mine.ticked ?? []), refStr(ref)] }
         io.state.write(st)
       }
       rows.push(row)
@@ -196,6 +206,17 @@ function runTests() {
     const next = tick({ doc: d, subs: ["sales.outreach"], io })
     ok(next.rows[0].issue === "hogwarts#102", "next day, next task (the first is ticked)")
   })
+  t("tick: every 4 h, the same sub takes its next task after the interval, not before", () => {
+    const d = doc([task("t1"), task("t2")])
+    const { io } = mkIo({ "hogwarts#101": open(), "hogwarts#102": open() })
+    let clock = Date.parse("2026-12-12T08:00:00Z")
+    io.now = () => clock
+    ok(tick({ doc: d, subs: ["sales.outreach"], io, every: 4 }).rows[0].issue === "hogwarts#101", "first pick")
+    clock += 2 * 3600000
+    ok(tick({ doc: d, subs: ["sales.outreach"], io, every: 4 }).rows[0].action === "skip", "two hours later: skip")
+    clock += 2 * 3600000 - 10 * 60000
+    ok(tick({ doc: d, subs: ["sales.outreach"], io, every: 4 }).rows[0].issue === "hogwarts#102", "launchd ten minutes early still counts")
+  })
   t("tick: only the missing labels are added; a dry run writes nothing", () => {
     const d = doc([task("t1")])
     const { io, calls } = mkIo({ "hogwarts#101": open(["queue"]) })
@@ -253,7 +274,7 @@ function main() {
       },
     },
   }
-  const { rows, errors } = tick({ doc, subs: enrolledSubs(), io, dry })
+  const { rows, errors } = tick({ doc, subs: enrolledSubs(), io, dry, every: everyHours() })
   console.log(argv.includes("--json") ? JSON.stringify({ rows, errors }, null, 2) : render(rows, dry))
   for (const e of errors) console.error("sub-tick: " + e)
   process.exit(errors.length ? 1 : 0)

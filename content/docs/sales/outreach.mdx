@@ -15,7 +15,7 @@ Tracking issue: [kun#376](https://github.com/databayt/kun/issues/376). Owner: sa
 
 | # | Station | What it does | State |
 | --- | --- | --- | --- |
-| 1 | Order in | The home chat, or the 08:00 sub-tick, starts work | Chat built. Sub-tick planned |
+| 1 | Order in | The home chat, or the 4-hourly sub-tick, starts work | Chat built. Sub-tick planned |
 | 2 | Stock floor and substitutes | Keep at least 20 ready schools per brand | Partly built. The floor and refresh are planned |
 | 3 | Draw | Pick the next school from the fit ranking, bottom first | Built |
 | 4 | Caps, quiet hours, line | Daily cap, 09-20 Khartoum, the WhatsApp line | Caps built. The line is blocked on a human gate |
@@ -27,7 +27,7 @@ Tracking issue: [kun#376](https://github.com/databayt/kun/issues/376). Owner: sa
 ## Station 1: order in
 
 - **Home chat.** The Machine home chat takes "follow up X", "move X to WARM", "pause hogwarts line" or "what's stalled". The gate matches a sales formula, which writes through `src/lib/machine/sales.ts` (`logTouch`, `planTouch`). The formulas for follow-up, stage move, pause and stalled are **planned**.
-- **08:00 sub-tick.** The morning job takes one sub-issue of the sales sprint per enrolled sub and runs it (see [Sprint, the sixth door](/docs/machine/order/doors#trace-the-sprint-door)). This week only `sales.outreach` is enrolled. `sales.leads` and `sales.chat` join next week.
+- **4-hourly sub-tick.** The morning job takes one sub-issue of the sales sprint per enrolled sub and runs it (see [Sprint, the sixth door](/docs/machine/order/doors#trace-the-sprint-door)). This week only `sales.outreach` is enrolled. `sales.leads` and `sales.chat` join next week.
 
 ## Station 2: stock floor and scraped substitutes
 

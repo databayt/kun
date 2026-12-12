@@ -1,11 +1,11 @@
 ---
 title: "Doors"
-description: "Station 1 of the orderchain: the six ways an ask comes in (chat, voice, the terminal, Slack or WhatsApp, a GitHub issue, the 08:00 sprint cron), what each one calls, what it records, and how much traffic each carries"
+description: "Station 1 of the orderchain: the six ways an ask comes in (chat, voice, the terminal, Slack or WhatsApp, a GitHub issue, the sprint cron every 4 hours), what each one calls, what it records, and how much traffic each carries"
 ---
 
 # Doors
 
-> A door is where an ask comes in. There are six: the Machine chat, the microphone in that chat, a Claude Code terminal, Slack or WhatsApp through Hermes, a GitHub issue with the `queue` label, and the 08:00 sprint cron, which feeds the issue door. Every door ends in a Claude Code run on the Max plan, except when the chat's [front layer](/docs/machine/order/gabriel#the-front-layer) answers a greeting or opens the split card. Only the chat and voice doors pass through [the main gate](/docs/machine/gate). The others route with lighter logic and record less. Most traffic comes through the terminal, not the app.
+> A door is where an ask comes in. There are six: the Machine chat, the microphone in that chat, a Claude Code terminal, Slack or WhatsApp through Hermes, a GitHub issue with the `queue` label, and the sprint cron every 4 hours, which feeds the issue door. Every door ends in a Claude Code run on the Max plan, except when the chat's [front layer](/docs/machine/order/gabriel#the-front-layer) answers a greeting or opens the split card. Only the chat and voice doors pass through [the main gate](/docs/machine/gate). The others route with lighter logic and record less. Most traffic comes through the terminal, not the app.
 
 Station 1 of [the orderchain](/docs/machine/order). Next: [the gate](/docs/machine/gate). Paths are in the [machine repo](https://github.com/databayt/machine) unless they start with `kun/`.
 
@@ -18,7 +18,7 @@ Station 1 of [the orderchain](/docs/machine/order). Next: [the gate](/docs/machi
 | **Terminal** (CLI) | `kun/.claude/settings.json` `UserPromptSubmit` → `hooks/block-context.sh` (3 s timeout) → `resolve.mjs --hook` | `kun/.claude/scripts/resolve.mjs`: a lane, repos and blocks; a department only when it is named | No | `~/.claude/logs/resolve.jsonl` (lane, repos, ms). The words themselves reach learning through `~/.claude/history.jsonl` | `resolve.mjs` → `engine.json` lanes |
 | **Slack / WhatsApp** | Hermes gateway → `kun/scripts/hermes/claude.sh <kun\|mkan>` (the bridge) | `resolve.mjs --lane` on the task's words | No | A run row, `job: "hermes:bridge"`, in `~/.claude/logs/runs.jsonl`; `~/.hermes/logs/claude-bridge.log` | `resolve.mjs --lane` |
 | **GitHub issue** | An open issue labelled `queue`: `gabriel.mjs queue tick` (`:280`) | None: the owner's `yes` / `نعم` comment names the lane | No | Labels `queue:asked → running → done/failed`, and a run row `job: "queue:<n>"` | The approver's reply, else the default |
-| **Sprint (cron)** | `kun/.claude/scripts/sub-tick.mjs`, 08:00 daily (**planned**) | None: the sub-issue's own sprint order | No | The compiled prompt as an issue comment, labels `queue` + `auto`, then the issue door's run row | The sub's pack (`pack.json` `subs[].card.jobs`) |
+| **Sprint (cron)** | `kun/.claude/scripts/sub-tick.mjs`, every 4 h from load (built; plist not loaded yet) | None: the sub-issue's own sprint order | No | The compiled prompt as an issue comment, labels `queue` + `auto`, then the issue door's run row | The sub's pack (`pack.json` `subs[].card.jobs`) |
 
 `door/` in the machine repo is not one of these doors. It is a file spool (`~/.kun/machine/door/{in,work,out}`) that lets local programs ask a web chat seat. It classifies nothing.
 
@@ -51,7 +51,7 @@ The two routers therefore don't compete: one picks a department lead, and the ot
 
 The sixth door is a clock, not a person. It leads into the issue door (**planned**, [kun#376](https://github.com/databayt/kun/issues/376)):
 
-1. At 08:00 `sub-tick.mjs` takes one open sub-issue from the current sub-sprint of each enrolled sub-department, in priority and dependency order. This week only `sales.outreach` and `marketing.social` are enrolled. Each sub's job lives in `pack.json` `subs[].card.jobs`.
+1. Every 4 hours `sub-tick.mjs` takes one open sub-issue from the current sub-sprint of each enrolled sub-department, in priority and dependency order. This week only `sales.outreach` and `marketing.social` are enrolled. Each sub's job lives in `pack.json` `subs[].card.jobs`.
 2. It compiles the issue into a standard prompt with `prompt.mjs compile --post` (Task, Context, References, Constraints, Deliverable) and posts it as an issue comment.
 3. It labels the issue `queue` and `auto`.
 4. The issue door runs it **without a yes**, but only when the issue's author is the engine account and the body fingerprint matches the one recorded at filing. An edited body loses `auto`. `daily_cap_auto` in `engine.json → queue` caps these runs, apart from the 5 a day for ordinary `queue` issues.
@@ -82,7 +82,7 @@ The terminal carries about 97% of the asks. The scorecard counts every terminal 
 | 2 | Terminal, Hermes and issue asks never get a department or a formula | Open, proposed on kun#269: run the gate's department and formula pick in `resolve.mjs` for a first prompt, as a hint |
 | 3 | The ledger source is `typed \| voice` only | By design until a second door writes app ledger lines. Widening it means changing three places together: `gate/types.ts` `GateSource`, `gate/ledger.rs` `complete`, and kun `src/lib/machine/contract.ts` `PROMPT_SOURCES`, or the hub rejects the upload |
 | 4 | Voice has no traffic | Not a code fault. It needs a person who uses it |
-| 5 | The sprint door does not exist yet: `sub-tick.mjs`, `prompt.mjs` and the `auto` label are planned | Open (kun#376). Loading the 08:00 launchd job needs Abdout's `!` line |
+| 5 | The sprint door is built (sub-tick.mjs, prompt.mjs, the auto label) but its launchd job is not loaded | Open (kun#376). Loading the every-4-hours launchd job needs Abdout's `!` line |
 
 ## Check it
 

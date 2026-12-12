@@ -23,13 +23,10 @@
 	<string>/Users/abdout/.claude/logs/sub-tick-launchd.err</string>
 	<key>StandardOutPath</key>
 	<string>/Users/abdout/.claude/logs/sub-tick-launchd.out</string>
-	<key>StartCalendarInterval</key>
-	<dict>
-		<key>Hour</key>
-		<integer>8</integer>
-		<key>Minute</key>
-		<integer>0</integer>
-	</dict>
+	<key>StartInterval</key>
+	<integer>14400</integer>
+	<key>RunAtLoad</key>
+	<true/>
 	<key>WorkingDirectory</key>
 	<string>/Users/abdout/kun</string>
 </dict>
