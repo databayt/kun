@@ -6,8 +6,8 @@
     {
       "id": "wave",
       "label": {
-        "en": "Waves",
-        "ar": "الموجات"
+        "en": "Queue",
+        "ar": "الطابور"
       },
       "source": "sales-wave",
       "when": {
