@@ -279,6 +279,11 @@ case "$(printf '%s' "${FB_MODEL:-}" | tr '[:upper:]' '[:lower:]')" in
     *fable* | *mythos*) FB_MODEL="" ;;
 esac
 
+# The advisor tool is a second model: settings.json advisorModel ("fable" for attended work) rides into
+# every headless run, so a pinned sonnet run still billed Fable through it (queue:378, 2026-12-12,
+# databayt/kun#376). Unattended runs pin the advisor to sonnet; this --settings layer overrides the user file.
+set -- "$@" --settings '{"advisorModel":"sonnet"}'
+
 # Lean mode: no MCP servers, no skill listing. Measured 2026-11-01 on a one-word haiku
 # reply: 50.3K → 28.7K tokens (-43%). (--bare would cut more but drops OAuth → API billing.)
 # Since 2026-11-14 lean is the DEFAULT for a headless run; the jobs that need skills, a
