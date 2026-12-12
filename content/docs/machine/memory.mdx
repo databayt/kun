@@ -5,7 +5,7 @@ description: One memory for driving and operating databayt — every agent and c
 
 # Memory
 
-> There is one memory. No scopes to choose between: the Kun app indexes every piece below into one store, shows it as one list in **Settings → Memory** (each fact tagged by where it came from), and serves it to every agent through the `memory` MCP. New facts are written to the shared team folder by default. Nothing secret, ever. The map of the pieces is `kun/.claude/memory/MAP.md`; the skill is `memory`.
+> There is one memory. No scopes to choose between: the Kun app indexes every piece below into one store, shows it as one list in **Settings → Memory** (each fact tagged by where it came from), and serves it to every agent through the `memory` MCP. New facts go to the shared team folder: the app writes there by default, and an agent writes `/memories/team/<name>.md` through the MCP. Nothing secret, ever. The map of the pieces is `kun/.claude/memory/MAP.md`; the skill is `memory`.
 
 | Source tag | Where it lives | Read as |
 | --- | --- | --- |

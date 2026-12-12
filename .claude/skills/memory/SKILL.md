@@ -19,8 +19,10 @@ Read `.claude/memory/MAP.md` first: it names every piece, where it lives, who wr
 3. In the Kun app: ask the home chat, or open Settings → Memory (one list, each fact tagged by source).
 
 ## Write
-- Through the `memory` MCP (`create`), or the Kun app. A new fact goes to the **shared team folder**
-  by default (Abdout, 12-12): every teammate's app gets it through the notes sync.
+- Company facts go to the **shared team folder** (Abdout, 12-12): every teammate's app gets them through
+  the notes sync. Through the `memory` MCP, write the path `/memories/team/<name>.md` (`create`) — the
+  MCP writes where the path says, so name `team`; `/memories/me/` is only for this computer. The Kun app
+  writes to team by default.
 - Never write a secret, a key, a personal phone number or a client's private data. The app refuses
   secret-looking text; you refuse the rest.
 - One fact per file, frontmatter `name` / `description` / `metadata.type` (user · feedback · project · reference).
