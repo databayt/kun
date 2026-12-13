@@ -48,7 +48,7 @@ export interface TalkStreamEvent {
   message?: { usage?: Usage | null };
   index?: number;
   content_block?: { type: string; name?: string };
-  delta?: { type: string; text?: string; partial_json?: string };
+  delta?: { type?: string; text?: string; partial_json?: string; stop_reason?: string | null };
   usage?: Usage | null;
 }
 export type TalkStream = (params: Record<string, unknown>, opts: { timeout: number; signal?: AbortSignal }) => Promise<AsyncIterable<TalkStreamEvent>>;
@@ -79,6 +79,10 @@ export function buildTalkParams(messages: Message[], lang: "ar" | "en" | null, d
   return {
     model: FRONT_MODEL,
     max_tokens: TALK_MAX_TOKENS,
+    // Haiku 5.5 thinks by default, and its thinking counted against the 300 tokens: answers stopped mid-sentence or never
+    // started, and the first word waited for it. A spoken answer of 1-3 sentences does not need it (allowed at effort <= high).
+    thinking: { type: "disabled" },
+    output_config: { effort: "low" },
     system: [
       [TALK_SYSTEM, ...hints].join(" "),
       brief?.trim() ? `Company context (may be out of date): ${brief.trim()}` : "",
@@ -184,6 +188,7 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
   let seenUsage = false;
   let tool: { json: string } | null = null;
   let sawEvent = false;
+  let stop: string | null = null;
   try {
     const events = await opening;
     for await (const ev of events) {
@@ -191,9 +196,12 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
       if (ev.type === "message_start" && ev.message?.usage) {
         Object.assign(usage, ev.message.usage);
         seenUsage = true;
-      } else if (ev.type === "message_delta" && ev.usage) {
-        Object.assign(usage, ev.usage);
-        seenUsage = true;
+      } else if (ev.type === "message_delta") {
+        if (ev.delta?.stop_reason) stop = ev.delta.stop_reason;
+        if (ev.usage) {
+          Object.assign(usage, ev.usage);
+          seenUsage = true;
+        }
       } else if (ev.type === "content_block_start") {
         tool = ev.content_block?.type === "tool_use" && ev.content_block.name === "handoff" ? { json: "" } : null;
       } else if (ev.type === "content_block_delta") {
@@ -223,7 +231,7 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
 
   const cost = seenUsage ? costMicro(usage) : estimate;
   if (seenUsage) await settle(cost);
-  note("ok", { cost, estimate, inTokens: usage.input_tokens ?? null, outTokens: usage.output_tokens ?? null });
+  note("ok", { cost, estimate, inTokens: usage.input_tokens ?? null, outTokens: usage.output_tokens ?? null, stop });
   yield { type: "done" };
 }
 

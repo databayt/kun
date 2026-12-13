@@ -347,3 +347,11 @@ describe("the selection reaches the brain (kun#449)", () => {
     expect(talkRequestSchema.safeParse({ text: "hi", lang: "en", history: [], block: "a b" }).success).toBe(false);
   });
 });
+
+describe("no thinking on the voice (Haiku 5.5 cut answers short)", () => {
+  it("turns thinking off at low effort", () => {
+    const p = buildTalkParams([], "en") as { thinking: unknown; output_config: unknown };
+    expect(p.thinking).toEqual({ type: "disabled" });
+    expect(p.output_config).toEqual({ effort: "low" });
+  });
+});
