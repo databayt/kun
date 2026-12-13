@@ -154,8 +154,8 @@ export function validateVerdict(j, o) {
       if (a.kind === "guide") {
         if (typeof a.slug !== "string" || !SLUG_RE.test(a.slug)) return no("attach-slug");
         if (!fs.existsSync(path.join(o.guideDir || guideDir(), a.slug + ".mdx"))) return no("attach-guide-missing");
-        const sub = String(o.school?.subdomain || ""); if (!/^[a-z0-9-]+$/.test(sub)) return no("attach-subdomain");
-        attach.push({ kind: "guide", slug: a.slug, url: "https://" + sub + ".balqalam.com/docs/support/" + a.slug }); // built here, never taken from the model
+        // the guides live on the main site; a school subdomain answers 404 for /docs (checked 12-13)
+        attach.push({ kind: "guide", slug: a.slug, url: "https://balqalam.com/ar/docs/support/" + a.slug }); // built here, never taken from the model
       } else if (a.kind === "video") {
         if (typeof a.path !== "string" || !/\.(mp4|mov)$/i.test(a.path)) return no("attach-video");
         const c = checkAttach(o.school?.name, a.path, o.roots ? { roots: o.roots } : undefined);

@@ -96,7 +96,7 @@ test("validateVerdict: a good verdict passes and is normalised; the guide url is
   const r = val(verdictJson({ attach: [{ kind: "guide", slug: "login", url: "https://evil.example/x" }, { kind: "video", path: path.join(media, "mic.mp4") }] }));
   assert.equal(r.ok, true); const v = r.verdict;
   assert.equal(v.v, 1); assert.equal(v.caseId, ID); assert.equal(v.playbook, "mic-camera"); assert.equal(v.confidence, 0.92); assert.equal(v.needsHuman, false);
-  assert.deepEqual(v.attach[0], { kind: "guide", slug: "login", url: "https://demo.balqalam.com/docs/support/login" });
+  assert.deepEqual(v.attach[0], { kind: "guide", slug: "login", url: "https://balqalam.com/ar/docs/support/login" });
   assert.equal(v.attach[1].kind, "video"); assert.equal(v.attach[1].slug, "mic"); assert.equal(v.attach[1].path, fs.realpathSync(path.join(media, "mic.mp4")));
   assert.equal(val(verdictJson({ playbook: "unknown", needsHuman: true, reply: "" })).ok, true);
   assert.equal(val(verdictJson({ playbook: "make-admin", fix: { verb: "set-role", args: { who: "[TEACHER_1]" } } })).ok, true);

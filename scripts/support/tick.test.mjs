@@ -94,7 +94,7 @@ test("tick, live: one automatic send (--auto, the verdict's text), then the guid
   assert.deepEqual({ auto: e.sends()[0].auto, case: e.sends()[0].case, school: e.sends()[0].school }, { auto: true, case: ID, school: "alabidae" }); assert.match(e.sends()[0].text, /المايك/);
   assert.equal(e.c().queue, "sent"); assert.equal(e.c().waitReason, null); assert.equal(e.meta().attachPending.length, 2); assert.ok(e.meta().sentAt);
   assert.deepEqual(e.trace().at(-1), { ...e.trace().at(-1), station: "send", outcome: "sent", reason: "auto" });
-  r = e.run("tick", "--no-ingest"); assert.equal(e.sends().length, 2); assert.equal(e.sends()[1].text.trim(), "https://alabidae.balqalam.com/docs/support/login"); assert.equal(e.meta().attachPending.length, 1);
+  r = e.run("tick", "--no-ingest"); assert.equal(e.sends().length, 2); assert.equal(e.sends()[1].text.trim(), "https://balqalam.com/ar/docs/support/login"); assert.equal(e.meta().attachPending.length, 1);
   r = e.run("tick", "--no-ingest"); assert.equal(e.sends().length, 3); assert.equal(e.sends()[2].attach, fs.realpathSync(path.join(e.media, "mic.mp4"))); assert.equal(e.meta().attachPending, undefined);
   r = e.run("tick", "--no-ingest"); assert.equal(e.sends().length, 3, "too early for the follow-up");
   e.setMeta((m) => { m.sentAt = new Date(Date.now() - 100 * 60000).toISOString(); });
