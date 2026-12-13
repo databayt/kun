@@ -342,7 +342,10 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
     const fit = () => {
       const r = anchorRef.current?.getBoundingClientRect();
       if (!r) return;
-      const room = rtl ? r.right : window.innerWidth - r.left;
+      // The page's right column (the TOC, data-docs-aside) is a wall too when it is shown.
+      const a = document.querySelector('[data-docs-aside="toc"]')?.getBoundingClientRect();
+      const shown = a && a.width > 0;
+      const room = rtl ? r.right - (shown ? a.right : 0) : (shown ? a.left : window.innerWidth) - r.left;
       setSpan(Math.max(r.width, Math.min(1200, room - 24)));
     };
     fit();
@@ -811,7 +814,7 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
       dir={rtl ? "rtl" : "ltr"}
       lang={lang}
       style={wide && span ? { width: span } : undefined}
-      className="not-prose relative my-6 rounded-md border bg-card/30 p-3 sm:p-4"
+      className="not-prose relative z-40 my-6 rounded-md border bg-card/30 p-3 sm:p-4"
     >
       {/* filters */}
       <div className="mb-3 space-y-2">
