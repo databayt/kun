@@ -2,6 +2,7 @@
 // auto.mjs — the automatic-reply DECISION. It decides and records; it NEVER sends (loop.mjs/send.mjs own sending).
 //   decide({ case, raw, pick, now, sentToday, config, meta, cfg }) -> { case, would, reasons: [fixed words], playbook, text, mode }
 //   record(decision, { dir })  -> appends one line to <stateDir>/shadow.jsonl: case id, playbook, reasons, hash of the text, time. No text.
+// (decideVerdict, below, is the same decision for the Claude brain's verdict.)
 // `would` is true only when ALL of these hold; every failing one adds its word to `reasons`:
 //   not-reply-chat   the question did not come from the school's replyChat (alias admin)
 //   too-old          older than 2 hours (the oldest message of the ask), or no time known
@@ -56,6 +57,45 @@ export function decide({ case: c = {}, raw = {}, pick = null, now = Date.now(), 
   if ((Number(sentToday) || 0) >= (Number(conf.max_auto_per_day) || MAX_PER_DAY)) reasons.push("daily-cap");
   const would = reasons.length === 0;
   return { case: c.id || raw.id || null, would, reasons, playbook: pb ? pb.id : pick?.playbook || "unknown", text, mode: conf.enabled === true ? "live" : "shadow" };
+}
+
+// ── the Claude brain's verdict (databayt/kun#446) ─────────────────────────────────────────────────
+// decideVerdict({ case, raw, verdict, now, sentToday, switchOn, config, meta, cfg }) -> { case, would, reasons, playbook, text, attach, mode, waitReason }
+// `would` only when ALL hold; each failing rule adds its word (the words are the app's waitReason words):
+//   not-reply-chat  the ask did not come from the replyChat          too-old     the ask is 2 h old or more (or no time known)
+//   answered        raw.answeredBy is set                            caught-up   a case caught up after a gap
+//   no-verdict      no verdict, or one for another case              needs-human the verdict says a person must decide (anything but `false`)
+//   unsure          confidence under 0.8 (or not a number)           fix-pending the verdict names a fix, or a probe fix waits for Apply
+//   no-reply        the verdict has no reply text                    daily-cap   config.max_auto_per_day (default 20) automatic replies went out today
+// A voice note or media from the asker is NOT a blocker any more: the reader gives the brain a transcript.
+// mode: "live" only when pack autopilot.enabled AND the auto switch (~/.claude/state/support/auto.json) is on; else "shadow" (decided, traced, nothing sent).
+export const VERDICT_REASONS = ["not-reply-chat", "too-old", "answered", "caught-up", "no-verdict", "needs-human", "fix-pending", "unsure", "no-reply", "daily-cap"];
+export const MIN_CONFIDENCE = 0.8, MAX_AUTO_PER_DAY = 20;
+export function decideVerdict({ case: c = {}, raw = {}, verdict = null, now = Date.now(), sentToday = 0, switchOn = false, config, meta = {}, cfg } = {}) {
+  const sname = c.school || raw.school || "alabidae";
+  let school = cfg; if (!school) { try { school = schoolCfg(sname); } catch { school = null; } }
+  const conf = config || autopilot(), reasons = [];
+  const chatId = raw.chatId ?? (raw.chat && school?.chats ? school.chats[raw.chat] : undefined);
+  if (!school || chatId == null || Number(chatId) !== Number(school.replyChat) || raw.chat !== "admin" || c.door) reasons.push("not-reply-chat");
+  const t0 = askStart(c, raw), nowS = secs(now instanceof Date ? now.getTime() : now);
+  if (!Number.isFinite(t0) || !Number.isFinite(nowS) || nowS - t0 >= MAX_AGE_S) reasons.push("too-old");
+  if (raw.answeredBy) reasons.push("answered");
+  if (meta.catchUp || c.catchUp || c.meta?.catchUp) reasons.push("caught-up");
+  const v = verdict && typeof verdict === "object" && (!verdict.caseId || verdict.caseId === (c.id || raw.id)) ? verdict : null;
+  if (!v) reasons.push("no-verdict");
+  else {
+    if (v.needsHuman !== false) reasons.push("needs-human");
+    if (v.fix || meta.proposed?.verb || meta.fixPending) reasons.push("fix-pending");
+    if (!(typeof v.confidence === "number" && v.confidence >= MIN_CONFIDENCE)) reasons.push("unsure");
+    if (!String(v.reply || "").trim()) reasons.push("no-reply");
+  }
+  if ((Number(sentToday) || 0) >= (Number(conf.max_auto_per_day) || MAX_AUTO_PER_DAY)) reasons.push("daily-cap");
+  const order = ["answered", "caught-up", "too-old", "not-reply-chat", "no-verdict", "needs-human", "fix-pending", "unsure", "no-reply", "daily-cap"];
+  return {
+    case: c.id || raw.id || null, would: reasons.length === 0, reasons, waitReason: order.find((r) => reasons.includes(r)) || null,
+    playbook: v?.playbook || "unknown", text: v ? String(v.reply || "").trim() || null : null, attach: v && Array.isArray(v.attach) ? v.attach : [],
+    mode: conf.enabled === true && switchOn === true ? "live" : "shadow",
+  };
 }
 
 // The shadow log: no message text, only the hash of the text that would have gone out.

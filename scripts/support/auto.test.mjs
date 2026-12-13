@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { decide, record, autopilot, REASONS } from "./auto.mjs";
+import { decide, decideVerdict, record, autopilot, REASONS, VERDICT_REASONS } from "./auto.mjs";
 
 const NOW = Date.parse("2026-12-07T12:00:00Z");
 const cfg = { subdomain: "demo", replyChat: 6, chats: { admin: 6, teachers: 7 } };
@@ -78,3 +78,48 @@ test("autopilot reads pack.json and never writes it", () => {
   assert.equal(autopilot(path.join(dir, "missing.json")).enabled, false);
   assert.equal(typeof autopilot().enabled, "boolean"); // the real pack
 });
+
+// ── decideVerdict ────────────────────────────────────────────────────────────────────────────
+const V = (over = {}) => ({ v: 1, caseId: "case-1", playbook: "mic-camera", finding: "x", reply: "ok", attach: [], fix: null, confidence: 0.9, needsHuman: false, reason: "", ...over });
+const vb = (over = {}) => ({
+  case: { id: "case-1", school: "demo" },
+  raw: { id: "case-1", chat: "admin", chatId: 6, msgs: [{ ts: NOW / 1000 - 600, voice: false, text: "x" }], answeredBy: null, ...(over.raw || {}) },
+  verdict: "verdict" in over ? over.verdict : V(),
+  now: NOW, sentToday: 0, switchOn: true, config: { enabled: true }, cfg, meta: {}, ...(over.top || {}),
+});
+const vwhy = (over) => decideVerdict(vb(over)).reasons;
+test("decideVerdict: every rule true = would, with the reply and the attachments; live only with the pack AND the switch", () => {
+  const d = decideVerdict(vb({ verdict: V({ attach: [{ kind: "guide", slug: "login" }] }) }));
+  assert.equal(d.would, true); assert.deepEqual(d.reasons, []); assert.equal(d.mode, "live"); assert.equal(d.text, "ok"); assert.equal(d.attach.length, 1); assert.equal(d.waitReason, null);
+  assert.equal(decideVerdict(vb({ top: { switchOn: false } })).mode, "shadow");
+  assert.equal(decideVerdict(vb({ top: { config: { enabled: false } } })).mode, "shadow");
+  assert.equal(decideVerdict(vb({ top: { switchOn: false } })).would, true, "shadow still decides");
+});
+test("decideVerdict: each rule alone stops it with its own word", () => {
+  assert.deepEqual(vwhy({ raw: { chat: "teachers", chatId: 7 } }), ["not-reply-chat"]);
+  assert.deepEqual(vwhy({ raw: { msgs: [{ ts: NOW / 1000 - 2 * 3600 - 1 }] } }), ["too-old"]);
+  assert.deepEqual(vwhy({ raw: { msgs: [{ ts: NOW / 1000 - 7000 }] } }), []);
+  assert.deepEqual(vwhy({ raw: { answeredBy: "school" } }), ["answered"]);
+  assert.deepEqual(vwhy({ top: { meta: { catchUp: true } } }), ["caught-up"]);
+  assert.deepEqual(vwhy({ verdict: null }), ["no-verdict"]);
+  assert.deepEqual(vwhy({ verdict: V({ caseId: "other" }) }), ["no-verdict"]);
+  assert.deepEqual(vwhy({ verdict: V({ needsHuman: true }) }), ["needs-human"]);
+  assert.deepEqual(vwhy({ verdict: V({ needsHuman: "false" }) }), ["needs-human"], "only a real false passes");
+  assert.deepEqual(vwhy({ verdict: V({ confidence: 0.79 }) }), ["unsure"]);
+  assert.deepEqual(vwhy({ verdict: V({ confidence: 0.8 }) }), []);
+  assert.deepEqual(vwhy({ verdict: V({ confidence: "0.9" }) }), ["unsure"]);
+  assert.deepEqual(vwhy({ verdict: V({ fix: { verb: "place-student", args: {} } }) }), ["fix-pending"]);
+  assert.deepEqual(vwhy({ top: { meta: { proposed: { verb: "first-login" } } } }), ["fix-pending"]);
+  assert.deepEqual(vwhy({ verdict: V({ reply: "  " }) }), ["no-reply"]);
+  assert.deepEqual(vwhy({ top: { sentToday: 20 } }), ["daily-cap"]);
+  assert.deepEqual(vwhy({ top: { sentToday: 19 } }), []);
+  assert.deepEqual(vwhy({ top: { sentToday: 3, config: { enabled: true, max_auto_per_day: 3 } } }), ["daily-cap"]);
+  for (const r of ["not-reply-chat", "too-old", "answered", "caught-up", "no-verdict", "needs-human", "fix-pending", "unsure", "no-reply", "daily-cap"]) assert.ok(VERDICT_REASONS.includes(r));
+});
+test("decideVerdict: a voice note or media from the asker is NOT a blocker; a door case never goes; several words, one waitReason", () => {
+  assert.deepEqual(vwhy({ raw: { msgs: [{ ts: NOW / 1000 - 60, voice: true, text: "transcript" }], media: [{ kind: "image" }] } }), []);
+  assert.deepEqual(decideVerdict({ ...vb(), case: { id: "case-1", door: "chatbot" } }).reasons, ["not-reply-chat"]);
+  const d = decideVerdict(vb({ raw: { answeredBy: "us" }, verdict: V({ needsHuman: true, confidence: 0.2 }) }));
+  assert.deepEqual(d.reasons.sort(), ["answered", "needs-human", "unsure"]); assert.equal(d.waitReason, "answered");
+});
+test("the old decide() and its words are untouched", () => { assert.ok(REASONS.includes("voice-or-media")); assert.equal(decide(base()).would, true); });

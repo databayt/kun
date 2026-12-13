@@ -3,6 +3,9 @@
 // Desktop on this Mac, and prove it. Prints ONE JSON line:
 //   {"ok":true,"sent":true,"row":<Z_PK>,"chat":6,"at":ISO}
 //   {"ok":false,"sent":false|"unknown","reason":"<one of REASONS>","detail":"short, never message text"}
+// --attach <file> sends ONE file instead of text (mp4 mov png jpg jpeg pdf; only under ~/media/hogwarts/ or ~/.cache/support/<school>/attach/): the file goes on
+// the clipboard as a file, Cmd+V into the composer, we wait for the media preview, Return. Same idle / header / composer gates. Confirmed by a new
+// ZISFROMME=1 row in the replyChat that is an image, a video or a document (ZMESSAGETYPE 1, 2, 8 with a ZMEDIAITEM); reasons attach-missing / attach-not-allowed.
 // --check does every read-only check and never clicks, types, activates a window or touches the clipboard (it still reads the
 // Accessibility tree and the database). --auto = unattended caller: never switch chats, only send when the right chat is already open.
 // The chat is ALWAYS cfg.replyChat (no flag for another one); a readOnlyChats id is refused. Its exact title comes from WhatsApp's own
@@ -19,13 +22,13 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { spawnSync, execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { school, WA_DB, stateDir, cacheRoot, readJson } from "./lib.mjs";
+import { school, WA_DB, stateDir, cacheRoot, readJson, HOME } from "./lib.mjs";
 
 export const MIN_IDLE = 120, MAX_LEN = 2000, LOCK_STALE_MS = 5 * 60 * 1000;
 export const REASONS = ["no-school", "no-text-file", "no-reply-chat", "read-only-chat", "empty-text", "too-long", "unfilled-tag", "pin-like",
   "db-error", "no-chat-title", "duplicate-title", "lock-held", "locked", "user-active", "not-running", "cannot-read-title", "cannot-read-composer",
   "wrong-chat-open", "cannot-open-chat", "composer-not-empty", "title-changed", "fill-failed", "composer-mismatch", "submit-failed",
-  "row-not-confirmed", "wrong-chat", "no-access", "no-result"];
+  "row-not-confirmed", "wrong-chat", "no-access", "no-result", "attach-missing", "attach-not-allowed"];
 
 // Direction marks and zero-width characters WhatsApp puts around titles and text.
 export const stripMarks = (s) => String(s ?? "").replace(/[​-‏‪-‮⁦-⁩؜﻿]/g, "");
@@ -45,12 +48,36 @@ export function checkText(t) {
   return null;
 }
 
+// ── attachments ────────────────────────────────────────────────────────────────────────────────
+export const ATTACH_EXT = [".mp4", ".mov", ".png", ".jpg", ".jpeg", ".pdf"];
+export const mediaRoot = () => process.env.SUPPORT_MEDIA_ROOT || path.join(HOME, "media/hogwarts");
+export const attachRoots = (sname) => [mediaRoot(), path.join(cacheRoot(), sname, "attach")];
+const within = (f, root) => f === root || f.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
+// -> {ok:true, file:<real path>} | {ok:false, reason:"attach-missing"|"attach-not-allowed", detail}. The check is on the real path (a symlink out of a root is refused).
+export function checkAttach(sname, file, { roots = attachRoots(sname) } = {}) {
+  const no = (reason, detail) => ({ ok: false, reason, detail });
+  if (typeof file !== "string" || !file || !path.isAbsolute(file)) return no("attach-not-allowed", "the file must be an absolute path");
+  const lexical = path.resolve(file);
+  if (!roots.some((r) => within(lexical, path.resolve(r)))) return no("attach-not-allowed", "the file is not under an allowed folder");
+  if (!ATTACH_EXT.includes(path.extname(lexical).toLowerCase())) return no("attach-not-allowed", "the extension is not one of " + ATTACH_EXT.join(" "));
+  let real;
+  try { real = fs.realpathSync(lexical); } catch { return no("attach-missing", "the file does not exist"); }
+  const realRoots = roots.map((r) => { try { return fs.realpathSync(r); } catch { return path.resolve(r); } });
+  if (!realRoots.some((r) => within(real, r))) return no("attach-not-allowed", "the file resolves outside the allowed folders");
+  let st; try { st = fs.statSync(real); } catch { return no("attach-missing", "the file cannot be read"); }
+  if (!st.isFile() || st.size === 0) return no("attach-missing", "the file is empty or not a file");
+  if (st.size > 100 * 1024 * 1024) return no("attach-not-allowed", "the file is over 100 MB");
+  return { ok: true, file: real };
+}
+// A sent image / video / document: its own message type, with a media item.
+export const isMediaRow = (r) => !!Number(r.media) && [1, 2, 8].includes(Number(r.type));
+
 // ── WhatsApp's own database, read-only ─────────────────────────────────────────────────────────
 const sql = (q) => JSON.parse(execFileSync("sqlite3", ["-readonly", "-json", "file:" + WA_DB + "?mode=ro", q], { encoding: "utf8", maxBuffer: 1 << 26 }) || "[]");
 export const realDb = {
   titles: () => sql("select Z_PK pk, coalesce(ZPARTNERNAME,'') name from ZWACHATSESSION"),
   maxMine: () => Number(sql("select coalesce(max(Z_PK),0) m from ZWAMESSAGE where ZISFROMME=1")[0]?.m || 0),
-  mineAfter: (pk) => sql("select Z_PK pk, ZCHATSESSION chat, coalesce(ZTEXT,'') text from ZWAMESSAGE where ZISFROMME=1 and Z_PK > " + Number(pk) + " order by Z_PK"),
+  mineAfter: (pk) => sql("select Z_PK pk, ZCHATSESSION chat, coalesce(ZTEXT,'') text, ZMESSAGETYPE type, case when ZMEDIAITEM is not null then 1 else 0 end media from ZWAMESSAGE where ZISFROMME=1 and Z_PK > " + Number(pk) + " order by Z_PK"),
 };
 
 // ── the macOS driver: the only part that touches the screen. Tests inject a fake with the same methods. ─────────
@@ -108,6 +135,18 @@ case "paste":
   NSRunningApplication(processIdentifier: pid)?.activate(options: [.activateIgnoringOtherApps]); usleep(400000)
   _ = AXUIElementSetAttributeValue(c, "AXFocused" as CFString, true as CFTypeRef)
   key(9, .maskCommand); out(["ok": true])
+case "preview":
+  // ready = the media preview replaced the composer, or something named preview / caption is on screen. Identifiers unverified on a real run: the ids command lists them.
+  let pv = find(win, { let i = ident($0).lowercased(); return i.contains("preview") || i.contains("caption") || i.contains("mediacompose") }) != nil
+  out(["ok": true, "ready": composer() == nil || pv])
+case "ids":
+  var acc = Set<String>()
+  func collect(_ e: AXUIElement, _ d: Int) { let i = ident(e); if !i.isEmpty { acc.insert(i) }; if d > 14 { return }; for c in kids(e) { collect(c, d + 1) } }
+  collect(win, 0)
+  out(["ok": true, "ids": Array(acc).sorted()])
+case "cancel":
+  NSRunningApplication(processIdentifier: pid)?.activate(options: [.activateIgnoringOtherApps]); usleep(300000)
+  key(53); out(["ok": true])
 case "submit":
   guard let c = composer() else { out(["ok": false, "error": "no-composer"]) }
   NSRunningApplication(processIdentifier: pid)?.activate(options: [.activateIgnoringOtherApps]); usleep(400000)
@@ -155,6 +194,18 @@ export function realDriver() {
       finally { sh("pbcopy", [], saved); }
     },
     submit: () => { ownAt = Date.now(); return ax("submit"); },
+    // A file: on the clipboard as a file (osascript, the path passed as an argument), Cmd+V, then the clipboard text is put back.
+    fillFile: (file) => {
+      const saved = sh("pbpaste").stdout || "";
+      try {
+        const c = sh("osascript", ["-e", "on run argv", "-e", "set the clipboard to (POSIX file (item 1 of argv))", "-e", "end run", file]);
+        if (c.status !== 0) return { ok: false, error: "clipboard" };
+        ownAt = Date.now(); const r = ax("paste"); sleepSync(700); return { ok: !!r.ok, method: "clipboard-file" };
+      } finally { sh("pbcopy", [], saved); }
+    },
+    previewReady: () => { const r = ax("preview"); return r.ok ? !!r.ready : false; },
+    cancel: () => { ownAt = Date.now(); return ax("cancel"); },
+    ids: () => ax("ids").ids || [],
   };
 }
 
@@ -180,19 +231,21 @@ export async function runSend(o) {
   const { cfg, driver: d, db = realDb, check = false, auto = false } = o;
   const minIdle = o.minIdle ?? MIN_IDLE, confirmMs = o.confirmMs ?? 15000, pollMs = o.pollMs ?? 1000;
   const sleep = o.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
-  const chat = cfg.replyChat, text = String(o.text ?? "").trim();
+  const chat = cfg.replyChat, text = String(o.text ?? "").trim(), attach = o.attach ? String(o.attach) : null;
   const bad = (reason, detail = "", sent = false, extra = {}) => ({ ok: false, sent, reason, detail, chat, ...extra });
   const log = (r) => { // one line per attempt: case, reason, row. Never the text.
     if (check) return;
-    try { fs.mkdirSync(stateDir(), { recursive: true }); fs.appendFileSync(path.join(stateDir(), "sends.jsonl"), JSON.stringify({ at: new Date().toISOString(), school: cfg.name, case: o.caseId || null, chat, ok: r.ok, sent: r.sent, reason: r.reason || null, row: r.row ?? null, auto }) + "\n"); } catch { /* the log is a record, not a gate */ }
+    try { fs.mkdirSync(stateDir(), { recursive: true }); fs.appendFileSync(path.join(stateDir(), "sends.jsonl"), JSON.stringify({ at: new Date().toISOString(), school: cfg.name, case: o.caseId || null, chat, ok: r.ok, sent: r.sent, reason: r.reason || null, row: r.row ?? null, auto, attach: !!attach }) + "\n"); } catch { /* the log is a record, not a gate */ }
   };
   const done = (r) => { log(r); return r; };
   let pressed = false;
   try {
     if (!chat) return done(bad("no-reply-chat", cfg.name + " has no replyChat"));
     if ((cfg.readOnlyChats || []).includes(chat)) return done(bad("read-only-chat", "replyChat is listed in readOnlyChats"));
-    const tx = checkText(text);
+    const tx = attach ? null : checkText(text);
     if (tx) return done(bad(tx[0], tx[1]));
+    let att = null;
+    if (attach) { att = checkAttach(cfg.name, attach, o.attachRoots ? { roots: o.attachRoots } : undefined); if (!att.ok) return done(bad(att.reason, att.detail)); }
     let titles;
     try { titles = db.titles(); } catch (e) { return done(bad("db-error", "cannot read the WhatsApp database: " + String(e.message).split("\n")[0].slice(0, 80))); }
     const mine = titles.find((t) => Number(t.pk) === Number(chat));
@@ -234,12 +287,25 @@ export async function runSend(o) {
       }
 
       const before = db.maxMine();
-      const f = d.fill(text);
+      const f = att ? d.fillFile(att.file) : d.fill(text);
       // Take back only our own text in our own chat: if a person switched chats or typed, the composer is theirs and stays as it is.
-      const undo = () => { try { const tt = d.openTitle(), cc = d.composer(); if (tt.ok && norm(tt.title) === title && cc.ok && !cc.empty && norm(cc.text) === norm(text)) d.clear(); } catch { /* best effort */ } };
-      if (!f || !f.ok) { undo(); return done(bad("fill-failed", "the text did not go into the composer")); }
-      const back = d.composer();
-      if (!back.ok || norm(back.text) !== norm(text)) { undo(); return done(bad("composer-mismatch", "the composer does not hold exactly our text")); }
+      // A file: Escape closes our own media preview, and only while the open chat is still ours.
+      const undo = att
+        ? () => { try { const tt = d.openTitle(); if (!tt.ok || norm(tt.title) === title) d.cancel?.(); } catch { /* best effort */ } }
+        : () => { try { const tt = d.openTitle(), cc = d.composer(); if (tt.ok && norm(tt.title) === title && cc.ok && !cc.empty && norm(cc.text) === norm(text)) d.clear(); } catch { /* best effort */ } };
+      if (!f || !f.ok) { undo(); return done(bad("fill-failed", att ? "the file did not go into WhatsApp" : "the text did not go into the composer")); }
+      if (att) {
+        let ready = false;
+        for (let waited = 0; ; waited += pollMs) {
+          if (d.previewReady?.() === true) { ready = true; break; }
+          if (waited >= (o.previewMs ?? 8000)) break;
+          await sleep(pollMs);
+        }
+        if (!ready) { undo(); return done(bad("fill-failed", "no media preview appeared")); }
+      } else {
+        const back = d.composer();
+        if (!back.ok || norm(back.text) !== norm(text)) { undo(); return done(bad("composer-mismatch", "the composer does not hold exactly our text")); }
+      }
 
       // The last look before the press: lock, idle, header, composer. A person at the keyboard (idle below the floor) or in another app wins.
       const own = d.ownEventAt?.() ?? null;
@@ -248,9 +314,8 @@ export async function runSend(o) {
       if (d.idle() < floor) { undo(); return done(bad("user-active", "someone used the Mac before the press")); }
       if (own && !/whatsapp/i.test(d.front?.() || "whatsapp")) { undo(); return done(bad("user-active", "another app came to the front")); }
       const t2 = d.openTitle();
-      if (!t2.ok || norm(t2.title) !== title) { undo(); return done(bad("title-changed", "the open chat changed before the press")); }
-      const c2 = d.composer();
-      if (!c2.ok || norm(c2.text) !== norm(text)) { undo(); return done(bad("composer-mismatch", "the composer changed before the press")); }
+      if (t2.ok ? norm(t2.title) !== title : !att) { undo(); return done(bad("title-changed", "the open chat changed before the press")); } // the preview may hide the header: tolerated for a file only
+      if (!att) { const c2 = d.composer(); if (!c2.ok || norm(c2.text) !== norm(text)) { undo(); return done(bad("composer-mismatch", "the composer changed before the press")); } }
 
       // From here on, never undo and never press again: whatever happens next is "unknown" until a row proves it.
       let sub = null;
@@ -260,7 +325,7 @@ export async function runSend(o) {
       for (;;) {
         let rows;
         try { rows = db.mineAfter(before); } catch (e) { return done(bad("db-error", "cannot read the database to confirm", "unknown")); }
-        const ours = rows.filter((r) => norm(r.text) === norm(text));
+        const ours = rows.filter((r) => (att ? isMediaRow(r) : norm(r.text) === norm(text)));
         const right = ours.find((r) => Number(r.chat) === Number(chat));
         if (right) return done({ ok: true, sent: true, row: Number(right.pk), chat, at: new Date().toISOString(), ...(o.verbose ? { ms: Date.now() - t0 } : {}) });
         if (ours.length) { const r = bad("wrong-chat", "our text appeared as row " + ours[0].pk + " in chat " + ours[0].chat + ", not chat " + chat, "unknown", { row: Number(ours[0].pk) }); console.error("LOUD: send.mjs wrote to the WRONG chat: " + r.detail); return done(r); }
@@ -280,9 +345,9 @@ async function main() {
   const out = (o) => { console.log(JSON.stringify(o)); process.exitCode = o.ok ? 0 : 1; };
   let cfg;
   try { cfg = school(argv[0] && !argv[0].startsWith("--") ? argv[0] : undefined); } catch (e) { return out({ ok: false, sent: false, reason: "no-school", detail: String(e.message).slice(0, 100) }); }
-  const f = val("file");
-  let text;
-  try { text = fs.readFileSync(f, "utf8"); } catch { return out({ ok: false, sent: false, reason: "no-text-file", detail: "pass --file <txt>", chat: cfg.replyChat }); }
-  out(await runSend({ cfg, text, check: argv.includes("--check"), auto: argv.includes("--auto"), caseId: val("case"), driver: realDriver() }));
+  const f = val("file"), attach = val("attach");
+  let text = "";
+  if (!attach) { try { text = fs.readFileSync(f, "utf8"); } catch { return out({ ok: false, sent: false, reason: "no-text-file", detail: "pass --file <txt> or --attach <file>", chat: cfg.replyChat }); } }
+  out(await runSend({ cfg, text, attach, check: argv.includes("--check"), auto: argv.includes("--auto"), caseId: val("case"), driver: realDriver() }));
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) await main();

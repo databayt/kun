@@ -22,6 +22,15 @@
 //   loop.mjs outgoing                  sends at most ONE approved reply (the app runs it every minute). Not free yet = stays approved; over 2 h old, changed or unknown = back to a person.
 //   loop.mjs check "<text>" [school]   scrub gate on a text (the roster check)
 //   loop.mjs status [--json]
+// The Claude brain, the automatic reply and the follow-up (databayt/kun#446; each prints ONE JSON line last on stdout):
+//   loop.mjs tick [--school s]          ingest -> brain (new cases) -> auto (decide + send) -> followup; one at a time (tick.lock); never throws, each stage's failure is in the JSON line
+//   loop.mjs brain [--case id] [--dry-run]   the Claude brain on cases at queue "new" (or the one case): verdict in ~/.cache/support/<school>/verdicts/, trace lines
+//   loop.mjs auto [--dry-run]           decide every waiting case with a verdict; live only when pack autopilot.enabled AND auto.json on, else shadow (decided + traced, nothing sent)
+//   loop.mjs followup [--dry-run]       one «اشتغل معاك؟ 🙏» per case, 90 min after a sent reply that had a fix or a guide, only through the same gates; a yes, a no or 24 h of quiet closes it
+//   loop.mjs trace <caseId>             -> {"case","lines":[...]} (the station lines, never message text)
+//   loop.mjs auto-switch on|off|status  -> {"on","enabled","mode"}  (~/.claude/state/support/auto.json)
+//   An automatic send passes --auto (the group must already be open) and sends ONE message per run: the Mac's idle gate needs 2 minutes after our own Return key, so a reply's
+//   video / guide link (meta.attachPending) goes out one per later run (auto, followup, outgoing). `send <case> --go` queues the verdict's attachments the same way.
 // Trial (Ali runs Al-Ibda from Kun; every command prints exactly ONE JSON line on stdout, also on failure):
 //   loop.mjs pull                                 read the "support" issues of databayt/hogwarts into cases.json (read-only, any machine)
 //   loop.mjs close <caseId> <ali|ali+agent|abdout> [--note "<text>"] [--replied-at ISO]   record the outcome (+ scrubbed comment + label when $support.trial)
@@ -55,6 +64,9 @@ import {
 } from "./lib.mjs";
 import { maskText, unmask, unknownTags, hasTags } from "./mask.mjs";
 import { propose as runPropose } from "./propose.mjs";
+import { think, updateCase, readVerdict } from "./brain.mjs";
+import { decideVerdict, autopilot, record as recordDecision } from "./auto.mjs";
+import * as trace from "./trace.mjs";
 
 const CASES = path.join(STATE_DIR, "cases.json");
 const META = path.join(STATE_DIR, "cases-meta.json"); // extras the shared cases.json interface has no field for
@@ -356,7 +368,7 @@ async function ingestRun() {
       if (voicePending) for (const m of a.msgs) if (m.voice && !m.voiceCached && !queue.some((q) => q.id === m.id)) queue.push({ id: m.id, chat: a.alias, case: id, queuedAt: iso() });
       const topic = topicOf(text, a.msgs.some((m) => m.voice));
       const gapCase = catchUp && !(seed && a.sender === "seed"); // an explicit --seed is a person acting, not a replay
-      const c = { id, school: sname, issue: null, url: null, title: "", topic: topic === "voice" ? "other" : topic, stage: "ingest", lane: "script", tier: 1, openedAt: iso(new Date(a.start * 1000)), slaDueAt: iso(), waitingOn: "agent", draftPath: null, updatedAt: iso() };
+      const c = { id, school: sname, issue: null, url: null, title: "", topic: topic === "voice" ? "other" : topic, stage: "ingest", lane: "script", tier: 1, openedAt: iso(new Date(a.start * 1000)), slaDueAt: iso(), waitingOn: "agent", draftPath: null, updatedAt: iso(), queue: gapCase ? "waiting" : "new", waitReason: gapCase ? "caught-up" : null };
       store.cases.push(c);
       meta[id] = { answeredBy: raw.answeredBy, source: seed && a.sender === "seed" ? "seed" : "whatsapp", ...(gapCase ? { catchUp: true } : {}) };
       if (gapCase) caught++;
@@ -391,7 +403,7 @@ async function ingestRun() {
       const m = (meta[c.id] ||= {});
       c.title = "[" + c.topic + "] " + (raw.scrubbedText ? snippet(raw.scrubbedText, 80) : "question in the " + raw.chat + " group");
       if (raw.voicePending) { c.stage = "ingest"; c.waitingOn = "agent"; m.note = "waiting on a voice transcript (queued, never run in this job)"; }
-      else if (raw.answeredBy) { c.stage = "done"; c.waitingOn = "human"; c.lane = "human"; c.tier = tri.tier; c.slaDueAt = c.openedAt; m.note = "already answered by " + raw.answeredBy; }
+      else if (raw.answeredBy) { c.stage = "done"; c.waitingOn = "human"; c.lane = "human"; c.tier = tri.tier; c.slaDueAt = c.openedAt; m.note = "already answered by " + raw.answeredBy; if (c.queue) { c.queue = "done"; c.waitReason = "answered"; } }
       else if (m.catchUp) { c.stage = "triage"; c.lane = "human"; c.waitingOn = "human"; c.tier = tri.tier; m.note = "caught up after a gap"; } // no route, no work order, no clock
       else applyRoute(c, tri);
       c.updatedAt = iso();
@@ -501,8 +513,9 @@ async function send() {
 }
 // whatsapp door. The text is the draft file, trimmed; hash = sha256 of exactly that. send.mjs does every check and the press; this decides nothing about the screen.
 const sendBin = () => process.env.SUPPORT_SEND_BIN || path.join(HERE, "send.mjs");
-function runSender(sname, file, extra, check) {
-  const r = spawnSync(process.execPath, [sendBin(), sname, "--file", file, ...extra], { encoding: "utf8", timeout: 120000 });
+const runSender = (sname, file, extra, check) => runSenderArgs(sname, ["--file", file, ...extra], check);
+function runSenderArgs(sname, args, check) {
+  const r = spawnSync(process.execPath, [sendBin(), sname, ...args], { encoding: "utf8", timeout: 120000 });
   try { return JSON.parse((r.stdout || "").trim().split("\n").filter(Boolean).pop() || ""); }
   catch { return { ok: false, sent: check ? false : "unknown", reason: "no-result", detail: "send.mjs gave no result (exit " + r.status + ")" }; } // after a --go, no answer = unknown, never a retry
 }
@@ -532,7 +545,7 @@ function sendWhatsApp(c, m, store, meta, cfg) {
   if (!hasFlag("go")) { // preview: read-only checks, nothing on screen
     const { chatTitle, ...check } = runSender(c.school, c.draftPath, ["--check", "--case", c.id], true);
     if (!hasFlag("dry-run")) { m.sendRequestedAt = iso(); m.sendRequested = true; c.updatedAt = iso(); save(store, meta); } // a hand-sent reply is still picked up by the next ingest
-    out({ preview: true, case: c.id, chat: cfg.replyChat, text, chatTitle: chatTitle ?? null, check, hash });
+    out({ preview: true, case: c.id, chat: cfg.replyChat, text, chatTitle: chatTitle ?? null, check, hash, attach: attachList(c).map((a) => ({ kind: a.kind, slug: a.slug })) });
     return;
   }
   if (m.sendUnknown) refuse("an earlier send ended unknown (" + m.sendUnknown.reason + "): look at the group, then run send " + c.id + " --clear-unknown");
@@ -559,7 +572,9 @@ function sendWhatsApp(c, m, store, meta, cfg) {
     const raw = loadRaw(c); if (raw) writePrivateJson(rawPath(c), { ...raw, reply: text, scrubbedReply: null });
     m.sentAt = r.at || iso(); m.sentRow = r.row; m.sendRequested = true; m.sendRequestedAt = m.sendRequestedAt || m.sentAt; c.deliveredVia = "whatsapp";
     c.stage = "kb"; c.waitingOn = "agent"; c.lane = laneFor("kb");
-    save(store, meta); out({ go: true, case: c.id, ...r }); return;
+    if (c.queue) { c.queue = "sent"; c.waitReason = null; }
+    const pend = attachList(c); if (pend.length) m.attachPending = pend; // one per later run: the idle gate needs 2 minutes after our own Return key
+    save(store, meta); out({ go: true, case: c.id, ...r, attachments: { pending: pend.length } }); return;
   }
   if (r.sent === "unknown") {
     m.sendUnknown = { at: iso(), reason: r.reason, detail: r.detail, row: r.row ?? null };
@@ -582,7 +597,7 @@ function outgoing() {
   }
   if (expired) save(store, meta);
   const c = store.cases.filter((x) => meta[x.id]?.approved).sort((a, b) => (meta[a.id].approved.at < meta[b.id].approved.at ? -1 : 1))[0];
-  if (!c) return done({ waiting: 0, expired });
+  if (!c) return done({ waiting: 0, expired, attachments: drainAttachments({ pressed: false }) });
   const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "send", c.id, "--go", "--expect", meta[c.id].approved.hash], { encoding: "utf8", timeout: 180000 });
   let j = {}; try { j = JSON.parse((r.stdout || "").trim().split("\n").pop() || "{}"); } catch { /* refused before the sender ran */ }
   const s2 = load(), m2 = loadMeta(), m = (m2[c.id] ||= {});
@@ -907,11 +922,250 @@ function scorecard() {
   out({ ok: true, path: path.join(STATE_DIR, "scorecard.json"), pass: card.gate.pass, reasons });
 }
 
+
+// ── the Claude brain, the automatic reply, the follow-up (databayt/kun#446) ─────────────────────────────────
+const FOLLOWUP_LINE = "اشتغل معاك؟ 🙏"; // the fixed line of departments/support/voice.md
+const MAX_BRAIN_PER_TICK = 3, FOLLOWUP_AFTER_MS = 90 * 60e3, QUIET_DONE_MS = 24 * 3600e3, PENDING_MAX_MS = 3 * 3600e3, ASK_MAX_MS = 2 * 3600e3;
+const NON_TRANSIENT = ["empty-text", "too-long", "unfilled-tag", "pin-like", "no-reply-chat", "read-only-chat", "no-chat-title", "duplicate-title", "no-school", "attach-missing", "attach-not-allowed"];
+const isWa = (c) => !c.door || c.door === "whatsapp";
+const patchMeta = (id, fn) => { const m = loadMeta(); fn((m[id] ||= {})); writeJson(META, m); };
+const autoFile = () => path.join(stateDir(), "auto.json");
+const autoState = () => { const enabled = autopilot().enabled === true, on = readJson(autoFile(), {}).on === true; return { on, enabled, mode: enabled && on ? "live" : "shadow" }; };
+function autoSwitch() {
+  const a = argv[1];
+  if (a === "on" || a === "off") writeJson(autoFile(), { on: a === "on", at: iso() });
+  else if (a !== "status") { console.error("usage: loop.mjs auto-switch on|off|status"); process.exit(2); }
+  out(autoState());
+}
+const wantSchools = () => (flagVal("school") ? [flagVal("school")] : schoolNames());
+const tr = (sname, id, line) => { try { trace.append(sname, id, line); } catch { /* the trace is a record, not a gate */ } };
+// Automatic replies today: distinct cases with an automatic text send that went out (or may have). Follow-ups and guide links are text sends of the same case.
+const sentTodayCount = () => sentTodayIds().size;
+function sentTodayIds() {
+  const today = localDay(), ids = new Set();
+  let t = ""; try { t = fs.readFileSync(path.join(stateDir(), "sends.jsonl"), "utf8"); } catch { return ids; }
+  for (const l of t.split("\n")) {
+    if (!l) continue; let j; try { j = JSON.parse(l); } catch { continue; }
+    if (j.auto && !j.attach && (j.sent === true || j.sent === "unknown") && j.case && localDay(new Date(j.at)) === today) ids.add(j.case);
+  }
+  return ids;
+}
+// The verdict's attachments of a case (a guide is a link message, a video is a file): what a send leaves pending.
+function attachList(c) {
+  const v = readVerdict(c.school, c.id);
+  return v && v.caseId === c.id && Array.isArray(v.attach) ? v.attach.filter((a) => (a.kind === "video" && a.path) || (a.kind === "guide" && a.url)).map((a) => ({ kind: a.kind, slug: a.slug, ...(a.path ? { path: a.path } : { url: a.url }) })) : [];
+}
+// Press ONE text once. The press file (shared with `send --go`) makes a second try of the same text impossible; unknown parks the case.
+// Never throws, never exits: this runs inside tick.
+function autoPress(c, text, { name = "auto", file = null } = {}) {
+  const hash = createHash("sha256").update(file ? "attach:" + file : text).digest("hex"), pf = pressFile(c.id, hash);
+  fs.mkdirSync(path.dirname(pf), { recursive: true });
+  try { fs.writeFileSync(pf, JSON.stringify({ at: iso(), by: "auto" }), { flag: "wx" }); } catch (e) { return { ok: false, sent: "unknown", reason: "already-pressed", detail: e.code === "EEXIST" ? "this was already sent or tried for this case" : "press file" }; }
+  patchMeta(c.id, (m) => { m.sendUnknown = { at: iso(), reason: "in-flight", detail: "an automatic send started and never reported back", row: null }; });
+  let r;
+  try {
+    if (file) r = runSenderArgs(c.school, ["--attach", file, "--auto", "--case", c.id], false);
+    else { const snap = path.join(privateDir(c.school, "outbox"), c.id + "-" + name + ".txt"); fs.writeFileSync(snap, text, { mode: 0o600 }); r = runSender(c.school, snap, ["--auto", "--case", c.id], false); }
+  } catch (e) { r = { ok: false, sent: "unknown", reason: "no-result", detail: String(e.message || e).slice(0, 80) }; }
+  if (r.sent === false) fs.rmSync(pf, { force: true }); // nothing was posted: it may be tried again
+  patchMeta(c.id, (m) => { if (r.sent === "unknown") m.sendUnknown = { at: iso(), reason: r.reason, detail: r.detail, row: r.row ?? null }; else delete m.sendUnknown; });
+  return r;
+}
+// Someone answered between the brain and the press (the ask's window in the group, read from WhatsApp's own store).
+function freshAnswered(cfg, raw) {
+  try {
+    const ts = (raw.msgs || []).map((m) => m.ts).filter(Number.isFinite); if (!ts.length) return "read-failed";
+    const start = Math.min(...ts), end = Math.max(...ts);
+    const after = readMessages(cfg, { chats: ["admin"], sinceTs: start - 60 }).filter((m) => m.ts > end);
+    if (after.some((m) => m.me === 1)) return "us";
+    if (after.some((m) => m.me !== 1 && m.sender !== raw.sender && m.ts - start <= 7200)) return "school";
+    return null;
+  } catch { return "read-failed"; }
+}
+const heldFor = (r) => (NON_TRANSIENT.includes(r.reason) ? "needs-human" : "mac-busy");
+// After an automatic press: what the case and its trace say.
+function pressed(c, r, d, extra = {}) {
+  const sname = c.school;
+  if (r.ok && r.sent === true) return "sent";
+  if (r.sent === "unknown") { updateCase(c.id, { queue: "waiting", waitReason: "needs-human" }); tr(sname, c.id, { station: extra.station || "send", outcome: "unknown", reason: r.reason }); return "unknown"; }
+  const why = heldFor(r);
+  if (c.waitReason !== why || why === "needs-human") tr(sname, c.id, { station: extra.station || "send", outcome: "refused", reason: r.reason });
+  if (!extra.keepQueue) updateCase(c.id, { queue: "waiting", waitReason: why });
+  return "refused";
+}
+
+// The brain, one case at a time (a run is minutes long: cases.json is never held in memory across it).
+async function brainStage({ only = null, max = MAX_BRAIN_PER_TICK, dryRun = false } = {}) {
+  const res = { ran: 0, skipped: 0, parked: 0, results: [] };
+  for (const sname of wantSchools()) {
+    const store = load(), meta = loadMeta();
+    for (const c of store.cases.filter((x) => x.school === sname && isWa(x) && (only ? x.id === only : x.queue === "new"))) {
+      const raw = loadRaw(c);
+      if (!only) {
+        const park = (queue, why) => { res.parked++; if (!dryRun) updateCase(c.id, { queue, waitReason: why }); };
+        if (meta[c.id]?.catchUp) { park("waiting", "caught-up"); continue; }
+        if (raw?.answeredBy) { park("done", "answered"); continue; }
+        if (!raw || raw.chat !== "admin") { park("waiting", "not-reply-chat"); continue; }
+        if (Date.now() - new Date(c.openedAt).getTime() >= ASK_MAX_MS) { park("waiting", "too-old"); continue; }
+        if (raw.voicePending || !String(raw.text || "").trim() || (c.brainRetryAt && new Date(c.brainRetryAt) > now())) { res.skipped++; continue; }
+      }
+      if (res.ran >= max) { res.skipped++; continue; }
+      res.ran++;
+      if (dryRun) { res.results.push({ case: c.id, would: "think" }); continue; }
+      let r; try { r = await think(sname, c.id); } catch (e) { r = { ok: false, error: "think-threw: " + String(e.message || e).slice(0, 80) }; updateCase(c.id, { queue: "waiting", waitReason: "brain-failed" }); }
+      res.results.push({ case: c.id, ok: r.ok, ...(r.ok ? { queue: r.queue, waitReason: r.waitReason, playbook: r.verdict?.playbook } : { error: r.error }) });
+    }
+  }
+  return { ok: res.results.every((r) => r.ok), ...res };
+}
+async function brain() {
+  const only = flagVal("case", null), r = await brainStage({ only, max: only ? 1 : Number(flagVal("max", MAX_BRAIN_PER_TICK)), dryRun: hasFlag("dry-run") });
+  if (only && !r.ran) { out({ ok: false, error: "no such case: " + only }); process.exitCode = 1; return; }
+  out(r);
+}
+
+// One pending attachment per run, whatever the switch says: it completes a reply a person or the loop already sent.
+function drainAttachments(budget) {
+  const meta = loadMeta(), store = load();
+  const id = Object.keys(meta).find((k) => meta[k].attachPending?.length && store.cases.some((c) => c.id === k));
+  if (!id) return { pending: 0 };
+  const c = store.cases.find((x) => x.id === id), m = meta[id], n = m.attachPending.length;
+  if (m.sendUnknown) return { pending: n, case: id, held: "send-unknown" };
+  if (Date.now() - new Date(m.sentAt || 0).getTime() > PENDING_MAX_MS) { patchMeta(id, (x) => { delete x.attachPending; }); tr(c.school, id, { station: "send", outcome: "attach-dropped", reason: "too-old" }); return { pending: 0, dropped: id }; }
+  if (budget.pressed) return { pending: n, case: id, held: "busy" };
+  const a = m.attachPending[0];
+  const r = a.kind === "video" ? autoPress(c, "", { name: "attach", file: a.path }) : autoPress(c, a.url, { name: "guide-" + a.slug });
+  budget.pressed = true;
+  if (r.ok && r.sent === true) { patchMeta(id, (x) => { x.attachPending = (x.attachPending || []).slice(1); if (!x.attachPending.length) delete x.attachPending; }); tr(c.school, id, { station: "send", outcome: "attached", reason: a.kind }); return { pending: n - 1, case: id, sent: a.kind }; }
+  if (r.sent === "unknown") { tr(c.school, id, { station: "send", outcome: "unknown", reason: r.reason }); return { pending: n, case: id, unknown: r.reason }; }
+  if (NON_TRANSIENT.includes(r.reason)) { patchMeta(id, (x) => { x.attachPending = (x.attachPending || []).slice(1); }); tr(c.school, id, { station: "send", outcome: "attach-dropped", reason: r.reason }); }
+  return { pending: n, case: id, refused: r.reason };
+}
+
+const CAN_RETRY = [null, undefined, "shadow", "auto-off", "mac-busy", "daily-cap"];
+function autoStage({ dryRun = false, budget = { pressed: false } } = {}) {
+  const st = autoState(), conf = autopilot(), res = { mode: st.mode, decided: 0, would: 0, sent: 0, decisions: [] };
+  res.attachments = dryRun ? { pending: Object.values(loadMeta()).filter((m) => m.attachPending?.length).length } : drainAttachments(budget);
+  let sentToday = sentTodayCount();
+  for (const sname of wantSchools()) {
+    const cfg = school(sname), store = load(), meta = loadMeta();
+    for (const c of store.cases.filter((x) => x.school === sname && isWa(x) && x.queue === "waiting" && CAN_RETRY.includes(x.waitReason))) {
+      const verdict = readVerdict(sname, c.id), raw = loadRaw(c), m = meta[c.id] || {};
+      if (!verdict || !raw || m.sendUnknown) continue;
+      const d = decideVerdict({ case: c, raw, verdict, now: Date.now(), sentToday, switchOn: st.on, config: conf, meta: m, cfg });
+      res.decided++; if (d.would) res.would++;
+      res.decisions.push({ case: c.id, would: d.would, mode: d.mode, reasons: d.reasons });
+      if (dryRun) continue;
+      if (!d.would) {
+        const why = d.waitReason, final = d.reasons.includes("answered") ? { queue: "done", waitReason: "answered" } : { queue: "waiting", waitReason: why };
+        if (c.waitReason !== why) tr(sname, c.id, { station: "send", outcome: "held", reason: why });
+        updateCase(c.id, final); continue;
+      }
+      if (d.mode === "shadow") {
+        const why = conf.enabled === true ? "auto-off" : "shadow";
+        if (m.shadowMode !== d.mode || c.waitReason !== why) { recordDecision(d); tr(sname, c.id, { station: "send", outcome: "shadow", reason: why }); patchMeta(c.id, (x) => { x.shadowMode = d.mode; }); }
+        updateCase(c.id, { waitReason: why }); continue;
+      }
+      if (budget.pressed) continue; // one message per run
+      const fresh = freshAnswered(cfg, raw);
+      if (fresh === "read-failed") { updateCase(c.id, { waitReason: "mac-busy" }); continue; }
+      if (fresh) { tr(sname, c.id, { station: "send", outcome: "held", reason: "answered" }); updateCase(c.id, { queue: "done", waitReason: "answered" }); continue; }
+      const r = autoPress(c, d.text, { name: "auto" });
+      budget.pressed = true; // a refusal would repeat for the next case: try again next run
+      const o = pressed(c, r, d);
+      if (o !== "sent") continue;
+      const sent = new Date(r.at || Date.now()).toISOString(), pend = d.attach.filter((a) => (a.kind === "video" && a.path) || (a.kind === "guide" && a.url)).map((a) => ({ kind: a.kind, slug: a.slug, ...(a.path ? { path: a.path } : { url: a.url }) }));
+      patchMeta(c.id, (x) => { x.sentAt = sent; x.sentRow = r.row; x.sendRequested = true; x.sendRequestedAt ||= sent; x.autoSent = true; if (pend.length) x.attachPending = pend; });
+      try { writePrivateJson(rawPath(c), { ...raw, reply: d.text, scrubbedReply: null }); } catch { /* the sent reply is the record in WhatsApp */ }
+      updateCase(c.id, { queue: "sent", waitReason: null, deliveredVia: "whatsapp", stage: "kb", waitingOn: "agent", lane: laneFor("kb") });
+      recordDecision(d); tr(sname, c.id, { station: "send", outcome: "sent", reason: "auto" });
+      res.sent++; sentToday++;
+    }
+  }
+  return { ok: true, ...res };
+}
+async function auto() { out(autoStage({ dryRun: hasFlag("dry-run") })); }
+
+// A reply from the school after ours: a yes closes the case, a no hands it to a person.
+const YES = /^(ايوه|ايوة|اي|نعم|اشتغل|اشتغلت|شغال|شغاله|تمام|الحمد لله|شكرا|جزاك|جزاكم|يعطيك|ok|okay|yes|works|working|thanks|thank)/;
+const NO = /^(لا|ما اشتغل|ما شغال|لسه|لسا|ما اتحل|مازال|no|not working|still)/;
+function followupStage({ dryRun = false, budget = { pressed: false } } = {}) {
+  const st = autoState(), conf = autopilot(), res = { mode: st.mode, checked: 0, due: 0, sent: 0, closed: 0 };
+  const sentIds = sentTodayIds();
+  for (const sname of wantSchools()) {
+    const cfg = school(sname), store = load(), meta = loadMeta();
+    const cases = store.cases.filter((x) => x.school === sname && isWa(x) && ["sent", "followup"].includes(x.queue) && meta[x.id]?.sentAt);
+    if (!cases.length) continue;
+    let msgs = []; try { msgs = readMessages(cfg, { chats: ["admin"], sinceTs: Math.floor(Math.min(...cases.map((x) => new Date(meta[x.id].sentAt).getTime())) / 1000) - 5 }).filter((m) => m.me !== 1); } catch { /* no read: only the clock decides */ }
+    for (const c of cases) {
+      const m = meta[c.id], at = new Date(m.sentAt).getTime(), age = Date.now() - at; res.checked++;
+      const replies = msgs.filter((x) => x.ts * 1000 > at && x.text).map((x) => fold(x.text).trim());
+      const yes = replies.some((t) => YES.test(t)), no = !yes && replies.some((t) => NO.test(t));
+      if (yes || no || age >= QUIET_DONE_MS) {
+        const o = yes ? ["yes", "done", null] : no ? ["wrong", "waiting", "needs-human"] : ["quiet", "done", null];
+        res.closed++; if (dryRun) continue;
+        tr(sname, c.id, { station: "keep", outcome: o[0] }); updateCase(c.id, { queue: o[1], waitReason: o[2] }); continue;
+      }
+      const v = readVerdict(sname, c.id);
+      if (c.queue !== "sent" || m.followupAt || age < FOLLOWUP_AFTER_MS || !(v && (v.fix || (v.attach || []).some((a) => a.kind === "guide")))) continue;
+      if (m.attachPending?.length || m.sendUnknown) continue; // the reply is not complete yet
+      res.due++; if (dryRun) continue;
+      if (st.mode !== "live") { if (m.followupShadow !== st.mode) { tr(sname, c.id, { station: "followup", outcome: "shadow", reason: conf.enabled === true ? "auto-off" : "shadow" }); patchMeta(c.id, (x) => { x.followupShadow = st.mode; }); } continue; }
+      if (!sentIds.has(c.id) && sentIds.size >= (Number(conf.max_auto_per_day) || 20)) continue; // the cap counts cases; a case that went out today is already in it
+      if (budget.pressed || replies.length) continue; // the school is talking about it already: no nudge
+      const r = autoPress(c, FOLLOWUP_LINE, { name: "followup" });
+      budget.pressed = true;
+      const o = pressed(c, r, null, { station: "followup", keepQueue: true });
+      if (o === "sent") { patchMeta(c.id, (x) => { x.followupAt = iso(); }); updateCase(c.id, { queue: "followup", waitReason: null }); tr(sname, c.id, { station: "followup", outcome: "sent", reason: "auto" }); res.sent++; sentIds.add(c.id); }
+    }
+  }
+  return { ok: true, ...res };
+}
+async function followup() { out(followupStage({ dryRun: hasFlag("dry-run") })); }
+
+function traceCmd() {
+  const id = argv[1];
+  if (!id) { out({ ok: false, error: "usage: loop.mjs trace <caseId>" }); process.exitCode = 2; return; }
+  out({ case: id, lines: trace.read(caseSchool(id), id) });
+}
+
+const tickLock = () => path.join(stateDir(), "tick.lock");
+function takeTickLock() {
+  fs.mkdirSync(stateDir(), { recursive: true });
+  for (let i = 0; i < 2; i++) {
+    try { const fd = fs.openSync(tickLock(), "wx"); fs.writeSync(fd, JSON.stringify({ pid: process.pid, at: iso() })); fs.closeSync(fd); return true; }
+    catch {
+      const held = readJson(tickLock(), null), since = held?.at ? new Date(held.at).getTime() : 0;
+      if (Date.now() - since < 30 * 60e3) return false; // a brain run takes minutes: a held lock is a run in progress
+      fs.rmSync(tickLock(), { force: true });
+    }
+  }
+  return false;
+}
+// ingest -> brain -> auto -> followup. Never throws; a failed stage is in its own key of the JSON line and the rest still run.
+async function tick() {
+  if (!takeTickLock()) { out({ ok: true, skipped: "tick-running" }); return; }
+  const res = { ok: true, at: iso() }, budget = { pressed: false }, errors = [];
+  const stage = async (name, fn) => {
+    try { res[name] = await fn(); if (res[name] && res[name].ok === false) errors.push(name); }
+    catch (e) { res[name] = { ok: false, error: String(e.message || e).split("\n")[0].slice(0, 160) }; errors.push(name); }
+  };
+  try {
+    if (!hasFlag("no-ingest")) await stage("ingest", async () => { const prev = process.exitCode; process.exitCode = 0; await ingest(); const code = process.exitCode; process.exitCode = prev; return { ok: !code }; });
+    await stage("brain", () => brainStage({ max: Number(flagVal("max", MAX_BRAIN_PER_TICK)) }));
+    await stage("auto", () => autoStage({ budget }));
+    await stage("followup", () => followupStage({ budget }));
+  } finally { if (readJson(tickLock(), {}).pid === process.pid) fs.rmSync(tickLock(), { force: true }); }
+  res.ok = errors.length === 0; if (errors.length) res.errors = errors;
+  out(res); process.exitCode = 0; // the app reads the JSON line; a stage's failure is data, not a crash
+}
+
 const TRIAL_CMDS = ["pull", "close", "mark", "kbdraft", "scorecard"];
-const USAGE = "usage: loop.mjs <ingest|inbox|read|classify|sla|promote|digest|ledger|bench|run|pin|propose|send|outgoing|check|status|" + TRIAL_CMDS.join("|") + "> [args]";
-const table = { ingest, inbox, read, classify, sla, promote, digest, ledger, bench, run, pin, propose, send, outgoing, check, status, pull, close, mark, kbdraft, scorecard };
+const BRAIN_CMDS = ["tick", "brain", "auto", "followup", "trace", "auto-switch"]; // one JSON line, also on failure
+const USAGE = "usage: loop.mjs <ingest|inbox|read|classify|sla|promote|digest|ledger|bench|run|pin|propose|send|outgoing|check|status|" + [...TRIAL_CMDS, ...BRAIN_CMDS].join("|") + "> [args]";
+const table = { ingest, inbox, read, classify, sla, promote, digest, ledger, bench, run, pin, propose, send, outgoing, check, status, pull, close, mark, kbdraft, scorecard, tick, brain, auto, followup, trace: traceCmd, "auto-switch": autoSwitch };
 if (!table[cmd]) { console.error(USAGE); process.exit(2); }
 try { await table[cmd](); } catch (e) {
-  if (TRIAL_CMDS.includes(cmd)) { out({ ok: false, error: String(e.message || e).split("\n")[0] }); process.exit(1); }
+  if (TRIAL_CMDS.includes(cmd) || BRAIN_CMDS.includes(cmd)) { out({ ok: false, error: String(e.message || e).split("\n")[0] }); process.exit(1); }
   console.error("loop " + cmd + ": " + (e.stack || e.message)); process.exit(1);
 }

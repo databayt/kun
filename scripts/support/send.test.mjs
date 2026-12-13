@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { runSend, checkText, norm, REASONS } from "./send.mjs";
+import { runSend, checkText, norm, REASONS, checkAttach, isMediaRow } from "./send.mjs";
 
 const CFG = { name: "demo", replyChat: 6, readOnlyChats: [7] };
 const TEXT = "Please open the login page and tap the green button.";
@@ -26,6 +26,9 @@ function mac(o = {}) {
     clear: () => { act("clear"); s.comp = ""; },
     submit: () => { act("submit"); s.sentText = s.comp; s.comp = ""; s.afterSubmit?.(); return { ok: true }; },
     ownEventAt: () => s.own ?? null,
+    fillFile: (f) => { act("fillFile"); if (s.fileFails) return { ok: false }; s.file = f; return { ok: true }; },
+    previewReady: () => (s.pvNever ? false : !!s.file),
+    cancel: () => { act("cancel"); s.file = null; },
   };
   return d;
 }
@@ -164,4 +167,66 @@ test("norm strips marks and folds whitespace", () => { assert.equal(norm(MARK + 
 test("a person comes back after the fill: our own text is taken out of our own chat, nothing is pressed", async () => {
   const d = mac({ idles: [500, 1] });
   const r = await go(d); assert.equal(r.reason, "user-active"); assert.equal(r.sent, false); assert.deepEqual(actions(d), ["fill", "clear"]); assert.equal(d.s.comp, "");
+});
+
+// ── --attach ─────────────────────────────────────────────────────────────────────────────────
+const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "media-"));
+fs.writeFileSync(path.join(ROOT, "how-to.mp4"), "v"); fs.writeFileSync(path.join(ROOT, "note.pdf"), "p"); fs.writeFileSync(path.join(ROOT, "empty.png"), ""); fs.writeFileSync(path.join(ROOT, "x.exe"), "x");
+const OUT = fs.mkdtempSync(path.join(os.tmpdir(), "outside-")); fs.writeFileSync(path.join(OUT, "secret.png"), "s"); fs.symlinkSync(path.join(OUT, "secret.png"), path.join(ROOT, "link.png"));
+const att = (d, file, o = {}, extra = {}) => runSend({ cfg: CFG, text: "", attach: file, attachRoots: [ROOT], driver: d, db: db(d, o), confirmMs: 0, pollMs: 0, openWaitMs: 0, previewMs: 0, sleep: async () => {}, ...extra });
+const mediaRow = (pk, chat, type = 2, media = 1) => ({ pk, chat, text: "", type, media });
+
+test("checkAttach: allowlist, extension, existence, symlink escape, relative path", () => {
+  const ok = (f) => checkAttach("demo", f, { roots: [ROOT] });
+  assert.equal(ok(path.join(ROOT, "how-to.mp4")).ok, true);
+  assert.equal(ok(path.join(ROOT, "how-to.mp4")).file, fs.realpathSync(path.join(ROOT, "how-to.mp4")));
+  assert.equal(ok(path.join(ROOT, "missing.mp4")).reason, "attach-missing");
+  assert.equal(ok(path.join(ROOT, "empty.png")).reason, "attach-missing");
+  assert.equal(ok(path.join(ROOT, "x.exe")).reason, "attach-not-allowed");
+  assert.equal(ok(path.join(ROOT, "link.png")).reason, "attach-not-allowed", "a symlink out of the root");
+  assert.equal(ok(path.join(OUT, "secret.png")).reason, "attach-not-allowed");
+  assert.equal(ok(path.join(ROOT, "..", "etc", "passwd.png")).reason, "attach-not-allowed");
+  assert.equal(ok("how-to.mp4").reason, "attach-not-allowed");
+  assert.equal(ok(ROOT + "-evil/how-to.mp4").reason, "attach-not-allowed", "a sibling folder sharing the prefix");
+  assert.equal(isMediaRow({ type: 0, media: 1 }), false, "a text row with a link preview is not media");
+  assert.equal(isMediaRow({ type: 2, media: 1 }), true);
+});
+test("attach: the file is pasted once, the media row in the reply chat confirms it", async () => {
+  const d = mac(); const r = await att(d, path.join(ROOT, "how-to.mp4"), { rows: () => [mediaRow(101, 6)] });
+  assert.deepEqual({ ok: r.ok, sent: r.sent, row: r.row, chat: r.chat }, { ok: true, sent: true, row: 101, chat: 6 });
+  assert.deepEqual(actions(d), ["fillFile", "submit"]); assert.equal(d.s.file, fs.realpathSync(path.join(ROOT, "how-to.mp4")));
+  const l = sends().at(-1); assert.equal(l.attach, true); assert.equal(JSON.stringify(l).includes("how-to"), false);
+});
+test("attach: another chat open is selected first; --auto refuses to", async () => {
+  const d = mac({ open: "Room Beta" }); assert.equal((await att(d, path.join(ROOT, "note.pdf"), { rows: () => [mediaRow(102, 6, 8)] })).sent, true); assert.deepEqual(actions(d), ["openChat", "fillFile", "submit"]);
+  const e = mac({ open: "Room Beta" }); assert.equal((await att(e, path.join(ROOT, "note.pdf"), {}, { auto: true })).reason, "wrong-chat-open"); assert.deepEqual(actions(e), []);
+});
+test("attach: missing, not allowed, bad extension: refused before any driver call", async () => {
+  for (const [f, reason] of [[path.join(ROOT, "nope.mp4"), "attach-missing"], [path.join(OUT, "secret.png"), "attach-not-allowed"], [path.join(ROOT, "x.exe"), "attach-not-allowed"]]) {
+    const d = mac(); const r = await att(d, f); assert.equal(r.reason, reason); assert.equal(r.sent, false); assert.deepEqual(actions(d), []);
+  }
+});
+test("attach: no preview appears: the preview is closed, nothing is pressed", async () => {
+  const d = mac({ pvNever: true }); const r = await att(d, path.join(ROOT, "how-to.mp4"));
+  assert.equal(r.reason, "fill-failed"); assert.equal(r.sent, false); assert.deepEqual(actions(d), ["fillFile", "cancel"]);
+  const e = mac({ fileFails: true }); assert.equal((await att(e, path.join(ROOT, "how-to.mp4"))).reason, "fill-failed");
+});
+test("attach: a person comes back before the press: preview closed, not pressed; the same gates as text", async () => {
+  const d = mac({ idles: [500, 1] }); const r = await att(d, path.join(ROOT, "how-to.mp4"));
+  assert.equal(r.reason, "user-active"); assert.deepEqual(actions(d), ["fillFile", "cancel"]);
+  assert.equal((await att(mac({ comp: "draft" }), path.join(ROOT, "how-to.mp4"))).reason, "composer-not-empty");
+  assert.equal((await att(mac({ locked: true }), path.join(ROOT, "how-to.mp4"))).reason, "locked");
+  const f = mac(); const orig = f.fillFile; f.fillFile = (x) => { const r2 = orig(x); f.s.open = "Room Beta"; return r2; };
+  assert.equal((await att(f, path.join(ROOT, "how-to.mp4"))).reason, "title-changed"); assert.equal(actions(f).includes("submit"), false);
+});
+test("attach: no media row = unknown and one press; a plain text row or a media row in another chat is not confirmation", async () => {
+  const d = mac(); const r = await att(d, path.join(ROOT, "how-to.mp4"), { rows: () => [{ pk: 103, chat: 6, text: "hello", type: 0, media: 1 }] });
+  assert.equal(r.sent, "unknown"); assert.equal(r.reason, "row-not-confirmed"); assert.equal(actions(d).filter((a) => a === "submit").length, 1);
+  const e = mac(); const w = await att(e, path.join(ROOT, "how-to.mp4"), { rows: () => [mediaRow(150, 9)] });
+  assert.equal(w.reason, "wrong-chat"); assert.equal(w.sent, "unknown"); assert.equal(w.row, 150);
+});
+test("attach --check: reads only, no clipboard, no file action", async () => {
+  const d = mac(); const r = await att(d, path.join(ROOT, "how-to.mp4"), {}, { check: true });
+  assert.equal(r.ok, true); assert.equal(r.check, true); assert.deepEqual(actions(d), []);
+  assert.equal((await att(mac(), path.join(ROOT, "nope.mp4"), {}, { check: true })).reason, "attach-missing");
 });

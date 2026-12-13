@@ -114,6 +114,7 @@ Draft the replies for the open cases of school {{school}} that wait for an answe
 - Lane questions (when you ask the owner anything, ask only these; a lane question replaces a generic one about the same choice): {{lane_questions}}
 - School: {{school}}; its config is the file of that name in scripts/support/schools. One school per run.
 - Language and tone: {{reply_language}}; calm, short, no promise of a date we do not own.
+- Voice: follow departments/support/voice.md (1 to 3 short lines in the asker's language; acknowledge, answer, one next step; never a hand-off line, never a PIN; a guide or a video is its own message after the text).
 - Send rule: {{gate_rule}}.
 - Today: {{today}}
 
