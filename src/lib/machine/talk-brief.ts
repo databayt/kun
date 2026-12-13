@@ -17,6 +17,9 @@ export interface BriefWho {
   repo?: string;
 }
 
+/** Bump when the brief's shape changes: the shared cache outlives a deploy, and an old brief would be served for its TTL. */
+export const BRIEF_VERSION = "v2";
+
 /** A brief is rebuilt after this long; the stale one is still served while the new one builds. */
 export const BRIEF_TTL_MS = 10 * 60_000;
 /** The cache keeps an entry a little longer than it is fresh, so a stale brief is there to serve. */
@@ -28,7 +31,7 @@ const building = new Map<string, Promise<string | null>>();
 const keyOf = (w: BriefWho) =>
   `${w.login}|${w.dept ?? ""}|${w.repo ?? ""}|${w.lang}`;
 const cacheUrl = (key: string) =>
-  `https://kun-brief.internal/v1/${encodeURIComponent(key)}`;
+  `https://kun-brief.internal/${BRIEF_VERSION}/${encodeURIComponent(key)}`;
 
 /** The Workers cache, or null outside Workers (local dev, tests). */
 function sharedCache(): Cache | null {

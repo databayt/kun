@@ -100,7 +100,7 @@ describe("voice text", () => {
 
 describe("unref (voice reads no issue numbers)", () => {
   it("drops repo-qualified, short and bare references", () => {
-    expect(unref("- abdout (Abdout) tech · online · on databayt/codebase#5")).toBe("- abdout (Abdout) tech · online ·");
+    expect(unref("- abdout (Abdout) tech · online · on databayt/codebase#5")).toBe("- abdout (Abdout) tech · online");
     expect(unref("- machine#169 [in_progress, P1] Issues tab narrows")).toBe("- [in_progress, P1] Issues tab narrows");
     expect(unref("see #12 later")).toBe("see later");
   });

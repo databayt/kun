@@ -28,7 +28,10 @@ export function unlink(text: string): string {
 
 /** Issue references (databayt/codebase#5, machine#169, #12) out: a voice reads them aloud. */
 export function unref(text: string): string {
-  return text.replace(/\s*(?:on\s+)?(?:[\w.-]+\/)?[\w.-]*#\d+\b/g, "").replace(/ {2,}/g, " ");
+  return text
+    .replace(/\s*(?:on\s+)?(?:[\w.-]+\/)?[\w.-]*#\d+\b/g, "")
+    .replace(/ {2,}/g, " ")
+    .replace(/\s*·\s*$/gm, "");
 }
 
 /** The sprint line and the top `n` tasks, without their URLs. */

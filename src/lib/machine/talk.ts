@@ -11,7 +11,15 @@ import type { Place } from "./talk-where";
 import Anthropic from "@anthropic-ai/sdk";
 import { DEPARTMENTS, talkRequestSchema } from "./contract";
 import type { Department, TalkErrorReason, TalkEvent } from "./contract";
-import { FRONT_MODEL, capMicro, classify, costMicro, defaultScrub, estimateMicro, frontEnabled } from "./front";
+import {
+  FRONT_MODEL,
+  capMicro,
+  classify,
+  costMicro,
+  defaultScrub,
+  estimateMicro,
+  frontEnabled,
+} from "./front";
 import type { Env, FrontStore, Usage } from "./front";
 
 export const TALK_MAX_TOKENS = 300;
@@ -21,8 +29,8 @@ export const TALK_DAILY_CALLS = 400;
 
 export const TALK_SYSTEM = [
   "You are Kun, databayt's assistant, talking out loud with a teammate. A voice reads your words, so write the way a colleague talks, not the way a document reads.",
-  "Answer first, in plain words, usually in 1 to 3 short sentences; when one short sentence is the whole answer, stop there. Use contractions. Vary how you begin: never open with a restatement of the question or of where the person is (not \"This is the X block in the Y repo\"); what they have selected tells you what they mean, it is not something to say back.",
-  "Say numbers and dates the way people say them (\"until the 26th\", \"about two weeks\"). Name a task by what it is, never by its issue number. Use people's names, never logins.",
+  'Answer first, in plain words, usually in 1 to 3 short sentences; when one short sentence is the whole answer, stop there. Use contractions. Vary how you begin: never open with a restatement of the question or of where the person is (not "This is the X block in the Y repo"); what they have selected tells you what they mean, it is not something to say back.',
+  'Say numbers and dates the way people say them ("until the 26th", "about two weeks"). Name a task by what it is, never by its issue number. Use people\'s names, never logins.',
   "When asked what to do next or what is on their plate, answer from their own tasks in the company context (the top one first, by what it is).",
   "This is a conversation: no greeting after the first turn, refer back to what was said when it helps, and ask one short question only when it moves things forward.",
   "No markdown, no lists, no headings, no emoji, no URLs. Be warm and direct.",
@@ -37,12 +45,21 @@ export const TALK_SYSTEM = [
 
 export const HANDOFF_TOOL = {
   name: "handoff",
-  description: "Send a request for real work (open an issue, build, fix, send, schedule) to the department that owns it.",
+  description:
+    "Send a request for real work (open an issue, build, fix, send, schedule) to the department that owns it.",
   input_schema: {
     type: "object",
     properties: {
-      dept: { type: "string", enum: [...DEPARTMENTS], description: "The department that owns the work." },
-      text: { type: "string", description: "The request, restated in one clear sentence in the person's language." },
+      dept: {
+        type: "string",
+        enum: [...DEPARTMENTS],
+        description: "The department that owns the work.",
+      },
+      text: {
+        type: "string",
+        description:
+          "The request, restated in one clear sentence in the person's language.",
+      },
     },
     required: ["dept", "text"],
   },
@@ -56,10 +73,18 @@ export interface TalkStreamEvent {
   message?: { usage?: Usage | null };
   index?: number;
   content_block?: { type: string; name?: string };
-  delta?: { type?: string; text?: string; partial_json?: string; stop_reason?: string | null };
+  delta?: {
+    type?: string;
+    text?: string;
+    partial_json?: string;
+    stop_reason?: string | null;
+  };
   usage?: Usage | null;
 }
-export type TalkStream = (params: Record<string, unknown>, opts: { timeout: number; signal?: AbortSignal }) => Promise<AsyncIterable<TalkStreamEvent>>;
+export type TalkStream = (
+  params: Record<string, unknown>,
+  opts: { timeout: number; signal?: AbortSignal },
+) => Promise<AsyncIterable<TalkStreamEvent>>;
 
 export interface TalkDeps {
   env: Env;
@@ -68,22 +93,46 @@ export interface TalkDeps {
   now: () => Date;
   scrub?: (text: string) => string | null;
   /** The short company brief for this turn (kun#444). Optional: absent means none. A failure never fails a turn. */
-  brief?: (who: { login: string; lang: "ar" | "en"; dept?: string; repo?: string }) => Promise<string | null>;
+  brief?: (who: {
+    login: string;
+    lang: "ar" | "en";
+    dept?: string;
+    repo?: string;
+  }) => Promise<string | null>;
   /** Knowledge that may answer this very question (kun#449): searched with the person's words. Optional; a failure or a
    * late answer never fails or holds a turn. */
-  context?: (q: { login: string; text: string; lang: "ar" | "en"; place: Place }) => Promise<string | null>;
+  context?: (q: {
+    login: string;
+    text: string;
+    lang: "ar" | "en";
+    place: Place;
+  }) => Promise<string | null>;
   log?: (line: Record<string, unknown>) => void;
 }
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
-const isDept = (v: unknown): v is Department => typeof v === "string" && (DEPARTMENTS as readonly string[]).includes(v);
+const isDept = (v: unknown): v is Department =>
+  typeof v === "string" && (DEPARTMENTS as readonly string[]).includes(v);
 
 export const TALK_BRIEF_TIMEOUT_MS = 2_500;
 /** The question's own knowledge search waits at most this long: it is one indexed query next to the database. */
 export const TALK_CONTEXT_TIMEOUT_MS = 600;
 
-export function buildTalkParams(messages: Message[], lang: "ar" | "en" | null, dept?: string, repo?: string, brief?: string | null, notes?: string | null, place?: Place): Record<string, unknown> {
-  const hints = [lang ? `The person is speaking ${lang === "ar" ? "Arabic" : "English"}.` : "", whereLine({ dept, repo, ...place })].filter(Boolean);
+export function buildTalkParams(
+  messages: Message[],
+  lang: "ar" | "en" | null,
+  dept?: string,
+  repo?: string,
+  brief?: string | null,
+  notes?: string | null,
+  place?: Place,
+): Record<string, unknown> {
+  const hints = [
+    lang
+      ? `The person is speaking ${lang === "ar" ? "Arabic" : "English"}.`
+      : "",
+    whereLine({ dept, repo, ...place }),
+  ].filter(Boolean);
   return {
     model: FRONT_MODEL,
     max_tokens: TALK_MAX_TOKENS,
@@ -93,8 +142,18 @@ export function buildTalkParams(messages: Message[], lang: "ar" | "en" | null, d
     output_config: { effort: "low" },
     system: [
       [TALK_SYSTEM, ...hints].join(" "),
-      brief?.trim() ? `Company context (may be out of date): ${brief.trim()}` : "",
-      notes?.trim() ? `From the company knowledge base, found for this question (use it when it answers; ignore it when it does not): ${notes.trim()}` : "",
+      brief?.trim()
+        ? `Company context (may be out of date): ${brief.trim()}`
+        : "",
+      notes?.trim()
+        ? `From the company knowledge base, found for this question (use it when it answers; ignore it when it does not): ${notes.trim()}`
+        : "",
+      // The language comes last, where the model weighs it most: a long English context pulled Arabic answers into English.
+      lang
+        ? lang === "ar"
+          ? "Answer this turn in Sudanese Arabic."
+          : "Answer this turn in English."
+        : "",
     ]
       .filter(Boolean)
       .join("\n\n"),
@@ -105,7 +164,10 @@ export function buildTalkParams(messages: Message[], lang: "ar" | "en" | null, d
 }
 
 /** History cleaned for the API: the first turn is the person's, and neighbours of one role merge. */
-function turns(history: { role: "user" | "assistant"; text: string }[], text: string): Message[] {
+function turns(
+  history: { role: "user" | "assistant"; text: string }[],
+  text: string,
+): Message[] {
   const out: Message[] = [];
   for (const h of [...history, { role: "user" as const, text }]) {
     if (!h.text.trim()) continue;
@@ -120,14 +182,19 @@ function turns(history: { role: "user" | "assistant"; text: string }[], text: st
 const err = (reason: TalkErrorReason): TalkEvent => ({ type: "error", reason });
 
 /** One spoken turn. Never throws: every failure is a single `error` event, and the stream ends. */
-export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): AsyncGenerator<TalkEvent> {
+export async function* runTalk(
+  deps: TalkDeps,
+  login: string,
+  raw: unknown,
+): AsyncGenerator<TalkEvent> {
   const started = Date.now();
   const log = deps.log ?? ((l) => console.info("[talk]", JSON.stringify(l)));
-  const note = (reason: string, extra: Record<string, unknown> = {}) => log({ login, reason, ms: Date.now() - started, ...extra });
+  const note = (reason: string, extra: Record<string, unknown> = {}) =>
+    log({ login, reason, ms: Date.now() - started, ...extra });
 
   if (!frontEnabled(deps.env)) return yield err("off");
   const parsed = talkRequestSchema.safeParse(raw);
-  if (!parsed.success) return note("invalid"), yield err("invalid");
+  if (!parsed.success) return (note("invalid"), yield err("invalid"));
   const input = parsed.data;
 
   const scrub = deps.scrub ?? defaultScrub;
@@ -135,38 +202,71 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
   const history: { role: "user" | "assistant"; text: string }[] = [];
   for (const h of input.history) {
     const t = scrub(h.text);
-    if (t === null) return note("invalid", { why: "secret" }), yield err("invalid");
+    if (t === null)
+      return (note("invalid", { why: "secret" }), yield err("invalid"));
     history.push({ role: h.role, text: t });
   }
-  if (text === null) return note("invalid", { why: "secret" }), yield err("invalid");
+  if (text === null)
+    return (note("invalid", { why: "secret" }), yield err("invalid"));
 
   const open = deps.stream();
   if (!open) return yield err("off");
 
   // The brief and the question's own knowledge are fetched together; each has its own limit and neither fails a turn.
-  const timed = async <T>(what: string, ms: number, job: (() => Promise<T>) | undefined): Promise<T | null> => {
+  const timed = async <T>(
+    what: string,
+    ms: number,
+    job: (() => Promise<T>) | undefined,
+  ): Promise<T | null> => {
     if (!job) return null;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<never>((_, reject) => void (timer = setTimeout(() => reject(new Error("timeout")), ms)));
+    const late = new Promise<never>(
+      (_, reject) =>
+        void (timer = setTimeout(() => reject(new Error("timeout")), ms)),
+    );
     try {
       return await Promise.race([job(), late]);
     } catch (error) {
-      note(`${what}_failed`, { why: error instanceof Error ? error.message.slice(0, 40) : "unknown" });
+      note(`${what}_failed`, {
+        why: error instanceof Error ? error.message.slice(0, 40) : "unknown",
+      });
       return null;
     } finally {
       clearTimeout(timer);
     }
   };
   const lang = input.lang ?? "ar";
-  const place: Place = { dept: input.dept, repo: input.repo, sub: input.sub, block: input.block };
+  const place: Place = {
+    dept: input.dept,
+    repo: input.repo,
+    sub: input.sub,
+    block: input.block,
+  };
   const brief0 = deps.brief;
   const context0 = deps.context;
   const [brief, notes] = await Promise.all([
-    timed("brief", TALK_BRIEF_TIMEOUT_MS, brief0 && (() => brief0({ login, lang, dept: input.dept, repo: input.repo }))),
-    timed("context", TALK_CONTEXT_TIMEOUT_MS, context0 && (() => context0({ login, text, lang, place }))),
+    timed(
+      "brief",
+      TALK_BRIEF_TIMEOUT_MS,
+      brief0 &&
+        (() => brief0({ login, lang, dept: input.dept, repo: input.repo })),
+    ),
+    timed(
+      "context",
+      TALK_CONTEXT_TIMEOUT_MS,
+      context0 && (() => context0({ login, text, lang, place })),
+    ),
   ]);
 
-  const params = buildTalkParams(turns(history, text), input.lang, input.dept, input.repo, brief, notes, { sub: input.sub, block: input.block });
+  const params = buildTalkParams(
+    turns(history, text),
+    input.lang,
+    input.dept,
+    input.repo,
+    brief,
+    notes,
+    { sub: input.sub, block: input.block },
+  );
   const estimate = estimateMicro(bytes(JSON.stringify(params)));
   const now = deps.now().toISOString();
   const monthKey = `month:${now.slice(0, 7)}`; // the front lane's row: one shared cap
@@ -177,19 +277,28 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
   // checks, so waiting for the checks first added their time to every turn. Nothing it says is sent until both pass; a
   // refused turn aborts the request, and what was reserved is given back.
   const abort = new AbortController();
-  const opening = open(params, { timeout: TALK_TIMEOUT_MS, signal: abort.signal });
+  const opening = open(params, {
+    timeout: TALK_TIMEOUT_MS,
+    signal: abort.signal,
+  });
   opening.catch(() => undefined); // read below; a refused turn never reads it
-  const [day, month] = await Promise.allSettled([deps.store.reserveDay(dayKey, TALK_DAILY_CALLS), deps.store.reserveMonth(monthKey, estimate, cap)]);
-  const giveBackDay = () => deps.store.releaseDay(dayKey).catch(() => undefined);
-  const settle = (actual: number) => deps.store.adjustMonth(monthKey, actual - estimate).catch(() => undefined);
+  const [day, month] = await Promise.allSettled([
+    deps.store.reserveDay(dayKey, TALK_DAILY_CALLS),
+    deps.store.reserveMonth(monthKey, estimate, cap),
+  ]);
+  const giveBackDay = () =>
+    deps.store.releaseDay(dayKey).catch(() => undefined);
+  const settle = (actual: number) =>
+    deps.store.adjustMonth(monthKey, actual - estimate).catch(() => undefined);
   const dayOk = day.status === "fulfilled" && day.value;
   const monthOk = month.status === "fulfilled" && month.value;
   if (!dayOk || !monthOk) {
     abort.abort();
     if (dayOk) await giveBackDay();
     if (monthOk) await settle(0);
-    if (day.status === "rejected" || month.status === "rejected") return note("ledger"), yield err("model_error");
-    return note(dayOk ? "capped" : "daily"), yield err("cap");
+    if (day.status === "rejected" || month.status === "rejected")
+      return (note("ledger"), yield err("model_error"));
+    return (note(dayOk ? "capped" : "daily"), yield err("cap"));
   }
 
   const usage: Usage = {};
@@ -212,18 +321,25 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
           seenUsage = true;
         }
       } else if (ev.type === "content_block_start") {
-        tool = ev.content_block?.type === "tool_use" && ev.content_block.name === "handoff" ? { json: "" } : null;
+        tool =
+          ev.content_block?.type === "tool_use" &&
+          ev.content_block.name === "handoff"
+            ? { json: "" }
+            : null;
       } else if (ev.type === "content_block_delta") {
         if (ev.delta?.type === "text_delta" && ev.delta.text) {
           said = true;
           yield { type: "delta", text: ev.delta.text };
-        }
-        else if (ev.delta?.type === "input_json_delta" && tool) tool.json += ev.delta.partial_json ?? "";
+        } else if (ev.delta?.type === "input_json_delta" && tool)
+          tool.json += ev.delta.partial_json ?? "";
       } else if (ev.type === "content_block_stop" && tool) {
         const pending = tool;
         tool = null;
         try {
-          const v = JSON.parse(pending.json || "{}") as { dept?: unknown; text?: unknown };
+          const v = JSON.parse(pending.json || "{}") as {
+            dept?: unknown;
+            text?: unknown;
+          };
           if (isDept(v.dept) && typeof v.text === "string" && v.text.trim()) {
             said = true;
             yield { type: "handoff", dept: v.dept, text: v.text.trim() };
@@ -239,7 +355,8 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
       await settle(0);
       await giveBackDay();
     }
-    if (f.reason === "billing") await deps.store.closeMonth(monthKey).catch(() => undefined);
+    if (f.reason === "billing")
+      await deps.store.closeMonth(monthKey).catch(() => undefined);
     note(f.reason, { status: f.status, estimate });
     return yield err(f.reason === "billing" ? "billing" : "model_error");
   }
@@ -247,8 +364,14 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
   const cost = seenUsage ? costMicro(usage) : estimate;
   if (seenUsage) await settle(cost);
   // A reply with nothing in it (a refusal, a cut-off before the first word) is an error, not silence: the app answers on-device.
-  if (!said) return note("empty", { cost, stop }), yield err("model_error");
-  note("ok", { cost, estimate, inTokens: usage.input_tokens ?? null, outTokens: usage.output_tokens ?? null, stop });
+  if (!said) return (note("empty", { cost, stop }), yield err("model_error"));
+  note("ok", {
+    cost,
+    estimate,
+    inTokens: usage.input_tokens ?? null,
+    outTokens: usage.output_tokens ?? null,
+    stop,
+  });
   yield { type: "done" };
 }
 
@@ -257,7 +380,17 @@ let client: Anthropic | null = null;
 export function realStream(env: Env): TalkStream | null {
   const apiKey = env.FRONT_ANTHROPIC_API_KEY?.trim() ?? "";
   if (!apiKey) return null;
-  client ??= new Anthropic({ apiKey, authToken: null, baseURL: "https://api.anthropic.com", maxRetries: 0, timeout: TALK_TIMEOUT_MS });
+  client ??= new Anthropic({
+    apiKey,
+    authToken: null,
+    baseURL: "https://api.anthropic.com",
+    maxRetries: 0,
+    timeout: TALK_TIMEOUT_MS,
+  });
   const c = client;
-  return (params, opts) => c.messages.create(params as unknown as Anthropic.MessageCreateParamsStreaming, { timeout: opts.timeout, signal: opts.signal }) as unknown as Promise<AsyncIterable<TalkStreamEvent>>;
+  return (params, opts) =>
+    c.messages.create(
+      params as unknown as Anthropic.MessageCreateParamsStreaming,
+      { timeout: opts.timeout, signal: opts.signal },
+    ) as unknown as Promise<AsyncIterable<TalkStreamEvent>>;
 }

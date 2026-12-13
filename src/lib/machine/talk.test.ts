@@ -375,3 +375,10 @@ describe("the spoken style (natural voice)", () => {
     expect(TALK_SYSTEM).toContain("never open with a restatement");
   });
 });
+
+describe("the language is the last word (an Arabic question got an English answer)", () => {
+  it("ends the system prompt with the turn's language", () => {
+    expect(String((buildTalkParams([], "ar", "tech", undefined, "Sprint 4") as { system: string }).system).endsWith("Answer this turn in Sudanese Arabic.")).toBe(true);
+    expect(String((buildTalkParams([], "en") as { system: string }).system).endsWith("Answer this turn in English.")).toBe(true);
+  });
+});
