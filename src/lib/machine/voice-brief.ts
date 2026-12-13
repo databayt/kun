@@ -161,7 +161,9 @@ export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInp
     if (kept.length) sections.push({ heading, parts: kept });
   };
 
-  const queries = [input.dept, input.repo, "kun machine app databayt products"].filter((q): q is string => !!q);
+  // A picked department or repo narrows the search to it; the general product notes are only for a call with no pick.
+  const picked = [input.dept, input.repo].filter((q): q is Department | string => !!q);
+  const queries: string[] = picked.length ? picked : ["kun machine app databayt products"];
   const limit = input.size === "short" ? 2 : 4;
   // Every lookup at once: one after another took ~6.5 s on Workers, past the talk brain's wait.
   const [state, tasks, online, ...found] = await Promise.all([

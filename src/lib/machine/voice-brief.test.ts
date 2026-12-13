@@ -28,6 +28,16 @@ describe("buildVoiceBrief", () => {
     expect(r.brief.indexOf("Who you are")).toBeLessThan(r.brief.indexOf("Company now"));
     expect(r.brief.indexOf("Your tasks")).toBeLessThan(r.brief.indexOf("Knowledge"));
   });
+  it("searches only the picked department and repo, the product notes only with no pick", async () => {
+    const asked = async (pick: { dept?: "sales"; repo?: string }) => {
+      const queries: string[] = [];
+      await buildVoiceBrief(deps({ search: async (q) => (queries.push(q), []) }), { ...input, ...pick });
+      return queries;
+    };
+    expect(await asked({ dept: "sales", repo: "hogwarts" })).toEqual(["sales", "hogwarts"]);
+    expect(await asked({ dept: "sales" })).toEqual(["sales"]);
+    expect(await asked({})).toEqual(["kun machine app databayt products"]);
+  });
   it("dedupes knowledge hits by path and heading", async () => {
     const r = await buildVoiceBrief(deps({ search: async () => [hit(1), hit(1)] }), { ...input, dept: "tech", repo: "kun" });
     expect(r.brief.match(/excerpt 1/g)?.length).toBe(1);
