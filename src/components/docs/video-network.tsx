@@ -333,6 +333,22 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
   );
   const [open, setOpen] = useState<Sel | null>(null);
   const [wide, setWide] = useState(false);
+  // Wide map: keep the start edge on the prose column and reach toward the window's end edge
+  // (never under the sidebar). Measured from an in-flow anchor so the card's own width never feeds back.
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const [span, setSpan] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!wide) return setSpan(null);
+    const fit = () => {
+      const r = anchorRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const room = rtl ? r.right : window.innerWidth - r.left;
+      setSpan(Math.max(r.width, Math.min(1200, room - 24)));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [wide, rtl]);
   const [boxes, setBoxes] = useState<Record<string, Box>>({});
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState(-1);
@@ -789,14 +805,13 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
 
   // ---------------------------------------------------------------- render
   return (
+    <>
+    <div ref={anchorRef} aria-hidden className="h-0 w-full" />
     <div
       dir={rtl ? "rtl" : "ltr"}
       lang={lang}
-      className={`not-prose my-6 rounded-md border bg-card/30 p-3 sm:p-4 ${
-        wide
-          ? "relative left-1/2 w-[min(calc(100vw-20rem),1200px)] -translate-x-1/2"
-          : ""
-      }`}
+      style={wide && span ? { width: span } : undefined}
+      className="not-prose relative my-6 rounded-md border bg-card/30 p-3 sm:p-4"
     >
       {/* filters */}
       <div className="mb-3 space-y-2">
@@ -981,6 +996,7 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
         </DialogContent>
       </Dialog>
     </div>
+    </>
   );
 }
 
