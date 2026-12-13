@@ -155,7 +155,8 @@ export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInp
   ]);
   add("Who you are", [whoYouAre(input.lang)]);
   add("Company now", [state]);
-  add("Your tasks", [tasks]);
+  // The short brief keeps the head of the task list (sprint line + top 8) instead of losing it to the cap.
+  add("Your tasks", [input.size === "short" && tasks ? tasks.split("\n").slice(0, 9).join("\n") : tasks]);
   add("Who is online", [online]);
 
   const seen = new Set<string>();
