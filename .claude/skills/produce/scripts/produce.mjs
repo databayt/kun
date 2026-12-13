@@ -3,7 +3,7 @@
 // 14 stages, holds the human gates, and ships an approved master to the CDN video tier. It does not
 // make video: every stage's work is done by the existing skill named in SKILL.md.
 //
-//   produce init --brand hogwarts|mkan|databayt --category <film type: introduction|feature|tutorial|…> [--subject <slug, default = the type's default>] [--lang ar,en] [--title "…"]
+//   produce init --brand hogwarts|mkan|kun|databayt --category <film type: introduction|feature|tutorial|…> [--subject <slug, default = the type's default>] [--lang ar,en] [--title "…"]
 //        (the category is normalised through types.json aliases and must be a type the brand has; id = <brand>-<type>-<subject>-v<NNN>)
 //        (the type's lane rides along: its `defaults` are kept in project.json as laneDefaults and `lock` applies them at plan.picks level;
 //        the stages of its recipe.skip are recorded as status "skipped": done and not needed for next, status and the issue)
@@ -67,7 +67,7 @@ const PUBLISH = join(HERE, "..", "..", "edit", "scripts", "media", "publish.mjs"
 const HOME = process.env.PRODUCE_HOME || join(homedir(), "media", "_projects")
 
 // Production lines, by their full names — never an abbreviation (Abdout 2026-11-21).
-const BRANDS = new Set(["hogwarts", "mkan", "databayt"])
+const BRANDS = new Set(["hogwarts", "mkan", "kun", "databayt"])
 
 // The 14 stages (blueprint §6): key, deliverable (relative to the project dir), the human gate if any.
 export const STAGES = [
@@ -312,7 +312,7 @@ function uploadToCdn(file, key) {
 // ---- init ------------------------------------------------------------------------------------
 function init() {
   const b = opt("brand"), rawCategory = opt("category")
-  if (!BRANDS.has(b) || !rawCategory) die("usage: init --brand hogwarts|mkan|databayt --category <cat> --subject <slug> [--lang ar,en] [--title …] [--markets sa,ae,eg,sd] [--slug <slug>]  (category is a film type: produce types)", 2)
+  if (!BRANDS.has(b) || !rawCategory) die("usage: init --brand hogwarts|mkan|kun|databayt --category <cat> --subject <slug> [--lang ar,en] [--title …] [--markets sa,ae,eg,sd] [--slug <slug>]  (category is a film type: produce types)", 2)
   const types = typesDoc()
   const category = types ? (types.aliases?.[rawCategory.toLowerCase()] ?? rawCategory.toLowerCase()) : rawCategory
   if (types) {

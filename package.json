@@ -4,10 +4,10 @@
   "description": "Remote AI Development Infrastructure - كن (Be!)",
   "private": true,
   "scripts": {
-    "predev": "node scripts/fetch-thmanyah.mjs && node scripts/gen-bundle.mjs",
+    "predev": "node scripts/fetch-thmanyah.mjs && node scripts/gen-bundle.mjs && node .claude/scripts/video-network.mjs --write",
     "dev": "next dev",
     "dev:turbo": "next dev --turbopack",
-    "prebuild": "node scripts/fetch-thmanyah.mjs && node scripts/gen-bundle.mjs",
+    "prebuild": "node scripts/fetch-thmanyah.mjs && node scripts/gen-bundle.mjs && node .claude/scripts/video-network.mjs --write",
     "build": "next build",
     "start": "next start",
     "postinstall": "fumadocs-mdx && prisma generate && node scripts/gen-bundle.mjs",

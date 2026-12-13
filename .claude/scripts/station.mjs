@@ -149,7 +149,7 @@ const slugify = (s) =>
     .normalize("NFKD")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "") || "piece"
-const lineOf = (repo) => ({ hogwarts: "hogwarts", mkan: "mkan", kun: "databayt", databayt: "databayt" })[repo] ?? repo
+const lineOf = (repo) => ({ hogwarts: "hogwarts", mkan: "mkan", kun: "kun", databayt: "databayt" })[repo] ?? repo
 
 function makeCtx(over = {}) {
   const fixtures = over.fixtures ?? process.env.STATION_FIXTURES ?? null
@@ -1514,10 +1514,12 @@ export function lintTypes(doc, ctxInfo = {}) {
   const slot = doc?.slot ?? "film_type"
   if (typeof slot !== "string" || !/^\w+$/.test(slot)) e("slot must be a slot name (letters, digits, underscore)")
   if (doc?.formula !== undefined && typeof doc.formula !== "string") e("formula must be a formula id")
+  for (const [b, ids] of Object.entries(doc?.brands ?? {})) for (const id of asList(ids)) if (!types[id]) e(`brands.${b}: "${id}" is not a type`)
   for (const [id, t] of Object.entries(types)) {
     const at = (m) => e(`type ${id}: ${m}`)
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) at("the id must be lowercase a-z, 0-9 and hyphens")
     for (const k of ["label", "say", "hint"]) if (!bil(t[k])) at(`${k} needs en and ar`)
+    if (doc?.purposes && !Object.keys(doc.purposes).filter((k) => !k.startsWith("$")).includes(t.purpose)) at(`purpose "${t.purpose}" is not a key of purposes`)
     const fid = t.formula ?? doc?.formula
     if (!fid) at("no formula: set `formula` on the type or at the top of the file")
     else if (haveFormulas) {

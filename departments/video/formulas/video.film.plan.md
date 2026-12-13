@@ -359,7 +359,14 @@
       "spotlight video",
       "course video",
       "academy video",
-      "what's new video"
+      "what's new video",
+      "story video",
+      "tip video",
+      "neighbourhood video",
+      "how-to video",
+      "release video",
+      "behind the scenes video",
+      "build in public video"
     ],
     "ar": [
       "فيديو تعريفي",
@@ -385,7 +392,14 @@
       "فيديو درس",
       "فيديو تدريب",
       "فيديو ما الجديد",
-      "فيديو دعم"
+      "فيديو دعم",
+      "فيديو قصة",
+      "فيديو نصيحة",
+      "فيديو حي",
+      "فيديو كيف",
+      "فيديو إصدار",
+      "فيديو خلف الكواليس",
+      "فيديو البناء العلني"
     ]
   },
   "order": [

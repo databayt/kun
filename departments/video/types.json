@@ -1,12 +1,12 @@
 {
-  "$comment": "The one catalogue of a brand's film types. A type is the second segment of a film id and of its CDN path: id <brand>-<type>-<subject>-v<NNN>, stable URL <brand>/video/<type>/<subject>/<market>-<lang>/fb-9x16.mp4. `repos` maps a repo to its brand; `aliases` map old or short words to a type; `brands` lists the types each brand has; each type carries its labels, the sentence a person says (say.en must contain a video.film.plan trigger), what its subject names and its defaults (values of settings.json length, ratio, platform). Top level `formula` (the department's plan formula), `slot` (the formula slot a type sets) and `workflow` are the defaults for every type; a type may carry its own `formula`, any choice of settings.json in `defaults`, and a `recipe` (skip, tools, models, effort, gates, questions). Read by `produce init|types` and `station.mjs settings|compose|lint` (zero tokens). Docs: content/docs/produce.mdx.",
+  "$comment": "The one catalogue of a brand's film types. A type is the second segment of a film id and of its CDN path: id <brand>-<type>-<subject>-v<NNN>, stable URL <brand>/video/<type>/<subject>/<market>-<lang>/fb-9x16.mp4. `repos` maps a repo to its brand; `aliases` map old or short words to a type; `brands` lists the types each brand has; each type carries its labels, its `purpose` (a key of `purposes`: promote, teach, inform, value), the sentence a person says (say.en must contain a video.film.plan trigger), what its subject names and its defaults (values of settings.json length, ratio, platform). Top level `formula` (the department's plan formula), `slot` (the formula slot a type sets) and `workflow` are the defaults for every type; a type may carry its own `formula`, any choice of settings.json in `defaults`, and a `recipe` (skip, tools, models, effort, gates, questions). Read by `produce init|types` and `station.mjs settings|compose|lint` (zero tokens). Docs: content/docs/produce.mdx.",
   "formula": "video.film.plan",
   "slot": "film_type",
   "workflow": "film-line",
   "repos": {
     "hogwarts": "hogwarts",
     "mkan": "mkan",
-    "kun": "databayt",
+    "kun": "kun",
     "marketing": "databayt"
   },
   "aliases": {
@@ -21,6 +21,7 @@
         "en": "Introduction",
         "ar": "تعريفي"
       },
+      "purpose": "promote",
       "say": {
         "en": "Introduction film",
         "ar": "فيلم تعريفي"
@@ -162,6 +163,7 @@
         "en": "Tutorial",
         "ar": "شرح خطوة بخطوة"
       },
+      "purpose": "teach",
       "say": {
         "en": "Tutorial video",
         "ar": "فيديو تعليمي"
@@ -277,6 +279,7 @@
         "en": "Tech support",
         "ar": "دعم فني"
       },
+      "purpose": "teach",
       "say": {
         "en": "Tech support video",
         "ar": "فيديو دعم فني"
@@ -391,6 +394,7 @@
         "en": "Pitch",
         "ar": "عرض"
       },
+      "purpose": "promote",
       "say": {
         "en": "Pitch video",
         "ar": "فيديو عرض"
@@ -506,6 +510,7 @@
         "en": "Promo",
         "ar": "ترويجي"
       },
+      "purpose": "promote",
       "say": {
         "en": "Promo video",
         "ar": "فيديو ترويجي"
@@ -623,6 +628,7 @@
         "en": "Testimonial",
         "ar": "شهادة عميل"
       },
+      "purpose": "value",
       "say": {
         "en": "Testimonial video",
         "ar": "فيديو شهادة عميل"
@@ -737,6 +743,7 @@
         "en": "Announcement",
         "ar": "إعلان"
       },
+      "purpose": "inform",
       "say": {
         "en": "Announcement video",
         "ar": "فيديو إعلان"
@@ -821,6 +828,7 @@
         "en": "Listing",
         "ar": "عقار"
       },
+      "purpose": "promote",
       "say": {
         "en": "Listing video",
         "ar": "فيديو عقار"
@@ -934,6 +942,7 @@
         "en": "Product",
         "ar": "منتج"
       },
+      "purpose": "promote",
       "say": {
         "en": "Product film",
         "ar": "فيلم منتج"
@@ -1050,6 +1059,7 @@
         "en": "Case study",
         "ar": "قصة نجاح"
       },
+      "purpose": "inform",
       "say": {
         "en": "Case study video",
         "ar": "فيديو قصة نجاح"
@@ -1160,6 +1170,7 @@
         "en": "Spotlight",
         "ar": "تسليط الضوء"
       },
+      "purpose": "promote",
       "say": {
         "en": "Spotlight video",
         "ar": "فيديو ميزة"
@@ -1292,6 +1303,7 @@
         "en": "Course lesson",
         "ar": "درس"
       },
+      "purpose": "teach",
       "say": {
         "en": "Course video",
         "ar": "فيديو درس"
@@ -1431,6 +1443,7 @@
         "en": "Academy episode",
         "ar": "حلقة أكاديمية"
       },
+      "purpose": "teach",
       "say": {
         "en": "Academy video",
         "ar": "فيديو تدريب"
@@ -1577,6 +1590,7 @@
         "en": "What's new",
         "ar": "ما الجديد"
       },
+      "purpose": "inform",
       "say": {
         "en": "What's new video",
         "ar": "فيديو ما الجديد"
@@ -1679,6 +1693,815 @@
           }
         ]
       }
+    },
+    "story": {
+      "label": {
+        "en": "Story",
+        "ar": "قصة"
+      },
+      "purpose": "value",
+      "say": {
+        "en": "Story video",
+        "ar": "فيديو قصة"
+      },
+      "hint": {
+        "en": "A real day of a teacher or a school, told as it is (consent recorded).",
+        "ar": "يوم حقيقي لمعلم أو مدرسة كما هو (الموافقة مسجلة)."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "who or where: a teacher slug or a school slug"
+      },
+      "defaults": {
+        "length": "1:00",
+        "ratio": "9:16",
+        "platform": "Facebook",
+        "threed": "none",
+        "stills": "none",
+        "editor": "video-use",
+        "voice": "source",
+        "music": "brand bed",
+        "structure": "day-in-the-life",
+        "look": "captures",
+        "captions": "burned in"
+      },
+      "keywords": [
+        "produce"
+      ],
+      "recipe": {
+        "skip": [
+          "research",
+          "visual"
+        ],
+        "tools": [
+          "person",
+          "video-use",
+          "filmcraft",
+          "brand-bed",
+          "media-qa"
+        ],
+        "models": {
+          "script": "judge",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "the speaker's consent is recorded before the edit starts",
+          "the speaker approves the cut before publishing"
+        ],
+        "questions": [
+          {
+            "id": "speaker",
+            "q": {
+              "en": "Who speaks?",
+              "ar": "من يتحدث؟"
+            },
+            "options": [
+              {
+                "value": "owner",
+                "label": {
+                  "en": "The school owner",
+                  "ar": "مالك المدرسة"
+                }
+              },
+              {
+                "value": "teacher",
+                "label": {
+                  "en": "A teacher",
+                  "ar": "معلم"
+                }
+              },
+              {
+                "value": "parent",
+                "label": {
+                  "en": "A parent",
+                  "ar": "ولي أمر"
+                }
+              }
+            ],
+            "default": "owner"
+          },
+          {
+            "id": "footage",
+            "q": {
+              "en": "Where is the footage from?",
+              "ar": "من أين اللقطات؟"
+            },
+            "options": [
+              {
+                "value": "sent",
+                "label": {
+                  "en": "They sent a recording",
+                  "ar": "أرسلوا تسجيلا"
+                }
+              },
+              {
+                "value": "shoot",
+                "label": {
+                  "en": "We film them",
+                  "ar": "نصورهم نحن"
+                }
+              }
+            ],
+            "default": "sent"
+          }
+        ]
+      }
+    },
+    "tip": {
+      "label": {
+        "en": "Tip",
+        "ar": "نصيحة"
+      },
+      "purpose": "value",
+      "say": {
+        "en": "Tip video",
+        "ar": "فيديو نصيحة"
+      },
+      "hint": {
+        "en": "One useful idea in 30 seconds that helps the viewer even without the product.",
+        "ar": "فكرة واحدة مفيدة في 30 ثانية تنفع المشاهد حتى بدون المنتج."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the idea: homework-routine, parent-meeting"
+      },
+      "defaults": {
+        "length": "0:30",
+        "ratio": "9:16",
+        "platform": "Facebook",
+        "threed": "none",
+        "stills": "none",
+        "editor": "filmcraft",
+        "voice": "stock",
+        "music": "brand bed",
+        "structure": "problem-proof-cta",
+        "look": "mixed"
+      },
+      "keywords": [
+        "produce"
+      ],
+      "recipe": {
+        "skip": [],
+        "tools": [
+          "record",
+          "shoot",
+          "hyperframes",
+          "voice",
+          "brand-bed",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "the script is approved before any capture",
+          "one HyperFrames card, never more"
+        ],
+        "questions": [
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "0:30",
+                "label": {
+                  "en": "30 seconds",
+                  "ar": "30 ثانية"
+                }
+              },
+              {
+                "value": "1:00",
+                "label": {
+                  "en": "60 seconds",
+                  "ar": "60 ثانية"
+                }
+              }
+            ],
+            "default": "0:30"
+          },
+          {
+            "id": "structure",
+            "q": {
+              "en": "How should it unfold?",
+              "ar": "كيف يُعرض الفيلم؟"
+            },
+            "options": [
+              {
+                "value": "problem-proof-cta",
+                "label": {
+                  "en": "Problem, proof, call to action",
+                  "ar": "مشكلة ثم دليل ثم دعوة"
+                }
+              },
+              {
+                "value": "walkthrough",
+                "label": {
+                  "en": "A short walkthrough",
+                  "ar": "جولة قصيرة في الميزة"
+                }
+              }
+            ],
+            "default": "problem-proof-cta"
+          },
+          {
+            "id": "voice",
+            "q": {
+              "en": "Narration?",
+              "ar": "هل يوجد تعليق صوتي؟"
+            },
+            "options": [
+              {
+                "value": "stock",
+                "label": {
+                  "en": "Stock voice",
+                  "ar": "صوت جاهز"
+                }
+              },
+              {
+                "value": "none",
+                "label": {
+                  "en": "None, captions only",
+                  "ar": "بدون صوت، نصوص فقط"
+                }
+              }
+            ],
+            "default": "stock"
+          }
+        ]
+      }
+    },
+    "neighbourhood": {
+      "label": {
+        "en": "Neighbourhood",
+        "ar": "حي"
+      },
+      "purpose": "value",
+      "say": {
+        "en": "Neighbourhood video",
+        "ar": "فيديو حي"
+      },
+      "hint": {
+        "en": "An honest guide to one area: streets, services, what living there is like.",
+        "ar": "دليل صادق لحي واحد: الشوارع والخدمات وكيف تكون الحياة فيه."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the area slug: riyadh-khartoum2"
+      },
+      "defaults": {
+        "length": "1:00",
+        "ratio": "9:16",
+        "platform": "TikTok",
+        "threed": "none",
+        "stills": "none",
+        "editor": "video-use",
+        "voice": "none",
+        "music": "brand bed",
+        "structure": "walkthrough",
+        "look": "captures",
+        "captions": "burned in"
+      },
+      "keywords": [
+        "produce"
+      ],
+      "recipe": {
+        "skip": [
+          "research",
+          "visual"
+        ],
+        "tools": [
+          "video-use",
+          "filmcraft",
+          "brand-bed",
+          "media-qa"
+        ],
+        "models": {
+          "script": "judge",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "low",
+        "gates": [
+          "the home is shown as it is, no staged footage",
+          "no phone number or address on screen"
+        ],
+        "questions": [
+          {
+            "id": "platform",
+            "q": {
+              "en": "Where will it run?",
+              "ar": "أين سيُنشر؟"
+            },
+            "options": [
+              {
+                "value": "TikTok",
+                "label": {
+                  "en": "TikTok",
+                  "ar": "تيك توك"
+                }
+              },
+              {
+                "value": "Facebook",
+                "label": {
+                  "en": "Facebook",
+                  "ar": "فيسبوك"
+                }
+              },
+              {
+                "value": "Instagram",
+                "label": {
+                  "en": "Instagram",
+                  "ar": "إنستغرام"
+                }
+              }
+            ],
+            "default": "TikTok"
+          },
+          {
+            "id": "voice",
+            "q": {
+              "en": "Narration?",
+              "ar": "هل يوجد تعليق صوتي؟"
+            },
+            "options": [
+              {
+                "value": "none",
+                "label": {
+                  "en": "None, music and captions",
+                  "ar": "بدون صوت، موسيقى ونصوص"
+                }
+              },
+              {
+                "value": "stock",
+                "label": {
+                  "en": "Stock voice",
+                  "ar": "صوت جاهز"
+                }
+              }
+            ],
+            "default": "none"
+          }
+        ]
+      }
+    },
+    "howto": {
+      "label": {
+        "en": "How-to",
+        "ar": "كيف"
+      },
+      "purpose": "teach",
+      "say": {
+        "en": "How-to video",
+        "ar": "فيديو كيف"
+      },
+      "hint": {
+        "en": "One task done in the Kun app or engine, from real screens.",
+        "ar": "مهمة واحدة في تطبيق كن أو المحرك، من شاشات حقيقية."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the task: install, take-an-issue, heal"
+      },
+      "defaults": {
+        "length": "1:00",
+        "ratio": "16:9",
+        "platform": "YouTube",
+        "threed": "none",
+        "stills": "none",
+        "editor": "filmcraft",
+        "voice": "stock",
+        "music": "none",
+        "structure": "walkthrough",
+        "look": "captures"
+      },
+      "keywords": [
+        "produce",
+        "record"
+      ],
+      "recipe": {
+        "skip": [],
+        "tools": [
+          "record",
+          "shoot",
+          "video-use",
+          "filmcraft",
+          "voice",
+          "brand-bed",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "every step is shown on a real screen, in the demo school"
+        ],
+        "questions": [
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "1:00",
+                "label": {
+                  "en": "1 minute",
+                  "ar": "دقيقة"
+                }
+              },
+              {
+                "value": "2:00",
+                "label": {
+                  "en": "2 minutes",
+                  "ar": "دقيقتان"
+                }
+              },
+              {
+                "value": "source",
+                "label": {
+                  "en": "As long as the flow",
+                  "ar": "بقدر طول الخطوات"
+                }
+              }
+            ],
+            "default": "2:00"
+          },
+          {
+            "id": "voice",
+            "q": {
+              "en": "Narration?",
+              "ar": "هل يوجد تعليق صوتي؟"
+            },
+            "options": [
+              {
+                "value": "stock",
+                "label": {
+                  "en": "Stock voice",
+                  "ar": "صوت جاهز"
+                }
+              },
+              {
+                "value": "none",
+                "label": {
+                  "en": "None, captions only",
+                  "ar": "بدون صوت، نصوص فقط"
+                }
+              }
+            ],
+            "default": "stock"
+          }
+        ]
+      }
+    },
+    "release": {
+      "label": {
+        "en": "Release",
+        "ar": "إصدار"
+      },
+      "purpose": "inform",
+      "say": {
+        "en": "Release video",
+        "ar": "فيديو إصدار"
+      },
+      "hint": {
+        "en": "A Kun app release in 30 seconds: what changed, on real screens.",
+        "ar": "إصدار تطبيق كن في 30 ثانية: ما الذي تغير، على شاشات حقيقية."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the version: v0-3-13"
+      },
+      "defaults": {
+        "length": "0:30",
+        "ratio": "9:16",
+        "platform": "Facebook",
+        "threed": "none",
+        "stills": "none",
+        "editor": "filmcraft",
+        "voice": "none",
+        "music": "brand bed",
+        "structure": "walkthrough",
+        "look": "captures"
+      },
+      "keywords": [
+        "produce"
+      ],
+      "recipe": {
+        "skip": [
+          "research"
+        ],
+        "tools": [
+          "record",
+          "shoot",
+          "hyperframes",
+          "brand-bed",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "medium",
+        "gates": [
+          "only what is live in production is shown"
+        ],
+        "questions": [
+          {
+            "id": "items",
+            "q": {
+              "en": "How many changes?",
+              "ar": "كم تغييرا يُعرض؟"
+            },
+            "options": [
+              {
+                "value": "one",
+                "label": {
+                  "en": "One headline change",
+                  "ar": "تغيير رئيسي واحد"
+                }
+              },
+              {
+                "value": "three",
+                "label": {
+                  "en": "Up to three",
+                  "ar": "حتى ثلاثة تغييرات"
+                }
+              }
+            ],
+            "default": "three"
+          },
+          {
+            "id": "voice",
+            "q": {
+              "en": "Narration?",
+              "ar": "هل يوجد تعليق صوتي؟"
+            },
+            "options": [
+              {
+                "value": "none",
+                "label": {
+                  "en": "None, captions only",
+                  "ar": "بدون صوت، نصوص فقط"
+                }
+              },
+              {
+                "value": "stock",
+                "label": {
+                  "en": "Stock voice",
+                  "ar": "صوت جاهز"
+                }
+              }
+            ],
+            "default": "none"
+          }
+        ]
+      }
+    },
+    "behind": {
+      "label": {
+        "en": "Behind the scenes",
+        "ar": "خلف الكواليس"
+      },
+      "purpose": "value",
+      "say": {
+        "en": "Behind the scenes video",
+        "ar": "فيديو خلف الكواليس"
+      },
+      "hint": {
+        "en": "How the company really runs on Kun, shown in the open.",
+        "ar": "كيف تعمل الشركة فعلا على كن، بشكل مكشوف."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the moment: a sprint, a release day, a support case"
+      },
+      "defaults": {
+        "length": "1:00",
+        "ratio": "9:16",
+        "platform": "Facebook",
+        "threed": "none",
+        "stills": "none",
+        "editor": "filmcraft",
+        "voice": "stock",
+        "music": "brand bed",
+        "structure": "day-in-the-life",
+        "look": "mixed"
+      },
+      "keywords": [
+        "produce"
+      ],
+      "recipe": {
+        "skip": [],
+        "tools": [
+          "person",
+          "explore",
+          "video-use",
+          "record",
+          "hyperframes",
+          "voice",
+          "brand-bed",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "high",
+        "gates": [
+          "the client's consent is recorded and the figures are theirs",
+          "the client approves the cut"
+        ],
+        "questions": [
+          {
+            "id": "evidence",
+            "q": {
+              "en": "What carries the story?",
+              "ar": "ما الذي يحمل القصة؟"
+            },
+            "options": [
+              {
+                "value": "numbers",
+                "label": {
+                  "en": "Their numbers",
+                  "ar": "أرقامهم"
+                }
+              },
+              {
+                "value": "person",
+                "label": {
+                  "en": "Their voice on camera",
+                  "ar": "صوتهم أمام الكاميرا"
+                }
+              }
+            ],
+            "default": "numbers"
+          },
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "1:00",
+                "label": {
+                  "en": "1 minute",
+                  "ar": "دقيقة"
+                }
+              },
+              {
+                "value": "2:00",
+                "label": {
+                  "en": "2 minutes",
+                  "ar": "دقيقتان"
+                }
+              }
+            ],
+            "default": "2:00"
+          }
+        ]
+      }
+    },
+    "build-in-public": {
+      "label": {
+        "en": "Build in public",
+        "ar": "البناء العلني"
+      },
+      "purpose": "value",
+      "say": {
+        "en": "Build in public video",
+        "ar": "فيديو البناء العلني"
+      },
+      "hint": {
+        "en": "The week's real work, open source, what worked and what did not.",
+        "ar": "عمل الأسبوع الحقيقي، مفتوح المصدر، ما نجح وما لم ينجح."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the week: 2026-w50"
+      },
+      "defaults": {
+        "length": "1:00",
+        "ratio": "9:16",
+        "platform": "Facebook",
+        "threed": "none",
+        "stills": "none",
+        "editor": "filmcraft",
+        "voice": "stock",
+        "music": "brand bed",
+        "structure": "day-in-the-life",
+        "look": "mixed"
+      },
+      "keywords": [
+        "produce"
+      ],
+      "recipe": {
+        "skip": [],
+        "tools": [
+          "person",
+          "explore",
+          "video-use",
+          "record",
+          "hyperframes",
+          "voice",
+          "brand-bed",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "high",
+        "gates": [
+          "the client's consent is recorded and the figures are theirs",
+          "the client approves the cut"
+        ],
+        "questions": [
+          {
+            "id": "evidence",
+            "q": {
+              "en": "What carries the story?",
+              "ar": "ما الذي يحمل القصة؟"
+            },
+            "options": [
+              {
+                "value": "numbers",
+                "label": {
+                  "en": "Their numbers",
+                  "ar": "أرقامهم"
+                }
+              },
+              {
+                "value": "person",
+                "label": {
+                  "en": "Their voice on camera",
+                  "ar": "صوتهم أمام الكاميرا"
+                }
+              }
+            ],
+            "default": "numbers"
+          },
+          {
+            "id": "length",
+            "q": {
+              "en": "How long should it run?",
+              "ar": "كم تكون مدته؟"
+            },
+            "options": [
+              {
+                "value": "1:00",
+                "label": {
+                  "en": "1 minute",
+                  "ar": "دقيقة"
+                }
+              },
+              {
+                "value": "2:00",
+                "label": {
+                  "en": "2 minutes",
+                  "ar": "دقيقتان"
+                }
+              }
+            ],
+            "default": "2:00"
+          }
+        ]
+      }
     }
   },
   "brands": {
@@ -1691,7 +2514,9 @@
       "academy",
       "whats-new",
       "testimonial",
-      "promo"
+      "promo",
+      "story",
+      "tip"
     ],
     "mkan": [
       "introduction",
@@ -1701,7 +2526,8 @@
       "pitch",
       "promo",
       "testimonial",
-      "announcement"
+      "announcement",
+      "neighbourhood"
     ],
     "databayt": [
       "introduction",
@@ -1709,7 +2535,51 @@
       "case-study",
       "pitch",
       "tutorial",
-      "announcement"
+      "announcement",
+      "build-in-public"
+    ],
+    "kun": [
+      "product",
+      "introduction",
+      "tutorial",
+      "howto",
+      "release",
+      "behind"
     ]
+  },
+  "purposes": {
+    "$comment": "The four roads a film can take; every type names one in `purpose`. The network map (video-network.mjs) groups lanes by them.",
+    "promote": {
+      "en": "Promote",
+      "ar": "ترويج",
+      "hint": {
+        "en": "Make the product wanted.",
+        "ar": "يجعل المنتج مطلوبا."
+      }
+    },
+    "teach": {
+      "en": "Teach",
+      "ar": "تعليم",
+      "hint": {
+        "en": "Show how to use it, from real screens.",
+        "ar": "يشرح الاستخدام من شاشات حقيقية."
+      }
+    },
+    "inform": {
+      "en": "Inform",
+      "ar": "إخبار",
+      "hint": {
+        "en": "Say what changed or what happened.",
+        "ar": "يخبر بما تغير أو حدث."
+      }
+    },
+    "value": {
+      "en": "Value",
+      "ar": "قيمة",
+      "hint": {
+        "en": "Organic, genuine content that helps the follower even without a sale.",
+        "ar": "محتوى صادق يفيد المتابع حتى بدون بيع."
+      }
+    }
   }
 }

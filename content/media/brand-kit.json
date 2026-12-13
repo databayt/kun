@@ -741,6 +741,29 @@
         "en": "databayt"
       },
       "what": "The company itself: open-source software built in public, a contributor revenue-share model, and custom automation work. Three business models — Per Project, Partners, and Codebase.",
+      "models": [
+        {
+          "id": "per-project",
+          "label": {
+            "en": "Per Project",
+            "ar": "بالمشروع"
+          }
+        },
+        {
+          "id": "partners",
+          "label": {
+            "en": "Partners",
+            "ar": "الشركاء"
+          }
+        },
+        {
+          "id": "codebase",
+          "label": {
+            "en": "Codebase",
+            "ar": "قاعدة الكود"
+          }
+        }
+      ],
       "audience": "Developers and contributors, businesses looking to automate the boring, partners and talent, and the Arabic-speaking MENA tech community. Technical readers who want detail, not slogans.",
       "tone": "Precise, technical, generous with detail. Arabic-first for community content; English is fine where the audience is global and the subject is deep-technical. Never corporate, never hype.",
       "mark": {
