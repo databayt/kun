@@ -7,6 +7,38 @@ description: Speak commands instead of typing them
 
 Voice input across all Anthropic surfaces — Claude Desktop, iOS, and system-level dictation. Say what you want, Claude does it.
 
+## Live voice in the Kun app
+
+The waveform button next to the home chat box opens a voice call with **ChatGPT's own voice**, run inside the
+app's ChatGPT seat on the owner's single ChatGPT account (no pooling). Before the call starts, kun's company brief
+(`POST /api/machine/voice/brief`) goes in as the first message: who Kun is, the sprint, your top tasks, who is
+online, and docs for the selected department and repository. ChatGPT therefore answers as the company brain. When
+ChatGPT voice is unavailable (signed out, voice limit, page change), the Kun voice takes over (Whisper, Haiku or the
+on-device 2B, and the system voice), and a line says why. Nothing is shown during the call; the turns are archived
+per department and repository.
+
+How it stays working (measured in the seat, 2026-12-13):
+
+| Problem | Fix |
+| --- | --- |
+| A hidden seat is frozen by WebKit (0 frames, `visibility: hidden`) | The voice seat runs full size underneath the app's page, with window occlusion detection off |
+| Typing the brief froze the page about 90 s (each line break is a ProseMirror paragraph: 6 KB with breaks 2,023 ms, flat 34 ms) | Long text is sent as one line |
+| ChatGPT's 2026-12 page dropped the old message markers | Replies are read from `[data-chatgpt-assistant-response]`, user turns from the "You said:" block |
+| A 24 KB brief made ChatGPT Free warn that it may lose track of earlier details | The brief is about 10 KB, without URLs |
+| First use shows "Meet Voice" and "Choose your voice" | Cleared automatically (default voice) |
+
+## Live voice: numbers
+
+Each session writes one line to `~/.kun/machine/voice-metrics.jsonl` (timings and outcomes, never words).
+`node scripts/voice-metrics.mjs` prints the row below; add a row per release.
+
+| Date | Release | Sessions | Success | Press → briefed (median) | Press → live (median) | Brief | Kun voice first word (warm) | Limit hits |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-13 | 0.3.14 | 5 | 100% | 12.7 s | 14.4 s (best 12.4 s) | 9.6 KB | 2.6–3.2 s | 0 |
+
+Target: press → live ≤ 12 s. Where the time goes (one run): page and brief 4 s in parallel, ChatGPT's "Ready" 5–9 s,
+the voice button and the call 2–3 s. The next win is pressing voice as soon as the brief is sent, not after "Ready".
+
 ## Voice Modes
 
 | Mode | Platform | Best For |

@@ -266,9 +266,15 @@
     } catch {}
     return st;
   })());
-  const liveCalls = () => [...V.pcs].filter((pc) => !['closed', 'failed'].includes(pc.connectionState));
+  // A call is live when a connection is up AND the page holds a live mic: ChatGPT keeps a connection open between calls
+  // (seen 2026-12-13), so a connection alone is not a call.
+  const micLive = () => [...V.mics].some((s) => s.getAudioTracks().some((t) => t.readyState === 'live'));
+  const liveCalls = () => (micLive() ? [...V.pcs].filter((pc) => pc.connectionState === 'connected') : []);
   const VOICE_LIMIT = /(voice|advanced voice)[^\n]{0,80}(limit|used up|run out|reached|try again (later|tomorrow))[^\n]*/i;
   const voiceButton = () => $('[aria-label="Start Voice"], [data-testid="composer-speech-button"], button[aria-label*="voice mode" i]');
+  const label = (x) => (x.getAttribute('aria-label') || x.innerText || '').replace(/\s+/g, ' ').trim();
+  const endButton = () => $$('button').find((x) => visible(x) && /^(end voice|إنهاء الصوت)$/i.test(label(x))) || null;
+  const micButton = () => $$('button').find((x) => visible(x) && /^(turn (off|on) (the )?microphone|(un)?mute( microphone)?)$/i.test(label(x))) || null;
   window.__kunWeb = {
     id,
     // one sign-in move per call (see kunLoginStep); the Machine app answers what it asks for
@@ -346,19 +352,57 @@
     },
     // live voice: start presses the page's own voice button; state is polled ~10 times a second by the app.
     voice: {
-      start: () => { const b = voiceButton(); if (!visible(b) || !enabled(b)) return false; V.started = Date.now(); b.click(); return true; },
+      // start presses the page's own voice button; onboard clears the first-run dialogs ("Meet Voice" → Continue,
+      // "Choose your voice" → Start Voice, keeping the default voice); state is polled ~10 times a second by the app.
+      // The call's truth is the page's own controls ("End Voice", "Turn off/on microphone", seen 2026-12-13): ChatGPT
+      // keeps WebRTC connections that the hook does not always see.
+      start: () => {
+        const b = voiceButton();
+        if (!visible(b) || !enabled(b)) return false;
+        V.started = Date.now();
+        b.click();
+        try { if (V.ctx && V.ctx.state === 'suspended') V.ctx.resume(); } catch {}
+        return true;
+      },
+      onboard: () => {
+        for (const d of $$('[role="dialog"]')) {
+          const t = d.innerText || '';
+          const want = /meet voice/i.test(t) ? /^continue$/i : /choose (your )?(a )?voice/i.test(t) ? /^start voice$/i : null;
+          if (!want) continue;
+          const b = $$('button', d).find((x) => want.test((x.innerText || x.getAttribute('aria-label') || '').trim()));
+          if (b) { b.click(); return want.source.replace(/[\^$\\/i]/g, ''); }
+        }
+        return null;
+      },
       state: () => {
         let level = 0;
         try { if (V.analyser) { V.analyser.getFloatTimeDomainData(V.buf); let e = 0; for (const x of V.buf) e += x * x; level = Math.min(1, Math.sqrt(e / V.buf.length) * 3); } } catch {}
         const m = body().match(VOICE_LIMIT);
-        return { active: liveCalls().length > 0, level, limit: m ? m[0].slice(0, 200) : null, since: V.started, button: visible(voiceButton()) };
+        const mic = micButton();
+        return {
+          active: !!endButton() || liveCalls().length > 0,
+          level,
+          limit: m ? m[0].slice(0, 200) : null,
+          since: V.started,
+          button: visible(voiceButton()),
+          mic: mic ? /turn off|mute/i.test(label(mic)) : micLive(),
+          audio: V.ctx ? V.ctx.state : 'none',
+        };
       },
-      mute: (on) => { V.mics.forEach((s) => s.getAudioTracks().forEach((t) => { t.enabled = !on; })); return true; },
+      mute: (on) => {
+        const b = micButton();
+        if (b) {
+          const live = /turn off|mute/i.test(label(b));
+          if (live === !!on) b.click();
+        }
+        V.mics.forEach((s) => s.getAudioTracks().forEach((t) => { t.enabled = !on; }));
+        return true;
+      },
       end: () => {
-        const b = $$('button,[role="button"]').find((x) => visible(x) && /^(end|stop|exit|close)( voice| conversation| mode)?$|end voice|إنهاء/i.test((x.getAttribute('aria-label') || x.innerText || '').trim()));
+        const b = endButton() || $$('button,[role="button"]').find((x) => visible(x) && /^(end|stop|exit|close)( voice| conversation| mode)?$|إنهاء/i.test(label(x)));
         if (b) b.click();
         setTimeout(() => { liveCalls().forEach((pc) => { try { pc.close(); } catch {} }); V.mics.forEach((s) => s.getTracks().forEach((t) => t.stop())); V.mics.clear(); }, 400);
-        return true;
+        return !!b;
       },
     },
   };
