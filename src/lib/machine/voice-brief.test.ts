@@ -5,7 +5,7 @@ vi.mock("@/lib/knowledge/store", () => ({ searchChunks: vi.fn(), AREAS: [] }));
 vi.mock("./views", () => ({ loadTasks: vi.fn(), loadTeam: vi.fn(), isViewError: () => false }));
 
 import type { Hit } from "@/lib/knowledge/store";
-import { BRIEF_CAP, buildVoiceBrief, scrubPersonal, scrubSection, unlink, voiceTasks } from "./voice-brief";
+import { BRIEF_CAP, buildVoiceBrief, scrubPersonal, scrubSection, unlink, unref, voiceTasks } from "./voice-brief";
 import type { VoiceBriefDeps } from "./voice-brief";
 
 const hit = (n: number, extra = ""): Hit => ({ title: `Doc ${n}`, heading: `H${n}`, path: `p${n}.md`, url: null, source: "kun/docs", scope: "public", excerpt: `excerpt ${n} ${extra}` });
@@ -85,5 +85,13 @@ describe("voice text", () => {
   it("keeps the sprint line and the top tasks, without URLs", () => {
     const tasks = ["Sprint: Sprint 4", "- kun#1 [todo, P1] One https://github.com/a/1", "- kun#2 [todo, P2] Two https://github.com/a/2", "- kun#3 [todo] Three"].join("\n");
     expect(voiceTasks(tasks, 2)).toBe("Sprint: Sprint 4\n- kun#1 [todo, P1] One\n- kun#2 [todo, P2] Two");
+  });
+});
+
+describe("unref (voice reads no issue numbers)", () => {
+  it("drops repo-qualified, short and bare references", () => {
+    expect(unref("- abdout (Abdout) tech · online · on databayt/codebase#5")).toBe("- abdout (Abdout) tech · online ·");
+    expect(unref("- machine#169 [in_progress, P1] Issues tab narrows")).toBe("- [in_progress, P1] Issues tab narrows");
+    expect(unref("see #12 later")).toBe("see later");
   });
 });

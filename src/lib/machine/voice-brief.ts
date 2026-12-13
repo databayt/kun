@@ -26,6 +26,11 @@ export function unlink(text: string): string {
   return text.replace(/\[([^\]]+)\]\((?:https?:)?[^)\s]*\)/g, "$1").replace(/\s*https?:\/\/\S+/g, "");
 }
 
+/** Issue references (databayt/codebase#5, machine#169, #12) out: a voice reads them aloud. */
+export function unref(text: string): string {
+  return text.replace(/\s*(?:on\s+)?(?:[\w.-]+\/)?[\w.-]*#\d+\b/g, "").replace(/ {2,}/g, " ");
+}
+
 /** The sprint line and the top `n` tasks, without their URLs. */
 export function voiceTasks(tasks: string, n: number): string {
   return unlink(tasks).split("\n").slice(0, n + 1).join("\n");
@@ -169,8 +174,10 @@ export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInp
   add("Company now", [state]);
   // The short brief keeps the head of the task list (sprint line + top 8) instead of losing it to the cap.
   // Spoken answers never need the URLs; the top tasks are what a voice question asks about.
-  add("Your tasks", [tasks ? voiceTasks(tasks, input.size === "short" ? 8 : 20) : null]);
-  add("Who is online", [online]);
+  // The short brief is read by the voice, which must not say issue numbers aloud; the full one (pasted into a chat) keeps them.
+  const spoken = (t: string | null) => (t && input.size === "short" ? unref(t) : t);
+  add("Your tasks", [tasks ? spoken(voiceTasks(tasks, input.size === "short" ? 8 : 20)) : null]);
+  add("Who is online", [spoken(online)]);
 
   const seen = new Set<string>();
   const blocks: string[] = [];

@@ -330,9 +330,9 @@ describe("runTalk question context (kun#449)", () => {
     }
   });
   it("a slow search is not waited for past its limit", async () => {
-    const { out, calls, ms } = await go(() => new Promise((r) => setTimeout(() => r("late"), 5_000)));
+    const { out, calls, ms } = await go(() => new Promise((r) => setTimeout(() => r("SLOW-NOTES-MARKER"), 5_000)));
     expect(out.at(-1)).toEqual({ type: "done" });
-    expect(String(calls[0].system)).not.toContain("late");
+    expect(String(calls[0].system)).not.toContain("SLOW-NOTES-MARKER");
     expect(ms).toBeLessThan(2_000);
   });
 });
