@@ -263,11 +263,13 @@ export async function runSend(o) {
       if (!d.running()) return done(bad("not-running", "WhatsApp is not running"));
       checks.running = true;
       let t = d.openTitle();
-      if (!t.ok) return done(bad(t.error === "no-access" ? "no-access" : "cannot-read-title", "the open chat's header cannot be read (" + (t.error || "?") + ")"));
-      let c = d.composer();
+      // a fresh window with no chat selected has no header and no composer: that is "another chat", not a failure
+      const none = !t.ok && t.error === "no-header";
+      if (!t.ok && !none) return done(bad(t.error === "no-access" ? "no-access" : "cannot-read-title", "the open chat's header cannot be read (" + (t.error || "?") + ")"));
+      let c = none ? { ok: true, empty: true } : d.composer();
       if (!c.ok) return done(bad(c.error === "no-access" ? "no-access" : "cannot-read-composer", "the composer cannot be read (" + (c.error || "?") + ")"));
       checks.readable = true;
-      let open = norm(t.title) === title;
+      let open = !none && norm(t.title) === title;
       if (!open && auto) return done(bad("wrong-chat-open", "another chat is open and --auto never switches"));
       if (open && !c.empty) return done(bad("composer-not-empty", "the composer already holds text"));
       checks.chatOpen = open; checks.composerEmpty = open ? true : null;
