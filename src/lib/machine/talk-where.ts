@@ -12,6 +12,6 @@ export interface Place {
 export function whereLine(p: Place): string {
   const parts = [p.block && `the ${p.block} block`, p.sub && `the ${p.sub} sub-department`, p.repo && `the ${p.repo} repo`, p.dept && `the ${p.dept} department`].filter(Boolean);
   return parts.length
-    ? `The person has selected ${parts.join(", in ")}. Take "here", "this" and "it" to mean the narrowest of these. Answer from that level first; go wider (repo, department, the whole company) when the question is about something wider or the narrow level has nothing.`
+    ? `The person has selected ${parts.join(", in ")}. Take "here", "this" and "it" to mean the narrowest of these, without saying it back to them. Answer from that level first; go wider (repo, department, the whole company) when the question is about something wider or the narrow level has nothing.`
     : "";
 }

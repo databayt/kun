@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { TalkEvent } from "./contract";
 import { talkRequestSchema } from "./contract";
 import type { FrontStore } from "./front";
-import { TALK_DAILY_CALLS, buildTalkParams, runTalk } from "./talk";
+import { TALK_DAILY_CALLS, TALK_SYSTEM, buildTalkParams, runTalk } from "./talk";
 import type { TalkDeps, TalkStream, TalkStreamEvent } from "./talk";
 
 const NOW = new Date("2026-12-12T10:00:00.000Z");
@@ -360,5 +360,18 @@ describe("an empty reply (kun#449)", () => {
   it("is a model_error so the app answers on-device, and still settles the cost", async () => {
     const t = setup([{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } }, { type: "message_delta", delta: { stop_reason: "refusal" } }, { type: "message_stop" }] as TalkStreamEvent[], ON);
     expect((await t.run()).at(-1)).toEqual({ type: "error", reason: "model_error" });
+  });
+});
+
+describe("the spoken style (natural voice)", () => {
+  it("talks Sudanese by default, keeps names in English, and carries examples in both languages", () => {
+    expect(TALK_SYSTEM).toContain("Sudanese colloquial");
+    expect(TALK_SYSTEM).toContain("Keep product names in English");
+    expect(TALK_SYSTEM).toContain("Yes, it's live.");
+    expect(TALK_SYSTEM).toContain("داير تعرف");
+  });
+  it("does not read out issue numbers or restate the selection", () => {
+    expect(TALK_SYSTEM).toContain("never by its issue number");
+    expect(TALK_SYSTEM).toContain("never open with a restatement");
   });
 });
