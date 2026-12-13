@@ -189,6 +189,7 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
   let tool: { json: string } | null = null;
   let sawEvent = false;
   let stop: string | null = null;
+  let said = false;
   try {
     const events = await opening;
     for await (const ev of events) {
@@ -205,14 +206,20 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
       } else if (ev.type === "content_block_start") {
         tool = ev.content_block?.type === "tool_use" && ev.content_block.name === "handoff" ? { json: "" } : null;
       } else if (ev.type === "content_block_delta") {
-        if (ev.delta?.type === "text_delta" && ev.delta.text) yield { type: "delta", text: ev.delta.text };
+        if (ev.delta?.type === "text_delta" && ev.delta.text) {
+          said = true;
+          yield { type: "delta", text: ev.delta.text };
+        }
         else if (ev.delta?.type === "input_json_delta" && tool) tool.json += ev.delta.partial_json ?? "";
       } else if (ev.type === "content_block_stop" && tool) {
         const pending = tool;
         tool = null;
         try {
           const v = JSON.parse(pending.json || "{}") as { dept?: unknown; text?: unknown };
-          if (isDept(v.dept) && typeof v.text === "string" && v.text.trim()) yield { type: "handoff", dept: v.dept, text: v.text.trim() };
+          if (isDept(v.dept) && typeof v.text === "string" && v.text.trim()) {
+            said = true;
+            yield { type: "handoff", dept: v.dept, text: v.text.trim() };
+          }
         } catch {
           // a malformed tool call is dropped: the spoken sentence already went out
         }
@@ -231,6 +238,8 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
 
   const cost = seenUsage ? costMicro(usage) : estimate;
   if (seenUsage) await settle(cost);
+  // A reply with nothing in it (a refusal, a cut-off before the first word) is an error, not silence: the app answers on-device.
+  if (!said) return note("empty", { cost, stop }), yield err("model_error");
   note("ok", { cost, estimate, inTokens: usage.input_tokens ?? null, outTokens: usage.output_tokens ?? null, stop });
   yield { type: "done" };
 }

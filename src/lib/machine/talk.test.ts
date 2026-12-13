@@ -355,3 +355,10 @@ describe("no thinking on the voice (Haiku 5.5 cut answers short)", () => {
     expect(p.output_config).toEqual({ effort: "low" });
   });
 });
+
+describe("an empty reply (kun#449)", () => {
+  it("is a model_error so the app answers on-device, and still settles the cost", async () => {
+    const t = setup([{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } }, { type: "message_delta", delta: { stop_reason: "refusal" } }, { type: "message_stop" }] as TalkStreamEvent[], ON);
+    expect((await t.run()).at(-1)).toEqual({ type: "error", reason: "model_error" });
+  });
+});
