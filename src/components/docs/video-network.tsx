@@ -337,7 +337,6 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState(-1);
 
-  const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const refs = useRef<Record<string, HTMLElement | null>>({});
   const reg = (key: string) => (el: HTMLElement | null) => {
@@ -380,14 +379,13 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
     stopPlay();
   };
 
-  // wide (columns) or narrow (stacked rows), from the width we actually have
+  // columns on a desktop viewport (lg and up), stacked rows below; never decided by the prose width
   useEffect(() => {
-    const el = outerRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setWide(el.clientWidth >= 720));
-    ro.observe(el);
-    setWide(el.clientWidth >= 720);
-    return () => ro.disconnect();
+    const q = window.matchMedia("(min-width: 1024px)");
+    const on = () => setWide(q.matches);
+    on();
+    q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
   }, []);
 
   const measure = useCallback(() => {
@@ -444,15 +442,24 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
         v: true,
       });
     });
-    if (wide)
-      for (const r of live)
-        if (r.tool && toolById[r.tool])
-          out.push({ a: `stage:${r.stage}`, b: `tool:${r.tool}`, lit: true });
+    // brain scan: every rung of every stage is a dim road; the chosen tool's road lights up
+    for (const s of data.stages) {
+      const rungs = new Set([s.tool, ...Object.values(s.pieces ?? {}).flat()]);
+      for (const id of rungs)
+        if (toolById[id])
+          out.push({ a: `stage:${s.key}`, b: `tool:${id}`, lit: false });
+    }
+    for (const r of live)
+      if (r.tool && toolById[r.tool])
+        out.push({ a: `stage:${r.stage}`, b: `tool:${r.tool}`, lit: true });
     return out;
-  }, [repoId, brandId, laneId, brands, brand, route, routeByStage, wide]);
+  }, [repoId, brandId, laneId, brands, brand, route, routeByStage]);
 
+  const edgeD = useRef<Record<string, string>>({});
   const paths = useMemo(() => {
     const res: { d: string; lit: boolean }[] = [];
+    const map: Record<string, string> = {};
+    const seen = new Map<string, number>();
     for (const e of edges) {
       const A = boxes[e.a];
       const B = boxes[e.b];
@@ -460,18 +467,24 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
       let d: string;
       if (e.v) {
         d = `M${A.cx} ${A.b} L${B.cx} ${B.t}`;
-      } else if (wide) {
+      } else {
         const x1 = rtl ? A.l : A.r;
         const x2 = rtl ? B.r : B.l;
         const dx = (x2 - x1) / 2;
         d = `M${x1} ${A.cy} C${x1 + dx} ${A.cy} ${x2 - dx} ${B.cy} ${x2} ${B.cy}`;
-      } else {
-        const dy = (B.t - A.b) / 2;
-        d = `M${A.cx} ${A.b} C${A.cx} ${A.b + dy} ${B.cx} ${B.t - dy} ${B.cx} ${B.t}`;
       }
+      map[`${e.a}|${e.b}`] = d;
+      const at = seen.get(`${e.a}|${e.b}`);
+      if (at !== undefined) {
+        if (e.lit) res[at].lit = true;
+        continue;
+      }
+      seen.set(`${e.a}|${e.b}`, res.length);
       res.push({ d, lit: e.lit });
     }
-    return res.sort((x, y) => Number(x.lit) - Number(y.lit));
+    edgeD.current = map;
+    // roads are drawn in the columns layout only; the stacked phone layout has none
+    return wide ? res.sort((x, y) => Number(x.lit) - Number(y.lit)) : [];
   }, [edges, boxes, wide, rtl]);
 
   // ---- the bus
@@ -485,28 +498,73 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
     return w;
   }, [repoId, brandId, laneId, route, wide]);
 
+  const live = useRef({ boxes, waypoints, routeByStage });
+  live.current = { boxes, waypoints, routeByStage };
+  const busRef = useRef<HTMLSpanElement>(null);
+
   useEffect(() => {
     if (!playing) return;
-    if (step >= waypoints.length) {
-      setPlaying(false);
-      setStep(-1);
-      return;
-    }
-    const key = waypoints[step];
-    const stageKey = key?.startsWith("stage:") ? key.slice(6) : null;
-    const gated = stageKey ? routeByStage[stageKey]?.gate : null;
-    const wait = (key?.startsWith("tool:") ? 450 : 600) + (gated ? 1400 : 0);
-    refs.current[key]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    const id = setTimeout(() => setStep((s) => s + 1), wait);
-    return () => clearTimeout(id);
-  }, [playing, step, waypoints, routeByStage]);
+    let cancelled = false;
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const place = (x: number, y: number) => {
+      if (busRef.current)
+        busRef.current.style.transform = `translate(${x - 8}px, ${y - 8}px)`;
+    };
+    // drive the dot along the drawn road (or a straight line when no road joins the two)
+    const drive = (ak: string, bk: string, ms: number) =>
+      new Promise<void>((done) => {
+        const { boxes: bx } = live.current;
+        const A = bx[ak];
+        const B = bx[bk];
+        if (!A || !B) return done();
+        const fwd = edgeD.current[`${ak}|${bk}`];
+        const back = edgeD.current[`${bk}|${ak}`];
+        const d = fwd ?? back;
+        const path = d
+          ? document.createElementNS("http://www.w3.org/2000/svg", "path")
+          : null;
+        path?.setAttribute("d", d!);
+        const len = path?.getTotalLength() ?? 0;
+        const t0 = performance.now();
+        const tick = (now: number) => {
+          if (cancelled) return done();
+          const p = Math.min(1, (now - t0) / ms);
+          const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          if (path) {
+            const pt = path.getPointAtLength((fwd ? e : 1 - e) * len);
+            place(pt.x, pt.y);
+          } else place(A.cx + (B.cx - A.cx) * e, A.cy + (B.cy - A.cy) * e);
+          if (p < 1) requestAnimationFrame(tick);
+          else done();
+        };
+        requestAnimationFrame(tick);
+      });
+    (async () => {
+      const w = live.current.waypoints;
+      const first = live.current.boxes[w[0]];
+      if (first) place(first.cx, first.cy);
+      for (let i = 0; i < w.length && !cancelled; i++) {
+        setStep(i);
+        refs.current[w[i]]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        if (i > 0) await drive(w[i - 1], w[i], w[i].startsWith("tool:") || w[i - 1].startsWith("tool:") ? 400 : 600);
+        const sk = w[i].startsWith("stage:") ? w[i].slice(6) : null;
+        await sleep(sk && live.current.routeByStage[sk]?.gate ? 1400 : 250);
+      }
+      if (!cancelled) {
+        setPlaying(false);
+        setStep(-1);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [playing]);
 
   const activeKey = playing && step >= 0 ? waypoints[step] : null;
   const activeStage = activeKey?.startsWith("stage:")
     ? stageByKey[activeKey.slice(6)]
     : null;
   const activeGate = activeStage ? routeByStage[activeStage.key]?.gate : null;
-  const bus = activeKey ? boxes[activeKey] : null;
 
   // ---- open-dialog support
   const openStage = open?.kind === "stage" ? stageByKey[open.id] : null;
@@ -732,10 +790,13 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
   // ---------------------------------------------------------------- render
   return (
     <div
-      ref={outerRef}
       dir={rtl ? "rtl" : "ltr"}
       lang={lang}
-      className="not-prose my-6 rounded-md border p-3 sm:p-4"
+      className={`not-prose my-6 rounded-md border bg-card/30 p-3 sm:p-4 ${
+        wide
+          ? "relative left-1/2 w-[min(calc(100vw-20rem),1200px)] -translate-x-1/2"
+          : ""
+      }`}
     >
       {/* filters */}
       <div className="mb-3 space-y-2">
@@ -815,7 +876,7 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
       <div className={wide ? "overflow-x-auto pb-2" : ""}>
         <div
           ref={innerRef}
-          className={`relative ${wide ? "min-w-[880px]" : ""}`}
+          className={`relative ${wide ? "min-w-[960px]" : ""}`}
         >
           <svg
             aria-hidden="true"
@@ -827,12 +888,14 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
                 key={i}
                 d={p.d}
                 strokeLinecap="round"
-                className={
+                className={p.lit ? undefined : "stroke-muted-foreground/20"}
+                stroke={p.lit ? LIGHT.free : undefined}
+                strokeWidth={p.lit ? 2.5 : 1}
+                style={
                   p.lit
-                    ? "stroke-primary"
-                    : "stroke-muted-foreground/25"
+                    ? { filter: `drop-shadow(0 0 4px ${LIGHT.free})` }
+                    : undefined
                 }
-                strokeWidth={p.lit ? 2 : 1}
               />
             ))}
           </svg>
@@ -857,19 +920,17 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
             </div>
           )}
 
-          {bus ? (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute start-0 top-0 z-20 size-4 rounded-full"
-              style={{
-                left: 0,
-                background: LIGHT.free,
-                boxShadow: `0 0 14px 4px ${LIGHT.free}`,
-                transform: `translate(${bus.cx - 8}px, ${bus.cy - 8}px)`,
-                transition: "transform 600ms ease-in-out",
-              }}
-            />
-          ) : null}
+          <span
+            ref={busRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute start-0 top-0 z-20 size-4 rounded-full"
+            style={{
+              left: 0,
+              display: playing ? "block" : "none",
+              background: LIGHT.free,
+              boxShadow: `0 0 14px 4px ${LIGHT.free}`,
+            }}
+          />
         </div>
       </div>
 
@@ -890,7 +951,7 @@ export function VideoNetwork({ lang = "en" }: { lang?: "en" | "ar" }) {
             <UserRound className="size-3.5" aria-hidden="true" /> {t.gate}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="bg-primary inline-block h-0.5 w-5 rounded" /> {t.road}
+            <span className="inline-block h-0.5 w-5 rounded" style={{ background: LIGHT.free, boxShadow: glow(LIGHT.free).boxShadow }} /> {t.road}
           </span>
         </div>
         <p className="text-muted-foreground">{t.note}</p>
