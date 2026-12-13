@@ -16,8 +16,8 @@ description: "The video line's panel above the chat box — films, the 14 stages
 | **Pure part** | `film.ts` (films, stages, lights, gates, formulas; `pure.ts` only re-exports it), `video-settings.ts` (settings), `settings-pure.ts` (the panel as data, the fallback) |
 | **Async face** | `actions.ts`: `listFilms`, `filmData`, `brandOf`, `thumbOf`, `filesExist`, `lockStage`, `savePlan` |
 | **Rust part** | `mod.rs` (plugin `production`), tests in `mod_test.rs` |
-| **Commands** | `plugin:production\|production_list`, `production_status`, `production_brand`, `production_thumb`, `production_exist`, `production_lock`, `production_save_plan` |
-| **Reads** | kun's `produce.mjs` (`list --json`, `status <id> --json`), the film's `shot-list.json` and `asset-manifest.json`, `kun/content/media/brand-kit.json`, the station's settings and compose (through the pack block), `localStorage` for saved picks |
+| **Commands** | `plugin:production\|production_list`, `production_status`, `production_brand`, `production_thumb`, `production_exist`, `production_lock`, `production_save_plan`, `production_network`, `production_tools` |
+| **Reads** | kun's `produce.mjs` (`list --json`, `status <id> --json`), kun's `video-network.mjs --json` and `video-tools.mjs list --json` (the Network tab), the film's `shot-list.json` and `asset-manifest.json`, `kun/content/media/brand-kit.json`, the station's settings and compose (through the pack block), `localStorage` for saved picks |
 | **Writes** | The film's ledger (through `produce lock`); `~/.kun/machine/video/specs/<id>-<stage>-<ms>.json`; `~/.kun/machine/video/plans/<ms>.json` |
 | **Called by** | `src/components/gear/content.tsx` (the strip), `src/components/chat/` (`chat-stage.ts`: `lockStage`, `filmData`, `stageFormula`; `chat-route.ts`: `savePlan`; `use-chat-gear.ts`: `fillSlots`, `slotsFor`; `agent-message.tsx`: `PlanCard`) |
 
@@ -44,6 +44,19 @@ flowchart TD
     G -- "open film" --> I["production_lock<br/>produce lock --set key=value"]
     I --> J["Panel reads again"]
 ```
+
+### The Network tab
+
+The tab whose source is `network` draws the whole line for the selected repo as a map: the brand, its lanes, the 14 stages and the tool rungs, joined by roads. The static version, with every node explained, is the docs page [Video network](/docs/video/network); here the map is lit live (`network.tsx`, `network-map.tsx`, the pure part `network-pure.ts`):
+
+| Light | Rule |
+| --- | --- |
+| pulse | the stage the chat has open while a run is busy (`stageOpen` from the chat), else the open film's next stage |
+| glow | the route of every film in progress for the repo, and of a tapped lane; done stages green, the next orange |
+| red | a failed stage (a QA fail) and the road into it |
+| lit / amber / dark | a tool ready on this machine / a paid tool not set up / a free tool missing or a tool off the line |
+
+`production_network` runs `video-network.mjs --json` (the graph, checked to have `stages` and `routes`); `production_tools` reads `video-tools.mjs list --json`, which lists only the paid tools, so a free tool counts as ready. Both run through `run_kun_script` in `produce.rs`: `node` plus a script under `<kun>/.claude/scripts`, no shell, a 10-second timeout. Tapping a stage does what a stage card does; tapping a lane only lights its route. An older strip draws every `source` tab as the film list, so the tab ships in kun's `settings.json` together with the app release that knows it.
 
 ### Stage lights
 
