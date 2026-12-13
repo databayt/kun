@@ -20,6 +20,7 @@ import { CdnAssets } from "@/components/docs/cdn-assets";
 import { MediaShowroom } from "@/components/docs/media-library";
 import { Mermaid } from "@/components/docs/mermaid";
 import { ChainFlow } from "@/components/docs/chain-flow";
+import { VideoNetwork } from "@/components/docs/video-network";
 import {
   FlowChart,
   Phase1Flow,
@@ -380,6 +381,7 @@ const mdxComponents = {
   MediaShowroom,
   Mermaid,
   ChainFlow,
+  VideoNetwork,
   // Flow charts
   FlowChart,
   Phase1Flow,

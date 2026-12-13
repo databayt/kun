@@ -15,6 +15,7 @@ export { DocsThemeSwitcher } from './docs-theme-switcher'
 // Visualization
 export { DirectoryStructure } from './directory-structure'
 export { Structure } from './structure'
+export { VideoNetwork } from './video-network'
 export { PrismaStructure } from './prisma-structure'
 export { FlowChart, Phase1Flow, Phase2Flow, Phase3Flow, KunEndToEndFlow } from './flow-chart'
 

@@ -514,7 +514,7 @@
     "agent:media-qa"
   ],
   "repos": ["kun", "hogwarts", "mkan"],
-  "docs": ["produce", "edit", "record", "media", "brand"],
+  "docs": ["produce", "edit", "record", "media", "brand", "video/network"],
   "prompt": "prompt.md",
   "defaultDriver": "claude",
   "quickActions": [
