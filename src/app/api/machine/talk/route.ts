@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { authenticate, isResponse } from "@/lib/machine/auth";
 import type { TalkEvent } from "@/lib/machine/contract";
 import { prismaFrontStore } from "@/lib/machine/front-store";
@@ -5,11 +6,10 @@ import { realStream, runTalk } from "@/lib/machine/talk";
 import { buildVoiceBrief, realVoiceBriefDeps, whoYouAre } from "@/lib/machine/voice-brief";
 import type { Department } from "@/lib/machine/contract";
 
-/** One short brief per login/dept/repo/lang for a minute: a conversation asks every few seconds. */
+/** One short brief per login/dept/repo/lang, refreshed in the background after ten minutes; stale is served meanwhile. */
 const briefCache = new Map<string, { at: number; text: string }>();
-const BRIEF_TTL_MS = 60_000;
-/** Under the talk brain's own 2.5 s wait, so the fallback answers first. */
-const BRIEF_WAIT_MS = 2_000;
+const BRIEF_TTL_MS = 10 * 60_000;
+const building = new Set<string>();
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,15 +35,26 @@ export async function POST(request: Request): Promise<Response> {
       brief: async (who) => {
         const key = `${who.login}|${who.dept ?? ""}|${who.repo ?? ""}|${who.lang}`;
         const hit = briefCache.get(key);
-        if (hit && Date.now() - hit.at < BRIEF_TTL_MS) return hit.text;
-        const built = buildVoiceBrief(realVoiceBriefDeps(auth), { login: who.login, dept: who.dept as Department | undefined, repo: who.repo, lang: who.lang, size: "short" }).then(({ brief }) => {
-          if (briefCache.size > 200) briefCache.clear();
-          briefCache.set(key, { at: Date.now(), text: brief });
-          return brief;
-        });
-        // A slow build still lands in the cache for the next turn; this turn gets who Kun is (no I/O), never nothing.
-        const fallback = new Promise<string>((resolve) => setTimeout(() => resolve(whoYouAre(who.lang)), BRIEF_WAIT_MS));
-        return Promise.race([built, fallback]);
+        const fresh = hit && Date.now() - hit.at < BRIEF_TTL_MS;
+        if (!fresh && !building.has(key)) {
+          building.add(key);
+          // Built off the turn's path: this turn never waits for it; the next one reads it from the cache.
+          const job = buildVoiceBrief(realVoiceBriefDeps(auth), { login: who.login, dept: who.dept as Department | undefined, repo: who.repo, lang: who.lang, size: "short" })
+            .then(({ brief }) => {
+              if (briefCache.size > 200) briefCache.clear();
+              briefCache.set(key, { at: Date.now(), text: brief });
+            })
+            .catch(() => undefined)
+            .finally(() => building.delete(key));
+          // On Workers the isolate may stop when the response ends: keep it alive for the build.
+          try {
+            getCloudflareContext().ctx.waitUntil(job);
+          } catch {
+            /* not on Workers (local dev): the promise just runs */
+          }
+        }
+        // A stale brief beats none; with none yet, who Kun is (no I/O).
+        return hit?.text ?? whoYouAre(who.lang);
       },
     },
     auth.login,
