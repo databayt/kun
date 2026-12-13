@@ -17,7 +17,19 @@ import { currentEntry, loadSprintFile, sprintFromEntry, todayIso } from "./sprin
 import { isViewError, loadTasks, loadTeam } from "./views";
 import type { TasksResponse } from "./contract";
 
-export const BRIEF_CAP = { full: 24_000, short: 6_000 } as const;
+// `full` fits ChatGPT Free's context with room to talk: at 24 KB the page warned "ChatGPT may lose track of details from
+// earlier in the chat" (seen 2026-12-13), so the paste is ~10 KB (~3k tokens).
+export const BRIEF_CAP = { full: 10_000, short: 6_000 } as const;
+
+/** Links say nothing out loud: markdown links keep their text, bare URLs go. */
+export function unlink(text: string): string {
+  return text.replace(/\[([^\]]+)\]\((?:https?:)?[^)\s]*\)/g, "$1").replace(/\s*https?:\/\/\S+/g, "");
+}
+
+/** The sprint line and the top `n` tasks, without their URLs. */
+export function voiceTasks(tasks: string, n: number): string {
+  return unlink(tasks).split("\n").slice(0, n + 1).join("\n");
+}
 export type BriefSize = keyof typeof BRIEF_CAP;
 
 export interface VoiceBriefInput {
@@ -156,7 +168,8 @@ export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInp
   add("Who you are", [whoYouAre(input.lang)]);
   add("Company now", [state]);
   // The short brief keeps the head of the task list (sprint line + top 8) instead of losing it to the cap.
-  add("Your tasks", [input.size === "short" && tasks ? tasks.split("\n").slice(0, 9).join("\n") : tasks]);
+  // Spoken answers never need the URLs; the top tasks are what a voice question asks about.
+  add("Your tasks", [tasks ? voiceTasks(tasks, input.size === "short" ? 8 : 20) : null]);
   add("Who is online", [online]);
 
   const seen = new Set<string>();
@@ -167,7 +180,7 @@ export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInp
       const key = `${h.path}#${h.heading}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      blocks.push(`${h.title}${h.heading ? ` — ${h.heading}` : ""}\n${h.excerpt.replace(/\s+/g, " ")}`);
+      blocks.push(`${h.title}${h.heading ? ` — ${h.heading}` : ""}\n${unlink(h.excerpt).replace(/\s+/g, " ")}`);
     }
   }
   add("Knowledge", blocks);

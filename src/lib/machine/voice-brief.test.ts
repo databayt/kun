@@ -5,7 +5,7 @@ vi.mock("@/lib/knowledge/store", () => ({ searchChunks: vi.fn(), AREAS: [] }));
 vi.mock("./views", () => ({ loadTasks: vi.fn(), loadTeam: vi.fn(), isViewError: () => false }));
 
 import type { Hit } from "@/lib/knowledge/store";
-import { BRIEF_CAP, buildVoiceBrief, scrubPersonal, scrubSection } from "./voice-brief";
+import { BRIEF_CAP, buildVoiceBrief, scrubPersonal, scrubSection, unlink, voiceTasks } from "./voice-brief";
 import type { VoiceBriefDeps } from "./voice-brief";
 
 const hit = (n: number, extra = ""): Hit => ({ title: `Doc ${n}`, heading: `H${n}`, path: `p${n}.md`, url: null, source: "kun/docs", scope: "public", excerpt: `excerpt ${n} ${extra}` });
@@ -75,5 +75,15 @@ describe("scrub", () => {
   });
   it("drops a section that holds an API key", () => {
     expect(scrubSection("key sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123")).not.toContain("sk-ant");
+  });
+});
+
+describe("voice text", () => {
+  it("drops links but keeps their words", () => {
+    expect(unlink("see [the epic](https://github.com/databayt/kun/issues/1) and https://x.y/z now")).toBe("see the epic and now");
+  });
+  it("keeps the sprint line and the top tasks, without URLs", () => {
+    const tasks = ["Sprint: Sprint 4", "- kun#1 [todo, P1] One https://github.com/a/1", "- kun#2 [todo, P2] Two https://github.com/a/2", "- kun#3 [todo] Three"].join("\n");
+    expect(voiceTasks(tasks, 2)).toBe("Sprint: Sprint 4\n- kun#1 [todo, P1] One\n- kun#2 [todo, P2] Two");
   });
 });

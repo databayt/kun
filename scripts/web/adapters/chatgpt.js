@@ -1,5 +1,5 @@
 // kun web seat adapter: chatgpt — plain browser script, evaluated in the site's page. No imports, no Node APIs.
-// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript, account, voice }. Idempotent.
+// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript, account, voice, diag }. Idempotent.
 (() => {
   const id = 'chatgpt';
   // ---- shared helpers (identical in every adapter; each file stays self-contained) ----
@@ -75,12 +75,25 @@
   const composer = () => first(['#prompt-textarea', 'div.ProseMirror[contenteditable="true"]', 'textarea[name="prompt-textarea"]', 'textarea[placeholder*="Ask" i]', 'textarea'].filter(Boolean));
   const sendBtn = () => first(['[data-testid="send-button"]', 'button[aria-label="Send prompt"]', 'button[aria-label="Send message"]', 'button[aria-label="Send"]']);
   const stopBtn = () => first(['[data-testid="stop-button"]', 'button[aria-label="Stop streaming"]', 'button[aria-label="Stop generating"]']);
-  // two DOMs seen on 2026-11-24: the classic [data-message-author-role] and the newer <li data-message-role> transcript (the logged-out page serves it)
-  const turns = () => $$('[data-message-author-role], li[data-message-role]');
-  const roleOf = (el) => ((el.getAttribute('data-message-author-role') || el.getAttribute('data-message-role')) === 'user' ? 'user' : 'assistant');
+  // Three DOMs seen: the classic [data-message-author-role], the <li data-message-role> transcript (logged-out, 2026-11-24),
+  // and the 2026-12 thread (signed-in, Safari UA): a reply is [data-chatgpt-assistant-response], a user turn is the block
+  // under a screen-reader heading "You said:", its text in .bg-user-message. Turns come back in page order.
+  const USER_HEAD = /^(you said|قلت)/i;
+  const turns = () => {
+    const old = $$('[data-message-author-role], li[data-message-role]');
+    if (old.length) return old;
+    const users = $$('main h4, main h5').filter((h) => USER_HEAD.test((h.textContent || '').trim())).map((h) => h.parentElement).filter(Boolean);
+    const replies = $$('[data-chatgpt-assistant-response]');
+    return [...users, ...replies].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  };
+  const roleOf = (el) => {
+    if (el.hasAttribute('data-chatgpt-assistant-response')) return 'assistant';
+    const r = el.getAttribute('data-message-author-role') || el.getAttribute('data-message-role');
+    return r ? (r === 'user' ? 'user' : 'assistant') : 'user';
+  };
   const textOf = (el) => (roleOf(el) === 'user'
-    ? ($('[data-user-message-bubble]', el) || el).innerText.trim()
-    : md($('[data-assistant-markdown-root], .markdown', el) || el));
+    ? ($('[data-user-message-bubble], .bg-user-message', el) || el).innerText.replace(/^(you said|قلت):?\s*(you)?\s*/i, '').trim()
+    : md($('[data-assistant-markdown-root], .markdown', el) || el).replace(/^#+\s*(chatgpt said|قال chatgpt):?\s*(chatgpt)?\s*/i, '').trim());
   const LIMIT = /(you['’]ve (hit|reached) (the|your|our)[^\n]*limit[^\n]*|you['’]re (sending|chatting) (messages )?too (fast|quickly)[^\n]*|too many (requests|messages)[^\n]*|(free )?(plan )?usage (cap|limit)[^\n]*(reached|hit)[^\n]*|limit (reached|hit)[^\n]*come back[^\n]*)/i;
   // ---- sign-in step (databayt/machine#136): one move per call; Kun answers what the page asks for. Reads nothing back, stores nothing. ----
   const LOGIN_FLAG = "kunLoginEmail";
@@ -283,19 +296,54 @@
     send: async (text) => {
       const c = composer();
       if (!c) throw new Error('chatgpt: no composer');
-      await fill(c, text);
-      for (let i = 0; i < 40; i++) { // the send button wakes once React has seen the text
+      const before = { users: turns().filter((t) => roleOf(t) === 'user').length, path: location.pathname };
+      // Every line break is a ProseMirror paragraph, and in WebKit their cost grows faster than the text (measured in
+      // the seat, 2026-12-13: 6 KB with breaks 2,023 ms, 6 KB flat 34 ms, 24 KB flat 56 ms; the 320-line voice brief
+      // froze the page ~90 s). A long text goes in as one line: blank lines become " ¶ ", single breaks " · ".
+      const long = text.length > 2000;
+      await fill(c, long ? text.replace(/\r/g, '').replace(/\n{2,}/g, ' ¶ ').replace(/\n/g, ' · ') : text);
+      const boxLen = () => ((composer() || {}).innerText || (composer() || {}).value || '').trim().length;
+      const chips = () => $$('[data-testid*="attachment" i], [data-testid*="file-tile" i], [aria-label*="pasted" i]').length;
+      // The send button wakes once the page has the text (or the attachment has been made): up to 30 s.
+      let clicked = false;
+      for (let i = 0; i < 200 && !clicked; i++) {
         const b = sendBtn();
-        if (enabled(b)) { b.click(); return; }
+        if (enabled(b)) { b.click(); clicked = true; break; }
         await pause(150);
       }
-      c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+      if (!clicked) throw new Error(`chatgpt: the send button never woke (box ${boxLen()} chars, ${chips()} attachments, button ${sendBtn() ? 'disabled' : 'missing'})`);
+      // Sent means the page shows it: a new user turn, a new conversation address, or the reply already running (10 s).
+      for (let j = 0; j < 66; j++) {
+        await pause(150);
+        const users = turns().filter((t) => roleOf(t) === 'user').length;
+        if (users > before.users || location.pathname !== before.path || window.__kunWeb.busy()) return;
+      }
+      const toast = $$('[role="alert"], [data-testid*="toast" i]').map((e) => (e.innerText || '').trim()).filter(Boolean).pop();
+      throw new Error(`chatgpt: pressed send but nothing was sent${toast ? `: ${toast.slice(0, 160)}` : ''} (box ${boxLen()} chars)`);
     },
     lastAnswer: () => {
       const a = turns().filter((t) => roleOf(t) === 'assistant');
       return a.length ? textOf(a[a.length - 1]) : '';
     },
     transcript: () => turns().map((t) => ({ role: roleOf(t), text: textOf(t) })),
+    // Counts and flags only (never text): what the app logs to see why a step stalls.
+    diag: () => {
+      const c = composer();
+      const ts = turns();
+      const toast = $$('[role="alert"], [data-testid*="toast" i], .toast-root, [class*="text-token-text-error"]').map((e) => (e.innerText || '').trim()).filter(Boolean).pop() || null;
+      if (!window.__kunRaf) { window.__kunRaf = { n: 0 }; const tick = () => { window.__kunRaf.n++; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+      return {
+        url: location.pathname.replace(/[0-9a-f-]{20,}/g, ':id'),
+        hidden: document.hidden, visibility: document.visibilityState, focus: document.hasFocus(),
+        raf: window.__kunRaf.n,
+        box: c ? ((c.innerText || c.value || '').trim().length) : -1,
+        send: sendBtn() ? (enabled(sendBtn()) ? 'on' : 'off') : 'none',
+        voiceBtn: visible(voiceButton()), stop: !!stopBtn(),
+        users: ts.filter((t) => roleOf(t) === 'user').length, assistants: ts.filter((t) => roleOf(t) === 'assistant').length,
+        calls: liveCalls().length, toast: toast ? toast.slice(0, 160) : null,
+        w: innerWidth, h: innerHeight,
+      };
+    },
     // live voice: start presses the page's own voice button; state is polled ~10 times a second by the app.
     voice: {
       start: () => { const b = voiceButton(); if (!visible(b) || !enabled(b)) return false; V.started = Date.now(); b.click(); return true; },
