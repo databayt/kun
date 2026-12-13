@@ -288,12 +288,14 @@ describe("remove", () => {
     expect(sib.where).toMatchObject({ pieceId: "p", id: { not: "v1" }, status: "scheduled" });
     expect(JSON.stringify(sib.where.OR)).toContain("unknown:");
     expect(sib.data).toEqual({ status: "rejected", result: "removed by huda" });
+    expect(vUpdate.mock.calls[2][0].where).toMatchObject({ pieceId: "p", id: { not: "v1" }, status: "paused" });
   });
-  it("rejects a scheduled row, leaving drafts alone", async () => {
+  it("rejects a scheduled, paused or failed row, leaving drafts alone", async () => {
     const r = await changeQueue({ op: "remove", id: "v1" }, who);
     expect(r.ok).toBe(true);
     const c = vUpdate.mock.calls[0][0];
-    expect(c.where).toMatchObject({ id: "v1", status: "scheduled" });
+    expect(c.where).toMatchObject({ id: "v1", status: { in: ["scheduled", "paused", "failed"] } });
+    expect(JSON.stringify(c.where.OR)).toContain("unknown:");
     expect(c.data).toEqual({ status: "rejected", result: "removed by huda" });
     expect(dUpdate).not.toHaveBeenCalled();
   });

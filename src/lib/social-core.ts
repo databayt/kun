@@ -2395,13 +2395,17 @@ async function redateQueued(id: string, at: string): Promise<QueueChangeResult> 
   return { ok: true, count: 1 };
 }
 
+/** Delete: a scheduled, paused or failed post is rejected, with every sibling still held (scheduled or paused) — never a sent
+ * one, never an unknown outcome. */
 async function removeQueued(id: string, who: string): Promise<QueueChangeResult> {
+  const data = { status: "rejected" as const, result: `removed by ${who}` };
   const done = await db.socialVariant.updateMany({
-    where: { id, status: "scheduled", ...NOT_UNKNOWN },
-    data: { status: "rejected", result: `removed by ${who}` },
+    where: { id, status: { in: ["scheduled", "paused", "failed"] }, ...NOT_UNKNOWN },
+    data,
   });
   if (done.count === 0) throw new QueueRefusal(await whyRefused(id));
-  await followSiblings(id, { status: "rejected", result: `removed by ${who}` });
+  await followSiblings(id, data);
+  await followSiblings(id, data, db, "paused");
   // The draft it came from stays consumed: removing is a decision, not a return.
   return { ok: true, count: 1 };
 }
