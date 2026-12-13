@@ -2,6 +2,12 @@ import { authenticate, isResponse } from "@/lib/machine/auth";
 import type { TalkEvent } from "@/lib/machine/contract";
 import { prismaFrontStore } from "@/lib/machine/front-store";
 import { realStream, runTalk } from "@/lib/machine/talk";
+import { buildVoiceBrief, realVoiceBriefDeps } from "@/lib/machine/voice-brief";
+import type { Department } from "@/lib/machine/contract";
+
+/** One short brief per login/dept/repo/lang for a minute: a conversation asks every few seconds. */
+const briefCache = new Map<string, { at: number; text: string }>();
+const BRIEF_TTL_MS = 60_000;
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +24,25 @@ export async function POST(request: Request): Promise<Response> {
   const raw: unknown = await request.json().catch(() => undefined);
 
   const env = process.env;
-  const events = runTalk({ env, stream: () => realStream(env), store: prismaFrontStore, now: () => new Date() }, auth.login, raw);
+  const events = runTalk(
+    {
+      env,
+      stream: () => realStream(env),
+      store: prismaFrontStore,
+      now: () => new Date(),
+      brief: async (who) => {
+        const key = `${who.login}|${who.dept ?? ""}|${who.repo ?? ""}|${who.lang}`;
+        const hit = briefCache.get(key);
+        if (hit && Date.now() - hit.at < BRIEF_TTL_MS) return hit.text;
+        const { brief } = await buildVoiceBrief(realVoiceBriefDeps(auth), { login: who.login, dept: who.dept as Department | undefined, repo: who.repo, lang: who.lang, size: "short" });
+        if (briefCache.size > 200) briefCache.clear();
+        briefCache.set(key, { at: Date.now(), text: brief });
+        return brief;
+      },
+    },
+    auth.login,
+    raw,
+  );
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {

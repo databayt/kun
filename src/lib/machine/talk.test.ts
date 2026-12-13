@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { TalkEvent } from "./contract";
 import { talkRequestSchema } from "./contract";
 import type { FrontStore } from "./front";
-import { TALK_DAILY_CALLS, runTalk } from "./talk";
+import { TALK_DAILY_CALLS, buildTalkParams, runTalk } from "./talk";
 import type { TalkDeps, TalkStream, TalkStreamEvent } from "./talk";
 
 const NOW = new Date("2026-12-12T10:00:00.000Z");
@@ -238,5 +238,39 @@ describe("redaction", () => {
     const t = setup(turn(text("hi")));
     await t.run({ ...BODY, text: "use ghp_abcdefghijklmnopqrstuvwxyz0123456789 please" });
     expect(JSON.stringify(t.calls[0] ?? "")).not.toContain("ghp_abcdefghijklmnopqrstuvwxyz0123456789");
+  });
+});
+
+describe("company brief (kun#444)", () => {
+  it("is appended to the system prompt when given, and absent otherwise", () => {
+    expect((buildTalkParams([], "en", "tech", "kun", "Sprint 4") as { system: string }).system).toContain("Company context (may be out of date): Sprint 4");
+    expect((buildTalkParams([], "en") as { system: string }).system).not.toContain("Company context");
+  });
+});
+
+describe("runTalk brief dep (kun#444)", () => {
+  const go = async (brief: TalkDeps["brief"]) => {
+    const calls: Record<string, unknown>[] = [];
+    const stream: TalkStream = async (p) => {
+      calls.push(p);
+      return (async function* () {
+        for (const e of [{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 1 } } }, ...text("hi"), { type: "message_stop" }] as TalkStreamEvent[]) yield e;
+      })();
+    };
+    const { store } = fakeStore();
+    const out: TalkEvent[] = [];
+    for await (const e of runTalk({ env: ON, stream: () => stream, store, now: () => NOW, log: () => undefined, brief }, "ali", BODY)) out.push(e);
+    return { calls, out };
+  };
+  it("puts the brief in the system prompt", async () => {
+    const { calls } = await go(async () => "Sprint 4");
+    expect(String(calls[0].system)).toContain("Company context (may be out of date): Sprint 4");
+  });
+  it("a failing brief does not fail the turn", async () => {
+    const { calls, out } = await go(async () => {
+      throw new Error("db down");
+    });
+    expect(out.at(-1)).toEqual({ type: "done" });
+    expect(String(calls[0].system)).not.toContain("Company context");
   });
 });

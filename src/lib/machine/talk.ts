@@ -57,13 +57,17 @@ export interface TalkDeps {
   store: FrontStore;
   now: () => Date;
   scrub?: (text: string) => string | null;
+  /** The short company brief for this turn (kun#444). Optional: absent means none. A failure never fails a turn. */
+  brief?: (who: { login: string; lang: "ar" | "en"; dept?: string; repo?: string }) => Promise<string | null>;
   log?: (line: Record<string, unknown>) => void;
 }
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 const isDept = (v: unknown): v is Department => typeof v === "string" && (DEPARTMENTS as readonly string[]).includes(v);
 
-export function buildTalkParams(messages: Message[], lang: "ar" | "en" | null, dept?: string, repo?: string): Record<string, unknown> {
+export const TALK_BRIEF_TIMEOUT_MS = 2_500;
+
+export function buildTalkParams(messages: Message[], lang: "ar" | "en" | null, dept?: string, repo?: string, brief?: string | null): Record<string, unknown> {
   const hints = [
     lang ? `The person is speaking ${lang === "ar" ? "Arabic" : "English"}.` : "",
     dept ? `They are working in the ${dept} department.` : "",
@@ -72,7 +76,7 @@ export function buildTalkParams(messages: Message[], lang: "ar" | "en" | null, d
   return {
     model: FRONT_MODEL,
     max_tokens: TALK_MAX_TOKENS,
-    system: [TALK_SYSTEM, ...hints].join(" "),
+    system: [[TALK_SYSTEM, ...hints].join(" "), brief?.trim() ? `Company context (may be out of date): ${brief.trim()}` : ""].filter(Boolean).join("\n\n"),
     messages,
     tools: [HANDOFF_TOOL],
     stream: true,
@@ -118,7 +122,18 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
   const open = deps.stream();
   if (!open) return yield err("off");
 
-  const params = buildTalkParams(turns(history, text), input.lang, input.dept, input.repo);
+  let brief: string | null = null;
+  if (deps.brief) {
+    try {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<never>((_, reject) => void (timer = setTimeout(() => reject(new Error("timeout")), TALK_BRIEF_TIMEOUT_MS)));
+      brief = await Promise.race([deps.brief({ login, lang: input.lang ?? "ar", dept: input.dept, repo: input.repo }), late]).finally(() => clearTimeout(timer));
+    } catch (error) {
+      note("brief_failed", { why: error instanceof Error ? error.message.slice(0, 40) : "unknown" });
+    }
+  }
+
+  const params = buildTalkParams(turns(history, text), input.lang, input.dept, input.repo, brief);
   const estimate = estimateMicro(bytes(JSON.stringify(params)));
   const now = deps.now().toISOString();
   const monthKey = `month:${now.slice(0, 7)}`; // the front lane's row: one shared cap

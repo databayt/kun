@@ -1,0 +1,199 @@
+/**
+ * The company brain's briefing for live voice (kun#444): one builder, two sizes.
+ * `full` is pasted into ChatGPT voice mode as the first message (the owner approved sending full internal context to his own account);
+ * `short` is appended to the Haiku voice brain's system prompt. Secrets and client personal data (emails, phone numbers) never leave.
+ * Every I/O is injected through `VoiceBriefDeps`, so the tests run with no database and no network. A section that fails is skipped, never thrown.
+ */
+import { allowedScopes } from "@/lib/mcp/tools";
+import { searchChunks } from "@/lib/knowledge/store";
+import type { Hit } from "@/lib/knowledge/store";
+import type { MachineAuth } from "./auth";
+import { DEPARTMENTS } from "./contract";
+import type { Department, MachineStatus, Task } from "./contract";
+import { defaultScrub } from "./front";
+import { LEADS } from "./profiles.generated";
+import { allProfiles } from "./profiles";
+import { currentEntry, loadSprintFile, sprintFromEntry, todayIso } from "./sprint";
+import { isViewError, loadTasks, loadTeam } from "./views";
+import type { TasksResponse } from "./contract";
+
+export const BRIEF_CAP = { full: 24_000, short: 6_000 } as const;
+export type BriefSize = keyof typeof BRIEF_CAP;
+
+export interface VoiceBriefInput {
+  login: string;
+  dept?: Department;
+  repo?: string;
+  lang: "ar" | "en";
+  size: BriefSize;
+}
+
+export interface VoiceBriefDeps {
+  /** The `company_state` text. */
+  companyState: () => Promise<string>;
+  /** The calling member's tasks, as text. */
+  tasks: (login: string) => Promise<string>;
+  /** Who is online (optionally one department), as text. */
+  online: (dept: Department | null) => Promise<string>;
+  /** Knowledge search over the member's scopes. */
+  search: (query: string, limit: number) => Promise<Hit[]>;
+}
+
+const bytes = (s: string) => new TextEncoder().encode(s).length;
+
+// ---- text shared with the MCP tools (one source) ---------------------------------------------------
+
+/** The `company_state` tool's text: the running sprint and the team with its leads. */
+export async function companyStateText(): Promise<string> {
+  const doc = await loadSprintFile();
+  const entry = currentEntry(doc, todayIso());
+  const lines: string[] = [];
+  if (entry) {
+    const s = sprintFromEntry(entry);
+    lines.push(`Sprint ${s.number} "${s.title}" ${s.start} → ${s.endsAt?.slice(0, 10)}`, `Goal: ${s.goal}`);
+    for (const g of s.goals) lines.push(`- ${g.id}: ${g.en}`);
+    lines.push(`Tasks planned: ${entry.tasks.length}`);
+  } else lines.push("No sprint is running today.");
+  lines.push("", "Team (login — name — departments; leads in brackets):");
+  for (const m of allProfiles()) {
+    const leads = LEADS[m.login] ?? [];
+    lines.push(`- ${m.login} — ${m.name} — ${m.departments.join(", ")}${leads.length ? ` [leads ${leads.join(", ")}]` : ""}`);
+  }
+  return lines.join("\n");
+}
+
+/** The `my_tasks` tool's text. */
+export function tasksText(res: TasksResponse): string {
+  const line = (t: Task) => `- ${t.id} [${t.status}${t.priority !== null ? `, P${t.priority}` : ""}${t.holder ? `, held by ${t.holder}` : ""}] ${t.title} ${t.url}`;
+  return [`Sprint: ${res.sprint?.title ?? "none"} · in progress ${res.inProgress}/${res.wipLimit}`, ...(res.mine.length ? res.mine.map(line) : ["No tasks."])].join("\n");
+}
+
+/** The `team` tool's text. */
+export function teamText(machines: MachineStatus[]): string {
+  return machines.map((m) => `- ${m.login} (${m.name}) ${m.departments.join("/")} · ${m.online ? "online" : "offline"}${m.currentTask ? ` · on ${m.currentTask}` : ""}`).join("\n") || "No one.";
+}
+
+// ---- scrub -----------------------------------------------------------------------------------------
+
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
+const PHONE = /\+?[\d\u0660-\u0669][\d\u0660-\u0669\s().-]{7,}[\d\u0660-\u0669]/g;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Remove email addresses and phone numbers (client personal data). Dates and short numbers stay. */
+export function scrubPersonal(text: string): string {
+  return text.replace(EMAIL, "[email]").replace(PHONE, (m) => {
+    const digits = m.replace(/\D/g, "").length;
+    return digits >= 9 && digits <= 15 && !ISO_DATE.test(m.trim()) ? "[phone]" : m;
+  });
+}
+
+/** Secrets out (a section that still looks like it holds one is dropped: null), then personal data. */
+export function scrubSection(text: string): string | null {
+  const clean = defaultScrub(text);
+  return clean === null ? null : scrubPersonal(clean);
+}
+
+// ---- who you are -----------------------------------------------------------------------------------
+
+export function whoYouAre(lang: "ar" | "en"): string {
+  return [
+    "You are Kun (كن), the voice of databayt's company brain.",
+    "databayt is a small software company building products that run real-world operations: Hogwarts (school management, sold to schools in Sudan and the Gulf), Mkan (rentals and booking), Souq (e-commerce), Shifa (medical appointments). The pitch is open source (SSPL) and a shared economy.",
+    "The north star is active paying schools using Hogwarts; cash flow comes first.",
+    `Kun is also the company OS and the desktop app (the Kun app, called Machine): it runs departments (${DEPARTMENTS.join(", ")}) through Claude Code, with a GitHub issue for every unit of work.`,
+    `Speak in the person's language (${lang === "ar" ? "Arabic by default" : "English here, Arabic if they use it"}). Spoken style: short, warm, direct, no lists or markdown. If you do not know, say so instead of guessing.`,
+  ].join("\n");
+}
+
+// ---- builder ---------------------------------------------------------------------------------------
+
+interface Section {
+  heading: string;
+  /** Lines or blocks that can be dropped one at a time from the end. */
+  parts: string[];
+}
+
+const SAFE = async (f: () => Promise<string>): Promise<string | null> => {
+  try {
+    const t = (await f()).trim();
+    return t ? t : null;
+  } catch {
+    return null;
+  }
+};
+
+const render = (s: Section) => `${s.heading}\n${s.parts.join("\n\n")}`;
+const renderAll = (sections: Section[]) => sections.map(render).join("\n\n");
+
+/** Cut whole trailing lines until the text fits (never mid-line). */
+function cutLines(text: string, cap: number): string {
+  let out = text;
+  while (bytes(out) > cap) {
+    const i = out.lastIndexOf("\n");
+    if (i <= 0) return "";
+    out = out.slice(0, i);
+  }
+  return out;
+}
+
+export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInput): Promise<{ brief: string; sections: string[] }> {
+  const cap = BRIEF_CAP[input.size];
+  const sections: Section[] = [];
+  const add = (heading: string, parts: (string | null)[]) => {
+    const kept = parts.map((p) => (p === null ? null : scrubSection(p))).filter((p): p is string => !!p && p.trim().length > 0);
+    if (kept.length) sections.push({ heading, parts: kept });
+  };
+
+  add("Who you are", [whoYouAre(input.lang)]);
+  add("Company now", [await SAFE(() => deps.companyState())]);
+  add("Your tasks", [await SAFE(() => deps.tasks(input.login))]);
+  add("Who is online", [await SAFE(() => deps.online(input.dept ?? null))]);
+
+  const queries = [input.dept, input.repo, "kun machine app databayt products"].filter((q): q is string => !!q);
+  const limit = input.size === "short" ? 2 : 4;
+  const seen = new Set<string>();
+  const blocks: string[] = [];
+  for (const q of queries) {
+    const hits = await SAFE(async () => JSON.stringify(await deps.search(q, limit)));
+    if (!hits) continue;
+    for (const h of JSON.parse(hits) as Hit[]) {
+      const key = `${h.path}#${h.heading}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      blocks.push(`${h.title}${h.heading ? ` — ${h.heading}` : ""}\n${h.excerpt.replace(/\s+/g, " ")}`);
+    }
+  }
+  add("Knowledge", blocks);
+
+  // Caps: drop knowledge hits first (last first), then the online section, then tasks.
+  const find = (h: string) => sections.find((s) => s.heading === h);
+  const drop = (h: string) => {
+    const i = sections.findIndex((s) => s.heading === h);
+    if (i >= 0) sections.splice(i, 1);
+  };
+  const k = find("Knowledge");
+  while (bytes(renderAll(sections)) > cap && k && k.parts.length) k.parts.pop();
+  if (k && !k.parts.length) drop("Knowledge");
+  for (const h of ["Who is online", "Your tasks"]) if (bytes(renderAll(sections)) > cap) drop(h);
+
+  const brief = cutLines(renderAll(sections), cap);
+  return { brief, sections: sections.map((s) => s.heading).filter((h) => brief.includes(`${h}\n`) || brief.endsWith(h)) };
+}
+
+// ---- real wiring -----------------------------------------------------------------------------------
+
+export function realVoiceBriefDeps(auth: MachineAuth): VoiceBriefDeps {
+  const scopes = allowedScopes({ kind: "member", auth });
+  return {
+    companyState: companyStateText,
+    async tasks() {
+      const res = await loadTasks(auth, null);
+      if (isViewError(res)) throw new Error(res.error);
+      return tasksText(res);
+    },
+    async online(dept) {
+      return teamText((await loadTeam(dept)).machines);
+    },
+    search: (query, limit) => searchChunks({ query, scopes, limit }),
+  };
+}

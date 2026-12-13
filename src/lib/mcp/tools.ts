@@ -7,11 +7,9 @@ import { AREAS, readPath, searchChunks } from "@/lib/knowledge/store";
 import type { SearchArea } from "@/lib/knowledge/store";
 import type { MachineAuth } from "@/lib/machine/auth";
 import { hasSecret, proposeSchema, toProposal } from "@/lib/machine/brain";
-import { LEADS } from "@/lib/machine/profiles.generated";
-import { allProfiles } from "@/lib/machine/profiles";
-import { currentEntry, loadSprintFile, sprintFromEntry, todayIso } from "@/lib/machine/sprint";
 import { isViewError, loadTasks, loadTeam } from "@/lib/machine/views";
 import { DEPARTMENTS } from "@/lib/machine/contract";
+import { companyStateText, tasksText, teamText } from "@/lib/machine/voice-brief";
 import { UnknownToolError, textResult } from "./protocol";
 import { SUPPORT_TOOLS, canSeeCases } from "./support/tools";
 import type { Server, ToolDef, ToolResult } from "./protocol";
@@ -87,21 +85,7 @@ const TOOLS: Tool[] = [
     description: "The company right now: the current sprint (goal, per-product goals) and the team with who leads which department.",
     inputSchema: { type: "object", properties: {} },
     async run() {
-      const doc = await loadSprintFile();
-      const entry = currentEntry(doc, todayIso());
-      const lines: string[] = [];
-      if (entry) {
-        const s = sprintFromEntry(entry);
-        lines.push(`Sprint ${s.number} "${s.title}" ${s.start} → ${s.endsAt?.slice(0, 10)}`, `Goal: ${s.goal}`);
-        for (const g of s.goals) lines.push(`- ${g.id}: ${g.en}`);
-        lines.push(`Tasks planned: ${entry.tasks.length}`);
-      } else lines.push("No sprint is running today.");
-      lines.push("", "Team (login — name — departments; leads in brackets):");
-      for (const m of allProfiles()) {
-        const leads = LEADS[m.login] ?? [];
-        lines.push(`- ${m.login} — ${m.name} — ${m.departments.join(", ")}${leads.length ? ` [leads ${leads.join(", ")}]` : ""}`);
-      }
-      return textResult(lines.join("\n"));
+      return textResult(await companyStateText());
     },
   },
   {
@@ -112,8 +96,7 @@ const TOOLS: Tool[] = [
     async run(_args, p) {
       const res = await loadTasks(member(p), null);
       if (isViewError(res)) return textResult(`Could not load tasks: ${res.error}`, true);
-      const line = (t: (typeof res.mine)[number]) => `- ${t.id} [${t.status}${t.priority !== null ? `, P${t.priority}` : ""}${t.holder ? `, held by ${t.holder}` : ""}] ${t.title} ${t.url}`;
-      return textResult([`Sprint: ${res.sprint?.title ?? "none"} · in progress ${res.inProgress}/${res.wipLimit}`, ...(res.mine.length ? res.mine.map(line) : ["No tasks."])].join("\n"));
+      return textResult(tasksText(res));
     },
   },
   {
@@ -124,9 +107,7 @@ const TOOLS: Tool[] = [
     async run(args) {
       const a = teamArgs.parse(args);
       const { machines } = await loadTeam(a.department ?? null);
-      return textResult(
-        machines.map((m) => `- ${m.login} (${m.name}) ${m.departments.join("/")} · ${m.online ? "online" : "offline"}${m.currentTask ? ` · on ${m.currentTask}` : ""}`).join("\n") || "No one.",
-      );
+      return textResult(teamText(machines));
     },
   },
   {

@@ -1,5 +1,5 @@
 // kun web seat adapter: chatgpt — plain browser script, evaluated in the site's page. No imports, no Node APIs.
-// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript, account }. Idempotent.
+// Contract: sets window.__kunWeb = { id, ready, needsLogin, limitHit, busy, send, lastAnswer, transcript, account, voice }. Idempotent.
 (() => {
   const id = 'chatgpt';
   // ---- shared helpers (identical in every adapter; each file stays self-contained) ----
@@ -211,6 +211,51 @@
       return { need: "unknown", detail: String((e && e.message) || e).slice(0, 120) };
     }
   }
+  // ---- live voice (machine#192): ChatGPT's own voice mode driven by the Kun app, on the owner's single account ----
+  // Installed once at document start, before the page's scripts: the page's WebRTC connections and mic stream are
+  // remembered (never altered), so the app can read the voice's loudness, mute the mic and end the call without
+  // depending on button wording. Nothing is sent anywhere by this code.
+  const V = (window.__kunVoiceHook = window.__kunVoiceHook || (() => {
+    const st = { pcs: new Set(), mics: new Set(), analyser: null, buf: null, ctx: null, started: 0 };
+    try {
+      const RPC = window.RTCPeerConnection;
+      if (RPC && !RPC.__kun) {
+        const Wrapped = function (...a) {
+          const pc = new RPC(...a);
+          st.pcs.add(pc);
+          pc.addEventListener('track', (e) => {
+            try {
+              if (e.track.kind !== 'audio') return;
+              const ctx = st.ctx || (st.ctx = new AudioContext());
+              const src = ctx.createMediaStreamSource(e.streams[0] || new MediaStream([e.track]));
+              const an = ctx.createAnalyser();
+              an.fftSize = 512;
+              src.connect(an);
+              st.analyser = an;
+              st.buf = new Float32Array(an.fftSize);
+            } catch {}
+          });
+          pc.addEventListener('connectionstatechange', () => { if (['closed', 'failed'].includes(pc.connectionState)) st.pcs.delete(pc); });
+          return pc;
+        };
+        Wrapped.prototype = RPC.prototype;
+        Object.setPrototypeOf(Wrapped, RPC);
+        Wrapped.__kun = true;
+        window.RTCPeerConnection = Wrapped;
+      }
+      const md = navigator.mediaDevices;
+      if (md && md.getUserMedia && !md.getUserMedia.__kun) {
+        const gum = md.getUserMedia.bind(md);
+        const w = async (c) => { const s = await gum(c); if (c && c.audio) st.mics.add(s); return s; };
+        w.__kun = true;
+        md.getUserMedia = w;
+      }
+    } catch {}
+    return st;
+  })());
+  const liveCalls = () => [...V.pcs].filter((pc) => !['closed', 'failed'].includes(pc.connectionState));
+  const VOICE_LIMIT = /(voice|advanced voice)[^\n]{0,80}(limit|used up|run out|reached|try again (later|tomorrow))[^\n]*/i;
+  const voiceButton = () => $('[aria-label="Start Voice"], [data-testid="composer-speech-button"], button[aria-label*="voice mode" i]');
   window.__kunWeb = {
     id,
     // one sign-in move per call (see kunLoginStep); the Machine app answers what it asks for
@@ -251,5 +296,22 @@
       return a.length ? textOf(a[a.length - 1]) : '';
     },
     transcript: () => turns().map((t) => ({ role: roleOf(t), text: textOf(t) })),
+    // live voice: start presses the page's own voice button; state is polled ~10 times a second by the app.
+    voice: {
+      start: () => { const b = voiceButton(); if (!visible(b) || !enabled(b)) return false; V.started = Date.now(); b.click(); return true; },
+      state: () => {
+        let level = 0;
+        try { if (V.analyser) { V.analyser.getFloatTimeDomainData(V.buf); let e = 0; for (const x of V.buf) e += x * x; level = Math.min(1, Math.sqrt(e / V.buf.length) * 3); } } catch {}
+        const m = body().match(VOICE_LIMIT);
+        return { active: liveCalls().length > 0, level, limit: m ? m[0].slice(0, 200) : null, since: V.started, button: visible(voiceButton()) };
+      },
+      mute: (on) => { V.mics.forEach((s) => s.getAudioTracks().forEach((t) => { t.enabled = !on; })); return true; },
+      end: () => {
+        const b = $$('button,[role="button"]').find((x) => visible(x) && /^(end|stop|exit|close)( voice| conversation| mode)?$|end voice|إنهاء/i.test((x.getAttribute('aria-label') || x.innerText || '').trim()));
+        if (b) b.click();
+        setTimeout(() => { liveCalls().forEach((pc) => { try { pc.close(); } catch {} }); V.mics.forEach((s) => s.getTracks().forEach((t) => t.stop())); V.mics.clear(); }, 400);
+        return true;
+      },
+    },
   };
 })();
