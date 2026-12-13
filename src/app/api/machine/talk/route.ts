@@ -2,12 +2,14 @@ import { authenticate, isResponse } from "@/lib/machine/auth";
 import type { TalkEvent } from "@/lib/machine/contract";
 import { prismaFrontStore } from "@/lib/machine/front-store";
 import { realStream, runTalk } from "@/lib/machine/talk";
-import { buildVoiceBrief, realVoiceBriefDeps } from "@/lib/machine/voice-brief";
+import { buildVoiceBrief, realVoiceBriefDeps, whoYouAre } from "@/lib/machine/voice-brief";
 import type { Department } from "@/lib/machine/contract";
 
 /** One short brief per login/dept/repo/lang for a minute: a conversation asks every few seconds. */
 const briefCache = new Map<string, { at: number; text: string }>();
 const BRIEF_TTL_MS = 60_000;
+/** Under the talk brain's own 2.5 s wait, so the fallback answers first. */
+const BRIEF_WAIT_MS = 2_000;
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,10 +36,14 @@ export async function POST(request: Request): Promise<Response> {
         const key = `${who.login}|${who.dept ?? ""}|${who.repo ?? ""}|${who.lang}`;
         const hit = briefCache.get(key);
         if (hit && Date.now() - hit.at < BRIEF_TTL_MS) return hit.text;
-        const { brief } = await buildVoiceBrief(realVoiceBriefDeps(auth), { login: who.login, dept: who.dept as Department | undefined, repo: who.repo, lang: who.lang, size: "short" });
-        if (briefCache.size > 200) briefCache.clear();
-        briefCache.set(key, { at: Date.now(), text: brief });
-        return brief;
+        const built = buildVoiceBrief(realVoiceBriefDeps(auth), { login: who.login, dept: who.dept as Department | undefined, repo: who.repo, lang: who.lang, size: "short" }).then(({ brief }) => {
+          if (briefCache.size > 200) briefCache.clear();
+          briefCache.set(key, { at: Date.now(), text: brief });
+          return brief;
+        });
+        // A slow build still lands in the cache for the next turn; this turn gets who Kun is (no I/O), never nothing.
+        const fallback = new Promise<string>((resolve) => setTimeout(() => resolve(whoYouAre(who.lang)), BRIEF_WAIT_MS));
+        return Promise.race([built, fallback]);
       },
     },
     auth.login,

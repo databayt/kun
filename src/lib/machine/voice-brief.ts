@@ -144,17 +144,23 @@ export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInp
     if (kept.length) sections.push({ heading, parts: kept });
   };
 
-  add("Who you are", [whoYouAre(input.lang)]);
-  add("Company now", [await SAFE(() => deps.companyState())]);
-  add("Your tasks", [await SAFE(() => deps.tasks(input.login))]);
-  add("Who is online", [await SAFE(() => deps.online(input.dept ?? null))]);
-
   const queries = [input.dept, input.repo, "kun machine app databayt products"].filter((q): q is string => !!q);
   const limit = input.size === "short" ? 2 : 4;
+  // Every lookup at once: one after another took ~6.5 s on Workers, past the talk brain's wait.
+  const [state, tasks, online, ...found] = await Promise.all([
+    SAFE(() => deps.companyState()),
+    SAFE(() => deps.tasks(input.login)),
+    SAFE(() => deps.online(input.dept ?? null)),
+    ...queries.map((q) => SAFE(async () => JSON.stringify(await deps.search(q, limit)))),
+  ]);
+  add("Who you are", [whoYouAre(input.lang)]);
+  add("Company now", [state]);
+  add("Your tasks", [tasks]);
+  add("Who is online", [online]);
+
   const seen = new Set<string>();
   const blocks: string[] = [];
-  for (const q of queries) {
-    const hits = await SAFE(async () => JSON.stringify(await deps.search(q, limit)));
+  for (const hits of found) {
     if (!hits) continue;
     for (const h of JSON.parse(hits) as Hit[]) {
       const key = `${h.path}#${h.heading}`;
