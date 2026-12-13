@@ -59,6 +59,9 @@ export interface TalkDeps {
   scrub?: (text: string) => string | null;
   /** The short company brief for this turn (kun#444). Optional: absent means none. A failure never fails a turn. */
   brief?: (who: { login: string; lang: "ar" | "en"; dept?: string; repo?: string }) => Promise<string | null>;
+  /** Knowledge that may answer this very question (kun#449): searched with the person's words. Optional; a failure or a
+   * late answer never fails or holds a turn. */
+  context?: (q: { login: string; text: string; lang: "ar" | "en" }) => Promise<string | null>;
   log?: (line: Record<string, unknown>) => void;
 }
 
@@ -66,8 +69,10 @@ const bytes = (s: string) => new TextEncoder().encode(s).length;
 const isDept = (v: unknown): v is Department => typeof v === "string" && (DEPARTMENTS as readonly string[]).includes(v);
 
 export const TALK_BRIEF_TIMEOUT_MS = 2_500;
+/** The question's own knowledge search waits at most this long: it is one indexed query next to the database. */
+export const TALK_CONTEXT_TIMEOUT_MS = 600;
 
-export function buildTalkParams(messages: Message[], lang: "ar" | "en" | null, dept?: string, repo?: string, brief?: string | null): Record<string, unknown> {
+export function buildTalkParams(messages: Message[], lang: "ar" | "en" | null, dept?: string, repo?: string, brief?: string | null, notes?: string | null): Record<string, unknown> {
   const hints = [
     lang ? `The person is speaking ${lang === "ar" ? "Arabic" : "English"}.` : "",
     dept ? `They are working in the ${dept} department.` : "",
@@ -76,7 +81,13 @@ export function buildTalkParams(messages: Message[], lang: "ar" | "en" | null, d
   return {
     model: FRONT_MODEL,
     max_tokens: TALK_MAX_TOKENS,
-    system: [[TALK_SYSTEM, ...hints].join(" "), brief?.trim() ? `Company context (may be out of date): ${brief.trim()}` : ""].filter(Boolean).join("\n\n"),
+    system: [
+      [TALK_SYSTEM, ...hints].join(" "),
+      brief?.trim() ? `Company context (may be out of date): ${brief.trim()}` : "",
+      notes?.trim() ? `From the company knowledge base, found for this question (use it when it answers; ignore it when it does not): ${notes.trim()}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
     messages,
     tools: [HANDOFF_TOOL],
     stream: true,
@@ -122,18 +133,29 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
   const open = deps.stream();
   if (!open) return yield err("off");
 
-  let brief: string | null = null;
-  if (deps.brief) {
+  // The brief and the question's own knowledge are fetched together; each has its own limit and neither fails a turn.
+  const timed = async <T>(what: string, ms: number, job: (() => Promise<T>) | undefined): Promise<T | null> => {
+    if (!job) return null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => void (timer = setTimeout(() => reject(new Error("timeout")), ms)));
     try {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const late = new Promise<never>((_, reject) => void (timer = setTimeout(() => reject(new Error("timeout")), TALK_BRIEF_TIMEOUT_MS)));
-      brief = await Promise.race([deps.brief({ login, lang: input.lang ?? "ar", dept: input.dept, repo: input.repo }), late]).finally(() => clearTimeout(timer));
+      return await Promise.race([job(), late]);
     } catch (error) {
-      note("brief_failed", { why: error instanceof Error ? error.message.slice(0, 40) : "unknown" });
+      note(`${what}_failed`, { why: error instanceof Error ? error.message.slice(0, 40) : "unknown" });
+      return null;
+    } finally {
+      clearTimeout(timer);
     }
-  }
+  };
+  const lang = input.lang ?? "ar";
+  const brief0 = deps.brief;
+  const context0 = deps.context;
+  const [brief, notes] = await Promise.all([
+    timed("brief", TALK_BRIEF_TIMEOUT_MS, brief0 && (() => brief0({ login, lang, dept: input.dept, repo: input.repo }))),
+    timed("context", TALK_CONTEXT_TIMEOUT_MS, context0 && (() => context0({ login, text, lang }))),
+  ]);
 
-  const params = buildTalkParams(turns(history, text), input.lang, input.dept, input.repo, brief);
+  const params = buildTalkParams(turns(history, text), input.lang, input.dept, input.repo, brief, notes);
   const estimate = estimateMicro(bytes(JSON.stringify(params)));
   const now = deps.now().toISOString();
   const monthKey = `month:${now.slice(0, 7)}`; // the front lane's row: one shared cap

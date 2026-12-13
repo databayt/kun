@@ -102,20 +102,15 @@ describe("the cap", () => {
   });
 
   it("asks the model before the budget rows answer (kun#448)", async () => {
-    let started = false;
-    const slow = async () => {
-      expect(started).toBe(true);
-      return true;
-    };
+    let calledFirst: boolean | null = null;
     const t = setup(turn(text("hi")), ON, {
       reserveDay: async () => {
-        await Promise.resolve();
-        return slow();
+        calledFirst = t.calls.length === 1;
+        return true;
       },
     });
-    const run = t.run();
-    started = t.calls.length === 1;
-    expect((await run).at(-1)).toEqual({ type: "done" });
+    expect((await t.run()).at(-1)).toEqual({ type: "done" });
+    expect(calledFirst).toBe(true);
     expect(t.signals[0]?.aborted).toBe(false);
   });
 
@@ -301,5 +296,43 @@ describe("runTalk brief dep (kun#444)", () => {
     });
     expect(out.at(-1)).toEqual({ type: "done" });
     expect(String(calls[0].system)).not.toContain("Company context");
+  });
+});
+
+describe("runTalk question context (kun#449)", () => {
+  const go = async (context: TalkDeps["context"]) => {
+    const calls: Record<string, unknown>[] = [];
+    const asked: string[] = [];
+    const stream: TalkStream = async (p) => {
+      calls.push(p);
+      return (async function* () {
+        for (const e of [{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 1 } } }, ...text("hi"), { type: "message_stop" }] as TalkStreamEvent[]) yield e;
+      })();
+    };
+    const { store } = fakeStore();
+    const out: TalkEvent[] = [];
+    const spy: TalkDeps["context"] = context && (async (q) => (asked.push(q.text), context(q)));
+    const started = Date.now();
+    for await (const e of runTalk({ env: ON, stream: () => stream, store, now: () => NOW, log: () => undefined, context: spy }, "ali", BODY)) out.push(e);
+    return { calls, out, asked, ms: Date.now() - started };
+  };
+  it("searches with the person's words and puts what it found in the system prompt", async () => {
+    const { calls, asked } = await go(async () => "Sprint 7: voice speed");
+    expect(asked).toEqual(["hello there"]);
+    expect(String(calls[0].system)).toContain("found for this question");
+    expect(String(calls[0].system)).toContain("Sprint 7: voice speed");
+  });
+  it("a failing or empty search leaves the prompt without it and the turn goes on", async () => {
+    for (const context of [async () => null, async () => { throw new Error("db"); }]) {
+      const { calls, out } = await go(context);
+      expect(out.at(-1)).toEqual({ type: "done" });
+      expect(String(calls[0].system)).not.toContain("found for this question");
+    }
+  });
+  it("a slow search is not waited for past its limit", async () => {
+    const { out, calls, ms } = await go(() => new Promise((r) => setTimeout(() => r("late"), 5_000)));
+    expect(out.at(-1)).toEqual({ type: "done" });
+    expect(String(calls[0].system)).not.toContain("late");
+    expect(ms).toBeLessThan(2_000);
   });
 });
