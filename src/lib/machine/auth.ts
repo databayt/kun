@@ -23,6 +23,36 @@ function getLimiter(): Ratelimit | null {
   return limiter;
 }
 
+/**
+ * A token that was found is remembered for a minute inside this isolate, so a burst of calls (a voice conversation) does not
+ * pay a database round trip each time (kun#448). An unknown token is never remembered, and a revoked one stops working
+ * within the minute.
+ */
+export const MACHINE_CACHE_MS = 60_000;
+const loadMachine = (tokenHash: string) =>
+  db.machine.findUnique({
+    where: { tokenHash },
+    select: { id: true, login: true, name: true, os: true, github: true, department: true, departments: true },
+  });
+type MachineRow = NonNullable<Awaited<ReturnType<typeof loadMachine>>>;
+const machines = new Map<string, { at: number; row: MachineRow }>();
+
+/** Forgets every remembered token (tests that change a machine's row between calls). */
+export function forgetMachines(): void {
+  machines.clear();
+}
+
+async function findMachine(tokenHash: string): Promise<MachineRow | null> {
+  const hit = machines.get(tokenHash);
+  if (hit && Date.now() - hit.at < MACHINE_CACHE_MS) return hit.row;
+  const row = await loadMachine(tokenHash);
+  if (row) {
+    if (machines.size > 500) machines.clear();
+    machines.set(tokenHash, { at: Date.now(), row });
+  } else machines.delete(tokenHash);
+  return row;
+}
+
 export interface MachineAuth {
   machineId: string;
   login: string;
@@ -38,10 +68,7 @@ export async function authenticate(request: Request): Promise<MachineAuth | Resp
   const m = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") ?? "");
   if (!m) return json({ error: "unauthorized" }, 401);
   const tokenHash = await sha256Hex(m[1]);
-  const machine = await db.machine.findUnique({
-    where: { tokenHash },
-    select: { id: true, login: true, name: true, os: true, github: true, department: true, departments: true },
-  });
+  const machine = await findMachine(tokenHash);
   if (!machine) return json({ error: "unauthorized" }, 401);
   const rl = getLimiter();
   if (rl) {

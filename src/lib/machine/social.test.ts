@@ -5,12 +5,15 @@ vi.mock("@/lib/db", () => ({ db: { machine: { findUnique: (a: unknown) => findUn
 vi.mock("@/lib/social-core", () => ({ socialStatus: (r: { ok: boolean }) => (r.ok ? 200 : 400) }));
 
 import { canUseMarketing, socialAuth, socialJson } from "./social-route";
-import { sha256Hex } from "./auth";
+import { forgetMachines, sha256Hex } from "./auth";
 
 const req = (token?: string) => new Request("http://x/api/machine/social/config", { headers: token ? { authorization: `Bearer ${token}` } : {} });
 const machine = (departments: string[]) => ({ id: "m1", login: "ali", name: "Ali", os: "mac", github: "ali", department: null, departments });
 
-beforeEach(() => findUnique.mockReset());
+beforeEach(() => {
+  findUnique.mockReset();
+  forgetMachines();
+});
 
 describe("socialAuth", () => {
   it("401 without a token and for an unknown token", async () => {

@@ -49,7 +49,7 @@ export interface TalkStreamEvent {
   delta?: { type: string; text?: string; partial_json?: string };
   usage?: Usage | null;
 }
-export type TalkStream = (params: Record<string, unknown>, opts: { timeout: number }) => Promise<AsyncIterable<TalkStreamEvent>>;
+export type TalkStream = (params: Record<string, unknown>, opts: { timeout: number; signal?: AbortSignal }) => Promise<AsyncIterable<TalkStreamEvent>>;
 
 export interface TalkDeps {
   env: Env;
@@ -140,29 +140,31 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
   const dayKey = `talkday:${now.slice(0, 10)}:${login}`;
   const cap = capMicro(deps.env);
 
-  try {
-    if (!(await deps.store.reserveDay(dayKey, TALK_DAILY_CALLS))) return note("daily"), yield err("cap");
-  } catch {
-    return note("ledger"), yield err("model_error");
-  }
+  // The model is asked at once, while the two budget rows are reserved (kun#448): its first words take as long as both
+  // checks, so waiting for the checks first added their time to every turn. Nothing it says is sent until both pass; a
+  // refused turn aborts the request, and what was reserved is given back.
+  const abort = new AbortController();
+  const opening = open(params, { timeout: TALK_TIMEOUT_MS, signal: abort.signal });
+  opening.catch(() => undefined); // read below; a refused turn never reads it
+  const [day, month] = await Promise.allSettled([deps.store.reserveDay(dayKey, TALK_DAILY_CALLS), deps.store.reserveMonth(monthKey, estimate, cap)]);
   const giveBackDay = () => deps.store.releaseDay(dayKey).catch(() => undefined);
-  try {
-    if (!(await deps.store.reserveMonth(monthKey, estimate, cap))) {
-      await giveBackDay();
-      return note("capped"), yield err("cap");
-    }
-  } catch {
-    await giveBackDay();
-    return note("ledger"), yield err("model_error");
-  }
   const settle = (actual: number) => deps.store.adjustMonth(monthKey, actual - estimate).catch(() => undefined);
+  const dayOk = day.status === "fulfilled" && day.value;
+  const monthOk = month.status === "fulfilled" && month.value;
+  if (!dayOk || !monthOk) {
+    abort.abort();
+    if (dayOk) await giveBackDay();
+    if (monthOk) await settle(0);
+    if (day.status === "rejected" || month.status === "rejected") return note("ledger"), yield err("model_error");
+    return note(dayOk ? "capped" : "daily"), yield err("cap");
+  }
 
   const usage: Usage = {};
   let seenUsage = false;
   let tool: { json: string } | null = null;
   let sawEvent = false;
   try {
-    const events = await open(params, { timeout: TALK_TIMEOUT_MS });
+    const events = await opening;
     for await (const ev of events) {
       sawEvent = true;
       if (ev.type === "message_start" && ev.message?.usage) {
@@ -211,5 +213,5 @@ export function realStream(env: Env): TalkStream | null {
   if (!apiKey) return null;
   client ??= new Anthropic({ apiKey, authToken: null, baseURL: "https://api.anthropic.com", maxRetries: 0, timeout: TALK_TIMEOUT_MS });
   const c = client;
-  return (params, opts) => c.messages.create(params as unknown as Anthropic.MessageCreateParamsStreaming, opts) as unknown as Promise<AsyncIterable<TalkStreamEvent>>;
+  return (params, opts) => c.messages.create(params as unknown as Anthropic.MessageCreateParamsStreaming, { timeout: opts.timeout, signal: opts.signal }) as unknown as Promise<AsyncIterable<TalkStreamEvent>>;
 }

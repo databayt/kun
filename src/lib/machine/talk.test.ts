@@ -59,8 +59,10 @@ const turn = (...blocks: TalkStreamEvent[][]): TalkStreamEvent[] => [
 
 function setup(answer: TalkStreamEvent[] | Error | { events: TalkStreamEvent[]; thenThrow: Error }, env: Record<string, string | undefined> = ON, storeOver: Partial<FrontStore> = {}, scrub?: TalkDeps["scrub"]) {
   const calls: Record<string, unknown>[] = [];
-  const stream: TalkStream = async (params) => {
+  const signals: (AbortSignal | undefined)[] = [];
+  const stream: TalkStream = async (params, opts) => {
     calls.push(params);
+    signals.push(opts.signal);
     if (answer instanceof Error) throw answer;
     const events = Array.isArray(answer) ? answer : answer.events;
     const after = Array.isArray(answer) ? null : answer.thenThrow;
@@ -76,7 +78,7 @@ function setup(answer: TalkStreamEvent[] | Error | { events: TalkStreamEvent[]; 
     for await (const e of runTalk(deps, login, body)) out.push(e);
     return out;
   };
-  return { calls, rows, run };
+  return { calls, signals, rows, run };
 }
 
 describe("the lane switch", () => {
@@ -91,11 +93,37 @@ describe("the lane switch", () => {
 });
 
 describe("the cap", () => {
-  it("refuses with cap before any call when the month is full, and gives the day back", async () => {
+  it("refuses with cap when the month is full: the call started in parallel is aborted, nothing is said, the day is given back", async () => {
     const t = setup(turn(text("hi")), { ...ON, FRONT_CAP_USD: "0.0001" });
     expect(await t.run()).toEqual([{ type: "error", reason: "cap" }]);
-    expect(t.calls).toHaveLength(0);
+    expect(t.signals).toHaveLength(1);
+    expect(t.signals[0]?.aborted).toBe(true);
     expect(t.rows.get("talkday:2026-12-12:ali")?.calls).toBe(0);
+  });
+
+  it("asks the model before the budget rows answer (kun#448)", async () => {
+    let started = false;
+    const slow = async () => {
+      expect(started).toBe(true);
+      return true;
+    };
+    const t = setup(turn(text("hi")), ON, {
+      reserveDay: async () => {
+        await Promise.resolve();
+        return slow();
+      },
+    });
+    const run = t.run();
+    started = t.calls.length === 1;
+    expect((await run).at(-1)).toEqual({ type: "done" });
+    expect(t.signals[0]?.aborted).toBe(false);
+  });
+
+  it("gives the month back when the day is full", async () => {
+    const t = setup(turn(text("hi")), ON, { reserveDay: async () => false });
+    expect(await t.run()).toEqual([{ type: "error", reason: "cap" }]);
+    expect(t.signals[0]?.aborted).toBe(true);
+    expect(t.rows.get("month:2026-12")?.micro).toBe(0);
   });
 
   it("shares the front lane's month row and settles the real cost against the estimate", async () => {
@@ -113,10 +141,11 @@ describe("the cap", () => {
     expect((await t.run(BODY, "sara")).at(-1)).toEqual({ type: "done" });
   });
 
-  it("makes no call when the ledger fails", async () => {
+  it("aborts the call and gives the day back when the ledger fails", async () => {
     const t = setup(turn(text("hi")), ON, { reserveMonth: async () => { throw new Error("db"); } });
     expect(await t.run()).toEqual([{ type: "error", reason: "model_error" }]);
-    expect(t.calls).toHaveLength(0);
+    expect(t.signals[0]?.aborted).toBe(true);
+    expect(t.rows.get("talkday:2026-12-12:ali")?.calls).toBe(0);
   });
 });
 
