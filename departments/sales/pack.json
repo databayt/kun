@@ -165,7 +165,7 @@
             "to": "chat"
           },
           {
-            "what": "Posted opportunities that pay the company or the founder",
+            "what": "Opportunities for Databayt, from clients and tenders to grants, investors and the odd chance",
             "to": "jobs"
           }
         ],
@@ -513,18 +513,19 @@
     },
     {
       "name": "jobs",
-      "title": "Jobs",
+      "title": "Opportunities",
       "title_ar": "الفرص",
       "keywords": {
-        "en": ["jobs", "find work", "gigs", "tenders", "grants", "opportunities", "apply for work"],
-        "ar": ["الفرص", "الوظائف", "المناقصات", "المنح", "البحث عن عمل"]
+        "en": ["jobs", "find work", "gigs", "tenders", "grants", "opportunities", "apply for work", "accelerators", "investors", "partnerships", "startup credits"],
+        "ar": ["الفرص", "الوظائف", "المناقصات", "المنح", "البحث عن عمل", "المسرعات", "المستثمرون", "الشراكات"]
       },
       "card": {
-        "purpose": "Income from posted jobs, gigs, tenders and grants",
-        "purpose_ar": "دخل من الوظائف والمهام والمناقصات والمنح المعلنة",
+        "purpose": "Databayt reaches whom it may concern: eleven roles, from clients and tenders to grants, investors and the odd chance",
+        "purpose_ar": "داتابيت تصل إلى من يهمه الأمر: أحد عشر دوراً، من العملاء والمناقصات إلى المنح والمستثمرين والفرص النادرة",
         "owns": [
-          "the opportunities board (Twenty)",
-          "application and bid packets",
+          "the eleven roles: clients, tenders, partners, contracts, grants, programmes, investors, perks, press, talent, scout",
+          "the opportunities board and the funding board (Twenty)",
+          "application, bid and pitch packets",
           "the apply queue"
         ],
         "not": [
@@ -539,11 +540,15 @@
           {
             "what": "Funding strategy and the runway",
             "to": "business"
+          },
+          {
+            "what": "The founder's own job search: it runs as his own Seek instance",
+            "to": "ceo"
           }
         ],
         "accountabilities": [
-          "Find today's matches",
-          "Prepare and send applications after the founder's yes",
+          "Find today's matches for each role",
+          "Prepare and send applications, bids and first messages after the founder's yes",
           "Chase what is waiting for a reply"
         ],
         "in": [
@@ -580,7 +585,8 @@
         ],
         "gates": [
           "An application is sent only after the founder's yes",
-          "A tender or a bid is submitted by a person, never by the loop"
+          "A tender or a bid is submitted by a person, never by the loop",
+          "Anyone who says stop is never contacted again"
         ]
       },
       "formulas": ["sales.jobs.apply", "sales.jobs.find", "sales.jobs.followup"],
@@ -597,7 +603,7 @@
       "the daily follow-up list (today.json)",
       "quotes and proposals at the approved price",
       "the instalment schedule and the payments received",
-      "the opportunities board for posted jobs, gigs, tenders and grants"
+      "the opportunities: eleven roles reaching whom it may concern for Databayt"
     ],
     "not": [
       {

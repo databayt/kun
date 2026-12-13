@@ -17,3 +17,5 @@ export function getTrack(id: TrackId): TrackDef {
 }
 
 export type { ArtifactKind, Bilingual, StageDef, StageGroup, TrackDef, TrackId } from "./types";
+export { ROLES, getRole } from "./roles";
+export type { RoleDef, RoleId } from "./roles";

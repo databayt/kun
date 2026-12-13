@@ -2,12 +2,12 @@
 {
   "id": "sales.jobs.apply",
   "label": {
-    "en": "Apply to opportunities",
-    "ar": "قدّم على الفرص"
+    "en": "Reach out for Databayt",
+    "ar": "تواصل باسم داتابيت"
   },
   "icon": "Briefcase",
   "when": {
-    "intent": "new jobs, gigs or grants are waiting to be applied to"
+    "intent": "opportunities for Databayt are waiting for an application, a bid or a first message"
   },
   "route": "plan",
   "subs": [
@@ -15,14 +15,21 @@
   ],
   "gate": null,
   "slots": {
-    "track": {
+    "role": {
       "choice": [
-        "jobs",
-        "gigs",
+        "clients",
         "tenders",
-        "grants"
+        "partners",
+        "contracts",
+        "grants",
+        "programmes",
+        "investors",
+        "perks",
+        "press",
+        "talent",
+        "scout"
       ],
-      "default": "jobs"
+      "default": "contracts"
     },
     "today": {
       "context": "today"
@@ -56,10 +63,11 @@
 ---
 
 ## Task
-Find the best open {{track}} for the founder and prepare the applications.
+Find the best open opportunities for Databayt in the role {{role}} and prepare what each one needs: an application, a bid packet, a pitch or a first message.
 
 ## Context
-- Track: {{track}}
+- Role: {{role}}
+- The roles: clients · tenders · partners · contracts · grants · programmes · investors · perks · press · talent · scout (one page each in the app's docs: Sales → Opportunities).
 - Today: {{today}}
 
 ## References
@@ -67,9 +75,9 @@ Find the best open {{track}} for the founder and prepare the applications.
 - The seek skill: `~/.claude/skills/seek/SKILL.md`
 
 ## Constraints
-- Opportunities someone posted only; never cold-contact a client from this lane.
-- Tailor each application from the real profile and documents; never invent experience.
-- Nothing is sent without the founder's yes; follow-ups are logged.
+- Databayt only: the founder's own job search runs in his own Seek instance, not here. A school or business lead we go and find is Leads.
+- Write from Databayt's real facts (portfolio, products, entity papers); never invent a number, a client or a credential.
+- Nothing is sent without the founder's yes, a tender or a term sheet is submitted by a person, and anyone who says stop is never contacted again.
 
 ## Deliverable
 - A ranked list: opportunity, fit, deadline, and the prepared application.

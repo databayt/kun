@@ -15,6 +15,23 @@
   ],
   "gate": null,
   "slots": {
+    "role": {
+      "choice": [
+        "all",
+        "clients",
+        "tenders",
+        "partners",
+        "contracts",
+        "grants",
+        "programmes",
+        "investors",
+        "perks",
+        "press",
+        "talent",
+        "scout"
+      ],
+      "default": "all"
+    },
     "stale_days": {
       "choice": [
         "7",
@@ -61,7 +78,7 @@
 ---
 
 ## Task
-Find out for {{login}} whether anyone replied to the applications that went out, and which silent ones to chase, so no answer sits unread. Read only; send nothing.
+Find out for {{login}} whether anyone replied to what went out for Databayt in the role {{role}} (all = every role), and which silent ones to chase, so no answer sits unread. Read only; send nothing.
 
 ## Context
 - Today: {{today}}
