@@ -184,7 +184,7 @@
         "en": "Kun",
         "ar": "كن"
       },
-      "ready": false,
+      "ready": true,
       "lanes": [
         "product",
         "introduction",

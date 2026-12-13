@@ -1441,7 +1441,7 @@
       }
     },
     "kun": {
-      "status": "draft",
+      "status": "ready",
       "repo": "kun",
       "hosts": {
         "prod": "https://kun.databayt.org"
@@ -1450,7 +1450,7 @@
         "ar": "ar",
         "en": "en"
       },
-      "timezone": "TODO",
+      "timezone": "Africa/Khartoum",
       "logo": "public/brands/kun.png",
       "fonts": {
         "arabicHeadline": "thmanyah-serif-display-900.ttf",
@@ -1458,17 +1458,47 @@
         "latin": "Geist"
       },
       "video": {
-        "canvas": "TODO",
-        "ink": "TODO",
-        "accent": "TODO",
-        "accentSoft": "TODO",
-        "captionBg": "TODO",
-        "captionInk": "TODO",
-        "numerals": "TODO"
+        "canvas": "#ffffff",
+        "ink": "#0a0a0a",
+        "accent": "#0a0a0a",
+        "accentSoft": "#e5e5e5",
+        "captionBg": "#0a0a0a",
+        "captionInk": "#ffffff",
+        "numerals": "arab"
       },
       "voice": "house-ar",
-      "cdn": "TODO",
-      "manifest": "TODO"
+      "cdn": "kun",
+      "manifest": "TODO",
+      "produce": {
+        "direction": "white and black like the app icon, no accent; precise and calm, real app screens only (palette chosen by Abdout 2026-12-13)",
+        "voiceNote": "Abdout records the voiceover himself after the script gate",
+        "lowerThird": {
+          "status": "TODO",
+          "note": "TODO: design not yet approved"
+        },
+        "intro": {
+          "status": "TODO",
+          "note": "TODO: logo sting, not yet approved"
+        },
+        "outro": {
+          "status": "TODO",
+          "note": "TODO: CTA end card, not yet approved"
+        },
+        "approvedExamples": [
+          "TODO"
+        ],
+        "subtitle": {
+          "font": "Thmanyah Sans 500 (bold, 17pt libass)",
+          "background": "#0a0a0a",
+          "ink": "#ffffff",
+          "box": "opaque rounded box, no outline, bottom-centre, MarginV 60",
+          "source": "brand.mjs --ass"
+        },
+        "logos": [
+          "public/brands/kun.png"
+        ],
+        "$note": "read by .claude/skills/produce/scripts/produce.mjs; TODO entries are never guessed"
+      }
     },
     "sijillee": {
       "status": "draft",
