@@ -86,8 +86,9 @@ export async function placeNotes(search: Search, text: string, place: Place): Pr
   const query = keywords(text);
   const lv = levels(place);
   const jobs = lv.map((l) => (query ? search({ query, under: l.under, limit: PER_LEVEL }).catch(() => [] as Hit[]) : Promise.resolve([] as Hit[])));
-  // The selected block's own page, by its name: what "here" means.
-  const own = place.block ? search({ query: place.block, under: lv[0].under, limit: 1 }).catch(() => [] as Hit[]) : Promise.resolve([] as Hit[]);
+  // The narrowest selection's own page, by its name: what "here" means (a block, else the sub-department, repo, department).
+  const name = place.block ?? place.sub ?? place.repo ?? place.dept;
+  const own = name ? search({ query: name, under: lv[0].under, limit: 1 }).catch(() => [] as Hit[]) : Promise.resolve([] as Hit[]);
   const [ownHits, ...found] = await Promise.all([own, ...jobs]);
   const seen = new Set<string>();
   const kept: string[] = [];
@@ -103,7 +104,7 @@ export async function placeNotes(search: Search, text: string, place: Place): Pr
       n++;
     }
   };
-  if (place.block) take(`${lv[0].label}, what it is`, ownHits, 1);
+  if (name) take(`${lv[0].label}, what it is`, ownHits, 1);
   lv.forEach((l, i) => take(l.label, found[i], PER_LEVEL));
   let out = kept.join("\n");
   while (new TextEncoder().encode(out).length > NOTES_CAP && kept.length > 1) {

@@ -66,6 +66,10 @@ describe("placeNotes (kun#449)", () => {
     );
     expect(out).toBe("[company] Pricing: about Pricing");
   });
+  it("leads with the sub-department's own page when no block is selected", async () => {
+    const out = await placeNotes(async ({ query, under }) => (query === "social" && under.some((u) => u.includes("social")) ? [hit("kun/content/docs/social/kun.mdx", "Social")] : []), "what does it do", { dept: "marketing", sub: "social" });
+    expect(out).toBe("[sub-department social, what it is] Social: about Social");
+  });
   it("says nothing when nothing matched", async () => {
     expect(await placeNotes(async () => [], "pricing", place)).toBeNull();
   });
