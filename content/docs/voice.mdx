@@ -32,9 +32,11 @@ How it stays working (measured in the seat, 2026-12-13):
 Each session writes one line to `~/.kun/machine/voice-metrics.jsonl` (timings and outcomes, never words).
 `node scripts/voice-metrics.mjs` prints the row below; add a row per release.
 
-| Date | Release | Sessions | Success | Press → briefed (median) | Press → live (median) | Brief | Kun voice first word (warm) | Limit hits |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-13 | 0.3.14 | 5 | 100% | 12.7 s | 14.4 s (best 12.4 s) | 9.6 KB | 2.6–3.2 s | 0 |
+| Date | Release | Sessions | Success | Press → briefed (median) | Press → live (median) | Brief | Kun voice first word (warm) | Limit hits | Knowledge (en) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-13 | 0.3.14 | 5 | 100% | 12.7 s | 14.4 s (best 12.4 s) | 9.6 KB | 2.6–3.2 s | 0 | 6/10 |
+
+Knowledge = 10 fixed questions asked in the briefed conversation (`quality-text` run). First run, 6/10 correct: the Kun app, the sprint recall, Mkan, the north star and the sales control room were right. The misses were Hogwarts pricing (not in the brief), the department and repository (it named hogwarts/marketing, not the selected one), and two answers the run could not read. Target: 9/10 in ar and en.
 
 Target: press → live ≤ 12 s. Where the time goes (one run): page and brief 4 s in parallel, ChatGPT's "Ready" 5–9 s,
 the voice button and the call 2–3 s. The next win is pressing voice as soon as the brief is sent, not after "Ready".
