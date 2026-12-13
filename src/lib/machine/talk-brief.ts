@@ -8,9 +8,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { MachineAuth } from "./auth";
 import type { Department } from "./contract";
-import { allowedScopes } from "@/lib/mcp/tools";
-import { searchChunks } from "@/lib/knowledge/store";
-import { buildVoiceBrief, realVoiceBriefDeps, scrubSection, unlink, whoYouAre } from "./voice-brief";
+import { buildVoiceBrief, realVoiceBriefDeps, whoYouAre } from "./voice-brief";
 
 export interface BriefWho {
   login: string;
@@ -97,8 +95,9 @@ function build(auth: MachineAuth, who: BriefWho): Promise<string | null> {
     lang: who.lang,
     size: "short",
   })
-    .then(async ({ brief }) => {
-      const at = Date.now();
+    .then(async ({ brief, sections }) => {
+      // A brief that lost the sprint (its fetch has a 3 s limit) is fresh for a minute, not ten: the next turn rebuilds it.
+      const at = Date.now() - (sections.includes("Company now") ? 0 : BRIEF_TTL_MS - 60_000);
       if (local.size > 200) local.clear();
       local.set(key, { at, text: brief });
       await writeShared(key, at, brief);
@@ -161,40 +160,4 @@ export async function warmBrief(
 export function forgetBriefs(): void {
   local.clear();
   building.clear();
-}
-
-// ---- the question's own knowledge -------------------------------------------------------------------
-
-const STOP = new Set(
-  (
-    "the a an and or but of to in on at for with from by is are was were be been am do does did have has had what which who whom whose when where why how " +
-    "this that these those it its i me my we our you your he she they them their there here can could would should will shall may might must " +
-    "about tell give show me please just now right today again also some any all more most much many very not no yes ok okay like know want need let " +
-    "في من على إلى الى عن مع هذا هذه ذلك تلك هو هي هم نحن انا أنا انت أنت ما ماذا من هل كيف متى أين اين لماذا كم أي اي التي الذي الذين و او أو ثم لكن " +
-    "عندي عندنا لدي لدينا كان كانت يكون الآن الان اليوم ممكن أريد اريد نريد قل اخبرني أخبرني"
-  ).split(/\s+/),
-);
-
-/** The words of a spoken question worth searching for: no filler, no short words, at most eight, any of them may match. */
-export function keywords(text: string): string {
-  const words = text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .split(/\s+/)
-    .filter((w) => w.length >= 3 && !STOP.has(w));
-  return [...new Set(words)].slice(0, 8).join(" or ");
-}
-
-/** A search hit as the voice reads it: title, heading, the excerpt without links. */
-const NOTES_CAP = 2_500;
-
-/** What the knowledge base holds for this question, within the person's scopes; null when nothing matched. */
-export async function questionNotes(auth: MachineAuth, text: string): Promise<string | null> {
-  const query = keywords(text);
-  if (!query) return null;
-  const hits = await searchChunks({ query, scopes: allowedScopes({ kind: "member", auth }), limit: 3 });
-  const blocks = hits.map((h) => scrubSection(`${h.title}${h.heading ? ` — ${h.heading}` : ""}: ${unlink(h.excerpt).replace(/\s+/g, " ")}`)).filter((b): b is string => !!b);
-  let out = blocks.join("\n");
-  while (new TextEncoder().encode(out).length > NOTES_CAP && blocks.length > 1) out = (blocks.pop(), blocks.join("\n"));
-  return out.trim() ? out.slice(0, NOTES_CAP) : null;
 }

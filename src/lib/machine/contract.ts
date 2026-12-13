@@ -1000,6 +1000,15 @@ export const talkRequestSchema = z.object({
     .string()
     .regex(/^[A-Za-z0-9._/-]{1,100}$/)
     .optional(),
+  /** The selected sub-department and block (kun#449): the brain searches there first, then wider. */
+  sub: z
+    .string()
+    .regex(/^[A-Za-z0-9._-]{1,64}$/)
+    .optional(),
+  block: z
+    .string()
+    .regex(/^[A-Za-z0-9._-]{1,64}$/)
+    .optional(),
 });
 export type TalkRequest = z.infer<typeof talkRequestSchema>;
 

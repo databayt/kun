@@ -2,7 +2,8 @@ import { authenticate, isResponse } from "@/lib/machine/auth";
 import type { TalkEvent } from "@/lib/machine/contract";
 import { prismaFrontStore } from "@/lib/machine/front-store";
 import { realStream, runTalk } from "@/lib/machine/talk";
-import { questionNotes, shortBrief } from "@/lib/machine/talk-brief";
+import { shortBrief } from "@/lib/machine/talk-brief";
+import { questionNotes } from "@/lib/machine/talk-place";
 
 /** How long a turn waits for a brief that exists nowhere yet (the app warms it when a conversation starts). */
 const BRIEF_BUDGET_MS = 1_200;
@@ -29,7 +30,7 @@ export async function POST(request: Request): Promise<Response> {
       store: prismaFrontStore,
       now: () => new Date(),
       brief: (who) => shortBrief(auth, who, BRIEF_BUDGET_MS),
-      context: (q) => questionNotes(auth, q.text),
+      context: (q) => questionNotes(auth, q.text, q.place),
     },
     auth.login,
     raw,

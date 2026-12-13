@@ -336,3 +336,14 @@ describe("runTalk question context (kun#449)", () => {
     expect(ms).toBeLessThan(2_000);
   });
 });
+
+describe("the selection reaches the brain (kun#449)", () => {
+  it("names the block, repo and department, narrowest first", () => {
+    const sys = String((buildTalkParams([], "en", "tech", "hogwarts", null, null, { block: "admission" }) as { system: string }).system);
+    expect(sys).toContain("the admission block, in the hogwarts repo, in the tech department");
+  });
+  it("accepts a sub-department and block in the request and refuses odd ones", () => {
+    expect(talkRequestSchema.safeParse({ text: "hi", lang: "en", history: [], sub: "web", block: "admission" }).success).toBe(true);
+    expect(talkRequestSchema.safeParse({ text: "hi", lang: "en", history: [], block: "a b" }).success).toBe(false);
+  });
+});

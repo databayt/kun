@@ -22,7 +22,7 @@ export interface Hit {
 }
 
 const excerpt = (body: string) => (body.length > EXCERPT ? `${body.slice(0, EXCERPT).trimEnd()}…` : body);
-const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+export const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 interface Row {
   title: string;
@@ -36,11 +36,13 @@ interface Row {
 const toHit = (r: Row): Hit => ({ title: r.title, heading: r.heading, path: r.path, url: r.url, source: r.source, scope: r.scope, excerpt: excerpt(r.body) });
 
 /** Top chunks for a query among the given scopes. FTS first; ILIKE on every term when FTS finds nothing (Arabic prefixes). */
-export async function searchChunks(opts: { query: string; scopes: readonly string[]; area?: SearchArea; limit: number }): Promise<Hit[]> {
+/** `under`: path LIKE patterns, any of which a hit's path must match (callers escape their values with `likeEscape`). */
+export async function searchChunks(opts: { query: string; scopes: readonly string[]; area?: SearchArea; under?: readonly string[]; limit: number }): Promise<Hit[]> {
   const q = normalizeArabic(opts.query).trim();
   if (!q || opts.scopes.length === 0) return [];
   const where: Prisma.Sql[] = [Prisma.sql`scope IN (${Prisma.join([...opts.scopes])})`];
   if (opts.area) where.push(Prisma.sql`source LIKE ${AREA_SOURCE[opts.area]}`);
+  if (opts.under?.length) where.push(Prisma.sql`(${Prisma.join(opts.under.map((u) => Prisma.sql`path LIKE ${u}`), " OR ")})`);
   const filter = Prisma.join(where, " AND ");
   const fts = await db.$queryRaw<Row[]>(Prisma.sql`
     SELECT title, heading, path, url, source, scope, left(body, ${EXCERPT + 1}) AS body

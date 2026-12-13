@@ -6,6 +6,8 @@
  * Money is the front lane's: same FrontSpend month row, same cap, same reserve-then-settle. Only the daily call limit is its own.
  * Words are never logged or stored. Everything outside this file is injected, so the tests run with no key and no network.
  */
+import { whereLine } from "./talk-where";
+import type { Place } from "./talk-where";
 import Anthropic from "@anthropic-ai/sdk";
 import { DEPARTMENTS, talkRequestSchema } from "./contract";
 import type { Department, TalkErrorReason, TalkEvent } from "./contract";
@@ -61,7 +63,7 @@ export interface TalkDeps {
   brief?: (who: { login: string; lang: "ar" | "en"; dept?: string; repo?: string }) => Promise<string | null>;
   /** Knowledge that may answer this very question (kun#449): searched with the person's words. Optional; a failure or a
    * late answer never fails or holds a turn. */
-  context?: (q: { login: string; text: string; lang: "ar" | "en" }) => Promise<string | null>;
+  context?: (q: { login: string; text: string; lang: "ar" | "en"; place: Place }) => Promise<string | null>;
   log?: (line: Record<string, unknown>) => void;
 }
 
@@ -72,12 +74,8 @@ export const TALK_BRIEF_TIMEOUT_MS = 2_500;
 /** The question's own knowledge search waits at most this long: it is one indexed query next to the database. */
 export const TALK_CONTEXT_TIMEOUT_MS = 600;
 
-export function buildTalkParams(messages: Message[], lang: "ar" | "en" | null, dept?: string, repo?: string, brief?: string | null, notes?: string | null): Record<string, unknown> {
-  const hints = [
-    lang ? `The person is speaking ${lang === "ar" ? "Arabic" : "English"}.` : "",
-    dept ? `They are working in the ${dept} department.` : "",
-    repo ? `Their repo is ${repo}.` : "",
-  ].filter(Boolean);
+export function buildTalkParams(messages: Message[], lang: "ar" | "en" | null, dept?: string, repo?: string, brief?: string | null, notes?: string | null, place?: Place): Record<string, unknown> {
+  const hints = [lang ? `The person is speaking ${lang === "ar" ? "Arabic" : "English"}.` : "", whereLine({ dept, repo, ...place })].filter(Boolean);
   return {
     model: FRONT_MODEL,
     max_tokens: TALK_MAX_TOKENS,
@@ -148,14 +146,15 @@ export async function* runTalk(deps: TalkDeps, login: string, raw: unknown): Asy
     }
   };
   const lang = input.lang ?? "ar";
+  const place: Place = { dept: input.dept, repo: input.repo, sub: input.sub, block: input.block };
   const brief0 = deps.brief;
   const context0 = deps.context;
   const [brief, notes] = await Promise.all([
     timed("brief", TALK_BRIEF_TIMEOUT_MS, brief0 && (() => brief0({ login, lang, dept: input.dept, repo: input.repo }))),
-    timed("context", TALK_CONTEXT_TIMEOUT_MS, context0 && (() => context0({ login, text, lang }))),
+    timed("context", TALK_CONTEXT_TIMEOUT_MS, context0 && (() => context0({ login, text, lang, place }))),
   ]);
 
-  const params = buildTalkParams(turns(history, text), input.lang, input.dept, input.repo, brief, notes);
+  const params = buildTalkParams(turns(history, text), input.lang, input.dept, input.repo, brief, notes, { sub: input.sub, block: input.block });
   const estimate = estimateMicro(bytes(JSON.stringify(params)));
   const now = deps.now().toISOString();
   const monthKey = `month:${now.slice(0, 7)}`; // the front lane's row: one shared cap
