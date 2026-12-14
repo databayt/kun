@@ -14,6 +14,7 @@ import { defaultScrub } from "./front";
 import { LEADS } from "./profiles.generated";
 import { allProfiles } from "./profiles";
 import { currentEntry, loadSprintFile, sprintFromEntry, todayIso } from "./sprint";
+import { filmsText } from "./films-store";
 import { isViewError, loadTasks, loadTeam } from "./views";
 import type { TasksResponse } from "./contract";
 
@@ -55,6 +56,8 @@ export interface VoiceBriefDeps {
   tasks: (login: string) => Promise<string>;
   /** Who is online (optionally one department), as text. */
   online: (dept: Department | null) => Promise<string>;
+  /** The Films lines mirrored from the Macs' video ledgers (kun#449); "" when none. Optional. */
+  films?: () => Promise<string>;
   /** Knowledge search over the member's scopes. */
   search: (query: string, limit: number) => Promise<Hit[]>;
 }
@@ -64,7 +67,7 @@ const bytes = (s: string) => new TextEncoder().encode(s).length;
 // ---- text shared with the MCP tools (one source) ---------------------------------------------------
 
 /** The `company_state` tool's text: the running sprint and the team with its leads. */
-export async function companyStateText(): Promise<string> {
+export async function companyStateText(opts: { films?: boolean } = {}): Promise<string> {
   const doc = await loadSprintFile();
   const entry = currentEntry(doc, todayIso());
   const lines: string[] = [];
@@ -78,6 +81,10 @@ export async function companyStateText(): Promise<string> {
   for (const m of allProfiles()) {
     const leads = LEADS[m.login] ?? [];
     lines.push(`- ${m.login} — ${m.name} — ${m.departments.join(", ")}${leads.length ? ` [leads ${leads.join(", ")}]` : ""}`);
+  }
+  if (opts.films !== false) {
+    const films = await filmsText();
+    if (films) lines.push("", "Films (from the Macs' video ledgers):", films);
   }
   return lines.join("\n");
 }
@@ -169,10 +176,11 @@ export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInp
   const queries: string[] = picked.length ? picked : ["kun machine app databayt products"];
   const limit = input.size === "short" ? 2 : 4;
   // Every lookup at once: one after another took ~6.5 s on Workers, past the talk brain's wait.
-  const [state, tasks, online, ...found] = await Promise.all([
+  const [state, tasks, online, films, ...found] = await Promise.all([
     SAFE(() => deps.companyState()),
     SAFE(() => deps.tasks(input.login)),
     SAFE(() => deps.online(input.dept ?? null)),
+    SAFE(async () => (await deps.films?.()) ?? ""),
     ...queries.map((q) => SAFE(async () => JSON.stringify(await deps.search(q, limit)))),
   ]);
   add("Who you are", [whoYouAre(input.lang)]);
@@ -183,6 +191,7 @@ export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInp
   const spoken = (t: string | null) => (t && input.size === "short" ? unref(t) : t);
   add("Your tasks", [tasks ? spoken(voiceTasks(tasks, input.size === "short" ? 8 : 20)) : null]);
   add("Who is online", [spoken(online)]);
+  add("Films", [films]);
 
   const seen = new Set<string>();
   const blocks: string[] = [];
@@ -197,7 +206,7 @@ export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInp
   }
   add("Knowledge", blocks);
 
-  // Caps: drop knowledge hits first (last first), then the online section, then tasks.
+  // Caps: drop knowledge hits first (last first), then the online section, then films, then tasks.
   const find = (h: string) => sections.find((s) => s.heading === h);
   const drop = (h: string) => {
     const i = sections.findIndex((s) => s.heading === h);
@@ -206,7 +215,7 @@ export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInp
   const k = find("Knowledge");
   while (bytes(renderAll(sections)) > cap && k && k.parts.length) k.parts.pop();
   if (k && !k.parts.length) drop("Knowledge");
-  for (const h of ["Who is online", "Your tasks"]) if (bytes(renderAll(sections)) > cap) drop(h);
+  for (const h of ["Who is online", "Films", "Your tasks"]) if (bytes(renderAll(sections)) > cap) drop(h);
 
   const brief = cutLines(renderAll(sections), cap);
   return { brief, sections: sections.map((s) => s.heading).filter((h) => brief.includes(`${h}\n`) || brief.endsWith(h)) };
@@ -217,7 +226,8 @@ export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInp
 export function realVoiceBriefDeps(auth: MachineAuth): VoiceBriefDeps {
   const scopes = allowedScopes({ kind: "member", auth });
   return {
-    companyState: companyStateText,
+    companyState: () => companyStateText({ films: false }),
+    films: filmsText,
     async tasks() {
       const res = await loadTasks(auth, null);
       if (isViewError(res)) throw new Error(res.error);

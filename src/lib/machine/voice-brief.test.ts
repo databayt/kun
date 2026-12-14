@@ -105,3 +105,30 @@ describe("unref (voice reads no issue numbers)", () => {
     expect(unref("see #12 later")).toBe("see later");
   });
 });
+
+describe("the Films section (kun#449)", () => {
+  const films = async () => Array.from({ length: 6 }, (_, i) => `- film${i}: waiting at the look gate for 3 days`).join("\n");
+  it("sits after who is online and before knowledge, and is omitted with no films", async () => {
+    const r = await buildVoiceBrief(deps({ films }), { ...input, dept: "tech", repo: "kun" });
+    expect(r.sections.join("|")).toBe("Who you are|Company now|Your tasks|Who is online|Films|Knowledge");
+    const none = await buildVoiceBrief(deps({ films: async () => "" }), input);
+    expect(none.sections).not.toContain("Films");
+    const absent = await buildVoiceBrief(deps(), input);
+    expect(absent.sections).not.toContain("Films");
+  });
+  it("a failed read yields no Films section", async () => {
+    const r = await buildVoiceBrief(deps({ films: async () => { throw new Error("db"); } }), input);
+    expect(r.sections).not.toContain("Films");
+  });
+  it("over the cap, Films goes before tasks", async () => {
+    const short = { ...input, size: "short" } as const;
+    const filler = (n: number) => Array.from({ length: n }, (_, i) => `- state line number ${i}`).join("\n");
+    // Grow the company state until the brief with no films sits just under the cap; the films lines then push it over.
+    let n = 10;
+    while (new TextEncoder().encode((await buildVoiceBrief(deps({ search: async () => [], companyState: async () => filler(n + 1) }), short)).brief).length < BRIEF_CAP.short - 5) n++;
+    const withFilms = await buildVoiceBrief(deps({ films, search: async () => [], companyState: async () => filler(n) }), short);
+    expect(withFilms.sections).not.toContain("Films");
+    expect(withFilms.sections).toContain("Your tasks");
+    expect(withFilms.sections).not.toContain("Who is online");
+  });
+});

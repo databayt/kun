@@ -1009,6 +1009,8 @@ export const talkRequestSchema = z.object({
     .string()
     .regex(/^[A-Za-z0-9._-]{1,64}$/)
     .optional(),
+  /** A short note the app builds from the Mac's video ledger (kun#449). Untrusted: the server caps and cleans it, and a bad value is dropped, never a rejected turn. */
+  now: z.string().optional().catch(undefined),
 });
 export type TalkRequest = z.infer<typeof talkRequestSchema>;
 

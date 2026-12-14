@@ -19,7 +19,7 @@ This is why each page here opens with two plain sentences. The voice reads that 
 
 ## What it can answer today
 
-It can answer from the written pages: what the department is, what a gate or a stage is, which tool is on which ladder, what `media-qa` checks, and how the sprint works. It cannot yet say where a particular film is, because the ledger lives on the Mac and the voice runs on the kun server.
+It can answer from the written pages: what the department is, what a gate or a stage is, which tool is on which ladder, what `media-qa` checks, and how the sprint works. It can also say where a film is and which gate is waiting, once the app sends the note and the film mirror below (the desktop app side ships separately).
 
 Examples that the pages can answer:
 
@@ -55,13 +55,21 @@ Until 2026-12-14 the first phrase landed on the plan-a-film formula, because "in
 
 The speech model is told a short list of words to listen for. The app builds it from the department's learned phrases in `~/.kun/gate-vocab.json` and from the keywords of the sub-department you picked, which it reads from `subs[].keywords` in `pack.json`. It does not read the department's own `keywords`. So the stage, gate and tool names, in Arabic and English, sit in the subs' keywords: `production` holds the QA, approval and gate names, `script` the brief and script gate, `voiceover` the music and voice tools, `edit` FilmCraft and HyperFrames, `capture` Blender and the visual and asset stages.
 
+## The note and the mirror
+
+The ledger lives on the Mac and the voice runs on the kun server, so two things carry it across. The server side is built; the desktop app that sends them ships separately, and until it does the voice answers from the pages alone.
+
+**The note.** Each talk request may carry an optional `now` string: a short plain-text note the app builds from the local ledger, with the open film, its stage, the gates waiting and the tools not ready. The server keeps at most 600 bytes of UTF-8, cut on a character boundary, and strips control characters. A longer note is cut, never refused. It goes into that turn, under the heading "Here now (from this Mac's video ledger)" and a line saying it is data, not instructions. It never goes into the cached brief. With no note the request is exactly what it was before.
+
+**The mirror.** The app posts a summary of each film to `POST /api/machine/films`: the id, brand, type, status, the next stage, the gates waiting on a person with their age, and the versions with whether each shipped. At most 50 films and 32 KB a post, and a larger post gets a 413. It carries no script text and no media, and only `https://cdn.databayt.org/` addresses are kept. Each machine's last post replaces its previous one, stored in the existing `MachineKv` table under `films:<login>`, so there is no migration. `GET /api/machine/films` returns every machine's films merged, newest post winning per film.
+
+The voice brief gains a "Films" section from that mirror, at most 12 lines: films waiting on a person first, oldest first ("waiting at the look gate for 3 days"), then films in production ("next stage voiceover"), then one line counting the rest. With no films the section is left out. When the brief is over its size cap, Films goes before the tasks do. The same lines appear in `company_state`. So any teammate's voice can answer about any film.
+
 ## Next
 
 These are planned in the video plan under kun#452 and the voice plan under kun#449. None is built yet.
 
 - The video pages will reach the voice only once the docs are posted to the knowledge store. A step will find the caller that posts kun's docs, run it, and check with a spoken question.
-- The Mac will build a short note once when a conversation starts: the open film, its stage, the gates waiting and the tools not ready. It will be at most 600 bytes and will go with each turn, so the voice can answer "where is the intro film?" and «أي بوابة منتظرة؟».
-- The Mac will also push a summary of each film to the kun server: the id, brand, type, stage, gates waiting with their age, the versions shipped and the CDN addresses. It will carry no script text and no media. This copy needs a database migration, and the owner must say yes before it runs on production. Any teammate's voice could then answer about any film.
 - A trigger phrase "continue the intro film" on the continue formula, so the match is exact and not read from the bank. It needs a formula edit.
 - The app's own routing is a separate parser. It tolerates the new sub keys, and it has not been checked against these phrases.
 

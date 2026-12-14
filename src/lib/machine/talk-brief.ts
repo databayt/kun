@@ -18,7 +18,7 @@ export interface BriefWho {
 }
 
 /** Bump when the brief's shape changes: the shared cache outlives a deploy, and an old brief would be served for its TTL. */
-export const BRIEF_VERSION = "v2";
+export const BRIEF_VERSION = "v3";
 
 /** A brief is rebuilt after this long; the stale one is still served while the new one builds. */
 export const BRIEF_TTL_MS = 10 * 60_000;
