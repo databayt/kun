@@ -11,7 +11,14 @@ import { whereLine } from "./talk-where";
 import type { Place } from "./talk-where";
 import Anthropic from "@anthropic-ai/sdk";
 import { DEPARTMENTS, talkRequestSchema } from "./contract";
-import type { Department, TalkErrorReason, TalkEvent } from "./contract";
+import type {
+  Department,
+  TalkBriefFrom,
+  TalkErrorReason,
+  TalkEvent,
+  TalkNotesState,
+  TalkTiming,
+} from "./contract";
 import {
   FRONT_MODEL,
   capMicro,
@@ -94,12 +101,15 @@ export interface TalkDeps {
   now: () => Date;
   scrub?: (text: string) => string | null;
   /** The short company brief for this turn (kun#444). Optional: absent means none. A failure never fails a turn. */
-  brief?: (who: {
-    login: string;
-    lang: "ar" | "en";
-    dept?: string;
-    repo?: string;
-  }) => Promise<string | null>;
+  brief?: (
+    who: {
+      login: string;
+      lang: "ar" | "en";
+      dept?: string;
+      repo?: string;
+    },
+    seen?: (from: TalkBriefFrom) => void,
+  ) => Promise<string | null>;
   /** Knowledge that may answer this very question (kun#449): searched with the person's words. Optional; a failure or a
    * late answer never fails or holds a turn. */
   context?: (q: {
@@ -109,6 +119,11 @@ export interface TalkDeps {
     place: Place;
   }) => Promise<string | null>;
   log?: (line: Record<string, unknown>) => void;
+  /** Epoch ms the request reached the route, and what `authenticate` took: only for the `timing` event. */
+  arrived?: number;
+  authMs?: number;
+  /** The clock the timing reads (default `Date.now`); tests pass a fake so the numbers are exact. */
+  clock?: () => number;
 }
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
@@ -197,10 +212,11 @@ export async function* runTalk(
   login: string,
   raw: unknown,
 ): AsyncGenerator<TalkEvent> {
-  const started = Date.now();
+  const clock = deps.clock ?? Date.now;
+  const started = clock();
   const log = deps.log ?? ((l) => console.info("[talk]", JSON.stringify(l)));
   const note = (reason: string, extra: Record<string, unknown> = {}) =>
-    log({ login, reason, ms: Date.now() - started, ...extra });
+    log({ login, reason, ms: clock() - started, ...extra });
 
   if (!frontEnabled(deps.env)) return yield err("off");
   const parsed = talkRequestSchema.safeParse(raw);
@@ -223,6 +239,7 @@ export async function* runTalk(
   if (!open) return yield err("off");
 
   // The brief and the question's own knowledge are fetched together; each has its own limit and neither fails a turn.
+  const gaveUp = new Set<string>();
   const timed = async <T>(
     what: string,
     ms: number,
@@ -237,6 +254,7 @@ export async function* runTalk(
     try {
       return await Promise.race([job(), late]);
     } catch (error) {
+      gaveUp.add(what);
       note(`${what}_failed`, {
         why: error instanceof Error ? error.message.slice(0, 40) : "unknown",
       });
@@ -254,19 +272,48 @@ export async function* runTalk(
   };
   const brief0 = deps.brief;
   const context0 = deps.context;
-  const [brief, notes] = await Promise.all([
-    timed(
-      "brief",
-      TALK_BRIEF_TIMEOUT_MS,
-      brief0 &&
-        (() => brief0({ login, lang, dept: input.dept, repo: input.repo })),
+  let briefFrom: TalkBriefFrom | null = null;
+  // How long a job took, counting the time it was given up on.
+  const clocked = async <T>(job: () => Promise<T>) => {
+    const t0 = clock();
+    const value = await job();
+    return { value, ms: clock() - t0 };
+  };
+  const [briefRun, notesRun] = await Promise.all([
+    clocked(() =>
+      timed(
+        "brief",
+        TALK_BRIEF_TIMEOUT_MS,
+        brief0 &&
+          (() =>
+            brief0(
+              { login, lang, dept: input.dept, repo: input.repo },
+              (from) => void (briefFrom = from),
+            )),
+      ),
     ),
-    timed(
-      "context",
-      TALK_CONTEXT_TIMEOUT_MS,
-      context0 && (() => context0({ login, text, lang, place })),
+    clocked(() =>
+      timed(
+        "context",
+        TALK_CONTEXT_TIMEOUT_MS,
+        context0 && (() => context0({ login, text, lang, place })),
+      ),
     ),
   ]);
+  const brief = briefRun.value;
+  const notes = notesRun.value;
+  const briefCode: TalkBriefFrom = !brief0
+    ? "none"
+    : gaveUp.has("brief")
+      ? "late"
+      : (briefFrom ?? "none");
+  const notesCode: TalkNotesState = !context0
+    ? "off"
+    : gaveUp.has("context")
+      ? "late"
+      : notes?.trim()
+        ? "hit"
+        : "none";
 
   const params = buildTalkParams(
     turns(history, text),
@@ -288,15 +335,18 @@ export async function* runTalk(
   // checks, so waiting for the checks first added their time to every turn. Nothing it says is sent until both pass; a
   // refused turn aborts the request, and what was reserved is given back.
   const abort = new AbortController();
+  const modelAt = clock();
   const opening = open(params, {
     timeout: TALK_TIMEOUT_MS,
     signal: abort.signal,
   });
   opening.catch(() => undefined); // read below; a refused turn never reads it
+  const ledgerAt = clock();
   const [day, month] = await Promise.allSettled([
     deps.store.reserveDay(dayKey, TALK_DAILY_CALLS),
     deps.store.reserveMonth(monthKey, estimate, cap),
   ]);
+  const ledgerMs = clock() - ledgerAt;
   const giveBackDay = () =>
     deps.store.releaseDay(dayKey).catch(() => undefined);
   const settle = (actual: number) =>
@@ -318,6 +368,31 @@ export async function* runTalk(
   let sawEvent = false;
   let stop: string | null = null;
   let said = false;
+  // Measured when the first word is about to go out, and sent right after it: the word never waits for the numbers.
+  let timing: TalkTiming | null = null;
+  const firstWord = (): TalkTiming | null => {
+    if (timing) return null;
+    const at = clock();
+    timing = {
+      type: "timing",
+      ms: {
+        auth: Math.max(0, Math.round(deps.authMs ?? 0)),
+        brief: Math.max(0, briefRun.ms),
+        notes: Math.max(0, notesRun.ms),
+        ledger: Math.max(0, ledgerMs),
+        model: Math.max(0, at - modelAt),
+        total: Math.max(0, at - (deps.arrived ?? started)),
+      },
+      brief: briefCode,
+      notes: notesCode,
+      tokens: {
+        in: usage.input_tokens ?? 0,
+        read: usage.cache_read_input_tokens ?? 0,
+        write: usage.cache_creation_input_tokens ?? 0,
+      },
+    };
+    return timing;
+  };
   try {
     const events = await opening;
     for await (const ev of events) {
@@ -340,7 +415,9 @@ export async function* runTalk(
       } else if (ev.type === "content_block_delta") {
         if (ev.delta?.type === "text_delta" && ev.delta.text) {
           said = true;
+          const first = firstWord();
           yield { type: "delta", text: ev.delta.text };
+          if (first) yield first;
         } else if (ev.delta?.type === "input_json_delta" && tool)
           tool.json += ev.delta.partial_json ?? "";
       } else if (ev.type === "content_block_stop" && tool) {
@@ -353,7 +430,9 @@ export async function* runTalk(
           };
           if (isDept(v.dept) && typeof v.text === "string" && v.text.trim()) {
             said = true;
+            const first = firstWord();
             yield { type: "handoff", dept: v.dept, text: v.text.trim() };
+            if (first) yield first;
           }
         } catch {
           // a malformed tool call is dropped: the spoken sentence already went out
@@ -381,6 +460,11 @@ export async function* runTalk(
     estimate,
     inTokens: usage.input_tokens ?? null,
     outTokens: usage.output_tokens ?? null,
+    cacheRead: usage.cache_read_input_tokens ?? 0,
+    cacheWrite: usage.cache_creation_input_tokens ?? 0,
+    t: (timing as TalkTiming | null)?.ms ?? null,
+    brief: briefCode,
+    notes: notesCode,
     stop,
   });
   yield { type: "done" };

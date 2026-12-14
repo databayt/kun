@@ -16,9 +16,12 @@ const line = (e: TalkEvent) => `data: ${JSON.stringify(e)}\n\n`;
 /**
  * POST /api/machine/talk — the live voice brain (Haiku on the front lane's key and monthly cap). Body: { text, lang, history, dept?, repo? }.
  * Answers text/event-stream: delta*, handoff?, done — or one error event. Auth failures keep their normal non-200 answers.
+ * One `timing` event follows the first delta or handoff: where the wait went, in numbers and codes (kun#462).
  */
 export async function POST(request: Request): Promise<Response> {
+  const arrived = Date.now();
   const auth = await authenticate(request);
+  const authMs = Date.now() - arrived;
   if (isResponse(auth)) return auth;
   const raw: unknown = await request.json().catch(() => undefined);
 
@@ -29,8 +32,10 @@ export async function POST(request: Request): Promise<Response> {
       stream: () => realStream(env),
       store: prismaFrontStore,
       now: () => new Date(),
-      brief: (who) => shortBrief(auth, who, BRIEF_BUDGET_MS),
+      brief: (who, seen) => shortBrief(auth, who, BRIEF_BUDGET_MS, seen),
       context: (q) => questionNotes(auth, q.text, q.place),
+      arrived,
+      authMs,
     },
     auth.login,
     raw,

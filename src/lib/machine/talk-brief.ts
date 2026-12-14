@@ -7,7 +7,7 @@
  */
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { MachineAuth } from "./auth";
-import type { Department } from "./contract";
+import type { Department, TalkBriefFrom } from "./contract";
 import { buildVoiceBrief, realVoiceBriefDeps, whoYouAre } from "./voice-brief";
 
 export interface BriefWho {
@@ -131,21 +131,32 @@ export async function shortBrief(
   auth: MachineAuth,
   who: BriefWho,
   budgetMs: number,
+  seen?: (from: TalkBriefFrom) => void,
 ): Promise<string> {
   const key = keyOf(who);
   const now = Date.now();
   let hit = local.get(key) ?? null;
+  let fromShared = false;
   if (!hit || now - hit.at >= BRIEF_TTL_MS) {
     const shared = await readShared(key);
     if (shared && (!hit || shared.at > hit.at)) {
       hit = shared;
+      fromShared = true;
       local.set(key, shared);
     }
   }
-  if (hit && now - hit.at < BRIEF_TTL_MS) return hit.text;
+  if (hit && now - hit.at < BRIEF_TTL_MS) {
+    seen?.(fromShared ? "shared" : "memory");
+    return hit.text;
+  }
   const job = build(auth, who);
-  if (hit) return hit.text;
-  return (await within(job, budgetMs)) ?? whoYouAre(who.lang);
+  if (hit) {
+    seen?.("stale");
+    return hit.text;
+  }
+  const built = await within(job, budgetMs);
+  seen?.(built === null ? "fallback" : "built");
+  return built ?? whoYouAre(who.lang);
 }
 
 /** Builds the brief now and waits for it (the warm route): its sections, for the app's log. */

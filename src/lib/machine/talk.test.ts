@@ -15,6 +15,15 @@ const NOW = new Date("2026-12-12T10:00:00.000Z");
 const ON = { FRONT_HAIKU_ENABLED: "1", FRONT_ANTHROPIC_API_KEY: "sk-test" };
 const BODY = { text: "hello there", lang: "en", history: [] };
 
+/** The `timing` event of a turn run on a clock that never moves, with no brief or search wired and 1000 input tokens. */
+const TIMING: TalkEvent = {
+  type: "timing",
+  ms: { auth: 0, brief: 0, notes: 0, ledger: 0, model: 0, total: 0 },
+  brief: "none",
+  notes: "off",
+  tokens: { in: 1000, read: 0, write: 0 },
+};
+
 function fakeStore(over: Partial<FrontStore> = {}) {
   const rows = new Map<
     string,
@@ -109,6 +118,7 @@ function setup(
     now: () => NOW,
     log: () => undefined,
     scrub,
+    clock: () => 0,
   };
   const run = async (
     body: unknown = BODY,
@@ -244,6 +254,7 @@ describe("the stream", () => {
     );
     expect(await t.run()).toEqual([
       { type: "delta", text: "Hello" },
+      TIMING,
       { type: "delta", text: ", " },
       { type: "delta", text: "friend." },
       { type: "done" },
@@ -259,6 +270,7 @@ describe("the stream", () => {
     );
     expect(await t.run({ ...BODY, text: "fix the students table" })).toEqual([
       { type: "delta", text: "I'll send that to tech." },
+      TIMING,
       { type: "handoff", dept: "tech", text: "Fix the students table" },
       { type: "done" },
     ]);
@@ -273,6 +285,7 @@ describe("the stream", () => {
       const t = setup(turn(text("ok."), handoff(parts)));
       expect(await t.run()).toEqual([
         { type: "delta", text: "ok." },
+        TIMING,
         { type: "done" },
       ]);
     }
@@ -347,6 +360,7 @@ describe("errors", () => {
     });
     expect(await t.run()).toEqual([
       { type: "delta", text: "Hel" },
+      { ...TIMING, tokens: { in: 0, read: 0, write: 0 } },
       { type: "error", reason: "model_error" },
     ]);
   });
@@ -578,6 +592,7 @@ describe("a place never refuses a turn (kun#461: the app sends null for nothing 
     const t = setup(turn(text("hi")));
     expect(await t.run({ ...BODY, ...NOWHERE })).toEqual([
       { type: "delta", text: "hi" },
+      TIMING,
       { type: "done" },
     ]);
     expect(t.calls).toHaveLength(1);
@@ -595,6 +610,7 @@ describe("a place never refuses a turn (kun#461: the app sends null for nothing 
     const t = setup(turn(text("hi")));
     expect(await t.run({ ...BODY, dept: "cooking", repo: "a b" })).toEqual([
       { type: "delta", text: "hi" },
+      TIMING,
       { type: "done" },
     ]);
   });
@@ -676,5 +692,168 @@ describe("the language is the last word (an Arabic question got an English answe
         "Answer this turn in English.",
       ),
     ).toBe(true);
+  });
+});
+
+describe("the timing event (where a turn's wait went)", () => {
+  const timings = (out: TalkEvent[]) => out.filter((e) => e.type === "timing");
+  const kinds = (out: TalkEvent[]) => out.map((e) => e.type);
+
+  it("comes once, right after the first word, before the rest", async () => {
+    const t = setup(turn([...text("a"), ...text("b", 1), ...text("c", 2)]));
+    expect(kinds(await t.run())).toEqual([
+      "delta",
+      "timing",
+      "delta",
+      "delta",
+      "done",
+    ]);
+  });
+
+  it("follows a handoff that came with no text, before done", async () => {
+    const t = setup(turn(handoff(['{"dept":"tech","text":"Fix it"}'])));
+    expect(kinds(await t.run())).toEqual(["handoff", "timing", "done"]);
+  });
+
+  it("is not sent on a turn refused or broken before any words", async () => {
+    const api = new Anthropic.APIError(500, { error: { message: "x" } }, "x", new Headers());
+    const runs = [
+      setup(turn(text("hi")), {}),
+      setup(turn(text("hi")), ON, {}, () => null),
+      setup(turn(text("hi")), { ...ON, FRONT_CAP_USD: "0.0001" }),
+      setup(turn(text("hi")), ON, { reserveDay: async () => false }),
+      setup(api),
+      setup([
+        { type: "message_start", message: { usage: { input_tokens: 5 } } },
+        { type: "message_stop" },
+      ]),
+    ];
+    for (const r of runs) expect(timings(await r.run())).toEqual([]);
+    expect(timings(await setup(turn(text("hi"))).run({}))).toEqual([]);
+  });
+
+  /** Runs a turn on a clock the fakes move: brief 3, ledger 96, the stream 544 more before its first word. */
+  const timed = async (
+    over: Partial<TalkDeps>,
+    usage: Record<string, number> = { input_tokens: 3120, cache_read_input_tokens: 7, cache_creation_input_tokens: 9 },
+  ) => {
+    let t = 1_000;
+    const { store } = fakeStore({
+      reserveDay: async () => ((t += 96), true),
+    });
+    const stream: TalkStream = async () =>
+      (async function* () {
+        yield { type: "message_start", message: { usage } };
+        t += 544;
+        yield* text("hi");
+      })();
+    const lines: Record<string, unknown>[] = [];
+    const out: TalkEvent[] = [];
+    for await (const e of runTalk(
+      {
+        env: ON,
+        stream: () => stream,
+        store,
+        now: () => NOW,
+        log: (l) => lines.push(l),
+        clock: () => t,
+        arrived: 960,
+        authMs: 41,
+        ...over,
+        brief: over.brief && ((who, seen) => ((t += 3), over.brief!(who, seen))),
+        context:
+          over.context && ((q) => ((t += 182), over.context!(q))),
+      },
+      "ali",
+      BODY,
+    ))
+      out.push(e);
+    return { out, lines };
+  };
+
+  it("carries the six numbers the clock says, and the tokens from message_start", async () => {
+    const { out } = await timed({ brief: async (_w, seen) => (seen?.("memory"), "B") });
+    // brief 3; ledger 96 (day) ; model = ledger 96 + stream 544; total from `arrived` (960) to the first word (1643)
+    expect(timings(out)).toEqual([
+      {
+        type: "timing",
+        ms: { auth: 41, brief: 3, notes: 0, ledger: 96, model: 640, total: 683 },
+        brief: "memory",
+        notes: "off",
+        tokens: { in: 3120, read: 7, write: 9 },
+      },
+    ]);
+  });
+
+  it("measures the knowledge search on its own", async () => {
+    const { out } = await timed({ context: async () => "Sprint 7" });
+    expect(timings(out)[0]).toMatchObject({
+      ms: { notes: 182 },
+      notes: "hit",
+      brief: "none",
+    });
+  });
+
+  it("falls back to the function's own start and zero auth when the route passes nothing", async () => {
+    const { out } = await timed({ arrived: undefined, authMs: undefined });
+    expect(timings(out)[0]).toMatchObject({
+      ms: { auth: 0, total: 640 },
+    });
+  });
+
+  it("passes the brief's source through, and calls a brief that is not reported none", async () => {
+    for (const from of ["memory", "shared", "stale", "built", "fallback"] as const) {
+      const { out } = await timed({ brief: async (_w, seen) => (seen?.(from), "B") });
+      expect(timings(out)[0]).toMatchObject({ brief: from });
+    }
+    const { out } = await timed({ brief: async () => "B" });
+    expect(timings(out)[0]).toMatchObject({ brief: "none" });
+  });
+
+  it("calls a brief that throws or passes its limit late, even when it reported a source", async () => {
+    const thrown = await timed({
+      brief: async (_w, seen) => {
+        seen?.("built");
+        throw new Error("db");
+      },
+    });
+    expect(timings(thrown.out)[0]).toMatchObject({ brief: "late" });
+    const slow = await timed({ brief: () => new Promise(() => undefined) });
+    expect(timings(slow.out)[0]).toMatchObject({ brief: "late" });
+  }, 10_000);
+
+  it("names the search: hit, none, late, off", async () => {
+    const note = async (over: Partial<TalkDeps>) =>
+      (timings((await timed(over)).out)[0] as { notes: string }).notes;
+    expect(await note({ context: async () => "found" })).toBe("hit");
+    expect(await note({ context: async () => null })).toBe("none");
+    expect(await note({ context: async () => "  " })).toBe("none");
+    expect(
+      await note({
+        context: async () => {
+          throw new Error("db");
+        },
+      }),
+    ).toBe("late");
+    expect(await note({ context: () => new Promise(() => undefined) })).toBe("late");
+    expect(await note({})).toBe("off");
+  });
+
+  it("puts the same numbers and codes on the ok line, and none of the words", async () => {
+    const { lines } = await timed({
+      brief: async (_w, seen) => (seen?.("shared"), "SECRET-BRIEF-TEXT"),
+      context: async () => "SECRET-NOTES-TEXT",
+    });
+    const ok = lines.find((l) => l.reason === "ok");
+    expect(ok).toMatchObject({
+      cacheRead: 7,
+      cacheWrite: 9,
+      brief: "shared",
+      notes: "hit",
+      t: { auth: 41 },
+    });
+    const json = JSON.stringify(lines);
+    expect(json).not.toContain("SECRET");
+    expect(json).not.toContain("hi\"");
   });
 });

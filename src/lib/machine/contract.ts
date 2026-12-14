@@ -1052,9 +1052,42 @@ export const TALK_ERROR_REASONS = [
 ] as const;
 export type TalkErrorReason = (typeof TALK_ERROR_REASONS)[number];
 
+/** Where a turn's company brief came from (the `timing` event). */
+export const TALK_BRIEF_FROMS = [
+  "memory",
+  "shared",
+  "stale",
+  "built",
+  "fallback",
+  "late",
+  "none",
+] as const;
+export type TalkBriefFrom = (typeof TALK_BRIEF_FROMS)[number];
+
+/** What the question's knowledge search did (the `timing` event). */
+export const TALK_NOTES_STATES = ["hit", "none", "late", "off"] as const;
+export type TalkNotesState = (typeof TALK_NOTES_STATES)[number];
+
+/** Where one answered turn's wait went: numbers and fixed codes only, never a word of what was said. */
+export interface TalkTiming {
+  type: "timing";
+  ms: {
+    auth: number;
+    brief: number;
+    notes: number;
+    ledger: number;
+    model: number;
+    total: number;
+  };
+  brief: TalkBriefFrom;
+  notes: TalkNotesState;
+  tokens: { in: number; read: number; write: number };
+}
+
 export type TalkEvent =
   | { type: "delta"; text: string }
   | { type: "handoff"; dept: Department; text: string }
+  | TalkTiming
   | { type: "done" }
   | { type: "error"; reason: TalkErrorReason };
 
