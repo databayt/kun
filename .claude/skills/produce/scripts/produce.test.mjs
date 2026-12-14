@@ -1380,3 +1380,42 @@ test("_series is not a film: list, status, index and the stalled walk skip it", 
   assert.notEqual(sr("status", "_series").status, 0)
   assert.match(sr("status", "_series").stderr, /no project _series/)
 })
+
+// ---- one stage table: departments/video/stages.json, with a generated copy for a machine without it -----------------
+test("the stage table is stages.json: a deliverable changed there is the one status and advance ask for", () => {
+  const repoRoot = join(dirname(PRODUCE), "..", "..", "..", "..")
+  const kunDir = join(gHome, "kun-stages")
+  mkdirSync(join(kunDir, "departments"), { recursive: true })
+  symlinkSync(join(repoRoot, ".claude"), join(kunDir, ".claude"))
+  symlinkSync(join(repoRoot, "content"), join(kunDir, "content"))
+  cpSync(join(repoRoot, "departments", "video"), join(kunDir, "departments", "video"), { recursive: true })
+  const sf = join(kunDir, "departments", "video", "stages.json")
+  const doc = JSON.parse(readFileSync(sf, "utf8"))
+  doc.stages.find((s) => s.key === "research").file = "02-research/notes.md"
+  writeFileSync(sf, JSON.stringify(doc))
+  const id = gNew("stagetable")
+  const sp = (...a) => spawnSync("node", [PRODUCE, ...a], { encoding: "utf8", env: { ...gEnv, KUN_DIR: kunDir } })
+  const list = JSON.parse(sp("status", id, "--json").stdout).stage_list
+  assert.equal(list.find((s) => s.key === "research").file, "02-research/notes.md")
+  assert.deepEqual(list.map((s) => s.key), doc.stages.map((s) => s.key))
+  assert.match(sp("advance", id, "research").stderr, /expected 02-research\/notes\.md/)
+  // the repo's own table is untouched by the copy above
+  assert.equal(JSON.parse(gp("status", id, "--json").stdout).stage_list.find((s) => s.key === "research").file, "02-research/product-research.md")
+})
+
+test("with no department data anywhere (an installed copy, no kun checkout) the built-in copy gives the same 14 stages", () => {
+  const id = gNew("nodept")
+  const here = JSON.parse(gp("status", id, "--json").stdout).stage_list.map((s) => [s.key, s.n, s.file])
+  assert.equal(here.length, 14)
+  // <root>/.claude/skills/produce is a real copy and <root>/departments does not exist; KUN_DIR has no departments either
+  const root3 = join(gHome, "installed-bare")
+  mkdirSync(join(root3, ".claude", "skills"), { recursive: true })
+  cpSync(join(dirname(PRODUCE), ".."), join(root3, ".claude", "skills", "produce"), { recursive: true })
+  symlinkSync(join(dirname(PRODUCE), "..", "..", "edit"), join(root3, ".claude", "skills", "edit"))
+  const bare = join(gHome, "kun-bare")
+  mkdirSync(bare, { recursive: true })
+  assert.ok(!existsSync(join(root3, "departments")) && !existsSync(join(bare, "departments")))
+  const r = spawnSync("node", [join(root3, ".claude/skills/produce/scripts/produce.mjs"), "status", id, "--json"], { encoding: "utf8", env: { ...gEnv, KUN_DIR: bare } })
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(JSON.parse(r.stdout).stage_list.map((s) => [s.key, s.n, s.file]), here)
+})

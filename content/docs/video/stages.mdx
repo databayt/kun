@@ -7,7 +7,7 @@ description: The 14 stages of the line, each with what it produces, where the fi
 
 A stage is one step of the line, and every film passes through all 14 in order. Each stage produces one deliverable that the ledger records.
 
-The table comes from `departments/video/stages.json`, which is the one source for the stage keys, their order and their files. Paths are inside the film's folder (see [ledger](/docs/video/ledger)).
+The table comes from `departments/video/stages.json`, which is the one source for the stage keys, their order and their files. `produce` reads that file. A machine without the department data runs on a copy kept inside `produce.mjs`: `node .claude/scripts/station.mjs lint` fails when the copy differs, and `lint --write` rewrites it. Paths are inside the film's folder (see [ledger](/docs/video/ledger)).
 
 | # | Stage | Sub | Produces | Folder and file | Tool (first rung) | Per version |
 | --- | --- | --- | --- | --- | --- | --- |

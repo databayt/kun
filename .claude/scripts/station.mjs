@@ -1513,6 +1513,35 @@ export function lintSettings(doc, ctxInfo = {}) {
   return errors
 }
 
+// ---- the stage table's copy inside produce.mjs -------------------------------------------------------------------------
+// departments/video/stages.json is the one stage table and produce.mjs reads it. produce.mjs also carries a copy of each
+// stage's key and deliverable, for a machine where the department data is not found. The copy sits between two marker
+// lines; `lint` fails when it differs from stages.json and `lint --write` rewrites it.
+const PRODUCE_MJS = path.join(ROOT, ".claude", "skills", "produce", "scripts", "produce.mjs")
+const FALLBACK_START = "// stages:fallback:start"
+const FALLBACK_END = "// stages:fallback:end"
+export const fallbackBlock = (stages) =>
+  ["const STAGES_FALLBACK = [", ...asList(stages).map((x) => `  [${JSON.stringify(x.key)}, ${JSON.stringify(typeof x.file === "string" ? x.file : null)}],`), "]"].join("\n")
+// { same, text } — text is the file with the copy as stages.json has it; { error } when the markers are not there
+export function fallbackDrift(text, stages) {
+  const from = text.indexOf(FALLBACK_START)
+  const to = text.indexOf(FALLBACK_END)
+  if (from < 0 || to < from) return { error: "produce.mjs has no stages:fallback block" }
+  const want = `${FALLBACK_START}\n${fallbackBlock(stages)}\n`
+  return { same: text.slice(from, to) === want, text: text.slice(0, from) + want + text.slice(to) }
+}
+// lint's side of it: the errors, and with write the file is brought back in step first
+function lintFallback(stagesDoc, write = false) {
+  if (!fs.existsSync(PRODUCE_MJS)) return []
+  const r = fallbackDrift(fs.readFileSync(PRODUCE_MJS, "utf8"), stagesDoc?.stages)
+  if (r.error) return [r.error]
+  if (r.same) return []
+  if (!write) return ["produce.mjs: its copy of the stage table differs from stages.json — run `node .claude/scripts/station.mjs lint --write`"]
+  fs.writeFileSync(PRODUCE_MJS, r.text)
+  console.log("station lint (video): produce.mjs stage copy rewritten from stages.json")
+  return []
+}
+
 export function lintStages(doc, ctxInfo = {}) {
   const errors = []
   const e = (m) => errors.push(`stages.json: ${m}`)
@@ -1699,7 +1728,7 @@ export function lintTypes(doc, ctxInfo = {}) {
 // The tab sources a department's menu may name (the app's gear draws these; any other would be a typo). Video's:
 // the film ledger, the line as a map, the queue, the toolkit's readiness, and the team's jobs.
 export const TAB_SOURCES = { video: ["ledger", "network", "video-queue", "video-tools", "team-jobs"] }
-function lintData(dept) {
+function lintData(dept, opts = {}) {
   const errors = []
   const sFile = path.join(DEPT_DIR, dept, "settings.json")
   const tFile = path.join(DEPT_DIR, dept, "stages.json")
@@ -1733,6 +1762,7 @@ function lintData(dept) {
   const jobKeys = engineJobs && typeof engineJobs === "object" ? new Set([...Object.keys(engineJobs).filter((k) => !k.startsWith("$")), ...Object.keys(PURPOSES)]) : null
   if (settingsDoc) errors.push(...lintSettings(typesDoc ? withTypes(settingsDoc, dept, null) : settingsDoc, { formulas, vocab, skills, hasStages: !!stagesDoc, tools: stagesDoc ? new Set(Object.keys(stagesDoc.tools ?? {})) : null, subs: new Set(asList(packDoc?.subs).map((x) => x.name)), repos: new Set(asList(packDoc?.repos)), jobKeys, sources: TAB_SOURCES[dept] ? new Set(TAB_SOURCES[dept]) : null }))
   if (stagesDoc) errors.push(...lintStages(stagesDoc, { settings: settingsDoc, lanes, formulaIds: new Set(formulas.map((f) => f.id)), subs: new Set(asList(packDoc?.subs).map((x) => x.name)), dept, subWords: Object.fromEntries(asList(packDoc?.subs).map((x) => [x.name, [...asList(x.keywords?.en), ...asList(x.keywords?.ar)]])), formulaHome: Object.fromEntries(asList(packDoc?.subs).flatMap((x) => asList(x.formulas).map((f) => [f, x.name]))) }))
+  if (stagesDoc && dept === "video") errors.push(...lintFallback(stagesDoc, opts.write === true))
   const kFile = path.join(DEPT_DIR, dept, "toolkit.json")
   if (stagesDoc && fs.existsSync(kFile)) {
     const kit = readJson(kFile)
@@ -2582,7 +2612,7 @@ function unitLint(dept, pack, formulas) {
   const otherQuickIds = new Map(all.filter((d) => d !== dept).flatMap((d) => asList(loadPack(d)?.quickActions).filter((q) => nes(q?.id)).map((q) => [q.id, d])))
   return lintUnit(pack, formulas, { dept, known, allFormulaIds, otherQuickIds, jobKeys: new Set(keys.filter(Boolean)) })
 }
-export function lint(dept) {
+export function lint(dept, opts = {}) {
   const errors = []
   const pack = loadPack(dept)
   if (!pack) return [`departments/${dept}/pack.json missing or invalid`]
@@ -2668,7 +2698,7 @@ export function lint(dept) {
       }
     }
   }
-  errors.push(...lintData(dept))
+  errors.push(...lintData(dept, opts))
   for (const [i, q] of asList(pack.quickActions).entries()) {
     for (const m of lintExtras({ subs: q.subs, blocks: q.blocks }, { subs: new Set(asList(pack.subs).map((x) => x.name)) })) errors.push(`pack.quickActions[${i}]: ${m}`)
     if (q.triggers !== undefined && !(Array.isArray(q.triggers?.en ?? []) && Array.isArray(q.triggers?.ar ?? []))) errors.push(`pack.quickActions[${i}]: triggers must be {en: [], ar: []}`)
@@ -4176,13 +4206,19 @@ function runTests() {
     ok(d((x) => (x.stages[0].gate = "maybe")).length === 1, "bad gate")
     ok(d((x) => (x.stages[3].n = 9)).length === 1, "n out of order")
   })
-  t("parity: STAGE_KEYS equals the STAGES table of produce.mjs", () => {
-    const text = fs.readFileSync(path.join(ROOT, ".claude", "skills", "produce", "scripts", "produce.mjs"), "utf8")
-    const table = text.slice(text.indexOf("export const STAGES = ["))
-    const keys = [...table.slice(0, table.indexOf("].map(")).matchAll(/^\s*\["([a-z]+)",/gm)].map((m) => m[1])
-    eq(keys, STAGE_KEYS)
+  t("parity: the stage copy in produce.mjs is stages.json, and a drift is found and rewritten", () => {
+    const text = fs.readFileSync(PRODUCE_MJS, "utf8")
     const st = readJson(path.join(ROOT, "departments", "video", "stages.json"))
     eq(st.stages.map((x) => x.key), STAGE_KEYS)
+    eq(fallbackDrift(text, st.stages).same, true, "the copy in the repo is in step")
+    const moved = st.stages.map((x) => (x.key === "research" ? { ...x, file: "02-research/notes.md" } : x))
+    const r = fallbackDrift(text, moved)
+    eq(r.same, false, "a changed deliverable is a drift")
+    ok(r.text.includes('  ["research", "02-research/notes.md"],'), "the rewrite carries the new deliverable")
+    eq(fallbackDrift(r.text, moved).same, true, "the rewritten file is in step")
+    eq(r.text.length - text.length, "02-research/notes.md".length - "02-research/product-research.md".length, "nothing outside the block changed")
+    ok(fallbackBlock(st.stages).includes('  ["approval", null],'), "a stage with no deliverable is null")
+    eq(fallbackDrift("no markers here", st.stages).error, "produce.mjs has no stages:fallback block")
   })
   // ---- plan: the formula as an execution plan ----
   t("plan: header steps win; else the Deliverable bullets; unknown formula answers an error; data, route, agents, items", () => {
@@ -4519,7 +4555,7 @@ function main() {
     const depts = only ? [only] : departments().filter((d) => fs.existsSync(path.join(ROOT, "departments", d, "formulas")))
     let bad = 0
     for (const d of depts) {
-      const errs = lint(d)
+      const errs = lint(d, { write: a.write === true })
       bad += errs.length
       for (const e of errs) console.error(`station lint (${d}): ${e}`)
       if (!errs.length) console.log(`station lint (${d}): ${loadFormulas(d).formulas.length} formulas ok`)

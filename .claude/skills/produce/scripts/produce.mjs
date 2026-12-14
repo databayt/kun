@@ -80,8 +80,12 @@ const HOME = process.env.PRODUCE_HOME || join(homedir(), "media", "_projects")
 // Production lines, by their full names — never an abbreviation (Abdout 2026-11-21).
 const BRANDS = new Set(["hogwarts", "mkan", "kun", "databayt"])
 
-// The 14 stages (blueprint §6): key, deliverable (relative to the project dir), the human gate if any.
-export const STAGES = [
+// The 14 stages: key, order and deliverable (relative to the film's folder). departments/video/stages.json is the one table,
+// and this file reads it. The copy below is what a machine without the department data runs on (an installed skill with no
+// kun checkout). `node .claude/scripts/station.mjs lint --write` writes it and the lint fails when it differs from
+// stages.json, so never edit it by hand.
+// stages:fallback:start
+const STAGES_FALLBACK = [
   ["request", "01-brief/request.json"],
   ["research", "02-research/product-research.md"],
   ["brief", "01-brief/creative-brief.md"],
@@ -93,10 +97,23 @@ export const STAGES = [
   ["edit", "06-production/editing/edit-project.json"],
   ["render", "08-render/masters/master.mp4"],
   ["qa", "09-quality/qa-report.md"],
-  ["approval", "(approve --version)"],
-  ["cdn", "(ship)"],
+  ["approval", null],
+  ["cdn", null],
   ["publish", "10-publishing/publishing-record.md"],
-].map(([key, file], i) => ({ key, n: String(i + 1).padStart(2, "0"), file }))
+]
+// stages:fallback:end
+// A stage with no deliverable is closed by a command; this is what `status` and `advance` print in the file's place.
+const CLOSED_BY = { approval: "(approve --version)", cdn: "(ship)" }
+function stageRows() {
+  for (const base of [KUN_DIR, join(HERE, "..", "..", "..", "..")]) {
+    try {
+      const rows = JSON.parse(readFileSync(join(base, "departments", "video", "stages.json"), "utf8")).stages
+      if (Array.isArray(rows) && rows.length && rows.every((r) => typeof r?.key === "string")) return rows.map((r) => [r.key, typeof r.file === "string" ? r.file : null])
+    } catch { /* not here: try the next place, then the copy */ }
+  }
+  return STAGES_FALLBACK
+}
+export const STAGES = stageRows().map(([key, file], i) => ({ key, n: String(i + 1).padStart(2, "0"), file: file ?? CLOSED_BY[key] ?? `(${key})` }))
 const STAGE_KEYS = STAGES.map((s) => s.key)
 // The public-issue guard is optional: a machine that was not updated has no guard file, and the video line must still run.
 let COMMISSION = /commission|revenue[\s-]*share|% of (?:the )?(?:first[- ]year )?revenue|عمولة|عمولات|حصة من الإيرادات/i
