@@ -5350,8 +5350,8 @@
           "story": "vid-s1",
           "outcome": "The look gate of the intro film has a person's answer.",
           "acceptance": [
-            "! node ~/.claude/skills/produce/scripts/produce.mjs approve hogwarts-intro-introduction-v001 --gate look --by <login>",
-            "A no is written with produce reject and its reason, and the film goes back to the visual stage"
+            "! cd ~/kun && node .claude/skills/produce/scripts/produce.mjs approve hogwarts-intro-introduction-v001 --gate look --version V001 --by <login>",
+            "A no is the reason written on the film issue; the gate stays unsigned"
           ],
           "evidence": "The ledger shows the look gate signed, with a name and a date"
         },
@@ -5407,8 +5407,8 @@
           "story": "vid-s1",
           "outcome": "The version gate has a person's answer.",
           "acceptance": [
-            "! node ~/.claude/skills/produce/scripts/produce.mjs approve hogwarts-intro-introduction-v001 --gate version --variant sd-ar --by <login>",
-            "A no is written with produce reject and its reason, and the version goes back to the edit"
+            "! cd ~/kun && node .claude/skills/produce/scripts/produce.mjs approve hogwarts-intro-introduction-v001 --gate version --version V001 --variant sd-ar --by <login>",
+            "A no is the reason written on the film issue; the gate stays unsigned"
           ],
           "evidence": "The ledger shows the version gate signed"
         },
@@ -5490,9 +5490,9 @@
           "story": "vid-s3",
           "outcome": "The script gate of the long intro film and the look gate of the finance tutorial are signed or rejected.",
           "acceptance": [
-            "! node ~/.claude/skills/produce/scripts/produce.mjs approve hogwarts-intro-long-sd-v001 --gate script --by <login>",
-            "! node ~/.claude/skills/produce/scripts/produce.mjs approve hogwarts-tutorial-finance-v001 --gate look --by <login>",
-            "A no is written with produce reject and its reason"
+            "! cd ~/kun && node .claude/skills/produce/scripts/produce.mjs approve hogwarts-intro-long-sd-v001 --gate script --version V001 --by <login>",
+            "! cd ~/kun && node .claude/skills/produce/scripts/produce.mjs approve hogwarts-tutorial-finance-v001 --gate look --version V001 --by <login>",
+            "A no is the reason written on the film issue; the gate stays unsigned"
           ],
           "evidence": "video-jobs gates prints nothing waiting"
         },
@@ -5607,34 +5607,6 @@
           "evidence": "A screenshot of Video > Films for mkan, in both languages"
         },
         {
-          "id": "vp-series-gate",
-          "dept": "video",
-          "repo": "kun",
-          "needs": [],
-          "title": "The series gate mode: one standing approval for a daily series",
-          "owner": "abdout",
-          "points": 2,
-          "priority": "P1",
-          "due": null,
-          "goal": null,
-          "formula": null,
-          "crm": null,
-          "items": [],
-          "after": [],
-          "private": false,
-          "issue": null,
-          "state": null,
-          "story": "vid-s6",
-          "outcome": "A type that declares the series mode passes its script, look and publish gates on a standing approval a person signed for its card template.",
-          "acceptance": [
-            "Only a type that declares the mode may use it",
-            "A new card template reopens the script and look gates",
-            "The version gate stays per film: the broker's consent",
-            "A pause stops the series; the line never signs"
-          ],
-          "evidence": "produce tests for the series mode, and the gates page"
-        },
-        {
           "id": "vp-series-sign",
           "dept": "video",
           "repo": "kun",
@@ -5648,17 +5620,17 @@
           "formula": null,
           "crm": null,
           "items": [],
-          "after": [
-            "vp-series-gate"
-          ],
+          "after": [],
           "private": false,
           "issue": null,
           "state": null,
           "story": "vid-s6",
           "outcome": "The mkan listing series has its script, look and publish approvals signed once.",
           "acceptance": [
-            "! node ~/.claude/skills/produce/scripts/produce.mjs series sign mkan listing --gate script --by <login> (then look, then publish)",
-            "A pause is one command and stops the series the same day"
+            "! cd ~/kun && node .claude/skills/produce/scripts/produce.mjs series sign mkan listing --gate script --template <card id> --by <login>",
+            "! cd ~/kun && node .claude/skills/produce/scripts/produce.mjs series sign mkan listing --gate look --template <card id> --by <login>",
+            "! cd ~/kun && node .claude/skills/produce/scripts/produce.mjs series sign mkan listing --gate publish --destination tiktok --by <login>",
+            "A pause is one command: produce series pause mkan listing --by <login>"
           ],
           "evidence": "produce series status shows the three approvals with a name and a date"
         },
