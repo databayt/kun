@@ -1,18 +1,35 @@
 {
-  "$comment": "The Video department's settings menu (the gear in the Kun app's chat box) as data. Each tab is one clause of one sentence; each choice is defined once here and names the stage that owns it (stages.json). Read by `station.mjs settings|compose|stage` (zero tokens), by `produce lock` (which stage a choice belongs to) and, through them, by the app. The Kind group is generated: the brand's film types from types.json (the one catalogue of video types), then the static non-film options below (reel, script, versions). A Kind option names the formula it starts. `sets` are formula slots; `line` is the phrase a choice adds to the `settings` slot; `say` is the phrase it adds to the sentence the person sees. Keywords must exist in .claude/vocabulary.json or as a skill; `station.mjs lint` checks all of it. Docs: content/docs/station.mdx. The tabs follow the Sales menu: Films and Stages (the work) first, then New (kind, audience, version), Format and Style.",
+  "$comment": "The Video department's settings menu (the gear in the Kun app's chat box) as data. Each tab is one clause of one sentence; each choice is defined once here and names the stage that owns it (stages.json). Read by `station.mjs settings|compose|stage` (zero tokens), by `produce lock` (which stage a choice belongs to) and, through them, by the app. The Kind group is generated: the brand's film types from types.json (the one catalogue of video types), then the static non-film options below (reel, script, versions). A Kind option names the formula it starts. `sets` are formula slots; `line` is the phrase a choice adds to the `settings` slot; `say` is the phrase it adds to the sentence the person sees. Keywords must exist in .claude/vocabulary.json or as a skill; `station.mjs lint` checks all of it. Docs: content/docs/station.mdx. The tabs follow the Sales menu: Films, Queue and Stages (the work) first, then Network, New (kind, audience, version), Format, Style, Tools and Jobs. `open` names the tab the menu starts on. A tab's `when.subs` says which sub-department sees it, `when.repos` which repo; `source` names what the app draws (ledger, network, video-queue, video-tools, team-jobs: lint refuses any other). An older app that does not know a source draws its own films list there (see station.mdx). An option may carry `repos: [...]`: it is offered, defaulted and accepted only for those repos (audience: hogwarts, mkan, kun each have their own), and the choice's `default` falls to the first option that fits when the default does not. A tab with `opt: true` (queue, tools, jobs) is returned only when the caller passes its source in `station.mjs settings --sources a,b,c`: an installed app that does not know a source never sees the tab (it would draw a copy of Films). `jobs` lists the clock-run tasks the Jobs tab shows: `subs` and `repos` null = every one, `confirm` = the question asked before a job that changes something runs.",
   "dept": "video",
+  "open": "film",
   "tabs": [
-    {"id": "film", "label": {"en": "Films", "ar": "الأفلام"}, "source": "ledger"},
-    {"id": "stages", "label": {"en": "Stages", "ar": "المراحل"}, "source": "ledger"},
-    {"id": "network", "label": {"en": "Network", "ar": "الشبكة"}, "source": "network"},
-    {"id": "kind", "label": {"en": "New", "ar": "جديد"}, "keys": ["kind", "audience", "version"]},
-    {"id": "format", "label": {"en": "Format", "ar": "الصيغة"}, "keys": ["platform", "ratio", "length", "resolution", "fps"]},
-    {"id": "style", "label": {"en": "Style", "ar": "الأسلوب"}, "keys": ["look", "voice", "captions", "music"]}
+    {"id": "film", "label": {"en": "Films", "ar": "الأفلام"}, "source": "ledger", "when": {"subs": ["production", "script", "voiceover", "edit", "capture"]}},
+    {"id": "queue", "label": {"en": "Queue", "ar": "الطابور"}, "source": "video-queue", "opt": true, "when": {"subs": ["production", "script", "voiceover", "edit", "capture"]}},
+    {"id": "stages", "label": {"en": "Stages", "ar": "المراحل"}, "source": "ledger", "when": {"subs": ["production", "script", "voiceover", "edit", "capture"]}},
+    {"id": "network", "label": {"en": "Network", "ar": "الشبكة"}, "source": "network", "when": {"subs": ["production"]}},
+    {"id": "kind", "label": {"en": "New", "ar": "جديد"}, "keys": ["kind", "audience", "version"], "when": {"subs": ["production", "script"]}},
+    {"id": "format", "label": {"en": "Format", "ar": "الصيغة"}, "keys": ["platform", "ratio", "length", "resolution", "fps"], "when": {"subs": ["production", "edit"]}},
+    {"id": "style", "label": {"en": "Style", "ar": "الأسلوب"}, "keys": ["look", "voice", "captions", "music", "structure", "stills", "threed", "editor"], "when": {"subs": ["production", "script", "voiceover", "edit", "capture"]}},
+    {"id": "tools", "label": {"en": "Tools", "ar": "الأدوات"}, "source": "video-tools", "opt": true, "when": {"subs": ["production", "script", "voiceover", "edit", "capture"]}},
+    {"id": "jobs", "label": {"en": "Jobs", "ar": "المهام"}, "source": "team-jobs", "opt": true, "when": {"subs": ["production"], "repos": ["hogwarts", "mkan", "kun"]}}
   ],
   "sentence": {
     "en": "{kind} · {audience} · {version} · {platform} {ratio} · {length} · {look} · {voice}",
-    "ar": "{kind} · {audience} · {version} · {platform} {ratio} · {length} · {look} · {voice}"
+    "ar": "{kind}، الجمهور {audience}، النسخة {version}، {platform} {ratio}، {length}، المظهر {look}، {voice}"
   },
+  "jobs": [
+    {"key": "video-gates", "label": {"en": "Waiting gates", "ar": "بوابات منتظرة"}, "subs": ["production"], "repos": null, "confirm": null},
+    {"key": "video-ready", "label": {"en": "Tool readiness", "ar": "جاهزية الأدوات"}, "subs": ["production"], "repos": null, "confirm": null},
+    {"key": "video-cdn", "label": {"en": "Shipped files check", "ar": "فحص الملفات المنشورة"}, "subs": ["production"], "repos": null, "confirm": null},
+    {"key": "video-prune", "label": {"en": "Clean local files", "ar": "تنظيف الملفات المحلية"}, "subs": ["production"], "repos": null, "confirm": {"en": "This deletes local video files that are already on TikTok or the CDN. Go on?", "ar": "سيحذف هذا ملفات الفيديو المحلية التي صارت على تيك توك أو الشبكة. هل نتابع؟"}},
+    {"key": "hermes:mkan-tiktok-sweep", "label": {"en": "TikTok sweep", "ar": "مسح تيك توك"}, "subs": ["production"], "repos": ["mkan"], "confirm": null},
+    {"key": "hermes:mkan-tiktok-stats", "label": {"en": "TikTok numbers", "ar": "أرقام تيك توك"}, "subs": ["production"], "repos": ["mkan"], "confirm": null},
+    {"key": "hermes:mkan-tiktok-post", "label": {"en": "TikTok post", "ar": "نشر تيك توك"}, "subs": ["production"], "repos": ["mkan"], "confirm": {"en": "This posts the day's homes to the public TikTok page. Go on?", "ar": "سينشر هذا منازل اليوم على صفحة تيك توك العامة. هل نتابع؟"}},
+    {"key": "hermes:mkan-tiktok-upload-retry", "label": {"en": "TikTok upload (day)", "ar": "رفع تيك توك (نهاري)"}, "subs": ["production"], "repos": ["mkan"], "confirm": {"en": "This uploads to the public TikTok page. Go on?", "ar": "سيرفع هذا إلى صفحة تيك توك العامة. هل نتابع؟"}},
+    {"key": "hermes:mkan-tiktok-upload-evening", "label": {"en": "TikTok upload (evening)", "ar": "رفع تيك توك (مسائي)"}, "subs": ["production"], "repos": ["mkan"], "confirm": {"en": "This uploads to the public TikTok page. Go on?", "ar": "سيرفع هذا إلى صفحة تيك توك العامة. هل نتابع؟"}},
+    {"key": "hermes:mkan-tiktok-inbox", "label": {"en": "TikTok inbox", "ar": "رسائل تيك توك"}, "subs": ["production"], "repos": ["mkan"], "confirm": null},
+    {"key": "tiktok-chrome", "label": {"en": "TikTok browser", "ar": "متصفح تيك توك"}, "subs": ["production"], "repos": ["mkan"], "confirm": null}
+  ],
   "line": {
     "slot": "settings",
     "keys": [
@@ -85,6 +102,7 @@
             "en": "Pitch the value and the price.",
             "ar": "اعرض القيمة والسعر."
           },
+          "repos": ["hogwarts"],
           "sets": { "audience": "school owners and principals" }
         },
         {
@@ -95,6 +113,7 @@
             "en": "Show the daily workflow.",
             "ar": "اعرض العمل اليومي."
           },
+          "repos": ["hogwarts"],
           "sets": { "audience": "teachers" }
         },
         {
@@ -105,7 +124,52 @@
             "en": "Show attendance and results.",
             "ar": "اعرض الحضور والنتائج."
           },
+          "repos": ["hogwarts"],
           "sets": { "audience": "parents" }
+        },
+        {
+          "value": "hosts",
+          "label": { "en": "Hosts and brokers", "ar": "الملاك والوسطاء" },
+          "say": { "en": "hosts and brokers", "ar": "الملاك والوسطاء" },
+          "hint": {
+            "en": "Show how a listing reaches renters and what it earns.",
+            "ar": "اعرض كيف يصل العقار إلى المستأجرين وما يدره."
+          },
+          "repos": ["mkan"],
+          "sets": { "audience": "home owners and brokers who list homes" }
+        },
+        {
+          "value": "guests",
+          "label": { "en": "Guests", "ar": "المستأجرون" },
+          "say": { "en": "guests", "ar": "المستأجرون" },
+          "hint": {
+            "en": "Show how to find a home and book a viewing.",
+            "ar": "اعرض كيف يجد المستأجر بيتاً ويحجز معاينة."
+          },
+          "repos": ["mkan"],
+          "sets": { "audience": "people looking to rent a home" }
+        },
+        {
+          "value": "founders",
+          "label": { "en": "Founders", "ar": "المؤسسون" },
+          "say": { "en": "founders", "ar": "المؤسسون" },
+          "hint": {
+            "en": "Show what Kun does for a company that is starting out.",
+            "ar": "اعرض ما تقدمه كُن لشركة في بدايتها."
+          },
+          "repos": ["kun"],
+          "sets": { "audience": "founders deciding whether to work with Databayt" }
+        },
+        {
+          "value": "teams",
+          "label": { "en": "Teams", "ar": "الفرق" },
+          "say": { "en": "teams", "ar": "الفرق" },
+          "hint": {
+            "en": "Show the daily workflow of a team that uses Kun.",
+            "ar": "اعرض العمل اليومي لفريق يستخدم كُن."
+          },
+          "repos": ["kun"],
+          "sets": { "audience": "teams that would use Kun every day" }
         }
       ]
     },

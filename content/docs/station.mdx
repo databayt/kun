@@ -204,9 +204,9 @@ The scores can be checked by hand. Continue production is 3 for `continue` plus 
 ## The settings menu
 
 The home screen has a **gear** in the chat box. It opens the department's menu: the sub-department, the
-block and at most six tabs in one row. The tabs of every department are listed in
-[the control room](/docs/machine/control-room). Video's are **Films · Stages · New · Format · Style**: the
-films and where the line stands first, then the choices for a new one.
+block and at most six tabs in one row (Video's production sub shows all nine). The tabs of every department are listed in
+[the control room](/docs/machine/control-room). Video's are **Films · Queue · Stages · Network · New · Format · Style · Tools · Jobs**: the
+films and where the line stands first, then the choices for a new one, then the toolkit and the clock-run jobs.
 
 | Tab | Clause | What it holds |
 | --- | --- | --- |
@@ -214,7 +214,10 @@ films and where the line stands first, then the choices for a new one.
 | **Stages** | The line | The 14 stages, each with its lock and its gate |
 | **New** | What and for whom | The audience and the version (market and language, such as `sd-ar`), and the kind: the repo's lanes from `types.json` (Hogwarts: introduction, spotlight, tutorial, support, course, academy, what's new, testimonial, promo; mkan has `listing`; databayt has `product` and `case-study`), then reel from a video, video script, all versions |
 | **Format** | Where | Platform, ratio, length, resolution, frame rate |
-| **Style** | How | The look, the voice, the captions, the music |
+| **Style** | How | The look, the voice, the captions, the music, the story structure, who makes the stills and the 3D, the editor |
+| **Queue** | What waits | Films waiting on a gate or a next stage (source `video-queue`) |
+| **Tools** | With what | Readiness and each stage's ladder (source `video-tools`) |
+| **Jobs** | On the clock | The video jobs and, for mkan, the TikTok jobs (source `team-jobs`) |
 
 The menu is data, not code. It lives in `departments/<dept>/settings.json`, so a choice can change
 without a new app. A department that has this file gets the gear. Every department has one. Only Video has a Stages tab, because only Video has a production ledger.
@@ -222,6 +225,10 @@ without a new app. A department that has this file gets the gear. Every departme
 **The plus menu.** The + in the chat box opens a list of rows. `pack.json` → `plus` says which rows. Each row is one of three kinds: `attach` (a file or link to add), `action` (a formula to start) or `source` (a list the app fills, such as the CRM). With no `plus`, the box shows the five default attach rows.
 
 **The menu opens on a tab.** `settings.json` may name `"open"`, the id of the tab the menu shows first. `settings` returns it as `open`, and null when the file does not name one. `lint` fails when the id is not one of the tabs. Support opens on the waiting replies.
+
+**An option can belong to a repo.** An option with `"repos": ["mkan"]` is offered, defaulted and accepted only for those repos; a choice whose own `default` does not fit takes the first option that does. Video's **audience** uses it: Hogwarts has owners, teachers and parents, mkan has hosts and guests, Kun has founders and teams. `lint` fails on an unknown repo and on a repo left with no option. A tab's `source` is one the app draws; for Video `lint` accepts `ledger`, `network`, `video-queue`, `video-tools` and `team-jobs` only.
+
+**Tabs an older app cannot draw.** A tab with `"opt": true` is returned by `settings` only when the caller lists its source in `--sources a,b,c`. Video's Queue, Tools and Jobs carry it, so an installed Kun app that does not send the flag still gets Films, Stages, Network, New, Format and Style, and never a second Films list. Tabs without `opt` are unchanged.
 
 **The data class.** `pack.json` → `data` is `private` or `own`. A formula may override it in its own header. `fill` and `board` both carry it. It tells the app whether a run may ever use a free model: private data never does.
 
@@ -558,6 +565,9 @@ department's `CLAUDE.md` and everything the pack's `gather` list names. Step 4 o
 appears in the prompt as `[unfilled: scene]`, and the answer lists it under `missing`. In the app
 you see the marker in the box and write the value yourself. A work order is stricter:
 `produce order` refuses while anything is missing, and names the slot to pass with `--set`.
+The answer of `fill` carries the same refusal for any caller: `unfilled` names the open slots and `refuse` is `true`
+(both absent when nothing is open). An order formula also answers `locked`, and when it is `false` a one-line `why`:
+the stage the order belongs to is not locked on the film, so lock its spec first.
 
 **How a film is pinned.** With no instruction, `fill` uses the first open film of the repo. To name
 the film, pass `--project <film id>` (or `--set project=<film id>`). Every slot, every reference
