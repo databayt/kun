@@ -1,7 +1,7 @@
 /**
  * The chat's front layer on Claude Haiku 5.5 (D-20261207-chat-front-layer-haiku, kun#298).
  *
- * One call places a first message (decide), splits it into steps (split), rewrites it (brief) or classifies a user report (report). The prompts, schemas and
+ * One call places a first message (decide), splits it into steps (split), rewrites it (brief), names its intent lane (intent) or classifies a user report (report). The prompts, schemas and
  * checks are the ones in .claude/scripts/lib/local.mjs: they are what the bench scored, so they are imported, never copied.
  * The client sends words and a choice of job; the department list, the prompts, the schema and the model live here.
  *
@@ -16,13 +16,16 @@ import {
   briefRequest,
   checkBrief,
   checkDecision,
+  checkIntent,
   checkReport,
   checkSplit,
   decideMessages,
   decideSchema,
+  intentRequest,
   reportRequest,
   splitRequest,
 } from "../../../.claude/scripts/lib/local.mjs";
+import intents from "../../../departments/_shared/intents.json";
 import business from "../../../departments/business/pack.json";
 import image from "../../../departments/image/pack.json";
 import marketing from "../../../departments/marketing/pack.json";
@@ -66,6 +69,9 @@ export const FRONT_DEPTS = FRONT_DEPT_ORDER.map((name) => ({
   description: PACKS[name].description,
   keywords: PACKS[name].keywords?.en,
 }));
+
+/** The intent lanes (machine#229) as the prompt names them: kun's table, imported for the same reason as the packs. */
+export const FRONT_LANES = intents.lanes.map((l) => ({ id: l.id, en: l.name.en, ar: l.name.ar }));
 
 // ---- the lane switch and the cap ------------------------------------------------------------------------------------
 export type Env = Record<string, string | undefined>;
@@ -165,7 +171,7 @@ export function fits(s: Schema, v: unknown): boolean {
   }
 }
 
-// ---- the three jobs -------------------------------------------------------------------------------------------------
+// ---- the jobs -------------------------------------------------------------------------------------------------
 type Message = { role: string; content: string };
 interface Job {
   messages: Message[];
@@ -196,6 +202,17 @@ export function buildJob(op: FrontOp, text: string, dept: string | null, repo: s
       accept: (v) => {
         const r = checkReport(v) as { ok: boolean; report?: FrontReport };
         return r.ok ? { report: r.report } : null;
+      },
+    };
+  }
+  if (op === "intent") {
+    const { messages, schema } = intentRequest({ text, lanes: FRONT_LANES });
+    return {
+      messages,
+      schema,
+      accept: (v) => {
+        const intent = checkIntent(v, { lanes: FRONT_LANES });
+        return intent ? { intent } : null;
       },
     };
   }

@@ -2,9 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
-import { FRONT_DAILY_CALLS, FRONT_DEPTS, FRONT_DEPT_ORDER, apiSchema, buildJob, buildParams, capMicro, costMicro, estimateMicro, fits, frontEnabled, runFront } from "./front";
+import { FRONT_DAILY_CALLS, FRONT_DEPTS, FRONT_DEPT_ORDER, FRONT_LANES, apiSchema, buildJob, buildParams, capMicro, costMicro, estimateMicro, fits, frontEnabled, runFront } from "./front";
 import type { Create, FrontDeps, FrontStore, Reply } from "./front";
 import { frontRequestSchema } from "./contract";
+import { INTENT_MEANINGS } from "../../../.claude/scripts/lib/local.mjs";
 import type { FrontRequest, FrontResponse } from "./contract";
 
 const NOW = new Date("2026-12-07T10:00:00.000Z");
@@ -215,6 +216,39 @@ describe("what the reply may be", () => {
   });
 });
 
+describe("the intent lane", () => {
+  const table = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../departments/_shared/intents.json"), "utf8")) as { lanes: { id: string; name: { en: string; ar: string } }[] };
+  const ids = table.lanes.map((l) => l.id);
+
+  it("offers the table's lanes and unsure, each one described", () => {
+    const params = buildParams(buildJob("intent", "fix the table", null, "kun"));
+    const schema = (params.output_config as { format: { schema: { properties: { lane: unknown } } } }).format.schema;
+    expect(schema.properties.lane).toEqual({ type: "string", enum: [...ids, "unsure"] });
+    expect(FRONT_LANES.map((l) => l.id)).toEqual(ids);
+    for (const l of table.lanes) expect(params.system).toContain(`- ${l.id} (${l.name.en} / ${l.name.ar}): `);
+    expect(Object.keys(INTENT_MEANINGS)).toEqual(ids);
+  });
+  it("answers one lane or unsure", async () => {
+    for (const lane of ["fix", "unsure"]) {
+      expect(await setup(reply({ lane })).run({ op: "intent" })).toMatchObject({ ok: true, op: "intent", intent: lane });
+    }
+  });
+  it("refuses a lane outside the table", async () => {
+    for (const value of [{ lane: "chat" }, { lane: "Fix" }, {}, { lane: "fix", why: "x" }]) {
+      expect(bad(await setup(reply(value)).run({ op: "intent" }))).toBe("bad_reply");
+    }
+  });
+  it("sends no secret, takes the long text limit and logs no words", async () => {
+    const secret = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
+    const t = setup(reply({ lane: "fix" }));
+    const lines: unknown[] = [];
+    t.deps.log = (l) => lines.push(l);
+    expect((await t.run({ op: "intent", text: `zebra ${secret} ${"x".repeat(5000)}` })).ok).toBe(true);
+    expect(JSON.stringify(t.calls)).not.toContain(secret);
+    expect(JSON.stringify(lines)).not.toContain("zebra");
+  });
+});
+
 describe("what goes to the model", () => {
   it("never sends a secret, and refuses one it cannot redact", async () => {
     const secret = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
@@ -229,7 +263,7 @@ describe("what goes to the model", () => {
     expect(stuck.rows.size).toBe(0);
   });
   it("carries no sampling parameter, prefill, thinking or unsupported schema keyword", async () => {
-    for (const op of ["decide", "split", "brief", "report"] as const) {
+    for (const op of ["decide", "split", "brief", "report", "intent"] as const) {
       const t = setup(reply({}));
       await t.run({ op });
       const p = t.calls[0];
