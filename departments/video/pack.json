@@ -51,8 +51,8 @@
       "description": "Runs a film from request to publish, one gate at a time: opens the request, then QA, approval, the CDN and the publish package.",
       "description_ar": "يدير الفيلم من الطلب إلى النشر بوابةً بوابة: فحص الجودة والاعتماد والرفع وحزمة النشر.",
       "keywords": {
-        "en": ["film production", "film production", "video qa", "approval gate", "look gate", "version gate", "publish gate", "cdn upload"],
-        "ar": ["إنتاج فيلم", "إنتاج فيلم", "فحص جودة الفيديو", "بوابة الاعتماد", "بوابة المظهر", "بوابة النسخة", "بوابة النشر", "رفع الفيلم"]
+        "en": ["film production", "video qa", "approval gate", "look gate", "version gate", "publish gate", "cdn upload"],
+        "ar": ["إنتاج فيلم", "فحص جودة الفيديو", "بوابة الاعتماد", "بوابة المظهر", "بوابة النسخة", "بوابة النشر", "رفع الفيلم"]
       },
       "card": {
         "purpose": "A planned film that moves from request to published, one gate at a time",
@@ -281,8 +281,8 @@
       "description": "Makes the look and the cut: 3D, stills, clips and motion up to the look gate, then the edit, captions and the rendered master in FilmCraft.",
       "description_ar": "يصنع المظهر والمونتاج: ثلاثي الأبعاد والصور والمقاطع والحركة حتى بوابة المظهر، ثم المونتاج والترجمة وإخراج النسخة الرئيسية في فيلم كرافت.",
       "keywords": {
-        "en": ["edit", "editing", "rough cut", "timeline", "filmcraft", "montage", "captions", "subtitles", "hyperframes", "video-use", "mlx whisper", "render the master"],
-        "ar": ["المونتاج", "مونتاج", "قص الفيديو", "فيلم كرافت", "هايبر فريمز", "إخراج الفيلم"]
+        "en": ["edit", "editing", "rough cut", "timeline", "filmcraft", "montage", "captions", "subtitles", "hyperframes", "video-use", "mlx whisper", "render the master", "blender scene", "visual stage"],
+        "ar": ["المونتاج", "مونتاج", "قص الفيديو", "فيلم كرافت", "هايبر فريمز", "إخراج الفيلم", "بلندر", "مرحلة المرئيات"]
       },
       "card": {
         "purpose": "Masters that pass media QA the first time",
@@ -366,8 +366,8 @@
       "description": "Gets the real pictures: stills and recordings of the product itself, the only proof of a claim.",
       "description_ar": "يجلب الصور الحقيقية: لقطات وتسجيلات للمنتج نفسه، وهي الدليل الوحيد على أي ادعاء.",
       "keywords": {
-        "en": ["capture", "screen recording", "record the flow", "footage", "blender scene", "visual stage", "asset stage"],
-        "ar": ["التصوير", "تسجيل الشاشة", "تصوير المنتج", "بلندر", "مرحلة المرئيات", "مرحلة الأصول"]
+        "en": ["capture", "screen recording", "record the flow", "footage", "assets stage"],
+        "ar": ["التصوير", "تسجيل الشاشة", "تصوير المنتج", "مرحلة الأصول"]
       },
       "card": {
         "purpose": "Usable footage of the real product, filed and current",

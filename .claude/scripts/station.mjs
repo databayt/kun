@@ -1542,6 +1542,12 @@ export function lintStages(doc, ctxInfo = {}) {
     }
   })
   if (ctxInfo.subs?.size) for (const n of ctxInfo.subs) if (!stages.some((s) => s.sub === n)) e(`sub "${n}" owns no stage`)
+  // a sub's keyword that names a stage ("visual stage", «مرحلة المرئيات») sits under the sub that owns the stage
+  for (const [n, words] of Object.entries(ctxInfo.subWords ?? {}))
+    for (const st of stages) {
+      const names = [`${st.key} stage`, `${String(st.label?.en ?? "").toLowerCase()} stage`, `مرحلة ${st.label?.ar ?? ""}`]
+      if (st.sub && st.sub !== n && words.some((w) => names.includes(String(w).toLowerCase()))) e(`sub "${n}" has a keyword that names stage ${st.key}, which belongs to the sub "${st.sub}"`)
+    }
   for (const [k, c] of Object.entries(choices)) {
     const owner = stages.find((s) => s.key === c.stage)
     if (owner && !asList(owner.owns).includes(k)) e(`choice ${k} says stage ${c.stage}, which does not own it`)
@@ -1726,7 +1732,7 @@ function lintData(dept) {
   // a job is in engine.json, or a launchd service the Jobs page knows by name (jobs.mjs PURPOSES, e.g. tiktok-chrome)
   const jobKeys = engineJobs && typeof engineJobs === "object" ? new Set([...Object.keys(engineJobs).filter((k) => !k.startsWith("$")), ...Object.keys(PURPOSES)]) : null
   if (settingsDoc) errors.push(...lintSettings(typesDoc ? withTypes(settingsDoc, dept, null) : settingsDoc, { formulas, vocab, skills, hasStages: !!stagesDoc, tools: stagesDoc ? new Set(Object.keys(stagesDoc.tools ?? {})) : null, subs: new Set(asList(packDoc?.subs).map((x) => x.name)), repos: new Set(asList(packDoc?.repos)), jobKeys, sources: TAB_SOURCES[dept] ? new Set(TAB_SOURCES[dept]) : null }))
-  if (stagesDoc) errors.push(...lintStages(stagesDoc, { settings: settingsDoc, lanes, formulaIds: new Set(formulas.map((f) => f.id)), subs: new Set(asList(packDoc?.subs).map((x) => x.name)), dept, formulaHome: Object.fromEntries(asList(packDoc?.subs).flatMap((x) => asList(x.formulas).map((f) => [f, x.name]))) }))
+  if (stagesDoc) errors.push(...lintStages(stagesDoc, { settings: settingsDoc, lanes, formulaIds: new Set(formulas.map((f) => f.id)), subs: new Set(asList(packDoc?.subs).map((x) => x.name)), dept, subWords: Object.fromEntries(asList(packDoc?.subs).map((x) => [x.name, [...asList(x.keywords?.en), ...asList(x.keywords?.ar)]])), formulaHome: Object.fromEntries(asList(packDoc?.subs).flatMap((x) => asList(x.formulas).map((f) => [f, x.name]))) }))
   const kFile = path.join(DEPT_DIR, dept, "toolkit.json")
   if (stagesDoc && fs.existsSync(kFile)) {
     const kit = readJson(kFile)
