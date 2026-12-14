@@ -28,6 +28,11 @@
         "eg",
         "rw"
       ],
+      "default_by_repo": {
+        "hogwarts": "sd",
+        "mkan": "rw",
+        "kun": "sd"
+      },
       "default": "sd",
       "q": {
         "en": "Which market?",
@@ -60,8 +65,15 @@
     "film_type": {
       "choice": [
         "spotlight",
-        "tutorial"
+        "tutorial",
+        "pitch",
+        "product"
       ],
+      "default_by_repo": {
+        "hogwarts": "spotlight",
+        "mkan": "pitch",
+        "kun": "product"
+      },
       "default": "spotlight",
       "q": {
         "en": "Which kind of film? (tutorial when the ask is how do I)",
@@ -69,7 +81,9 @@
       },
       "choice_ar": [
         "تسليط الضوء",
-        "شرح"
+        "شرح",
+        "عرض",
+        "منتج"
       ]
     },
     "subject": {
@@ -112,7 +126,29 @@
       "default": "hogwarts"
     },
     "audience": {
-      "value": "school owners and principals"
+      "choice": [
+        "school owners and principals",
+        "property owners and brokers",
+        "founders and team leads"
+      ],
+      "default_by_repo": {
+        "hogwarts": "school owners and principals",
+        "mkan": "property owners and brokers",
+        "kun": "founders and team leads"
+      },
+      "default": "school owners and principals"
+    },
+    "langs": {
+      "choice": [
+        "ar,en",
+        "en"
+      ],
+      "default_by_repo": {
+        "hogwarts": "ar,en",
+        "mkan": "en",
+        "kun": "ar,en"
+      },
+      "default": "ar,en"
     },
     "markets_url": {
       "value": "https://github.com/databayt/kun/blob/main/content/media/markets.json"
@@ -130,7 +166,7 @@
     "en": "A film request for one deal, opened and left at the request stage. Three quick questions.",
     "ar": "طلب فيلم لصفقة واحدة، يُفتح ويتوقف عند مرحلة الطلب. ثلاثة أسئلة سريعة."
   },
-  "drive": 0.9,
+  "drive": 0.35,
   "weight": 1,
   "role": "start",
   "board": true,
@@ -185,7 +221,7 @@ Open a film request for the deal with {{company}} ({{market}}): a {{film_type}} 
 - Append anything that slowed you down to `09-quality/friction.md` in the project.
 
 ## Deliverable
-- Run `node ~/.claude/skills/produce/scripts/produce.mjs init --brand {{line}} --category {{film_type}} --subject {{subject}} --lang ar,en --markets {{market}} --audience "{{audience}}" --objective "answer: {{objection}} (for {{company}}, {{segment}})"`.
+- Run `node ~/.claude/skills/produce/scripts/produce.mjs init --brand {{line}} --category {{film_type}} --subject {{subject}} --lang {{langs}} --markets {{market}} --audience "{{audience}}" --objective "answer: {{objection}} (for {{company}}, {{segment}})"`.
 - Add the `source` object above to `01-brief/request.json` of the new project folder under ~/media/_projects/.
 - Report the project ID, the predicted CDN URLs (`produce url <ID>`), and the CRM record the film is tied to.
 
