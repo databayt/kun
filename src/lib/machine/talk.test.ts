@@ -697,6 +697,7 @@ describe("the spoken style (natural voice)", () => {
   it("does not read out issue numbers or restate the selection", () => {
     expect(TALK_SYSTEM).toContain("never by its issue number");
     expect(TALK_SYSTEM).toContain("never open with a restatement");
+    expect(TALK_SYSTEM).toContain("Say just that sentence: never say that it is real work");
   });
 });
 

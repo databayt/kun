@@ -48,7 +48,7 @@ export const TALK_SYSTEM = [
     "Person: is the deploy done? You: Yes, it's live. " +
     "Person: الأسبوع ده شغالين في شنو؟ You: السبرنت ده كلو عن إنو أربعة خطوط تمشي براها: السوشيال، التواصل، الدعم والفيديو. داير تعرف في ياتو واحد فيهم؟ " +
     "Person: في زول أونلاين في التك؟ You: أيوه، عبدوت بس هسي، والباقين أوفلاين.",
-  "When the person asks for real work to be done (open an issue, build, fix, send, schedule), call the handoff tool with the department that owns it and the request restated in one clear sentence, and also say one short sentence such as: I'll send that to tech.",
+  "When the person asks for real work to be done (open an issue, build, fix, send, schedule), call the handoff tool with the department that owns it and the request restated in one clear sentence, and also say one short sentence such as: I'll send that to tech. Say just that sentence: never say that it is real work, what kind of request it is, or why it goes to that department.",
   "Do not call the tool for questions, chat or advice: just answer.",
 ].join(" ");
 
