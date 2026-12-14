@@ -24,6 +24,8 @@ $P submit <issue-ref> <file>… [--summary …] [--next …] [--create]         
 $P init … --markets sa,ae,eg,sd --slug intro   # market x language versions (content/media/markets.json)
 $P set <ID> identity balqalam   # change the on-film identity of an existing project
 $P set <ID> slug intro          # | set <ID> markets sa,ae,eg,sd
+$P set <ID> ratio 9:16       # | platform Facebook | dialect sudanese: the film's own choice wins over its type's lane and over markets.json (init takes --ratio --platform --dialect); `status --json` shows format + dialect
+$P lines <ID> [--variant sa-ar] [--json] [--out voice.json]   # the script's beats table Voice column as the lines voice.mjs gen takes; read-only unless --out; refuses with no table / no Voice column
 $P status <ID>                  # shared stages, then a variant x per-variant-stage grid + predicted URLs
 $P advance <ID> <stage> --file <deliverable> [--verdict pass|fail] [--variant sa-ar] [--force]   # script: every CAPTURE path must exist under ~/media/<repo>/; storyboard: needs the signed script
 $P approve <ID> --version V001 --by <login> [--gate script|look|version|publish] [--variant sa-ar|--all] [--destination facebook] [--issue databayt/x#n]
@@ -31,7 +33,7 @@ $P url <ID> [--variant sa-ar]   # predicted CDN URLs, before anything renders
 $P build <ID> --variant sa-ar|--all [--dry-run]   # piece.mjs -> assemble.mjs per variant; unchanged inputs are skipped
 $P ship <ID> [--variant v|--all] --dry-run        # CDN keys + plan; real run only after the version approval
 $P index                        # rebuild the local video index
-$P readiness [--fix] [--json]   # ffmpeg, blender, filmcraft-cli, mlx_whisper, uv, Playwright browsers, disk >= 15 GB, power, Kun.app, MCPs, GEMINI key; exit 1 if a critical row fails (--fix installs webkit + chromium)
+$P readiness [--fix] [--json]   # ffmpeg, blender, filmcraft-cli, mlx_whisper, uv, Playwright browsers, disk >= 15 GB, power, Kun.app, MCPs, GEMINI key; exit 1 if a critical row fails (--fix installs webkit + chromium); every failing row prints `fix: <command>` (JSON rows gain a `fix` key). `advance publish` refuses an empty or TODO caption in 10-publishing/metadata.json
 $P init … --from-reference clip.mp4   # | from-reference <ID> clip.mp4: copy to 02-research/reference/, whisper transcript.srt, contact.png, seed 03-script/script.md; research = "seeded"
 $P from-reference <ID> clip.mp4 --voiceover [--variant sd-ar|--all]   # + the video's audio as 48 kHz mono wav in 07-audio/voiceover/<variant>.wav; recorded in project.json voice.<variant>
 $P status <ID> --json           # stage_list, variants grid, gates, next, urls, paths (shot-list, asset-manifest), voice: what the Kun app's production strip reads

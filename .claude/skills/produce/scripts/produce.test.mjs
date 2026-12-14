@@ -5,7 +5,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs"
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, dirname } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -857,4 +857,136 @@ test("init --category: a lane's defaults feed lock --all and its recipe.skip sta
   const pp = JSON.parse(readFileSync(join(gHome, "projects", plain, "project.json"), "utf8"))
   assert.equal(pp.laneSkip, undefined)
   assert.equal(pp.stages.research, undefined)
+})
+
+// ---- frictions from productions (#453): type defaults, format, dialect, voice lines, caption gate, readiness fixes ----
+const tut = run("init", "--brand", "hogwarts", "--category", "tutorial", "--subject", "friction", "--markets", "sd", "--lang", "ar")
+assert.equal(tut.status, 0, tut.stderr)
+const TID = JSON.parse(tut.stdout).id
+const tutJson = () => JSON.parse(run("status", TID, "--json").stdout)
+const specOf = (id, file) => JSON.parse(readFileSync(join(HOME, id, "00-plan", file), "utf8"))
+
+test("type defaults: a tutorial film defaults structure to walkthrough, not problem-proof-cta (also for an old film with no laneDefaults)", () => {
+  assert.equal(project(TID).laneDefaults.structure, "walkthrough")
+  assert.equal(run("lock", TID, "script").status, 0)
+  assert.equal(specOf(TID, "04-script.spec.json").decisions.structure, "walkthrough")
+  // a film made before the type carried defaults: project.json has no laneDefaults at all
+  const old = JSON.parse(run("init", "--brand", "hogwarts", "--category", "tutorial", "--subject", "old").stdout).id
+  const pj = join(HOME, old, "project.json")
+  const p = project(old); delete p.laneDefaults
+  writeFileSync(pj, JSON.stringify(p))
+  assert.equal(run("lock", old, "script", "--no-sync").status, 0)
+  assert.equal(specOf(old, "04-script.spec.json").decisions.structure, "walkthrough")
+})
+
+test("format: the film's own ratio and platform beat the lane's 16:9 YouTube; status --json shows them", () => {
+  let j = tutJson()
+  assert.equal(j.format.ratio, "16:9")
+  assert.equal(j.format.source.ratio, "lane")
+  assert.equal(run("set", TID, "ratio", "7:5").status, 2) // not a settings option
+  assert.equal(run("set", TID, "ratio", "9:16").status, 0)
+  assert.equal(run("set", TID, "platform", "Facebook").status, 0)
+  j = tutJson()
+  assert.deepEqual([j.format.ratio, j.format.platform, j.format.source.ratio], ["9:16", "Facebook", "request"])
+  assert.equal(JSON.parse(readFileSync(join(HOME, TID, "01-brief/request.json"), "utf8")).ratio, "9:16")
+  assert.equal(run("lock", TID, "request", "--no-sync").status, 0)
+  const d = specOf(TID, "01-request.spec.json").decisions
+  assert.deepEqual([d.ratio, d.platform], ["9:16", "Facebook"])
+})
+
+test("init --ratio --platform --dialect set the film's own choices from the start", () => {
+  const r = run("init", "--brand", "hogwarts", "--category", "tutorial", "--subject", "wa", "--ratio", "9:16", "--platform", "Facebook", "--dialect", "sudanese")
+  assert.equal(r.status, 0, r.stderr)
+  const id = JSON.parse(r.stdout).id
+  const j = JSON.parse(run("status", id, "--json").stdout)
+  assert.deepEqual([j.format.ratio, j.format.platform, j.dialect], ["9:16", "Facebook", "sudanese"])
+})
+
+test("dialect: the film's dialect beats markets.json (sd is msa); the market shows through when none is set", () => {
+  let j = tutJson()
+  assert.equal(j.dialect, null)
+  assert.equal(j.variants[0].dialect, "msa")
+  assert.equal(run("set", TID, "dialect", "sudanese").status, 0)
+  assert.equal(project(TID).dialect, "sudanese")
+  j = tutJson()
+  assert.equal(j.variants[0].dialect, "sudanese")
+  assert.equal(run("set", TID, "dialect", "Not Valid").status, 2)
+})
+
+test("voice.mjs has a sudanese preset worded like the others", () => {
+  const src = readFileSync(join(dirname(PRODUCE), "..", "..", "edit", "scripts", "media", "voice.mjs"), "utf8")
+  assert.match(src, /sudanese: "Speak in a calm, plain Sudanese Arabic dialect/)
+})
+
+const SCRIPT = ["# s", "", "| Who | Role |", "| --- | --- |", "| N | voice |", "", "| # / beat | Time | On screen (AR) | Voice (AR, Sudanese) |", "|---|---|---|---|", "| 0 Open | 0–8 | card | أهلاً بيك. |", "| 1 Next | 8–15 | | الخطوة التانية \\| بسيطة. |", "| 2 Silent | 15–18 | x | |", ""].join("\n")
+test("lines: the Voice column in order, read-only by default, --out writes the voice script shape", () => {
+  const f = join(HOME, TID, "03-script/script.md")
+  writeFileSync(f, SCRIPT)
+  const before = readFileSync(f, "utf8")
+  const r = run("lines", TID, "--json")
+  assert.equal(r.status, 0, r.stderr)
+  const j = JSON.parse(r.stdout)
+  assert.deepEqual(j.lines, ["أهلاً بيك.", "الخطوة التانية | بسيطة."])
+  assert.equal(j.lang, "ar")
+  assert.equal(j.dialect, "sudanese")
+  assert.equal(j.out, null)
+  assert.equal(readFileSync(f, "utf8"), before)
+  const out = join(root, "voice-lines.json")
+  assert.equal(run("lines", TID, "--out", out).status, 0)
+  const o = JSON.parse(readFileSync(out, "utf8"))
+  assert.deepEqual(Object.keys(o), ["lang", "dialect", "lines"])
+  assert.equal(o.lines.length, 2)
+})
+
+test("lines refuses clearly: no beats table, no Voice column, no script", () => {
+  const f = join(HOME, TID, "03-script/script.md")
+  writeFileSync(f, "# s\n\njust prose\n")
+  let r = run("lines", TID)
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /no beats table/)
+  writeFileSync(f, "| a | b |\n|---|---|\n| 1 | 2 |\n")
+  r = run("lines", TID)
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /no Voice column/)
+  writeFileSync(f, "| Beat | Voice id | x |\n|---|---|---|\n| 1 | v1 | 2 |\n")
+  assert.match(run("lines", TID).stderr, /no Voice column/)
+  rmSync(f)
+  assert.match(run("lines", TID).stderr, /no script yet/)
+})
+
+test("lines: two Voice columns need the variant's language to pick one", () => {
+  const r = run("init", "--brand", "hogwarts", "--category", "intro", "--subject", "two", "--markets", "sa", "--lang", "ar,en")
+  const id = JSON.parse(r.stdout).id
+  writeFileSync(join(HOME, id, "03-script/script.md"), "| # | Voice — AR | Voice — EN |\n|---|---|---|\n| 1 | مرحبا | hello |\n")
+  assert.match(run("lines", id).stderr, /--variant/)
+  const j = JSON.parse(run("lines", id, "--variant", "sa-en", "--json").stdout)
+  assert.deepEqual(j.lines, ["hello"])
+  assert.deepEqual(JSON.parse(run("lines", id, "--variant", "sa-ar", "--json").stdout).lines, ["مرحبا"])
+})
+
+test("advance publish refuses an empty or TODO caption, and says what to fill", () => {
+  const mf = join(HOME, TID, "10-publishing/metadata.json")
+  const pub = join(HOME, TID, "10-publishing/publishing-record.md")
+  writeFileSync(pub, "published")
+  let r = run("advance", TID, "publish", "--variant", "sd-ar", "--file", pub)
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /real caption.*10-publishing\/metadata\.json.*"TODO"/)
+  const m = JSON.parse(readFileSync(mf, "utf8"))
+  writeFileSync(mf, JSON.stringify({ ...m, caption: "  " }))
+  assert.match(run("advance", TID, "publish", "--variant", "sd-ar", "--file", pub).stderr, /empty/)
+  // a real caption gets past this gate (the next gate, the publish approval, speaks instead)
+  writeFileSync(mf, JSON.stringify({ ...m, caption: "الرسوم من موبايلك" }))
+  r = run("advance", TID, "publish", "--variant", "sd-ar", "--file", pub)
+  assert.doesNotMatch(r.stderr, /caption/)
+  assert.match(r.stderr, /own approval/)
+})
+
+test("readiness: every row that is not ok carries a fix, the original keys stay", () => {
+  const r = spawnSync(process.execPath, [PRODUCE, "readiness", "--json"], { encoding: "utf8", env: { ...env, PATH: "/usr/bin:/bin", HOME: root } })
+  const j = JSON.parse(r.stdout)
+  assert.ok(Array.isArray(j.rows) && "ok" in j)
+  for (const x of j.rows) {
+    for (const k of ["name", "level", "critical", "detail"]) assert.ok(k in x, k)
+    if (x.level !== "ok") assert.ok(x.fix, `${x.name} has no fix`)
+  }
 })

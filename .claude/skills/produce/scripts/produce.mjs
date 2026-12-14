@@ -11,6 +11,8 @@
 //        [--identity <brand-kit key, default = the brand>] [--audience "…"] [--objective "…"]
 //        [--markets sa,ae,eg,sd] [--slug <stable CDN slug, default = <type>/<subject>>]
 //   produce set <ID> identity <brand-kit key>      (change which brand-kit face appears on film)
+//   produce set <ID> ratio 9:16 | platform Facebook | dialect sudanese   (the film's own choice wins over its type's lane defaults and over markets.json; init takes --ratio --platform --dialect too)
+//   produce lines <ID> [--variant <v>] [--json] [--out <file>]   the script's beats table, Voice column, as the ordered lines voice.mjs takes (read-only unless --out)
 //   produce set <ID> slug <slug>  |  set <ID> markets sa,ae,eg,sd   (markets: content/media/markets.json)
 //   produce status <ID>                            shared stages, then a variant x per-variant-stage grid + predicted URLs
 //   produce advance <ID> <stage> --file <deliverable> [--verdict pass|fail] [--variant <v>] [--force]   (--variant for audio edit render qa publish)
@@ -114,7 +116,7 @@ const opt = (name, def) => {
 }
 const has = (name) => argv.includes(`--${name}`)
 const optAll = (name) => argv.flatMap((a, i) => (a === `--${name}` && i + 1 < argv.length ? [argv[i + 1]] : []))
-const VALUE_FLAGS = new Set(["markets", "slug", "variant", "brand", "category", "subject", "lang", "title", "version", "by", "gate", "destination", "issue", "file", "verdict", "item", "usd", "note", "repo", "out", "identity", "audience", "objective", "from-reference", "to", "set", "after", "summary", "next", "stage", "items", "plan", "spec", "path"])
+const VALUE_FLAGS = new Set(["markets", "slug", "variant", "brand", "category", "subject", "lang", "title", "version", "by", "gate", "destination", "issue", "file", "verdict", "item", "usd", "note", "repo", "out", "identity", "audience", "objective", "from-reference", "to", "set", "after", "summary", "next", "stage", "items", "plan", "spec", "path", "ratio", "platform", "dialect"])
 const pos = () => {
   const out = []
   for (let i = 0; i < argv.length; i++) {
@@ -352,6 +354,9 @@ function init() {
   // the lane (the type's catalogue entry): its defaults become plan.picks-level decisions at `lock`, its recipe.skip stages are not needed
   const lane = types?.types?.[category]
   if (lane?.defaults && Object.keys(lane.defaults).length) p.laneDefaults = { ...lane.defaults }
+  // the film's own format and dialect (--ratio --platform --dialect) win over the type's lane
+  for (const k of ["ratio", "platform"]) if (opt(k)) { const v = checkChoice(k, opt(k)); (p.laneDefaults ??= {})[k] = v; writeJson(join(dir, "01-brief/request.json"), { ...readJson(join(dir, "01-brief/request.json")), [k]: v }) }
+  if (opt("dialect")) { p.dialect = checkDialect(opt("dialect")); writeJson(join(dir, "01-brief/request.json"), { ...readJson(join(dir, "01-brief/request.json")), dialect: p.dialect }) }
   const laneSkip = (Array.isArray(lane?.recipe?.skip) ? lane.recipe.skip : []).filter((k) => STAGE_KEYS.includes(k) && k !== "request")
   if (laneSkip.length) p.laneSkip = laneSkip
   for (const k of laneSkip) markSkipped(p, k, `not needed for the ${category} lane`)
@@ -360,6 +365,14 @@ function init() {
   if (ref) fromReferenceSeed(id, ref, true)
   console.log(JSON.stringify({ id, dir, brand: b, identity, cdn: kit.cdn, version: v, langs, slug: pslug, markets, variants: variants.map((x) => x.id), next: "research (02-research/product-research.md) — then `produce issue " + id + " --create`" }, null, 2))
 }
+
+// a ratio / platform must be an option of settings.json (when that file is found)
+function checkChoice(k, v) {
+  const opts = choiceOf(k)?.options?.map((o) => String(o.value))
+  if (opts?.length && !opts.includes(v)) die(`${k} "${v}" is not one of ${opts.join(", ")}`, 2)
+  return v
+}
+const checkDialect = (v) => (/^[a-z][a-z-]*$/.test(v) ? v : die(`dialect "${v}" must be a lowercase name like sudanese, saudi, egyptian, msa, neutral`, 2))
 
 // who did what, when: work orders, stage records that carry `by`, and approvals
 function contributors(p) {
@@ -395,7 +408,7 @@ function statusJson(p) {
   const shared = STAGES.filter((s) => !(vm && PER_VARIANT.includes(s.key)))
   const nextShared = shared.find((s) => !p.stages[s.key])
   const next = nextShared ? nextShared.key : vm ? (variantsOf(p).some((v) => !vst(p, v.id, "render")) ? "build" : "done") : "done"
-  const variants = variantsOf(p).map((v) => ({ id: v.id, market: v.market ?? null, lang: v.lang, stages: Object.fromEntries(PER_VARIANT.map((k) => [k, cellOf(v.id, k)])) }))
+  const variants = variantsOf(p).map((v) => ({ id: v.id, market: v.market ?? null, lang: v.lang, dialect: dialectOf(p, v).dialect, stages: Object.fromEntries(PER_VARIANT.map((k) => [k, cellOf(v.id, k)])) }))
   const paths = { dir, project: join(dir, "project.json"), request: join(dir, "01-brief/request.json"), script: join(dir, "03-script/script.md"), shot_list: join(dir, "04-storyboard/shot-list.json"), asset_manifest: join(dir, "05-assets/asset-manifest.json"), voiceover_dir: join(dir, "07-audio/voiceover") }
   const files = Object.fromEntries(["script", "shot_list", "asset_manifest"].map((k) => [k, existsSync(paths[k])]))
   return {
@@ -403,7 +416,7 @@ function statusJson(p) {
     stages: Object.fromEntries(STAGES.map((s) => [s.key, stageDone(p, s)])),
     gates: Object.fromEntries(GATE_NAMES.map((g) => [g, gateRec(p, g) ? { by: gateRec(p, g).by, at: gateRec(p, g).at } : null])),
     contributors: contributors(p),
-    brand: p.brand, identity: p.identity ?? p.brand, category: p.category, subject: p.subject, langs: p.langs, markets: p.markets ?? [], focus: p.focus ?? [],
+    brand: p.brand, identity: p.identity ?? p.brand, format: formatOf(p), dialect: p.dialect ?? null, category: p.category, subject: p.subject, langs: p.langs, markets: p.markets ?? [], focus: p.focus ?? [],
     stage_list: stageList, variants, next, urls: filmUrls(p), paths, files, voice: p.voice ?? {},
     locks: p.locks ?? {}, plan: existsSync(planInfo(p).json) ? planInfo(p) : null,
   }
@@ -414,7 +427,9 @@ function status(id) {
   const p = load(id)
   const vm = variantMode(p)
   if (has("json")) return console.log(JSON.stringify(statusJson(p), null, 2))
+  const fm = formatOf(p)
   console.log(`${p.id}  [${p.status}]  ${p.title}\n  brand ${p.brand}  identity ${p.identity ?? p.brand}  version ${p.version}  langs ${p.langs.join(",")}  owner ${p.owner}  issue ${p.issue ?? "—"}`)
+  console.log(`  format ${fm.ratio ?? "?"} ${fm.platform ?? "?"} (${fm.source.ratio ?? "-"})${p.dialect ? `  dialect ${p.dialect}` : ""}`)
   if (vm) console.log(`  slug ${slugOf(p)}  markets ${p.markets.join(",")}  variants ${variantList(p)}`)
   let next = null
   for (const s of vm ? STAGES.filter((x) => !PER_VARIANT.includes(x.key)) : STAGES) {
@@ -446,7 +461,17 @@ function status(id) {
 
 // ---- set (identity | slug | markets) ----------------------------------------------------------
 function setField(id, field, value) {
-  if (!["identity", "slug", "markets", "focus", "doc"].includes(field) || !value) die("usage: set <ID> identity <brand-kit key> | slug <slug> | markets sa,ae,eg,sd | focus sd-ar,eg-ar | doc <plan|script|storyboard|look> <url>", 2)
+  if (["ratio", "platform", "dialect"].includes(field) && value) {
+    const p = load(id)
+    const v = field === "dialect" ? checkDialect(value) : checkChoice(field, value)
+    if (field === "dialect") p.dialect = v
+    else (p.laneDefaults ??= {})[field] = v
+    save(p)
+    const rf = join(dirOf(id), "01-brief/request.json")
+    if (existsSync(rf)) writeJson(rf, { ...readJson(rf), [field]: v })
+    return console.log(`${id}: ${field} ${v}${field === "dialect" ? " (wins over markets.json)" : " (wins over the type's lane default)"}`)
+  }
+  if (!["identity", "slug", "markets", "focus", "doc"].includes(field) || !value) die("usage: set <ID> identity <brand-kit key> | ratio 9:16 | platform Facebook | dialect sudanese | slug <slug> | markets sa,ae,eg,sd | focus sd-ar,eg-ar | doc <plan|script|storyboard|look> <url>", 2)
   const p = load(id)
   // focus: the versions to build first; doc: a shared review doc (Claude Docs) for a stage
   if (field === "focus") {
@@ -497,6 +522,16 @@ function recordVariantStage(p, vid, stage, abs, verdict) {
   if (stage === "qa" && variantsOf(p).every((v) => vst(p, v.id, "qa")?.status === "passed")) p.status = "in-review"
   return rec
 }
+// the caption in 10-publishing/metadata.json must be real before a publish is recorded: `init` writes "TODO"
+function captionProblem(p, v) {
+  const f = join(dirOf(p.id), "10-publishing/metadata.json")
+  let m
+  try { m = readJson(f) } catch { return `publish needs a caption: 10-publishing/metadata.json is missing or unreadable — write it with a real "caption" (${f})` }
+  const cap = m.caption && typeof m.caption === "object" ? (v ? m.caption[v.id] ?? m.caption[v.lang] : Object.values(m.caption).join("")) : m.caption
+  const text = String(cap ?? "").trim()
+  if (!text || /^todo\b/i.test(text)) return `publish needs a real caption: "caption" in 10-publishing/metadata.json is ${text ? `"${text}"` : "empty"}${v ? ` for ${v.id}` : ""} — write the post text there (and hashtags), then run this again`
+  return null
+}
 function advance(id, stage) {
   const p = load(id)
   if (!STAGE_KEYS.includes(stage)) die(`unknown stage "${stage}" — one of ${STAGE_KEYS.join(" ")}`, 2)
@@ -505,6 +540,10 @@ function advance(id, stage) {
   if (!perVariant && opt("variant")) die(`--variant only applies to per-variant stages (${PER_VARIANT.join(" ")}) on a project with markets`, 2)
   const targets = perVariant ? selectVariants(p) : [null]
   if (perVariant && has("all")) die("advance takes one --variant at a time (the deliverable differs per variant)", 2)
+  if (stage === "publish") {
+    const bad = captionProblem(p, perVariant ? selectVariants(p)[0] : null)
+    if (bad) die(bad)
+  }
   if (stage === "publish" && !approval(p, "publish")) die("publish needs its own approval first: produce approve <ID> --gate publish --version Vnnn --by <login> --destination facebook")
   if (HEAVY.has(stage) && !approval(p, "script") && !has("force")) die(`"${stage}" is expensive production: sign the script off first (produce approve <ID> --gate script --version ${p.version} --by <login>), or pass --force`)
   if (stage === "storyboard" && !approval(p, "script") && !has("force")) die(`"storyboard" needs the signed script (a script change redoes every shot): sign the script off first (produce approve <ID> --gate script --version ${p.version} --by <login>), or pass --force`)
@@ -649,6 +688,28 @@ let _warned = false
 const stagesDoc = () => videoData("stages.json")
 const typesDoc = () => videoData("types.json")
 const settingsDoc = () => videoData("settings.json")
+// ---- the film's own format and dialect (they win over the type's lane defaults and over markets.json) ----------------
+// ratio and platform: 01-brief/request.json (the film's own request) > project.json laneDefaults (the type's, copied at init)
+// > the type's live defaults (a film made before the type had them). A film that asks for 9:16 on WhatsApp reads 9:16 everywhere.
+const requestOf0 = (p) => { try { return readJson(join(dirOf(p.id), "01-brief/request.json")) } catch { return {} } }
+function formatOf(p) {
+  const rq = requestOf0(p), lane = p.laneDefaults ?? {}, live = typesDoc()?.types?.[p.category]?.defaults ?? {}
+  const pick = (k) => (rq[k] ? [rq[k], "request"] : lane[k] ? [lane[k], "lane"] : live[k] ? [live[k], "type"] : [null, null])
+  const [ratio, rs] = pick("ratio"), [platform, ps] = pick("platform")
+  return { ratio, platform, source: { ratio: rs, platform: ps } }
+}
+// every unlocked default of the film: the type's live defaults under the copied lane defaults under the film's own format
+const effectiveDefaults = (p) => {
+  const f = formatOf(p)
+  return { ...(typesDoc()?.types?.[p.category]?.defaults ?? {}), ...(p.laneDefaults ?? {}), ...(f.ratio ? { ratio: f.ratio } : {}), ...(f.platform ? { platform: f.platform } : {}) }
+}
+// the voice dialect of a variant: the film's own `dialect` first, else markets.json voice.<lang>.dialect
+function dialectOf(p, v) {
+  if (p.dialect) return { dialect: p.dialect, source: "film" }
+  let m = null
+  try { m = v?.market ? loadMarkets()[v.market]?.voice?.[v.lang]?.dialect ?? null : null } catch {}
+  return { dialect: m, source: m ? "market" : null }
+}
 // the 14 stage definitions: stages.json when found, else the bare ledger list (no owns, no tools)
 function stageDefs() {
   const doc = stagesDoc()
@@ -682,7 +743,8 @@ function specFor(p, d, sources) {
   for (const k of d.owns ?? []) if (choiceOf(k)?.default !== undefined) decisions[k] = choiceOf(k).default
   let source = "default"
   // the lane's defaults sit over the settings default and under what a stage already decided and an explicit plan; source stays "default"
-  for (const k of d.owns ?? []) if (p.laneDefaults?.[k] !== undefined) decisions[k] = p.laneDefaults[k]
+  const eff = effectiveDefaults(p)
+  for (const k of d.owns ?? []) if (eff[k] !== undefined) decisions[k] = eff[k]
   if (prior?.decisions) Object.assign(decisions, prior.decisions)
   for (const k of d.owns ?? []) if (plan.picks?.[k] !== undefined) { decisions[k] = plan.picks[k]; source = "plan" }
   const ps = plan.stages?.[d.key]
@@ -1617,14 +1679,67 @@ function readiness() {
   if (!key) try { key = /^GEMINI_API_KEY=["']?\S+/m.test(readFileSync(join(KUN_DIR, ".env"), "utf8")) } catch {}
   add("GEMINI_API_KEY", key ? "ok" : "fail", key ? "present" : "absent (env or kun/.env)")
 
+  // every row that is not ok names the one command that fixes it (`fix` is additive: name/level/critical/detail are unchanged)
+  const FIX = {
+    ffmpeg: "brew install ffmpeg", blender: "brew install --cask blender", "filmcraft-cli": `build or restore ${fc}`, mlx_whisper: "uv tool install mlx-whisper", uv: "brew install uv",
+    "playwright browsers": "produce readiness --fix", "disk free on /": "bash ~/.claude/scripts/disk.sh clean", power: "plug in the charger", "Kun.app": "cd ~/machine && pnpm tauri build",
+    GEMINI_API_KEY: "put GEMINI_API_KEY=<key> in kun/.env",
+  }
+  for (const x of rows) if (x.level !== "ok") x.fix = FIX[x.name] ?? (x.name.startsWith("mcp ") ? `claude mcp add ${x.name.slice(4)} (or /mcp-doctor)` : null)
   const okAll = rows.every((x) => !x.critical || x.level === "ok")
   if (asJson) console.log(JSON.stringify({ ok: okAll, rows }, null, 2))
   else {
     const w = Math.max(...rows.map((x) => x.name.length))
-    for (const x of rows) console.log(`${x.level === "ok" ? "✓" : x.level === "warn" ? "!" : "✗"} ${x.name.padEnd(w)}  ${x.detail}`)
+    for (const x of rows) console.log(`${x.level === "ok" ? "✓" : x.level === "warn" ? "!" : "✗"} ${x.name.padEnd(w)}  ${x.detail}${x.fix ? `\n  ${" ".repeat(w)}  fix: ${x.fix}` : ""}`)
     console.log(okAll ? "\nready (every critical check passes)" : "\nNOT ready — " + rows.filter((x) => x.critical && x.level !== "ok").map((x) => x.name).join(", "))
   }
   process.exit(okAll ? 0 : 1)
+}
+
+// ---- lines: the script's Voice column as the lines voice.mjs takes ---------------------------------------------------
+const splitRow = (l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"))
+function voiceLines(md, lang) {
+  const rows = md.split("\n"), tables = []
+  for (let i = 0; i < rows.length; i++) {
+    if (!/^\s*\|/.test(rows[i]) || !/^\s*\|[\s:|-]+\|\s*$/.test(rows[i + 1] ?? "")) continue
+    const header = splitRow(rows[i]), body = []
+    let j = i + 2
+    for (; j < rows.length && /^\s*\|/.test(rows[j]); j++) body.push(splitRow(rows[j]))
+    tables.push({ header, body })
+    i = j
+  }
+  const voiceCols = (t) => t.header.map((h, k) => [h, k]).filter(([h]) => /voice/i.test(h) && !/\bid\b/i.test(h))
+  const t = tables.find((x) => voiceCols(x).length)
+  if (!tables.length) return { error: "the script has no beats table (a Markdown table with a Voice column)" }
+  if (!t) return { error: `the script has no Voice column: its tables have the columns ${tables.map((x) => `[${x.header.join(" | ")}]`).join(" ; ")}` }
+  let cols = voiceCols(t)
+  if (cols.length > 1) {
+    const mine = cols.filter(([h]) => lang && new RegExp(`\\b${lang}\\b`, "i").test(h))
+    if (mine.length !== 1) return { error: `the Voice column is ambiguous (${cols.map(([h]) => h).join(" / ")}) — pass --variant <market>-<lang> so the language picks one` }
+    cols = mine
+  }
+  const [column, k] = cols[0]
+  const lines = t.body.map((r) => (r[k] ?? "").trim()).filter(Boolean)
+  if (!lines.length) return { error: `the Voice column "${column}" is empty` }
+  return { column, lines }
+}
+function linesCmd(id) {
+  const p = load(id)
+  const v = selectVariants(p, { optional: true })
+  const variant = v.length === 1 ? v[0] : null
+  const file = join(dirOf(id), "03-script/script.md")
+  if (!existsSync(file)) die(`no script yet: ${file}`)
+  const r = voiceLines(readFileSync(file, "utf8"), variant?.lang)
+  if (r.error) die(`lines: ${r.error}`)
+  const lang = variant?.lang ?? p.langs?.[0] ?? "ar"
+  const dialect = variant ? dialectOf(p, variant).dialect : p.dialect ?? null
+  // the shape voice.mjs `gen` reads: { lang, dialect, lines: [string] }
+  const script = { lang, ...(dialect ? { dialect } : {}), lines: r.lines }
+  const out = opt("out")
+  if (out) writeFileSync(resolve(out), JSON.stringify(script, null, 2) + "\n")
+  if (has("json")) return console.log(JSON.stringify({ id, variant: variant?.id ?? null, column: r.column, count: r.lines.length, out: out ? resolve(out) : null, ...script }, null, 2))
+  r.lines.forEach((l, i) => console.log(`${String(i + 1).padStart(2, "0")}  ${l}`))
+  console.error(`produce: ${r.lines.length} line(s) from "${r.column}" (${lang}${dialect ? `, ${dialect}` : ""})${out ? ` → ${resolve(out)}` : " — nothing written; add --out <file> for the voice script"}`)
 }
 
 // ---- stalled: human gates that have waited too long -------------------------------------------------
@@ -1879,7 +1994,8 @@ const run = {
   stalled: stalledCmd,
   friction: frictionCmd,
   doc: () => docCmd(rest[0], rest[1]),
+  lines: () => linesCmd(rest[0]),
   "from-reference": () => fromReferenceSeed(rest[0], rest[1]),
 }[cmd]
-if (!run) die("usage: produce <init|list|types|set|status|advance|approve|lock|unlock|plan|mirror|cost|issue|order|submit|url|build|ship|index|validate|readiness|stalled|friction|doc|from-reference> …  (see the header of this file)", 2)
+if (!run) die("usage: produce <init|list|types|set|status|advance|approve|lock|unlock|plan|mirror|cost|issue|order|submit|url|build|ship|index|validate|readiness|stalled|friction|doc|lines|from-reference> …  (see the header of this file)", 2)
 run()
