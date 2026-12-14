@@ -21,7 +21,7 @@
     {"key": "video-gates", "label": {"en": "Waiting gates", "ar": "بوابات منتظرة"}, "subs": ["production"], "repos": null, "confirm": null},
     {"key": "video-ready", "label": {"en": "Tool readiness", "ar": "جاهزية الأدوات"}, "subs": ["production"], "repos": null, "confirm": null},
     {"key": "video-cdn", "label": {"en": "Shipped files check", "ar": "فحص الملفات المنشورة"}, "subs": ["production"], "repos": null, "confirm": null},
-    {"key": "video-prune", "label": {"en": "Clean local files", "ar": "تنظيف الملفات المحلية"}, "subs": ["production"], "repos": null, "confirm": {"en": "This deletes local video files that are already on TikTok or the CDN. Go on?", "ar": "سيحذف هذا ملفات الفيديو المحلية التي صارت على تيك توك أو الشبكة. هل نتابع؟"}},
+    {"key": "video-prune", "label": {"en": "Local files safe to delete", "ar": "ملفات محلية يمكن حذفها"}, "subs": ["production"], "repos": null, "confirm": null},
     {"key": "hermes:mkan-tiktok-sweep", "label": {"en": "TikTok sweep", "ar": "مسح تيك توك"}, "subs": ["production"], "repos": ["mkan"], "confirm": null},
     {"key": "hermes:mkan-tiktok-stats", "label": {"en": "TikTok numbers", "ar": "أرقام تيك توك"}, "subs": ["production"], "repos": ["mkan"], "confirm": null},
     {"key": "hermes:mkan-tiktok-post", "label": {"en": "TikTok post", "ar": "نشر تيك توك"}, "subs": ["production"], "repos": ["mkan"], "confirm": {"en": "This posts the day's homes to the public TikTok page. Go on?", "ar": "سينشر هذا منازل اليوم على صفحة تيك توك العامة. هل نتابع؟"}},

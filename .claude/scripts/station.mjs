@@ -3357,7 +3357,7 @@ function runTests() {
     eq(r.tabs.find((x) => x.id === "style").groups.map((g) => g.key), ["look", "voice", "captions", "music", "structure", "stills", "threed", "editor"])
     eq(r.jobs.map((j) => j.key).slice(0, 4), ["video-gates", "video-ready", "video-cdn", "video-prune"])
     const prune = r.jobs.find((j) => j.key === "video-prune")
-    ok(prune.confirm.en && prune.confirm.ar, "video-prune asks first, in both languages")
+    ok(prune.confirm === null, "video-prune only lists (the scheduled run is a dry run), so it asks nothing; deleting is a person's command")
     ok(r.jobs.every((j) => j.label.en && j.label.ar && j.subs?.includes("production")), "every row has both labels and the production sub")
     eq(r.jobs.filter((j) => j.repos?.[0] === "mkan").length, 7, "the mkan TikTok rows")
     eq(r.jobs.filter((j) => j.repos === null).length, 4, "the four video jobs are for every repo")
