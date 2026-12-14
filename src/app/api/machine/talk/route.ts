@@ -39,7 +39,6 @@ export async function GET(request: Request): Promise<Response> {
  * POST /api/machine/talk — the live voice brain (Haiku on the front lane's key and monthly cap). Body: { text, lang, history, dept?, repo? }.
  * Answers text/event-stream: delta*, handoff?, done — or one error event. Auth failures keep their normal non-200 answers.
  * One `timing` event follows the first delta or handoff: where the wait went, in numbers and codes (kun#462).
- * The header `x-kun-try: cache` marks the prompt's stable head for the prompt cache: a switch for measuring it.
  */
 export async function POST(request: Request): Promise<Response> {
   const arrived = Date.now();
@@ -61,7 +60,6 @@ export async function POST(request: Request): Promise<Response> {
       arrived,
       authMs,
       inst,
-      cache: request.headers.get("x-kun-try") === "cache",
     },
     auth.login,
     raw,
