@@ -8,11 +8,14 @@
 //   node .claude/scripts/video-jobs.mjs cdn [--json] [--offline]
 //       shipped films (cdn.databayt.org/video/index.json) and the live tutorial clips (support videos.json) answer
 //       HEAD with 200 and a sane content type. A 403/404 catalogue means nothing has shipped yet: exit 0.
-//   node .claude/scripts/video-jobs.mjs prune [--days 14] [--only-archived] [--reel-src <dir>] [--apply --yes] [--json]
+//   node .claude/scripts/video-jobs.mjs prune [--days 14] [--include-unarchived] [--reel-src <dir>] [--apply --yes] [--json]
 //       frees local video files that are safe to delete. A dry run unless BOTH --apply and --yes are given.
 //       a. mkan reel sources: <MKAN_DIR|~/mkan>/scripts/crm/.data/tiktok-post/src/<videoId>.mp4, older than --days by
 //          mtime and in no queue.json / pending.json of the last --days days. The lane re-downloads a missing file with
-//          yt-dlp, or falls back to the CDN copy in archive.json; files with no CDN copy are listed on their own.
+//          yt-dlp, or falls back to the CDN copy in archive.json. Only a file WITH a CDN copy is deleted, and only
+//          after that copy answered 200 with the same size (every file, at delete time). A file with no CDN copy is
+//          kept and counted on its own; --include-unarchived deletes those too (only TikTok can give them back).
+//          Deleting needs the network: --offline with --apply is refused.
 //       b. film masters: ~/media/_projects/<ID>/08-render (PRODUCE_HOME), only when the ledger says that version
 //          shipped and its CDN files answer (--offline: never).
 //
@@ -101,6 +104,7 @@ export function urlsForManifest(id, manifest) {
     const u = v.urls ?? {}
     const tag = `${id}/${v.variant ?? "?"}`
     if (u.mp4) files.push({ label: `${tag} master`, url: u.mp4 })
+    if (u.web) files.push({ label: `${tag} web`, url: u.web })
     if (u.poster) files.push({ label: `${tag} poster`, url: u.poster })
     if (u.vtt) files.push({ label: `${tag} captions`, url: u.vtt })
     if (u.archive) files.push({ label: `${tag} archive ${v.version ?? ""}`.trim(), url: u.archive })
@@ -208,7 +212,13 @@ function runProduce(sub) {
   return { status: r.status, json, err: (r.stderr || r.stdout || "").trim().split("\n").slice(-3).join(" | ") }
 }
 
+// VIDEO_JOBS_CDN_STUB=<json file> (tests only): { "<url>": { status, type, length } }; any other URL answers 404.
+const CDN_STUB = process.env.VIDEO_JOBS_CDN_STUB || ""
 async function head(url, method = "HEAD") {
+  if (CDN_STUB) {
+    const hit = readJson(CDN_STUB, {})[url]
+    return hit ? { status: hit.status ?? 200, type: hit.type ?? "", length: hit.length ?? null } : { status: 404, type: "", length: null }
+  }
   try {
     const res = await fetch(url, { method, redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) })
     if (method === "GET") await res.arrayBuffer().catch(() => {})
@@ -336,7 +346,7 @@ function reelPlan(o, now) {
     }
   }
   const archive = readJson(path.join(data, "archive.json"), {})
-  return { dir, days, exists: fs.existsSync(dir), plan: planReelPrune({ files, now, days, heldIds: held, archive, onlyArchived: !!o["only-archived"] }) }
+  return { dir, days, exists: fs.existsSync(dir), plan: planReelPrune({ files, now, days, heldIds: held, archive, onlyArchived: !o["include-unarchived"] }) }
 }
 
 async function masterPlan(o) {
@@ -366,6 +376,10 @@ async function masterPlan(o) {
 async function prune(o) {
   const now = Date.now()
   const apply = !!(o.apply && o.yes)
+  if (apply && o.offline) {
+    console.error("prune: deleting needs the CDN check of every file; drop --offline")
+    return 2
+  }
   const { dir, days, exists, plan } = reelPlan(o, now)
   const masters = await masterPlan(o)
   if (o["check-archive"] && !o.offline) {
@@ -390,7 +404,19 @@ async function prune(o) {
   }
   let done = null
   if (apply) {
-    done = applyReelPrune(dir, cand, { now, days })
+    // Every file's CDN copy is fetched and its size compared before the local file goes. A file with no CDN copy is
+    // in the list only with --include-unarchived.
+    const urls = readJson(path.join(path.dirname(dir), "archive.json"), {})
+    const urlOf = (id) => (typeof urls[id] === "string" ? urls[id] : urls[id]?.url)
+    const checks = await checkAll(archived.map((c) => ({ label: c.id, url: urlOf(c.id) })), 8)
+    const verified = [], keptUnverified = []
+    checks.forEach((r, i) => {
+      const c = archived[i]
+      if (r.ok && r.length === c.bytes) verified.push(c)
+      else keptUnverified.push({ name: c.name, why: r.ok ? `cdn copy is ${r.length ?? "?"} bytes, local ${c.bytes}` : `cdn check failed: ${r.why}` })
+    })
+    done = applyReelPrune(dir, [...verified, ...unarchived], { now, days })
+    done.keptUnverified = keptUnverified
     let mb = 0
     for (const f of masters.files) {
       try { fs.unlinkSync(f.file); done.deleted++; mb += f.bytes } catch (e) { done.failed.push(`${f.file}: ${e.message}`) }
@@ -403,9 +429,9 @@ async function prune(o) {
   console.log(apply ? "prune: APPLYING" : "prune: dry run, nothing is deleted")
   console.log(`reel sources (${dir}${exists ? "" : ", missing"})`)
   console.log(`  would delete ${r.count} file(s), ${fmtBytes(r.bytes)}: older than ${days} days, in no recent queue`)
-  console.log(`    with a CDN copy:  ${r.archived.count} (${fmtBytes(r.archived.bytes)}) re-fetchable from our CDN`)
-  console.log(`    NO CDN copy:      ${r.unarchived.count} (${fmtBytes(r.unarchived.bytes)}) only TikTok can give these back, and a removed video is gone for good`)
-  console.log(`  kept: ${r.heldByQueue.count} held by a queue (${fmtBytes(r.heldByQueue.bytes)}), ${r.newerThanDays.count} newer than ${days} days (${fmtBytes(r.newerThanDays.bytes)})${o["only-archived"] ? `, ${r.keptNoCdnCopy.count} with no CDN copy (${fmtBytes(r.keptNoCdnCopy.bytes)}, --only-archived)` : ""}`)
+  console.log(`    with a CDN copy:  ${r.archived.count} (${fmtBytes(r.archived.bytes)}); each copy is checked (200, same size) before its local file goes`)
+  if (r.unarchived.count) console.log(`    NO CDN copy:      ${r.unarchived.count} (${fmtBytes(r.unarchived.bytes)}) --include-unarchived: only TikTok can give these back, and a removed video is gone for good`)
+  console.log(`  kept: ${r.heldByQueue.count} held by a queue (${fmtBytes(r.heldByQueue.bytes)}), ${r.newerThanDays.count} newer than ${days} days (${fmtBytes(r.newerThanDays.bytes)}), ${r.keptNoCdnCopy.count} old with no CDN copy (${fmtBytes(r.keptNoCdnCopy.bytes)})`)
   if (plan.archiveCheck) console.log(`  cdn copies sampled: ${plan.archiveCheck.filter((c) => c.ok).length}/${plan.archiveCheck.length} answer`)
   if (unarchived.length) {
     console.log("  no CDN copy, biggest first (first 10):")
@@ -418,7 +444,11 @@ async function prune(o) {
     for (const h of masters.held) console.log(`  kept ${h.film}/${h.variant}: ${h.why}`)
   }
   console.log(`total ${apply ? "freed" : "would free"}: ${fmtBytes(apply ? done.bytes : totalBytes)}`)
-  if (apply) { console.log(`deleted ${done.deleted} file(s)`); for (const f of done.failed) console.log(`  failed ${f}`) }
+  if (apply) {
+    console.log(`deleted ${done.deleted} file(s)`)
+    for (const f of done.failed) console.log(`  failed ${f}`)
+    if (done.keptUnverified.length) console.log(`  kept ${done.keptUnverified.length} file(s) whose CDN copy did not check out (first: ${done.keptUnverified[0].name}: ${done.keptUnverified[0].why})`)
+  }
   else if (o.apply || o.yes) console.log("not applied: deleting needs BOTH --apply and --yes")
   else console.log("to delete: add --apply --yes (read the list first)")
   return done?.failed.length ? 1 : 0

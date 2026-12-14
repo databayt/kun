@@ -121,10 +121,14 @@ function fixture() {
   fs.writeFileSync(path.join(data, "archive.json"), JSON.stringify({ 10000001: "https://cdn/10000001.mp4" }))
   const home = path.join(root, "projects")
   fs.mkdirSync(home)
-  return { root, src, home }
+  // the CDN, stubbed: the archived file's copy answers with the local size unless a test says otherwise
+  const stub = path.join(root, "cdn.json")
+  const cdn = (length = 2048, status = 200) => fs.writeFileSync(stub, JSON.stringify({ "https://cdn/10000001.mp4": { status, type: "video/mp4", length } }))
+  cdn()
+  return { root, src, home, stub, cdn }
 }
 
-const cli = (fx, extra) => spawnSync(process.execPath, [SCRIPT, "prune", "--reel-src", fx.src, "--offline", "--json", ...extra], { encoding: "utf8", env: { ...process.env, PRODUCE_HOME: fx.home } })
+const cli = (fx, extra) => spawnSync(process.execPath, [SCRIPT, "prune", "--reel-src", fx.src, "--json", ...extra], { encoding: "utf8", env: { ...process.env, PRODUCE_HOME: fx.home, VIDEO_JOBS_CDN_STUB: fx.stub } })
 const left = (fx) => fs.readdirSync(fx.src).sort()
 
 test("prune dry run, --apply alone and --yes alone delete nothing", () => {
@@ -136,9 +140,10 @@ test("prune dry run, --apply alone and --yes alone delete nothing", () => {
       assert.equal(r.status, 0, r.stderr)
       const j = JSON.parse(r.stdout)
       assert.equal(j.dryRun, true)
-      assert.equal(j.reelSources.count, 2)
+      assert.equal(j.reelSources.count, 1)
       assert.equal(j.reelSources.archived.count, 1)
-      assert.equal(j.reelSources.unarchived.count, 1)
+      assert.equal(j.reelSources.unarchived.count, 0)
+      assert.equal(j.reelSources.keptNoCdnCopy.count, 1)
       assert.equal(j.reelSources.heldByQueue.count, 1)
       assert.equal(j.masters.shipped, 0)
       assert.deepEqual(left(fx), before)
@@ -146,24 +151,48 @@ test("prune dry run, --apply alone and --yes alone delete nothing", () => {
   } finally { fs.rmSync(fx.root, { recursive: true, force: true }) }
 })
 
-test("prune --apply --yes deletes only the safe files in the temp dir", () => {
+test("prune --apply --yes deletes only the file whose CDN copy answers with the same size", () => {
   const fx = fixture()
   try {
     const r = cli(fx, ["--apply", "--yes"])
     assert.equal(r.status, 0, r.stderr)
     const j = JSON.parse(r.stdout)
     assert.equal(j.dryRun, false)
-    assert.equal(j.deleted.deleted, 2)
+    assert.equal(j.deleted.deleted, 1)
+    assert.deepEqual(left(fx), ["10000002.mp4", "10000003.mp4", "10000004.mp4", "notes.txt"])
+  } finally { fs.rmSync(fx.root, { recursive: true, force: true }) }
+})
+
+test("prune keeps a file whose CDN copy is missing or has another size", () => {
+  for (const [length, status] of [[100, 200], [2048, 404]]) {
+    const fx = fixture()
+    try {
+      const before = left(fx)
+      fx.cdn(length, status)
+      const j = JSON.parse(cli(fx, ["--apply", "--yes"]).stdout)
+      assert.equal(j.deleted.deleted, 0)
+      assert.equal(j.deleted.keptUnverified.length, 1)
+      assert.deepEqual(left(fx), before)
+    } finally { fs.rmSync(fx.root, { recursive: true, force: true }) }
+  }
+})
+
+test("prune --include-unarchived --apply --yes also deletes the file with no CDN copy", () => {
+  const fx = fixture()
+  try {
+    const r = cli(fx, ["--include-unarchived", "--apply", "--yes"])
+    assert.equal(r.status, 0, r.stderr)
     assert.deepEqual(left(fx), ["10000003.mp4", "10000004.mp4", "notes.txt"])
   } finally { fs.rmSync(fx.root, { recursive: true, force: true }) }
 })
 
-test("prune --only-archived --apply --yes keeps the file with no CDN copy", () => {
+test("prune --offline --apply --yes is refused: deleting needs the CDN check", () => {
   const fx = fixture()
   try {
-    const r = cli(fx, ["--only-archived", "--apply", "--yes"])
-    assert.equal(r.status, 0, r.stderr)
-    assert.deepEqual(left(fx), ["10000002.mp4", "10000003.mp4", "10000004.mp4", "notes.txt"])
+    const before = left(fx)
+    const r = cli(fx, ["--offline", "--apply", "--yes"])
+    assert.equal(r.status, 2)
+    assert.deepEqual(left(fx), before)
   } finally { fs.rmSync(fx.root, { recursive: true, force: true }) }
 })
 
