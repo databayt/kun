@@ -7,7 +7,7 @@ description: Jobs are the tasks that run on the clock, and for video today they 
 
 Jobs are tasks that run by themselves on a schedule. Video has no job of its own yet, but the mkan TikTok jobs make and post video every day.
 
-Their health is shown by one script, and four video jobs will be added.
+Their health is shown by one script. Four jobs belong to the department itself.
 
 ## Running today
 
@@ -40,18 +40,40 @@ The script prints one row per job: ok, stale or red, when it last ran, and its l
 
 Issue databayt/mkan#136 covers the upload losing its browser tab to the inbox pass when both start together. Both issues are open and are listed under [Sprint](/docs/video/sprint).
 
+## The video jobs
+
+Four jobs are one script, `.claude/scripts/video-jobs.mjs`, run by launchd through the job supervisor like the Sales jobs. Three only read and report.
+
+| Job | When | What it does |
+| --- | --- | --- |
+| `video-gates` | Daily 08:00 | Lists the films waiting on a person's signature, oldest first, with the approve command for each. A waiting gate is not a failed job, so it stays ok |
+| `video-cdn` | Daily 08:10 | Checks that shipped films (the catalogue `video/index.json`) and a rotating sample of the tutorial clips answer on the CDN. Red when a file does not answer |
+| `video-ready` | Sunday 08:20 | Runs the readiness check of the tools, browsers and disk. Red while something is not ready; each row names its fix command |
+| `video-prune` | Sunday 08:30 | A dry run: lists the local video files that are safe to delete and their size |
+
+```bash
+node .claude/scripts/video-jobs.mjs gates
+node .claude/scripts/video-jobs.mjs cdn
+node .claude/scripts/video-jobs.mjs ready
+node .claude/scripts/video-jobs.mjs prune            # the list only
+node .claude/scripts/video-jobs.mjs prune --apply --yes
+```
+
+### What prune may delete
+
+Deleting is never scheduled. A person runs it with both `--apply` and `--yes`, after reading the list.
+
+- A reel source (a broker's video the TikTok lane downloaded) goes only when it is older than 14 days, in no recent queue, and has a copy on our CDN. At delete time each copy is fetched and its size compared with the local file. A copy that does not answer, or has another size, keeps its local file.
+- A reel source with no CDN copy is kept. Only TikTok can give such a file back, and a removed video is gone for good. `--include-unarchived` deletes those too.
+- A film master goes only when the ledger says its version shipped and the CDN copy answers with the same size.
+- Deleting needs the network. `--offline` with `--apply` is refused.
+
+The schedules are in `scripts/launchd/com.databayt.video-*.plist` and the policy of each job is in `.claude/engine.json` under `jobs`.
+
 ## Next
 
-Four jobs will be built as one script, `video-jobs.mjs`, and registered the way the Sales jobs are. They are planned under kun#452 and have not been built.
-
-| Job | What it will do |
-| --- | --- |
-| `video-gates` | Daily: tell the owner which gates are waiting |
-| `video-ready` | Check that the video tools are ready on the machine |
-| `video-cdn` | Verify that shipped keys are on the CDN |
-| `video-prune` | Delete local masters and already posted reels that are safe on the CDN or TikTok. It will list what it would delete first and ask before it deletes |
-
-A Jobs tab in the Video menu of the Kun app will list these rows together with the mkan TikTok jobs. The TikTok jobs will stay listed under Marketing too.
+- The Jobs tab in the Video menu of the Kun app lists these rows together with the mkan TikTok jobs. The TikTok jobs stay listed under Marketing too.
+- The TikTok jobs become films on the line. See [Gates](/docs/video/gates) for the standing approval a daily series uses.
 
 ## Read next
 
