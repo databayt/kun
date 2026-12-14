@@ -22,6 +22,7 @@
     "compile",
     "memory",
     "memory-research",
-    "github-workflow"
+    "github-workflow",
+    "github-workflow.ar"
   ]
 }

@@ -68,12 +68,20 @@ export default async function DocsPage(props: {
   const doc = page.data;
   const MDX = doc.body;
   const neighbours = findNeighbour(docsSource.pageTree, page.url);
+  // An Arabic twin is a page named <name>.ar: it reads right to left whatever the site language is.
+  const rtl = params.slug?.at(-1)?.endsWith(".ar") ?? false;
 
   return (
     <div className="flex items-stretch text-[1.05rem] sm:text-[15px] xl:w-full">
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="h-(--top-spacing) shrink-0" />
-        <div className="mx-auto flex w-full max-w-2xl min-w-0 flex-1 flex-col gap-8 py-6 text-neutral-800 lg:py-8 dark:text-neutral-300">
+        <div
+          dir={rtl ? "rtl" : undefined}
+          className={`mx-auto flex w-full max-w-2xl min-w-0 flex-1 flex-col gap-8 py-6 text-neutral-800 lg:py-8 dark:text-neutral-300${
+            // Code stays left to right inside an Arabic page: a path keeps its leading dot in place.
+            rtl ? " [&_code]:[direction:ltr] [&_code]:[unicode-bidi:isolate] [&_pre]:[direction:ltr] [&_pre]:text-left" : ""
+          }`}
+        >
           <div className="flex flex-col gap-2">
             <div className="flex flex-col gap-2">
               <div className="flex items-start justify-between">

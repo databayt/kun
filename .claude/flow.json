@@ -1,0 +1,112 @@
+{
+  "$comment": "How a change reaches main, per repo (databayt/kun#463, decision D-20261214-pull-requests-replace-main-only). A repo is `main-only` until its own flip to `pull-request`; the rule, scripts/flow/flow.mjs, the guard hook and the Delivery numbers all read this file. Docs: content/docs/machine/github-workflow.mdx.",
+  "repos": {
+    "kun": {
+      "flow": "main-only",
+      "verdict": "CI",
+      "required": ["verify"]
+    },
+    "machine": {
+      "flow": "main-only",
+      "verdict": "Machine",
+      "required": ["gate / ui", "gate / rust"]
+    },
+    "mkan": {
+      "flow": "main-only",
+      "verdict": "CI",
+      "required": ["Type Check", "Lint", "Unit Tests", "Build"]
+    },
+    "hogwarts": {
+      "flow": "main-only",
+      "verdict": "PR Check",
+      "required": [
+        "TypeScript Check",
+        "ESLint",
+        "Unit Tests",
+        "Build Verification"
+      ]
+    }
+  },
+  "branch": {
+    "$comment": "DORA: merge to trunk at least once a day, three or fewer active branches.",
+    "pattern": "<type>/<issue>-<slug>",
+    "types": [
+      "feat",
+      "fix",
+      "chore",
+      "docs",
+      "refactor",
+      "test",
+      "perf",
+      "style"
+    ],
+    "max_age_hours": 24,
+    "max_open": 3
+  },
+  "size": {
+    "$comment": "Changed lines (additions + deletions) of one pull request. Above `soft` a warning; above `hard` the pull request states its reason.",
+    "soft": 400,
+    "hard": 1000,
+    "exclude": [
+      "pnpm-lock.yaml",
+      "Cargo.lock",
+      "**/types.ts",
+      "**/*.fixture.json",
+      "public/r/**",
+      "plugins/**"
+    ]
+  },
+  "checks": {
+    "$comment": "A required check is fast and can only pass or fail by what the commit holds.",
+    "max_minutes": 10
+  },
+  "tiers": {
+    "$comment": "Ship / Show / Ask (Wilsenach 2021). A pull request is `ask` when any changed path matches `ask`, `ship` when every changed path matches `ship`, otherwise `show`.",
+    "labels": { "ship": "ship", "show": "show", "ask": "ask" },
+    "auto_merge": ["ship", "show"],
+    "agent_review": ["show", "ask"],
+    "ship": [
+      "content/**",
+      "docs/**",
+      "**/*.md",
+      "**/*.mdx",
+      ".claude/memory/**"
+    ],
+    "ask": [
+      "prisma/**",
+      "**/migrations/**",
+      "**/auth/**",
+      "src/auth.*",
+      "src/middleware.*",
+      "src/proxy.*",
+      "**/billing/**",
+      "**/payment/**",
+      "**/payments/**",
+      "**/stripe/**",
+      "**/tenant/**",
+      "scripts/**/prod*",
+      ".github/workflows/**",
+      ".github/CODEOWNERS",
+      "wrangler.jsonc",
+      "machine/tauri.conf.json",
+      "machine/capabilities/**",
+      ".claude/hooks/**",
+      ".claude/settings*.json",
+      ".claude/flow.json",
+      ".claude/issues.json",
+      "scripts/issues/gate.mjs",
+      "scripts/flow/**"
+    ]
+  },
+  "merge": {
+    "method": "squash",
+    "delete_branch": true,
+    "required_approvals": 0
+  },
+  "worktree": {
+    "$comment": "One working copy per change, in the repo's own git-ignored folder. `finish` removes a copy only when its pull request merged and its tree is clean.",
+    "dir": ".claude/worktrees",
+    "max_per_repo": 3,
+    "min_free_gb": 20
+  }
+}

@@ -1,21 +1,67 @@
 ---
 title: GitHub workflow
-description: Issues track the work; databayt commits straight to main; pull requests are only for outside repos
+description: How a change reaches main at databayt, which repo is on which flow, and the evidence behind each rule
 ---
 
 # GitHub workflow
 
-> Issues say what to do. Commits go straight to `main`. There are no branches and no pull requests inside databayt.
+> Issues say what to do. A change reaches `main` through a short-lived branch and a pull request that passes its checks. Deploys and releases come only from a green commit on `main`.
+
+databayt is moving from "commit straight to `main`" to this flow one repo at a time ([decision of 14 December 2026](https://github.com/databayt/kun/blob/main/.claude/memory/decisions/2026-12-14-pull-requests-replace-main-only.md), tracked in [kun#463](https://github.com/databayt/kun/issues/463)). Check the table before you start work in a repo.
+
+## Which repo is on which flow
+
+| Repo | Flow today | Verdict on `main` | Next step |
+| --- | --- | --- | --- |
+| kun | Commit to `main` | `CI` | Two-week pilot |
+| machine | Commit to `main` | `Machine` | After the kun pilot |
+| mkan | Commit to `main` | `CI` | After machine |
+| hogwarts | Commit to `main` | `PR Check` | After mkan |
+
+`.claude/flow.json` in kun is the source of this table. A repo changes row only when its own `main` is protected on GitHub. Every other databayt repo commits to `main` until it is listed.
+
+## The flow
+
+1. An **issue** says what to do.
+2. A **branch** for that issue, in its own working tree, cut from fresh `origin/main`.
+3. **Commits** on the branch, each naming the issue (`Refs #N`).
+4. A **pull request** into `main`.
+5. The **required checks** run on it.
+6. **Ship** and **Show** changes merge themselves when the checks pass. An **Ask** change waits for a person to read it and merge it.
+7. The **deploy** is built from that green commit on `main`.
+8. **Verify** it live, then the issue is **accepted**.
+
+Nobody merges or resets locally. `main` moves only on GitHub, the local `main` only fast-forwards, and a working tree is removed only after its pull request merged and its files are clean.
+
+## The standard
+
+Each rule ends with its basis. **E**: a source listed under [Why](#why) states it. **C**: common practice in established startups. **I**: our own inference for one person working with many agents, a case no study covers.
+
+- **`main` is protected.** No direct push, no force push, linear history, required checks. (C)
+- **One change, one branch, one pull request.** The branch is `<type>/<issue>-<slug>`, cut from fresh `origin/main`. (C)
+- **A branch lives one day.** It merges within 24 hours, and a repo has at most 3 open branches. (E)
+- **Changes are small.** 400 changed lines is the soft limit. Above 1,000 the pull request states its reason. Lock files and generated files do not count. (E)
+- **Required checks are the fast set.** Typecheck, lint, unit tests and build, in 10 minutes or less. (E, and I for the limit)
+- **Slow or flaky suites are not required.** They run after the merge or nightly, and a failure opens an issue. (I)
+- **Review follows risk.** Ship, Show or Ask, described below. (E, and I for the agent reviewer)
+- **Merges are automatic.** A squash merge when the checks pass; the branch is deleted. (C)
+- **Unfinished work merges behind a release flag.** The flag is removed within two weeks. (E)
+- **Deploys and releases come from a green commit.** A commit on `main` that passed its required checks, built from a clean checkout. (C, I)
+- **A red `main` or a bad deploy is reverted first.** The fix follows in a new pull request. (E)
+- **Every pull request names an open issue.** (databayt's own rule)
 
 ## Issues
 
-An issue is required: no issue, no commit. Issues are the ledger (databayt/kun#214), so every unit of work has one, technical or not.
+An issue is required: no issue, no commit. Issues are the ledger ([kun#214](https://github.com/databayt/kun/issues/214)), so every unit of work has one, technical or not. See [Issue](/docs/issue).
 
-| Action | How |
-| --- | --- |
-| Open | `node ~/kun/scripts/issues/ensure.mjs --repo <repo> --title "<what>" --type <type> --dept <dept> --priority P<n> --rate <n> --for <kun login>`; never a bare `gh issue create` |
-| Label | Priority `P0` to `P3` (P0 drop everything, P1 this week, P2 this sprint, P3 backlog), `type:` (`feature`, `bug`, `chore`, `docs`, `refactor`, `ops`), `dept:`, `rate:<n>` and `for:<login>`; `ensure.mjs` stamps them all |
-| Finish | Move it to `status:review` with the acceptance checklist ticked and the evidence in a comment; the accept loop closes it and the department lead can challenge for 48 hours |
+Open one with `ensure.mjs`, never a bare `gh issue create`. It stamps the priority (`P0` to `P3`), the type (`feature`, `bug`, `chore`, `docs`, `refactor` or `ops`), the department, `rate:<n>` and `for:<login>`:
+
+```bash
+node ~/kun/scripts/issues/ensure.mjs --repo <repo> --title "<what>" \
+  --type <type> --dept <dept> --rate <n> --for <login>
+```
+
+To finish, move the issue to `status:review` with the acceptance checklist ticked and the evidence in a comment. The accept loop closes it, and the department lead can challenge for 48 hours.
 
 Two gates refuse a commit whose message names no existing open issue: the agent hook `issue-gate.sh` and the git `commit-msg` hook installed in every clone.
 
@@ -29,15 +75,99 @@ Why this change, not what (the diff shows what).
 Refs #N
 ```
 
-Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `perf`, `style`. Keep commits small and frequent.
+Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `perf`, `style`. Keep commits small and frequent. Prefer `Refs` over `Closes`: the accept loop closes the issue on evidence.
+
+## In a repo that commits to `main`
 
 ```bash
 git branch --show-current          # must print main
+git commit -m "<message>" -- <paths>
 git pull --rebase origin main && git push origin main
 ```
 
-Never force-push `main`.
+Commit with explicit paths: several sessions share one working tree. Never force-push `main`. After the push, look at the run on `main`. If it is red because of your commit, fixing it is the next thing you do.
+
+## In a repo that uses pull requests
+
+No repo is on this flow yet. From the kun pilot on, `scripts/flow/flow.mjs` in kun does each step and refuses the unsafe ones. Run it from the repo you are changing.
+
+```bash
+node ~/kun/scripts/flow/flow.mjs start <issue>
+cd <the path it printed>      # commit there, as above
+node ~/kun/scripts/flow/flow.mjs open
+node ~/kun/scripts/flow/flow.mjs finish
+```
+
+- **`start`** fetches, then creates the branch in its own working tree under `.claude/worktrees/`, from fresh `origin/main`. It refuses when the disk is low or the repo already has 3 working trees.
+- **`open`** pushes the branch, opens the pull request, labels its tier, starts the agent review for Show and Ask, and turns on automatic merge for Ship and Show.
+- **`finish`** runs after the merge. It fast-forwards `main` and removes the working tree only if its files are clean.
+- **`sweep`** lists branches and working trees older than 24 hours. It never deletes.
+- **`ship`** is for a job that runs without a person (the memory sync, long mode, the weekly). It lands the named files in one step: a commit to `main` in a repo that commits to `main`, its own pull request in a repo that uses them.
+
+## Review by risk
+
+- **Ship.** Every changed file is documentation, content or memory. The checks are the review, and the pull request merges itself when they pass.
+- **Show.** Everything else. After the checks, an agent in a separate session reads the diff and posts its findings on the pull request, which merges itself when both pass.
+- **Ask.** Any changed file is on an Ask path. The checks and the agent review run, then a person reads the diff and merges it.
+
+Ask paths: the Prisma schema and migrations, auth, payments and billing, tenant isolation, production-data scripts, CI, release and deploy configuration, and the engine's own hooks, gates and `flow.json`. The full list is `tiers.ask` in `.claude/flow.json`.
+
+Most startups require one human approval on every pull request. Here one account opens and merges everything, and GitHub does not let an account approve its own pull request, so required approvals are 0 and a person is required only on Ask. When a second person commits regularly, Show will need a human approval too.
+
+## When `main` is red
+
+1. Stop adding to it. The only changes that land are the revert or the fix.
+2. Revert first when the cause is one known commit: `git revert <sha>` through the normal path. A revert is always allowed by the issue gate.
+3. Fix in a new change, with the failing check as its test.
+
+A check that fails for a reason no commit can fix does not belong in the verdict. Move it to a scheduled workflow that opens an issue. machine's comparison with kun's packs was moved this way.
+
+## Release and unfinished work
+
+- A release or a deploy is cut only from a commit on `main` that passed its required checks. machine's `release.yml` runs the gate itself before it builds, so a tag on a failing commit publishes nothing.
+- Work that is not ready for users still merges within a day, behind a release flag. A flag gets a removal task when it is added and is removed within two weeks.
+- A repo with a `wrangler.jsonc` does not deploy on push: run the `deploy` skill. After a deploy, `/watch` verifies it live.
+
+## Delivery numbers
+
+The [Delivery page](/en/delivery) and the Delivery screen in the Machine app show these per repo, over the last 30 days. Both read one computation in kun, and neither blocks anything.
+
+- **Pass rate on `main`.** The share of completed runs of the verdict workflow that passed. Target: 95% or more.
+- **Time red.** How long `main`'s latest completed run was a failure. Target: as close to 0 as it gets.
+- **Pull-request size.** Median changed lines, and the share above 400. Target: 15% or fewer above 400.
+- **Open to merge.** Median time from opening a pull request to its merge. Target: 30 minutes or less for Ship and Show.
+- **Open branches.** How many, and the age of the oldest. Target: 3 or fewer, none older than 24 hours.
+
+DORA's five appear for a repo once its deploys are recorded on GitHub: deployment frequency, change lead time, change fail rate, failed deployment recovery time and deployment rework rate.
+
+## Why
+
+Measured on 14 December 2026, before this page was rewritten:
+
+- machine: none of the last 100 commits on `main` belonged to a passing run, and two releases were tagged after the last green one.
+- mkan: 47 failed runs against 11 that passed. kun: 57 passed, 5 failed.
+- hogwarts ran typecheck, lint, test and build only on pull requests, and only Dependabot opened those.
+- Every commit in 60 days came from one account, and 27 to 36% of commits changed more than 400 lines.
+
+The research does not require pull requests for a team this small: DORA and trunkbaseddevelopment.com both count direct pushes to trunk as trunk-based development. We chose pull requests for three practical reasons. GitHub can require checks only on a commit that already exists on another branch. An unenforced rule did not keep `main` green. And agents push about 20 changes a day per repo.
+
+Sources, each with the rule it supports:
+
+- [DORA, Trunk-based development](https://dora.dev/capabilities/trunk-based-development/): merge to trunk at least daily, keep three or fewer active branches, no code freezes.
+- [DORA, Streamlining change approval](https://dora.dev/capabilities/streamlining-change-approval/): peer review of each change works; an external approval board adds delay and is not linked to fewer failures.
+- [DORA's software delivery metrics](https://dora.dev/guides/dora-metrics/): the five delivery metrics and their definitions.
+- [DORA AI Capabilities Model, 2025](https://cloud.google.com/blog/products/ai-machine-learning/introducing-doras-inaugural-ai-capabilities-model): with AI assistance, small batches and strong version control matter more, not less.
+- [Rouan Wilsenach, Ship / Show / Ask, 2021](https://martinfowler.com/articles/ship-show-ask.html): the three review modes.
+- [Martin Fowler, Continuous Integration, 2024](https://martinfowler.com/articles/continuousIntegration.html): integrate at least daily; a broken build is fixed right away, and reverting is usually the fastest fix.
+- [Martin Fowler, Patterns for Managing Source Code Branches, 2020](https://martinfowler.com/articles/branching-patterns.html): review before integration adds latency and is one route among several.
+- [trunkbaseddevelopment.com](https://trunkbaseddevelopment.com/short-lived-feature-branches/): a short-lived branch has one author and lasts a couple of days at most.
+- [Bacchelli and Bird, ICSE 2013](https://www.microsoft.com/en-us/research/publication/expectations-outcomes-and-challenges-of-modern-code-review/): review finds fewer defects than people expect; its other value is shared knowledge.
+- [Sadowski et al., ICSE-SEIP 2018](https://sback.it/publications/icse2018seip.pdf): at Google the median change is 24 lines, most have one reviewer, and review takes under 4 hours overall.
+- [SmartBear, with the Cisco study](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/): review 200 to 400 lines at a time.
+- [Google, Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html): about 100 lines is a reasonable change; about 1,000 is usually too large.
+- [Pete Hodgson, Feature Toggles, 2017](https://martinfowler.com/articles/feature-toggles.html): release flags are short-lived and each one carries a cost.
+- [GitHub, About protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches): a required check must pass on a commit before it can reach a protected branch.
 
 ## Outside repos
 
-Pull requests exist only when you contribute to a repo databayt does not own: fork, branch, open the PR there.
+To contribute to a repo databayt does not own: fork, branch, open the pull request there. Outside contributors to databayt repos do the same.
