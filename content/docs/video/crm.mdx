@@ -1,13 +1,13 @@
 ---
 title: CRM
-description: How the video department meets the CRM today, which is one placeholder in the sales messages, and what is still to build.
+description: How the video department meets the CRM and the sales funnel today: a shipped film becomes the funnel's video, and a deal can ask for a film. What is still to build.
 ---
 
 # CRM
 
-The CRM is Twenty, where the sales team keeps its companies, deals and notes. The video department has one thin link to it today: a sales message can carry the link to a company film in its `{video}` blank.
+The CRM is Twenty, where the sales team keeps its companies, deals and notes. The video department reaches sales in three small ways: a sales message carries a film in its `{video}` blank, a shipped film can be linked into that blank by one command, and a deal can ask for a film through a formula.
 
-Nothing else connects them yet. This page says what the link is, how the numbers are read now, and what does not exist.
+Nothing else connects them yet. This page says what each link is, how the numbers are read now, and what does not exist.
 
 ## Where the CRM is
 
@@ -38,10 +38,61 @@ The promo is outside both CDN key schemes on [the CDN page](/docs/video/cdn): it
 - **No numbers per film.** The campaign is the brand, not a film or a version. The `media.video` link in the funnel is a plain CDN link with no UTM, and nothing in the files read for this page counts plays of it.
 - **The touch.** When a message is sent, the Kun app calls `POST /api/machine/sales/touch` in kun. It takes the company, a kind (`sent`, `replied`, `paid` or `note`), an optional note and an optional touch number. Kun then writes the stage, the outreach status, the times and the touch number to the company in Twenty, or adds a note titled `Note by <login>`. It records no film.
 
+## From a shipped film to the funnel
+
+`scripts/video-funnel.mjs` costs no tokens and has two verbs. It writes nothing unless you add `--apply`, and it never touches the CRM.
+
+- `show [--funnel <path>] [--offline]` prints the current `media.video` and whether its URL answers: one HEAD request with a timeout, skipped by `--offline`.
+- `link <film-id> --variant <v> [--funnel <path>] [--apply]` reads the variant's shipped master, poster and length from the ledger (`produce status --json`, then the film's own record of what shipped), and prints the before and after of `media.video`. The default funnel file is the hogwarts checkout's `scripts/funnel/templates/variants.json`; a film of another brand needs `--funnel`.
+
+It refuses, with one line and exit 1, when the variant is not shipped, its URL is not on `cdn.databayt.org`, the version gate is not approved, the poster is missing or its length is unknown. The new `id` is `<film id>@<variant>@<revision>`. There is no unlink: a person reverts the file with git.
+
+A dry run, against a copy of the variants file, for a film that has shipped:
+
+```text
+$ node scripts/video-funnel.mjs link hogwarts-spotlight-fees-v001 --variant sd-ar --funnel /tmp/variants.json
+--- /tmp/variants.json (media.video, now)
++++ /tmp/variants.json (media.video, after link)
+@@ -1,6 +1,6 @@
+ {
+-  "id": "promo-ar@v2",
++  "id": "hogwarts-spotlight-fees-v001@sd-ar@v001",
+-  "url": "https://cdn.databayt.org/balqalam/promo/balqalam-promo-ar-v2.mp4",
++  "url": "https://cdn.databayt.org/hogwarts/video/spotlight/fees/sd-ar/fb-9x16.mp4",
+-  "poster": "https://cdn.databayt.org/balqalam/promo/balqalam-promo-ar.jpg",
++  "poster": "https://cdn.databayt.org/hogwarts/video/spotlight/fees/sd-ar/poster.webp",
+-  "seconds": 120
++  "seconds": 58
+ }
+(dry run: nothing written; add --apply)
+```
+
+No film has shipped yet, so on the real ledger the command refuses today:
+
+```text
+$ node scripts/video-funnel.mjs link hogwarts-intro-introduction-v001 --variant sd-ar
+refused: hogwarts-intro-introduction-v001@sd-ar is not shipped (produce ship hogwarts-intro-introduction-v001 --variant sd-ar)
+```
+
+The film's length comes from the record of what shipped; when that has none, the command measures the CDN file with `ffprobe`. Committing the changed variants file in the hogwarts repo is a person's step.
+
+## From a deal to a film
+
+The formula `video.request.deal` ("Film for a deal", «فيلم لصفقة») turns what a salesperson knows about a deal into a film request. Its slots are the company or school, its market, its segment or size, the objection or question the film should answer, the CRM record (object and id, optional), the film type (`spotlight`, or `tutorial` when the ask is "how do I...") and the product block.
+
+It starts in the Video department, by saying what the deal wants (for example "this school asked for a video about fees") or by filling it directly:
+
+```bash
+node .claude/scripts/station.mjs fill video.request.deal --dept video --repo hogwarts \
+  --set company="<school>" --set objection="<what the film answers>" --set subject=fees --json
+```
+
+The video agent then opens the film with `produce init` for that brand and type, and stops at the request stage. `produce init` has no field for the CRM source, so the agent adds one `source` object to the film's `01-brief/request.json` (`kind`, `system`, `record`, `company`, `market`, `segment`, `objection`) and changes nothing else in it. The formula reads the CRM and never writes to it, promises no date or price, and approves nothing.
+
 ## What does not exist today
 
-- **No request from a deal.** A company or deal in Twenty cannot start a film request.
-- **No automatic link from a shipped film.** Shipping a film writes nothing to the funnel. A person edits `media.video` by hand, and no code points it at the newest approved version for a market.
+- **No button in Sales.** The Sales settings menu cannot start a Video formula: a settings option names a formula of its own department, and the menu lints it against that department's formulas. Until that rule changes, the formula starts from the Video side.
+- **No automatic link from a shipped film.** `link` is run by a person; nothing runs it on `ship`.
 - **No numbers written to the CRM.** Views or plays of a film never reach a company record.
 - **No film id on the touch.** A company's record does not show which film it received.
 
@@ -59,14 +110,16 @@ The Twenty client for scripts, `scripts/lib/twenty-rest.mjs`, has no video code.
 | What a touch records | `src/app/api/machine/sales/touch/route.ts`, `src/lib/machine/sales.ts` |
 | UTM and its reading | `.claude/skills/measure/SKILL.md` |
 | The Twenty client | `scripts/lib/twenty-rest.mjs` |
+| Film to funnel: `show`, `link` | `scripts/video-funnel.mjs` (tests: `scripts/video-funnel.test.mjs`) |
+| Deal to film | `departments/video/formulas/video.request.deal.md`, its phrases in `departments/video/bank.jsonl` |
 
 ## Next
 
 None of this exists yet.
 
-- **Film to funnel.** A command, `video-funnel link`, will take a shipped master, its poster and its length from the film catalogue and write them into `media.video` of the variants file. It will print the change first and wait for a person to confirm. Then `{video}` will always point at the newest approved version for that market. The Kun app already refuses a non-CDN URL.
-- **Deal to film.** A formula, `video.request.deal`, will turn a Twenty company or deal (name, market, segment, objection) into a film request and record the CRM source on the film. Sales, under Pitch, will get an "Ask for a video" choice that starts it.
-- **Numbers back.** The publish stage will write UTM links with `utm_medium=video` and `utm_campaign=<film>-<version>`, and measure will group by film. The touch that sends a video will carry the film id, so a company record shows which film it received.
+- **Sales starts it.** An "Ask for a video" choice under Sales, Pitch, once a settings option can start a formula of another department.
+- **Film id on the touch.** The touch that sends a video will carry the film id, so a company record shows which film it received.
+- **Numbers back.** The publish stage will write UTM links with `utm_medium=video` and `utm_campaign=<film>-<version>`, and measure will group by film. Views will then be written to the CRM.
 - **Per-school demo films.** A film made for one school will come later. It is not built and not planned in detail.
 
 ## Read next

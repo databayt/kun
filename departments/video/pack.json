@@ -118,7 +118,7 @@
           "Filing the friction draft as an issue waits for the person's yes"
         ]
       },
-      "formulas": ["video.film.plan", "video.film.continue", "video.film.run", "video.versions.fanout", "video.film.stalled", "video.stage.request", "video.gate.look", "video.gate.version", "video.gate.publish", "video.stage.qa", "video.stage.approval", "video.stage.cdn", "video.stage.publish", "video.order.review", "video.spec.stage"],
+      "formulas": ["video.film.plan", "video.film.continue", "video.film.run", "video.versions.fanout", "video.film.stalled", "video.stage.request", "video.request.deal", "video.gate.look", "video.gate.version", "video.gate.publish", "video.stage.qa", "video.stage.approval", "video.stage.cdn", "video.stage.publish", "video.order.review", "video.spec.stage"],
       "items": ["skill:blender"]
     },
     {
