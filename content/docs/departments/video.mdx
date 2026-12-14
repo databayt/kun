@@ -101,6 +101,20 @@ A planned film that moves from request to published, one gate at a time
 - Tools check
 - Films stalled
 
+**Jobs**
+
+- Waiting gates (`video-gates`)
+- Tool readiness (`video-ready`)
+- Shipped files check (`video-cdn`)
+- Clean local files (`video-prune`) — asks before it runs
+- TikTok sweep (`hermes:mkan-tiktok-sweep`)
+- TikTok numbers (`hermes:mkan-tiktok-stats`)
+- TikTok post (`hermes:mkan-tiktok-post`) — asks before it runs
+- TikTok upload (day) (`hermes:mkan-tiktok-upload-retry`) — asks before it runs
+- TikTok upload (evening) (`hermes:mkan-tiktok-upload-evening`) — asks before it runs
+- TikTok inbox (`hermes:mkan-tiktok-inbox`)
+- TikTok browser (`tiktok-chrome`)
+
 ## Script (`script`) · السكربت
 
 A signed script and shot list for every film, before any heavy stage runs
@@ -331,6 +345,7 @@ Right department: the question reached the right department. Right formula: the 
 | `video.order.storyboard` | Storyboard writing | — | yes |
 | `video.order.voice` | Voiceover | — | yes |
 | `video.reel.footage` | Reel from a video | — | yes |
+| `video.request.deal` | Film for a deal | — | yes |
 | `video.script.only` | Video script | — | yes |
 | `video.stage.approval` | Version approval | `version` | no |
 | `video.stage.assets` | Assets | — | yes |

@@ -1,5 +1,5 @@
 {
-  "$comment": "Curated toolkit for the Video department; the sprint generator draws 3-7 items per issue (databayt/kun#267). Every url was checked for HTTP 200. Never Remotion or saas-promo-video.",
+  "$comment": "Curated toolkit for the Video department; the sprint generator draws 3-7 items per issue (databayt/kun#267). Every url was checked for HTTP 200. Never Remotion or saas-promo-video (the docs page says so; no entry names them). stages.json -> tools is the one table of what a stage can use. An item of kind repo or tool carries a `state`: `used` (`tools` names the stages.json tool ids that run it), `staged` (wanted, not wired, no spend until a /decide) or `reference` (kept to read, not to run). `station.mjs lint` fails on a repo or tool item with no state, a `used` item naming no tool or an unknown one, and a ladder rung that is not in tools.",
   "dept": "video",
   "items": [
     {
@@ -11,7 +11,12 @@
       "tags": [
         "motion",
         "render"
-      ]
+      ],
+      "state": "used",
+      "tools": [
+        "hyperframes"
+      ],
+      "note": "The registry of ready blocks installs with it (hyperframes-registry)."
     },
     {
       "id": "video.repo.ffmpeg",
@@ -22,7 +27,12 @@
       "tags": [
         "encode",
         "render"
-      ]
+      ],
+      "state": "used",
+      "tools": [
+        "qa-pack"
+      ],
+      "note": "Built in: every encode and the loudness and VMAF measures in qa-pack."
     },
     {
       "id": "video.repo.auto-editor",
@@ -32,6 +42,10 @@
       "why": "Cuts silence and dead air from talking footage as a first rough pass.",
       "tags": [
         "rough-cut"
+      ],
+      "state": "used",
+      "tools": [
+        "auto-editor"
       ]
     },
     {
@@ -43,7 +57,9 @@
       "tags": [
         "captions",
         "transcribe"
-      ]
+      ],
+      "state": "reference",
+      "note": "Kept to read; mlx-whisper does the transcripts on a Mac."
     },
     {
       "id": "video.repo.faster-whisper",
@@ -54,7 +70,9 @@
       "tags": [
         "captions",
         "transcribe"
-      ]
+      ],
+      "state": "staged",
+      "note": "The rung for a Windows teammate, because mlx-whisper runs only on Apple machines. Not installed."
     },
     {
       "id": "video.repo.whisperx",
@@ -65,7 +83,9 @@
       "tags": [
         "captions",
         "timing"
-      ]
+      ],
+      "state": "staged",
+      "note": "Word-timed captions; a person checks the dialect. Not installed."
     },
     {
       "id": "video.repo.blender",
@@ -76,6 +96,10 @@
       "tags": [
         "3d",
         "render"
+      ],
+      "state": "used",
+      "tools": [
+        "blender"
       ]
     },
     {
@@ -86,7 +110,9 @@
       "why": "Cut a long screen recording without re-encoding in seconds.",
       "tags": [
         "trim"
-      ]
+      ],
+      "state": "reference",
+      "note": "Kept to read; auto-editor and FilmCraft cut on the line."
     },
     {
       "id": "video.repo.rembg",
@@ -96,7 +122,9 @@
       "why": "Background removal for cutouts of products and people on a clean background.",
       "tags": [
         "cutout"
-      ]
+      ],
+      "state": "reference",
+      "note": "Kept to read. Not installed."
     },
     {
       "id": "video.repo.moviepy",
@@ -106,7 +134,9 @@
       "why": "Scriptable edits when a repeat pattern should not be done by hand.",
       "tags": [
         "script"
-      ]
+      ],
+      "state": "reference",
+      "note": "Kept to read; scripted edits go through FilmCraft."
     },
     {
       "id": "video.repo.yt-dlp",
@@ -116,7 +146,9 @@
       "why": "Pull reference footage and audio for analysis, never for republishing.",
       "tags": [
         "reference"
-      ]
+      ],
+      "state": "reference",
+      "note": "Installed. No stage uses it; the mkan tt:stats job does, to read public TikTok numbers."
     },
     {
       "id": "video.repo.motion-canvas",
@@ -126,6 +158,194 @@
       "why": "Code-driven animation reference for diagram-style explainers.",
       "tags": [
         "motion"
+      ],
+      "state": "reference",
+      "note": "Kept to read; HyperFrames makes the motion."
+    },
+    {
+      "id": "video.tool.filmcraft",
+      "kind": "tool",
+      "title": "FilmCraft",
+      "why": "The editor: every cut, caption and master is an engine command (fc/assemble.mjs, MCP filmcraft).",
+      "state": "used",
+      "tools": [
+        "filmcraft"
+      ],
+      "tags": [
+        "edit",
+        "render"
+      ]
+    },
+    {
+      "id": "video.tool.video-use",
+      "kind": "tool",
+      "title": "video-use",
+      "why": "Transcript-driven cuts of real footage, by conversation.",
+      "state": "used",
+      "tools": [
+        "video-use"
+      ],
+      "tags": [
+        "edit"
+      ]
+    },
+    {
+      "id": "video.tool.mlx-whisper",
+      "kind": "tool",
+      "title": "mlx-whisper",
+      "url": "https://github.com/ml-explore/mlx-examples/tree/main/whisper",
+      "why": "Arabic transcripts on Apple silicon for captions, local (media/asr_batch.py).",
+      "state": "used",
+      "tools": [
+        "mlx-whisper"
+      ],
+      "note": "Apple only; faster-whisper is the staged rung for Windows.",
+      "tags": [
+        "captions",
+        "transcribe"
+      ]
+    },
+    {
+      "id": "video.tool.chatterbox",
+      "kind": "tool",
+      "title": "Chatterbox",
+      "url": "https://github.com/resemble-ai/chatterbox",
+      "why": "Voice clone of one consenting teammate, run locally.",
+      "state": "used",
+      "tools": [
+        "chatterbox"
+      ],
+      "tags": [
+        "voice"
+      ]
+    },
+    {
+      "id": "video.tool.media-use",
+      "kind": "tool",
+      "title": "media-use",
+      "why": "Free music, effects and stock libraries with the licence recorded.",
+      "state": "used",
+      "tools": [
+        "media-use"
+      ],
+      "tags": [
+        "audio"
+      ]
+    },
+    {
+      "id": "video.tool.hyperframes-registry",
+      "kind": "tool",
+      "title": "HyperFrames registry",
+      "why": "About 450 ready blocks installed as editable source: transitions, titles, captions, charts.",
+      "state": "used",
+      "tools": [
+        "hyperframes"
+      ],
+      "note": "Part of the hyperframes tool.",
+      "tags": [
+        "motion"
+      ]
+    },
+    {
+      "id": "video.tool.fal-mcp",
+      "kind": "tool",
+      "title": "fal MCP",
+      "url": "https://fal.ai/",
+      "why": "Seedance, Kling and Veo clips by API; pay per run.",
+      "state": "staged",
+      "tools": [
+        "fal"
+      ],
+      "note": "Its rung is on the visual clip ladder with paid: true; nothing runs until a /decide.",
+      "tags": [
+        "clip",
+        "ai"
+      ]
+    },
+    {
+      "id": "video.tool.davinci-resolve-mcp",
+      "kind": "tool",
+      "title": "DaVinci Resolve MCP",
+      "url": "https://github.com/samuelgursky/davinci-resolve-mcp",
+      "why": "Drive Resolve for grading and finishing.",
+      "state": "staged",
+      "note": "Not installed; a /decide first.",
+      "tags": [
+        "grade"
+      ]
+    },
+    {
+      "id": "video.tool.gemini-tts-arabic",
+      "kind": "tool",
+      "title": "Gemini TTS for Arabic",
+      "url": "https://ai.google.dev/gemini-api/docs/speech-generation",
+      "why": "Arabic narration by Gemini speech generation.",
+      "state": "staged",
+      "note": "voice.mjs already uses the Gemini stock voice; this is the dialect upgrade.",
+      "tags": [
+        "voice",
+        "arabic"
+      ]
+    },
+    {
+      "id": "video.tool.c2patool",
+      "kind": "tool",
+      "title": "c2patool",
+      "url": "https://github.com/contentauth/c2patool",
+      "why": "Content credentials (provenance) for masters flagged illustrative.",
+      "state": "staged",
+      "note": "Not installed.",
+      "tags": [
+        "provenance"
+      ]
+    },
+    {
+      "id": "video.tool.cap",
+      "kind": "tool",
+      "title": "Cap",
+      "url": "https://github.com/CapSoftware/Cap",
+      "why": "Screen capture with a share link.",
+      "state": "staged",
+      "note": "Not installed; record covers capture today.",
+      "tags": [
+        "capture"
+      ]
+    },
+    {
+      "id": "video.tool.otio",
+      "kind": "tool",
+      "title": "OpenTimelineIO",
+      "url": "https://github.com/AcademySoftwareFoundation/OpenTimelineIO",
+      "why": "Export the edit timeline to other editors.",
+      "state": "staged",
+      "note": "Not installed.",
+      "tags": [
+        "timeline"
+      ]
+    },
+    {
+      "id": "video.tool.pyscenedetect",
+      "kind": "tool",
+      "title": "PySceneDetect",
+      "url": "https://github.com/Breakthrough/PySceneDetect",
+      "why": "Find the cuts in footage and in a master.",
+      "state": "staged",
+      "note": "Not installed.",
+      "tags": [
+        "qa",
+        "scenes"
+      ]
+    },
+    {
+      "id": "video.tool.ffmpeg-quality-metrics",
+      "kind": "tool",
+      "title": "ffmpeg-quality-metrics / VMAF",
+      "url": "https://github.com/slhck/ffmpeg-quality-metrics",
+      "why": "A wrapper that reports VMAF, PSNR and SSIM.",
+      "state": "staged",
+      "note": "The VMAF measure itself already runs in qa-pack (libvmaf is built into ffmpeg) when a --ref master is given; only the wrapper is staged. Not installed.",
+      "tags": [
+        "qa"
       ]
     },
     {

@@ -9,24 +9,38 @@ A stage is one step of the line, and every film passes through all 14 in order. 
 
 The table comes from `departments/video/stages.json`, which is the one source for the stage keys, their order and their files. Paths are inside the film's folder (see [ledger](/docs/video/ledger)).
 
-| # | Stage | Produces | Folder and file | Tool (first rung) | Per version |
-| --- | --- | --- | --- | --- | --- |
-| 01 | request | The request: type, audience, version, platform, ratio, length | `01-brief/request.json` | `produce init` | no |
-| 02 | research | Product research, verified against assumed | `02-research/product-research.md` | an Explore agent with a written brief | no |
-| 03 | brief | The creative brief | `01-brief/creative-brief.md` | the video agent | no |
-| 04 | script | The script, Arabic first. Ends at the **script** gate | `03-script/script.md` | the video agent | no |
-| 05 | storyboard | The shot list, validated against a schema | `04-storyboard/shot-list.json` | the video agent | no |
-| 06 | assets | The asset manifest: reuse first, then shoot, record or generate | `05-assets/asset-manifest.json` | `shoot` | no |
-| 07 | visual | The visual manifest. Ends at the **look** gate | `06-production/visual-manifest.json` | `blender` | no |
-| 08 | audio | The audio package: voice, music bed, loudness | `07-audio/audio-package.json` | `voice` | yes |
-| 09 | edit | The edit project, with captions | `06-production/editing/edit-project.json` | `filmcraft` | yes |
-| 10 | render | The master and the delivery cuts, poster and captions file | `08-render/masters/master.mp4` | `filmcraft` | yes |
-| 11 | qa | The QA report. It must pass | `09-quality/qa-report.md` | the media-qa agent | yes |
-| 12 | approval | The approval record. Ends at the **version** gate | none: set by `approve` | a person | yes |
-| 13 | cdn | The shipped master and manifest | none: set by `ship` | `produce ship` | yes |
-| 14 | publish | The publishing record. Ends at the **publish** gate | `10-publishing/publishing-record.md` | `publish` and `facebook` | yes |
+| # | Stage | Sub | Produces | Folder and file | Tool (first rung) | Per version |
+| --- | --- | --- | --- | --- | --- | --- |
+| 01 | request | `script` | The request: type, audience, version, platform, ratio, length | `01-brief/request.json` | `produce init` | no |
+| 02 | research | `script` | Product research, verified against assumed | `02-research/product-research.md` | an Explore agent with a written brief | no |
+| 03 | brief | `script` | The creative brief | `01-brief/creative-brief.md` | the video agent | no |
+| 04 | script | `script` | The script, Arabic first. Ends at the **script** gate | `03-script/script.md` | the video agent | no |
+| 05 | storyboard | `script` | The shot list, validated against a schema | `04-storyboard/shot-list.json` | the video agent | no |
+| 06 | assets | `capture` | The asset manifest: reuse first, then shoot, record or generate | `05-assets/asset-manifest.json` | `shoot` | no |
+| 07 | visual | `capture` | The visual manifest. Ends at the **look** gate | `06-production/visual-manifest.json` | `blender` | no |
+| 08 | audio | `voiceover` | The audio package: voice, music bed, loudness | `07-audio/audio-package.json` | `voice` | yes |
+| 09 | edit | `edit` | The edit project, with captions | `06-production/editing/edit-project.json` | `filmcraft` | yes |
+| 10 | render | `edit` | The master and the delivery cuts, poster and captions file | `08-render/masters/master.mp4` | `filmcraft` | yes |
+| 11 | qa | `production` | The QA report. It must pass | `09-quality/qa-report.md` | the media-qa agent | yes |
+| 12 | approval | `production` | The approval record. Ends at the **version** gate | none: set by `approve` | a person | yes |
+| 13 | cdn | `production` | The shipped master and manifest | none: set by `ship` | `produce ship` | yes |
+| 14 | publish | `production` | The publishing record. Ends at the **publish** gate | `10-publishing/publishing-record.md` | `publish` and `facebook` | yes |
 
 Stages 12 and 13 are never set by hand: `advance` refuses them, and `approve` and `ship` record them.
+
+## Which sub works a stage
+
+A **sub** is a sub-department of the video department, and each has its own agent file. Every stage names one sub in `stages.json`, and every sub owns at least one stage. A sub works one stage, hands back to the `video` agent and never approves.
+
+| Sub | Stages |
+| --- | --- |
+| `script` | request, research, brief, script, storyboard |
+| `capture` | assets, visual |
+| `voiceover` | audio |
+| `edit` | edit, render |
+| `production` | qa, approval, cdn, publish |
+
+The lint fails on a stage with no sub, a sub that is not in `pack.json`, or a sub with no stage. Each sub's agent file lists its stages, and it is generated from the same data.
 
 ## The tool ladder
 
@@ -46,6 +60,10 @@ A **ladder** is the list of tools for one kind of piece, cheapest first. The pla
 | audio | music | `brand-bed`, `lyria`, `media-use`, `epidemic` (paid) |
 | audio | effects | `media-use`, `elevenlabs` (paid) |
 | edit | edit | `filmcraft`, `video-use` |
+| edit | silence | `auto-editor` |
+| edit | captions | `mlx-whisper` |
+| qa | review | `media-qa` |
+| qa | delivery | `qa-pack` |
 
 The stages not listed have one tool, named in the table above. A stage can also be skipped for a type: the type's recipe marks it `skipped`, and a skipped stage counts as done (see [types](/docs/video/types)).
 

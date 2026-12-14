@@ -1,9 +1,10 @@
 {
-  "$comment": "The Video production line as data: the 14 stages (the same keys, order and files as STAGES in .claude/skills/produce/scripts/produce.mjs; `station.mjs lint` fails when they drift) and the tool ladder. `owns` names the choices in settings.json that belong to a stage; `ask` says who drafts the stage's spec when it is opened in the app (`script`: the standard choices only, no model; `agent`: the video agent on the read-only plan route); `pieces` is the ladder per kind of piece, cheapest first, each rung an id in `tools`. Free tools are the default. A tool with `paid: true` (it carries a `price` and a `setup`) is used only when the person has set it up on this machine (`node ~/kun/.claude/scripts/video-tools.mjs status <tool>` says ready); otherwise take the next free rung and never ask anyone to pay. `lane` is a row of .claude/engine.json → lanes and is never `escalate`. Read by `station.mjs stage`, `produce lock|plan` and the formulas. Docs: content/docs/station.mdx, content/docs/produce.mdx.",
+  "$comment": "The Video production line as data: the 14 stages (the same keys, order and files as STAGES in .claude/skills/produce/scripts/produce.mjs; `station.mjs lint` fails when they drift) and the tool ladder. `sub` is the sub-department of pack.json that works the stage (every stage has one, every sub owns at least one; `station.mjs lint` fails otherwise), and its generated agent file lists its stages. This file's `tools` is the one table of what a stage can use: departments/video/toolkit.json gives each repo or tool entry a `state` (used, staged, reference) and a `used` entry names ids from here. `owns` names the choices in settings.json that belong to a stage; `ask` says who drafts the stage's spec when it is opened in the app (`script`: the standard choices only, no model; `agent`: the video agent on the read-only plan route); `pieces` is the ladder per kind of piece, cheapest first, each rung an id in `tools`. Free tools are the default. A tool with `paid: true` (it carries a `price` and a `setup`) is used only when the person has set it up on this machine (`node ~/kun/.claude/scripts/video-tools.mjs status <tool>` says ready); otherwise take the next free rung and never ask anyone to pay. `lane` is a row of .claude/engine.json → lanes and is never `escalate`. Read by `station.mjs stage`, `produce lock|plan` and the formulas. Docs: content/docs/station.mdx, content/docs/produce.mdx.",
   "dept": "video",
   "stages": [
     {
       "key": "request",
+      "sub": "script",
       "n": 1,
       "group": "idea",
       "label": { "en": "Request", "ar": "الطلب" },
@@ -18,6 +19,7 @@
     },
     {
       "key": "research",
+      "sub": "script",
       "n": 2,
       "group": "idea",
       "label": { "en": "Research", "ar": "البحث" },
@@ -32,6 +34,7 @@
     },
     {
       "key": "brief",
+      "sub": "script",
       "n": 3,
       "group": "idea",
       "label": { "en": "Brief", "ar": "الملخص" },
@@ -46,6 +49,7 @@
     },
     {
       "key": "script",
+      "sub": "script",
       "n": 4,
       "group": "story",
       "label": { "en": "Script", "ar": "السكربت" },
@@ -63,6 +67,7 @@
     },
     {
       "key": "storyboard",
+      "sub": "script",
       "n": 5,
       "group": "story",
       "label": { "en": "Storyboard", "ar": "القصة المصورة" },
@@ -77,6 +82,7 @@
     },
     {
       "key": "assets",
+      "sub": "capture",
       "n": 6,
       "group": "make",
       "label": { "en": "Assets", "ar": "الأصول" },
@@ -96,6 +102,7 @@
     },
     {
       "key": "visual",
+      "sub": "capture",
       "n": 7,
       "group": "make",
       "label": { "en": "Visual", "ar": "المرئيات" },
@@ -120,6 +127,7 @@
     },
     {
       "key": "audio",
+      "sub": "voiceover",
       "n": 8,
       "group": "make",
       "label": { "en": "Audio", "ar": "الصوت" },
@@ -139,6 +147,7 @@
     },
     {
       "key": "edit",
+      "sub": "edit",
       "n": 9,
       "group": "make",
       "label": { "en": "Edit", "ar": "المونتاج" },
@@ -154,11 +163,14 @@
         "07-audio/audio-package.json"
       ],
       "pieces": {
-        "edit": ["filmcraft", "video-use"]
+        "edit": ["filmcraft", "video-use"],
+        "silence": ["auto-editor"],
+        "captions": ["mlx-whisper"]
       }
     },
     {
       "key": "render",
+      "sub": "edit",
       "n": 10,
       "group": "ship",
       "label": { "en": "Render", "ar": "الإخراج" },
@@ -173,6 +185,7 @@
     },
     {
       "key": "qa",
+      "sub": "production",
       "n": 11,
       "group": "ship",
       "label": { "en": "QA", "ar": "فحص الجودة" },
@@ -183,10 +196,15 @@
       "tool": "media-qa",
       "lane": "judge",
       "owns": [],
-      "inputs": ["08-render/masters/master.mp4"]
+      "inputs": ["08-render/masters/master.mp4"],
+      "pieces": {
+        "review": ["media-qa"],
+        "delivery": ["qa-pack"]
+      }
     },
     {
       "key": "approval",
+      "sub": "production",
       "n": 12,
       "group": "ship",
       "label": { "en": "Approval", "ar": "الاعتماد" },
@@ -201,6 +219,7 @@
     },
     {
       "key": "cdn",
+      "sub": "production",
       "n": 13,
       "group": "ship",
       "label": { "en": "CDN", "ar": "الرفع" },
@@ -215,6 +234,7 @@
     },
     {
       "key": "publish",
+      "sub": "production",
       "n": 14,
       "group": "ship",
       "label": { "en": "Publish", "ar": "النشر" },
@@ -420,6 +440,27 @@
       "kind": "skill",
       "skill": "video-use",
       "lane": "build",
+      "cost": { "usd": 0 }
+    },
+    "auto-editor": {
+      "label": "auto-editor: cut silence from a long recording (edit/SKILL.md)",
+      "kind": "script",
+      "skill": "edit",
+      "lane": "build",
+      "cost": { "usd": 0 }
+    },
+    "mlx-whisper": {
+      "label": "mlx_whisper: Arabic transcripts on Apple silicon, for captions (media/asr_batch.py)",
+      "kind": "script",
+      "skill": "edit",
+      "lane": "script",
+      "cost": { "usd": 0 }
+    },
+    "qa-pack": {
+      "label": "media.sh qa-pack: probe, loudness (EBU R128, built into ffmpeg) and VMAF against a reference (media/qa.mjs)",
+      "kind": "script",
+      "skill": "edit",
+      "lane": "script",
       "cost": { "usd": 0 }
     },
     "media-qa": {

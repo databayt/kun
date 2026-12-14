@@ -333,3 +333,10 @@
 {"id":"q.video.request.deal.p5","prompt":"المدرسة طلبت فيديو يشرح الرسوم","lang":"ar","formula":"video.request.deal","kind":"paraphrase","split":"train","origin":"written","added":"2026-12-14"}
 {"id":"q.video.request.deal.p6","prompt":"العميل في الصفقة يبي فيلم يجاوب على سؤاله","lang":"ar","formula":"video.request.deal","kind":"paraphrase","split":"train","origin":"written","added":"2026-12-14"}
 {"id":"q.video.request.deal.p7","prompt":"افتح طلب فيلم من صفقة في النظام لمدرسة جديدة","lang":"ar","formula":"video.request.deal","kind":"paraphrase","split":"holdout","origin":"written","added":"2026-12-14"}
+{"id": "q.video.film.continue.p7", "prompt": "resume the promo video from where we stopped", "lang": "en", "formula": "video.film.continue", "kind": "paraphrase", "split": "train", "origin": "written", "added": "2026-12-14"}
+{"id": "q.video.film.continue.p8", "prompt": "keep working on the tutorial film we already started", "lang": "en", "formula": "video.film.continue", "kind": "paraphrase", "split": "train", "origin": "written", "added": "2026-12-14"}
+{"id": "q.video.film.continue.p9", "prompt": "carry on with the spotlight video, it is already open", "lang": "en", "formula": "video.film.continue", "kind": "paraphrase", "split": "train", "origin": "written", "added": "2026-12-14"}
+{"id": "q.video.film.continue.p10", "prompt": "continue the intro film", "lang": "en", "formula": "video.film.continue", "kind": "paraphrase", "split": "holdout", "origin": "written", "added": "2026-12-14"}
+{"id": "q.video.film.continue.p11", "prompt": "continue the support video, we are mid-way", "lang": "en", "formula": "video.film.continue", "kind": "paraphrase", "split": "holdout", "origin": "written", "added": "2026-12-14"}
+{"id": "q.video.film.continue.p12", "prompt": "كمّل فيلم الشرح اللي بدأناه", "lang": "ar", "formula": "video.film.continue", "kind": "paraphrase", "split": "train", "origin": "written", "added": "2026-12-14"}
+{"id": "q.video.film.continue.p13", "prompt": "كمّل فيلم المقدمة", "lang": "ar", "formula": "video.film.continue", "kind": "paraphrase", "split": "holdout", "origin": "written", "added": "2026-12-14"}

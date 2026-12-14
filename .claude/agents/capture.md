@@ -1,6 +1,6 @@
 ---
 name: capture
-description: "Capture — video sub-department"
+description: "Capture — Gets the pictures: real captures of the product, then the look (3D, stills, clips, motion) up to the look gate."
 model: sonnet
 effort: medium
 tools: "*"
@@ -27,6 +27,17 @@ Skills and agents:
 
 - skill `/record`
 - skill `/shoot`
+
+## Stages you own
+
+From `departments/video/stages.json`. You work one stage at a time, hand back to the `video` lead agent after it, and never approve.
+
+| # | Stage | Tool | Gate |
+| --- | --- | --- | --- |
+| 6 | Assets (الأصول) | `shoot`: shoot: stills of real product screens | none |
+| 7 | Visual (المرئيات) | `blender`: Blender on this Mac (blender.sh, MCP blender / blender-lab) | `look` |
+
+Rules: work one stage, hand back to the `video` agent, never approve. A gate waits for a person's yes.
 
 ## Constraints of the video department
 

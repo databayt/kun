@@ -1530,11 +1530,16 @@ export function lintStages(doc, ctxInfo = {}) {
     if (!laneOk(s.lane)) at(`lane "${s.lane}" is not a usable lane (a key of engine.json lanes, never escalate)`)
     if (!tools[s.tool]) at(`tool "${s.tool}" is not in tools`)
     for (const id of Object.values(s.pieces ?? {}).flat()) if (!tools[id]) at(`pieces: "${id}" is not in tools`)
+    if (ctxInfo.subs?.size) {
+      if (!s.sub) at("needs a sub (the sub-department of pack.json that works it)")
+      else if (!ctxInfo.subs.has(s.sub)) at(`sub "${s.sub}" is not a sub of pack.json`)
+    }
     for (const k of asList(s.owns)) {
       if (!choices[k]) at(`owns "${k}", which is no choice in settings.json`)
       else if (choices[k].stage !== s.key) at(`owns "${k}", but that choice belongs to stage ${choices[k].stage}`)
     }
   })
+  if (ctxInfo.subs?.size) for (const n of ctxInfo.subs) if (!stages.some((s) => s.sub === n)) e(`sub "${n}" owns no stage`)
   for (const [k, c] of Object.entries(choices)) {
     const owner = stages.find((s) => s.key === c.stage)
     if (owner && !asList(owner.owns).includes(k)) e(`choice ${k} says stage ${c.stage}, which does not own it`)
@@ -1547,6 +1552,35 @@ export function lintStages(doc, ctxInfo = {}) {
       if (!tl.price) e(`tool ${id}: a paid tool needs a price`)
       if (!tl.setup?.signup || !/^https:\/\//.test(tl.setup.signup)) e(`tool ${id}: a paid tool needs setup.signup (an https URL)`)
     }
+  }
+  return errors
+}
+// toolkit.json: `stages.json -> tools` is the one table of what a stage can use; the toolkit says, per repo or tool entry, where it
+// stands. `used` names the tool ids of stages.json that run it, `staged` is wanted but not wired (no spend until a /decide), `reference`
+// is kept to read. Other kinds (talk, doc, keyword, formula, prompt, metric, workflow, person) are not tools and carry no state.
+export const TOOL_STATES = ["used", "staged", "reference"]
+export const TOOL_KINDS = ["repo", "tool"]
+export function lintToolkit(doc, ctxInfo = {}) {
+  const errors = []
+  const tools = new Set(Object.keys(ctxInfo.stages?.tools ?? {}))
+  const seen = new Set()
+  for (const it of asList(doc?.items)) {
+    const at = (m) => errors.push(`toolkit.json: ${it?.id ?? "(no id)"}: ${m}`)
+    if (seen.has(it?.id)) at("id is repeated")
+    seen.add(it?.id)
+    if (!TOOL_KINDS.includes(it?.kind)) {
+      if (it?.state !== undefined) at(`a ${it?.kind} is not a tool and carries no state`)
+      continue
+    }
+    if (!TOOL_STATES.includes(it.state)) {
+      at(`state must be one of ${TOOL_STATES.join(", ")}`)
+      continue
+    }
+    const named = asList(it.tools)
+    if (it.state === "used" && !named.length) at("state used must name the stages.json tool id(s) that run it (tools)")
+    for (const id of named) if (!tools.has(id)) at(`tools: "${id}" is not in stages.json tools`)
+    if (/remotion|saas-promo/i.test(`${it.id} ${it.title}`)) at("Remotion and saas-promo-video are banned; say so on the docs page, not in the toolkit")
+    if (/after.?effects|premiere/i.test(`${it.id} ${it.title}`)) at("Adobe After Effects and Premiere are not on the line (FilmCraft replaced them)")
   }
   return errors
 }
@@ -1690,7 +1724,13 @@ function lintData(dept) {
   // a job is in engine.json, or a launchd service the Jobs page knows by name (jobs.mjs PURPOSES, e.g. tiktok-chrome)
   const jobKeys = engineJobs && typeof engineJobs === "object" ? new Set([...Object.keys(engineJobs).filter((k) => !k.startsWith("$")), ...Object.keys(PURPOSES)]) : null
   if (settingsDoc) errors.push(...lintSettings(typesDoc ? withTypes(settingsDoc, dept, null) : settingsDoc, { formulas, vocab, skills, hasStages: !!stagesDoc, tools: stagesDoc ? new Set(Object.keys(stagesDoc.tools ?? {})) : null, subs: new Set(asList(packDoc?.subs).map((x) => x.name)), repos: new Set(asList(packDoc?.repos)), jobKeys, sources: TAB_SOURCES[dept] ? new Set(TAB_SOURCES[dept]) : null }))
-  if (stagesDoc) errors.push(...lintStages(stagesDoc, { settings: settingsDoc, lanes, formulaIds: new Set(formulas.map((f) => f.id)) }))
+  if (stagesDoc) errors.push(...lintStages(stagesDoc, { settings: settingsDoc, lanes, formulaIds: new Set(formulas.map((f) => f.id)), subs: new Set(asList(packDoc?.subs).map((x) => x.name)) }))
+  const kFile = path.join(DEPT_DIR, dept, "toolkit.json")
+  if (stagesDoc && fs.existsSync(kFile)) {
+    const kit = readJson(kFile)
+    if (!kit) errors.push("toolkit.json is not valid JSON")
+    else errors.push(...lintToolkit(kit, { stages: stagesDoc }))
+  }
   return errors
 }
 
@@ -1967,6 +2007,7 @@ function matchIn(ctx, dept, text, repo, focus = null) {
 }
 // Text that names another department is matched against THAT department's formulas: the answer carries
 // its best id and confidence together with `dept` (id null when nothing there matches).
+const LANE_YIELD = 0.05 // how far the reader's pick must lead the lane's own formula before the lane yields
 export function match(ctx, dept, text, repo, focusInput = null) {
   // typed in the root unit, a prompt stays there: its work is the cross-department call, so it names departments all the
   // time. Anywhere else a prompt addressed to a unit by its door word goes there, even past the department's own words.
@@ -1983,7 +2024,13 @@ export function match(ctx, dept, text, repo, focusInput = null) {
   const list = other ? [] : read(ctx, d, text, { repo, focus, without: ctx?.without ?? null })
   if (!lane) return { id: r.id, confidence: r.confidence, dept: other, set: r.set, ...(r.by ? { by: r.by } : {}), read: list }
   // the words name a lane: it sets its slot, and lands on its formula unless the words already chose that formula
-  const id = lane.formula && lane.formula !== r.id ? lane.formula : r.id
+  let id = lane.formula && lane.formula !== r.id ? lane.formula : r.id
+  // A lane word names the film type, not the verb ("continue the intro film" is still the intro type). When the sentence reader
+  // puts another formula clearly above the lane's own, that one wins and the type is still set.
+  const cfg = readerConfig()
+  const top = list[0]
+  const laneOwn = list.find((x) => x.id === id)
+  if (top && top.id !== id && top.score >= cfg.threshold && top.score - (laneOwn?.score ?? 0) >= LANE_YIELD) id = top.id
   return { id, confidence: Math.max(r.confidence ?? 0, 0.9), dept: other, set: { ...r.set, [lane.slot]: lane.id }, lane: lane.id, read: list }
 }
 // The lane a person's words name: its sentence, label or id (en or ar), or an alias of it; the longest phrase wins.
@@ -3275,7 +3322,8 @@ function runTests() {
     eq(kinds("hogwarts").slice(0, 5), ["introduction", "spotlight", "tutorial", "support", "course"])
     eq(kinds("hogwarts").slice(-3), ["reel", "script", "versions"])
     ok(kinds("mkan").includes("listing") && !kinds("mkan").includes("feature"), "mkan has listing, not feature")
-    ok(kinds("kun").includes("case-study"), "kun maps to the databayt brand")
+    ok(kinds("kun").includes("howto") && kinds("kun").includes("behind") && !kinds("kun").includes("case-study"), "kun has its own brand now (types.json repos.kun)")
+    ok(kinds("marketing").includes("case-study"), "marketing maps to the databayt brand")
     eq(settings(mk("none"), "video", { repo: "hogwarts", sources: ["video-queue", "video-tools", "team-jobs"] }).tabs[4].groups[0].default, "introduction")
   })
   t("audience: each repo has its own options; the default falls to the first that fits; a pick from another repo is unknown", () => {
@@ -3369,6 +3417,46 @@ function runTests() {
     eq(compose(mk("none"), "video", { repo: "hogwarts", set: { kind: "spotlight", length: "1:00" } }).set.length, "about 1:00")
     eq(compose(mk("none"), "video", { repo: "hogwarts", set: { kind: "listing" } }).unknown, ["kind=listing"], "a brand's type is not another brand's")
   })
+  t("lintStages sub: every stage names a sub of the pack, every sub owns a stage, a ladder rung must be a tool", () => {
+    const stagesDoc = readJson(path.join(ROOT, "departments", "video", "stages.json"))
+    const pack = readJson(path.join(ROOT, "departments", "video", "pack.json"))
+    const subs = new Set(pack.subs.map((x) => x.name))
+    const info = { settings: readJson(path.join(ROOT, "departments", "video", "settings.json")), subs }
+    eq(lintStages(stagesDoc, info), [])
+    const d = (fn, over = info) => { const x = JSON.parse(JSON.stringify(stagesDoc)); fn(x); return lintStages(x, over) }
+    ok(d((x) => (x.stages[3].sub = "ghost")).some((m) => m.includes('sub "ghost" is not a sub of pack.json')), "a stage names no sub")
+    ok(d((x) => delete x.stages[3].sub).some((m) => m.includes("needs a sub")), "a stage with no sub")
+    ok(d((x) => x.stages.forEach((st) => st.sub === "voiceover" && (st.sub = "edit"))).some((m) => m.includes('sub "voiceover" owns no stage')), "a sub that owns nothing")
+    ok(d((x) => (x.stages[8].pieces.edit = ["filmcraft", "ghost-tool"])).some((m) => m.includes('pieces: "ghost-tool" is not in tools')), "a ladder rung that is no tool")
+    eq(["script", "capture", "voiceover", "edit", "production"].every((n) => subs.has(n)), true)
+  })
+  t("lintToolkit: the shipped file is clean; a missing state, an unnamed or unknown tool, and a banned entry each fail", () => {
+    const stagesDoc = readJson(path.join(ROOT, "departments", "video", "stages.json"))
+    const kit = readJson(path.join(ROOT, "departments", "video", "toolkit.json"))
+    const info = { stages: stagesDoc }
+    eq(lintToolkit(kit, info), [])
+    const d = (fn) => { const x = JSON.parse(JSON.stringify(kit)); fn(x); return lintToolkit(x, info) }
+    const item = (x, id) => x.items.find((i) => i.id === id)
+    ok(d((x) => delete item(x, "video.tool.filmcraft").state).some((m) => m.includes("state must be one of")), "an item with no state")
+    ok(d((x) => (item(x, "video.tool.filmcraft").state = "maybe")).some((m) => m.includes("state must be one of")), "a state that is no state")
+    ok(d((x) => delete item(x, "video.tool.filmcraft").tools).some((m) => m.includes("must name the stages.json tool id")), "used with no tool")
+    ok(d((x) => (item(x, "video.tool.filmcraft").tools = ["ghost"])).some((m) => m.includes('"ghost" is not in stages.json tools')), "used naming a tool that does not exist")
+    ok(d((x) => (item(x, "video.tool.c2patool").tools = ["ghost"])).some((m) => m.includes('"ghost" is not in stages.json tools')), "staged naming a tool that does not exist")
+    ok(d((x) => x.items.push({ id: "video.tool.remotion", kind: "tool", title: "Remotion", state: "reference" })).some((m) => m.includes("banned")), "Remotion in the toolkit")
+    ok(d((x) => x.items.push({ id: "video.tool.premiere", kind: "tool", title: "Adobe Premiere", state: "staged" })).some((m) => m.includes("Adobe")), "Premiere in the toolkit")
+    ok(d((x) => x.items.push({ ...item(x, "video.tool.filmcraft") })).some((m) => m.includes("repeated")), "a repeated id")
+    ok(d((x) => (item(x, "video.doc.edit").state = "used")).some((m) => m.includes("carries no state")), "a doc with a state")
+    const n = (st) => kit.items.filter((i) => i.state === st).length
+    eq([n("used"), n("staged"), n("reference")], [10, 10, 6])
+  })
+  t("match: a lane word names the film type, the verb picks the formula (\"continue the intro film\" continues, \"plan the intro film\" plans)", () => {
+    const m = (text) => match(mk("none"), "video", text, "hogwarts")
+    eq([m("continue the intro film").id, m("continue the intro film").set.film_type], ["video.film.continue", "introduction"])
+    eq(m("plan the intro film for hogwarts").id, "video.film.plan")
+    eq(m("what is stalled").id, "video.film.stalled")
+    eq(m("are the video tools ready").id, "video.tools.check")
+    eq(m("كمّل فيلم المقدمة").id, "video.film.continue")
+  })
   t("lintTypes: the shipped file is clean; each break is caught", () => {
     const types = readJson(path.join(ROOT, "departments", "video", "types.json"))
     const settingsDoc = readJson(path.join(ROOT, "departments", "video", "settings.json"))
@@ -3377,7 +3465,8 @@ function runTests() {
     const info = { formulas: loadFormulas("video").formulas, settings: settingsDoc, stages: stagesDoc, lanes }
     eq(lintTypes(types, info), [])
     const d = (fn) => { const x = JSON.parse(JSON.stringify(types)); fn(x); return lintTypes(x, info) }
-    ok(d((x) => x.brands.mkan.push("ghost")).length === 1, "brand type that is undefined")
+    const ghost = d((x) => x.brands.mkan.push("ghost"))
+    ok(ghost.length >= 1 && ghost.every((m) => m.includes("ghost")), "brand type that is undefined: named in every message (the brand and the type rule both say it)")
     ok(d((x) => delete x.types.pitch.hint.ar).length === 1, "missing ar")
     ok(d((x) => (x.types.pitch.say.en = "Make something")).length === 1, "say misses a trigger")
     ok(d((x) => (x.types.pitch.defaults.length = "9:99")).length === 1, "default is no option")

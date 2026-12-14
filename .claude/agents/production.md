@@ -1,6 +1,6 @@
 ---
 name: production
-description: "Production — video sub-department"
+description: "Production — Runs a film from request to publish, one gate at a time: QA, approval, the CDN and the publish package."
 model: sonnet
 effort: medium
 tools: "*"
@@ -25,6 +25,7 @@ Formulas:
 - `video.versions.fanout` — All versions at once
 - `video.film.stalled` — Films stalled
 - `video.stage.request` — Open the project
+- `video.request.deal` — Film for a deal
 - `video.gate.look` — Review the look (gate: `look`)
 - `video.gate.version` — Approve a version (gate: `version`)
 - `video.gate.publish` — Approve publishing (gate: `publish`)
@@ -38,6 +39,19 @@ Formulas:
 Skills and agents:
 
 - skill `/blender`
+
+## Stages you own
+
+From `departments/video/stages.json`. You work one stage at a time, hand back to the `video` lead agent after it, and never approve.
+
+| # | Stage | Tool | Gate |
+| --- | --- | --- | --- |
+| 11 | QA (فحص الجودة) | `media-qa`: The media-qa agent | none |
+| 12 | Approval (الاعتماد) | `person`: A person's yes | `version` |
+| 13 | CDN (الرفع) | `ship`: produce ship (the CDN video tier) | none |
+| 14 | Publish (النشر) | `publish`: publish and facebook, after the publish gate | `publish` |
+
+Rules: work one stage, hand back to the `video` agent, never approve. A gate waits for a person's yes.
 
 ## Constraints of the video department
 

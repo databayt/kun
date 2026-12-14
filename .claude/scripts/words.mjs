@@ -135,9 +135,17 @@ function subAgent(d, sub, root) {
   });
   const items = (sub.items || []).map((i) => (i.startsWith("skill:") ? "- skill `/" + i.slice(6) + "`" : "- agent `" + i.slice(i.indexOf(":") + 1) + "`"));
   const none = "- none yet";
+  // The stages this sub owns, from the department's stages.json (`sub` on each stage). A department with none adds no section.
+  let stageDoc = null;
+  try { stageDoc = JSON.parse(read(path.join(root, "departments", d.dir, "stages.json")) || "null"); } catch { /* no stages.json */ }
+  const owned = ((stageDoc && stageDoc.stages) || []).filter((s) => s.sub === sub.name);
+  const toolOf = (id) => (stageDoc.tools && stageDoc.tools[id] && stageDoc.tools[id].label) || id;
+  const stagesBlock = owned.length
+    ? `\n## Stages you own\n\nFrom \`departments/${d.dir}/stages.json\`. You work one stage at a time, hand back to the \`${d.word}\` lead agent after it, and never approve.\n\n| # | Stage | Tool | Gate |\n| --- | --- | --- | --- |\n${owned.map((s) => `| ${s.n} | ${s.label.en} (${s.label.ar}) | \`${s.tool}\`: ${toolOf(s.tool)} | ${s.gate ? "`" + s.gate + "`" : "none"} |`).join("\n")}\n\nRules: work one stage, hand back to the \`${d.word}\` agent, never approve. A gate waits for a person's yes.\n`
+    : "";
   return `---
 name: ${name}
-description: ${q(short(`${sub.title} — ${d.word} sub-department`))}
+description: ${q(short(sub.description ? `${sub.title} — ${sub.description}` : `${sub.title} — ${d.word} sub-department`, sub.description ? 160 : 60))}
 model: ${want.model}
 effort: ${want.effort}${tools ? `\ntools: ${tools}` : ""}
 lane: build
@@ -160,7 +168,7 @@ ${formulas.length ? formulas.join("\n") : none}
 Skills and agents:
 
 ${items.length ? items.join("\n") : none}
-
+${stagesBlock}
 ## Constraints of the ${d.word} department
 
 ${(d.pack.constraints || []).map((c) => `- ${c}`).join("\n") || none}

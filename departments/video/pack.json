@@ -48,9 +48,11 @@
       "default": true,
       "title": "Production",
       "title_ar": "الإنتاج",
+      "description": "Runs a film from request to publish, one gate at a time: QA, approval, the CDN and the publish package.",
+      "description_ar": "يدير الفيلم من الطلب إلى النشر بوابةً بوابة: فحص الجودة والاعتماد والرفع وحزمة النشر.",
       "keywords": {
-        "en": ["film production"],
-        "ar": ["إنتاج فيلم"]
+        "en": ["film production", "film production", "video qa", "approval gate", "look gate", "version gate", "publish gate", "cdn upload"],
+        "ar": ["إنتاج فيلم", "إنتاج فيلم", "فحص جودة الفيديو", "بوابة الاعتماد", "بوابة المظهر", "بوابة النسخة", "بوابة النشر", "رفع الفيلم"]
       },
       "card": {
         "purpose": "A planned film that moves from request to published, one gate at a time",
@@ -126,9 +128,11 @@
       "word": "door",
       "title": "Script",
       "title_ar": "السكربت",
+      "description": "Writes the words: the request, research, creative brief, script and storyboard, up to the script gate.",
+      "description_ar": "يكتب الكلام: الطلب والبحث والملخص الإبداعي والسكربت والقصة المصورة حتى بوابة السكربت.",
       "keywords": {
-        "en": ["film script", "video script", "storyboard", "narration script", "shot list", "script sign-off"],
-        "ar": ["سكربت الفيلم", "نص الفيديو", "ستوري بورد", "سكربت التعليق", "قائمة اللقطات"]
+        "en": ["film script", "video script", "storyboard", "narration script", "shot list", "script sign-off", "creative brief", "script gate", "product research"],
+        "ar": ["سكربت الفيلم", "نص الفيديو", "ستوري بورد", "سكربت التعليق", "قائمة اللقطات", "الملخص الإبداعي", "بوابة السكربت", "بحث المنتج"]
       },
       "card": {
         "purpose": "A signed script and shot list for every film, before any heavy stage runs",
@@ -205,9 +209,11 @@
       "name": "voiceover",
       "title": "Voiceover",
       "title_ar": "التعليق الصوتي",
+      "description": "Makes the sound: the narration in the market's dialect, the music bed and the effects.",
+      "description_ar": "يصنع الصوت: التعليق بلهجة السوق وموسيقى الخلفية والمؤثرات.",
       "keywords": {
-        "en": ["voiceover", "voice over"],
-        "ar": ["التعليق الصوتي", "تعليق صوتي"]
+        "en": ["voiceover", "voice over", "voice.mjs", "chatterbox", "music bed", "sound effects"],
+        "ar": ["التعليق الصوتي", "تعليق صوتي", "موسيقى الخلفية", "المؤثرات الصوتية", "شاتربوكس"]
       },
       "card": {
         "purpose": "Narration in the market's dialect that passes QA",
@@ -272,9 +278,11 @@
       "name": "edit",
       "title": "Editing",
       "title_ar": "المونتاج",
+      "description": "Cuts, captions and renders the master in FilmCraft: the edit and render stages.",
+      "description_ar": "يقصّ ويُترجم ويُخرج النسخة الرئيسية في فيلم كرافت: مرحلتا المونتاج والإخراج.",
       "keywords": {
-        "en": ["edit", "editing", "rough cut", "timeline", "filmcraft", "montage", "captions", "subtitles"],
-        "ar": ["المونتاج", "مونتاج", "قص الفيديو"]
+        "en": ["edit", "editing", "rough cut", "timeline", "filmcraft", "montage", "captions", "subtitles", "hyperframes", "video-use", "mlx whisper", "render the master"],
+        "ar": ["المونتاج", "مونتاج", "قص الفيديو", "فيلم كرافت", "هايبر فريمز", "إخراج الفيلم"]
       },
       "card": {
         "purpose": "Masters that pass media QA the first time",
@@ -355,9 +363,11 @@
       "name": "capture",
       "title": "Capture",
       "title_ar": "التصوير",
+      "description": "Gets the pictures: real captures of the product, then the look (3D, stills, clips, motion) up to the look gate.",
+      "description_ar": "يجلب الصور: لقطات حقيقية للمنتج ثم المظهر (ثلاثي الأبعاد وصور وفيديو وحركة) حتى بوابة المظهر.",
       "keywords": {
-        "en": ["capture", "screen recording", "record the flow", "footage"],
-        "ar": ["التصوير", "تسجيل الشاشة", "تصوير المنتج"]
+        "en": ["capture", "screen recording", "record the flow", "footage", "blender scene", "visual stage", "asset stage"],
+        "ar": ["التصوير", "تسجيل الشاشة", "تصوير المنتج", "بلندر", "مرحلة المرئيات", "مرحلة الأصول"]
       },
       "card": {
         "purpose": "Usable footage of the real product, filed and current",
@@ -759,7 +769,7 @@
       "label_en": "Plan first",
       "icon": "ListChecks",
       "description_ar": "المنتج يجمع ويسأل ويقترح الرحلة، دون أي تعديل",
-      "description_en": "The producer gathers, asks and proposes the journey; changes nothing",
+      "description_en": "The video agent gathers, asks and proposes the journey; changes nothing",
       "mode": "plan",
       "lane": "judge",
       "model": "opus",
@@ -772,7 +782,7 @@
       "label_en": "Do it now",
       "icon": "Play",
       "description_ar": "المنتج ينفّذ مرحلة واحدة ويتوقف عند البوابة",
-      "description_en": "The producer works one stage and stops at the gate",
+      "description_en": "The video agent works one stage and stops at the gate",
       "mode": "auto",
       "lane": "work",
       "model": "opus",

@@ -37,7 +37,23 @@ Say it plainly:
 - "Run the next stage of the tutorial film."
 - «كمّل فيلم المقدمة»
 
-On 2026-12-14 the phrase "continue the intro film" still matched the plan-a-film formula, not the continue formula. The Next list below says how that will change.
+## Which phrase reaches which formula
+
+The station's `match` reads the words you say and picks one formula, with no model. On 2026-12-14 these phrases landed as shown. A film type in the words ("intro film") sets the film type, and the verb now picks the formula.
+
+| You say | Formula |
+| --- | --- |
+| "Continue the intro film." | `video.film.continue`, with the type set to introduction |
+| «كمّل فيلم المقدمة» | `video.film.continue` |
+| "What is stalled?" | `video.film.stalled` |
+| "Are the video tools ready?" | `video.tools.check` |
+| "Plan the intro film for hogwarts." | `video.film.plan` |
+
+Until 2026-12-14 the first phrase landed on the plan-a-film formula, because "intro film" is that formula's own trigger and a film type always sent the sentence to its formula. `match` now lets the sentence reader override the type's formula when the reader puts another formula clearly ahead. The reader learns from `departments/video/bank.jsonl`; the first two phrases above are holdout rows, so the reader never trains on them. A formula trigger such as "continue the intro film" would make the phrase exact, but formulas are not part of this change.
+
+## Hotwords
+
+The speech model is told a short list of words to listen for. The app builds it from the department's learned phrases in `~/.kun/gate-vocab.json` and from the keywords of the sub-department you picked, which it reads from `subs[].keywords` in `pack.json`. It does not read the department's own `keywords`. So the stage, gate and tool names, in Arabic and English, sit in the subs' keywords: `production` holds the QA, approval and gate names, `script` the brief and script gate, `voiceover` the music and voice tools, `edit` FilmCraft and HyperFrames, `capture` Blender and the visual and asset stages.
 
 ## Next
 
@@ -46,7 +62,8 @@ These are planned in the video plan under kun#452 and the voice plan under kun#4
 - The video pages will reach the voice only once the docs are posted to the knowledge store. A step will find the caller that posts kun's docs, run it, and check with a spoken question.
 - The Mac will build a short note once when a conversation starts: the open film, its stage, the gates waiting and the tools not ready. It will be at most 600 bytes and will go with each turn, so the voice can answer "where is the intro film?" and «أي بوابة منتظرة؟».
 - The Mac will also push a summary of each film to the kun server: the id, brand, type, stage, gates waiting with their age, the versions shipped and the CDN addresses. It will carry no script text and no media. This copy needs a database migration, and the owner must say yes before it runs on production. Any teammate's voice could then answer about any film.
-- Stage, gate, film and tool names in Arabic and English will join the department's hotwords. Spoken phrases such as "continue the intro film" and «كمّل فيلم المقدمة» will land on the film continue, film stalled and tools check formulas.
+- A trigger phrase "continue the intro film" on the continue formula, so the match is exact and not read from the bank. It needs a formula edit.
+- The app's own routing is a separate parser. It tolerates the new sub keys, and it has not been checked against these phrases.
 
 ## Read next
 

@@ -27,6 +27,10 @@ The source is `departments/video/stages.json`. A stage that is not listed has on
 | Audio | music | `brand-bed`, `lyria`, `media-use`, `epidemic` |
 | Audio | effects | `media-use`, `elevenlabs` |
 | Edit | edit | `filmcraft`, `video-use` |
+| Edit | silence | `auto-editor` |
+| Edit | captions | `mlx-whisper` |
+| QA | review | `media-qa` |
+| QA | delivery | `qa-pack` |
 
 | Stage | Its one tool |
 | --- | --- |
@@ -34,10 +38,59 @@ The source is `departments/video/stages.json`. A stage that is not listed has on
 | Research | an `explore` agent with a written brief |
 | Brief, Script, Storyboard | the `video` agent |
 | Render | `filmcraft` |
-| QA | the `media-qa` agent |
 | Approval | a person's yes |
 | CDN | `produce ship` |
 | Publish | `publish` and `facebook`, after the publish gate |
+
+## The one table
+
+`stages.json` has a `tools` table, and it is the one source of what a stage can use. `toolkit.json` then says where each repo or tool stands, with a `state`:
+
+- `used`: a stage runs it today, and the entry names the tool id in `stages.json`.
+- `staged`: wanted, not wired. It costs nothing until a `/decide`.
+- `reference`: kept to read, not to run.
+
+| Tool | State | Used by stage | Cost |
+| --- | --- | --- | --- |
+| HyperFrames | used | assets, visual | $0 |
+| FFmpeg | used | qa (`qa-pack`: loudness and VMAF are built in) | $0 |
+| auto-editor | used | edit | $0 |
+| Blender | used | visual | $0 |
+| FilmCraft | used | edit, render | $0 |
+| video-use | used | edit | $0 |
+| mlx-whisper | used | edit (captions; Apple only) | $0 |
+| Chatterbox | used | audio | $0 |
+| media-use | used | audio | $0 |
+| HyperFrames registry | used | assets, visual (part of HyperFrames) | $0 |
+| faster-whisper | staged | none; the rung for a Windows teammate | $0 |
+| WhisperX | staged | none; word-timed captions | $0 |
+| fal MCP | staged | none wired; its `fal` rung is paid on the visual clip ladder | pay per run |
+| DaVinci Resolve MCP | staged | none | free edition |
+| Gemini TTS for Arabic | staged | none | API quota, key present |
+| c2patool | staged | none; provenance for AI-flagged masters | $0 |
+| Cap | staged | none; capture | $0 |
+| OpenTimelineIO | staged | none; timeline export | $0 |
+| PySceneDetect | staged | none | $0 |
+| ffmpeg-quality-metrics | staged | none; only the wrapper, VMAF itself already runs in `qa-pack` | $0 |
+| whisper.cpp | reference | none | $0 |
+| LosslessCut | reference | none | $0 |
+| rembg | reference | none | $0 |
+| MoviePy | reference | none | $0 |
+| Motion Canvas | reference | none | $0 |
+| yt-dlp | reference | none on the line; the mkan `tt:stats` job uses it for public TikTok numbers | $0 |
+
+On 2026-12-14 these were found on the main Mac: ffmpeg with `loudnorm`, `ebur128` and `libvmaf`, `mlx_whisper`, `yt-dlp`, `auto-editor` and `whisper-cli`. These were not installed: `scenedetect`, `whisperx`, `c2patool`, `faster-whisper`, `rembg`, `ffmpeg-quality-metrics` and `cap`. Nothing was installed for this change.
+
+## The lint rule
+
+`node .claude/scripts/station.mjs lint` fails when the data drifts:
+
+- A repo or tool entry with no `state`, or a state that is not one of the three.
+- A `used` entry that names no tool id, or an id that is not in `stages.json`.
+- A rung in a stage's ladder that is not in `tools`.
+- An entry for Remotion or for Adobe After Effects or Premiere.
+
+The Adobe entries are gone because FilmCraft replaced them. Entries that are not tools (talks, docs, keywords, formulas, prompts, metrics) carry no state.
 
 ## Ready on a machine
 
@@ -75,7 +128,7 @@ These rungs cost money. They stay off until a person sets them up, and each need
 
 ## Banned
 
-Remotion and the `saas-promo-video` skill are off the line. The video rule keeps them away from every databayt film. The [Edit](/docs/edit) page gives one reason for Remotion: a company of four or more people needs its Company licence at $100 a month minimum, and HyperFrames covers the same ground for free.
+Remotion and the `saas-promo-video` skill are off the line, and the toolkit has no entry for either. The video rule keeps them away from every databayt film. The [Edit](/docs/edit) page gives one reason for Remotion: a company of four or more people needs its Company licence at $100 a month minimum, and HyperFrames covers the same ground for free.
 
 ## The tools' own pages
 
@@ -86,24 +139,11 @@ Remotion and the `saas-promo-video` skill are off the line. The video rule keeps
 | [Shoot](/docs/shoot) | Stills of real product screens |
 | [Media](/docs/media) | The media library, its naming and its budgets |
 
-## Changes in progress
-
-The video plan under kun#452 reconciles the toolkit. None of this is built yet. Until it lands, the ladders above are what the line uses.
-
-| Action | Tools |
-| --- | --- |
-| Declare (used but not declared) | filmcraft, video-use, mlx-whisper, chatterbox, media-use, the HyperFrames registry |
-| Add now (free and local) | QA rungs: ffmpeg `loudnorm` measure, ffmpeg-quality-metrics and VMAF, PySceneDetect; WhisperX for word-timed captions, with a human pass on dialect |
-| Add staged (no spend until a `/decide`) | fal MCP, DaVinci Resolve MCP, Gemini TTS for Arabic, c2patool for AI-flagged masters, Cap for capture, OpenTimelineIO export |
-| Demote to reference or drop | moviepy, motion-canvas, losslesscut, rembg, whisper-cpp. yt-dlp stays, because the mkan TikTok numbers job uses it. faster-whisper stays as the rung for a Windows teammate, because mlx-whisper runs only on Apple machines |
-| Stay banned | Remotion and saas-promo-video. The Adobe After Effects and Premiere entries will be removed, because FilmCraft replaces them |
-
-After the change, `stages.json` will be the one source for the ladders, and a lint will fail on a tool no ladder uses.
-
 ## Next
 
-- The reconciliation above, under kun#452 and the video plan.
 - The Kun app will show a Tools tab: readiness and each stage's ladder.
+- Each staged entry needs a `/decide` before anyone installs or pays for it.
+- A lint that fails on a tool no ladder uses is not built; some tools (`ffmpeg`, `yt-dlp`) run outside a ladder on purpose.
 
 ## Read next
 
