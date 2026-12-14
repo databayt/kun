@@ -7,7 +7,7 @@ description: The queue is the list of films waiting on a gate or on their next s
 
 The queue shows which films are not moving and why. A film waits either for a person's signature at a gate or for the next stage to run.
 
-You read it today from two commands. The Kun app will draw it as a tab.
+You read it from two commands, from the daily `video-gates` job, and in the Kun app as the Queue tab of the Video menu.
 
 ## Read it today
 
@@ -32,16 +32,23 @@ On 2026-12-14 the two commands showed four hogwarts films in production and two 
 
 The other two films, `hogwarts-spotlight-finance-v001` and `hogwarts-intro-introduction-v001`, were waiting on a stage to run (script and visual). A gate waits for a person. Only a person signs it, and the line never approves for itself. See [Video](/docs/video) for the rules.
 
-## In the Kun app today
+## In the Kun app
 
-The Video menu in the Kun app has the tabs Films, Stages, Network, New, Format and Style. Films and Stages read the same ledger. Network draws the [map of the line](/docs/video/network).
+The Video menu has a Queue tab (databayt/machine#212; it reaches people with the app's next release). It lists the gates that wait on a person, oldest first, then the films whose next stage is open.
+
+| Row | What it shows |
+| --- | --- |
+| A gate | The film, the gate and the days it has waited, the issue to open, and the approve command to copy |
+| A next stage | The film and the stage that is open for work |
+
+A tap on a row opens that film. There is no approve button: the app never signs a gate, a person runs the command.
+
+The menu's other tabs are Films, Stages, Network, New, Format, Style, Tools and Jobs. Network draws the [map of the line](/docs/video/network).
 
 ## Next
 
-- A Queue tab will join the Video menu, with the same oldest-first rows: films waiting on a gate or a next stage. It is part of the settings menu work in the video plan under kun#452.
-- A daily job named `video-gates` will send the gates waiting to the owner. See [Jobs](/docs/video/jobs).
-- The kun server will keep a copy of each film's summary, so the queue can show on a Mac that has no ledger. This is also planned work, and it needs the owner's yes before the database changes.
-- Reels that post every day will not flood the queue. It will show only failed or held reels.
+- **The queue on a Mac with no ledger.** kun keeps a short copy of each film (the film mirror, see [Voice](/docs/video/voice)); it needs no database change. The app's side that sends the copies is databayt/machine#214, and the route answers once kun is deployed. The Queue tab does not read the mirror yet.
+- **Reels that post every day will not flood the queue.** It will show only failed or held reels, and a missing standing approval once per series. See [Gates](/docs/video/gates).
 
 ## Read next
 

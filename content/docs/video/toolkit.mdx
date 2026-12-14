@@ -141,9 +141,9 @@ Remotion and the `saas-promo-video` skill are off the line, and the toolkit has 
 
 ## Next
 
-- The Kun app will show a Tools tab: readiness and each stage's ladder.
+- The Kun app's Video menu has a Tools tab (databayt/machine#212, in the app's next release): the machine's readiness with each fix command to copy, then the paid tools and whether they are set up. It does not draw each stage's ladder yet.
 - Each staged entry needs a `/decide` before anyone installs or pays for it.
-- A lint that fails on a tool no ladder uses is not built; some tools (`ffmpeg`, `yt-dlp`) run outside a ladder on purpose.
+- `station.mjs lint` checks the tool table: every entry has a state, a `used` entry names the stage tool that runs it, and a banned tool fails. It does not fail on a tool no ladder uses, because some tools (`ffmpeg`, `yt-dlp`) run outside a ladder on purpose.
 
 ## Read next
 
