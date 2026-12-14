@@ -1,17 +1,23 @@
 #!/bin/bash
-# The sales department's silent jobs — 0 tokens, ids only, never sends to a school.
+# The sales department's silent jobs — 0 tokens, ids and counts only in the log, never sends to anyone.
 #
 #   loop.sh daily    07:00  hogwarts crm:funnel-today → ~/.claude/state/sales/today.json;
 #                           one push to `me` only when a reply or a payment needs a person
 #   loop.sh weekly   Thu    hogwarts crm:funnel-weekly → gates, metrics, learn, next-wave
 #                           --propose, one "Wave N proposal — approve?" issue; one push
+#   loop.sh funding    Mon  funding:wave --propose (sponsors + funding, every beneficiary);
+#                           draws nothing while the last proposal still waits for its yes
+#   loop.sh businesses Tue  sales:leads discover → audit → draft (Databayt); no board write
+#   loop.sh hosts      Wed  mkan crm:outreach first-touch drafts into its outbox; no --apply
 #
-# Run by launchd through job-run.sh (engine.json → jobs.sales-daily / jobs.sales-weekly),
+# Run by launchd through job-run.sh (engine.json → jobs.sales-*),
 # so the run ledger, the supervisor and runs.sh cover it like every other job.
 # The wave itself goes out only after the owner's one yes (D-20261202-sales-wave-yes).
 set -euo pipefail
 mode="${1:-}"
 HOGWARTS="${HOGWARTS_DIR:-$HOME/hogwarts}"
+MKAN="${MKAN_DIR:-$HOME/mkan}"
+KUN="${KUN_DIR:-$HOME/kun}"
 STATE="$HOME/.claude/state/sales"
 # hogwarts needs pnpm 10 (pnpm 12 refuses its package.json overrides)
 export PATH="$HOME/.cache/cf-build/pnpm10:$PATH"
@@ -39,8 +45,42 @@ PY
     pnpm --dir "$HOGWARTS" --silent crm:funnel-weekly
     kun_notify me "Sales — wave proposal" "This week's numbers and the next wave proposal are ready. Approve in Machine → Sales → Wave."
     ;;
+  funding)
+    waiting=$(node -e '
+      const fs = require("fs"), dir = process.argv[1]
+      const last = (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter((f) => /^f\d+\.proposal\.json$/.test(f)).sort((a, b) => Number(a.slice(1).split(".")[0]) - Number(b.slice(1).split(".")[0])).pop()
+      if (last && !JSON.parse(fs.readFileSync(`${dir}/${last}`, "utf8")).approved) console.log(last.split(".")[0])
+    ' "${FUNDING_HOME:-$KUN/jobs/funding}/waves")
+    if [ -n "$waiting" ]; then
+      echo "funding: $waiting still waits for a yes; nothing new drawn"
+      kun_notify me "Sales — funding" "Funding wave $waiting waits for your yes (sponsors, investors, grants)."
+      exit 0
+    fi
+    if ! out=$(pnpm --dir "$KUN" --silent funding:wave --propose 2>&1); then
+      echo "$out"
+      case "$out" in *"no candidate programs left"*) exit 0 ;; *) exit 1 ;; esac
+    fi
+    echo "$out"
+    kun_notify me "Sales — funding" "Ten programmes are drawn for your yes (sponsors, investors, grants)."
+    ;;
+  businesses)
+    for step in discover audit draft; do
+      pnpm --dir "$KUN" --silent sales:leads "$step" --city all
+    done
+    kun_notify me "Sales — businesses" "Databayt's first-touch drafts are in kun jobs/packets/sales. Nothing was sent."
+    ;;
+  hosts)
+    # The drafts name hosts and their numbers: keep them out of the job log, print the count line only.
+    if ! out=$(pnpm --dir "$MKAN" --silent crm:outreach --type=first-touch 2>&1); then
+      echo "$out" | tail -n 1
+      exit 1
+    fi
+    summary=$(echo "$out" | grep "ready to send" || echo "hosts: drafts written")
+    echo "$summary"
+    case "$summary" in *" 0 ready to send"*) ;; *) kun_notify me "Sales — hosts" "Mkan host drafts wait in the outbox. Nothing was sent." ;; esac
+    ;;
   *)
-    echo "usage: loop.sh daily|weekly" >&2
+    echo "usage: loop.sh daily|weekly|funding|businesses|hosts" >&2
     exit 2
     ;;
 esac

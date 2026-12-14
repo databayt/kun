@@ -742,6 +742,49 @@
       }
     },
     {
+      "key": "sales-funding",
+      "label": {
+        "en": "Funding wave",
+        "ar": "موجة التمويل"
+      },
+      "subs": [
+        "outreach"
+      ],
+      "repos": [
+        "hogwarts",
+        "kun"
+      ],
+      "confirm": null
+    },
+    {
+      "key": "sales-businesses",
+      "label": {
+        "en": "Business drafts",
+        "ar": "مسودات الشركات"
+      },
+      "subs": [
+        "outreach"
+      ],
+      "repos": [
+        "kun"
+      ],
+      "confirm": null
+    },
+    {
+      "key": "sales-hosts",
+      "label": {
+        "en": "Host drafts",
+        "ar": "مسودات المضيفين"
+      },
+      "subs": [
+        "outreach"
+      ],
+      "repos": [
+        "mkan"
+      ],
+      "confirm": null
+    },
+    {
       "key": "hermes:hogwarts-crm-activity",
       "label": {
         "en": "CRM activity",
