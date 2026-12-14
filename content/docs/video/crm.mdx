@@ -1,0 +1,76 @@
+---
+title: CRM
+description: How the video department meets the CRM today, which is one placeholder in the sales messages, and what is still to build.
+---
+
+# CRM
+
+The CRM is Twenty, where the sales team keeps its companies, deals and notes. The video department has one thin link to it today: a sales message can carry the link to a company film in its `{video}` blank.
+
+Nothing else connects them yet. This page says what the link is, how the numbers are read now, and what does not exist.
+
+## Where the CRM is
+
+The CRM is a self-hosted Twenty fork with one workspace per product, and every team member has one login for all of them. The workspaces, the hosts and the custom objects are on [the CRM page](/docs/crm). The sales funnel that works the Hogwarts workspace is on [the funnel page](/docs/funnel). This page does not repeat either.
+
+## The one seam that exists today
+
+A sales message is a list of lines with blanks in braces. The funnel text for Hogwarts (`departments/sales/funnel/hogwarts/v1.json`) lists its blanks, among them `{school}`, `{video}` and `{deck}`. The `{video}` blank appears in several messages, the opening one included, and in the reply to a school that needs approval.
+
+Where its value comes from:
+
+1. The send loop reads the variants file in the hogwarts repo, `scripts/funnel/templates/variants.json`. The file has one shared `media.video` object with an `id`, a `url`, a `poster` and `seconds`. A single message may carry its own `video`, which wins.
+2. Today `media.video` is `promo-ar@v2`, a 120 second promo at `https://cdn.databayt.org/balqalam/promo/balqalam-promo-ar-v2.mp4`. It answers 200 with `video/mp4`. A person put it there by hand.
+3. When the message is built, `renderVariant` in hogwarts `src/lib/funnel/waves.ts` replaces `{video}` with the URL the caller passes, else the message's own video URL, else nothing.
+
+How the Kun app shows it:
+
+- The Sales screen reads the same variants file from the local hogwarts checkout, and from kun on a computer without one.
+- `parse_previews` in `src/components/sales/parse.rs` picks the film for a message only when its body contains `{video}`. It takes the message's own `video`, else the shared `media.video`.
+- A film counts only if its URL starts with `https://cdn.databayt.org/` (`VIDEO_HOST` in `config.rs`). A poster off the CDN is dropped, and a film off the CDN is no film at all. The test `a_preview_carries_the_video_its_blank_stands_for` in `mod_test.rs` shows both cases with an `evil.example` URL.
+- `fillMessage` in `src/components/sales/reach.ts` fills the blank in the preview. A blank with no known value stays as `{video}` on screen, never as empty text.
+
+The promo is outside both CDN key schemes on [the CDN page](/docs/video/cdn): it sits under `balqalam/promo/`, not under `hogwarts/` or `<brand>/video/`.
+
+## How the numbers are read today
+
+- **UTM, through measure.** The measure skill tags links at delivery with `utm_source=<channel>`, `utm_medium=social` and `utm_campaign=<brand>`, and reads them back from PostHog as page views per brand and channel. The hogwarts site carries the snippet; kun and mkan do not yet.
+- **No numbers per film.** The campaign is the brand, not a film or a version. The `media.video` link in the funnel is a plain CDN link with no UTM, and nothing in the files read for this page counts plays of it.
+- **The touch.** When a message is sent, the Kun app calls `POST /api/machine/sales/touch` in kun. It takes the company, a kind (`sent`, `replied`, `paid` or `note`), an optional note and an optional touch number. Kun then writes the stage, the outreach status, the times and the touch number to the company in Twenty, or adds a note titled `Note by <login>`. It records no film.
+
+## What does not exist today
+
+- **No request from a deal.** A company or deal in Twenty cannot start a film request.
+- **No automatic link from a shipped film.** Shipping a film writes nothing to the funnel. A person edits `media.video` by hand, and no code points it at the newest approved version for a market.
+- **No numbers written to the CRM.** Views or plays of a film never reach a company record.
+- **No film id on the touch.** A company's record does not show which film it received.
+
+The Twenty client for scripts, `scripts/lib/twenty-rest.mjs`, has no video code.
+
+## Where it lives
+
+| What | Path |
+| --- | --- |
+| The funnel text and its blanks | `departments/sales/funnel/hogwarts/v1.json` (its own comment says no code reads it yet) |
+| The variants file the send loop and the app read | `hogwarts/scripts/funnel/templates/variants.json` |
+| Filling the blank in the send loop | `hogwarts/src/lib/funnel/waves.ts` |
+| The app's CDN-only rule | `machine/src/components/sales/parse.rs`, `config.rs`, `mod_test.rs` |
+| The app's blank filler and previews | `machine/src/components/sales/reach.ts`, `channel-preview.tsx` |
+| What a touch records | `src/app/api/machine/sales/touch/route.ts`, `src/lib/machine/sales.ts` |
+| UTM and its reading | `.claude/skills/measure/SKILL.md` |
+| The Twenty client | `scripts/lib/twenty-rest.mjs` |
+
+## Next
+
+None of this exists yet.
+
+- **Film to funnel.** A command, `video-funnel link`, will take a shipped master, its poster and its length from the film catalogue and write them into `media.video` of the variants file. It will print the change first and wait for a person to confirm. Then `{video}` will always point at the newest approved version for that market. The Kun app already refuses a non-CDN URL.
+- **Deal to film.** A formula, `video.request.deal`, will turn a Twenty company or deal (name, market, segment, objection) into a film request and record the CRM source on the film. Sales, under Pitch, will get an "Ask for a video" choice that starts it.
+- **Numbers back.** The publish stage will write UTM links with `utm_medium=video` and `utm_campaign=<film>-<version>`, and measure will group by film. The touch that sends a video will carry the film id, so a company record shows which film it received.
+- **Per-school demo films.** A film made for one school will come later. It is not built and not planned in detail.
+
+## Read next
+
+- [The CRM](/docs/crm) for the workspaces and the custom objects
+- [The funnel](/docs/funnel) for the stages, the segments and the follow-up clock
+- [The CDN for video](/docs/video/cdn) for where a shipped film lives

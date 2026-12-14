@@ -1,0 +1,88 @@
+---
+title: Versions
+description: One film ships as many versions, each a market and a language, and each version has revisions that never change.
+---
+
+# Versions
+
+A version is one market and one language of a film, such as `sd-ar` for Sudan in Arabic. One film can ship as many versions, each with its own voice, price and master.
+
+A revision is one approved, frozen file of a version, written `V001`. A new approval makes a new revision, and an old revision is never overwritten.
+
+## Markets and versions
+
+A market is `sa`, `ae`, `eg`, `sd` or `rw`, and a language is `ar` or `en`. Markets live in one file, `content/media/markets.json`: currency, on-screen price, a currency symbol (an SVG for the riyal and the dirham, in `content/media/currency/`), numerals, languages and the Arabic voice dialect. A version is `<market>-<lang>`: `sa-ar`, `eg-en`. The command line calls a version a variant (`--variant`).
+
+```bash
+$P init --brand hogwarts --identity balqalam --category intro --subject introduction \
+  --markets sa,ae,eg,sd
+$P set <ID> markets sa,ae,eg,sd      # or add them to an existing film
+$P set <ID> slug introduction/owners  # only to change the default <type>/<subject>
+```
+
+The film prices follow the pricing decision D-20261117: 24 SAR, 24 AED and 6.40 USD (Egypt, Sudan, Rwanda), each per student per year. They are read from `content/media/markets.json`, the same file the station's formulas and the Sales quote use, so a film never states a price the product does not charge.
+
+## Shared and per-version stages
+
+Stages 01 to 07 (request, research, brief, script, storyboard, assets, visual) are **shared**: done once, whatever the number of versions. Stages audio, edit, render, qa, approval, cdn and publish are **per version**, recorded in `project.json → variantStages[<variant>][<stage>]`. `status` prints the shared table, then a version by stage grid (✓ done, · todo, ✗ failed) and each version's predicted URL.
+
+`advance <ID> <stage> --variant <v>` records a per-version stage. On a film with several versions it errors with the list when `--variant` is missing. `approve --version V001 --variant <v>|--all` pins each version's master sha and refuses any version whose QA has not passed (see [gates](/docs/video/gates)). A film created without `--markets` has one version for each language, and no market.
+
+## Build and url
+
+```bash
+$P build <ID> --variant sa-ar|--all [--dry-run]   # piece.mjs → assemble.mjs, per version
+$P url <ID> [--variant sa-ar]                     # predicted URLs, known before the render
+$P url <ID> --path <file>                         # the CDN link of one file in the film's folder
+```
+
+`build` runs `piece.mjs`, which writes the resolved script `03-script/variants/<v>.json` and the FilmCraft piece `06-production/editing/<v>.video.json`. Then it runs `assemble.mjs --aspect 9:16 --deliver`, and records audio, edit and render for that version into `08-render/<v>/fb-9x16.mp4`. A version whose inputs hash (resolved script, piece and its market entry) is unchanged since its last render is skipped, so a price change rebuilds only the affected versions. `--dry-run` writes the script and piece and stops. A real build needs the script sign-off.
+
+## CDN keys and the URL grammar
+
+```text
+https://cdn.databayt.org/<brand-cdn>/video/<type>/<subject>/<variant>/fb-9x16.mp4   stable: always the approved latest
+                                                          /<variant>/poster.webp, <lang>.vtt
+https://cdn.databayt.org/<brand-cdn>/video/<type>/<subject>/manifest.json          every shipped version, sha, approvedAt
+https://cdn.databayt.org/<brand-cdn>/video/<type>/<subject>/_v/V001/<variant>/…    immutable archive per revision
+```
+
+Example: `https://cdn.databayt.org/hogwarts/video/spotlight/attendance/sa-ar/fb-9x16.mp4`. The slug is `<type>/<subject>` (one slash, lowercase letters, digits and hyphens). It is set by `init` from the type and the subject, or by `init --slug`, so the URL is known before anything renders.
+
+`ship <ID> --variant <v>|--all` uploads the `_v/` archive first, then the stable keys, then the merged manifest, and refuses if another film already owns the brand and slug. `--dry-run` prints the key list only. Run `ship --dry-run` first.
+
+Films without markets keep the legacy keys:
+
+```text
+<brand>/video/<ID>/{master.mp4, fb-16x9.mp4, fb-9x16.mp4, fb-1x1.mp4, <lang>.vtt, poster.webp, manifest.json}
+video/index.json        approved videos only
+```
+
+The `<ns>/<lang>/<flow>/video.mp4` tutorial keys are a different tier. See [media](/docs/media) and [cdn](/docs/cdn). The three tiers of the CDN (working files, work-order submissions and the shipped master) are on [line](/docs/video/line#one-path-rule-and-mirror).
+
+## From a source video
+
+A film can start from a video that already exists. Its words become the script. Its sound becomes the voiceover. The picture is rebuilt over that timing from 3D scenes, real app captures and generated images.
+
+```bash
+P=~/.claude/skills/produce/scripts/produce.mjs
+node $P init --brand hogwarts --identity balqalam --category introduction --subject owners --lang ar --markets sd
+node $P from-reference <ID> ~/Downloads/balqalam-promo-v2.mp4 --voiceover
+```
+
+`from-reference` does four things:
+
+1. Copies the video to `02-research/reference/video.mp4` and cuts a contact sheet.
+2. Transcribes it with `mlx_whisper` into `transcript.srt`.
+3. Seeds `03-script/script.md` from the transcript. The research stage is marked `seeded`.
+4. With `--voiceover`, extracts the audio as a 48 kHz mono wav to `07-audio/voiceover/<variant>.wav`.
+
+The wav is the timing master. Its record sits in `project.json → voice.<variant>`: the source video, the file, the sample rate and the length in seconds. A film with one version needs no more. A film with several versions needs `--variant <v>` for one, or `--all` for the same sound on every version. Nothing is copied before the version is known.
+
+A file with no audio is refused. A failed transcription keeps the copy and the wav.
+
+## Read next
+
+- [Types](/docs/video/types): the film names that the CDN keys are built from.
+- [Gates](/docs/video/gates): the version gate that pins each master.
+- [Ledger](/docs/video/ledger): `status` and `list`, which show the version grid.

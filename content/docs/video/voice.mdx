@@ -1,0 +1,55 @@
+---
+title: Voice
+description: The Kun app's voice lets you talk to Kun hands-free, and with Video picked it answers from these video pages and hands real work to the chat.
+---
+
+# Voice
+
+The voice in the Kun app is a live conversation: you speak, Kun answers aloud, and you can interrupt it. With the Video department picked, its answers come from the pages in this folder.
+
+When you ask for real work, the voice does not do it. It hands the request to the chat.
+
+## How a turn works
+
+Your microphone feeds a speech detector. When you pause, your words go to the kun server on the `/api/machine/talk` route. The reply streams back as text, is cut into sentences, and is spoken as it arrives. If you start talking while it speaks, it stops.
+
+Before it answers, the server searches the company's docs for your words. It searches the place you picked, narrowest first: the block, the sub-department, the repo, the department, then the whole company. For Video, the department level reads the docs under `kun/content/docs/video`. It keeps at most four hits and two from any one level, so a wider level only fills in where a narrower one found nothing.
+
+This is why each page here opens with two plain sentences. The voice reads that excerpt aloud.
+
+## What it can answer today
+
+It can answer from the written pages: what the department is, what a gate or a stage is, which tool is on which ladder, what `media-qa` checks, and how the sprint works. It cannot yet say where a particular film is, because the ledger lives on the Mac and the voice runs on the kun server.
+
+Examples that the pages can answer:
+
+- "What is a gate?"
+- "What does media QA check?"
+- «ما هي الأدوات المتوفرة في المونتاج؟»
+
+## What to say for real work
+
+When you ask for real work, such as open an issue, build, fix, send or schedule, the voice calls its handoff tool. It names the department that owns the work, restates your request in one sentence, and says it in one short sentence, for example "I'll send that to tech". The chat then does the work.
+
+Say it plainly:
+
+- "Continue the intro film."
+- "Run the next stage of the tutorial film."
+- «كمّل فيلم المقدمة»
+
+On 2026-12-14 the phrase "continue the intro film" still matched the plan-a-film formula, not the continue formula. The Next list below says how that will change.
+
+## Next
+
+These are planned in the video plan under kun#452 and the voice plan under kun#449. None is built yet.
+
+- The video pages will reach the voice only once the docs are posted to the knowledge store. A step will find the caller that posts kun's docs, run it, and check with a spoken question.
+- The Mac will build a short note once when a conversation starts: the open film, its stage, the gates waiting and the tools not ready. It will be at most 600 bytes and will go with each turn, so the voice can answer "where is the intro film?" and «أي بوابة منتظرة؟».
+- The Mac will also push a summary of each film to the kun server: the id, brand, type, stage, gates waiting with their age, the versions shipped and the CDN addresses. It will carry no script text and no media. This copy needs a database migration, and the owner must say yes before it runs on production. Any teammate's voice could then answer about any film.
+- Stage, gate, film and tool names in Arabic and English will join the department's hotwords. Spoken phrases such as "continue the intro film" and «كمّل فيلم المقدمة» will land on the film continue, film stalled and tools check formulas.
+
+## Read next
+
+- [Queue](/docs/video/queue)
+- [Video](/docs/video)
+- [Glossary](/docs/video/glossary)

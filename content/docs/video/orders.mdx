@@ -1,0 +1,79 @@
+---
+title: Orders
+description: How one film is tracked on GitHub by a film issue, and how each piece for another person becomes its own work order.
+---
+
+# Orders
+
+A film is tracked on GitHub by one film issue. Every piece that a person does is its own work order: a separate issue with one request, for one person, with one deliverable.
+
+The film issue lists all its orders, so a film is not a single issue with a checklist and nothing else. A work order is a filled formula, and its references are links, never paths on one computer.
+
+## The commands
+
+Nothing reaches GitHub by accident. Each command below prints a **draft** first: what it would create, upload or post. Only `--create` writes. When a film plan is accepted in Machine, the Video department's lead runs these commands itself: the film issue first, then a work order for each piece the plan gives to another person.
+
+```bash
+$P issue <ID>                                              # draft of the film issue
+$P issue <ID> --create                                     # create it once
+$P order <ID> <formula> --to <login> --set scene="…"            # draft of a work order
+$P order <ID> <formula> --to <login> --set scene="…" --create   # upload its references and create it
+$P submit <issue> <file>…                                  # draft: the uploads and the receipt
+```
+
+| Command | What it does |
+| --- | --- |
+| `issue <ID>` | Prints the film issue: the brief, the versions with their predicted links, the 14 stages as a checklist ticked from the ledger, the four gates (script, look, version, publish), and a line for every work order |
+| `issue <ID> --create` | Creates it in `databayt/kun` (or the repo given with `--repo`) and stores it in `project.json`. When it exists, `--create` or `--sync` rewrites its body from the current state |
+| `order <ID> <formula> --to <login>` | Fills the formula for this film and prints the title, the labels, the reference files it would upload and the body. It refuses while a slot is missing, or when the formula is not a work order |
+| `order … --create` | Needs the film issue first. Uploads the references to the CDN, creates the work order in the film issue's repository, adds its line to the film issue and records it in `project.json → orders` |
+| `submit <issue> <file>…` | For a machine that holds the CDN keys. With `--create` it uploads the files to `work/<film>/<issue number>/<file>`, posts the receipt as a comment and sets `status:review`. In Machine the Submit button does the same and needs no keys |
+| `advance`, `approve` | These record themselves. When the film has an issue, each one ticks its stage or its approval on the film issue and adds a comment: `advance: <stage> · <deliverable> · sha <hash> · by <login>` or `approved: <gate> · <version> · by <login>`. If GitHub cannot be reached, the command warns and the ledger is still updated |
+| `status <ID>` | Also lists the work orders and the contributors: who did what, and when |
+
+## The labels
+
+| Label | On | Means |
+| --- | --- | --- |
+| `dept:video` | both | The work belongs to the Video department |
+| `film` | the film issue | This issue is a film's tracker |
+| `for:<login>` | a work order | The one person the order is for. Nobody else can start it |
+| `P2` | both | The priority both are created with |
+
+Three more labels appear as the work moves, and the machines set them: `holder:<login>` when the person starts the order, `status:in-progress` while it is being done, and `status:review` once the receipt is posted. Only the CEO closes an issue; the film issue closes after publish.
+
+## The order formulas
+
+A formula is a filled request that becomes the body of the issue. The Video department has these work-order formulas in `departments/video/formulas/`:
+
+| Formula | The order is for |
+| --- | --- |
+| `video.order.script` | Writing the script |
+| `video.order.storyboard` | Writing the storyboard |
+| `video.order.capture` | A product capture, with `shoot` or `record` |
+| `video.order.still` | One still from Nano Banana in the Gemini app seat |
+| `video.order.image` | One picture from the ChatGPT seat: a person pastes the prompt |
+| `video.order.blender` | A Blender scene |
+| `video.order.clip` | A clip for Veo |
+| `video.order.motion` | A motion graphic |
+| `video.order.voice` | A voiceover |
+| `video.order.filmcraft` | Assembling the shot list in FilmCraft |
+| `video.order.review` | A review of one version |
+
+The word after `--set` is a slot of the formula (`scene`, `flow`, `style` and the like), not a choice of the plan. An order refuses to be created while a slot is missing.
+
+## How a teammate picks one up
+
+1. **See it.** The label `for:<login>` counts like an issue assigned to that person. The order shows on the Video board as "Start my work order" when Video is in the person's profile, and in the app's queue of open orders either way.
+2. **Start.** Start claims the order. The issue gets the labels `holder:<login>` and `status:in-progress`, and a chat opens with the request in it. For anyone else the claim is refused.
+3. **Do the work** on their own machine. The references open as links.
+4. **Submit.** In Machine, the person writes one line about the work and presses Submit with the files. The app uploads them to `work/<film>/<issue number>/<file>` on the CDN, with no cloud key on the person's computer, and posts the receipt on the issue. The issue moves to `status:review`.
+5. **Review and close.** The owner reviews the links. Closing the issue is what makes it done.
+
+The full walk-through, with one order followed from the command to the closed issue, is on the [Station](/docs/station) page.
+
+## Read next
+
+- [Station](/docs/station): what a formula is, and how an order is filled.
+- [Gates](/docs/video/gates): the approvals a film issue shows.
+- [Ledger](/docs/video/ledger): where `orders` is recorded in `project.json`.

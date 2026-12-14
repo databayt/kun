@@ -1,0 +1,108 @@
+---
+title: Standards
+description: The rules a finished master must meet, each with its source, and the stage of the line that checks it.
+---
+
+# Standards
+
+This page lists the rules a finished master must meet before it leaves the line. Each rule names its source, and a figure is given only where its source states it.
+
+Every rule below has an owner: a platform, a standards body or a house decision. Where a number is only repeated on third-party blogs, the page says "not published by the platform" and leaves the number out. A master that misses a rule does not pass the gate at qa.
+
+## Delivery per platform
+
+The master is cut for each version, then one rendition per platform is exported from it. The figures below are what each platform's own page said when this page was written (2026-12-14).
+
+| Platform | Aspect and size | Container and codec | Length | Source |
+| --- | --- | --- | --- | --- |
+| Facebook Reels | 9:16; 1080 x 1920 recommended, 540 x 960 minimum | `.mp4` recommended; H.264 or H.265 (VP9 and AV1 also supported); AAC-LC stereo, 48 kHz, 128 kbps or more; 24 to 60 fps; closed GOP of 2 to 5 seconds | 3 to 90 seconds (a reel shared as a Page story: 60 at most) | [Meta: Reels publishing](https://developers.facebook.com/docs/video-api/guides/reels-publishing) |
+| Instagram Reels | 9:16 recommended; the API accepts 0.01:1 to 10:1; width 1920 pixels at most | MOV or MP4 with no edit lists and the moov atom first; HEVC or H.264, 4:2:0, closed GOP; AAC, 48 kHz at most, mono or stereo; 23 to 60 fps; 300 MB at most | 3 seconds to 15 minutes | [Meta: Instagram media API](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media) |
+| YouTube (and Shorts) | 16:9 is standard on a computer; vertical and square play in the player | MP4 with the moov atom first and no edit lists; H.264 High Profile, 4:2:0, closed GOP; AAC-LC at 48 kHz (128 kbps mono, 384 kbps stereo); upload at the frame rate it was recorded | Shorts: up to 3 minutes, 1080p at most | [YouTube: recommended upload encoding](https://support.google.com/youtube/answer/1722171), [YouTube: Shorts](https://support.google.com/youtube/answer/10059070) |
+| TikTok (ads) | 9:16 recommended, 540 x 960 minimum; 16:9 and 1:1 also listed | `.mp4`, `.mov`, `.mpeg`, `.3gp`, `.avi`; 500 MB at most; 516 kbps or more | Up to 10 minutes | [TikTok Ads: video specifications](https://ads.tiktok.com/help/article/video-ads-specifications) |
+
+Notes on the table:
+
+- **TikTok organic.** The page above is the advertising spec. The help page for ordinary uploads did not load when this page was written, so no organic figure is given. Treat the ad spec as a safe floor, not as the upload rule.
+- **Safe areas.** None of the pages fetched give safe-area margins for captions or titles. They are not published by the platform. The qa stage uses the house margins from the brand kit, and this page states no pixel figure for them.
+- **Frame rate and loudness for TikTok and Instagram.** Instagram states 23 to 60 fps. TikTok states no frame rate on its ad page.
+- **YouTube loudness.** The recommended-encoding page does not cover loudness.
+
+The house default is one master per version at 1080 x 1920, H.264, AAC-LC stereo at 48 kHz, MP4 with the moov atom first. That choice sits inside every row above.
+
+## Loudness
+
+[EBU R 128](https://tech.ebu.ch/publications/r128) recommends an average programme loudness of -23 LUFS. The page lists the tolerance only in an older revision note, and it does not give the true-peak figure, so this page states neither.
+
+The tool the line uses is ffmpeg's [`loudnorm` filter](https://ffmpeg.org/ffmpeg-filters.html#loudnorm), which its own documentation describes as "EBU R128 loudness normalization", with dynamic and linear modes. Its documented defaults are an integrated target `I` of -24.0, a loudness range `LRA` of 7.0 and a true peak `TP` of -2.0. It runs in one pass or two passes; linear mode needs the measured values from a first pass.
+
+A target of about -14 LUFS is common for social video. That is a convention among producers. None of the platform pages fetched for this page state it, so the line treats it as a house choice, not a platform spec. The house target and the measure step are listed in the table at the end.
+
+## Captions
+
+- **Captions are required.** [WCAG 2.2, Success Criterion 1.2.2](https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html) (Level A) asks for captions on all prerecorded audio in synchronized media, except when the media is a media alternative for text and is labelled as such. Every film with speech ships with a caption file.
+- **Arabic subtitle limits.** The [Netflix Arabic Timed Text Style Guide](https://partnerhelp.netflixstudios.com/hc/en-us/articles/215517947) is the most detailed public Arabic subtitle spec. It is written for long-form subtitles, so the line uses it as a reference, not as a platform rule.
+
+What that guide states:
+
+| Rule | Limit in the guide |
+| --- | --- |
+| Characters per line | 42 |
+| Lines | 2 at most |
+| Reading speed, adult programmes | Up to 20 characters per second |
+| Reading speed, children's programmes | Up to 17 characters per second |
+| Numerals | 1 to 10 in words, above 10 in digits, except times and dates |
+| Line breaks | Never split a verb from its subject, a noun from its adjective, a construct pair, a preposition from its noun, and similar pairs the guide lists |
+| Punctuation | No space before commas, question marks or exclamation marks; no `?!` together |
+
+The guide does not address right-to-left display, so the RTL rules come from the [W3C note on writing direction](https://www.w3.org/International/questions/qa-html-dir): set the base direction to right-to-left and punctuation lands in the correct place relative to the text. A vertical reel has a narrower frame than television, so the house caption pass breaks lines at 32 characters. That is a house default, not a Netflix figure.
+
+## Naming and revisions
+
+One path names every shipped film. The key scheme is written once in [CDN](/docs/cdn); the rule here is the short form.
+
+```
+<brand>/video/<type>/<subject>/<version>/
+```
+
+- **Brand** is the owner: hogwarts, mkan, kun or databayt.
+- **Type** and **subject** name the film, for example `feature/attendance`.
+- **Version** is a market and a language, for example `sd-ar`.
+- **Revision** is an immutable approved file of a version, `V001`, `V002`. The latest approved master has a stable key; each revision is also archived under `_v/V001/` and never overwritten.
+
+A working file may change as the film changes. A shipped master is archived and never replaced: a fix is a new revision.
+
+## AI-generated media
+
+[C2PA](https://c2pa.org/) is an open technical standard from the Coalition for Content Provenance and Authenticity. Its Content Credentials label shows the history of a piece of digital content, and anyone can check it. [c2patool](https://github.com/contentauth/c2patool) is a command line tool that reads C2PA manifests on audio, image and video files and can add one.
+
+The house rules:
+
+- **Generated scenes are flagged illustrative.** A scene made by a generator is marked `illustrative: true` in the storyboard and the ledger, and it never backs a product claim. Only a real recording proves a claim.
+- **Credentials are staged.** Signing a master with c2patool is not on the line yet. It is listed under Next.
+
+## What the line checks
+
+| Rule | Stage | Today |
+| --- | --- | --- |
+| Arabic shaping, brand and safe areas, by eye and by numbers | qa | Yes, the qa stage formula |
+| Illustrative flag on generated scenes | storyboard sets it, qa reads it | House rule, checked by eye |
+| Immutable revisions, never overwritten | publish (the cdn step) | Yes, `produce ship` archives under `_v/` |
+| Platform rendition inside the table above | render | By hand in each edit recipe |
+
+### Next
+
+| Rule | Stage | Status |
+| --- | --- | --- |
+| Loudness measured with `loudnorm` against the house target | qa | Being added (ffmpeg rung) |
+| Delivery lint: container, codec, size, frame rate, length per platform | qa | Being added |
+| Perceptual quality against the source with VMAF | qa | Staged |
+| Caption file present, and its limits: lines, characters per second, line breaks | qa | Being added |
+| Publish refuses an empty caption | publish | Being added |
+| Shipped files verified on the CDN (master, poster, captions, index) | publish | Being added |
+| Content Credentials signed on AI-flagged masters | render | Staged, see [References](/docs/video/references) |
+
+## Read next
+
+- [Quality](/docs/video/quality): how qa runs.
+- [References](/docs/video/references): the books, tools and papers behind these rules.
+- [Versions](/docs/video/versions): market and language, and the version gate.

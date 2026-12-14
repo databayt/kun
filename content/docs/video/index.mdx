@@ -1,0 +1,71 @@
+---
+title: Video
+description: The video department makes films for the databayt brands, from a one-line request to an approved master, and never approves one itself.
+---
+
+# Video
+
+The video department makes films for the databayt brands: product intros, tutorials, listing reels and explainers. A film travels from a one-line request to an approved master, and a person signs at every gate.
+
+The `video` agent leads the department and the `media-qa` agent guards it. The agent plans, judges and routes each stage to a tool. It never approves a film.
+
+## Who does what
+
+The department has five parts. Each part is one sub-department with its own agent.
+
+| Part | Agent | What it owns |
+| --- | --- | --- |
+| Production | `production` | The film plan, the ledger, the gates, QA, approval, CDN and publish, and the versions of a film |
+| Script | `script` | The research, the brief, the script, the shot list and the script gate |
+| Voiceover | `voiceover` | The narration of each version, the music bed, effects and loudness, and the voice consent |
+| Edit | `edit` | The look, the edit project, the captions, the render, and reels cut from existing footage |
+| Capture | `capture` | Recordings and stills of the real product, the media library, and the asset manifest of a film |
+
+Production runs the film. Script writes it. Edit cuts and renders it. Capture supplies the real footage. Voiceover gives it a voice.
+
+## Repos and brands
+
+The department works across three repos: `kun`, `hogwarts` and `mkan`. A film belongs to one brand.
+
+| Brand | Types of film it has today |
+| --- | --- |
+| hogwarts | introduction, spotlight, tutorial, support, course, academy, whats-new, testimonial, promo, story, tip |
+| mkan | introduction, listing, tutorial, support, pitch, promo, testimonial, announcement, neighbourhood |
+| kun | product, introduction, tutorial, howto, release, behind |
+| databayt | introduction, product, case-study, pitch, tutorial, announcement, build-in-public |
+
+A brand can show another face on screen. That face is the identity: a Hogwarts film can carry the Balqalam identity. Read the exact words in the [glossary](/docs/video/glossary).
+
+## Rules that are always true
+
+- A claim about the product comes only from a real capture of the product.
+- A scene made by a generator is flagged illustrative.
+- The department never approves. A person signs the script, the look, the version and the publish gates.
+- Nothing is published before `media-qa` has passed it and a person's yes is recorded.
+- Paid tools are used only when a person has set them up on that machine.
+
+## Every page in this folder
+
+| Page | What it says |
+| --- | --- |
+| [Video](/docs/video) | This page: the department and its rules |
+| [Glossary](/docs/video/glossary) | One word for each idea, and the code names that stay |
+| [Queue](/docs/video/queue) | Films waiting on a gate or a next stage |
+| [Jobs](/docs/video/jobs) | What runs on the clock for video |
+| [Sprint](/docs/video/sprint) | How the week is planned, and the current stories |
+| [Network](/docs/video/network) | The whole line as a map, from company to tool |
+| [Toolkit](/docs/video/toolkit) | The tools of each stage, what is ready, what is staged |
+| [Quality](/docs/video/quality) | What `media-qa` checks before anything goes out |
+| [Voice](/docs/video/voice) | How the Kun app's voice works with video |
+
+Other pages of this folder (line, stages, gates, orders, types, versions, ledger, cdn, crm, standards, references) are written by the same effort under [kun#452](https://github.com/databayt/kun/issues/452). The department's generated page is [Departments: Video](/docs/departments/video).
+
+## Next
+
+- The remaining pages of this folder will land under kun#452. The folder's page list will name each of them once it exists.
+
+## Read next
+
+- [Glossary](/docs/video/glossary)
+- [Produce](/docs/produce)
+- [Quality](/docs/video/quality)

@@ -1,0 +1,85 @@
+---
+title: Ledger
+description: The film's record, kept in one folder and one project file, and the commands that read it.
+---
+
+# Ledger
+
+The ledger is the record of one film: which stages are done, who signed which gate, what was locked and what it cost. It lives in a folder on the Mac that made the film, and a single file in it, `project.json`, holds the state.
+
+Every command of the line writes to the ledger or reads from it. Machine reads the same ledger, so the app and the terminal always agree.
+
+## The film folder
+
+Films live outside every repo, in `~/media/_projects/<ID>/` (override with `PRODUCE_HOME`):
+
+```text
+hogwarts-intro-introduction-v001/
+  project.json            the ledger
+  00-plan/                the locked specs and the plan
+  01-brief/ 02-research/ 03-script/ 04-storyboard/
+  05-assets/ 06-production/ 07-audio/
+  08-render/ (previews, masters, delivery)
+  09-quality/ 10-publishing/
+```
+
+The ID is `<brand>-<type>-<subject>-v<NNN>`, for example `hogwarts-spotlight-attendance-v001`. It names the brand (`hogwarts`), never the public name. The type comes from the catalogue in [types](/docs/video/types). `produce validate <file>` checks a `project.json` or a `shot-list.json` against the schemas.
+
+What `project.json` holds, from the places the other pages write to it:
+
+| Field | Holds | Written by |
+| --- | --- | --- |
+| `stages` | The state of each shared stage | `advance` |
+| `variantStages` | The state of each per-version stage, for each version | `advance --variant` |
+| `approvals` | One record for each signed gate: who, when, the revision, the master sha | `approve` |
+| `locks` | For each locked stage: `{ by, at, sha, source }` | `lock` |
+| `orders` | The work orders made for the film | `order --create` |
+| `issue` | The film issue, as `repo#n` | `issue --create` |
+| `voice` | The source video that gives the timing, for each version | `from-reference --voiceover` |
+| `cost` | One entry for each cost item | `cost` |
+
+## Read the ledger
+
+```bash
+$P list [--json] [--repo <brand>]         # every film, newest first, with its next stage
+$P status <ID> [--json]                   # one film: stages, version grid, gates, next stage
+$P stalled [--hours 48] [--json]          # films whose next action is a gate waiting too long
+$P friction [--create] [--repo databayt/kun]   # what the films learned, filed once
+$P readiness [--fix] [--json]             # is this computer ready to make films
+```
+
+`--repo` takes a brand in the command. `status` prints the shared stages, then the version grid, the predicted URLs, the four gates as signed or waiting, the cost and the next stage.
+
+| Command | What it gives |
+| --- | --- |
+| `list` | Every film, newest first. With `--json`: id, title, brand, identity, category, version, status, next stage, focus, variants, markets, langs and dir |
+| `status <ID>` | One film. With `--json`: the 14 stages (`stage_list`), the version grid (`variants`), the gates, `next`, the predicted `urls`, `paths` and `files` for the script, `04-storyboard/shot-list.json` and `05-assets/asset-manifest.json`, `voice`, and the locks and the plan |
+| `stalled` | Every film whose next action is a human gate waiting longer than the hours given (48 by default). See [gates](/docs/video/gates) |
+| `friction` | The unfiled bullets of every `09-quality/friction.md` as one issue draft. `--create` files it and remembers the items, so the next run lists only new ones |
+| `readiness` | The check of tools, runtimes, disk, power, MCP and keys. It exits 0 when every critical row passes. `--fix` repairs what it can |
+
+`status --json` gives the app every path and link it needs, so the app and the formulas never build one themselves. These fields are in it:
+
+| Field | Where | What it holds |
+| --- | --- | --- |
+| `dir` | each `stage_list[]` entry | The stage's folder, for example `06-production` |
+| `spec` | each `stage_list[]` entry | The absolute path of the stage's spec file, or `null` before it is written |
+| `spec_url` | each `stage_list[]` entry | The spec's CDN link |
+| `file_url` | each `stage_list[]` entry | The deliverable's CDN link, or `null` for a stage with no file |
+| `locked` | each `stage_list[]` entry | `true` when the stage has a lock |
+| `locks` | top level | The ledger's locks: for each locked stage `{ by, at, sha, source }` |
+| `plan` | top level | `{ json, md, url, locked_all }`, or `null` before the first lock |
+
+## Cost
+
+```bash
+$P cost <ID> --item <what> --usd <n> [--note "…"]
+```
+
+`cost` adds one line to the film's record and prints the running total in the form `<ID>: +$<usd> <item> (total $<total>)`. `status` shows the total and the number of items. Free tools cost nothing, so most films have no entries (see the ladder in [stages](/docs/video/stages#the-tool-ladder)).
+
+## Read next
+
+- [Gates](/docs/video/gates): the approvals the ledger records.
+- [Orders](/docs/video/orders): the film issue that mirrors the ledger on GitHub.
+- [Line](/docs/video/line): lock the 14 stages and mirror the folder to the CDN.

@@ -1,0 +1,62 @@
+---
+title: Gates
+description: The four human gates of the line, where a film stops until a named person signs.
+---
+
+# Gates
+
+A gate is a point on the line where the work stops until a person says yes. The line never signs for itself: no agent, formula or app button approves a gate.
+
+There are four gates, in this order: script, look, version and publish. Each one is recorded with `approve --gate <name>`, and the record names the person who signed (`--by <login>`). Approvals go into the ledger and, when the film has an issue, onto the film issue as a comment (see [orders](/docs/video/orders)).
+
+```bash
+$P approve <ID> --gate script  --version V001 --by <login>
+$P approve <ID> --gate look    --version V001 --by <login>
+$P approve <ID> --gate version --version V001 --by <login> [--variant <v>|--all]
+$P approve <ID> --gate publish --version V001 --by <login> [--destination facebook] [--variant <v>|--all]
+```
+
+`--variant` is a version in the command (a market and a language). `--version` is a revision (`V001`): an approval is for the exact revision of the film, and any other is refused. Without `--gate`, the gate is `version`.
+
+| Gate | Sits at | What the person signs | What is refused while it is open |
+| --- | --- | --- | --- |
+| `script` | stage 04 | The words, the scenes and the claims, before the expensive stages | `storyboard`, `visual`, `audio`, `edit`, `render` and `build` |
+| `look` | stage 07 | The film's look: the keyframes or the animatic | Nothing. The line records it and does not block a later stage on it. Machine shows the film as waiting until it is signed |
+| `version` | stage 12 | One revision of a version's master, tied to the sha of the file | `ship` (the CDN stage), and the `publish` gate |
+| `publish` | stage 14 | A destination: approving a version is not approving a post | `advance` of the stage `publish` |
+
+## Script
+
+The light gate comes first, before the heavy stages. After it, `storyboard`, `visual`, `audio`, `edit` and `render` can run (the heavy ones also need a lock, see [line](/docs/video/line#lock-the-line)). The command `build` also refuses without it. `--force` skips the check on `advance` and on `build`.
+
+## Look
+
+A person reviews the film's look after the visual stage. The gate is recorded, but the line does not stop on it: it is a human check that the film looks right before the version is approved.
+
+## Version
+
+The version gate is tied to one revision and to the sha of the master. It refuses when QA has not passed for the version, or when the master file is not found. For a film with several versions, QA must have passed for each one you approve (`--variant <v>` or `--all`), and the approval pins each master's sha.
+
+After approval, `ship` checks the sha. If the master changed, it refuses: `the master changed after it was approved — re-render, re-QA, re-approve`. So a re-render voids the approval.
+
+## Publish
+
+A separate yes that names the destination (`facebook` by default). It refuses until the version is approved and the master is on the CDN. `advance` of the stage `publish` refuses until this gate is signed, and until the version is on the CDN.
+
+## Who signs
+
+The person who owns the decision signs. The department's gate formulas (`video.gate.script`, `video.gate.look`, `video.gate.version`, `video.gate.publish`) walk the reviewer through what is under review: what the person is approving, what changed and what worries the agent. They end with the exact approve command. The decision and the command belong to the person.
+
+## Which films are waiting
+
+```bash
+$P stalled [--hours 48] [--json]
+```
+
+`stalled` lists every film whose next action is a gate waiting longer than the given hours (48 by default). `status <ID>` shows each gate as signed or waiting.
+
+## Read next
+
+- [Stages](/docs/video/stages): where each gate sits on the line.
+- [Versions](/docs/video/versions): masters, revisions and shipping.
+- [Ledger](/docs/video/ledger): how the approvals are recorded.

@@ -1,0 +1,60 @@
+---
+title: Quality
+description: Quality is the check that every film and clip passes before it goes out, done by the media-qa agent against numbers and by eye.
+---
+
+# Quality
+
+The `media-qa` agent is the last pair of eyes before a still or a video reaches a client, a docs page or a brand page. It checks the numbers first and then looks at the frames.
+
+It never edits a pixel, re-encodes or publishes. It gives a verdict, and the caller acts on it.
+
+## What it reads
+
+The agent works from a `qa-pack` summary made by `media.sh qa-pack`. The summary holds the numbers and small previews: a contact sheet and one frame per caption.
+
+The numbers are the probe, colour tags, faststart, loudness, VMAF and size budgets. Each one has an `ok` flag. The budgets are in `engine.json`, under `media`: for example the reel size, the VMAF floor, the web and social loudness targets with their tolerance, and the true peak limit.
+
+## What it checks by eye
+
+| Check | What it looks for |
+| --- | --- |
+| Arabic text | Letters join and shape, no boxes or missing glyphs, no clipped descenders, diacritics in place |
+| Direction | RTL reads right to left, and mixed Arabic and Latin runs keep their order. Captions use the digits the brand uses |
+| Captions | A caption never covers the field being filled or the button being explained, and it matches the action on screen |
+| Brand | The mark is the real file, the colours come from the brand kit, and the brand name is right for the brand |
+| Privacy | No real person's data, phone numbers, emails, notifications, other tabs or desktop clutter |
+| Vertical 9:16 | No text in the top 220 px or the bottom 380 px |
+| Poster | The poster frame tells the viewer what the video is |
+| Narration | The loudness check passed, and the caption times line up with the frames |
+
+## The verdict
+
+| Verdict | Meaning |
+| --- | --- |
+| PASS | Ship it |
+| FIX | A re-render with a named change fixes it |
+| FAIL | A re-take is needed, for example wrong data on screen or a broken flow |
+
+The agent writes `qa.json` beside the pack and reports the verdict with its top three findings. It explains each FIX in plain words.
+
+## The QA stage on the line
+
+Stage 11 of the line is QA. Its tool is the `media-qa` agent, its input is the rendered master, and its output is `09-quality/qa-report.md`. Stage 12, Approval, follows it, and a person signs the version gate there. Nothing is published before `media-qa` has passed it and a person's yes is recorded.
+
+## Next
+
+These delivery checks will run at the QA stage as free, local rungs. They are part of the toolkit changes under kun#452.
+
+| Check | Planned tool |
+| --- | --- |
+| Loudness | ffmpeg `loudnorm` measure |
+| Encode quality | ffmpeg-quality-metrics and VMAF |
+| Scene cuts | PySceneDetect |
+| Safe areas and captions | a delivery lint at the QA stage, with the delivery specs on the standards page |
+
+## Read next
+
+- [Toolkit](/docs/video/toolkit)
+- [Media](/docs/media)
+- [Queue](/docs/video/queue)

@@ -1,0 +1,60 @@
+---
+title: Jobs
+description: Jobs are the tasks that run on the clock, and for video today they are the TikTok jobs for mkan.
+---
+
+# Jobs
+
+Jobs are tasks that run by themselves on a schedule. Video has no job of its own yet, but the mkan TikTok jobs make and post video every day.
+
+Their health is shown by one script, and four video jobs will be added.
+
+## Running today
+
+The TikTok jobs are listed under Marketing in `departments/marketing/settings.json`. They belong to the `social` sub-department and to the `mkan` repo.
+
+| Key | Label | Asks first |
+| --- | --- | --- |
+| `hermes:mkan-tiktok-sweep` | TikTok sweep | no |
+| `hermes:mkan-tiktok-stats` | TikTok numbers | no |
+| `hermes:mkan-tiktok-post` | TikTok post | yes, it posts the day's homes to the public page |
+| `hermes:mkan-tiktok-upload-retry` | TikTok upload (day) | yes |
+| `hermes:mkan-tiktok-upload-evening` | TikTok upload (evening) | yes |
+| `hermes:mkan-tiktok-inbox` | TikTok inbox | no |
+| `tiktok-chrome` | TikTok browser | no |
+
+These jobs post outside the film line today. They are not films in the ledger yet.
+
+## See their health
+
+```bash
+bash ~/.claude/scripts/runs.sh
+```
+
+The script prints one row per job: ok, stale or red, when it last ran, and its last note. On 2026-12-14 two of these jobs were red.
+
+| Job | Its note that day |
+| --- | --- |
+| `hermes:mkan-tiktok-upload-evening` | The evening slot could not post (exit 143 after 90 minutes). Issue databayt/mkan#142 |
+| `hermes:mkan-tiktok-post` | 2 picked, 0 rendered, 3 failed, 0 sent |
+
+Issue databayt/mkan#136 covers the upload losing its browser tab to the inbox pass when both start together. Both issues are open and are listed under [Sprint](/docs/video/sprint).
+
+## Next
+
+Four jobs will be built as one script, `video-jobs.mjs`, and registered the way the Sales jobs are. They are planned under kun#452 and have not been built.
+
+| Job | What it will do |
+| --- | --- |
+| `video-gates` | Daily: tell the owner which gates are waiting |
+| `video-ready` | Check that the video tools are ready on the machine |
+| `video-cdn` | Verify that shipped keys are on the CDN |
+| `video-prune` | Delete local masters and already posted reels that are safe on the CDN or TikTok. It will list what it would delete first and ask before it deletes |
+
+A Jobs tab in the Video menu of the Kun app will list these rows together with the mkan TikTok jobs. The TikTok jobs will stay listed under Marketing too.
+
+## Read next
+
+- [Queue](/docs/video/queue)
+- [Sprint](/docs/video/sprint)
+- [Toolkit](/docs/video/toolkit)

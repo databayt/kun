@@ -1,0 +1,50 @@
+---
+title: Queue
+description: The queue is the list of films waiting on a gate or on their next stage, oldest first.
+---
+
+# Queue
+
+The queue shows which films are not moving and why. A film waits either for a person's signature at a gate or for the next stage to run.
+
+You read it today from two commands. The Kun app will draw it as a tab.
+
+## Read it today
+
+Run these on the Mac that holds the ledger. Both only read.
+
+```bash
+node ~/.claude/skills/produce/scripts/produce.mjs stalled
+node ~/.claude/skills/produce/scripts/produce.mjs list
+```
+
+| Command | What it shows |
+| --- | --- |
+| `produce stalled` | Every film whose next action is a gate (script, look, version or publish) that has waited longer than 48 hours. Add `--hours N` to change the limit and `--json` for data |
+| `produce list` | Every film in the ledger, its state and its next stage |
+
+On 2026-12-14 the two commands showed four hogwarts films in production and two gates waiting.
+
+| Film | Waiting on | For |
+| --- | --- | --- |
+| `hogwarts-intro-long-sd-v001` | the script gate | 21 days, issue databayt/kun#188 |
+| `hogwarts-tutorial-finance-v001` | the look gate | 9 days, issue databayt/kun#248 |
+
+The other two films, `hogwarts-spotlight-finance-v001` and `hogwarts-intro-introduction-v001`, were waiting on a stage to run (script and visual). A gate waits for a person. Only a person signs it, and the line never approves for itself. See [Video](/docs/video) for the rules.
+
+## In the Kun app today
+
+The Video menu in the Kun app has the tabs Films, Stages, Network, New, Format and Style. Films and Stages read the same ledger. Network draws the [map of the line](/docs/video/network).
+
+## Next
+
+- A Queue tab will join the Video menu, with the same oldest-first rows: films waiting on a gate or a next stage. It is part of the settings menu work in the video plan under kun#452.
+- A daily job named `video-gates` will send the gates waiting to the owner. See [Jobs](/docs/video/jobs).
+- The kun server will keep a copy of each film's summary, so the queue can show on a Mac that has no ledger. This is also planned work, and it needs the owner's yes before the database changes.
+- Reels that post every day will not flood the queue. It will show only failed or held reels.
+
+## Read next
+
+- [Jobs](/docs/video/jobs)
+- [Sprint](/docs/video/sprint)
+- [Voice](/docs/video/voice)

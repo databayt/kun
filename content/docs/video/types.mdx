@@ -1,0 +1,111 @@
+---
+title: Types
+description: The film types each brand can make, how a film and its files are named, and which identity shows on screen.
+---
+
+# Types
+
+A type is the kind of film you make, such as an introduction, a tutorial or a listing. The type, together with the brand and the subject, gives the film its name and its address on the CDN.
+
+Every brand has its own small set of types. The catalogue is one file, `departments/video/types.json`, and the settings menu, `produce init` and the lint all read it, so a type is defined once. The command line calls a type `--category`.
+
+## The catalogue
+
+Length, shape and platform are the defaults the type sets. The subject says what the last part of the name stands for.
+
+| Type | What it is | Brands | Length · shape · where | Subject names |
+| --- | --- | --- | --- | --- |
+| `introduction` | The product in about two minutes, for a first-time viewer | hogwarts, mkan, databayt, kun | 2:00 · 9:16 · Facebook | who it is for or which cut: `main`, `owners`, `long` |
+| `spotlight` | One feature in 30 to 60 seconds: real captures and one HyperFrames card | hogwarts | 0:30 · 9:16 · Facebook | the product block: `attendance`, `timetable`, `exams`, `finance`, `admission` |
+| `tutorial` | Step by step, from real screens | hogwarts, mkan, databayt, kun | 2:00 · 16:9 · YouTube | the app route or flow: `students-add` |
+| `support` | Fixes one problem a user reported | hogwarts, mkan | 0:30 · 9:16 · Facebook | the problem: `login`, `join-class`, `reset-password` |
+| `course` | A lesson for students from catalog content, narrated over HyperFrames slides. No product screens | hogwarts | 5:00 · 16:9 · YouTube | subject-grade-unit from the catalog: `math-g7-fractions` |
+| `academy` | A training series on the app for school staff, one episode per role or module | hogwarts | 5:00 · 16:9 · YouTube | the role or module: `registrar-admissions`, `teacher-attendance` |
+| `whats-new` | The app's release notes in 30 seconds | hogwarts | 0:30 · 9:16 · Facebook | the release: `2026-12` or `live-classes` |
+| `testimonial` | A real customer speaks (consent recorded) | hogwarts, mkan | 1:00 · 9:16 · Facebook | the customer slug: `al-ibda` |
+| `promo` | One offer, one call to action | hogwarts, mkan | 0:30 · 9:16 · Instagram | the offer: `free-month` |
+| `story` | A real day of a teacher or a school, told as it is (consent recorded) | hogwarts | 1:00 · 9:16 · Facebook | a teacher slug or a school slug |
+| `tip` | One useful idea in 30 seconds | hogwarts | 0:30 · 9:16 · Facebook | the idea: `homework-routine`, `parent-meeting` |
+| `pitch` | Sells the product to a decision maker | mkan, databayt | 1:00 · 16:9 · YouTube | the audience: `owners`, `investors`, `ministry` |
+| `announcement` | Something new shipped | mkan, databayt | 0:30 · 9:16 · Facebook | the release: `live-classes` |
+| `listing` | One home, shown as it is | mkan | 0:30 · 9:16 · TikTok | the listing code |
+| `neighbourhood` | An honest guide to one area | mkan | 1:00 · 9:16 · TikTok | the area slug: `riyadh-khartoum2` |
+| `product` | One databayt product | databayt, kun | 1:00 · 16:9 · YouTube | the product: `hogwarts`, `mkan`, `kun` |
+| `case-study` | A client result | databayt | 2:00 · 16:9 · YouTube | the client slug |
+| `build-in-public` | The week's real work, open source | databayt | 1:00 · 9:16 · Facebook | the week: `2026-w50` |
+| `howto` | One task done in the Kun app or engine, from real screens | kun | 1:00 · 16:9 · YouTube | the task: `install`, `take-an-issue`, `heal` |
+| `release` | A Kun app release in 30 seconds | kun | 0:30 · 9:16 · Facebook | the version: `v0-3-13` |
+| `behind` | How the company really runs on Kun, shown in the open | kun | 1:00 · 9:16 · Facebook | the moment: a sprint, a release day, a support case |
+
+Which brand has which type:
+
+| Brand | Types |
+| --- | --- |
+| `hogwarts` | introduction, spotlight, tutorial, support, course, academy, whats-new, testimonial, promo, story, tip |
+| `mkan` | introduction, listing, tutorial, support, pitch, promo, testimonial, announcement, neighbourhood |
+| `databayt` | introduction, product, case-study, pitch, tutorial, announcement, build-in-public |
+| `kun` | product, introduction, tutorial, howto, release, behind |
+
+`--category` takes a type. The old words still work: `intro` means `introduction`, and `explainer` and `feature` mean `spotlight`. A type the brand does not have is refused, and the brand's types are listed. The subject defaults to `main`.
+
+Some types skip stages, because the type's recipe marks them. For example `support` skips research, and `testimonial` skips research and visual. A skipped stage counts as done. The type's defaults (length, ratio, platform, structure, look and the like) are kept in the film's `project.json` as `laneDefaults` and applied when the film is locked.
+
+## One naming rule, everywhere
+
+| Thing | Rule | Example |
+| --- | --- | --- |
+| Film id | `<brand>-<type>-<subject>-v<NNN>` | `hogwarts-spotlight-attendance-v001` |
+| Film folder | `~/media/_projects/<film id>/` | `~/media/_projects/hogwarts-spotlight-attendance-v001/` |
+| Stable CDN key | `<brand>/video/<type>/<subject>/<market>-<lang>/fb-9x16.mp4` | `hogwarts/video/spotlight/attendance/sd-ar/fb-9x16.mp4` |
+| Manifest | `<brand>/video/<type>/<subject>/manifest.json` | `hogwarts/video/spotlight/attendance/manifest.json` |
+| Archive | `<brand>/video/<type>/<subject>/_v/<Vnnn>/<market>-<lang>/…` | `hogwarts/video/spotlight/attendance/_v/V001/sd-ar/fb-9x16.mp4` |
+| URL | `https://cdn.databayt.org/` + the key | |
+| Work tier | `work/<film id>/ref/<path>` and `work/<film id>/<issue>/<file>` | |
+
+`<brand>` is the CDN name from the brand kit (`hogwarts`), never the public name (Balqalam). The part `<market>-<lang>` is a version (see [versions](/docs/video/versions)), and `Vnnn` is a revision.
+
+```bash
+$P types --brand hogwarts
+```
+
+`produce types` costs zero tokens. It prints the brand's id pattern, then one line for each type with its label, defaults and subject hint. It also takes `--json`.
+
+The URL of a film is known before it renders:
+
+```bash
+$P init --brand hogwarts --category spotlight --subject attendance --lang ar --markets sd,sa
+$P url hogwarts-spotlight-attendance-v001
+```
+
+```text
+sd-ar  (sd, ar)
+  video    https://cdn.databayt.org/hogwarts/video/spotlight/attendance/sd-ar/fb-9x16.mp4
+  poster   https://cdn.databayt.org/hogwarts/video/spotlight/attendance/sd-ar/poster.webp
+  captions https://cdn.databayt.org/hogwarts/video/spotlight/attendance/sd-ar/ar.vtt
+  archive  https://cdn.databayt.org/hogwarts/video/spotlight/attendance/_v/V001/sd-ar/fb-9x16.mp4   (V001, immutable)
+sa-ar  (sa, ar)
+  video    https://cdn.databayt.org/hogwarts/video/spotlight/attendance/sa-ar/fb-9x16.mp4
+  ...
+manifest https://cdn.databayt.org/hogwarts/video/spotlight/attendance/manifest.json
+```
+
+Asking for a type a brand does not have:
+
+```text
+produce: hogwarts has no film type "dance". Its types: introduction, spotlight, tutorial, support, course, academy, whats-new, testimonial, promo, story, tip (produce types --brand hogwarts)
+```
+
+A film made before the catalogue keeps its id. Give it the new URL with `set`:
+`produce set hogwarts-intro-introduction-v001 slug introduction/main`.
+
+## Identity
+
+The **brand** is the code in the ledger and the film id. The **identity** is the brand-kit face that appears on screen: name, wordmark, colors. It defaults to the brand.
+
+Set it at creation with `--identity balqalam`, or change an existing film with `produce set <ID> identity balqalam`. Brand tooling, captions and the end card read `brand-kit[identity]`, so a Balqalam film never carries the Hogwarts wordmark, and a Hogwarts film never says بالقلم. The Hogwarts introduction film is made for school owners under the Balqalam identity.
+
+## Read next
+
+- [Versions](/docs/video/versions): a market and a language, and the revisions of each.
+- [Line](/docs/video/line): the quick start that creates a film.
+- [Ledger](/docs/video/ledger): the film folder named above.

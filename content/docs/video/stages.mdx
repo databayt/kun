@@ -1,0 +1,66 @@
+---
+title: Stages
+description: The 14 stages of the line, each with what it produces, where the file goes and which tool does the work.
+---
+
+# Stages
+
+A stage is one step of the line, and every film passes through all 14 in order. Each stage produces one deliverable that the ledger records.
+
+The table comes from `departments/video/stages.json`, which is the one source for the stage keys, their order and their files. Paths are inside the film's folder (see [ledger](/docs/video/ledger)).
+
+| # | Stage | Produces | Folder and file | Tool (first rung) | Per version |
+| --- | --- | --- | --- | --- | --- |
+| 01 | request | The request: type, audience, version, platform, ratio, length | `01-brief/request.json` | `produce init` | no |
+| 02 | research | Product research, verified against assumed | `02-research/product-research.md` | an Explore agent with a written brief | no |
+| 03 | brief | The creative brief | `01-brief/creative-brief.md` | the video agent | no |
+| 04 | script | The script, Arabic first. Ends at the **script** gate | `03-script/script.md` | the video agent | no |
+| 05 | storyboard | The shot list, validated against a schema | `04-storyboard/shot-list.json` | the video agent | no |
+| 06 | assets | The asset manifest: reuse first, then shoot, record or generate | `05-assets/asset-manifest.json` | `shoot` | no |
+| 07 | visual | The visual manifest. Ends at the **look** gate | `06-production/visual-manifest.json` | `blender` | no |
+| 08 | audio | The audio package: voice, music bed, loudness | `07-audio/audio-package.json` | `voice` | yes |
+| 09 | edit | The edit project, with captions | `06-production/editing/edit-project.json` | `filmcraft` | yes |
+| 10 | render | The master and the delivery cuts, poster and captions file | `08-render/masters/master.mp4` | `filmcraft` | yes |
+| 11 | qa | The QA report. It must pass | `09-quality/qa-report.md` | the media-qa agent | yes |
+| 12 | approval | The approval record. Ends at the **version** gate | none: set by `approve` | a person | yes |
+| 13 | cdn | The shipped master and manifest | none: set by `ship` | `produce ship` | yes |
+| 14 | publish | The publishing record. Ends at the **publish** gate | `10-publishing/publishing-record.md` | `publish` and `facebook` | yes |
+
+Stages 12 and 13 are never set by hand: `advance` refuses them, and `approve` and `ship` record them.
+
+## The tool ladder
+
+A **ladder** is the list of tools for one kind of piece, cheapest first. The plan picks the first rung that is ready on the machine. A free tool is the default. A paid tool is used only when a person has set it up on that computer. Otherwise the plan takes the next free rung and never asks anyone to pay.
+
+| Stage | Piece | Ladder, cheapest first |
+| --- | --- | --- |
+| assets | capture | `shoot`, `record` |
+| assets | still | `gemini-web`, `chatgpt-seat`, `higgs` (paid) |
+| assets | motion | `hyperframes`, `carousel` |
+| visual | 3d | `blender`, `blender-order` |
+| visual | still | `gemini-web`, `chatgpt-seat`, `higgs` (paid) |
+| visual | clip | `gemini-seat-video`, `veo-api` (paid), `higgs` (paid), `fal` (paid) |
+| visual | motion | `hyperframes`, `carousel` |
+| visual | capture | `shoot`, `record` |
+| audio | voice | `voice`, `chatterbox`, `elevenlabs` (paid) |
+| audio | music | `brand-bed`, `lyria`, `media-use`, `epidemic` (paid) |
+| audio | effects | `media-use`, `elevenlabs` (paid) |
+| edit | edit | `filmcraft`, `video-use` |
+
+The stages not listed have one tool, named in the table above. A stage can also be skipped for a type: the type's recipe marks it `skipped`, and a skipped stage counts as done (see [types](/docs/video/types)).
+
+## Stages that stop early
+
+Some stages refuse to run before something else is true:
+
+- `storyboard`, `visual`, `audio`, `edit` and `render` refuse until the script is signed off. See [gates](/docs/video/gates).
+- `visual`, `audio`, `edit` and `render` also refuse without a lock on their spec. See [line](/docs/video/line#lock-the-line).
+- `qa` cannot pass before the stage `render` is done. `publish` needs its own approval first, and the version on the CDN.
+
+`--force` skips these checks on `advance`.
+
+## Read next
+
+- [Gates](/docs/video/gates): who signs at stages 04, 07, 12 and 14.
+- [Versions](/docs/video/versions): which stages repeat for every market and language.
+- [Line](/docs/video/line): lock a stage's decisions before the heavy work.

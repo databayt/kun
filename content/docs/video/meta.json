@@ -1,4 +1,26 @@
 {
   "title": "Video",
-  "pages": ["network"]
+  "pages": [
+    "index",
+    "glossary",
+    "line",
+    "stages",
+    "gates",
+    "orders",
+    "types",
+    "versions",
+    "ledger",
+    "queue",
+    "jobs",
+    "sprint",
+    "network",
+    "network.ar",
+    "toolkit",
+    "quality",
+    "cdn",
+    "crm",
+    "voice",
+    "standards",
+    "references"
+  ]
 }

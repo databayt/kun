@@ -1,0 +1,96 @@
+---
+title: References
+description: The books, open-source tools, papers and studio write-ups behind the video line, and the one rule or job each one gives it.
+---
+
+# References
+
+This page lists what the video line learns from: books, open-source tools, recent papers, and public write-ups of how other studios work. Each entry says what the line takes from it, so none of them is decoration.
+
+Every link was opened and read when this page was written (2026-12-14). A paper is listed only if its abstract page was read, and books carry no link. Papers are evidence about the field, not rules: the rules the line enforces are on [Standards](/docs/video/standards).
+
+## Books
+
+These are questions a person asks at a stage. None of them is an automated check.
+
+| Book | The rule | Where to ask it |
+| --- | --- | --- |
+| Walter Murch, *In the Blink of an Eye* (1995) | The rule of six: judge a cut by emotion first, then story, rhythm, eye trace, the two-dimensional plane of the screen and three-dimensional space, in that order. | At the edit stage and at QA: does the cut feel right, before is it neat. |
+| Chip Heath and Dan Heath, *Made to Stick* (2007) | An idea sticks when it is simple, unexpected, concrete, credible, emotional and told as a story. | At the brief and the script gate: one message for one film, and an opening that earns the next seconds. |
+| Blake Snyder, *Save the Cat* (2005) | Know the story in one sentence before you write it. | At the brief: write the one-line logline first, and read the script against it. |
+| Robert McKee, *Story* (1997) | Every scene turns: something changes by the end of it. | At the script gate: a scene that turns nothing is a candidate to cut. |
+| Bruce Block, *The Visual Story* (2001) | A frame is built from a few visual components (space, line, shape, tone, color, movement, rhythm), and contrast and affinity between shots steer attention. | At the storyboard and the look gate: where does the contrast change, and why there. |
+| Roy Thompson and Christopher J. Bowen, *Grammar of the Edit* | Cut on action, and keep continuity across the cut. | At the edit stage, as the plain-language reference for cuts. |
+| Steven Ascher and Edward Pincus, *The Filmmaker's Handbook* | A practical reference for how production and post-production fit together. No single rule is taken from it. | Any technical stage, as a checklist source. |
+| Donald Miller, *Building a StoryBrand* (2017) | The customer is the hero and the brand is the guide. | At the brief of a sales film: open on the viewer's problem, not on the company. |
+
+## Tools
+
+Status words: `used` means a stage of the line calls it today. `staged` means it is chosen and listed, and not yet wired in. `reference` means we read it and borrow ideas, and nothing runs it.
+
+| Stage | Tool | What it is | Status |
+| --- | --- | --- | --- |
+| render, audio | [FFmpeg](https://github.com/FFmpeg/FFmpeg) | A suite of libraries and command-line tools for audio, video, subtitles and metadata. Every encode, trim and loudness measure goes through it. | used |
+| visual, edit | [HyperFrames](https://github.com/heygen-com/hyperframes) | HeyGen's open-source framework that turns HTML, CSS and JavaScript animation into MP4. Title cards, captions and motion graphics. Apache 2.0. | used |
+| edit | [video-use](https://github.com/browser-use/video-use) | Lets a coding agent edit raw footage into a finished video using transcripts and on-demand visual checks. | used |
+| visual | [Blender](https://github.com/blender/blender) | The free and open source 3D creation suite, GPL version 3. Rendered headless for flythroughs and product shots. | used |
+| edit | [auto-editor](https://github.com/WyattBlue/auto-editor) | A command-line tool that cuts dead space such as silence by analysing audio loudness. | reference |
+| edit, captions | [WhisperX](https://github.com/m-bain/whisperX) | Whisper with word-level timestamps, batched inference and speaker labels. Word-timed captions. | staged |
+| edit, captions | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | Whisper re-created on the CTranslate2 engine for speed and lower memory. The rung for a Windows teammate. | staged |
+| qa | [PySceneDetect](https://github.com/Breakthrough/PySceneDetect) | Detects scene cuts and transitions in a video. | staged |
+| qa | [VMAF](https://github.com/Netflix/vmaf) | Netflix's algorithm that predicts how viewers perceive video quality. | staged |
+| qa | [ffmpeg-quality-metrics](https://github.com/slhck/ffmpeg-quality-metrics) | Scores a video against its reference with PSNR, SSIM, VMAF, VIF and MSAD, through FFmpeg. | staged |
+| edit, handoff | [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO) | An Academy Software Foundation library for storing and exchanging editing timelines: clip order, timing and links to media. | staged |
+| render, publish | [c2patool](https://github.com/contentauth/c2patool) | A command-line tool for reading and adding C2PA manifests on audio, image and video files. | staged |
+| assets | [Cap](https://github.com/CapSoftware/Cap) | A screen recorder in the Loom style. Mostly AGPLv3, some crates MIT. | staged |
+| edit | [DaVinci Resolve MCP](https://github.com/samuelgursky/davinci-resolve-mcp) | A community MCP server that lets an assistant drive DaVinci Resolve Studio through its official scripting API. Not from Blackmagic. | staged |
+| request, approval | [Kitsu](https://github.com/cgwire/kitsu) | CGWire's web tool for coordinating creative work and deliveries in animation, effects and game studios. | reference |
+| approval | [Clapshot](https://github.com/elonen/clapshot) | A free, self-hosted tool to review and annotate videos together, keeping footage off public clouds. | reference |
+
+## Papers and benchmarks
+
+Agent-driven video work is measured by benchmarks, and almost all of them are from 2026. The numbers below come from each abstract page and describe the benchmark's own models and tasks, not our line.
+
+### Agents that edit
+
+| Paper | Who and when | What it means for this line |
+| --- | --- | --- |
+| [AgenticVBench: Can AI Agents Complete Real-World Post-Production Tasks?](https://arxiv.org/abs/2605.27705) | Zongheng Cao, Yi Zheng, Rui Song, Xinyu Hu; May 2026 | 100 tasks from real post-production workflows; the best agent stack "barely crosses 30%". Keep a person at every gate. |
+| [CutVerse: A Compositional GUI Agents Benchmark for Media Post-Production Editing](https://arxiv.org/abs/2605.19484) | Haobo Hu and colleagues; May 2026 | 186 tasks across seven professional apps; existing agents reach 36.0% task success. Driving a GUI editor is the weak path, so the line edits through code and files. |
+| [VEDIT-Bench: Coding Agents on Programmatic Video Editing from Undescribed Instructions](https://arxiv.org/abs/2611.38660) | Haoyu Yao, Yadong Mu and colleagues; November 2026 | 678 tasks; agents drop sharply on rule and structural changes. Give the edit stage exact, written instructions, not hints. |
+| [AVCodeEdit: Benchmarking Coding Agents on Audio-Video Editing](https://arxiv.org/abs/2611.41298) | Zhenghan Chen, Siming Chen and colleagues; November 2026 | 1,026 tasks; the weak spots are edit correctness and audio and cross-modal requirements. The qa stage checks audio by measurement, not by trust. |
+
+### Generated video
+
+| Paper | Who and when | What it means for this line |
+| --- | --- | --- |
+| [VBench-2.0: Advancing Video Generation Benchmark Suite for Intrinsic Faithfulness](https://arxiv.org/abs/2503.21755) | Dian Zheng, Ziqi Huang, Ziwei Liu and colleagues; March 2025 (v2 August 2025) | Tests physics, common sense and anatomy, not just looks. A generated scene can look fine and still be wrong, which is why it is flagged illustrative and never proves a claim. |
+
+### Arabic speech
+
+| Paper | Who and when | What it means for this line |
+| --- | --- | --- |
+| [Open Universal Arabic ASR Leaderboard](https://arxiv.org/abs/2412.13788) | Yingzhi Wang, Anas Alhmoud, Muhammad Alqurishi; December 2024 | An ongoing shared benchmark of open Arabic recognition models across dialect datasets. Pick the caption model from a leaderboard, then check it on our own clips. |
+| [Arab Voices: Mapping Standard and Dialectal Arabic Speech Technology](https://arxiv.org/abs/2601.13319) | Peter Sullivan, AbdelRahim Elmadany, Alcides Alcoba Inciarte, Muhammad Abdul-Mageed; January 2026 | 31 datasets across 14 dialects, with wide variation in dialect and recording conditions. Dialect captions keep a human pass. |
+| [Habibi: Unified-Dialectal Arabic Speech Synthesis](https://arxiv.org/abs/2601.13802) | Yushen Chen, Kai Yu, Xie Chen and colleagues; January 2026 | One open text-to-speech model for more than 12 dialects, reported competitive with a commercial model. A free Arabic voiceover rung to test, per dialect. |
+| [More Data, Fewer Diacritics: Scaling Arabic TTS](https://arxiv.org/abs/2603.01622) | Ahmed Musleh, Yifan Zhang, Kareem Darwish; March 2026 | Diacritized text trains better voices, but more data can offset missing diacritics. Voiceover scripts may need diacritics on names and rare words. |
+
+## Studios and creators
+
+- [Kurzgesagt: our video process](https://kurzgesagt.org/youtube/). The studio's own page. Research from books and papers with expert checks and a sourcesheet per video, many script drafts, sketches before illustration, a narrator whose timing guides the animators, then music and sound. The line copies the sourcesheet: every claim in a film points to a source or a real recording.
+- [Simon Willison: How to succeed in MrBeast production](https://simonwillison.net/2024/Sep/15/how-to-succeed-in-mrbeast-production/). Willison links what he calls a leaked onboarding document and finds it a compelling read. The document is leaked and unconfirmed: nobody on the page verifies it, so we read it for ideas about running a production team and take nothing from it as fact.
+
+## Adopt later
+
+| Item | Worth it when |
+| --- | --- |
+| OpenTimelineIO export | An editor outside the line has to pick up a cut, or a film is re-edited by hand in a desktop editor. |
+| C2PA signing | The first AI-flagged master goes public, or a client or platform asks for Content Credentials. |
+| A render queue | Two or more films wait on the render stage on the same day, and one machine is the bottleneck. |
+| A review tool (Kitsu or Clapshot) | Reviewers outside the team need to comment on a frame, and the approval link is no longer enough. |
+
+## Read next
+
+- [Standards](/docs/video/standards): the rules a master must meet.
+- [Toolkit](/docs/video/toolkit): the ladder of tools at each stage.
+- [Quality](/docs/video/quality): how qa runs.

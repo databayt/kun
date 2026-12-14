@@ -244,7 +244,7 @@ build it from `departments/video/types.json`, the one catalogue of video types: 
 is `types.json → repos[repo]`, `hogwarts` when there is no repo), then the static options that are not films
 (reel, script, all versions). Picking a type sets `film_type`, and it also applies the type's default length,
 shape and platform, unless the person picked those too. `compose --set kind=feature` gives `film_type=feature`
-and the length `about 1:00`. The type list, names and URLs are in [Produce](/docs/produce#video-types-and-names).
+and the length `about 1:00`. The type list, names and URLs are in [Types](/docs/video/types).
 
 **A choice is defined once, and names the stage that owns it.** The choice `ratio` is written once,
 in `settings.json`, with `"stage": "request"`. The Format tab shows it, and the request stage's
@@ -460,7 +460,7 @@ Each question is one owned choice that has two to four options, and the option t
 current value comes first. An owned choice with more than four options is not a question; it gets a
 summary line that ends with `(change it in the <Tab> tab)`. The real answer also carries the film,
 `label`, `done`, `tool_label`, `lane`, the spec's path and link, and the deliverable's path and link.
-The commands that write a lock are on the [Produce](/docs/produce#lock-the-line) page.
+The commands that write a lock are on the [Line](/docs/video/line#lock-the-line) page.
 
 **The formula that runs a locked plan.** `video.film.continue` now has two redirects, tried in order.
 When every stage is locked it hands over to `video.film.run`, which executes the plan from the next

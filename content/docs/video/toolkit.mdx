@@ -1,0 +1,112 @@
+---
+title: Toolkit
+description: The toolkit is the set of tools the video department uses, laid out as one ladder per stage with the cheapest rung first.
+---
+
+# Toolkit
+
+The toolkit is the list of tools the video department uses. Each stage has a ladder: the rungs are its tools, cheapest first.
+
+A paid rung is used only when a person has set it up on that machine. Otherwise the line takes the next free rung and never asks anyone to pay.
+
+## The ladders
+
+The source is `departments/video/stages.json`. A stage that is not listed has one tool.
+
+| Stage | Piece | Ladder, cheapest first |
+| --- | --- | --- |
+| Assets | capture | `shoot`, `record` |
+| Assets | still | `gemini-web`, `chatgpt-seat`, `higgs` |
+| Assets | motion | `hyperframes`, `carousel` |
+| Visual | 3d | `blender`, `blender-order` |
+| Visual | still | `gemini-web`, `chatgpt-seat`, `higgs` |
+| Visual | clip | `gemini-seat-video`, `veo-api`, `higgs`, `fal` |
+| Visual | motion | `hyperframes`, `carousel` |
+| Visual | capture | `shoot`, `record` |
+| Audio | voice | `voice`, `chatterbox`, `elevenlabs` |
+| Audio | music | `brand-bed`, `lyria`, `media-use`, `epidemic` |
+| Audio | effects | `media-use`, `elevenlabs` |
+| Edit | edit | `filmcraft`, `video-use` |
+
+| Stage | Its one tool |
+| --- | --- |
+| Request | `produce` |
+| Research | an `explore` agent with a written brief |
+| Brief, Script, Storyboard | the `video` agent |
+| Render | `filmcraft` |
+| QA | the `media-qa` agent |
+| Approval | a person's yes |
+| CDN | `produce ship` |
+| Publish | `publish` and `facebook`, after the publish gate |
+
+## Ready on a machine
+
+Two read-only commands say what a machine can do.
+
+```bash
+node .claude/scripts/video-tools.mjs list
+node .claude/skills/produce/scripts/produce.mjs readiness
+```
+
+`video-tools list` covers the paid rungs. `produce readiness` checks ffmpeg, Blender, FilmCraft, the whisper model, the browsers, the disk, the power and the MCP servers. On 2026-12-14, on the main Mac:
+
+| Check | Result |
+| --- | --- |
+| ffmpeg, Blender, FilmCraft, mlx_whisper, uv | ready |
+| Blender, Blender lab, FilmCraft and FilmCraft desktop MCP servers | registered |
+| `GEMINI_API_KEY` | present |
+| Playwright browsers (webkit, chromium) | missing; `readiness --fix` installs them |
+| Disk free on `/` | 12.3 GB; below the comfortable 15 GB, above the 8 GB minimum |
+| Kun.app | older than the machine repo's main |
+
+The verdict that day was not ready, because the browsers were missing. Run the commands again for the state of your own machine.
+
+## Staged: paid rungs
+
+These rungs cost money. They stay off until a person sets them up, and each needs a `/decide` first.
+
+| Tool | Cost | State on 2026-12-14 |
+| --- | --- | --- |
+| `higgs` | credits on the account (drained on 2026-11-23) | ready |
+| `veo-api` | $0.40 per 8 second clip (veo-lite) | not set up |
+| `fal` | pay per run | not set up |
+| `elevenlabs` | $6 a month, Starter | not set up |
+| `epidemic` | subscription | not set up |
+
+## Banned
+
+Remotion and the `saas-promo-video` skill are off the line. The video rule keeps them away from every databayt film. The [Edit](/docs/edit) page gives one reason for Remotion: a company of four or more people needs its Company licence at $100 a month minimum, and HyperFrames covers the same ground for free.
+
+## The tools' own pages
+
+| Page | What it covers |
+| --- | --- |
+| [Edit](/docs/edit) | Cuts, captions, motion graphics and the render |
+| [Record](/docs/record) | Video of real product flows |
+| [Shoot](/docs/shoot) | Stills of real product screens |
+| [Media](/docs/media) | The media library, its naming and its budgets |
+
+## Changes in progress
+
+The video plan under kun#452 reconciles the toolkit. None of this is built yet. Until it lands, the ladders above are what the line uses.
+
+| Action | Tools |
+| --- | --- |
+| Declare (used but not declared) | filmcraft, video-use, mlx-whisper, chatterbox, media-use, the HyperFrames registry |
+| Add now (free and local) | QA rungs: ffmpeg `loudnorm` measure, ffmpeg-quality-metrics and VMAF, PySceneDetect; WhisperX for word-timed captions, with a human pass on dialect |
+| Add staged (no spend until a `/decide`) | fal MCP, DaVinci Resolve MCP, Gemini TTS for Arabic, c2patool for AI-flagged masters, Cap for capture, OpenTimelineIO export |
+| Demote to reference or drop | moviepy, motion-canvas, losslesscut, rembg, whisper-cpp. yt-dlp stays, because the mkan TikTok numbers job uses it. faster-whisper stays as the rung for a Windows teammate, because mlx-whisper runs only on Apple machines |
+| Stay banned | Remotion and saas-promo-video. The Adobe After Effects and Premiere entries will be removed, because FilmCraft replaces them |
+
+After the change, `stages.json` will be the one source for the ladders, and a lint will fail on a tool no ladder uses.
+
+## Next
+
+- The reconciliation above, under kun#452 and the video plan.
+- The Kun app will show a Tools tab: readiness and each stage's ladder.
+
+## Read next
+
+- [Quality](/docs/video/quality)
+- [Edit](/docs/edit)
+- [Network](/docs/video/network)

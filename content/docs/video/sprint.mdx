@@ -1,0 +1,50 @@
+---
+title: Sprint
+description: A sprint is the week's plan for one sub-department, written as epics and stories and filed as linked GitHub issues.
+---
+
+# Sprint
+
+A sprint turns a talk about one sub-department into its plan. The plan has a goal, a definition of done, success metrics, epics, stories and tasks.
+
+The engine files each of them as a GitHub issue and works through the tasks on the clock.
+
+## How a sprint is made
+
+The `sprint` skill makes one sprint for one sub-department, for example `video.production`.
+
+| Step | What happens |
+| --- | --- |
+| Make | The main session writes one sprint file from the talk: the goal, the definition of done, the metrics, epics, stories and tasks. Brands go in order: hogwarts, mkan, kun, databayt |
+| File | `sprint.mjs mirror` files the epic, then its stories, then its tasks as linked sub-issues, each with the label `sprint:<n>`. A dry run comes first |
+| Compile | `prompt.mjs compile` turns an issue into the five headings: Task, Context, References, Constraints, Deliverable |
+| Run | The `sub-tick` job takes the next open task of each enrolled sub-department and runs it. A deploy, a delete or another human gate is left as a line for the owner |
+
+Each task is one day of agent work or less. A human gate, such as a deploy or a delete, is a task of its own. The sprint file is `departments/sprint.json`, and `node .claude/scripts/sprint.mjs current` prints the sprint that holds today.
+
+## Current work as stories
+
+No sprint is filed yet for Video, sub-department Production. These are the stories the department is working on. All of them are open on 2026-12-14.
+
+| Story | Issue |
+| --- | --- |
+| Video docs: one vocabulary and one-word pages | databayt/kun#452 |
+| Fix the top five frictions the productions reported | databayt/kun#419 |
+| Balqalam intro film: fix the offline claim, pass QA and publish | databayt/kun#418 |
+| Test drive: the Kun intro film through the app, file the friction | databayt/kun#443 |
+| Video line as a living network: map, docs, app scanner, test drive | databayt/kun#440 |
+| Video network map as data | databayt/kun#441 |
+| Living docs page for the video network, Arabic and English | databayt/kun#442 |
+| TikTok upload loses its browser tab to the inbox pass | databayt/mkan#136 |
+| Job health: the mkan evening TikTok slot could not post | databayt/mkan#142 |
+
+## Next
+
+- The sprint for Video, sub-department Production, will be made with the `sprint` skill once the docs under kun#452 are in. Its stories will be the phases of the video plan, and the table above will become its list.
+- The Kun app will show the sprint in the Production part of the Video menu.
+
+## Read next
+
+- [Queue](/docs/video/queue)
+- [Jobs](/docs/video/jobs)
+- [Video](/docs/video)
