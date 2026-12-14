@@ -386,7 +386,12 @@ export const resourcesSchema = z.object({
 export type Resources = z.infer<typeof resourcesSchema>;
 
 /** The pool job kinds a donor may accept: fixed templates only, never a Claude run. */
-export const POOL_KINDS = ["transcribe", "render", "encode", "stt.vibevoice"] as const;
+export const POOL_KINDS = [
+  "transcribe",
+  "render",
+  "encode",
+  "stt.vibevoice",
+] as const;
 export type PoolKind = (typeof POOL_KINDS)[number];
 export const poolKindSchema = z.enum(POOL_KINDS);
 
@@ -399,7 +404,13 @@ export const shareSchema = z.object({
 export type Share = z.infer<typeof shareSchema>;
 
 /** POST /api/machine/heartbeat */
-export const UPDATE_STATES = ["up-to-date", "available", "staged", "failed", "unknown"] as const;
+export const UPDATE_STATES = [
+  "up-to-date",
+  "available",
+  "staged",
+  "failed",
+  "unknown",
+] as const;
 
 export const heartbeatSchema = z.object({
   appVersion: z.string().max(40),
@@ -836,7 +847,10 @@ export const promptItemSchema = z.object({
   department: z.string().min(1).max(64),
   source: z.enum(PROMPT_SOURCES),
   raw: z.string().min(1).max(PROMPT_RAW_MAX),
-  enhanced: z.string().max(PROMPT_RAW_MAX * 2).optional(),
+  enhanced: z
+    .string()
+    .max(PROMPT_RAW_MAX * 2)
+    .optional(),
   // nullish, not optional: Machine 0.2.x sends `null` for a send the gate routed without a lead, and one
   // refused item failed the whole batch, so that machine's prompts never arrived again (machine 53aa26c).
   route: z.string().max(200).nullish(),
@@ -961,7 +975,14 @@ export interface FrontDecision {
 }
 /** `report`: one Report-an-issue text classified (kun#373). The verdict is the app's rule, never the model's. */
 export interface FrontReport {
-  class: "bug" | "support" | "feature" | "question" | "spam" | "destructive" | "unclear";
+  class:
+    | "bug"
+    | "support"
+    | "feature"
+    | "question"
+    | "spam"
+    | "destructive"
+    | "unclear";
   confidence: number;
   reason_en: string;
   reason_ar: string;
@@ -985,6 +1006,18 @@ export type FrontResponse =
 export const TALK_TEXT_MAX = 2000;
 export const TALK_HISTORY_MAX = 20;
 
+/**
+ * Where the person is (department, repo, sub-department, block) is context, never a reason to refuse a turn (kun#461).
+ * The app sends `null` for a level with nothing selected, and `.optional()` refused that: every turn asked from a place
+ * with no sub-department or block ended as `invalid`. `null` and a value that does not fit are both read as absent, so
+ * an odd name is dropped before it reaches the prompt or a search pattern.
+ */
+const place = <T extends z.ZodType>(schema: T) =>
+  schema
+    .nullish()
+    .catch(undefined)
+    .transform((v) => v ?? undefined);
+
 export const talkRequestSchema = z.object({
   text: z
     .string()
@@ -993,28 +1026,30 @@ export const talkRequestSchema = z.object({
     .refine((t) => t.trim().length > 0),
   lang: z.enum(["ar", "en"]).nullable(),
   history: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(TALK_TEXT_MAX) }))
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        text: z.string().max(TALK_TEXT_MAX),
+      }),
+    )
     .max(TALK_HISTORY_MAX),
-  dept: z.enum(DEPARTMENTS).optional(),
-  repo: z
-    .string()
-    .regex(/^[A-Za-z0-9._/-]{1,100}$/)
-    .optional(),
+  dept: place(z.enum(DEPARTMENTS)),
+  repo: place(z.string().regex(/^[A-Za-z0-9._/-]{1,100}$/)),
   /** The selected sub-department and block (kun#449): the brain searches there first, then wider. */
-  sub: z
-    .string()
-    .regex(/^[A-Za-z0-9._-]{1,64}$/)
-    .optional(),
-  block: z
-    .string()
-    .regex(/^[A-Za-z0-9._-]{1,64}$/)
-    .optional(),
+  sub: place(z.string().regex(/^[A-Za-z0-9._-]{1,64}$/)),
+  block: place(z.string().regex(/^[A-Za-z0-9._-]{1,64}$/)),
   /** A short note the app builds from the Mac's video ledger (kun#449). Untrusted: the server caps and cleans it, and a bad value is dropped, never a rejected turn. */
   now: z.string().optional().catch(undefined),
 });
 export type TalkRequest = z.infer<typeof talkRequestSchema>;
 
-export const TALK_ERROR_REASONS = ["off", "cap", "billing", "model_error", "invalid"] as const;
+export const TALK_ERROR_REASONS = [
+  "off",
+  "cap",
+  "billing",
+  "model_error",
+  "invalid",
+] as const;
 export type TalkErrorReason = (typeof TALK_ERROR_REASONS)[number];
 
 export type TalkEvent =
@@ -1025,7 +1060,8 @@ export type TalkEvent =
 
 /** A fact proposed for the company brain (.claude/memory/facts/). Routes: /api/machine/brain/{proposals,decide,applied}. */
 export type BrainProposalType = "user" | "feedback" | "project" | "reference";
-export type BrainProposalStatus = "pending" | "accepted" | "rejected" | "applied";
+export type BrainProposalStatus =
+  "pending" | "accepted" | "rejected" | "applied";
 export interface BrainProposal {
   id: string;
   author: string;
@@ -1069,9 +1105,22 @@ export interface AppliedBrainRequest {
 
 // ---- requests to Abdout (CONTRACT.md section 7) ----------------------------------------------------
 
-export const REQUEST_TYPES = ["github.invite", "slack.invite", "crm.user", "neon.member", "mailbox", "gist.share"] as const;
+export const REQUEST_TYPES = [
+  "github.invite",
+  "slack.invite",
+  "crm.user",
+  "neon.member",
+  "mailbox",
+  "gist.share",
+] as const;
 export type RequestType = (typeof REQUEST_TYPES)[number];
-export const REQUEST_STATUSES = ["pending", "approved", "done", "declined", "failed"] as const;
+export const REQUEST_STATUSES = [
+  "pending",
+  "approved",
+  "done",
+  "declined",
+  "failed",
+] as const;
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
 /** POST /api/machine/requests. crm.user needs payload.workspace; it is the "workspace" of the open-request key. */
@@ -1080,10 +1129,19 @@ export const requestCreateSchema = z
     type: z.enum(REQUEST_TYPES),
     payload: z.record(z.string(), z.unknown()).default({}),
   })
-  .refine((v) => JSON.stringify(v.payload).length <= 4000, { message: "payload too large" })
-  .refine((v) => v.type !== "crm.user" || /^[a-z0-9-]{1,40}$/.test(String((v.payload as { workspace?: unknown }).workspace ?? "")), {
-    message: "crm.user needs payload.workspace",
-  });
+  .refine((v) => JSON.stringify(v.payload).length <= 4000, {
+    message: "payload too large",
+  })
+  .refine(
+    (v) =>
+      v.type !== "crm.user" ||
+      /^[a-z0-9-]{1,40}$/.test(
+        String((v.payload as { workspace?: unknown }).workspace ?? ""),
+      ),
+    {
+      message: "crm.user needs payload.workspace",
+    },
+  );
 export type RequestCreate = z.infer<typeof requestCreateSchema>;
 
 /** POST /api/machine/requests/:id/decide (lead or engine). */
@@ -1093,7 +1151,9 @@ export const requestDecideSchema = z.object({
 });
 
 /** POST /api/machine/requests/:id/done|failed (engine). */
-export const requestFinishSchema = z.object({ note: z.string().trim().max(500).optional() });
+export const requestFinishSchema = z.object({
+  note: z.string().trim().max(500).optional(),
+});
 
 export interface MachineRequestView {
   id: string;

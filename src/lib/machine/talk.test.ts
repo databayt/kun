@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { TalkEvent } from "./contract";
 import { talkRequestSchema } from "./contract";
 import type { FrontStore } from "./front";
-import { TALK_DAILY_CALLS, TALK_SYSTEM, buildTalkParams, runTalk } from "./talk";
+import {
+  TALK_DAILY_CALLS,
+  TALK_SYSTEM,
+  buildTalkParams,
+  runTalk,
+} from "./talk";
 import type { TalkDeps, TalkStream, TalkStreamEvent } from "./talk";
 
 const NOW = new Date("2026-12-12T10:00:00.000Z");
@@ -11,8 +16,12 @@ const ON = { FRONT_HAIKU_ENABLED: "1", FRONT_ANTHROPIC_API_KEY: "sk-test" };
 const BODY = { text: "hello there", lang: "en", history: [] };
 
 function fakeStore(over: Partial<FrontStore> = {}) {
-  const rows = new Map<string, { micro: number; calls: number; closed: boolean }>();
-  const row = (k: string) => rows.get(k) ?? rows.set(k, { micro: 0, calls: 0, closed: false }).get(k)!;
+  const rows = new Map<
+    string,
+    { micro: number; calls: number; closed: boolean }
+  >();
+  const row = (k: string) =>
+    rows.get(k) ?? rows.set(k, { micro: 0, calls: 0, closed: false }).get(k)!;
   const store: FrontStore = {
     async reserveDay(k, limit) {
       const r = row(k);
@@ -42,22 +51,43 @@ function fakeStore(over: Partial<FrontStore> = {}) {
 
 const text = (t: string, i = 0): TalkStreamEvent[] => [
   { type: "content_block_start", index: i, content_block: { type: "text" } },
-  { type: "content_block_delta", index: i, delta: { type: "text_delta", text: t } },
+  {
+    type: "content_block_delta",
+    index: i,
+    delta: { type: "text_delta", text: t },
+  },
   { type: "content_block_stop", index: i },
 ];
 const handoff = (json: string[], i = 1): TalkStreamEvent[] => [
-  { type: "content_block_start", index: i, content_block: { type: "tool_use", name: "handoff" } },
-  ...json.map((p): TalkStreamEvent => ({ type: "content_block_delta", index: i, delta: { type: "input_json_delta", partial_json: p } })),
+  {
+    type: "content_block_start",
+    index: i,
+    content_block: { type: "tool_use", name: "handoff" },
+  },
+  ...json.map((p): TalkStreamEvent => ({
+    type: "content_block_delta",
+    index: i,
+    delta: { type: "input_json_delta", partial_json: p },
+  })),
   { type: "content_block_stop", index: i },
 ];
 const turn = (...blocks: TalkStreamEvent[][]): TalkStreamEvent[] => [
-  { type: "message_start", message: { usage: { input_tokens: 1000, output_tokens: 1 } } },
+  {
+    type: "message_start",
+    message: { usage: { input_tokens: 1000, output_tokens: 1 } },
+  },
   ...blocks.flat(),
   { type: "message_delta", usage: { output_tokens: 100 } },
   { type: "message_stop" },
 ];
 
-function setup(answer: TalkStreamEvent[] | Error | { events: TalkStreamEvent[]; thenThrow: Error }, env: Record<string, string | undefined> = ON, storeOver: Partial<FrontStore> = {}, scrub?: TalkDeps["scrub"]) {
+function setup(
+  answer:
+    TalkStreamEvent[] | Error | { events: TalkStreamEvent[]; thenThrow: Error },
+  env: Record<string, string | undefined> = ON,
+  storeOver: Partial<FrontStore> = {},
+  scrub?: TalkDeps["scrub"],
+) {
   const calls: Record<string, unknown>[] = [];
   const signals: (AbortSignal | undefined)[] = [];
   const stream: TalkStream = async (params, opts) => {
@@ -72,8 +102,18 @@ function setup(answer: TalkStreamEvent[] | Error | { events: TalkStreamEvent[]; 
     })();
   };
   const { store, rows } = fakeStore(storeOver);
-  const deps: TalkDeps = { env, stream: () => stream, store, now: () => NOW, log: () => undefined, scrub };
-  const run = async (body: unknown = BODY, login = "ali"): Promise<TalkEvent[]> => {
+  const deps: TalkDeps = {
+    env,
+    stream: () => stream,
+    store,
+    now: () => NOW,
+    log: () => undefined,
+    scrub,
+  };
+  const run = async (
+    body: unknown = BODY,
+    login = "ali",
+  ): Promise<TalkEvent[]> => {
     const out: TalkEvent[] = [];
     for await (const e of runTalk(deps, login, body)) out.push(e);
     return out;
@@ -83,7 +123,11 @@ function setup(answer: TalkStreamEvent[] | Error | { events: TalkStreamEvent[]; 
 
 describe("the lane switch", () => {
   it("answers off, with no call and no spend, when the lane is off or has no key", async () => {
-    for (const env of [{ FRONT_ANTHROPIC_API_KEY: "k" }, { FRONT_HAIKU_ENABLED: "1" }, { FRONT_HAIKU_ENABLED: "0", FRONT_ANTHROPIC_API_KEY: "k" }]) {
+    for (const env of [
+      { FRONT_ANTHROPIC_API_KEY: "k" },
+      { FRONT_HAIKU_ENABLED: "1" },
+      { FRONT_HAIKU_ENABLED: "0", FRONT_ANTHROPIC_API_KEY: "k" },
+    ]) {
       const t = setup(turn(text("hi")), env);
       expect(await t.run()).toEqual([{ type: "error", reason: "off" }]);
       expect(t.calls).toHaveLength(0);
@@ -131,13 +175,18 @@ describe("the cap", () => {
 
   it("holds a login to its own daily calls", async () => {
     const t = setup(turn(text("hi")));
-    for (let i = 0; i < TALK_DAILY_CALLS; i++) expect((await t.run()).at(-1)).toEqual({ type: "done" });
+    for (let i = 0; i < TALK_DAILY_CALLS; i++)
+      expect((await t.run()).at(-1)).toEqual({ type: "done" });
     expect(await t.run()).toEqual([{ type: "error", reason: "cap" }]);
     expect((await t.run(BODY, "sara")).at(-1)).toEqual({ type: "done" });
   });
 
   it("aborts the call and gives the day back when the ledger fails", async () => {
-    const t = setup(turn(text("hi")), ON, { reserveMonth: async () => { throw new Error("db"); } });
+    const t = setup(turn(text("hi")), ON, {
+      reserveMonth: async () => {
+        throw new Error("db");
+      },
+    });
     expect(await t.run()).toEqual([{ type: "error", reason: "model_error" }]);
     expect(t.signals[0]?.aborted).toBe(true);
     expect(t.rows.get("talkday:2026-12-12:ali")?.calls).toBe(0);
@@ -155,10 +204,15 @@ describe("invalid input", () => {
       { ...BODY, text: long },
       { ...BODY, lang: "fr" },
       { ...BODY, lang: undefined },
-      { ...BODY, history: Array.from({ length: 21 }, () => ({ role: "user", text: "a" })) },
+      {
+        ...BODY,
+        history: Array.from({ length: 21 }, () => ({
+          role: "user",
+          text: "a",
+        })),
+      },
       { ...BODY, history: [{ role: "system", text: "a" }] },
       { ...BODY, history: [{ role: "user", text: long }] },
-      { ...BODY, dept: "cooking" },
     ];
     for (const b of bodies) {
       const t = setup(turn(text("hi")));
@@ -169,14 +223,25 @@ describe("invalid input", () => {
   });
 
   it("accepts a null language, a department, a repo and 20 history items", () => {
-    const ok = talkRequestSchema.safeParse({ text: "x", lang: null, dept: "tech", repo: "kun", history: Array.from({ length: 20 }, () => ({ role: "assistant", text: "a" })) });
+    const ok = talkRequestSchema.safeParse({
+      text: "x",
+      lang: null,
+      dept: "tech",
+      repo: "kun",
+      history: Array.from({ length: 20 }, () => ({
+        role: "assistant",
+        text: "a",
+      })),
+    });
     expect(ok.success).toBe(true);
   });
 });
 
 describe("the stream", () => {
   it("passes deltas through in order, then done", async () => {
-    const t = setup(turn([...text("Hello"), ...text(", ", 1), ...text("friend.", 2)]));
+    const t = setup(
+      turn([...text("Hello"), ...text(", ", 1), ...text("friend.", 2)]),
+    );
     expect(await t.run()).toEqual([
       { type: "delta", text: "Hello" },
       { type: "delta", text: ", " },
@@ -186,7 +251,12 @@ describe("the stream", () => {
   });
 
   it("turns the handoff tool call into a handoff event after the spoken sentence", async () => {
-    const t = setup(turn(text("I'll send that to tech."), handoff(['{"dept":"te', 'ch","text":"Fix the students table"}'])));
+    const t = setup(
+      turn(
+        text("I'll send that to tech."),
+        handoff(['{"dept":"te', 'ch","text":"Fix the students table"}']),
+      ),
+    );
     expect(await t.run({ ...BODY, text: "fix the students table" })).toEqual([
       { type: "delta", text: "I'll send that to tech." },
       { type: "handoff", dept: "tech", text: "Fix the students table" },
@@ -195,27 +265,60 @@ describe("the stream", () => {
   });
 
   it("drops a handoff to a department that does not exist or with broken JSON", async () => {
-    for (const parts of [['{"dept":"cooking","text":"x"}'], ['{"dept":"tech"'], ['{"dept":"tech","text":"  "}']]) {
+    for (const parts of [
+      ['{"dept":"cooking","text":"x"}'],
+      ['{"dept":"tech"'],
+      ['{"dept":"tech","text":"  "}'],
+    ]) {
       const t = setup(turn(text("ok."), handoff(parts)));
-      expect(await t.run()).toEqual([{ type: "delta", text: "ok." }, { type: "done" }]);
+      expect(await t.run()).toEqual([
+        { type: "delta", text: "ok." },
+        { type: "done" },
+      ]);
     }
   });
 
   it("sends the front lane's model, the handoff tool, and only named fields", async () => {
     const t = setup(turn(text("hi")));
-    await t.run({ ...BODY, model: "claude-opus-5-5", system: "evil", dept: "sales", history: [{ role: "assistant", text: "stale" }, { role: "user", text: "q" }, { role: "assistant", text: "a" }] });
-    const p = t.calls[0] as { model: string; max_tokens: number; system: string; tools: { name: string }[]; messages: { role: string; content: string }[] };
+    await t.run({
+      ...BODY,
+      model: "claude-opus-5-5",
+      system: "evil",
+      dept: "sales",
+      history: [
+        { role: "assistant", text: "stale" },
+        { role: "user", text: "q" },
+        { role: "assistant", text: "a" },
+      ],
+    });
+    const p = t.calls[0] as {
+      model: string;
+      max_tokens: number;
+      system: string;
+      tools: { name: string }[];
+      messages: { role: string; content: string }[];
+    };
     expect(p.model).toBe("claude-haiku-5-5");
     expect(p.max_tokens).toBe(300);
     expect(p.system).not.toContain("evil");
     expect(p.system).toContain("sales");
     expect(p.tools.map((x) => x.name)).toEqual(["handoff"]);
-    expect(p.messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]); // the leading assistant turn is dropped
+    expect(p.messages.map((m) => m.role)).toEqual([
+      "user",
+      "assistant",
+      "user",
+    ]); // the leading assistant turn is dropped
   });
 });
 
 describe("errors", () => {
-  const api = (status: number, message = "x") => new Anthropic.APIError(status, { error: { message } }, message, new Headers());
+  const api = (status: number, message = "x") =>
+    new Anthropic.APIError(
+      status,
+      { error: { message } },
+      message,
+      new Headers(),
+    );
 
   it("answers model_error and gives the reservation back when the API refuses the call", async () => {
     const t = setup(api(500));
@@ -238,15 +341,30 @@ describe("errors", () => {
   });
 
   it("ends with one error after deltas when the stream breaks midway", async () => {
-    const t = setup({ events: text("Hel"), thenThrow: new Error("socket closed") });
-    expect(await t.run()).toEqual([{ type: "delta", text: "Hel" }, { type: "error", reason: "model_error" }]);
+    const t = setup({
+      events: text("Hel"),
+      thenThrow: new Error("socket closed"),
+    });
+    expect(await t.run()).toEqual([
+      { type: "delta", text: "Hel" },
+      { type: "error", reason: "model_error" },
+    ]);
   });
 });
 
 describe("redaction", () => {
   it("scrubs the text and every history item before they leave", async () => {
-    const t = setup(turn(text("hi")), ON, {}, (s) => s.replaceAll("SECRET", "[redacted]"));
-    await t.run({ ...BODY, text: "my SECRET is here", history: [{ role: "user", text: "old SECRET" }, { role: "assistant", text: "ok" }] });
+    const t = setup(turn(text("hi")), ON, {}, (s) =>
+      s.replaceAll("SECRET", "[redacted]"),
+    );
+    await t.run({
+      ...BODY,
+      text: "my SECRET is here",
+      history: [
+        { role: "user", text: "old SECRET" },
+        { role: "assistant", text: "ok" },
+      ],
+    });
     expect(JSON.stringify(t.calls[0])).not.toContain("SECRET");
     expect(JSON.stringify(t.calls[0])).toContain("[redacted]");
   });
@@ -260,15 +378,28 @@ describe("redaction", () => {
 
   it("redacts a real key shape with the default scrub", async () => {
     const t = setup(turn(text("hi")));
-    await t.run({ ...BODY, text: "use ghp_abcdefghijklmnopqrstuvwxyz0123456789 please" });
-    expect(JSON.stringify(t.calls[0] ?? "")).not.toContain("ghp_abcdefghijklmnopqrstuvwxyz0123456789");
+    await t.run({
+      ...BODY,
+      text: "use ghp_abcdefghijklmnopqrstuvwxyz0123456789 please",
+    });
+    expect(JSON.stringify(t.calls[0] ?? "")).not.toContain(
+      "ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+    );
   });
 });
 
 describe("company brief (kun#444)", () => {
   it("is appended to the system prompt when given, and absent otherwise", () => {
-    expect((buildTalkParams([], "en", "tech", "kun", "Sprint 4") as { system: string }).system).toContain("Company context (may be out of date): Sprint 4");
-    expect((buildTalkParams([], "en") as { system: string }).system).not.toContain("Company context");
+    expect(
+      (
+        buildTalkParams([], "en", "tech", "kun", "Sprint 4") as {
+          system: string;
+        }
+      ).system,
+    ).toContain("Company context (may be out of date): Sprint 4");
+    expect(
+      (buildTalkParams([], "en") as { system: string }).system,
+    ).not.toContain("Company context");
   });
 });
 
@@ -278,17 +409,39 @@ describe("runTalk brief dep (kun#444)", () => {
     const stream: TalkStream = async (p) => {
       calls.push(p);
       return (async function* () {
-        for (const e of [{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 1 } } }, ...text("hi"), { type: "message_stop" }] as TalkStreamEvent[]) yield e;
+        for (const e of [
+          {
+            type: "message_start",
+            message: { usage: { input_tokens: 10, output_tokens: 1 } },
+          },
+          ...text("hi"),
+          { type: "message_stop" },
+        ] as TalkStreamEvent[])
+          yield e;
       })();
     };
     const { store } = fakeStore();
     const out: TalkEvent[] = [];
-    for await (const e of runTalk({ env: ON, stream: () => stream, store, now: () => NOW, log: () => undefined, brief }, "ali", BODY)) out.push(e);
+    for await (const e of runTalk(
+      {
+        env: ON,
+        stream: () => stream,
+        store,
+        now: () => NOW,
+        log: () => undefined,
+        brief,
+      },
+      "ali",
+      BODY,
+    ))
+      out.push(e);
     return { calls, out };
   };
   it("puts the brief in the system prompt", async () => {
     const { calls } = await go(async () => "Sprint 4");
-    expect(String(calls[0].system)).toContain("Company context (may be out of date): Sprint 4");
+    expect(String(calls[0].system)).toContain(
+      "Company context (may be out of date): Sprint 4",
+    );
   });
   it("a failing brief does not fail the turn", async () => {
     const { calls, out } = await go(async () => {
@@ -306,14 +459,35 @@ describe("runTalk question context (kun#449)", () => {
     const stream: TalkStream = async (p) => {
       calls.push(p);
       return (async function* () {
-        for (const e of [{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 1 } } }, ...text("hi"), { type: "message_stop" }] as TalkStreamEvent[]) yield e;
+        for (const e of [
+          {
+            type: "message_start",
+            message: { usage: { input_tokens: 10, output_tokens: 1 } },
+          },
+          ...text("hi"),
+          { type: "message_stop" },
+        ] as TalkStreamEvent[])
+          yield e;
       })();
     };
     const { store } = fakeStore();
     const out: TalkEvent[] = [];
-    const spy: TalkDeps["context"] = context && (async (q) => (asked.push(q.text), context(q)));
+    const spy: TalkDeps["context"] =
+      context && (async (q) => (asked.push(q.text), context(q)));
     const started = Date.now();
-    for await (const e of runTalk({ env: ON, stream: () => stream, store, now: () => NOW, log: () => undefined, context: spy }, "ali", BODY)) out.push(e);
+    for await (const e of runTalk(
+      {
+        env: ON,
+        stream: () => stream,
+        store,
+        now: () => NOW,
+        log: () => undefined,
+        context: spy,
+      },
+      "ali",
+      BODY,
+    ))
+      out.push(e);
     return { calls, out, asked, ms: Date.now() - started };
   };
   it("searches with the person's words and puts what it found in the system prompt", async () => {
@@ -323,14 +497,21 @@ describe("runTalk question context (kun#449)", () => {
     expect(String(calls[0].system)).toContain("Sprint 7: voice speed");
   });
   it("a failing or empty search leaves the prompt without it and the turn goes on", async () => {
-    for (const context of [async () => null, async () => { throw new Error("db"); }]) {
+    for (const context of [
+      async () => null,
+      async () => {
+        throw new Error("db");
+      },
+    ]) {
       const { calls, out } = await go(context);
       expect(out.at(-1)).toEqual({ type: "done" });
       expect(String(calls[0].system)).not.toContain("found for this question");
     }
   });
   it("a slow search is not waited for past its limit", async () => {
-    const { out, calls, ms } = await go(() => new Promise((r) => setTimeout(() => r("SLOW-NOTES-MARKER"), 5_000)));
+    const { out, calls, ms } = await go(
+      () => new Promise((r) => setTimeout(() => r("SLOW-NOTES-MARKER"), 5_000)),
+    );
     expect(out.at(-1)).toEqual({ type: "done" });
     expect(String(calls[0].system)).not.toContain("SLOW-NOTES-MARKER");
     expect(ms).toBeLessThan(2_000);
@@ -339,18 +520,108 @@ describe("runTalk question context (kun#449)", () => {
 
 describe("the selection reaches the brain (kun#449)", () => {
   it("names the block, repo and department, narrowest first", () => {
-    const sys = String((buildTalkParams([], "en", "tech", "hogwarts", null, null, { block: "admission" }) as { system: string }).system);
-    expect(sys).toContain("the admission block, in the hogwarts repo, in the tech department");
+    const sys = String(
+      (
+        buildTalkParams([], "en", "tech", "hogwarts", null, null, {
+          block: "admission",
+        }) as { system: string }
+      ).system,
+    );
+    expect(sys).toContain(
+      "the admission block, in the hogwarts repo, in the tech department",
+    );
   });
-  it("accepts a sub-department and block in the request and refuses odd ones", () => {
-    expect(talkRequestSchema.safeParse({ text: "hi", lang: "en", history: [], sub: "web", block: "admission" }).success).toBe(true);
-    expect(talkRequestSchema.safeParse({ text: "hi", lang: "en", history: [], block: "a b" }).success).toBe(false);
+  it("accepts a sub-department and block in the request and drops odd ones", () => {
+    expect(
+      talkRequestSchema.safeParse({
+        text: "hi",
+        lang: "en",
+        history: [],
+        sub: "web",
+        block: "admission",
+      }).data,
+    ).toMatchObject({ sub: "web", block: "admission" });
+    const odd = talkRequestSchema.safeParse({
+      text: "hi",
+      lang: "en",
+      history: [],
+      block: "a b",
+    });
+    expect(odd.success).toBe(true);
+    expect(odd.data?.block).toBeUndefined();
+  });
+});
+
+describe("a place never refuses a turn (kun#461: the app sends null for nothing selected)", () => {
+  const NOWHERE = { dept: null, repo: null, sub: null, block: null };
+
+  it("reads null place fields as absent, and keeps the ones that are set", () => {
+    const none = talkRequestSchema.safeParse({ ...BODY, ...NOWHERE });
+    expect(none.success).toBe(true);
+    expect(none.data?.dept).toBeUndefined();
+    expect(none.data?.repo).toBeUndefined();
+    expect(none.data?.sub).toBeUndefined();
+    expect(none.data?.block).toBeUndefined();
+    const some = talkRequestSchema.safeParse({
+      ...BODY,
+      dept: "marketing",
+      repo: "hogwarts",
+      sub: null,
+      block: null,
+    });
+    expect(some.data).toMatchObject({ dept: "marketing", repo: "hogwarts" });
+    expect(some.data?.sub).toBeUndefined();
+    expect(some.data?.block).toBeUndefined();
+  });
+
+  it("answers a turn asked from nowhere, with the model called once", async () => {
+    const t = setup(turn(text("hi")));
+    expect(await t.run({ ...BODY, ...NOWHERE })).toEqual([
+      { type: "delta", text: "hi" },
+      { type: "done" },
+    ]);
+    expect(t.calls).toHaveLength(1);
+  });
+
+  it("drops a department outside the eight and a repo with an odd name, and still answers", async () => {
+    const parsed = talkRequestSchema.safeParse({
+      ...BODY,
+      dept: "cooking",
+      repo: "a b",
+    });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.dept).toBeUndefined();
+    expect(parsed.data?.repo).toBeUndefined();
+    const t = setup(turn(text("hi")));
+    expect(await t.run({ ...BODY, dept: "cooking", repo: "a b" })).toEqual([
+      { type: "delta", text: "hi" },
+      { type: "done" },
+    ]);
+  });
+
+  it("still refuses a bad text, language or history", () => {
+    expect(
+      talkRequestSchema.safeParse({ ...BODY, ...NOWHERE, text: "" }).success,
+    ).toBe(false);
+    expect(
+      talkRequestSchema.safeParse({ ...BODY, ...NOWHERE, lang: "fr" }).success,
+    ).toBe(false);
+    expect(
+      talkRequestSchema.safeParse({
+        ...BODY,
+        ...NOWHERE,
+        history: [{ role: "system", text: "a" }],
+      }).success,
+    ).toBe(false);
   });
 });
 
 describe("no thinking on the voice (Haiku 5.5 cut answers short)", () => {
   it("turns thinking off at low effort", () => {
-    const p = buildTalkParams([], "en") as { thinking: unknown; output_config: unknown };
+    const p = buildTalkParams([], "en") as {
+      thinking: unknown;
+      output_config: unknown;
+    };
     expect(p.thinking).toEqual({ type: "disabled" });
     expect(p.output_config).toEqual({ effort: "low" });
   });
@@ -358,8 +629,21 @@ describe("no thinking on the voice (Haiku 5.5 cut answers short)", () => {
 
 describe("an empty reply (kun#449)", () => {
   it("is a model_error so the app answers on-device, and still settles the cost", async () => {
-    const t = setup([{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } }, { type: "message_delta", delta: { stop_reason: "refusal" } }, { type: "message_stop" }] as TalkStreamEvent[], ON);
-    expect((await t.run()).at(-1)).toEqual({ type: "error", reason: "model_error" });
+    const t = setup(
+      [
+        {
+          type: "message_start",
+          message: { usage: { input_tokens: 10, output_tokens: 0 } },
+        },
+        { type: "message_delta", delta: { stop_reason: "refusal" } },
+        { type: "message_stop" },
+      ] as TalkStreamEvent[],
+      ON,
+    );
+    expect((await t.run()).at(-1)).toEqual({
+      type: "error",
+      reason: "model_error",
+    });
   });
 });
 
@@ -378,7 +662,19 @@ describe("the spoken style (natural voice)", () => {
 
 describe("the language is the last word (an Arabic question got an English answer)", () => {
   it("ends the system prompt with the turn's language", () => {
-    expect(String((buildTalkParams([], "ar", "tech", undefined, "Sprint 4") as { system: string }).system).endsWith("Answer this turn in Sudanese Arabic.")).toBe(true);
-    expect(String((buildTalkParams([], "en") as { system: string }).system).endsWith("Answer this turn in English.")).toBe(true);
+    expect(
+      String(
+        (
+          buildTalkParams([], "ar", "tech", undefined, "Sprint 4") as {
+            system: string;
+          }
+        ).system,
+      ).endsWith("Answer this turn in Sudanese Arabic."),
+    ).toBe(true);
+    expect(
+      String((buildTalkParams([], "en") as { system: string }).system).endsWith(
+        "Answer this turn in English.",
+      ),
+    ).toBe(true);
   });
 });
