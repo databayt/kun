@@ -2299,6 +2299,26 @@ function frictionCmd() {
 
 // `list [--json] [--repo <brand>]` — every project, newest first, with its next stage: what Machine's
 // "Continue" branch lists. A project folder without a readable project.json is skipped.
+// The newest moment the ledger recorded for a film: a stage, a version's stage, an approval or a ship.
+const lastAt = (p) => {
+  const ts = [p.createdAt, p.cdn?.shippedAt, ...(p.approvals ?? []).map((x) => x?.at), ...Object.values(p.stages ?? {}).map((x) => x?.at)]
+  for (const vs of Object.values(p.variantStages ?? {})) for (const x of Object.values(vs ?? {})) ts.push(x?.at)
+  return ts.filter((t) => typeof t === "string" && t).sort().pop() ?? null
+}
+// Each version of a film and whether it is on the CDN, with the master's address once it is: what Machine's film
+// mirror sends to kun (databayt/machine#214). A film with no markets is one version, named by its revision.
+const versionRows = (p) => {
+  if (!variantMode(p)) {
+    const shipped = ["done", "passed"].includes(p.stages?.cdn?.status)
+    const url = p.cdn?.urls?.master
+    return [{ id: p.version, shipped, ...(shipped && typeof url === "string" ? { url } : {}) }]
+  }
+  return variantsOf(p).map((v) => {
+    const shipped = vdone(p, v.id, "cdn")
+    const url = p.cdn?.variants?.[v.id]?.urls?.mp4
+    return { id: v.id, shipped, ...(shipped && typeof url === "string" ? { url } : {}) }
+  })
+}
 function listCmd() {
   const repo = opt("repo")
   const out = []
@@ -2311,7 +2331,7 @@ function listCmd() {
     const next = (vm ? STAGES.filter((x) => !PER_VARIANT.includes(x.key)) : STAGES).find((s) => !p.stages?.[s.key])
     out.push({ id: p.id, title: p.title, brand: p.brand, category: p.category, subject: p.subject, version: p.version, status: p.status,
       createdAt: p.createdAt, next: next ? next.key : vm ? "build" : "done", focus: p.focus ?? [], variants: vm ? variantsOf(p).map((v) => v.id) : p.langs ?? [],
-      identity: p.identity ?? p.brand, markets: p.markets ?? [], langs: p.langs ?? [], dir: join(HOME, d) })
+      identity: p.identity ?? p.brand, markets: p.markets ?? [], langs: p.langs ?? [], updatedAt: lastAt(p), versions: versionRows(p), dir: join(HOME, d) })
   }
   out.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
   if (has("json")) console.log(JSON.stringify(out, null, 2))

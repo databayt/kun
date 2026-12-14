@@ -332,6 +332,34 @@ test("list --json: an array, newest first, filtered by --repo, empty when there 
   assert.deepEqual(JSON.parse(sp("list", "--json", "--repo", "mkan").stdout), [])
 })
 
+// What Machine's film mirror sends to kun (databayt/machine#214): without these two fields the voice knows a film's stage
+// and its gates, and not when it last moved or what is on the CDN.
+test("list --json: a film says when it last changed and which versions are on the CDN", () => {
+  const home = join(root, "list-versions")
+  const sp = (...a) => spawnSync(process.execPath, [PRODUCE, ...a], { encoding: "utf8", env: { ...env, PRODUCE_HOME: home } })
+  const id = JSON.parse(sp("init", "--brand", "hogwarts", "--category", "intro", "--subject", "mirror", "--lang", "ar", "--markets", "sd,sa").stdout).id
+  const row = () => JSON.parse(sp("list", "--json").stdout).find((x) => x.id === id)
+  const file = join(home, id, "project.json")
+  const p = JSON.parse(readFileSync(file, "utf8"))
+  // a new film: every version listed, none shipped, no address; the last change is the last thing the ledger recorded
+  const fresh = row()
+  assert.deepEqual(fresh.versions, p.variants.map((v) => ({ id: v.id, shipped: false })))
+  assert.equal(fresh.versions.length, 2)
+  assert.equal(fresh.updatedAt, [p.createdAt, ...Object.values(p.stages).map((x) => x.at)].sort().pop())
+  // one version on the CDN, the other failed its verify: only the first is shipped and carries the master's address
+  const [a, b] = p.variants.map((v) => v.id)
+  p.variantStages = { [a]: { cdn: { status: "done", file: `cdn:x/${a}`, at: "2026-12-20T10:00:00.000Z" } }, [b]: { cdn: { status: "failed", file: `cdn:x/${b}`, at: "2026-12-19T10:00:00.000Z" } } }
+  p.cdn = { variants: { [a]: { urls: { mp4: `https://cdn.databayt.org/hogwarts/video/intro/mirror/${a}/master.mp4` } }, [b]: { urls: { mp4: `https://cdn.databayt.org/hogwarts/video/intro/mirror/${b}/master.mp4` } } } }
+  p.approvals.push({ gate: "script", version: "V001", by: "tester", at: "2026-12-21T09:00:00.000Z" })
+  writeFileSync(file, JSON.stringify(p, null, 2))
+  const shipped = row()
+  assert.deepEqual(shipped.versions, [{ id: a, shipped: true, url: `https://cdn.databayt.org/hogwarts/video/intro/mirror/${a}/master.mp4` }, { id: b, shipped: false }])
+  assert.equal(shipped.updatedAt, "2026-12-21T09:00:00.000Z")
+  // a film with no markets is one version, named by its revision
+  const plain = JSON.parse(sp("init", "--brand", "hogwarts", "--category", "intro", "--subject", "plain", "--lang", "ar").stdout).id
+  assert.deepEqual(JSON.parse(sp("list", "--json").stdout).find((x) => x.id === plain).versions, [{ id: "V001", shipped: false }])
+})
+
 // ---- lock / plan / mirror ----------------------------------------------------------------------
 const lockHome = join(root, "lock-projects")
 const lockStub = join(root, "lock-stub")

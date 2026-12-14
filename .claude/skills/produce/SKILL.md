@@ -45,7 +45,7 @@ $P readiness [--fix] [--json]   # ffmpeg, blender, filmcraft-cli, mlx_whisper, u
 $P init … --from-reference clip.mp4   # | from-reference <ID> clip.mp4: copy to 02-research/reference/, whisper transcript.srt, contact.png, seed 03-script/script.md; research = "seeded"
 $P from-reference <ID> clip.mp4 --voiceover [--variant sd-ar|--all]   # + the video's audio as 48 kHz mono wav in 07-audio/voiceover/<variant>.wav; recorded in project.json voice.<variant>
 $P status <ID> --json           # stage_list, variants grid, gates, next, urls, paths (shot-list, asset-manifest), voice: what the Kun app's production strip reads
-$P list --json [--repo hogwarts]   # every project with next stage, focus, variants
+$P list --json [--repo hogwarts]   # every project with next stage, focus, variants, last change, versions on the CDN
 $P stalled [--hours 48] [--json]   # films whose next action is a human gate (script|look|version|publish) waiting longer than N hours
 $P friction [--create]          # unfiled bullets of every 09-quality/friction.md as one issue draft (dept:video, P2); --create files it and remembers the items
 $P doc <ID> <plan|script|storyboard|look> [--file <rel>] [--json]   # read-only: the stage Markdown as a ready Claude Docs payload (birth + fills + record command); the agent makes the Docs MCP calls
