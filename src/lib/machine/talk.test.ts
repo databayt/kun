@@ -1,12 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import type { TalkEvent } from "./contract";
-import { talkRequestSchema } from "./contract";
+import { SUBDEPARTMENTS, talkRequestSchema } from "./contract";
 import type { FrontStore } from "./front";
 import {
   TALK_DAILY_CALLS,
   TALK_SYSTEM,
   buildTalkParams,
+  handoffDept,
   runTalk,
 } from "./talk";
 import type { TalkDeps, TalkStream, TalkStreamEvent } from "./talk";
@@ -274,6 +275,29 @@ describe("the stream", () => {
       { type: "handoff", dept: "tech", text: "Fix the students table" },
       { type: "done" },
     ]);
+  });
+
+  it("sends a handoff for a sub-department to its department (kun#471)", async () => {
+    for (const [named, owner] of [
+      ["web", "tech"],
+      ["Mobile", "tech"],
+      [" social ", "marketing"],
+      ["tech", "tech"],
+    ]) {
+      const t = setup(
+        turn(text("ok."), handoff([JSON.stringify({ dept: named, text: "Fix it" })])),
+      );
+      expect(await t.run()).toEqual([
+        { type: "delta", text: "ok." },
+        TIMING,
+        { type: "handoff", dept: owner, text: "Fix it" },
+        { type: "done" },
+      ]);
+    }
+    for (const [sub, owner] of Object.entries(SUBDEPARTMENTS))
+      expect(handoffDept(sub)).toBe(owner);
+    for (const bad of ["cooking", "", 7, null, undefined, "constructor", "toString"])
+      expect(handoffDept(bad)).toBeNull();
   });
 
   it("drops a handoff to a department that does not exist or with broken JSON", async () => {

@@ -11,7 +11,7 @@ import { screenBlock, chatCount } from "./talk-screen";
 import { whereLine } from "./talk-where";
 import type { Place } from "./talk-where";
 import Anthropic from "@anthropic-ai/sdk";
-import { DEPARTMENTS, talkRequestSchema } from "./contract";
+import { DEPARTMENTS, SUBDEPARTMENTS, talkRequestSchema } from "./contract";
 import type {
   Department,
   TalkBriefFrom,
@@ -132,6 +132,17 @@ export interface TalkDeps {
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 const isDept = (v: unknown): v is Department =>
   typeof v === "string" && (DEPARTMENTS as readonly string[]).includes(v);
+/**
+ * The department a hand-off goes to. The model names the team it means, and that is often a sub-department ("web",
+ * "social"): its work goes to its department. Before kun#471 such a call was dropped after the voice had already said
+ * "I'll send that to web". A name that is neither is still dropped.
+ */
+export function handoffDept(v: unknown): Department | null {
+  if (typeof v !== "string") return null;
+  const name = v.trim().toLowerCase();
+  if (isDept(name)) return name;
+  return Object.hasOwn(SUBDEPARTMENTS, name) ? SUBDEPARTMENTS[name as keyof typeof SUBDEPARTMENTS] : null;
+}
 
 export const TALK_BRIEF_TIMEOUT_MS = 2_500;
 /** The question's own knowledge search waits at most this long: it is one indexed query next to the database. */
@@ -445,10 +456,11 @@ export async function* runTalk(
             dept?: unknown;
             text?: unknown;
           };
-          if (isDept(v.dept) && typeof v.text === "string" && v.text.trim()) {
+          const dept = handoffDept(v.dept);
+          if (dept && typeof v.text === "string" && v.text.trim()) {
             said = true;
             const first = firstWord();
-            yield { type: "handoff", dept: v.dept, text: v.text.trim() };
+            yield { type: "handoff", dept, text: v.text.trim() };
             if (first) yield first;
           }
         } catch {
