@@ -90,7 +90,8 @@ export function filmFrom(status, project, variant) {
   const shipRec = project?.cdn?.variants?.[variant] ?? null
   const done = (s) => ["done", "passed", "approved"].includes(String(s))
   const urls = shipRec?.urls ?? {}
-  const seconds = Number(shipRec?.seconds ?? shipRec?.durationSeconds ?? shipRec?.duration ?? NaN)
+  // `ship` records durationSec; the other names are older ledgers
+  const seconds = Number(shipRec?.durationSec ?? shipRec?.seconds ?? shipRec?.durationSeconds ?? shipRec?.duration ?? NaN)
   return {
     id: status?.id,
     variant,
@@ -98,7 +99,8 @@ export function filmFrom(status, project, variant) {
     version: shipRec?.version ?? status?.version,
     shipped: !!v && done(v.stages?.cdn) && !!shipRec,
     approved: !!status?.gates?.version && !!v && done(v.stages?.approval),
-    url: urls.mp4 ?? urls.video ?? urls.master ?? shipRec?.url ?? null,
+    // a link is opened on a phone: the web rendition (720 px, faststart) when the film shipped one, else the master
+    url: urls.web ?? urls.mp4 ?? urls.video ?? urls.master ?? shipRec?.url ?? null,
     poster: urls.poster ?? shipRec?.poster ?? null,
     seconds,
   }

@@ -93,3 +93,15 @@ test("show prints media.video and the HEAD answer, or skips it offline", async (
   assert.match((await show({ funnel: f, head: async () => "200 video/mp4" })).text, /URL: 200 video\/mp4/)
   assert.match((await show({ funnel: join(dir, "none.json") })).text, /no funnel file/)
 })
+
+test("filmFrom reads the record `produce ship` writes: durationSec, and the web rendition before the master", async () => {
+  const { filmFrom } = await import("./video-funnel.mjs")
+  const status = { id: "f", version: "V001", gates: { version: { by: "x" } }, variants: [{ id: "sd-ar", stages: { cdn: "done", approval: "done" } }] }
+  const urls = { mp4: "https://cdn.databayt.org/b/video/t/s/sd-ar/fb-9x16.mp4", web: "https://cdn.databayt.org/b/video/t/s/sd-ar/web-720.mp4", poster: "https://cdn.databayt.org/b/video/t/s/sd-ar/poster.webp" }
+  const film = filmFrom(status, { cdn: { variants: { "sd-ar": { version: "V001", durationSec: 87, urls } } } }, "sd-ar")
+  assert.equal(film.seconds, 87)
+  assert.equal(film.url, urls.web)
+  assert.equal(film.shipped && film.approved, true)
+  const { web, ...noWeb } = urls
+  assert.equal(filmFrom(status, { cdn: { variants: { "sd-ar": { version: "V001", durationSec: 87, urls: noWeb } } } }, "sd-ar").url, urls.mp4)
+})
