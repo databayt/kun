@@ -7,7 +7,7 @@ description: "The social pipeline from the Kun app: how a post moves, the blocks
 
 > One post goes to every platform of its brand: Facebook, Instagram and, for a reel, TikTok. A person approves it once in the Kun app, kun's queue holds the date, and the senders deliver. The queue never runs dry: every brand keeps three weeks of posts scheduled, and a weekly refill readies the next drafts for review. Balqalam (Hogwarts) runs first; Mkan joins on the same pipeline.
 
-The first post the app sent by itself was the Balqalam reel on 10 December 2026 at 20:30, and it was checked as a logged-out viewer. This page tracks the pipeline from there. Work: [#357](https://github.com/databayt/kun/issues/357).
+The first post the app sent by itself was the Balqalam reel on 10 December 2026 at 20:30, and it was checked as a logged-out viewer. This page tracks the pipeline from there. It started under [#357](https://github.com/databayt/kun/issues/357). Open work: posts going out on their dates ([#412](https://github.com/databayt/kun/issues/412)) and queue controls ([#401](https://github.com/databayt/kun/issues/401)).
 
 ## The workflow
 
@@ -21,7 +21,7 @@ The first post the app sent by itself was the Balqalam reel on 10 December 2026 
 | 6 | Check | The post is opened as a logged-out viewer | [The visibility check](#the-visibility-check) |
 | 7 | Measure | Reach and plays per post and platform | `/measure`, `api/social/metrics` |
 
-Nothing is published without a person's yes. A post that may have gone out but did not answer (a timeout after the publish call) is never sent again: it is marked `unknown:` for a person to look.
+Today nothing is published without a person's yes; the automatic gate in [the loop plan](/docs/social/loop) is not built. A post that may have gone out but did not answer (a timeout after the publish call) is never sent again: it is marked `unknown:` for a person to look.
 
 ## The building blocks
 
@@ -39,7 +39,25 @@ Nothing is published without a person's yes. A post that may have gone out but d
 | Pack importer | `scripts/social-pack.mjs` | Live; writes a `.jpg` beside every `.png` |
 | Weekly refill | `scripts/refill-queue.sh`, Sundays 06:00 | Built (12-11) |
 | Mkan feeder | mkan `scripts/crm/social-queue.ts` | Plan mode only: waits on broker consent for Facebook and Instagram |
-| Kun app Social menu | machine repo | Released 0.3.10; stock banner owed |
+| Kun app Social queue | machine repo, `src/components/social/` | Released in 0.3.15, newer changes on `main`; stock banner owed. See [The queue in the Kun app](#the-queue-in-the-kun-app) |
+
+## The queue in the Kun app
+
+Open the Social tab's **Queue** in the composer's settings. Each slide is one post: its words, its date, its media, and an AD marker when an ad applies. A state shows only when it is not the usual scheduled one. Click a post to open it.
+
+**config queue**, under the slides, lists the posts of the brand picked under the card. Press and hold a scheduled post, or a waiting post with a date, and drag it: the dates stay and the posts take them in the new order. Click the date under a post to change it.
+
+The **…** menu on an open post offers only what its state allows. Delete is always last.
+
+| State | Actions |
+| --- | --- |
+| Waiting | Edit, Schedule, Send, platforms, Review, Media, Rewrite, Copy, Delete (asks why) |
+| Scheduled | Edit, Pause, Time, Media, Return, Copy, Delete |
+| Paused (not sent until resumed) | Edit, Resume, Time, Media, Copy, Delete |
+| Failed | Edit, Reason, Return, Rewrite, Copy, Delete |
+| Published | Open, Copy |
+
+A failed post is not edited in place: saving the edit returns it to the drafts with the new words. The app's latest release is 0.3.15; the menu order, editing a failed post and drag to reorder are on `main` and reach people with the next one.
 
 ## Which platform gets what
 

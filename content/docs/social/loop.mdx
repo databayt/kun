@@ -19,7 +19,7 @@ Built means it runs today. **Planned** means the code does not exist yet and the
 | 2 | Master post | One bilingual draft, Arabic first, with media | Built |
 | 3 | Per-platform variants | A rule per network: **tweak**, **share** or **skip** | Partly built. Fan-out exists, the rewrite is planned |
 | 4 | Auto-approve gate | The craft check plus media-qa replace the human yes | Planned. Today a person approves |
-| 5 | Queue per platform | One queue per network, with pause, edit and date | Partly built. No `paused` status yet |
+| 5 | Queue per platform | One queue per network, with pause, edit and date | Partly built. Pause, edit and date are on `main` |
 | 6 | Publish drain | Sends what is due | Built |
 | 7 | Substitute refill | Each send readies one replacement | Planned. Today the refill is weekly |
 | 8 | Digest every 10 | Score the last 10, write `learned.md`, bump to v+1 | Planned |
@@ -64,8 +64,8 @@ A draft passes without a person when it passes two checks: the craft rules (regi
 
 One queue per brand and network. The Machine queue is `machine/src/components/social/queue-manager.tsx`, fed by `GET /api/machine/social/queue` and `/api/machine/social/schedule`.
 
-- Built: list, approve, reschedule through the schedule route.
-- **Planned:** a `paused` value on `VariantStatus` (an additive Prisma migration), edit routes for text, media and date, a platform selector instead of a chip wall, and a layout as wide as the chat column (`max-w-3xl`), media first and then the text. The drain skips paused variants.
+- Built (on `main`): list, approve, reschedule, edit text and media, set a date, pause and resume. `VariantStatus` has a `paused` value and the drain skips it. See [The queue in the Kun app](/docs/marketing/social#the-queue-in-the-kun-app).
+- **Planned:** a platform selector.
 
 ## Station 6: publish drain
 
