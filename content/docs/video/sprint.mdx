@@ -22,26 +22,52 @@ The `sprint` skill makes one sprint for one sub-department, for example `video.p
 
 Each task is one day of agent work or less. A human gate, such as a deploy or a delete, is a task of its own. The sprint file is `departments/sprint.json`, and `node .claude/scripts/sprint.mjs current` prints the sprint that holds today.
 
-## Current work as stories
+## The sprint today
 
-No sprint is filed yet for Video, sub-department Production. These are the stories the department is working on. All of them are open on 2026-12-14.
+Video, sub-department Production, has a sprint: sprint 4, from 2026-12-13 to 2026-12-26, "the first film out". It is in `departments/sprint.json` under `video.production`.
 
-| Story | Issue |
+**Goal.** One film on the CDN and in a sales message, the mkan reels on the film line, and the Kun app driving both.
+
+**Done when**
+
+- One Hogwarts film version answers on `cdn.databayt.org`, is listed in `video/index.json`, and is the video of the funnel message for its market.
+- The mkan TikTok jobs are green for five posting days and every reel is a `listing` film in the ledger.
+- The Video menu in the Kun app shows Films, Queue, Stages, Network, New, Format, Style, Tools and Jobs in both languages.
+- The voice answers where a film is and which gate waits, on a Mac that has the ledger and on one that does not.
+- `produce readiness` passes on the engine Mac.
+
+| Epic | Stories |
 | --- | --- |
-| Video docs: one vocabulary and one-word pages | databayt/kun#452 |
-| Fix the top five frictions the productions reported | databayt/kun#419 |
-| Balqalam intro film: fix the offline claim, pass QA and publish | databayt/kun#418 |
-| Test drive: the Kun intro film through the app, file the friction | databayt/kun#443 |
-| Video line as a living network: map, docs, app scanner, test drive | databayt/kun#440 |
-| Video network map as data | databayt/kun#441 |
-| Living docs page for the video network, Arabic and English | databayt/kun#442 |
-| TikTok upload loses its browser tab to the inbox pass | databayt/mkan#136 |
-| Job health: the mkan evening TikTok slot could not post | databayt/mkan#142 |
+| A Hogwarts film on the CDN and in the funnel | The intro film gets an approved master · The film ships and enters the funnel message · The waiting gates get an answer |
+| The mkan reels move onto the film line | The TikTok jobs are green · Every reel is a film in the ledger · A daily series runs on one standing approval · Render, QA, CDN and publish go through the line |
+| The Kun app drives the department | The Video menu shows Queue, Tools and Jobs · The voice knows the films · The Kun intro film is made from the app |
+| One source per fact, and room to work | The Mac is ready to render · Stages and video links each live in one file · Paid tools are decided one by one · Sales can ask for a video from a deal |
+
+The sprint has 27 tasks. Ten of them are a person's: a signature at a gate, a delete, a deploy or a purchase decision. Each of those is its own task and carries the command to run.
+
+```bash
+node .claude/scripts/sprint.mjs mirror --sub video.production --sprint 4 --dry-run   # the 45 issues it would file
+node .claude/scripts/sprint.mjs mirror --sub video.production --sprint 4 --create    # file them
+```
+
+### Filed or not
+
+The sprint is written but its issues are not filed. Filing gives every task the labels `queue` and `auto`, and the engine's queue runs such an issue by itself. Video is in toolkit mode: a person drives it and autopilot is off. So the owner files the sprint when he wants its tasks to run on the clock. Until then the work is tracked on the issues that exist:
+
+| Work | Issue |
+| --- | --- |
+| The intro film: fix the offline claim, pass QA and publish | databayt/kun#418 |
+| Test drive: the Kun intro film through the app | databayt/kun#443 |
+| The voice knows the films | databayt/kun#449, databayt/machine#214 |
+| The Video menu: Queue, Tools and Jobs | databayt/machine#212 |
+| Plugins, apps and in-app docs | databayt/machine#213 |
+| The TikTok jobs: the lost tab and the slot that could not post | databayt/mkan#136, databayt/mkan#142 |
+| Post every slot for five days | databayt/mkan#138 |
 
 ## Next
 
-- The sprint for Video, sub-department Production, will be made with the `sprint` skill once the docs under kun#452 are in. Its stories will be the phases of the video plan, and the table above will become its list.
-- The Kun app will show the sprint in the Production part of the Video menu.
+- The Kun app shows the sprint in the Production part of the Video menu once its issues are filed.
+- The `sub-tick` job runs a sub-department only when it is enrolled (`engine.json`, `jobs.sub-tick.subs`). Video is not enrolled.
 
 ## Read next
 

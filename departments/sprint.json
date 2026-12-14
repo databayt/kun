@@ -5137,6 +5137,916 @@
           ]
         }
       ]
+    },
+    {
+      "number": 4,
+      "sub": "video.production",
+      "title": "Video — the first film out",
+      "start": "2026-12-13",
+      "end": "2026-12-26",
+      "goal": {
+        "en": "One film on the CDN and in a sales message, the mkan reels on the film line, and the Kun app driving both.",
+        "ar": "فيلم واحد على شبكة التوزيع وفي رسالة مبيعات، وريلز مكان على خط الأفلام، وتطبيق كن يقود الاثنين."
+      },
+      "goals": [],
+      "dod": [
+        "One Hogwarts film version answers on cdn.databayt.org, is listed in video/index.json, and is the video of the funnel message for its market",
+        "The mkan TikTok jobs are green for five posting days and every reel is a listing film in the ledger",
+        "The Video menu in the Kun app shows Films, Queue, Stages, Network, New, Format, Style, Tools and Jobs in both languages",
+        "The voice answers where a film is and which gate waits, on a Mac that has the ledger and on one that does not",
+        "produce readiness passes on the engine Mac"
+      ],
+      "metrics": [
+        "Film versions shipped to the CDN (from 0)",
+        "Days a gate waits for a signature (oldest today: 21)",
+        "TikTok slots posted out of slots scheduled, per day",
+        "Reels recorded in the ledger out of reels posted",
+        "Free disk on the engine Mac in GB (at least 15)"
+      ],
+      "epics": [
+        {
+          "id": "vid-e1",
+          "title": "A Hogwarts film on the CDN and in the funnel",
+          "goal": "The first film leaves the line and a school receives it"
+        },
+        {
+          "id": "vid-e2",
+          "title": "The mkan reels move onto the film line",
+          "goal": "The only pipeline that posts is recorded, checked and shipped like any film, and posting never stops"
+        },
+        {
+          "id": "vid-e3",
+          "title": "The Kun app drives the department",
+          "goal": "A person runs video from the menu and by voice"
+        },
+        {
+          "id": "vid-e4",
+          "title": "One source per fact, and room to work",
+          "goal": "The Mac is ready to render and each fact lives in one file"
+        }
+      ],
+      "stories": [
+        {
+          "id": "vid-s1",
+          "epic": "vid-e1",
+          "title": "The intro film gets an approved master",
+          "dod": [
+            "The sd-ar version of the intro film passes QA and its version gate is signed by a person"
+          ]
+        },
+        {
+          "id": "vid-s2",
+          "epic": "vid-e1",
+          "title": "The film ships and enters the funnel message",
+          "dod": [
+            "produce ship --verify is green and the funnel's video is the shipped file"
+          ]
+        },
+        {
+          "id": "vid-s3",
+          "epic": "vid-e1",
+          "title": "The waiting gates get an answer",
+          "dod": [
+            "No gate has waited longer than three days"
+          ]
+        },
+        {
+          "id": "vid-s4",
+          "epic": "vid-e2",
+          "title": "The TikTok jobs are green",
+          "dod": [
+            "runs.sh shows every mkan TikTok job ok for five posting days"
+          ]
+        },
+        {
+          "id": "vid-s5",
+          "epic": "vid-e2",
+          "title": "Every reel is a film in the ledger",
+          "dod": [
+            "Each posted reel is a listing film in produce list, and Films shows one row per day"
+          ]
+        },
+        {
+          "id": "vid-s6",
+          "epic": "vid-e2",
+          "title": "A daily series runs on one standing approval",
+          "dod": [
+            "A type that declares the series gate mode passes script, look and publish on a standing approval a person signed, and a new card template reopens them"
+          ]
+        },
+        {
+          "id": "vid-s7",
+          "epic": "vid-e2",
+          "title": "Render, QA, CDN and publish go through the line",
+          "dod": [
+            "A reel posted to TikTok came from the line and has a CDN URL; the old render path is deleted after five days side by side"
+          ]
+        },
+        {
+          "id": "vid-s8",
+          "epic": "vid-e3",
+          "title": "The Video menu shows Queue, Tools and Jobs",
+          "dod": [
+            "The three tabs draw real rows in the app in both languages"
+          ]
+        },
+        {
+          "id": "vid-s9",
+          "epic": "vid-e3",
+          "title": "The voice knows the films",
+          "dod": [
+            "A spoken question about a film names its stage and the waiting gate"
+          ]
+        },
+        {
+          "id": "vid-s10",
+          "epic": "vid-e3",
+          "title": "The Kun intro film is made from the app",
+          "dod": [
+            "The film is started and driven from the Video menu, and every friction is filed"
+          ]
+        },
+        {
+          "id": "vid-s11",
+          "epic": "vid-e4",
+          "title": "The Mac is ready to render",
+          "dod": [
+            "produce readiness passes: disk, browsers, tools"
+          ]
+        },
+        {
+          "id": "vid-s12",
+          "epic": "vid-e4",
+          "title": "Stages and video links each live in one file",
+          "dod": [
+            "The ledger script reads the stage table, and the support video list is generated from the catalogue"
+          ]
+        },
+        {
+          "id": "vid-s13",
+          "epic": "vid-e4",
+          "title": "Paid tools are decided one by one",
+          "dod": [
+            "Each staged paid tool has a decision entry: buy, wait or drop"
+          ]
+        },
+        {
+          "id": "vid-s14",
+          "epic": "vid-e4",
+          "title": "Sales can ask for a video from a deal",
+          "dod": [
+            "Sales > Pitch has a choice that opens a film request carrying the deal"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "vp-intro-look",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Intro film: finish the visual stage and stop at the look gate",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s1",
+          "outcome": "The sd-ar intro film has its visual manifest and waits at the look gate.",
+          "acceptance": [
+            "Real captures prove every claim on screen; the offline claim is gone",
+            "Illustrative scenes are flagged illustrative",
+            "The film waits at the look gate; nothing is approved by the line"
+          ],
+          "evidence": "produce status hogwarts-intro-introduction-v001 shows visual done and the look gate waiting"
+        },
+        {
+          "id": "vp-intro-look-sign",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Owner: sign or reject the look of the intro film",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-intro-look"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s1",
+          "outcome": "The look gate of the intro film has a person's answer.",
+          "acceptance": [
+            "! node ~/.claude/skills/produce/scripts/produce.mjs approve hogwarts-intro-introduction-v001 --gate look --by <login>",
+            "A no is written with produce reject and its reason, and the film goes back to the visual stage"
+          ],
+          "evidence": "The ledger shows the look gate signed, with a name and a date"
+        },
+        {
+          "id": "vp-intro-master",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Intro film: voice, edit, render and QA for the sd-ar version",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-intro-look-sign"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s1",
+          "outcome": "The sd-ar version has a rendered master that passed media QA.",
+          "acceptance": [
+            "The narration uses the Sudanese preset and its lines come from produce lines",
+            "Captions pass the caption check; loudness is within the delivery standard",
+            "media-qa signs the report; the version gate waits for a person"
+          ],
+          "evidence": "The QA report of the version, and the master file in the film folder"
+        },
+        {
+          "id": "vp-intro-version-sign",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Owner: sign or reject the sd-ar version of the intro film",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-intro-master"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s1",
+          "outcome": "The version gate has a person's answer.",
+          "acceptance": [
+            "! node ~/.claude/skills/produce/scripts/produce.mjs approve hogwarts-intro-introduction-v001 --gate version --variant sd-ar --by <login>",
+            "A no is written with produce reject and its reason, and the version goes back to the edit"
+          ],
+          "evidence": "The ledger shows the version gate signed"
+        },
+        {
+          "id": "vp-intro-ship",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Intro film: ship the approved version and verify it on the CDN",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-intro-version-sign"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s2",
+          "outcome": "The master, the web rendition, the poster and the captions answer on the CDN and the catalogue lists them.",
+          "acceptance": [
+            "produce ship --verify is green",
+            "video/index.json lists the version with its revision",
+            "The video-cdn job stays ok on its next run"
+          ],
+          "evidence": "produce ship --verify output, and curl -I on the master, poster, captions and video/index.json"
+        },
+        {
+          "id": "vp-intro-funnel",
+          "dept": "video",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Owner: put the shipped film in the funnel message",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-intro-ship"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s2",
+          "outcome": "The funnel's video for the Sudan market is the shipped film.",
+          "acceptance": [
+            "Read the diff: node ~/kun/scripts/video-funnel.mjs link hogwarts-intro-introduction-v001 --variant sd-ar",
+            "! node ~/kun/scripts/video-funnel.mjs link hogwarts-intro-introduction-v001 --variant sd-ar --apply"
+          ],
+          "evidence": "The diff of variants.json and the Sales queue preview showing the new video"
+        },
+        {
+          "id": "vp-gates-answer",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Owner: answer the two gates that wait today",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s3",
+          "outcome": "The script gate of the long intro film and the look gate of the finance tutorial are signed or rejected.",
+          "acceptance": [
+            "! node ~/.claude/skills/produce/scripts/produce.mjs approve hogwarts-intro-long-sd-v001 --gate script --by <login>",
+            "! node ~/.claude/skills/produce/scripts/produce.mjs approve hogwarts-tutorial-finance-v001 --gate look --by <login>",
+            "A no is written with produce reject and its reason"
+          ],
+          "evidence": "video-jobs gates prints nothing waiting"
+        },
+        {
+          "id": "vp-tt-green",
+          "dept": "video",
+          "repo": "mkan",
+          "needs": [],
+          "title": "TikTok jobs: confirm the fixes on five posting days",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P0",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s4",
+          "outcome": "The post and upload jobs finish inside their limits and no slot loses its browser tab.",
+          "acceptance": [
+            "Every scheduled slot posts or reports a named reason",
+            "No job ends with exit 143",
+            "A red day is diagnosed on the issue before the next slot"
+          ],
+          "evidence": "runs.sh rows for the mkan TikTok jobs on five days, and post.log with no stopped-after line"
+        },
+        {
+          "id": "vp-tt-wrappers",
+          "dept": "video",
+          "repo": "mkan",
+          "needs": [],
+          "title": "Owner: reinstall the TikTok slot wrappers",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P0",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s4",
+          "outcome": "The installed slot wrappers are the repo's, so a finished upload that is stopped late reports a warning and not a failure.",
+          "acceptance": [
+            "! cd ~/mkan && bash scripts/crm/install-tiktok-post.sh",
+            "The installer recreates the scheduled slots: check that each slot is listed once afterwards"
+          ],
+          "evidence": "diff of the installed wrapper against the repo copy is empty"
+        },
+        {
+          "id": "vp-tt-record",
+          "dept": "video",
+          "repo": "mkan",
+          "needs": [],
+          "title": "Record each reel in the ledger as a listing film",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-tt-green"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s5",
+          "outcome": "The TikTok lane writes every reel it picks, renders and posts into the film ledger, with no change to what it posts.",
+          "acceptance": [
+            "Pick, render and upload each write their stage through produce",
+            "A ledger failure never stops a post",
+            "Tests cover the mapping from a reel to a film"
+          ],
+          "evidence": "produce list shows the day's reels as listing films with their stage"
+        },
+        {
+          "id": "vp-tt-day-row",
+          "dept": "video",
+          "repo": "machine",
+          "needs": [],
+          "title": "Films: one row per day for a daily series",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-tt-record"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s5",
+          "outcome": "Films shows a day of reels as one row that opens to the list, and Queue shows only failed or held reels.",
+          "acceptance": [
+            "One row per day with posted and failed counts",
+            "The voice brief carries the day's counts, not each reel"
+          ],
+          "evidence": "A screenshot of Video > Films for mkan, in both languages"
+        },
+        {
+          "id": "vp-series-gate",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "The series gate mode: one standing approval for a daily series",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s6",
+          "outcome": "A type that declares the series mode passes its script, look and publish gates on a standing approval a person signed for its card template.",
+          "acceptance": [
+            "Only a type that declares the mode may use it",
+            "A new card template reopens the script and look gates",
+            "The version gate stays per film: the broker's consent",
+            "A pause stops the series; the line never signs"
+          ],
+          "evidence": "produce tests for the series mode, and the gates page"
+        },
+        {
+          "id": "vp-series-sign",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Owner: sign the standing approval of the mkan listing series",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-series-gate"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s6",
+          "outcome": "The mkan listing series has its script, look and publish approvals signed once.",
+          "acceptance": [
+            "! node ~/.claude/skills/produce/scripts/produce.mjs series sign mkan listing --gate script --by <login> (then look, then publish)",
+            "A pause is one command and stops the series the same day"
+          ],
+          "evidence": "produce series status shows the three approvals with a name and a date"
+        },
+        {
+          "id": "vp-tt-line",
+          "dept": "video",
+          "repo": "mkan",
+          "needs": [],
+          "title": "Reels render, pass QA and ship through the line",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-tt-record",
+            "vp-series-sign"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s7",
+          "outcome": "The current card is the line's edit and render rung for a listing film, the delivery check runs at QA, and the reel is on the CDN before it is posted.",
+          "acceptance": [
+            "Reels render into the film folders, not into the old data folder",
+            "produce ship puts the reel under mkan/video/listing",
+            "Old and new run side by side; posting never stops"
+          ],
+          "evidence": "One reel posted from the line, with its CDN URL in the ledger"
+        },
+        {
+          "id": "vp-tt-retire",
+          "dept": "video",
+          "repo": "mkan",
+          "needs": [],
+          "title": "Retire the old render path after five days side by side",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-tt-line"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s7",
+          "outcome": "The old render path and the two older card files are gone.",
+          "acceptance": [
+            "Five posting days green from the line first",
+            "video-prune clears a posted reel's local files once its master is on the CDN"
+          ],
+          "evidence": "Five posting days from the line in runs.sh, then the deleting commit"
+        },
+        {
+          "id": "vp-menu",
+          "dept": "video",
+          "repo": "machine",
+          "needs": [],
+          "title": "Video menu: Queue, Tools and Jobs tabs",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s8",
+          "outcome": "The film strip draws the three tabs kun offers, per sub-department and repo.",
+          "acceptance": [
+            "Queue lists the waiting gates oldest first with the approve command to copy",
+            "Tools lists readiness with each fix command",
+            "Jobs lists the video jobs and, for mkan, the TikTok jobs",
+            "The app never approves a gate"
+          ],
+          "evidence": "databayt/machine#212, and a screenshot of each tab in both languages"
+        },
+        {
+          "id": "vp-voice-app",
+          "dept": "video",
+          "repo": "machine",
+          "needs": [],
+          "title": "Voice: send the ledger note and push film summaries",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-menu"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s9",
+          "outcome": "A talk turn in Video carries a short note from the ledger, and film summaries reach kun.",
+          "acceptance": [
+            "A Mac with no ledger sends nothing",
+            "The note is at most 600 bytes",
+            "Summaries carry no script text and no media"
+          ],
+          "evidence": "databayt/machine#214, and a recorded turn in voice-turns.jsonl with no added delay"
+        },
+        {
+          "id": "vp-voice-deploy",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Owner: deploy kun so the voice accepts the note and the films",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s9",
+          "outcome": "The live kun accepts the now note and the film summaries.",
+          "acceptance": [
+            "! deploy kun (the deploy skill; no migration is needed)",
+            "The talk route still answers a turn that carries no note"
+          ],
+          "evidence": "GET /api/machine/films answers 200 on kun.databayt.org"
+        },
+        {
+          "id": "vp-voice-check",
+          "dept": "video",
+          "repo": "machine",
+          "needs": [],
+          "title": "Voice: the spoken check in both languages",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-voice-app",
+            "vp-voice-deploy"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s9",
+          "outcome": "The voice answers where the intro film is and which gate waits.",
+          "acceptance": [
+            "English: where is the intro film",
+            "Arabic: which gate is waiting",
+            "The same question on a Mac with no ledger is answered from the mirror"
+          ],
+          "evidence": "The two turns in voice-turns.jsonl with their answers"
+        },
+        {
+          "id": "vp-kun-intro",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Kun intro film: start it and drive it from the app",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-menu"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s10",
+          "outcome": "The Kun intro film is opened from Video > New and moved stage by stage from the menu.",
+          "acceptance": [
+            "Every friction is filed with produce friction",
+            "The film stops at each gate"
+          ],
+          "evidence": "The film in produce list, and the friction list on the issue"
+        },
+        {
+          "id": "vp-disk",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Owner: confirm the prune list and free the disk",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P0",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s11",
+          "outcome": "The engine Mac has at least 15 GB free.",
+          "acceptance": [
+            "Read the list: node ~/kun/.claude/scripts/video-jobs.mjs prune",
+            "! node ~/kun/.claude/scripts/video-jobs.mjs prune --apply --yes",
+            "Each deleted file had a CDN copy of the same size at delete time"
+          ],
+          "evidence": "produce readiness no longer fails on disk"
+        },
+        {
+          "id": "vp-browsers",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Owner: install the capture browsers",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "vp-disk"
+          ],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s11",
+          "outcome": "The capture stage can open a browser.",
+          "acceptance": [
+            "! node ~/.claude/skills/produce/scripts/produce.mjs readiness --fix",
+            "video-ready turns ok on its next run"
+          ],
+          "evidence": "video-ready turns ok"
+        },
+        {
+          "id": "vp-one-stage-table",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "The ledger script has no stage list of its own",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s12",
+          "outcome": "The fallback stage list is generated from the stage table and lint fails when they differ.",
+          "acceptance": [
+            "Stages 12 to 14 have a folder and a file",
+            "Existing films keep their paths"
+          ],
+          "evidence": "station lint and the produce tests"
+        },
+        {
+          "id": "vp-video-list",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "The support video list is generated from the catalogue",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s12",
+          "outcome": "The support tool's video list is built from video/index.json and the media manifest, with no null poster.",
+          "acceptance": [
+            "One script builds the file",
+            "A check fails when the file is edited by hand"
+          ],
+          "evidence": "The generator's test and the regenerated file"
+        },
+        {
+          "id": "vp-cdn-helper",
+          "dept": "video",
+          "repo": "hogwarts",
+          "needs": [],
+          "title": "Video links in hogwarts go through one helper",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s12",
+          "outcome": "Every video URL in hogwarts is built by one function from the CDN base.",
+          "acceptance": [
+            "The three generators use the helper",
+            "Typecheck and build pass"
+          ],
+          "evidence": "No hard-coded video host remains outside the helper"
+        },
+        {
+          "id": "vp-paid-tools",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Owner: decide each staged paid tool",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s13",
+          "outcome": "Each staged paid tool has a decision: buy, wait or drop.",
+          "acceptance": [
+            "! /decide for the generated-video rung, the generated-voice rung and the music library, one at a time",
+            "The tool table follows each decision"
+          ],
+          "evidence": "One decision journal entry per tool"
+        },
+        {
+          "id": "vp-pitch-video",
+          "dept": "video",
+          "repo": "kun",
+          "needs": [],
+          "title": "Sales > Pitch: ask for a video from a deal",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": null,
+          "state": null,
+          "story": "vid-s14",
+          "outcome": "A choice under Sales > Pitch opens a film request that carries the company, the market and the objection.",
+          "acceptance": [
+            "The request records where it came from",
+            "No contact detail leaves the CRM"
+          ],
+          "evidence": "station settings for sales shows the choice, and a filled request"
+        }
+      ]
     }
   ]
 }
