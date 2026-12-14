@@ -73,11 +73,23 @@ const cached = unstable_cache(build, ["delivery-v1"], {
   tags: ["delivery"],
 });
 
+// A second layer, per server instance: the page is public and one report costs dozens of GitHub
+// calls on the token every machine route shares, so a view must never be able to start a second
+// read inside the window even where the data cache is cold. Only a finished report is kept.
+let memo: { at: number; report: DeliveryReport } | null = null;
+const ERROR_RETRY_MS = 60_000;
+
 export async function getDelivery(): Promise<DeliveryReport> {
+  const now = Date.now();
+  if (memo && now - memo.at < CACHE_SECONDS * 1000) return memo.report;
   try {
-    return await cached();
+    const report = await cached();
+    memo = { at: now, report };
+    return report;
   } catch (e) {
-    if (e instanceof UnreadableReport) return e.report;
-    throw e;
+    if (!(e instanceof UnreadableReport)) throw e;
+    // GitHub could not be read at all: say so, and wait a minute before asking again.
+    memo = { at: now - CACHE_SECONDS * 1000 + ERROR_RETRY_MS, report: e.report };
+    return e.report;
   }
 }

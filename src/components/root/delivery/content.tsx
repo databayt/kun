@@ -19,7 +19,8 @@ export default async function DeliveryContent({ lang }: DeliveryContentProps) {
       <p className="text-muted-foreground mt-2 text-base">
         {isAr ? "القواعد في " : "The rules are in "}
         <Link
-          href={`/${lang}/docs/machine/github-workflow`}
+          // Docs are served under /en only; the Arabic page is the twin named <page>.ar.
+          href={isAr ? "/en/docs/machine/github-workflow.ar" : "/en/docs/machine/github-workflow"}
           className="text-foreground underline underline-offset-4"
         >
           {isAr ? "سير عمل GitHub" : "the GitHub workflow"}
