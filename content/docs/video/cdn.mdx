@@ -111,11 +111,11 @@ No product reads `video/index.json` yet.
 
 ## Next
 
-- **One catalogue for the clips too.** `video/index.json` now lists the master, poster, captions and web rendition of each shipped version. `videos.json` will be generated from it and from the hogwarts `media-manifest.json`, so it lists films as well as tutorials.
-- **The daily report checks the web rendition.** `urlsForManifest` in `video-jobs.mjs` reads `mp4`, `poster`, `vtt` and `archive`; it does not read `web` yet.
-- **Pruning local masters.** A job will delete local masters and posted reels once they are verified on the CDN, after a dry-run list and a confirm. `prune.mjs` cannot be reused as it is: it lists and deletes CDN objects, not local files.
-- **One helper in hogwarts.** Video references will go through one function in `src/lib/cdn.ts`, replacing the other generators and the CloudFront literals for video.
+- **One catalogue for the clips too.** `video/index.json` lists the master, poster, captions and web rendition of each shipped version. `videos.json` will be generated from it and from the hogwarts `media-manifest.json`, so it lists films as well as tutorials. Not built.
+- **One helper in hogwarts.** Video references will go through one function in `src/lib/cdn.ts`, replacing the other generators and the CloudFront literals for video. Not built.
 - **The old key scheme removed from the code.** It is retired in the docs; the code still ships a film made without markets.
+
+Two items that stood here are built. The daily `video-cdn` job checks the web rendition with the other files. Local files that are safe on the CDN are listed every week by `video-prune` and deleted only by a person's command; see [Jobs](/docs/video/jobs).
 
 ## Read next
 

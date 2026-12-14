@@ -115,11 +115,9 @@ The Twenty client for scripts, `scripts/lib/twenty-rest.mjs`, has no video code.
 
 ## Next
 
-None of this exists yet.
-
-- **Sales starts it.** An "Ask for a video" choice under Sales, Pitch, once a settings option can start a formula of another department.
-- **Film id on the touch.** The touch that sends a video will carry the film id, so a company record shows which film it received.
-- **Numbers back.** The publish stage will write UTM links with `utm_medium=video` and `utm_campaign=<film>-<version>`, and measure will group by film. Views will then be written to the CRM.
+- **Sales starts it.** An "Ask for a video" choice under Sales, Pitch, once a settings option can start a formula of another department. Not built.
+- **Film id on the touch.** The touch that sends a video will carry the film id, so a company record shows which film it received. Not built.
+- **Numbers back.** The publish gate already writes the UTM tags of a film into its `metadata.json` (`utm_medium=video`, `utm_campaign=<film>-<version>`; see [CDN](/docs/video/cdn)). Measure does not group by film yet, and no view count is written to the CRM.
 - **Per-school demo films.** A film made for one school will come later. It is not built and not planned in detail.
 
 ## Read next

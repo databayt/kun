@@ -44,12 +44,10 @@ Stage 11 of the line is QA. Its tool is the `media-qa` agent, its input is the r
 
 ## Next
 
-These delivery checks will run at the QA stage as free, local rungs. They are part of the toolkit changes under kun#452.
+Loudness and encode quality are checked today: `media.sh qa-pack` measures loudness (EBU R128, in ffmpeg) and VMAF against a reference, and it is the delivery rung of the QA stage in `stages.json`. Two checks are not built.
 
 | Check | Planned tool |
 | --- | --- |
-| Loudness | ffmpeg `loudnorm` measure |
-| Encode quality | ffmpeg-quality-metrics and VMAF |
 | Scene cuts | PySceneDetect |
 | Safe areas and captions | a delivery lint at the QA stage, with the delivery specs on the standards page |
 
