@@ -990,3 +990,150 @@ test("readiness: every row that is not ok carries a fix, the original keys stay"
     if (x.level !== "ok") assert.ok(x.fix, `${x.name} has no fix`)
   }
 })
+
+// ---- ship: immutable revisions, verify, the catalogue, the web rendition, UTM (databayt/kun#455) ------------------
+const hasFF = spawnSync("ffmpeg", ["-version"]).status === 0 && spawnSync("ffprobe", ["-version"]).status === 0
+const sHome = mkdtempSync(join(tmpdir(), "produce-ship-"))
+function shipFilm(name, { subject = name } = {}) {
+  const home = join(sHome, name, "projects"), stub = join(sHome, name, "stub")
+  mkdirSync(stub, { recursive: true })
+  const e = { ...process.env, PRODUCE_HOME: home, PRODUCE_STUB_DIR: stub, PRODUCE_MEDIA: join(sHome, "media"), KUN_LOGIN: "tester" }
+  const sp = (...a) => spawnSync(process.execPath, [PRODUCE, ...a], { encoding: "utf8", env: e })
+  const id = JSON.parse(sp("init", "--brand", "hogwarts", "--category", "spotlight", "--subject", subject, "--lang", "ar", "--markets", "sd").stdout).id
+  const d = join(home, id, "08-render/sd-ar")
+  mkdirSync(d, { recursive: true })
+  const master = join(d, "fb-9x16.mp4")
+  if (hasFF) spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=1080x1920:rate=10:duration=2", "-f", "lavfi", "-i", "sine=duration=2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", master])
+  else writeFileSync(master, "not a video")
+  writeFileSync(join(d, "poster.webp"), "poster-bytes")
+  writeFileSync(join(d, "ar.vtt"), "WEBVTT\n\n00:00.000 --> 00:01.000\nمرحبا\n")
+  const qa = join(home, id, "09-quality/qa.md")
+  writeFileSync(qa, "ok")
+  const ar = sp("advance", id, "render", "--variant", "sd-ar", "--file", master, "--force"); assert.equal(ar.status, 0, ar.stderr)
+  const aq = sp("advance", id, "qa", "--variant", "sd-ar", "--file", qa, "--verdict", "pass", "--force"); assert.equal(aq.status, 0, aq.stderr)
+  const apv = sp("approve", id, "--version", "V001", "--by", "tester", "--variant", "sd-ar"); assert.equal(apv.status, 0, apv.stderr)
+  const up = () => (existsSync(join(stub, "upload.log")) ? readFileSync(join(stub, "upload.log"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [])
+  const pj = () => JSON.parse(readFileSync(join(home, id, "project.json"), "utf8"))
+  return { home, stub, e, sp, id, d, master, up, pj }
+}
+const KEYBASE = "hogwarts/video/spotlight"
+
+test("ship --dry-run: archive keys are immutable (master included), stable keys one hour, manifest and catalogue short; the web rendition is planned, not encoded", () => {
+  const f = shipFilm("dry")
+  const r = f.sp("ship", f.id, "--variant", "sd-ar", "--dry-run")
+  assert.equal(r.status, 0, r.stderr)
+  const j = JSON.parse(r.stdout)
+  const arch = j.keys.filter((k) => k.tier === "archive"), stable = j.keys.filter((k) => k.tier === "stable")
+  assert.equal(arch.length, 4)
+  assert.ok(arch.every((k) => k.cache === "public, max-age=31536000, immutable"), JSON.stringify(arch))
+  assert.ok(arch.some((k) => k.key.endsWith("/_v/V001/sd-ar/fb-9x16.mp4")))
+  assert.ok(stable.every((k) => k.cache === "public, max-age=3600, s-maxage=31536000"))
+  assert.equal(j.keys.find((k) => k.tier === "manifest").cache, "public, max-age=60, s-maxage=60")
+  assert.equal(j.keys.find((k) => k.tier === "catalogue").key, "video/index.json")
+  assert.ok(stable.some((k) => k.key.endsWith("/sd-ar/web-720.mp4")))
+  assert.match(j.webRendition["sd-ar"].command, /libx264.*yuv420p.*\+faststart.*aac/)
+  assert.ok(!existsSync(join(f.d, "web-720.mp4")), "a dry run encodes nothing")
+  assert.ok(j.manifestPreview.variants[0].urls.web.endsWith("/sd-ar/web-720.mp4"))
+  assert.equal(j.indexPreview.versions[0].variant, "sd-ar")
+  assert.equal(f.up().length, 0)
+  const nw = JSON.parse(f.sp("ship", f.id, "--variant", "sd-ar", "--dry-run", "--no-web").stdout)
+  assert.equal(nw.webRendition, "skipped (--no-web)")
+  assert.ok(!nw.keys.some((k) => /web-720/.test(k.key)))
+})
+
+test("ship: uploads archive then stable, the web rendition is H.264 yuv420p faststart 720 short side, verify passes, the catalogue lists every file", { skip: !hasFF && "ffmpeg not installed" }, () => {
+  const f = shipFilm("full")
+  writeFileSync(join(f.stub, "verify.json"), JSON.stringify({ mirror: true }))
+  const r = f.sp("ship", f.id, "--variant", "sd-ar")
+  assert.equal(r.status, 0, r.stderr + r.stdout)
+  const out = JSON.parse(r.stdout)
+  assert.equal(out.verified, true)
+  const ups = f.up().filter((u) => u.key)
+  assert.equal(ups.length, 8 + 2, "four archive, four stable, manifest, catalogue")
+  assert.ok(ups.slice(0, 4).every((u) => u.key.includes("/_v/V001/") && u.cache === "public, max-age=31536000, immutable"), "archive first, all immutable")
+  assert.ok(ups.slice(4, 8).every((u) => !u.key.includes("/_v/") && u.cache === "public, max-age=3600, s-maxage=31536000"))
+  assert.equal(ups.filter((u) => u.key?.endsWith("/sd-ar/web-720.mp4")).length, 2, "the web rendition ships to both tiers")
+  const p = spawnSync("ffprobe", ["-v", "error", "-show_streams", "-show_format", "-of", "json", join(f.d, "web-720.mp4")], { encoding: "utf8" })
+  const pr = JSON.parse(p.stdout), v = pr.streams.find((s) => s.codec_type === "video"), a = pr.streams.find((s) => s.codec_type === "audio")
+  assert.equal(v.codec_name, "h264"); assert.equal(v.pix_fmt, "yuv420p"); assert.equal(Math.min(v.width, v.height), 720); assert.equal(a.codec_name, "aac")
+  assert.ok(readFileSync(join(f.d, "web-720.mp4")).subarray(0, 64).includes("ftyp") && readFileSync(join(f.d, "web-720.mp4")).indexOf("moov") < readFileSync(join(f.d, "web-720.mp4")).indexOf("mdat"), "faststart: moov before mdat")
+  const cat = JSON.parse(readFileSync(join(f.home, "_index", "video-index.json"), "utf8")).videos[0]
+  const ver = cat.versions[0]
+  assert.deepEqual(Object.keys(ver).sort(), ["archive", "captions", "durationSec", "lang", "market", "master", "poster", "revision", "variant", "web"])
+  assert.ok(ver.master.endsWith("/sd-ar/fb-9x16.mp4") && ver.poster.endsWith("/poster.webp") && ver.captions.endsWith("/ar.vtt") && ver.web.endsWith("/web-720.mp4"))
+  assert.ok(ver.durationSec > 1 && ver.durationSec < 3)
+  assert.ok(cat.urls.manifest.endsWith("/manifest.json"), "the old key stays")
+  const man = JSON.parse(readFileSync(join(f.home, f.id, "10-publishing/manifest.json"), "utf8"))
+  assert.ok(man.variants[0].urls.web && man.variants[0].durationSec > 1 && man.variants[0].urls.mp4)
+  // the ledger and status
+  const st = JSON.parse(f.sp("status", f.id, "--json").stdout)
+  assert.equal(st.verified, true); assert.equal(st.variants[0].verified, true); assert.equal(st.variants[0].stages.cdn, "done")
+  assert.ok(f.pj().cdn.verify.variants["sd-ar"].files.some((x) => x.what === "archive master" && x.ok))
+  // the sibling reader still understands the catalogue and the manifest
+  return import("../../../scripts/video-jobs.mjs").then((m) => {
+    assert.equal(m.urlsForEntry(cat).manifest, cat.urls.manifest)
+    const urls = m.urlsForManifest(cat.id, man).map((x) => x.url)
+    assert.ok(urls.includes(ver.master) && urls.includes(ver.poster) && urls.includes(ver.captions))
+  })
+})
+
+test("ship with nothing on the CDN: the stage is not done, exit non-zero; --verify says why; a passing verify is recorded", { skip: !hasFF && "ffmpeg not installed" }, () => {
+  const f = shipFilm("fail")
+  const r = f.sp("ship", f.id, "--variant", "sd-ar") // no verify.json: every answer is 404
+  assert.notEqual(r.status, 0)
+  assert.match(r.stderr, /verify failed/)
+  assert.match(r.stderr, /HTTP 404/)
+  let st = JSON.parse(f.sp("status", f.id, "--json").stdout)
+  assert.equal(st.verified, false); assert.equal(st.variants[0].stages.cdn, "failed")
+  const v = f.sp("ship", f.id, "--verify", "--variant", "sd-ar")
+  assert.notEqual(v.status, 0)
+  assert.equal(JSON.parse(v.stdout).ok, false)
+  // a size that differs from the local file fails, and says so
+  const web = join(f.d, "web-720.mp4")
+  writeFileSync(join(f.stub, "verify.json"), JSON.stringify({ mirror: true, overrides: { [`https://cdn.databayt.org/${KEYBASE}/${f.pj().slug.split("/")[1]}/sd-ar/poster.webp`]: { size: 1 } } }))
+  const bad = f.sp("ship", f.id, "--verify", "--variant", "sd-ar")
+  assert.notEqual(bad.status, 0)
+  assert.match(bad.stderr, /poster: size 1, local file is 12/)
+  assert.ok(existsSync(web))
+  // everything answers as the local files do: the verify passes, the ledger flips, no upload happened
+  writeFileSync(join(f.stub, "verify.json"), JSON.stringify({ mirror: true }))
+  const before = f.up().length
+  const ok = f.sp("ship", f.id, "--verify", "--variant", "sd-ar")
+  assert.equal(ok.status, 0, ok.stderr)
+  assert.equal(f.up().length, before)
+  st = JSON.parse(f.sp("status", f.id, "--json").stdout)
+  assert.equal(st.verified, true)
+  assert.ok(st.verify.variants["sd-ar"].files.some((x) => x.what === "manifest" && x.ok))
+})
+
+test("ship refuses to rewrite an archived revision whose checksum differs, before anything uploads", () => {
+  const f = shipFilm("immutable")
+  const slug = f.pj().slug
+  writeFileSync(join(f.stub, "remote.json"), JSON.stringify({ [`${KEYBASE}/${slug.split("/")[1]}/_v/V001/sd-ar/poster.webp`]: "deadbeef" }))
+  const r = f.sp("ship", f.id, "--variant", "sd-ar", "--no-web")
+  assert.notEqual(r.status, 0)
+  assert.match(r.stderr, /never rewritten/)
+  assert.match(r.stderr, /_v\/V001\/sd-ar\/poster\.webp \(remote deadbeef/)
+  assert.equal(f.up().length, 0)
+})
+
+test("utm: the publish gate writes it to metadata.json, the command prints the tagged URL, nothing else is touched", () => {
+  const f = shipFilm("utm")
+  const mf = join(f.home, f.id, "10-publishing/metadata.json")
+  writeFileSync(mf, JSON.stringify({ ...JSON.parse(readFileSync(mf, "utf8")), caption: "نص المنشور", landing: "https://hogwarts.app/ar/pricing?ref=film" }))
+  // publish approval needs the master on the CDN: record the shipped state the way ship does
+  const pj = f.pj(); pj.stages.cdn = { status: "done", file: "cdn:x", at: "2026-12-14T00:00:00Z" }; pj.variantStages["sd-ar"].cdn = { status: "done", file: "cdn:x", at: "2026-12-14T00:00:00Z" }
+  writeFileSync(join(f.home, f.id, "project.json"), JSON.stringify(pj, null, 2))
+  const a = f.sp("approve", f.id, "--gate", "publish", "--version", "V001", "--by", "tester", "--variant", "sd-ar", "--destination", "facebook")
+  assert.equal(a.status, 0, a.stderr)
+  const m = JSON.parse(readFileSync(mf, "utf8"))
+  assert.deepEqual(m.utm, { source: "facebook", medium: "video", campaign: `${f.id}-sd-ar` })
+  assert.equal(m.caption, "نص المنشور")
+  const u = new URL(m.taggedUrl)
+  assert.equal(u.searchParams.get("ref"), "film"); assert.equal(u.searchParams.get("utm_source"), "facebook"); assert.equal(u.searchParams.get("utm_campaign"), `${f.id}-sd-ar`)
+  const t = f.sp("utm", f.id, "--variant", "sd-ar", "--url", "https://hogwarts.app/", "--destination", "instagram")
+  assert.equal(t.status, 0, t.stderr)
+  assert.equal(t.stdout.trim(), `https://hogwarts.app/?utm_source=instagram&utm_medium=video&utm_campaign=${f.id}-sd-ar`)
+  assert.equal(f.sp("utm", f.id, "--variant", "sd-ar").status, 2)
+  assert.notEqual(f.sp("utm", f.id, "--variant", "sd-ar", "--url", "nope").status, 0)
+})

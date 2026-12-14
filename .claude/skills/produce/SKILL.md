@@ -31,7 +31,9 @@ $P advance <ID> <stage> --file <deliverable> [--verdict pass|fail] [--variant sa
 $P approve <ID> --version V001 --by <login> [--gate script|look|version|publish] [--variant sa-ar|--all] [--destination facebook] [--issue databayt/x#n]
 $P url <ID> [--variant sa-ar]   # predicted CDN URLs, before anything renders
 $P build <ID> --variant sa-ar|--all [--dry-run]   # piece.mjs -> assemble.mjs per variant; unchanged inputs are skipped
-$P ship <ID> [--variant v|--all] --dry-run        # CDN keys + plan; real run only after the version approval
+$P ship <ID> [--variant v|--all] --dry-run [--no-web]   # CDN keys + cache rules + web rendition + manifest/catalogue preview; real run only after the version approval; it ends with a verify (failed = exit 1, cdn stage not done)
+$P ship <ID> --verify [--variant v|--all]   # no upload: request master, poster, captions, web, archive master, manifest, and check video/index.json lists the film; recorded in the ledger (status --json: verified)
+$P utm <ID> --variant v --url <landing> [--destination facebook]   # print the tagged landing URL (read-only); `approve --gate publish` writes utm + taggedUrl to 10-publishing/metadata.json
 $P index                        # rebuild the local video index
 $P readiness [--fix] [--json]   # ffmpeg, blender, filmcraft-cli, mlx_whisper, uv, Playwright browsers, disk >= 15 GB, power, Kun.app, MCPs, GEMINI key; exit 1 if a critical row fails (--fix installs webkit + chromium); every failing row prints `fix: <command>` (JSON rows gain a `fix` key). `advance publish` refuses an empty or TODO caption in 10-publishing/metadata.json
 $P init … --from-reference clip.mp4   # | from-reference <ID> clip.mp4: copy to 02-research/reference/, whisper transcript.srt, contact.png, seed 03-script/script.md; research = "seeded"
@@ -147,9 +149,9 @@ colors, `produce.{direction,voiceNote,subtitle,lowerThird,intro,outro}`. Unknown
 Variant projects (stable slug, URL known before the render, e.g. `https://cdn.databayt.org/hogwarts/video/intro/sa-ar/fb-9x16.mp4`):
 
 ```
-<cdn>/video/<slug>/<variant>/{fb-9x16.mp4, poster.webp, <lang>.vtt}   stable — overwritten on re-approval, invalidated
+<cdn>/video/<slug>/<variant>/{fb-9x16.mp4, web-720.mp4, poster.webp, <lang>.vtt}   stable (1 h cache) — overwritten on re-approval, invalidated
 <cdn>/video/<slug>/manifest.json                                       every shipped variant (max-age 60)
-<cdn>/video/<slug>/_v/<Vnnn>/<variant>/…                               immutable archive per version
+<cdn>/video/<slug>/_v/<Vnnn>/<variant>/…                               immutable archive per revision: every object one-year immutable, never rewritten (ship refuses a differing checksum)
 ```
 
 `ship` refuses when another film (different category/subject) already owns the brand+slug. Legacy projects:
@@ -159,8 +161,9 @@ Variant projects (stable slug, URL known before the render, e.g. `https://cdn.da
 video/index.json     product · feature · version · approved · current · urls   (approved videos only)
 ```
 
+`web-720.mp4` is made by ffmpeg from the approved master at ship time (H.264, yuv420p, faststart, 720 px short side, AAC; `--no-web` skips it).
 `<ns>/<lang>/<flow>/video.mp4` tutorial keys are a different tier and stay as `/record` + `/shoot` publish them.
-Run `ship --dry-run` first; the real run uploads, verifies and invalidates.
+Run `ship --dry-run` first; the real run uploads, invalidates and verifies.
 
 ## Pilots (blueprint §19)
 

@@ -179,7 +179,7 @@ Prepare the publishing package of one variant for the destination and stop at th
 
 ## Constraints
 - Nothing is posted without a recorded publish approval naming the destination.
-- Caption, hashtags and link follow the brand kit; the price and currency match the market.
+- Caption, hashtags and link follow the brand kit; the price and currency match the market. Publish only a version whose `produce status {{project}} --json` shows `verified: true`. When the landing link is in `10-publishing/metadata.json` as `landing`, the publish approval writes the tagged link (`taggedUrl`); `produce utm {{project}} --variant {{variant}} --url <landing>` prints it.
 - Work this one stage only, then stop. Append anything that slowed you down to `09-quality/friction.md` in the project.
 - Follow the locked spec. If the file is missing, stop and say so: the line is locked by accepting the plan, or with `produce lock {{project}} --all`.
 

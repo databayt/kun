@@ -128,12 +128,12 @@ Ship the approved version of one variant to the CDN and verify the public addres
 
 ## Constraints
 - Only after the version gate is approved for this exact version; `produce status {{project}}` shows it. If it is not, stop.
-- Run `produce ship {{project}} --variant {{variant}} --dry-run` first, then without the flag.
+- Run `produce ship {{project}} --variant {{variant}} --dry-run` first, then without the flag. The ship makes the web rendition, uploads the archive (immutable, never rewritten) and the stable keys, and ends with a verify; a failed verify exits non-zero and leaves this stage not done. To check again without uploading: `produce ship {{project}} --verify --variant {{variant}}`.
 - Work this one stage only, then stop. Append anything that slowed you down to `09-quality/friction.md` in the project.
 - Follow the locked spec. If the file is missing, stop and say so: the line is locked by accepting the plan, or with `produce lock {{project}} --all`.
 
 ## Deliverable
 - Open the public address and confirm the file plays, the poster loads and the captions load; report the three links and the archive link ({{archive_url}}).
-- `ship` records the stage; do not call `advance` by hand.
+- `ship` records the stage, and only when its verify passed (`produce status {{project}} --json` shows `verified`); do not call `advance` by hand.
 
-Done when: `produce ship` recorded the stage and the public master, poster and captions links open and play, with the archive link reported.
+Done when: `produce ship` recorded the stage with `verified: true` and the public master, poster and captions links open and play, with the archive link reported.

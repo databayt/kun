@@ -30,7 +30,9 @@
 //   produce url <ID> --path <relative path>        the CDN URL of any film file (work/<ID>/ref/<path>)
 //   produce url <ID> [--variant <v>]               predicted stable + archive CDN URLs, before anything renders
 //   produce build <ID> --variant <v>|--all [--dry-run] [--force]   piece.mjs -> assemble.mjs per variant (skips unchanged inputs)
-//   produce ship <ID> [--variant <v>|--all] [--dry-run]
+//   produce ship <ID> [--variant <v>|--all] [--dry-run] [--no-web]   archive (immutable) then stable keys, the web rendition, the manifest and the catalogue; ends with a verify
+//   produce ship <ID> --verify [--variant <v>|--all]   no upload: request every shipped file, check status, type and size, and that video/index.json lists the film; recorded in the ledger
+//   produce utm <ID> --variant <v> --url <landing> [--destination <d>]   print the landing URL tagged utm_source/utm_medium/utm_campaign (read-only)
 //   produce index [--out <file>]
 //   produce validate <project.json|shot-list.json>
 //   produce init … --from-reference <video>        also copy the video to 02-research/reference/, transcribe it (mlx_whisper), cut a contact sheet, seed 03-script/script.md
@@ -49,9 +51,9 @@
 // render qa approval cdn publish are per variant (project.json variantStages[<variant>][<stage>]).
 // CDN keys, variant mode (stable slug, not the dated ID):
 //   (slug = <type>/<subject>)
-//   <cdn>/video/<slug>/<variant>/{fb-9x16.mp4,poster.webp,<lang>.vtt}   stable, overwritten on re-approval + invalidated
-//   <cdn>/video/<slug>/manifest.json                                     every shipped variant
-//   <cdn>/video/<slug>/_v/<Vnnn>/<variant>/…                             immutable archive per version
+//   <cdn>/video/<slug>/<variant>/{fb-9x16.mp4,web-720.mp4,poster.webp,<lang>.vtt}   stable (one-hour cache), overwritten on re-approval + invalidated
+//   <cdn>/video/<slug>/manifest.json                                     every shipped variant (60 s)
+//   <cdn>/video/<slug>/_v/<Vnnn>/<variant>/…                             immutable archive per revision: every object one-year immutable, never rewritten
 // Legacy keys (projects without markets): <brand>/video/<ID>/{master.mp4,fb-16x9.mp4,…,manifest.json}, plus video/index.json.
 // The existing <ns>/<lang>/<flow>/video.mp4 keys are untouched (publish.mjs modes unchanged).
 import { spawnSync } from "node:child_process"
@@ -61,7 +63,7 @@ import { createRequire } from "node:module"
 import { basename, dirname, isAbsolute, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { createHash } from "node:crypto"
-import { CDN_BUCKET, CDN_HOST, CONTENT_TYPE, KUN_DIR, brand as loadBrand, sh, sha8 } from "../../edit/scripts/media/rt.mjs"
+import { CDN_BUCKET, CDN_HOST, CONTENT_TYPE, FFMPEG, KUN_DIR, brand as loadBrand, probe, sh, sha8 } from "../../edit/scripts/media/rt.mjs"
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SCHEMA = join(HERE, "..", "schema")
@@ -116,7 +118,7 @@ const opt = (name, def) => {
 }
 const has = (name) => argv.includes(`--${name}`)
 const optAll = (name) => argv.flatMap((a, i) => (a === `--${name}` && i + 1 < argv.length ? [argv[i + 1]] : []))
-const VALUE_FLAGS = new Set(["markets", "slug", "variant", "brand", "category", "subject", "lang", "title", "version", "by", "gate", "destination", "issue", "file", "verdict", "item", "usd", "note", "repo", "out", "identity", "audience", "objective", "from-reference", "to", "set", "after", "summary", "next", "stage", "items", "plan", "spec", "path", "ratio", "platform", "dialect"])
+const VALUE_FLAGS = new Set(["markets", "slug", "variant", "brand", "category", "subject", "lang", "title", "version", "by", "gate", "destination", "issue", "file", "verdict", "item", "usd", "note", "repo", "out", "identity", "audience", "objective", "from-reference", "to", "set", "after", "summary", "next", "stage", "items", "plan", "spec", "path", "ratio", "platform", "dialect", "url"])
 const pos = () => {
   const out = []
   for (let i = 0; i < argv.length; i++) {
@@ -263,7 +265,7 @@ const vMaster = (p, v) => {
 }
 const vFiles = (p, v) => {
   const d = join(dirOf(p.id), "08-render", v.id)
-  return { mp4: vMaster(p, v.id), poster: join(d, "poster.webp"), vtt: join(d, `${v.lang}.vtt`) }
+  return { mp4: vMaster(p, v.id), poster: join(d, "poster.webp"), vtt: join(d, `${v.lang}.vtt`), web: join(d, "web-720.mp4") }
 }
 // ---- gh + CDN, with a test stub ----------------------------------------------------------------
 // PRODUCE_STUB_DIR=<dir> (tests only): `gh` is never run and nothing is uploaded; every call is appended as a JSON
@@ -408,7 +410,7 @@ function statusJson(p) {
   const shared = STAGES.filter((s) => !(vm && PER_VARIANT.includes(s.key)))
   const nextShared = shared.find((s) => !p.stages[s.key])
   const next = nextShared ? nextShared.key : vm ? (variantsOf(p).some((v) => !vst(p, v.id, "render")) ? "build" : "done") : "done"
-  const variants = variantsOf(p).map((v) => ({ id: v.id, market: v.market ?? null, lang: v.lang, dialect: dialectOf(p, v).dialect, stages: Object.fromEntries(PER_VARIANT.map((k) => [k, cellOf(v.id, k)])) }))
+  const variants = variantsOf(p).map((v) => ({ id: v.id, market: v.market ?? null, lang: v.lang, dialect: dialectOf(p, v).dialect, stages: Object.fromEntries(PER_VARIANT.map((k) => [k, cellOf(v.id, k)])), verified: p.cdn?.verify?.variants?.[v.id]?.ok === true }))
   const paths = { dir, project: join(dir, "project.json"), request: join(dir, "01-brief/request.json"), script: join(dir, "03-script/script.md"), shot_list: join(dir, "04-storyboard/shot-list.json"), asset_manifest: join(dir, "05-assets/asset-manifest.json"), voiceover_dir: join(dir, "07-audio/voiceover") }
   const files = Object.fromEntries(["script", "shot_list", "asset_manifest"].map((k) => [k, existsSync(paths[k])]))
   return {
@@ -417,7 +419,7 @@ function statusJson(p) {
     gates: Object.fromEntries(GATE_NAMES.map((g) => [g, gateRec(p, g) ? { by: gateRec(p, g).by, at: gateRec(p, g).at } : null])),
     contributors: contributors(p),
     brand: p.brand, identity: p.identity ?? p.brand, format: formatOf(p), dialect: p.dialect ?? null, category: p.category, subject: p.subject, langs: p.langs, markets: p.markets ?? [], focus: p.focus ?? [],
-    stage_list: stageList, variants, next, urls: filmUrls(p), paths, files, voice: p.voice ?? {},
+    stage_list: stageList, variants, next, urls: filmUrls(p), verified: p.cdn?.verify?.ok === true, verify: p.cdn?.verify ?? null, paths, files, voice: p.voice ?? {},
     locks: p.locks ?? {}, plan: existsSync(planInfo(p).json) ? planInfo(p) : null,
   }
 }
@@ -451,6 +453,7 @@ function status(id) {
   }
   const g = (gate) => approval(p, gate)
   console.log(`  gates: look ${g("look") ? `approved by ${g("look").by}` : "NOT signed"} · script ${g("script") ? `signed by ${g("script").by}` : "NOT signed"} · version ${p.version} ${g("version") ? `approved by ${g("version").by}${g("version").variants ? ` (${Object.keys(g("version").variants).join(",")})` : ""}` : "NOT approved"} · publish ${g("publish") ? `approved by ${g("publish").by} (${g("publish").destination})` : "NOT approved"}`)
+  if (p.cdn?.verify) console.log(`  cdn: verified ${p.cdn.verify.ok ? "yes" : "NO"} (${p.cdn.verify.at}) — produce ship ${p.id} --verify`)
   const orders = p.orders ?? []
   if (orders.length) console.log(`  work orders: ${orders.map((o) => `${o.issue.split("#").pop()} ${o.label ?? o.formula} → ${o.to}`).join(" · ")}`)
   const who = contributors(p)
@@ -661,6 +664,8 @@ function approve(id) {
     if (!(vm ? variantsOf(p).some((v) => vdone(p, v.id, "cdn")) : done(p, "cdn"))) die("refusing: the master is not on the CDN yet (produce ship <ID>)")
     rec.destination = opt("destination", "facebook")
     if (vm && (opt("variant") || has("all"))) rec.variant = has("all") ? "all" : opt("variant")
+    // the destination is the utm source: 10-publishing/metadata.json gets the tags (and the tagged landing URL when it has one)
+    writeUtm(p, rec.destination, vm ? selectVariants(p, { optional: true }) : [])
   }
   p.approvals.push(rec)
   save(p)
@@ -1243,19 +1248,214 @@ const aws = (args) => {
     throw e
   }
 }
-function putObject(file, key, cacheControl) {
+// Cache rules: an archived revision (<slug>/_v/Vnnn/…) is immutable for a year, every object in it; the catalogue and the
+// manifests are short; every other stable key is cached an hour at the browser and invalidated when its bytes change.
+const IMMUTABLE = "public, max-age=31536000, immutable", STABLE = "public, max-age=3600, s-maxage=31536000", SHORT = "public, max-age=60, s-maxage=60"
+const isArchiveKey = (k) => /(^|\/)_v\/V\d+\//.test(k)
+const cacheFor = (k) => (isArchiveKey(k) ? IMMUTABLE : /(^|\/)(manifest|index)\.json$/.test(k) ? SHORT : STABLE)
+const stubJson = (name) => { try { return JSON.parse(readFileSync(join(STUB, name), "utf8")) } catch { return null } }
+// the checksum recorded on a key (null = no such object); the test stub answers from <STUB>/remote.json {key: sha}
+function remoteSha(key) {
+  if (STUB) return stubJson("remote.json")?.[key] ?? null
+  try { return JSON.parse(aws(["s3api", "head-object", "--bucket", CDN_BUCKET, "--key", key, "--output", "json"])).Metadata?.sha ?? "?" } catch { return null }
+}
+function putObject(file, key, cacheControl = cacheFor(key)) {
   const ext = file.split(".").pop().toLowerCase(), ct = CONTENT_TYPE[ext]
   const sha = sha8(file)
-  let had = null
-  try { had = JSON.parse(aws(["s3api", "head-object", "--bucket", CDN_BUCKET, "--key", key, "--output", "json"])).Metadata?.sha ?? "?" } catch {}
-  if (had !== sha) aws(["s3", "cp", file, `s3://${CDN_BUCKET}/${key}`, "--content-type", ct, "--cache-control", cacheControl, "--metadata", `sha=${sha}`, "--only-show-errors"])
+  const had = remoteSha(key)
+  if (had !== sha) {
+    if (STUB) logStub("upload.log", { file, key, cache: cacheControl, via: "wrapper" })
+    else aws(["s3", "cp", file, `s3://${CDN_BUCKET}/${key}`, "--content-type", ct, "--cache-control", cacheControl, "--metadata", `sha=${sha}`, "--only-show-errors"])
+  }
   return { sha, overwritten: had !== null && had !== sha }
+}
+// an mp4 goes through publish.mjs (HEAD-verified, sha-skipping, invalidating, codec-probing; it applies the same cache rule)
+function putVideo(file, key, id, extra = []) {
+  const ns = key.split("/")[0], k = key.slice(ns.length + 1).replace(/\.mp4$/, "") // ns = <brand>
+  if (STUB) {
+    logStub("upload.log", { file, key, cache: cacheFor(key), via: "publish.mjs" })
+    return
+  }
+  const r = spawnSync("node", [PUBLISH, "--ns", ns, "--key", k, "--id", id, ...extra, file], { encoding: "utf8" })
+  if (r.status !== 0) die(`publish.mjs failed for ${key}: ${(r.stderr || "").slice(-600)}`)
 }
 function invalidate(paths) {
   if (!paths.length) return
+  if (STUB) return logStub("upload.log", { invalidate: paths })
   const dist = aws(["cloudfront", "list-distributions", "--query", `DistributionList.Items[?contains(Aliases.Items, '${CDN_HOST}')].Id | [0]`, "--output", "text"]).trim()
   if (!dist || dist === "None") throw new Error(`no CloudFront distribution aliased ${CDN_HOST}`)
   aws(["cloudfront", "create-invalidation", "--distribution-id", dist, "--paths", ...paths, "--output", "text", "--query", "Invalidation.Id"])
+}
+// An approved revision is never rewritten: an archive key that already holds other bytes stops the ship before anything uploads.
+const archiveConflicts = (plan) => plan.filter((x) => x.tier === "archive" && existsSync(x.file)).flatMap((x) => {
+  const had = remoteSha(x.key), sha = sha8(x.file)
+  return had !== null && had !== sha ? [{ key: x.key, remote: had, local: sha }] : []
+})
+
+// ---- the web rendition: one 720 px MP4 beside the master, made from the approved master at ship time ----------------
+const WEB_NAME = "web-720.mp4"
+// H.264, yuv420p, faststart, 720 px on the short side (never upscaled, even sides), AAC
+function webRenditionArgs({ src, out, width, height }) {
+  const even = (n) => Math.max(2, Math.floor(n / 2) * 2)
+  const vf = width && height ? (width < height ? `scale=${even(Math.min(720, width))}:-2` : `scale=-2:${even(Math.min(720, height))}`) : "scale='if(lt(iw,ih),min(720,iw),-2)':'if(lt(iw,ih),-2,min(720,ih))'"
+  return ["-y", "-i", src, "-vf", vf, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "23", "-movflags", "+faststart", "-c:a", "aac", "-b:a", "128k", out]
+}
+function makeWebRendition(src, out, { dry = false } = {}) {
+  let dims = {}
+  try { const v = probe(src).video; dims = { width: v.width, height: v.height } } catch {}
+  const args = webRenditionArgs({ src, out, ...dims })
+  if (dry) return { out, ffmpeg: ["ffmpeg", ...args], encoded: false, reused: false }
+  if (existsSync(out) && statSync(out).size > 0 && statSync(out).mtimeMs >= statSync(src).mtimeMs) return { out, ffmpeg: ["ffmpeg", ...args], encoded: false, reused: true }
+  const r = spawnSync(FFMPEG, ["-hide_banner", "-loglevel", "error", ...args], { encoding: "utf8" })
+  if (r.status !== 0) die(`the web rendition failed (ffmpeg): ${(r.stderr || r.error?.message || "").slice(-400)}\n  ship without it with --no-web`)
+  return { out, ffmpeg: ["ffmpeg", ...args], encoded: true, reused: false }
+}
+const durationOf = (f) => { try { return Math.round(probe(f).duration * 10) / 10 } catch { return null } }
+
+// ---- UTM: the landing URL a post links to carries where it came from -------------------------------------------------
+const utmFor = (p, destination, variantId) => ({ source: destination, medium: "video", campaign: `${p.id}-${variantId ?? p.langs.join("-")}` })
+function tagUrl(url, utm) {
+  let u
+  try { u = new URL(url) } catch { die(`not a URL: ${url}`, 2) }
+  u.searchParams.set("utm_source", utm.source)
+  u.searchParams.set("utm_medium", utm.medium)
+  u.searchParams.set("utm_campaign", utm.campaign)
+  return u.toString()
+}
+const landingOf = (m, v) => {
+  const l = m.landing ?? m.landingUrl ?? m.landing_url
+  return l && typeof l === "object" ? (v ? l[v.id] ?? l[v.lang] : Object.values(l)[0]) : l
+}
+// written when the publish gate records its destination; the caption and the rest of the file stay as they are
+function writeUtm(p, destination, vs) {
+  const f = join(dirOf(p.id), "10-publishing/metadata.json")
+  let m
+  try { m = readJson(f) } catch { return null }
+  const list = vs.length ? vs : [null]
+  const byV = Object.fromEntries(list.map((v) => [v?.id ?? "film", utmFor(p, destination, v?.id)]))
+  m.destination = destination
+  m.utm = byV[list[0]?.id ?? "film"]
+  if (list.length > 1) m.utmByVersion = byV
+  const land = landingOf(m, list[0])
+  if (land) {
+    m.taggedUrl = tagUrl(land, m.utm)
+    if (list.length > 1) m.taggedUrlByVersion = Object.fromEntries(list.map((v) => [v.id, landingOf(m, v) ? tagUrl(landingOf(m, v), byV[v.id]) : null]))
+  }
+  writeJson(f, m)
+  return m.utm
+}
+function utmCmd(id) {
+  const p = load(id)
+  const url = opt("url")
+  if (!url) die("usage: utm <ID> --variant <v> --url <landing> [--destination <d>]", 2)
+  const v = variantMode(p) ? selectVariants(p)[0] : null
+  const destination = opt("destination") ?? approval(p, "publish")?.destination ?? (() => { try { return readJson(join(dirOf(p.id), "10-publishing/metadata.json")).destination } catch { return null } })() ?? "facebook"
+  const utm = utmFor(p, destination, v?.id)
+  const tagged = tagUrl(url, utm)
+  console.log(has("json") ? JSON.stringify({ id: p.id, variant: v?.id ?? null, utm, url: tagged }, null, 2) : tagged)
+}
+
+// ---- verify: what a viewer would fetch, checked after the upload (and on its own) ----------------------------------------
+const mainType = (t) => String(t ?? "").split(";")[0].trim().toLowerCase()
+// one catalogue (video/index.json) lists the film, and the version when one is asked about
+function catalogueLists(index, filmId, variantId) {
+  const e = (index?.videos ?? []).find((x) => x.id === filmId)
+  if (!e) return { ok: false, why: `video/index.json does not list ${filmId}` }
+  if (variantId && !(e.versions ?? []).some((x) => x.variant === variantId)) return { ok: false, why: `video/index.json lists ${filmId} but not its version ${variantId}` }
+  return { ok: true, why: null }
+}
+// the answer for one item: HEAD for media, GET for the json documents. The test stub answers from <STUB>/verify.json:
+// {"mirror": true} serves every item as the local file would be, {"overrides": {url: {...}}} changes single answers;
+// without the file everything answers 404 (nothing is on the CDN).
+function fetchRemote(item) {
+  if (STUB) {
+    const m = stubJson("verify.json")
+    if (!m) return { status: 404 }
+    const mirror = m.mirror ? (item.doc ? { status: 200, type: "application/json", json: item.docFile && existsSync(item.docFile) ? readJson(item.docFile) : null, size: item.size } : { status: 200, type: item.type, size: item.size, cache: item.cache }) : { status: 404 }
+    return { ...mirror, ...(m.overrides?.[item.url] ?? {}) }
+  }
+  if (item.doc) {
+    const r = spawnSync("curl", ["-sSL", "--max-time", "20", "-w", "\n%{http_code}\n%{content_type}", item.url], { encoding: "utf8" })
+    if (r.status !== 0) return { status: 0, error: (r.stderr || "").trim().slice(0, 160) }
+    const lines = r.stdout.split("\n"), type = lines.pop(), status = Number(lines.pop())
+    const body = lines.join("\n")
+    let json = null
+    try { json = JSON.parse(body) } catch {}
+    return { status, type, size: Buffer.byteLength(body), json }
+  }
+  const r = spawnSync("curl", ["-sSIL", "--max-time", "20", item.url], { encoding: "utf8" })
+  if (r.status !== 0) return { status: 0, error: (r.stderr || "").trim().slice(0, 160) }
+  const block = r.stdout.split(/\r?\n\r?\n/).filter((b) => /^HTTP\//.test(b)).at(-1) ?? ""
+  const h = (n) => new RegExp(`^${n}:\\s*(.+)$`, "im").exec(block)?.[1]?.trim()
+  return { status: Number(/^HTTP\/\S+ (\d+)/.exec(block)?.[1] ?? 0), type: h("content-type"), size: h("content-length") != null ? Number(h("content-length")) : null, cache: h("cache-control") }
+}
+const checkItem = (item, fetcher = fetchRemote) => checkRaw(item, fetcher).row
+function checkRaw(item, fetcher = fetchRemote) {
+  const r = fetcher(item)
+  const why = []
+  if (r.status !== 200) why.push(r.status ? `HTTP ${r.status}` : `no answer${r.error ? ` (${r.error})` : ""}`)
+  else {
+    if (item.type && mainType(r.type) !== mainType(item.type)) why.push(`content-type ${r.type ?? "none"}, want ${item.type}`)
+    if (item.size != null && r.size != null && r.size !== item.size) why.push(`size ${r.size}, local file is ${item.size}`)
+    if (item.cache === IMMUTABLE && !/immutable/i.test(r.cache ?? "")) why.push(`cache-control "${r.cache ?? "none"}", an archived object must be immutable`)
+    if (item.verifyJson) { const j = item.verifyJson(r.json); if (!j.ok) why.push(j.why) }
+  }
+  return { r, row: { what: item.what, url: item.url, status: r.status ?? 0, type: r.type ?? null, size: r.size ?? null, expectedSize: item.size ?? null, ok: why.length === 0, why: why.join("; ") || null } }
+}
+const localItem = (what, file, key, extra = {}) => ({ what, url: cdnUrl(key), file, type: contentTypeOf(key), size: existsSync(file) ? statSync(file).size : null, ...extra })
+// every file a viewer of one version would fetch, plus the manifest; the catalogue is checked once per film
+function verifyItems(p, kit, v) {
+  const mPath = join(dirOf(p.id), "10-publishing", "manifest.json")
+  const mKey = variantMode(p) ? `${stableBase(p, kit)}/manifest.json` : `${cdnBase(p, kit)}/manifest.json`
+  const items = []
+  if (v) {
+    const f = vFiles(p, v), b = `${stableBase(p, kit)}/${v.id}`
+    items.push(localItem("master", f.mp4, `${b}/fb-9x16.mp4`), localItem("poster", f.poster, `${b}/poster.webp`), localItem("captions", f.vtt, `${b}/${v.lang}.vtt`))
+    if (p.cdn?.variants?.[v.id]?.urls?.web || existsSync(f.web)) items.push(localItem("web-720", f.web, `${b}/${WEB_NAME}`))
+    items.push(localItem("archive master", f.mp4, `${archiveBase(p, kit)}/${v.id}/fb-9x16.mp4`, { cache: IMMUTABLE }))
+  } else {
+    for (const x of shipPlan(p, kit)) if (existsSync(x.file)) items.push(localItem(x.role, x.file, x.key))
+  }
+  items.push(localItem("manifest", mPath, mKey, { doc: true, docFile: mPath }))
+  return items
+}
+function verifyShip(p, kit, vs, { fetcher } = {}) {
+  const at = now()
+  const prior = p.cdn?.verify?.variants ?? {}
+  const variants = { ...prior }
+  const index = { url: cdnUrl("video/index.json"), what: "catalogue", doc: true, type: "application/json", docFile: join(HOME, "_index", "video-index.json") }
+  let indexJson, indexRes
+  for (const v of vs.length ? vs : [null]) {
+    const key = v?.id ?? "film"
+    const rows = verifyItems(p, kit, v).map((it) => checkItem(it, fetcher))
+    if (!indexRes) { const c = checkRaw({ ...index }, fetcher); indexRes = c.row; indexJson = c.r.json }
+    const lists = indexRes.status === 200 ? catalogueLists(indexJson, p.id, v?.id ?? null) : { ok: false, why: `video/index.json answered ${indexRes.status || "nothing"}` }
+    rows.push({ what: "catalogue lists the film", url: index.url, status: indexRes.status, type: indexRes.type, size: indexRes.size, expectedSize: null, ok: lists.ok, why: lists.why })
+    variants[key] = { at, ok: rows.every((r) => r.ok), files: rows }
+  }
+  const ok = Object.values(variants).every((x) => x.ok)
+  p.cdn = { ...(p.cdn ?? {}), verify: { at, ok, variants } }
+  return { ok, at, variants: Object.fromEntries((vs.length ? vs : [null]).map((v) => [v?.id ?? "film", variants[v?.id ?? "film"]])) }
+}
+// Right after an upload the stable keys were just invalidated, so an edge may still answer with the old bytes.
+// Failures that are all "answered 200, wrong content" are retried for about a minute before they count.
+function verifyAfterShip(p, kit, vs) {
+  let res = verifyShip(p, kit, vs)
+  const stale = (r) => Object.values(r.variants).flatMap((x) => x.files).filter((f) => !f.ok).every((f) => f.status === 200)
+  for (let i = 0; !res.ok && !STUB && i < 4 && stale(res); i++) {
+    spawnSync("sleep", ["20"])
+    res = verifyShip(p, kit, vs)
+  }
+  return res
+}
+const verifyFailures = (res) => Object.entries(res.variants).flatMap(([k, x]) => x.files.filter((f) => !f.ok).map((f) => `  ${k} ${f.what}: ${f.why} (${f.url})`))
+function verifyCmd(p) {
+  const kit = loadBrand(p.brand)
+  const vs = variantMode(p) ? selectVariants(p) : []
+  const res = verifyShip(p, kit, vs)
+  save(p)
+  console.log(JSON.stringify({ id: p.id, verify: true, ok: res.ok, at: res.at, versions: res.variants }, null, 2))
+  if (!res.ok) die(`verify failed — ${verifyFailures(res).length} check(s):\n${verifyFailures(res).join("\n")}`)
 }
 
 // The video index: product, feature/subject, version, approved, current, urls — what the docs site and the chatbot read.
@@ -1266,18 +1466,25 @@ function buildIndex({ approvedOnly = false } = {}) {
   const key = (p) => `${p.brand}/${p.category}/${p.subject}`
   const newestApproved = {}
   for (const p of projects) if (approval(p, "version") && (!newestApproved[key(p)] || p.version > newestApproved[key(p)])) newestApproved[key(p)] = p.version
-  const videos = projects.map((p) => {
-    const ap = approval(p, "version")
-    const c = p.cdn || {}
-    return {
-      id: p.id, product: p.brand, category: p.category, feature: p.subject, title: p.title, version: p.version,
-      langs: p.langs, approved: !!ap, approvedBy: ap?.by ?? null, approvedAt: ap?.at ?? null,
-      current: !!ap && newestApproved[key(p)] === p.version,
-      published: !!approval(p, "publish"),
-      urls: c.urls ?? null,
-    }
-  }).filter((v) => !approvedOnly || v.approved).sort((a, b) => a.id.localeCompare(b.id))
+  const videos = projects.map((p) => indexEntry(p, newestApproved[key(p)])).filter((v) => !approvedOnly || v.approved).sort((a, b) => a.id.localeCompare(b.id))
   return { generated: now(), count: videos.length, videos }
+}
+// `version` is the revision (Vnnn), as ever; `versions` lists each shipped version (market + language) with every file a viewer needs
+function indexEntry(p, newest) {
+  const ap = approval(p, "version")
+  const c = p.cdn || {}
+  return {
+    id: p.id, product: p.brand, category: p.category, feature: p.subject, title: p.title, version: p.version,
+    langs: p.langs, approved: !!ap, approvedBy: ap?.by ?? null, approvedAt: ap?.at ?? null,
+    current: !!ap && newest === p.version,
+    published: !!approval(p, "publish"),
+    urls: c.urls ?? null,
+    versions: Object.values(c.variants ?? {}).map((r) => ({
+      variant: r.variant, market: r.market ?? null, lang: r.lang, revision: r.version,
+      master: r.urls?.mp4 ?? null, poster: r.urls?.poster ?? null, captions: r.urls?.vtt ?? null, web: r.urls?.web ?? null, archive: r.urls?.archive ?? null,
+      durationSec: r.durationSec ?? null,
+    })),
+  }
 }
 function index() {
   const out = opt("out", join(HOME, "_index", "video-index.json"))
@@ -1289,6 +1496,7 @@ function index() {
 
 function ship(id) {
   const p = load(id)
+  if (has("verify")) return verifyCmd(p)
   if (variantMode(p)) return shipVariants(p)
   if (opt("variant") || has("all")) die("--variant/--all need a project with markets (produce set <ID> markets …)", 2)
   const dry = has("dry-run")
@@ -1303,6 +1511,7 @@ function ship(id) {
   const missing = plan.filter((x) => x.required && !existsSync(x.file))
   if (missing.length && !dry) die(`refusing to ship, missing required files:\n  ${missing.map((x) => x.file).join("\n  ")}`)
   const report = []
+  let verified = null
   const urls = { base: `https://${CDN_HOST}/${cdnBase(p, kit)}/`, vtt: {} }
   for (const x of plan) {
     if (!existsSync(x.file)) { report.push({ ...x, status: x.required ? "MISSING (would refuse)" : "absent, skipped" }); continue }
@@ -1310,12 +1519,11 @@ function ship(id) {
     const url = cdnUrl(x.key, sha)
     if (x.file.endsWith(".mp4")) {
       // videos go through publish.mjs (verify HEAD, sha skip, CloudFront invalidation, codec probing); no product manifest is written
-      const ns = x.key.split("/")[0], k = x.key.slice(ns.length + 1).replace(/\.mp4$/, "") // ns = <brand>, key = video/…
-      const r = spawnSync("node", [PUBLISH, "--ns", ns, "--key", k, "--id", p.id, ...(dry ? ["--dry-run"] : []), x.file], { encoding: "utf8" })
-      if (r.status !== 0) die(`publish.mjs failed for ${x.key}: ${r.stderr.slice(-600)}`)
+      if (dry) { const ns = x.key.split("/")[0], k = x.key.slice(ns.length + 1).replace(/\.mp4$/, ""); const r = spawnSync("node", [PUBLISH, "--ns", ns, "--key", k, "--id", p.id, "--dry-run", x.file], { encoding: "utf8" }); if (r.status !== 0) die(`publish.mjs failed for ${x.key}: ${r.stderr.slice(-600)}`) }
+      else putVideo(x.file, x.key, p.id)
       report.push({ role: x.role, key: x.key, url, via: "publish.mjs", dry })
     } else {
-      const put = dry ? { overwritten: false } : putObject(x.file, x.key, "public, max-age=3600, s-maxage=31536000")
+      const put = dry ? { overwritten: false } : putObject(x.file, x.key)
       if (put.overwritten) invalidate([`/${x.key}`])
       report.push({ role: x.role, key: x.key, url, via: "wrapper", dry })
     }
@@ -1338,18 +1546,22 @@ function ship(id) {
   if (!dry) {
     p.cdn = { urls, shippedAt: now(), keys: report.map((r) => r.key) }
     writeJson(mPath, manifest)
-    putObject(mPath, mKey, "public, max-age=60, s-maxage=60")
+    putObject(mPath, mKey)
     invalidate([`/${mKey}`])
-    p.stages.cdn = { status: "done", file: `cdn:${cdnBase(p, kit)}`, at: now() }
-    p.status = "shipped"
-    save(p)
+    save(p) // the catalogue below is built from the saved ledgers
     const idxFile = join(HOME, "_index", "video-index.json")
     mkdirSync(dirname(idxFile), { recursive: true })
     writeJson(idxFile, buildIndex({ approvedOnly: true }))
-    putObject(idxFile, idxKey, "public, max-age=60, s-maxage=60")
+    putObject(idxFile, idxKey)
     invalidate([`/${idxKey}`])
+    // verify what a viewer would fetch; only a pass makes the stage done
+    verified = verifyAfterShip(p, kit, [])
+    if (verified.ok) { p.stages.cdn = { status: "done", file: `cdn:${cdnBase(p, kit)}`, at: now() }; p.status = "shipped" }
+    else p.stages.cdn = { status: "failed", file: `cdn:${cdnBase(p, kit)}`, at: now(), why: "verify failed" }
+    save(p)
   }
-  console.log(JSON.stringify({ id, dry, approvedBy: ap.by, uploads: report, manifestKey: mKey, indexKey: idxKey, manifestPreview: manifest, indexPreview: buildIndexPreview(p, urls) }, null, 2))
+  console.log(JSON.stringify({ id, dry, approvedBy: ap.by, uploads: report, manifestKey: mKey, indexKey: idxKey, manifestPreview: manifest, indexPreview: buildIndexPreview(p, urls), ...(verified ? { verified: verified.ok, verify: verified.variants } : {}) }, null, 2))
+  if (verified && !verified.ok) die(`shipped, but verify failed — the cdn stage is not done:\n${verifyFailures(verified).join("\n")}\n  fix it, then: produce ship ${id} --verify`)
 }
 function illustrativeScenes(p) {
   const f = join(dirOf(p.id), "04-storyboard/shot-list.json")
@@ -1362,7 +1574,7 @@ function buildIndexPreview(p, urls) {
 
 // ---- variant mode: url / ship / build ----------------------------------------------------------
 function variantUrls(p, kit, v) {
-  const names = { mp4: "fb-9x16.mp4", poster: "poster.webp", vtt: `${v.lang}.vtt` }
+  const names = { mp4: "fb-9x16.mp4", poster: "poster.webp", vtt: `${v.lang}.vtt`, web: WEB_NAME }
   const stable = {}, archive = {}
   for (const [k, n] of Object.entries(names)) {
     stable[k] = cdnUrl(`${stableBase(p, kit)}/${v.id}/${n}`)
@@ -1381,13 +1593,13 @@ function urlCmd(id) {
   const vs = selectVariants(p, { optional: true })
   for (const v of vs) {
     const u = variantUrls(p, kit, v)
-    console.log(`${v.id}${v.market ? `  (${v.market}, ${v.lang})` : ""}\n  video    ${u.stable.mp4}\n  poster   ${u.stable.poster}\n  captions ${u.stable.vtt}\n  archive  ${u.archive.mp4}   (${p.version}, immutable)`)
+    console.log(`${v.id}${v.market ? `  (${v.market}, ${v.lang})` : ""}\n  video    ${u.stable.mp4}\n  poster   ${u.stable.poster}\n  captions ${u.stable.vtt}\n  web      ${u.stable.web}\n  archive  ${u.archive.mp4}   (${p.version}, immutable)`)
   }
   console.log(`manifest ${cdnUrl(`${stableBase(p, kit)}/manifest.json`)}`)
 }
 
 function shipVariants(p) {
-  const dry = has("dry-run")
+  const dry = has("dry-run"), web = !has("no-web")
   const kit = loadBrand(p.brand)
   const vs = selectVariants(p)
   const ap = approval(p, "version")
@@ -1409,8 +1621,11 @@ function shipVariants(p) {
     if (sha256(f.mp4) !== ap.variants[v.id]) die(`refusing to ship ${v.id}: the master changed after it was approved — re-render, re-QA, re-approve`)
     const missing = [f.vtt, f.poster].filter((x) => !existsSync(x))
     if (missing.length && !dry) die(`refusing to ship ${v.id}, missing required files:\n  ${missing.join("\n  ")}`)
-    jobs.push({ v, files: [["fb-9x16.mp4", f.mp4], ["poster.webp", f.poster], [`${v.lang}.vtt`, f.vtt]] })
+    jobs.push({ v, f, files: [["fb-9x16.mp4", f.mp4], ["poster.webp", f.poster], [`${v.lang}.vtt`, f.vtt], ...(web ? [[WEB_NAME, f.web]] : [])] })
   }
+  // the web rendition: made from the approved master here, before anything uploads (a dry run only plans it)
+  const webInfo = {}
+  if (web) for (const { v, f } of jobs) webInfo[v.id] = makeWebRendition(f.mp4, f.web, { dry })
   // archive keys first (immutable), then the stable keys, then the merged manifest
   const plan = []
   for (const tier of ["archive", "stable"])
@@ -1418,45 +1633,62 @@ function shipVariants(p) {
       for (const [name, file] of files)
         plan.push({ tier, variant: v.id, file, key: `${tier === "archive" ? archiveBase(p, kit) : stableBase(p, kit)}/${v.id}/${name}`, present: existsSync(file) })
   const mKey = `${stableBase(p, kit)}/manifest.json`
+  // the manifest and catalogue entries as they will be written (durations and the checksums of a web rendition are read at ship time)
+  const records = {}
+  for (const { v, f } of jobs) {
+    const u = variantUrls(p, kit, v)
+    records[v.id] = {
+      variant: v.id, market: v.market, lang: v.lang, version: p.version, sha: ap.variants[v.id], approvedAt: ap.at, durationSec: durationOf(f.mp4),
+      urls: { mp4: u.stable.mp4, poster: u.stable.poster, vtt: u.stable.vtt, ...(web ? { web: u.stable.web } : {}), archive: u.archive.mp4, ...(web ? { archiveWeb: u.archive.web } : {}) },
+    }
+  }
+  const variantsNow = { ...(p.cdn?.variants ?? {}), ...records }
+  const manifestOf = () => ({ slug: slugV, brand: p.brand, project: p.id, title: p.title, generated: now(), variants: Object.values(variantsNow), illustrativeScenes: illustrativeScenes(p) })
   if (dry) {
-    console.log(JSON.stringify({ id: p.id, dry: true, slug: slugV, version: p.version, approvedBy: ap.by, keys: [...plan.map((x) => ({ tier: x.tier, key: x.key, url: cdnUrl(x.key), source: x.file, present: x.present })), { tier: "manifest", key: mKey, url: cdnUrl(mKey) }] }, null, 2))
+    const q = { ...p, cdn: { ...p.cdn, variants: variantsNow, urls: { manifest: cdnUrl(mKey) } } }
+    console.log(JSON.stringify({
+      id: p.id, dry: true, slug: slugV, version: p.version, approvedBy: ap.by,
+      keys: [...plan.map((x) => ({ tier: x.tier, key: x.key, url: cdnUrl(x.key), cache: cacheFor(x.key), source: x.file, present: x.present })), { tier: "manifest", key: mKey, url: cdnUrl(mKey), cache: cacheFor(mKey) }, { tier: "catalogue", key: "video/index.json", url: cdnUrl("video/index.json"), cache: cacheFor("video/index.json") }],
+      webRendition: web ? Object.fromEntries(Object.entries(webInfo).map(([k, w]) => [k, { out: w.out, command: w.ffmpeg.join(" "), note: "encoded at ship time from the approved master" }])) : "skipped (--no-web)",
+      archive: "at ship an existing archive object with another checksum stops the ship; a dry run makes no network call",
+      manifestPreview: manifestOf(), indexPreview: indexEntry(q, p.version),
+      verifyAfter: ["master", "poster", "captions", ...(web ? ["web-720"] : []), "archive master (immutable)", "manifest.json", "video/index.json lists the film and version"],
+    }, null, 2))
     return
   }
-  const IMMUTABLE = "public, max-age=31536000, immutable", STABLE = "public, max-age=3600, s-maxage=31536000"
+  const conflicts = archiveConflicts(plan)
+  if (conflicts.length) die(`refusing to ship: an approved revision is never rewritten, and these archive keys already hold other bytes:\n  ${conflicts.map((c) => `${c.key} (remote ${c.remote}, local ${c.local})`).join("\n  ")}\n  (if only ${WEB_NAME} differs, keep the existing ${WEB_NAME} in 08-render/<version>/ or ship with --no-web; a changed master needs a new revision)`)
   for (const x of plan) {
-    if (x.file.endsWith(".mp4")) {
-      // publish.mjs key mode: HEAD-verified, sha-skipping, overwrite + CloudFront invalidation, codec probing
-      const ns = x.key.split("/")[0], k = x.key.slice(ns.length + 1).replace(/\.mp4$/, "") // ns = <brand>
-      const r = spawnSync("node", [PUBLISH, "--ns", ns, "--key", k, "--id", `${p.id}/${x.variant}`, x.file], { encoding: "utf8" })
-      if (r.status !== 0) die(`publish.mjs failed for ${x.key}: ${r.stderr.slice(-600)}`)
-    } else {
-      const put = putObject(x.file, x.key, x.tier === "archive" ? IMMUTABLE : STABLE)
+    if (x.file.endsWith(".mp4")) putVideo(x.file, x.key, `${p.id}/${x.variant}`)
+    else {
+      const put = putObject(x.file, x.key)
       if (put.overwritten) invalidate([`/${x.key}`])
     }
   }
-  p.cdn = { ...p.cdn, slug: slugV, variants: p.cdn?.variants ?? {} }
-  for (const { v } of jobs) {
-    const u = variantUrls(p, kit, v)
-    p.cdn.variants[v.id] = { variant: v.id, market: v.market, lang: v.lang, version: p.version, sha: ap.variants[v.id], approvedAt: ap.at, urls: { ...u.stable, archive: u.archive.mp4 } }
-    setV(p, v.id, "cdn", { status: "done", file: `cdn:${stableBase(p, kit)}/${v.id}`, at: now() })
-  }
-  const manifest = { slug: slugV, brand: p.brand, project: p.id, title: p.title, generated: now(), variants: Object.values(p.cdn.variants), illustrativeScenes: illustrativeScenes(p) }
+  p.cdn = { ...p.cdn, slug: slugV, variants: variantsNow }
   const mPath = join(dirOf(p.id), "10-publishing", "manifest.json")
-  writeJson(mPath, manifest)
-  putObject(mPath, mKey, "public, max-age=60, s-maxage=60")
+  writeJson(mPath, manifestOf())
+  putObject(mPath, mKey)
   invalidate([`/${mKey}`])
   p.cdn.urls = { manifest: cdnUrl(mKey) }
   p.cdn.shippedAt = now()
   p.cdn.keys = plan.map((x) => x.key)
-  p.stages.cdn = { status: "done", file: `cdn:${stableBase(p, kit)}`, at: now() }
-  if (variantsOf(p).every((v) => vdone(p, v.id, "cdn"))) p.status = "shipped"
-  save(p)
+  save(p) // the catalogue below is built from the saved ledgers
   const idxFile = join(HOME, "_index", "video-index.json")
   mkdirSync(dirname(idxFile), { recursive: true })
   writeJson(idxFile, buildIndex({ approvedOnly: true }))
-  putObject(idxFile, "video/index.json", "public, max-age=60, s-maxage=60")
+  putObject(idxFile, "video/index.json")
   invalidate(["/video/index.json"])
-  console.log(JSON.stringify({ id: p.id, dry: false, shipped: jobs.map((j) => j.v.id), manifest: cdnUrl(mKey), keys: plan.map((x) => x.key) }, null, 2))
+  // verify what a viewer would fetch; only a pass makes the stage done
+  const res = verifyAfterShip(p, kit, jobs.map((j) => j.v))
+  for (const { v } of jobs) setV(p, v.id, "cdn", res.variants[v.id].ok ? { status: "done", file: `cdn:${stableBase(p, kit)}/${v.id}`, at: now() } : { status: "failed", file: `cdn:${stableBase(p, kit)}/${v.id}`, at: now(), why: "verify failed" })
+  if (res.ok) {
+    p.stages.cdn = { status: "done", file: `cdn:${stableBase(p, kit)}`, at: now() }
+    if (variantsOf(p).every((v) => vdone(p, v.id, "cdn"))) p.status = "shipped"
+  } else if (p.stages.cdn?.status === "done") p.stages.cdn = { status: "failed", file: p.stages.cdn.file, at: now(), why: "verify failed" }
+  save(p)
+  console.log(JSON.stringify({ id: p.id, dry: false, shipped: jobs.map((j) => j.v.id), manifest: cdnUrl(mKey), keys: plan.map((x) => x.key), verified: res.ok, verify: res.variants }, null, 2))
+  if (!res.ok) die(`shipped, but verify failed — the cdn stage is not done:\n${verifyFailures(res).join("\n")}\n  fix it, then: produce ship ${p.id} --verify`)
 }
 
 // build: per variant, piece.mjs writes the resolved script + the FilmCraft piece; assemble.mjs renders it.
@@ -1981,6 +2213,7 @@ const run = {
   submit: () => submitCmd(rest[0], rest.slice(1)),
   ship: () => ship(rest[0]),
   url: () => urlCmd(rest[0]),
+  utm: () => utmCmd(rest[0]),
   types: typesCmd,
   lock: () => lockCmd(rest[0], rest[1]),
   unlock: () => unlockCmd(rest[0], rest[1]),
@@ -1997,5 +2230,5 @@ const run = {
   lines: () => linesCmd(rest[0]),
   "from-reference": () => fromReferenceSeed(rest[0], rest[1]),
 }[cmd]
-if (!run) die("usage: produce <init|list|types|set|status|advance|approve|lock|unlock|plan|mirror|cost|issue|order|submit|url|build|ship|index|validate|readiness|stalled|friction|doc|lines|from-reference> …  (see the header of this file)", 2)
+if (!run) die("usage: produce <init|list|types|set|status|advance|approve|lock|unlock|plan|mirror|cost|issue|order|submit|url|utm|build|ship|index|validate|readiness|stalled|friction|doc|lines|from-reference> …  (see the header of this file)", 2)
 run()

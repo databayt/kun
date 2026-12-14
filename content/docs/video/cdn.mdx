@@ -1,6 +1,6 @@
 ---
 title: CDN
-description: How video reaches cdn.databayt.org today, the two key schemes, the cache rules, and what is still to build.
+description: How video reaches cdn.databayt.org, the key schemes, the cache rules, the verify after upload, and what is still to build.
 ---
 
 # CDN
@@ -18,7 +18,7 @@ This page covers video only. The whole bucket, its tiers and its migration polic
 | Distribution | `E3PHDXTDSBCQSJ`; the code never uses the id, it finds the distribution by the alias `cdn.databayt.org` | `content/docs/cdn.mdx`, `produce.mjs` (`invalidate`) |
 | Tutorials | 43 clips (29 flows, Arabic and English), all under `hogwarts/` | `src/lib/mcp/support/data/videos.json` |
 | Films | none. The four films in the ledger are all in production and none has a `cdn` record | `~/media/_projects/*/project.json` |
-| Film catalogue | `video/index.json` is not on the CDN yet (the bucket answers 403) | a request to `https://cdn.databayt.org/video/index.json` |
+| Film catalogue | `video/index.json` is not on the CDN yet (the bucket answers 403); the first ship creates it | a request to `https://cdn.databayt.org/video/index.json` |
 
 A tutorial such as `https://cdn.databayt.org/hogwarts/ar/students/add/details.mp4` answers 200 with `video/mp4`.
 
@@ -41,7 +41,9 @@ How the film key is built in `produce.mjs`:
 - The version is a market and a language, such as `sd-ar`. The code calls it a variant.
 - The archive of a revision sits at `<brand>/video/<slug>/_v/V001/<version>/…`.
 
-A film made without markets uses an older key, `<brand>/video/<id>/…`, with `master.mp4`, `fb-16x9.mp4`, `fb-9x16.mp4`, `fb-1x1.mp4`, one `.vtt` per language and `poster.webp`. The code still ships it that way.
+A film made without markets uses an older key, `<brand>/video/<id>/…`, with `master.mp4`, `fb-16x9.mp4`, `fb-9x16.mp4`, `fb-1x1.mp4`, one `.vtt` per language and `poster.webp`. That scheme is retired: make every new film with markets. The code still ships an old film that way, and it gets the verify but not the web rendition or the archive.
+
+The current sales promo at `balqalam/promo/…` was uploaded by hand and follows neither scheme. Nothing reads it through `produce`.
 
 Working files of a film live apart, under `work/<film>/…`. They never carry a master.
 
@@ -51,33 +53,34 @@ One command ships one version, or all of them: `produce ship <film> --variant sd
 
 1. **Dry run.** `produce ship <film> --variant sd-ar --dry-run` prints every key and URL it would write, and uploads nothing. A film with more than one version needs `--variant` or `--all`.
 2. **Refusals.** Nothing is uploaded unless the exact revision is approved for that version, `qa` has passed for it, the master file exists, and its checksum equals the one recorded at approval. Poster and captions must exist too, except in a dry run. A slug already owned by another film with a different type or subject also stops the ship.
-3. **The three uploads.** For each version the plan has the master (`fb-9x16.mp4`), the poster (`poster.webp`) and the captions (`<lang>.vtt`). The archive keys are written first, then the stable keys.
-4. **Checksum skip.** Each object carries the first eight characters of its sha256 as metadata. If the object already has the same value, it is not uploaded again.
-5. **Invalidation.** When an existing object changes, CloudFront is invalidated for exactly that key.
-6. **Master check.** `publish.mjs` (in the edit skill) sends the master, and after the upload it asks the CDN for the file and fails unless it answers 200 with the right content type. The poster and captions are not checked this way.
-7. **`manifest.json`.** The ship writes the film's manifest (every shipped version, with sha, approval time and URLs) at `<brand>/video/<slug>/manifest.json`, then invalidates it.
-8. **`video/index.json`.** It then rebuilds the catalogue from the films in the ledger on that Mac, keeps the approved ones, uploads it to `video/index.json` and invalidates it.
-9. **Record.** The `cdn` stage of the version becomes done. The film becomes shipped when every version is done.
-10. **The publish gate refuses early.** `produce advance <film> publish` stops when the version is not on the CDN, and `produce approve --gate publish` stops when no version is.
+3. **The files.** For each version the plan has the master (`fb-9x16.mp4`), the poster (`poster.webp`), the captions (`<lang>.vtt`) and one web rendition, `web-720.mp4`. The archive keys are written first, then the stable keys.
+4. **The archive is never rewritten.** Before anything uploads, `ship` asks the bucket for the checksum of each archive key. A key that already holds other bytes stops the whole ship: an approved revision is never rewritten, a changed master needs a new revision.
+5. **The web rendition.** `ship` makes `web-720.mp4` from the approved master with ffmpeg into `08-render/<version>/`: H.264, `yuv420p`, faststart, 720 px on the short side (never enlarged), AAC. An existing file newer than the master is reused. `--no-web` skips it, and `--dry-run` shows the command without running it. There is no HLS.
+6. **Checksum skip.** Each object carries the first eight characters of its sha256 as metadata. If the object already has the same value, it is not uploaded again.
+7. **Invalidation.** When an existing stable object changes, CloudFront is invalidated for exactly that key.
+8. **`manifest.json`.** The ship writes the film's manifest (every shipped version, with sha, approval time, duration in seconds and the URLs of the master, poster, captions, web rendition and archive) at `<brand>/video/<slug>/manifest.json`, then invalidates it.
+9. **`video/index.json`.** It then rebuilds the catalogue from the films in the ledger on that Mac, keeps the approved ones, uploads it to `video/index.json` and invalidates it. Each film entry keeps `urls.manifest` and adds `versions`, one row per shipped version with the master, poster, captions, web rendition, archive and duration.
+10. **Verify.** The ship ends by requesting what a viewer would fetch: the master, poster, captions, web rendition, the archive master, and `manifest.json`. Each must answer 200 with the right content type and the size of the local file, the archive master must say `immutable`, and `video/index.json` must list the film and the version. The result (what, when, pass or fail per file) is kept in the ledger and shows as `verified` in `produce status <film> --json`. A failed verify exits non-zero and leaves the `cdn` stage not done. `produce ship <film> --verify [--variant sd-ar]` runs only this step, with no upload.
+11. **Record.** The `cdn` stage of the version becomes done, only when the verify passed. The film becomes shipped when every version is done.
+12. **The publish gate refuses early.** `produce advance <film> publish` stops when the version is not on the CDN, and `produce approve --gate publish` stops when no version is.
 
-For a version-based film the catalogue entry carries only the manifest URL under `urls`, not the master URL. The master URL is in `manifest.json`.
+The catalogue and the manifest stay readable by the daily CDN report (`urlsForEntry` and `urlsForManifest` in `video-jobs.mjs`), which checks the master, poster, captions and archive of each version.
 
 ## Cache rules, as the code has them
 
 | Object | `Cache-Control` | Set in |
 | --- | --- | --- |
-| Stable master | `public, max-age=3600, s-maxage=31536000` | `publish.mjs` (the `STABLE` value) |
-| Stable poster and captions | `public, max-age=3600, s-maxage=31536000` | `produce.mjs` (`STABLE`) |
-| Archive poster and captions | `public, max-age=31536000, immutable` | `produce.mjs` (`IMMUTABLE`) |
-| Archive master | `public, max-age=3600, s-maxage=31536000` | `publish.mjs`, because it sends every master with the stable rule |
-| `manifest.json` and `video/index.json` | `public, max-age=60, s-maxage=60` | `produce.mjs` |
+| Anything under `_v/<Vnnn>/` (master, web rendition, poster, captions) | `public, max-age=31536000, immutable` | `produce.mjs` (`cacheFor`) and `publish.mjs` (`isArchive`) |
+| Stable master and web rendition | `public, max-age=3600, s-maxage=31536000`, invalidated when the bytes change | `publish.mjs` (`STABLE`) |
+| Stable poster and captions | `public, max-age=3600, s-maxage=31536000`, invalidated when the bytes change | `produce.mjs` (`STABLE`) |
+| `manifest.json` and `video/index.json` | `public, max-age=60, s-maxage=60` | `produce.mjs` (`SHORT`) |
 | Product media | `public, max-age=3600, s-maxage=31536000`, and manifest URLs carry `?v=<sha8>` | `publish.mjs` |
 
-Where the docs and the code disagree:
+`/docs/cdn` says the same.
 
-- `/docs/cdn` says the `_v/` archive keys are immutable. The archive master is not: it carries the one-hour rule, and nothing stops a ship from overwriting an archive object whose checksum changed.
-- `/docs/cdn` shows `Cache-Control: public, max-age=31536000, immutable` as the header on upload. That is true only for archive poster and captions and for hashed legacy keys.
-- `/docs/cdn` warns that `cdn.databayt.org` does not resolve. It answers 200 today, so the warning is stale.
+## UTM, for the numbers back
+
+When the publish gate records a destination (`produce approve <film> --gate publish --destination facebook`), `10-publishing/metadata.json` gets `utm: { source: <destination>, medium: "video", campaign: "<film id>-<version>" }`, and `taggedUrl` when the file carries a `landing` URL. `produce utm <film> --variant sd-ar --url <landing> [--destination facebook]` prints a tagged URL and changes nothing.
 
 ## How a product references a video
 
@@ -92,13 +95,13 @@ No product reads `video/index.json` yet.
 
 ## What is needed on the machine
 
-`produce ship` needs the `aws` CLI, signed in with keys that can write to the bucket and create CloudFront invalidations. Without it the command stops and says so. On a Mac with no keys, files go to a machine that has them (Submit in the Kun app does that for work files). `ffprobe` is needed too, because `publish.mjs` reads the codec of each master.
+`produce ship` needs the `aws` CLI, signed in with keys that can write to the bucket, read object metadata and create CloudFront invalidations. Without it the command stops and says so. On a Mac with no keys, files go to a machine that has them (Submit in the Kun app does that for work files). `ffmpeg` and `ffprobe` are needed too: `publish.mjs` reads the codec of each master, and `ship` encodes the web rendition. The very first ship also creates `video/index.json`, which does not exist yet.
 
 ## Where it lives
 
 | What | Path |
 | --- | --- |
-| The ship, the cache values, the index | `.claude/skills/produce/scripts/produce.mjs` |
+| The ship, the verify, the cache values, the web rendition, the index, UTM | `.claude/skills/produce/scripts/produce.mjs` |
 | Master upload, HEAD check, invalidation | `.claude/skills/edit/scripts/media/publish.mjs` |
 | Bucket and host constants, the brand kit | `.claude/skills/edit/scripts/media/rt.mjs` |
 | Product media publish | `.claude/skills/shoot/scripts/publish.mjs` |
@@ -108,15 +111,11 @@ No product reads `video/index.json` yet.
 
 ## Next
 
-None of this exists yet.
-
-- **Verify after upload.** `ship` will ask the CDN for the master, poster and captions, compare bytes and content type, and confirm that `manifest.json` and `video/index.json` list them. The publish stage will read that result.
-- **One cache rule.** The code and `/docs/cdn` will say the same thing: archive keys immutable for a year, stable keys one hour plus invalidation. The archive master will get the immutable rule.
-- **A web rendition.** A smaller `web-720.mp4` (H.264, faststart) will sit beside the master. There will be no HLS, because films are under three minutes.
-- **One catalogue.** `video/index.json` will be the one list of films, with the master URL for each version. `videos.json` will be generated from it and from the hogwarts `media-manifest.json`, so it lists films as well as tutorials.
+- **One catalogue for the clips too.** `video/index.json` now lists the master, poster, captions and web rendition of each shipped version. `videos.json` will be generated from it and from the hogwarts `media-manifest.json`, so it lists films as well as tutorials.
+- **The daily report checks the web rendition.** `urlsForManifest` in `video-jobs.mjs` reads `mp4`, `poster`, `vtt` and `archive`; it does not read `web` yet.
 - **Pruning local masters.** A job will delete local masters and posted reels once they are verified on the CDN, after a dry-run list and a confirm. `prune.mjs` cannot be reused as it is: it lists and deletes CDN objects, not local files.
 - **One helper in hogwarts.** Video references will go through one function in `src/lib/cdn.ts`, replacing the other generators and the CloudFront literals for video.
-- **The old key scheme retired.** Films will use only `<brand>/video/<type>/<subject>/<version>/…`; the `<brand>/video/<id>/…` scheme will go.
+- **The old key scheme removed from the code.** It is retired in the docs; the code still ships a film made without markets.
 
 ## Read next
 
