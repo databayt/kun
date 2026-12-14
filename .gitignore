@@ -121,3 +121,4 @@ __pycache__/
 
 # age/sops key files never belong in a repo
 keys.txt
+.claude/worktrees/

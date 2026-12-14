@@ -13,7 +13,12 @@
 // github.com/databayt/* are gated. When GitHub cannot be reached the ref is let through and
 // written to ~/.claude/state/issue-gate.json as unverified; `ledger.mjs audit` reports it.
 //
-// Exit 0 = allow, 2 = block (reason on stderr).
+// A third door, for pull requests (databayt/kun#466): `gate.mjs pr --repo <name> --title <t> --body-file <f>`
+// runs the same check on the title and body together (the pr.yml `issue-linked` job). It passes when
+// either names an issue; GitHub's own `(#<pull request number>)` on a squash title resolves to a pull
+// request, which this file counts as "not found", so it never satisfies the gate by itself.
+//
+// Exit 0 = allow, 2 = block (reason on stderr); `msg` and `pr` exit 1 on a block.
 //   node scripts/issues/gate.mjs --test
 import { spawnSync } from "node:child_process"
 import fs from "node:fs"
@@ -188,6 +193,35 @@ function runMsg(file) {
   return 1
 }
 
+// The verdict for a pull request: its title and body read as one message.
+export function prVerdict(title, body, repo, t = tax(), fetchIssue = ghIssue) {
+  return check(`${title}\n\n${body}`, repo, t, fetchIssue)
+}
+
+function runPr(argv) {
+  const flag = (n) => {
+    const i = argv.indexOf(`--${n}`)
+    return i >= 0 ? argv[i + 1] : undefined
+  }
+  const repo = flag("repo") || databaytRepo(process.cwd())
+  const title = flag("title") ?? ""
+  const file = flag("body-file")
+  if (!repo) {
+    process.stderr.write("usage: gate.mjs pr --repo <name> --title <t> --body-file <f>\n")
+    return 1
+  }
+  let body = ""
+  try {
+    if (file) body = fs.readFileSync(file, "utf8")
+  } catch {
+    /* an unreadable body is an empty one: the title may still name the issue */
+  }
+  const v = prVerdict(title, body.replace(/<!--[\s\S]*?-->/g, ""), repo)
+  if (v.ok) return 0
+  process.stderr.write(`\n✋ issue gate (${repo}): this pull request names no open issue.\n${v.reason}\nPut \`Refs #N\` in the pull request body.\n\n`)
+  return 1
+}
+
 function selfTest() {
   const t = tax()
   const ok = (c, m) => {
@@ -219,14 +253,34 @@ function selfTest() {
   ok(messageFromCommand("git status", "/").commit === false, "not a commit")
   ok(messageFromCommand("git commit --amend --no-edit", "/").reuse, "amend no-edit")
   ok(commitDir("cd ~/kun && git commit -m x", "/tmp") === path.join(os.homedir(), "kun"), "cd dir")
+  // pr mode: title and body read together; the squash `(#PR)` suffix resolves to a pull request
+  const issues = fake({ "kun#5": { exists: true, state: "open" } })
+  ok(prVerdict("feat: x", "What\n\nRefs #5", "kun", t2, issues).ok, "pr: body names the issue")
+  ok(prVerdict("feat: x (#5)", "", "kun", t2, issues).ok, "pr: title names the issue")
+  ok(!prVerdict("feat: x", "no reference here", "kun", t2, issues).ok, "pr: no ref blocks")
+  ok(!prVerdict("feat: x (#77)", "Refs #", "kun", t2, issues).ok, "pr: the squash (#PR) alone blocks")
+  ok(prVerdict("feat: x (#77)", "Refs #5", "kun", t2, issues).ok, "pr: squash suffix beside a real ref passes")
+  ok(!prVerdict("feat: x", "Refs #8", "kun", t2, fake({ "kun#8": { exists: true, state: "closed", closedAt: old } })).ok, "pr: long-closed blocks")
+  ok(prVerdict("feat: x", "Refs #9", "kun", t2, () => "unreachable").ok, "pr: unreachable lets through")
   console.log("gate.mjs: ok")
 }
 
+// Run as a program only when this file is the entry: flow.mjs imports it for the parser and the check.
+const direct = (() => {
+  try {
+    return !!process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+})()
 const [cmd, arg] = process.argv.slice(2)
-if (cmd === "--test") selfTest()
-else if (cmd === "hook") process.exit(runHook())
-else if (cmd === "msg") process.exit(runMsg(arg))
-else if (import.meta.url === `file://${process.argv[1]}`) {
-  console.error("usage: gate.mjs hook < hook.json | gate.mjs msg <file> | gate.mjs --test")
-  process.exit(1)
+if (direct) {
+  if (cmd === "--test") selfTest()
+  else if (cmd === "hook") process.exit(runHook())
+  else if (cmd === "msg") process.exit(runMsg(arg))
+  else if (cmd === "pr") process.exit(runPr(process.argv.slice(3)))
+  else {
+    console.error("usage: gate.mjs hook < hook.json | gate.mjs msg <file> | gate.mjs pr --repo <name> --title <t> --body-file <f> | gate.mjs --test")
+    process.exit(1)
+  }
 }

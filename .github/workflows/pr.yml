@@ -1,0 +1,72 @@
+name: PR
+
+# The two checks every pull request gets (databayt/kun#466). Neither deploys anything.
+# `issue-linked`: the pull request names an open issue (the ledger rule, same code as the commit gate).
+# `size`: a warning above flow.json size.soft / size.hard, never a failure.
+# `merge_group` is listed so `issue-linked` reports on a queued merge; it passes there without a check,
+# the pull request already passed it.
+on:
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  issue-linked:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The title and body are user text: they reach the script through env and a file, never by
+      # interpolation into the shell.
+      # Dependabot's pull requests carry no issue: the job still reports, the check is skipped.
+      - name: The pull request names an open issue
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          GH_TOKEN: ${{ github.token }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          printf '%s' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
+          node scripts/issues/gate.mjs pr --repo "$REPO_NAME" --title "$PR_TITLE" --body-file "$RUNNER_TEMP/pr-body.md"
+
+      - name: Queued merge (already checked on the pull request)
+        if: github.event_name == 'merge_group'
+        run: echo "queued merge, issue-linked already passed on the pull request"
+
+  size:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Changed lines against flow.json
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          out="$(node scripts/flow/flow.mjs size --base "origin/$BASE_REF" --json || true)"
+          echo "$out"
+          over="$(printf '%s' "$out" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);console.log(j.over||"")}catch{console.log("")}})')"
+          lines="$(printf '%s' "$out" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).lines)}catch{console.log("?")}})')"
+          if [ "$over" = hard ]; then echo "::warning::$lines changed lines is over the hard limit: state the reason in the pull request, or split it"
+          elif [ "$over" = soft ]; then echo "::warning::$lines changed lines is over the soft limit: consider splitting it"
+          fi
+          exit 0
