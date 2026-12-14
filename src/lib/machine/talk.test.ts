@@ -736,6 +736,7 @@ describe("the timing event (where a turn's wait went)", () => {
   const timed = async (
     over: Partial<TalkDeps>,
     usage: Record<string, number> = { input_tokens: 3120, cache_read_input_tokens: 7, cache_creation_input_tokens: 9 },
+    body: unknown = BODY,
   ) => {
     let t = 1_000;
     const { store } = fakeStore({
@@ -765,7 +766,7 @@ describe("the timing event (where a turn's wait went)", () => {
           over.context && ((q) => ((t += 182), over.context!(q))),
       },
       "ali",
-      BODY,
+      body,
     ))
       out.push(e);
     return { out, lines };
@@ -868,5 +869,75 @@ describe("the timing event (where a turn's wait went)", () => {
   it("leaves the instance out when nothing counted it", async () => {
     const { out } = await timed({});
     expect(timings(out)[0]).not.toHaveProperty("inst");
+  });
+
+  it("puts a count on the ok line, and none of the chat's words, screen or time", async () => {
+    const { lines } = await timed({}, undefined, {
+      ...BODY,
+      screen: "SCREENNAME",
+      time: "2026-12-14T16:45+02:00",
+      chat: [{ role: "user", text: "CHATWORDS" }],
+    });
+    expect(lines.find((l) => l.reason === "ok")).toMatchObject({ chat: 1 });
+    const json = JSON.stringify(lines);
+    for (const w of ["CHATWORDS", "SCREENNAME", "16:45", "2026-12-14"]) expect(json).not.toContain(w);
+  });
+});
+
+describe("what is on screen (kun#470)", () => {
+  const SCREEN = {
+    screen: "chat/new",
+    time: "2026-12-14T16:45+02:00",
+    chat: [
+      { role: "user", text: "first" },
+      { role: "assistant", text: "second" },
+    ],
+  };
+  const sent = (t: { calls: Record<string, unknown>[] }) =>
+    t.calls[0].messages as { role: string; content: string }[];
+
+  it("puts the block at the start of the last user message, and the words at its end", async () => {
+    const t = setup(turn(text("hi")));
+    await t.run({ ...BODY, ...SCREEN });
+    const last = sent(t)[sent(t).length - 1];
+    expect(last.role).toBe("user");
+    expect(last.content.startsWith("On screen now (from the Kun app).")).toBe(true);
+    expect(last.content).toContain("Screen: chat/new");
+    expect(last.content).toContain("Local time: Monday 14 December 2026, 16:45 (UTC+02:00)");
+    expect(last.content).toContain("person: first\nassistant: second\n---");
+    expect(last.content.endsWith("---\n\nhello there")).toBe(true);
+  });
+
+  it("sends the same messages as before when a turn carries none of it", async () => {
+    const t = setup(turn(text("hi")));
+    await t.run();
+    expect(sent(t)).toEqual([{ role: "user", content: "hello there" }]);
+  });
+
+  it("answers a turn whose screen values do not fit, and sends no block", async () => {
+    for (const bad of [
+      { screen: "two words" },
+      { time: "tomorrow" },
+      { chat: "x" },
+      { chat: [{ role: "robot", text: "x" }] },
+    ]) {
+      const t = setup(turn(text("hi")));
+      const out = await t.run({ ...BODY, ...bad });
+      expect(out.some((e) => e.type === "error")).toBe(false);
+      expect(JSON.stringify(t.calls[0])).not.toContain("On screen now");
+    }
+  });
+
+  it("removes a secret from a chat message with the scrub dep", async () => {
+    const t = setup(turn(text("hi")), ON, {}, (s) => s.replaceAll("SECRET", "[redacted]"));
+    await t.run({ ...BODY, chat: [{ role: "user", text: "my SECRET" }] });
+    expect(JSON.stringify(t.calls[0])).not.toContain("SECRET");
+    expect(JSON.stringify(t.calls[0])).toContain("person: my [redacted]");
+  });
+
+  it("leaves the system prompt alone", () => {
+    const base = (buildTalkParams([], "en") as { system: string }).system;
+    const withIt = (buildTalkParams([{ role: "user", content: "x" }], "en", undefined, undefined, null, null, undefined, null, "BLOCK") as { system: string }).system;
+    expect(withIt).toBe(base);
   });
 });

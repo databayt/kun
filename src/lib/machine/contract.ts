@@ -1005,6 +1005,8 @@ export type FrontResponse =
 
 export const TALK_TEXT_MAX = 2000;
 export const TALK_HISTORY_MAX = 20;
+export const TALK_CHAT_MAX = 6;
+export const TALK_CHAT_TEXT_MAX = 600;
 
 /**
  * Where the person is (department, repo, sub-department, block) is context, never a reason to refuse a turn (kun#461).
@@ -1040,6 +1042,13 @@ export const talkRequestSchema = z.object({
   block: place(z.string().regex(/^[A-Za-z0-9._-]{1,64}$/)),
   /** A short note the app builds from the Mac's video ledger (kun#449). Untrusted: the server caps and cleans it, and a bad value is dropped, never a rejected turn. */
   now: z.string().optional().catch(undefined),
+  /** What is on screen when the turn is asked (kun#470). Context, never a reason to refuse a turn. */
+  screen: place(z.string().regex(/^[A-Za-z0-9._/-]{1,64}$/)),
+  /** The person's local time to the minute, with its offset: 2026-12-14T16:45+02:00. */
+  time: place(z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}[+-]\d{2}:\d{2}$/)),
+  /** The last messages of the chat open on screen, oldest first. The app sends them only from a chat that is not
+   *  private; the server cannot know. The block keeps the last TALK_CHAT_MAX and cuts each to TALK_CHAT_TEXT_MAX. */
+  chat: place(z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(20_000) })).max(50)),
 });
 export type TalkRequest = z.infer<typeof talkRequestSchema>;
 

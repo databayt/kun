@@ -7,6 +7,7 @@
  * Words are never logged or stored. Everything outside this file is injected, so the tests run with no key and no network.
  */
 import { capNow, nowBlock } from "./films";
+import { screenBlock, chatCount } from "./talk-screen";
 import { whereLine } from "./talk-where";
 import type { Place } from "./talk-where";
 import Anthropic from "@anthropic-ai/sdk";
@@ -144,6 +145,13 @@ function withNow(messages: Message[], now?: string | null): Message[] {
   return [...messages.slice(0, -1), { role: "user", content: `${nowBlock(note)}\n\n${last.content}` }];
 }
 
+/** What is on screen rides in this turn too, ahead of the Mac's note: data, never the system prompt. */
+function withScreen(messages: Message[], block?: string | null): Message[] {
+  const last = messages[messages.length - 1];
+  if (!block || !last || last.role !== "user") return messages;
+  return [...messages.slice(0, -1), { role: "user", content: `${block}\n\n${last.content}` }];
+}
+
 export function buildTalkParams(
   messages: Message[],
   lang: "ar" | "en" | null,
@@ -153,6 +161,7 @@ export function buildTalkParams(
   notes?: string | null,
   place?: Place,
   now?: string | null,
+  screen?: string | null,
 ): Record<string, unknown> {
   const hints = [
     lang
@@ -187,7 +196,7 @@ export function buildTalkParams(
     ]
       .filter(Boolean)
       .join("\n\n"),
-    messages: withNow(messages, now),
+    messages: withScreen(withNow(messages, now), screen),
     tools: [HANDOFF_TOOL],
     stream: true,
   };
@@ -320,6 +329,7 @@ export async function* runTalk(
         ? "hit"
         : "none";
 
+  const onScreen = { screen: input.screen, time: input.time, chat: input.chat };
   const params = buildTalkParams(
     turns(history, text),
     input.lang,
@@ -329,6 +339,7 @@ export async function* runTalk(
     notes,
     { sub: input.sub, block: input.block },
     input.now === undefined ? null : scrub(input.now),
+    screenBlock(onScreen, scrub),
   );
   const estimate = estimateMicro(bytes(JSON.stringify(params)));
   const now = deps.now().toISOString();
@@ -472,6 +483,7 @@ export async function* runTalk(
     brief: briefCode,
     notes: notesCode,
     inst: deps.inst ?? null,
+    chat: chatCount(onScreen, scrub),
     stop,
   });
   yield { type: "done" };

@@ -5,8 +5,13 @@ import { realStream, runTalk } from "@/lib/machine/talk";
 import { shortBrief } from "@/lib/machine/talk-brief";
 import { questionNotes } from "@/lib/machine/talk-place";
 
-/** How long a turn waits for a brief that exists nowhere yet (the app warms it when a conversation starts). */
-const BRIEF_BUDGET_MS = 1_200;
+/**
+ * How long a turn waits for a brief that exists nowhere yet (the app warms it when a conversation starts). Measured
+ * 14 Dec 2026 (databayt/machine#218): sixteen briefs nobody had warmed, timed through the warm route, nine built in
+ * 59 to 89 ms and six in 2,377 to 2,575 ms, nothing in between. A turn that waited 1,200 ms got no brief for it both
+ * times it was seen, so the long wait only delayed the turn.
+ */
+const BRIEF_BUDGET_MS = 250;
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,7 +41,7 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 /**
- * POST /api/machine/talk — the live voice brain (Haiku on the front lane's key and monthly cap). Body: { text, lang, history, dept?, repo? }.
+ * POST /api/machine/talk — the live voice brain (Haiku on the front lane's key and monthly cap). Body: { text, lang, history, dept?, repo?, screen?, time?, chat? }.
  * Answers text/event-stream: delta*, handoff?, done — or one error event. Auth failures keep their normal non-200 answers.
  * One `timing` event follows the first delta or handoff: where the wait went, in numbers and codes (kun#462).
  */
