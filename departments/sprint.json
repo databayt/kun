@@ -5697,7 +5697,7 @@
           "dept": "video",
           "repo": "machine",
           "needs": [],
-          "title": "Video menu: Queue, Tools and Jobs tabs",
+          "title": "Video menu: look at Queue, Tools and Jobs in the running app",
           "owner": "abdout",
           "points": 2,
           "priority": "P1",
@@ -5711,11 +5711,11 @@
           "issue": null,
           "state": null,
           "story": "vid-s8",
-          "outcome": "The film strip draws the three tabs kun offers, per sub-department and repo.",
+          "outcome": "The three tabs are in the app's code (databayt/machine#212). What is left is to open them in the running app, in both languages.",
           "acceptance": [
-            "Queue lists the waiting gates oldest first with the approve command to copy",
-            "Tools lists readiness with each fix command",
-            "Jobs lists the video jobs and, for mkan, the TikTok jobs",
+            "Each of the three tabs opens in English and in Arabic with the rows of this Mac",
+            "A copied approve command runs as it is",
+            "A series row shows its own sentence and opens no film",
             "The app never approves a gate"
           ],
           "evidence": "databayt/machine#212, and a screenshot of each tab in both languages"
@@ -5725,7 +5725,7 @@
           "dept": "video",
           "repo": "machine",
           "needs": [],
-          "title": "Voice: send the ledger note and push film summaries",
+          "title": "Voice: release the app build that sends the ledger note and the film summaries",
           "owner": "abdout",
           "points": 2,
           "priority": "P1",
@@ -5741,8 +5741,9 @@
           "issue": null,
           "state": null,
           "story": "vid-s9",
-          "outcome": "A talk turn in Video carries a short note from the ledger, and film summaries reach kun.",
+          "outcome": "The note and the film summaries are in the app's code (databayt/machine#214). What is left is a Machine release that carries them.",
           "acceptance": [
+            "A Machine release carries databayt/machine#214",
             "A Mac with no ledger sends nothing",
             "The note is at most 600 bytes",
             "Summaries carry no script text and no media"
