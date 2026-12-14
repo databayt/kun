@@ -39,6 +39,7 @@ export async function lineRest(
   path: string,
   body?: unknown,
   fetchFn: Fetch = fetch,
+  timeoutMs: number = TIMEOUT_MS,
 ): Promise<unknown> {
   if (!cfg.key) throw new LineError("line_not_configured", 503);
   let res: Response;
@@ -47,7 +48,7 @@ export async function lineRest(
       method,
       headers: { "content-type": "application/json", "x-sales-key": cfg.key },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     throw new LineError("line_unreachable", 502);
@@ -77,6 +78,11 @@ export const chatActionSchema = z.object({
   action: z.enum(["takeover", "giveback"]),
 });
 export type ChatAction = z.infer<typeof chatActionSchema>;
+
+/** Pairing makes the bridge do three calls, so it gets longer than a read (under the app's own 20 s). */
+export const PAIR_TIMEOUT_MS = 18_000;
+/** A number only asks for a typed code instead of a QR: international digits, no `+`. */
+export const pairSchema = z.object({ number: z.string().regex(/^[1-9]\d{7,14}$/).optional() });
 
 // ---------------------------------------------------------------------------------------------
 // What the app may see: each answer is rebuilt field by field, so nothing the line adds later leaks through
@@ -165,4 +171,26 @@ export function normalizeMessages(raw: unknown): ChatMessage[] {
       // The line names the time `at`; an older shape said `createdAt`.
       createdAt: str(m.createdAt ?? m.at, 40),
     }));
+}
+
+export type PairState = "open" | "close" | "connecting" | "missing" | "unknown";
+export interface LinePair {
+  state: PairState;
+  /** The 8 characters typed on the phone, or "". */
+  code: string;
+  /** The QR as a `data:image/...` URL, or "". */
+  qr: string;
+}
+const PAIR_STATES: readonly PairState[] = ["open", "close", "connecting", "missing"];
+const MAX_QR = 40_000;
+
+export function normalizePair(raw: unknown): LinePair {
+  const r = obj(raw);
+  const code = typeof r.pairingCode === "string" ? r.pairingCode.replace(/-/g, "") : "";
+  const qr = typeof r.qrBase64 === "string" ? r.qrBase64 : "";
+  return {
+    state: PAIR_STATES.find((s) => s === r.state) ?? "unknown",
+    code: /^[A-Za-z0-9]{8}$/.test(code) ? code.toUpperCase() : "",
+    qr: qr.length <= MAX_QR && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(qr) ? qr : "",
+  };
 }

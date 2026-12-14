@@ -9,6 +9,8 @@ import {
   normalizeChats,
   normalizeLine,
   normalizeMessages,
+  normalizePair,
+  pairSchema,
 } from "./sales-line";
 
 const ID = "123e4567-e89b-12d3-a456-426614174000";
@@ -117,5 +119,23 @@ describe("what comes back", () => {
   it("masks a run of seven digits and keeps the last two", () => {
     expect(maskPhone("+249 912345678")).toBe("+249 •••••••78");
     expect(maskPhone("+249•••12")).toBe("+249•••12");
+  });
+});
+
+describe("pairing", () => {
+  it("takes no number or international digits only", () => {
+    expect(pairSchema.safeParse({}).success).toBe(true);
+    expect(pairSchema.safeParse({ number: "250700000000" }).success).toBe(true);
+    for (const number of ["+250700000000", "0700000000", "12345", "25070000000a"])
+      expect(pairSchema.safeParse({ number }).success).toBe(false);
+  });
+  it("keeps only a known state, an 8-character code and an image QR", () => {
+    expect(normalizePair({ state: "connecting", pairingCode: "abcd-1234", qrBase64: "data:image/png;base64,iVBO", instance: "x" })).toEqual({
+      state: "connecting",
+      code: "ABCD1234",
+      qr: "data:image/png;base64,iVBO",
+    });
+    expect(normalizePair({ state: "weird", pairingCode: "2@long,payload", qrBase64: "https://x/y.png" })).toEqual({ state: "unknown", code: "", qr: "" });
+    expect(normalizePair(null)).toEqual({ state: "unknown", code: "", qr: "" });
   });
 });
