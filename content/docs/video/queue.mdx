@@ -34,7 +34,7 @@ The other two films, `hogwarts-spotlight-finance-v001` and `hogwarts-intro-intro
 
 ## In the Kun app
 
-The Video menu has a Queue tab (databayt/machine#212; it reaches people with the app's next release). It lists the gates that wait on a person, oldest first, then the films whose next stage is open.
+The Video menu has a Queue tab (databayt/machine#212; it reaches people with the app's next release). It lists the gates that wait on a person, oldest first, then the films whose next stage is open. A daily series that waits on its standing approval is one row with its own sentence: its copy button gives the `series sign` command, and the row opens no film.
 
 | Row | What it shows |
 | --- | --- |
@@ -47,8 +47,8 @@ The menu's other tabs are Films, Stages, Network, New, Format, Style, Tools and 
 
 ## Next
 
-- **The queue on a Mac with no ledger.** kun keeps a short copy of each film (the film mirror, see [Voice](/docs/video/voice)); it needs no database change. The app's side that sends the copies is databayt/machine#214, and the route answers once kun is deployed. The Queue tab does not read the mirror yet.
-- **Reels that post every day will not flood the queue.** It will show only failed or held reels, and a missing standing approval once per series. See [Gates](/docs/video/gates).
+- **The queue on a Mac with no ledger.** kun keeps a short copy of each film (the film mirror, see [Voice](/docs/video/voice)); it needs no database change. The app's side that sends the copies is in its code (databayt/machine#214), and the route answers once kun is deployed. The Queue tab does not read the mirror yet.
+- **Reels that post every day will not flood the queue.** A missing standing approval already shows once per series. Showing only the failed or held reels comes when the reels are recorded in the ledger. See [Gates](/docs/video/gates).
 
 ## Read next
 
