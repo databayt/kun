@@ -48,7 +48,7 @@
       "default": true,
       "title": "Production",
       "title_ar": "الإنتاج",
-      "description": "Runs a film from request to publish, one gate at a time: QA, approval, the CDN and the publish package.",
+      "description": "Runs a film from request to publish, one gate at a time: opens the request, then QA, approval, the CDN and the publish package.",
       "description_ar": "يدير الفيلم من الطلب إلى النشر بوابةً بوابة: فحص الجودة والاعتماد والرفع وحزمة النشر.",
       "keywords": {
         "en": ["film production", "film production", "video qa", "approval gate", "look gate", "version gate", "publish gate", "cdn upload"],
@@ -128,8 +128,8 @@
       "word": "door",
       "title": "Script",
       "title_ar": "السكربت",
-      "description": "Writes the words: the request, research, creative brief, script and storyboard, up to the script gate.",
-      "description_ar": "يكتب الكلام: الطلب والبحث والملخص الإبداعي والسكربت والقصة المصورة حتى بوابة السكربت.",
+      "description": "Writes the words: research, the creative brief, the script and the storyboard, up to the script gate.",
+      "description_ar": "يكتب الكلام: البحث والملخص الإبداعي والسكربت والقصة المصورة حتى بوابة السكربت.",
       "keywords": {
         "en": ["film script", "video script", "storyboard", "narration script", "shot list", "script sign-off", "creative brief", "script gate", "product research"],
         "ar": ["سكربت الفيلم", "نص الفيديو", "ستوري بورد", "سكربت التعليق", "قائمة اللقطات", "الملخص الإبداعي", "بوابة السكربت", "بحث المنتج"]
@@ -278,8 +278,8 @@
       "name": "edit",
       "title": "Editing",
       "title_ar": "المونتاج",
-      "description": "Cuts, captions and renders the master in FilmCraft: the edit and render stages.",
-      "description_ar": "يقصّ ويُترجم ويُخرج النسخة الرئيسية في فيلم كرافت: مرحلتا المونتاج والإخراج.",
+      "description": "Makes the look and the cut: 3D, stills, clips and motion up to the look gate, then the edit, captions and the rendered master in FilmCraft.",
+      "description_ar": "يصنع المظهر والمونتاج: ثلاثي الأبعاد والصور والمقاطع والحركة حتى بوابة المظهر، ثم المونتاج والترجمة وإخراج النسخة الرئيسية في فيلم كرافت.",
       "keywords": {
         "en": ["edit", "editing", "rough cut", "timeline", "filmcraft", "montage", "captions", "subtitles", "hyperframes", "video-use", "mlx whisper", "render the master"],
         "ar": ["المونتاج", "مونتاج", "قص الفيديو", "فيلم كرافت", "هايبر فريمز", "إخراج الفيلم"]
@@ -363,8 +363,8 @@
       "name": "capture",
       "title": "Capture",
       "title_ar": "التصوير",
-      "description": "Gets the pictures: real captures of the product, then the look (3D, stills, clips, motion) up to the look gate.",
-      "description_ar": "يجلب الصور: لقطات حقيقية للمنتج ثم المظهر (ثلاثي الأبعاد وصور وفيديو وحركة) حتى بوابة المظهر.",
+      "description": "Gets the real pictures: stills and recordings of the product itself, the only proof of a claim.",
+      "description_ar": "يجلب الصور الحقيقية: لقطات وتسجيلات للمنتج نفسه، وهي الدليل الوحيد على أي ادعاء.",
       "keywords": {
         "en": ["capture", "screen recording", "record the flow", "footage", "blender scene", "visual stage", "asset stage"],
         "ar": ["التصوير", "تسجيل الشاشة", "تصوير المنتج", "بلندر", "مرحلة المرئيات", "مرحلة الأصول"]

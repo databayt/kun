@@ -11,13 +11,13 @@ The table comes from `departments/video/stages.json`, which is the one source fo
 
 | # | Stage | Sub | Produces | Folder and file | Tool (first rung) | Per version |
 | --- | --- | --- | --- | --- | --- | --- |
-| 01 | request | `script` | The request: type, audience, version, platform, ratio, length | `01-brief/request.json` | `produce init` | no |
+| 01 | request | `production` | The request: type, audience, version, platform, ratio, length | `01-brief/request.json` | `produce init` | no |
 | 02 | research | `script` | Product research, verified against assumed | `02-research/product-research.md` | an Explore agent with a written brief | no |
 | 03 | brief | `script` | The creative brief | `01-brief/creative-brief.md` | the video agent | no |
 | 04 | script | `script` | The script, Arabic first. Ends at the **script** gate | `03-script/script.md` | the video agent | no |
 | 05 | storyboard | `script` | The shot list, validated against a schema | `04-storyboard/shot-list.json` | the video agent | no |
 | 06 | assets | `capture` | The asset manifest: reuse first, then shoot, record or generate | `05-assets/asset-manifest.json` | `shoot` | no |
-| 07 | visual | `capture` | The visual manifest. Ends at the **look** gate | `06-production/visual-manifest.json` | `blender` | no |
+| 07 | visual | `edit` | The visual manifest. Ends at the **look** gate | `06-production/visual-manifest.json` | `blender` | no |
 | 08 | audio | `voiceover` | The audio package: voice, music bed, loudness | `07-audio/audio-package.json` | `voice` | yes |
 | 09 | edit | `edit` | The edit project, with captions | `06-production/editing/edit-project.json` | `filmcraft` | yes |
 | 10 | render | `edit` | The master and the delivery cuts, poster and captions file | `08-render/masters/master.mp4` | `filmcraft` | yes |
@@ -34,11 +34,11 @@ A **sub** is a sub-department of the video department, and each has its own agen
 
 | Sub | Stages |
 | --- | --- |
-| `script` | request, research, brief, script, storyboard |
-| `capture` | assets, visual |
+| `script` | research, brief, script, storyboard |
+| `capture` | assets |
 | `voiceover` | audio |
-| `edit` | edit, render |
-| `production` | qa, approval, cdn, publish |
+| `edit` | visual, edit, render |
+| `production` | request, qa, approval, cdn, publish |
 
 The lint fails on a stage with no sub, a sub that is not in `pack.json`, or a sub with no stage. Each sub's agent file lists its stages, and it is generated from the same data.
 

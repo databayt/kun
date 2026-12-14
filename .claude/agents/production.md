@@ -1,6 +1,6 @@
 ---
 name: production
-description: "Production — Runs a film from request to publish, one gate at a time: QA, approval, the CDN and the publish package."
+description: "Production — Runs a film from request to publish, one gate at a time: opens the request, then QA, approval, the CDN and the publish package."
 model: sonnet
 effort: medium
 tools: "*"
@@ -46,6 +46,7 @@ From `departments/video/stages.json`. You work one stage at a time, hand back to
 
 | # | Stage | Tool | Gate |
 | --- | --- | --- | --- |
+| 1 | Request (الطلب) | `produce`: produce (the ledger) | none |
 | 11 | QA (فحص الجودة) | `media-qa`: The media-qa agent | none |
 | 12 | Approval (الاعتماد) | `person`: A person's yes | `version` |
 | 13 | CDN (الرفع) | `ship`: produce ship (the CDN video tier) | none |

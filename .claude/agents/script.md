@@ -1,6 +1,6 @@
 ---
 name: script
-description: "Script — Writes the words: the request, research, creative brief, script and storyboard, up to the script gate."
+description: "Script — Writes the words: research, the creative brief, the script and the storyboard, up to the script gate."
 model: sonnet
 effort: medium
 tools: "*"
@@ -39,7 +39,6 @@ From `departments/video/stages.json`. You work one stage at a time, hand back to
 
 | # | Stage | Tool | Gate |
 | --- | --- | --- | --- |
-| 1 | Request (الطلب) | `produce`: produce (the ledger) | none |
 | 2 | Research (البحث) | `explore`: An Explore agent with a written brief | none |
 | 3 | Brief (الملخص) | `video-agent`: The video agent, drafting with a Sonnet sub-agent | none |
 | 4 | Script (السكربت) | `video-agent`: The video agent, drafting with a Sonnet sub-agent | `script` |

@@ -4,7 +4,7 @@
   "stages": [
     {
       "key": "request",
-      "sub": "script",
+      "sub": "production",
       "n": 1,
       "group": "idea",
       "label": { "en": "Request", "ar": "الطلب" },
@@ -102,7 +102,7 @@
     },
     {
       "key": "visual",
-      "sub": "capture",
+      "sub": "edit",
       "n": 7,
       "group": "make",
       "label": { "en": "Visual", "ar": "المرئيات" },

@@ -1,6 +1,6 @@
 ---
 name: capture
-description: "Capture — Gets the pictures: real captures of the product, then the look (3D, stills, clips, motion) up to the look gate."
+description: "Capture — Gets the real pictures: stills and recordings of the product itself, the only proof of a claim."
 model: sonnet
 effort: medium
 tools: "*"
@@ -35,7 +35,6 @@ From `departments/video/stages.json`. You work one stage at a time, hand back to
 | # | Stage | Tool | Gate |
 | --- | --- | --- | --- |
 | 6 | Assets (الأصول) | `shoot`: shoot: stills of real product screens | none |
-| 7 | Visual (المرئيات) | `blender`: Blender on this Mac (blender.sh, MCP blender / blender-lab) | `look` |
 
 Rules: work one stage, hand back to the `video` agent, never approve. A gate waits for a person's yes.
 

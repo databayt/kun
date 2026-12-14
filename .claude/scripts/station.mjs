@@ -1533,6 +1533,8 @@ export function lintStages(doc, ctxInfo = {}) {
     if (ctxInfo.subs?.size) {
       if (!s.sub) at("needs a sub (the sub-department of pack.json that works it)")
       else if (!ctxInfo.subs.has(s.sub)) at(`sub "${s.sub}" is not a sub of pack.json`)
+      // the stage's own formula lives under the same sub, or the app cannot tell which sub a stage word means
+      else if (ctxInfo.formulaHome?.[`${ctxInfo.dept}.stage.${s.key}`] && ctxInfo.formulaHome[`${ctxInfo.dept}.stage.${s.key}`] !== s.sub) at(`sub "${s.sub}", but its formula ${ctxInfo.dept}.stage.${s.key} is listed under the sub "${ctxInfo.formulaHome[`${ctxInfo.dept}.stage.${s.key}`]}" in pack.json`)
     }
     for (const k of asList(s.owns)) {
       if (!choices[k]) at(`owns "${k}", which is no choice in settings.json`)
@@ -1724,7 +1726,7 @@ function lintData(dept) {
   // a job is in engine.json, or a launchd service the Jobs page knows by name (jobs.mjs PURPOSES, e.g. tiktok-chrome)
   const jobKeys = engineJobs && typeof engineJobs === "object" ? new Set([...Object.keys(engineJobs).filter((k) => !k.startsWith("$")), ...Object.keys(PURPOSES)]) : null
   if (settingsDoc) errors.push(...lintSettings(typesDoc ? withTypes(settingsDoc, dept, null) : settingsDoc, { formulas, vocab, skills, hasStages: !!stagesDoc, tools: stagesDoc ? new Set(Object.keys(stagesDoc.tools ?? {})) : null, subs: new Set(asList(packDoc?.subs).map((x) => x.name)), repos: new Set(asList(packDoc?.repos)), jobKeys, sources: TAB_SOURCES[dept] ? new Set(TAB_SOURCES[dept]) : null }))
-  if (stagesDoc) errors.push(...lintStages(stagesDoc, { settings: settingsDoc, lanes, formulaIds: new Set(formulas.map((f) => f.id)), subs: new Set(asList(packDoc?.subs).map((x) => x.name)) }))
+  if (stagesDoc) errors.push(...lintStages(stagesDoc, { settings: settingsDoc, lanes, formulaIds: new Set(formulas.map((f) => f.id)), subs: new Set(asList(packDoc?.subs).map((x) => x.name)), dept, formulaHome: Object.fromEntries(asList(packDoc?.subs).flatMap((x) => asList(x.formulas).map((f) => [f, x.name]))) }))
   const kFile = path.join(DEPT_DIR, dept, "toolkit.json")
   if (stagesDoc && fs.existsSync(kFile)) {
     const kit = readJson(kFile)

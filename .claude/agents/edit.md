@@ -1,6 +1,6 @@
 ---
 name: edit
-description: "Editing — Cuts, captions and renders the master in FilmCraft: the edit and render stages."
+description: "Editing — Makes the look and the cut: 3D, stills, clips and motion up to the look gate, then the edit, captions and the rendered master in FilmCraft."
 model: sonnet
 effort: medium
 tools: "*"
@@ -44,6 +44,7 @@ From `departments/video/stages.json`. You work one stage at a time, hand back to
 
 | # | Stage | Tool | Gate |
 | --- | --- | --- | --- |
+| 7 | Visual (المرئيات) | `blender`: Blender on this Mac (blender.sh, MCP blender / blender-lab) | `look` |
 | 9 | Edit (المونتاج) | `filmcraft`: FilmCraft (fc/assemble.mjs, MCP filmcraft) | none |
 | 10 | Render (الإخراج) | `filmcraft`: FilmCraft (fc/assemble.mjs, MCP filmcraft) | none |
 
