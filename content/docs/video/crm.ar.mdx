@@ -1,0 +1,129 @@
+---
+title: CRM
+description: كيف يلتقي قسم الفيديو بـ CRM وقمع المبيعات اليوم: الفيلم المرفوع يصير فيديو القمع، والصفقة تطلب فيلما. وما بقي للبناء.
+---
+
+# CRM
+
+الـ CRM هو Twenty، حيث يحفظ فريق المبيعات شركاته وصفقاته وملاحظاته. يصل قسم الفيديو إلى المبيعات بثلاث طرق صغيرة: رسالة المبيعات تحمل فيلما في خانة `{video}`، وأمر واحد يربط فيلما مرفوعا بهذه الخانة، وصفقة تطلب فيلما عبر صيغة.
+
+لا شيء آخر يصل بينهما بعد. تقول هذه الصفحة ما هو كل رابط، وكيف تُقرأ الأرقام الآن، وما لا يوجد.
+
+## أين الـ CRM
+
+الـ CRM نسخة Twenty مستضافة ذاتيا، بمساحة عمل لكل منتج، ولكل عضو في الفريق دخول واحد للجميع. مساحات العمل والمضيفون والكائنات المخصصة في [صفحة CRM](/docs/crm). وقمع المبيعات الذي يعمل على مساحة hogwarts في [صفحة القمع](/docs/funnel). لا تكرر هذه الصفحة أيا منهما.
+
+## الوصلة الوحيدة الموجودة اليوم
+
+رسالة المبيعات قائمة أسطر فيها خانات بين أقواس. نص القمع لhogwarts (`departments/sales/funnel/hogwarts/v1.json`) يسرد خاناته، منها `{school}` و`{video}` و`{deck}`. وخانة `{video}` تظهر في عدة رسائل، منها الرسالة الأولى، وفي الرد على مدرسة تحتاج موافقة.
+
+من أين تأتي قيمتها:
+
+1. تقرأ حلقة الإرسال ملف النسخ في مستودع hogwarts، `scripts/funnel/templates/variants.json`. في الملف كائن مشترك واحد `media.video` فيه `id` و`url` و`poster` و`seconds`. ويمكن لرسالة أن تحمل `video` خاصا بها، وهو الذي يُعتمد.
+2. اليوم `media.video` هو `promo-ar@v2`، إعلان مدته 120 ثانية على `https://cdn.databayt.org/balqalam/promo/balqalam-promo-ar-v2.mp4`. يرد 200 بنوع `video/mp4`. وضعه شخص بيده.
+3. عند بناء الرسالة تستبدل `renderVariant` في `src/lib/funnel/waves.ts` بhogwarts الخانة `{video}` بالرابط الذي يمرره المستدعي، وإلا برابط فيديو الرسالة نفسها، وإلا بلا شيء.
+
+كيف يعرضها تطبيق كُن:
+
+- شاشة المبيعات تقرأ ملف النسخ نفسه من نسخة hogwarts المحلية، ومن كُن على حاسوب لا يملكها.
+- الدالة `parse_previews` في `src/components/sales/parse.rs` تختار الفيلم لرسالة فقط إذا احتوى نصها على `{video}`. تأخذ `video` الرسالة نفسها، وإلا `media.video` المشترك.
+- لا يُحسب الفيلم إلا إذا بدأ رابطه بـ `https://cdn.databayt.org/` (`VIDEO_HOST` في `config.rs`). الملصق خارج CDN يُسقَط، والفيلم خارج CDN ليس فيلما أصلا. الاختبار `a_preview_carries_the_video_its_blank_stands_for` في `mod_test.rs` يعرض الحالتين برابط `evil.example`.
+- الدالة `fillMessage` في `src/components/sales/reach.ts` تملأ الخانة في المعاينة. والخانة التي لا قيمة معروفة لها تبقى `{video}` على الشاشة، ولا تصير نصا فارغا.
+
+الإعلان خارج نظامي مفاتيح CDN في [صفحة CDN](/docs/video/cdn): فهو تحت `balqalam/promo/`، لا تحت `hogwarts/` ولا `<brand>/video/`.
+
+## كيف تُقرأ الأرقام اليوم
+
+- **UTM عبر measure.** مهارة measure تضع الوسوم على الروابط عند التسليم: `utm_source=<channel>` و`utm_medium=social` و`utm_campaign=<brand>`، وتقرأها من PostHog مشاهدات صفحات لكل علامة وقناة. موقع hogwarts يحمل المقطع البرمجي؛ أما kun وmkan فلا بعد.
+- **لا أرقام لكل فيلم.** الحملة هي العلامة، لا فيلم ولا نسخة. رابط `media.video` في القمع رابط CDN عادي بلا UTM، ولا شيء في الملفات المقروءة لهذه الصفحة يعدّ مرات تشغيله.
+- **اللمسة.** عند إرسال رسالة يستدعي تطبيق كُن `POST /api/machine/sales/touch` في كُن. يأخذ الشركة ونوعا (`sent` أو `replied` أو `paid` أو `note`) وملاحظة اختيارية ورقم لمسة اختياريا. ثم يكتب كُن المرحلة وحالة التواصل والأوقات ورقم اللمسة في الشركة داخل Twenty، أو يضيف ملاحظة بعنوان `Note by <login>`. ولا يسجل أي فيلم.
+
+## من فيلم مرفوع إلى القمع
+
+السكربت `scripts/video-funnel.mjs` لا يكلف رموزا، وله فعلان. لا يكتب شيئا إلا مع `--apply`، ولا يلمس الـ CRM أبدا.
+
+- الأمر `show [--funnel <path>] [--offline]` يطبع `media.video` الحالي وهل يرد رابطه: طلب HEAD واحد بمهلة، ويتخطاه `--offline`.
+- الأمر `link <film-id> --variant <v> [--funnel <path>] [--apply]` يقرأ الملف الرئيسي المرفوع للنسخة وملصقها وطولها من السجل (`produce status --json`، ثم سجل الفيلم لما رُفع)، ويطبع قبل `media.video` وبعده. الملف الافتراضي للقمع هو `scripts/funnel/templates/variants.json` في نسخة hogwarts؛ والفيلم من علامة أخرى يحتاج `--funnel`.
+
+يرفض بسطر واحد وخروج 1 إذا لم تكن النسخة مرفوعة، أو لم يكن رابطها على `cdn.databayt.org`، أو لم تُعتمد بوابة النسخة، أو غاب الملصق، أو جُهل الطول. و`id` الجديد هو `<film id>@<variant>@<revision>`. لا يوجد أمر لفك الربط: يعيد شخص الملف عبر git.
+
+تجربة بلا كتابة، على نسخة من ملف النسخ، لفيلم رُفع:
+
+```text
+$ node scripts/video-funnel.mjs link hogwarts-spotlight-fees-v001 --variant sd-ar --funnel /tmp/variants.json
+--- /tmp/variants.json (media.video, now)
++++ /tmp/variants.json (media.video, after link)
+@@ -1,6 +1,6 @@
+ {
+-  "id": "promo-ar@v2",
++  "id": "hogwarts-spotlight-fees-v001@sd-ar@v001",
+-  "url": "https://cdn.databayt.org/balqalam/promo/balqalam-promo-ar-v2.mp4",
++  "url": "https://cdn.databayt.org/hogwarts/video/spotlight/fees/sd-ar/fb-9x16.mp4",
+-  "poster": "https://cdn.databayt.org/balqalam/promo/balqalam-promo-ar.jpg",
++  "poster": "https://cdn.databayt.org/hogwarts/video/spotlight/fees/sd-ar/poster.webp",
+-  "seconds": 120
++  "seconds": 58
+ }
+(dry run: nothing written; add --apply)
+```
+
+لم يُرفع أي فيلم بعد، فعلى السجل الحقيقي يرفض الأمر اليوم:
+
+```text
+$ node scripts/video-funnel.mjs link hogwarts-intro-introduction-v001 --variant sd-ar
+refused: hogwarts-intro-introduction-v001@sd-ar is not shipped (produce ship hogwarts-intro-introduction-v001 --variant sd-ar)
+```
+
+طول الفيلم يأتي من سجل ما رُفع؛ وإن لم يكن فيه، يقيس الأمر ملف CDN بـ `ffprobe`. وحفظ ملف النسخ المتغير في مستودع hogwarts بـ commit خطوة شخص.
+
+## من صفقة إلى فيلم
+
+الصيغة `video.request.deal` («فيلم لصفقة») تحوّل ما يعرفه البائع عن صفقة إلى طلب فيلم. خاناتها: الشركة أو المدرسة وسوقها وشريحتها أو حجمها والاعتراض أو السؤال الذي يجيب عنه الفيلم وسجل الـ CRM (الكائن والمعرّف، اختياري) ونوع الفيلم (`spotlight`، أو `tutorial` إذا كان الطلب «كيف أفعل...») وكتلة المنتج.
+
+تبدأ من قسم الفيديو، بأن يقول البائع ما تريده الصفقة (مثلا «هذه المدرسة طلبت فيديو عن الرسوم») أو بملئها مباشرة:
+
+```bash
+node .claude/scripts/station.mjs fill video.request.deal --dept video --repo hogwarts \
+  --set company="<school>" --set objection="<what the film answers>" --set subject=fees --json
+```
+
+ثم يفتح وكيل الفيديو الفيلم بـ `produce init` لتلك العلامة والنوع، ويقف عند مرحلة الطلب. لا يملك `produce init` حقلا لمصدر الـ CRM، فيضيف الوكيل كائن `source` واحدا إلى `01-brief/request.json` للفيلم (`kind` و`system` و`record` و`company` و`market` و`segment` و`objection`) ولا يغيّر فيه شيئا آخر. الصيغة تقرأ الـ CRM ولا تكتب فيه، ولا تعد بموعد ولا سعر، ولا تعتمد شيئا.
+
+## ما لا يوجد اليوم
+
+- **لا زر في المبيعات.** قائمة إعدادات المبيعات لا تستطيع بدء صيغة فيديو: خيار الإعدادات يسمّي صيغة من قسمه، وتفحصه القائمة على صيغ ذلك القسم. حتى تتغير هذه القاعدة، تبدأ الصيغة من جهة الفيديو.
+- **لا ربط تلقائي من فيلم مرفوع.** يشغّل شخص `link`؛ ولا يشغّله شيء عند `ship`.
+- **لا أرقام تُكتب في الـ CRM.** مشاهدات الفيلم أو تشغيله لا تصل إلى سجل شركة.
+- **لا معرّف فيلم في اللمسة.** سجل الشركة لا يُظهر أي فيلم وصلها.
+
+عميل Twenty للسكربتات، `scripts/lib/twenty-rest.mjs`، لا يحمل كودا للفيديو.
+
+## أين يوجد
+
+| ماذا | المسار |
+| --- | --- |
+| نص القمع وخاناته | `departments/sales/funnel/hogwarts/v1.json` (تعليقه نفسه يقول إن لا كود يقرؤه بعد) |
+| ملف النسخ الذي تقرؤه حلقة الإرسال والتطبيق | `hogwarts/scripts/funnel/templates/variants.json` |
+| ملء الخانة في حلقة الإرسال | `hogwarts/src/lib/funnel/waves.ts` |
+| قاعدة CDN فقط في التطبيق | `machine/src/components/sales/parse.rs`، `config.rs`، `mod_test.rs` |
+| ملاّئ الخانات والمعاينات في التطبيق | `machine/src/components/sales/reach.ts`، `channel-preview.tsx` |
+| ما تسجله اللمسة | `src/app/api/machine/sales/touch/route.ts`، `src/lib/machine/sales.ts` |
+| UTM وقراءته | `.claude/skills/measure/SKILL.md` |
+| عميل Twenty | `scripts/lib/twenty-rest.mjs` |
+| من فيلم إلى القمع: `show` و`link` | `scripts/video-funnel.mjs` (اختباراته: `scripts/video-funnel.test.mjs`) |
+| من صفقة إلى فيلم | `departments/video/formulas/video.request.deal.md`، وعباراتها في `departments/video/bank.jsonl` |
+
+## التالي
+
+لا شيء من هذا موجود بعد.
+
+- **المبيعات تبدأه.** خيار «اطلب فيديو» تحت المبيعات ثم العرض، عندما يستطيع خيار الإعدادات بدء صيغة من قسم آخر.
+- **معرّف الفيلم في اللمسة.** اللمسة التي ترسل فيديو ستحمل معرّف الفيلم، فيُظهر سجل الشركة أي فيلم وصلها.
+- **عودة الأرقام.** ستكتب مرحلة النشر روابط UTM بـ `utm_medium=video` و`utm_campaign=<film>-<version>`، وستجمّع measure حسب الفيلم. ثم تُكتب المشاهدات في الـ CRM.
+- **أفلام عرض لكل مدرسة.** سيأتي لاحقا فيلم يُصنع لمدرسة واحدة. لم يُبنَ ولم يُخطَّط بتفصيل.
+
+## اقرأ بعدها
+
+- [الـ CRM](/docs/crm) لمساحات العمل والكائنات المخصصة
+- [القمع](/docs/funnel) للمراحل والشرائح وساعة المتابعة
+- [CDN للفيديو](/docs/video/cdn) لمكان الفيلم المرفوع

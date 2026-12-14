@@ -2,8 +2,10 @@
   "title": "Video",
   "pages": [
     "index",
+    "index.ar",
     "glossary",
     "line",
+    "line.ar",
     "stages",
     "gates",
     "orders",
@@ -18,7 +20,9 @@
     "toolkit",
     "quality",
     "cdn",
+    "cdn.ar",
     "crm",
+    "crm.ar",
     "voice",
     "standards",
     "references"

@@ -1,0 +1,257 @@
+---
+title: الخط
+description: المسار ذو المراحل الأربع عشرة الذي يسلكه كل فيلم، من الطلب إلى منشور على فيسبوك، ويحفظه سجل واحد.
+---
+
+# الخط
+
+الخط هو المسار ذو المراحل الأربع عشرة الذي يسلكه الفيلم، من الطلب إلى المنشور. عليه أربع بوابات بشرية، وسجل واحد يحفظ أين وصل كل فيلم.
+
+`produce` سجل، لا أداة إخراج. ينشئ مجلد الفيلم، ويسجل كل مرحلة من الأربع عشرة، ويمسك البوابات، ويرفع الملف الرئيسي المعتمد إلى CDN. وعمل كل مرحلة لمهارة موجودة ([draft](/docs/social) و[record](/docs/record) و[higgs](/docs/media) و[edit](/docs/edit) وغيرها). الخط يربطها ولا يعيد بناء شيء منها.
+
+## العلامات
+
+كل فيلم يتبع علامة. العلامة هي الرمز في معرّف الفيلم ومسار CDN. أما الوجه الذي يظهر على الشاشة فهو [الهوية](/docs/video/types#identity).
+
+| العلامة | ما تصنعه |
+| --- | --- |
+| `hogwarts` | شروحات المنتج وتعليمه، بواجهة حقيقية |
+| `mkan` | تعريف بالسوق وحكاية العقار |
+| `databayt` | الشركة والناس والهندسة |
+| `kun` | أفلام منتج كُن نفسه (انظر [الأنواع](/docs/video/types)) |
+
+## البداية السريعة
+
+```bash
+P="node ~/.claude/skills/produce/scripts/produce.mjs"
+$P init --brand hogwarts --identity balqalam --category introduction --subject main --lang ar,en \
+  --audience "School owners and principals" --objective "Book a 1-month free trial"
+$P status <ID>
+$P advance <ID> <stage> --file <deliverable> [--variant sa-ar]
+$P approve <ID> --version V001 --by <login> [--gate script|look|version|publish]
+$P ship <ID> --dry-run
+```
+
+`--variant` يعني نسخة في الأمر: سوقا ولغة (انظر [النسخ](/docs/video/versions)). و`--category` نوع فيلم (انظر [الأنواع](/docs/video/types)).
+
+قواعد صارمة: واجهة المنتج الحقيقية وحدها تثبت ادعاء عن المنتج؛ والمشاهد المولّدة توضيحية؛ ولا نشر دون اعتماد.
+
+## المراحل والبوابات
+
+المراحل الأربع عشرة مسرودة في [المراحل](/docs/video/stages). تنتهي أربع منها عند [بوابة](/docs/video/gates)، يقف عندها العمل حتى يوقّع شخص. المراحل من 01 إلى 07 مشتركة بين كل نسخ الفيلم. أما مراحل audio وedit وrender وqa وapproval وcdn وpublish فتُنجز مرة لكل نسخة. التفاصيل في [النسخ](/docs/video/versions).
+
+## قفل الخط
+
+**المواصفة** (spec) هي قرارات مرحلة واحدة مكتوبة: ما سيُصنع، وبأي أداة، ومن أي مدخلات، في أي ملفات. و**القفل** (lock) مواصفة مسجلة في سجل الفيلم، مع من قفلها ومتى وبصمة (hash). و**الخطة** هي المواصفات الأربع عشرة المقفلة مجموعةً في قائمة مرتبة واحدة. القفل يثبّت قرارا قبل العمل. والبوابة تعتمد نتيجة بعده.
+
+```bash
+$P lock <ID> --all [--plan <file>] [--set k=v]…     # lock all 14 stages
+$P lock <ID> <stage> [--set k=v]… [--spec <file>]   # lock or re-lock one stage
+$P unlock <ID> <stage>                              # remove a lock, keep the files
+$P plan <ID>                                        # recompile and print the plan
+```
+
+الأمر `lock` يكتب ملفات على هذا الجهاز فقط، وتكراره آمن، فلا يحتاج `--create`. أضف `--by <login>` لتسمية من قفل، و`--json` لجواب للآلة، و`--no-sync` لترك تذكرة الفيلم كما هي. بدون `--no-sync` يُعاد كتابة نص تذكرة الفيلم إن كانت له تذكرة.
+
+**أين تذهب الملفات.** كل شيء في مجلد واحد في رأس الفيلم:
+
+```text
+~/media/_projects/hogwarts-intro-introduction-v001/00-plan/
+  01-request.spec.json   01-request.spec.md      one pair for each stage, 01 to 14
+  …
+  14-publish.spec.json   14-publish.spec.md
+  plan.json  plan.md                             the plan, compiled from the specs
+  plan.input.json                                the plan file that was given with --plan
+```
+
+**كيف تُجمع قرارات المرحلة.** كل مرحلة تملك خيارات (`stages.json → owns`؛ والخيارات نفسها في `settings.json`). لكل خيار، يفوز الأول الموجود، من الأخير إلى الأول:
+
+1. القيمة الافتراضية للخيار، من `settings.json`،
+2. اختيار الخطة، `plan.picks.<choice>`،
+3. مدخل الخطة للمرحلة، `plan.stages.<stage>.decisions.<choice>`،
+4. `--set choice=value`،
+5. `decisions` في ملف `--spec`. يمكن أن تحمل المواصفة مفاتيح إضافية؛ وتُحفظ.
+
+المواصفة الموجودة تبقى ما لم يتجاوزها شيء، فتشغيل `lock --all` مرتين لا يغيّر شيئا، وتشغيل `lock --all --set voice=source` يغيّر مرحلة audio وحدها. مع `--all` يذهب كل `--set` إلى المرحلة التي تملكه. ومع مرحلة واحدة، يكون `--set` لا تملكه المرحلة خطأً:
+
+```text
+produce: --set look: audio does not own it (owned by visual)
+```
+
+ملف `--plan` هو ما يحفظه التطبيق عند الموافقة. كل حقل فيه اختياري:
+`{ "picks": {…}, "film": {…}, "stages": { "<stage>": { "decisions": {…}, "tool": "<tool id>", "notes": "…" } }, "cost": ["…"] }`.
+وملف `--spec` هو كتلة `kun-spec` من نقاش مرحلة:
+`{ "stage": "<stage>", "decisions": {…}, "tool": "<tool id>", "notes": "…" }`. يجب أن يساوي `stage` فيه المرحلة في سطر الأمر، ويُرفض `tool` ليس في `stages.json → tools`.
+
+**ما يسجله القفل.** في `project.json` يحمل `locks.<stage>` القيمة `{ by, at, sha, source }`. و`sha` بصمة ملف المواصفة. و`source` يقول من أين جاءت القرارات: `plan` (من `--all --plan`) أو `default` (`--all` ولا شيء في الخطة لتلك المرحلة) أو `set` أو `spec`. المرحلة التي كانت منجزة عند قفلها تحصل على `backfill: true`، والمرحلة المنجزة التي تُقفل ثانية بمواصفة متغيرة تحصل على `changed: true`.
+
+**المرحلة المتغيرة توقف الخط.** ما دام القفل يقول `changed`، يرفض `advance` كل مرحلة بعدها: `"request" was re-locked after it was done: redo it first`. وإعادة تلك المرحلة (`produce advance <ID> <stage> --file …`) تمحو العلامة، وتتابع المراحل التي بعدها. الخيار `--force` يتخطى الفحص.
+
+**تشغيل حقيقي.** أُنشئ فيلم تجريبي وقُفل (معرّف الفيلم مكتوب كما في الوثائق؛ ومجلد البيت `~`):
+
+```bash
+node ~/.claude/skills/produce/scripts/produce.mjs lock hogwarts-intro-introduction-v001 --all --no-sync
+```
+
+```text
+hogwarts-intro-introduction-v001: request, research, brief, script, storyboard, assets, visual, audio, edit, render, qa, approval, cdn, publish — locked 14 of 14
+plan: https://cdn.databayt.org/work/hogwarts-intro-introduction-v001/ref/00-plan/plan.md
+```
+
+مواصفة واحدة، `00-plan/07-visual.spec.json`:
+
+```json
+{
+  "film": "hogwarts-intro-introduction-v001",
+  "stage": "visual",
+  "n": 7,
+  "label": "Visual",
+  "decisions": { "look": "mixed", "threed": "blender" },
+  "tool": "blender",
+  "lane": "build",
+  "inputs": [
+    { "path": "04-storyboard/shot-list.json", "url": "https://cdn.databayt.org/work/hogwarts-intro-introduction-v001/ref/04-storyboard/shot-list.json" },
+    { "path": "05-assets/asset-manifest.json", "url": "https://cdn.databayt.org/work/hogwarts-intro-introduction-v001/ref/05-assets/asset-manifest.json" }
+  ],
+  "outputs": [
+    { "path": "06-production/visual-manifest.json", "url": "https://cdn.databayt.org/work/hogwarts-intro-introduction-v001/ref/06-production/visual-manifest.json" }
+  ],
+  "gate": "look",
+  "notes": "",
+  "source": "default",
+  "by": "Abdout",
+  "at": "2026-11-23T06:47:06.322Z"
+}
+```
+
+وسجلها في `project.json → locks.visual`:
+
+```json
+{ "by": "Abdout", "at": "2026-11-23T06:47:06.322Z", "sha": "71bf83deead34b48fa7dbdc9633d76cbbae4ebae35acfb028dfe9d806b0557ac", "source": "default" }
+```
+
+الأمر `unlock` يزيل القفل ويُبقي ملفات المواصفة. بعد `unlock … visual` طبع الأمر `visual — locked 13 of 14`، وبقي الملفان `07-visual.spec.*` في مكانهما، وأظهرت الخطة المرحلة `open`.
+
+**الأمر `advance` يرفض مرحلة ثقيلة بلا قفل.** المراحل الثقيلة هي visual وaudio وedit وrender. بعد اعتماد السكربت، طبع `advance` لمرحلة `visual` بلا قفل:
+
+```text
+produce: "visual" is not locked: lock its spec first (produce lock hogwarts-intro-introduction-v001 visual [--set k=v]…, or produce lock hogwarts-intro-introduction-v001 --all), or pass --force
+```
+
+يأتي الرفض بعد فحص بوابة السكربت الموجود. وقبل اعتماد السكربت يعطي `advance` الرسالة الأقدم عن اعتماد السكربت.
+
+**تذكرة الفيلم تُظهر الأقفال.** كل سطر مرحلة في `produce issue <ID>` ينتهي بـ `· locked by <login>`، وقسم `## Plan` يربط `plan.md` ويقول كم مرحلة مقفلة (`locked: 13 of 14` في التشغيل أعلاه). القفل من التطبيق محلي وفوري؛ وتُظهره التذكرة في المرة التالية التي يُعاد كتابتها (تقدّم أو اعتماد أو `issue --sync`).
+
+**الفيلم الموجود** يُقفل بأمر واحد، `lock <ID> --all`، يأخذ القيم الافتراضية. والمرحلة المنجزة سلفا تُوسم `backfill: true`. لا يُعاد تسمية شيء.
+
+## قاعدة مسار واحدة، و`mirror`
+
+مجلد الفيلم وCDN يتبعان قاعدة واحدة، فيُعرف الرابط قبل رفع أي شيء:
+
+| أين | المسار | من يكتبه |
+| --- | --- | --- |
+| ملف في مجلد الفيلم | `~/media/_projects/<film>/<path>` | المراحل |
+| الملف نفسه على CDN، مفتاحا | `work/<film>/ref/<path>` | `order --create`، `mirror --create` |
+| الملف نفسه على CDN، رابطا | `https://cdn.databayt.org/work/<film>/ref/<path>` | |
+
+الأمر `url --path` يطبع رابط أي ملف في مجلد الفيلم. ويرفض مسارا مطلقا ومسارا فيه `..`:
+
+```bash
+node ~/.claude/skills/produce/scripts/produce.mjs url hogwarts-intro-introduction-v001 --path 03-script/script.md
+```
+
+```text
+https://cdn.databayt.org/work/hogwarts-intro-introduction-v001/ref/03-script/script.md
+```
+
+```text
+produce: --path must be relative to the film folder, with no ".." (got "/etc/passwd")
+```
+
+الرابط هو نفسه الذي يستخدمه طلب العمل لمراجعه.
+
+الأمر `mirror` ينسخ مجلد مرحلة إلى CDN بهذه القاعدة. وكأي أمر في produce يكتب خارج هذا الجهاز، هو **مسودة** ما لم يُعطَ `--create`. سُمّي `mirror` لأن `sync` يعني أصلا شيئين آخرين في كُن.
+
+```bash
+produce mirror <ID> [--stage <stage>] [--create]
+```
+
+بدون `--stage` يأخذ كل مجلدات المراحل و`00-plan`. بعض الملفات لا يُرسل أبدا، وتسرد المسودة كل واحد منها مع سببه:
+
+| المتخطى | السبب |
+| --- | --- |
+| `08-render/**` | الملفات الرئيسية لطبقة الفيديو؛ يرسلها `produce ship` |
+| `.ttf` و`.otf` و`.woff` و`.woff2` | الخطوط لا تُعاد استضافتها أبدا |
+| ملف أكبر من 50 ميغابايت | كبير جدا على النسخ |
+
+مسودة لمجلد السكربت، وفيه خط:
+
+```text
+DRAFT — nothing uploaded. Add --create to mirror to the CDN.
+film: hogwarts-intro-introduction-v001
+
+03-script/ (2 file(s))
+  03-script/notes.json
+    => https://cdn.databayt.org/work/hogwarts-intro-introduction-v001/ref/03-script/notes.json
+  03-script/script.md
+    => https://cdn.databayt.org/work/hogwarts-intro-introduction-v001/ref/03-script/script.md
+
+skipped:
+  03-script/f.woff2 — fonts are never rehosted
+```
+
+بالنسبة لملف رئيسي وملف فوق الحد، سردت المسودة `08-render/masters/master.mp4 — masters belong to the video tier (ship)` و`05-assets/big.mov — over 50 MB`. مع `--create` يُرفع كل ملف، ثم يُكتب `index.json` في مجلد المرحلة ويُرفع هو أيضا: `{ "film", "stage", "files": [ { "path", "url", "sha", "bytes" } ] }`.
+
+**ثلاث طبقات تتشارك CDN.** لا تتداخل أبدا:
+
+| الطبقة | المفتاح | ما تحمله |
+| --- | --- | --- |
+| الملفات العاملة | `work/<film>/ref/<path>` | مجلد فيلم منسوخ. وكذلك مراجع طلب العمل |
+| تسليمات طلبات العمل | `work/<film>/<issue number>/<file>` | ما يسلّمه زميل لطلب واحد |
+| الملف الرئيسي المرفوع | `<brand>/video/<type>/<subject>/<version>/fb-9x16.mp4`، مع أرشيف في `_v/<Vnnn>/` | الفيلم المعتمد. انظر [مفاتيح CDN](/docs/video/versions#cdn-keys-and-the-url-grammar) |
+
+الطبقات موصوفة في صفحة [CDN](/docs/cdn#work-tier-work).
+
+## لغة القسم
+
+يعمل قسم الفيديو بالإنجليزية. الأسئلة والخطط والردود بالإنجليزية. ولغة نسخة الفيلم (`language` و`dialect`) تخص كلام الفيلم نفسه فقط: السكربت والترجمة والتعليق الصوتي.
+
+## من Machine
+
+في Machine تعرض شاشة قسم **Video** ثلاثة خيارات على الأكثر. تختارها لوحة المحطة من الصيغ في `departments/video/formulas/` ومن حالة هذا السجل: فيلم مفتوح، والمرحلة التي وصلها، واعتماد ينتظر. مع فيلم hogwarts في الإنتاج، كانت الخيارات يوم 2026-11-22:
+
+| الخيار | ما تفعله النقرة |
+| --- | --- |
+| Continue production | تملأ الأمر للمرحلة التي بلغها الفيلم المفتوح |
+| New film | تملأ الأمر الذي يخطط فيلما جديدا. لا يُنشأ شيء حتى تُقبل الخطة |
+| Video script | تملأ الأمر لسكربت فيديو وحده |
+
+النقرة تملأ المربع بنص؛ ولا يعمل أي نموذج. صفحة [المحطة](/docs/station) تشرح اللوحة والصيغ، وصفحة [خط الفيديو](/docs/pipeline) تتبع فيلما من الشاشة الرئيسية خطوة خطوة.
+
+### جهّز الحاسوب (من التطبيق)
+
+كل ما يحتاجه جهاز الفيديو يُعدّ من التطبيق، لا من الطرفية:
+
+| أين | ماذا |
+| --- | --- |
+| **Apps** | Blender وFilmCraft وwhisper-cli وOBS وffmpeg، وعند حاجة الفيلم ComfyUI وArtCraft. **+** يثبّت، و**…** يزيل |
+| **Setup → Accounts / Identity** | دخول GitHub ومفتاح SSH، ودخول Claude، وFigma للمظهر |
+| **Setup → the doctor** | الحد الأدنى لقسم الفيديو: حزمة الفيديو (produce وedit وrecord وshoot وblender وhiggs ووكيلا video وmedia-qa)، وخطافات المحرك وقواعده، وBlender وFilmCraft وwhisper-cli ونموذج Whisper حقيقي |
+
+يعرض الطبيب واحدا من ثلاثة مستويات. **أخضر**: كل شيء ينجح. **برتقالي**: الحد الأدنى موجود وبعض الإضافات ناقصة (مثل نموذج Whisper)؛ تستطيع المحادثة والمساهمة، ويسمّي التطبيق الناقص. **أحمر**: الذكاء المشترك الأدنى ناقص؛ تستطيع المحادثة، لكن لا تستطيع أخذ عمل أو تسليمه حتى يُصلح. يعمل الطبيب وحده عند أول فتح للتطبيق وبعد كل تحديث. انظر [Machine](/docs/machine).
+
+### اصنع فيلما من التطبيق
+
+1. **Home → Department: Video → Repo: Hogwarts.**
+2. **قل ما تريد**، بالإنجليزية، مثل "intro film for hogwarts". أرفق فيديو مصدرا من **+ → Videos** إن كان الفيلم يبدأ من فيديو. تقترح شريحة الصيغة القياسية (`⇥ Tab · Intro film · Balqalam · 9:16`)؛ و**Tab** تملؤها. والضغط على **New film** في اللوحة يفعل الشيء نفسه.
+3. **أرسل.** تبدأ المحادثة، ويطرح تشغيل الخطة أسئلته بنفسه في معالج (Enter و↑/↓ وTab وEsc؛ و"Type something" أو "Chat about this" إن لم يناسب خيار). تعود أجوبتك إلى الجلسة نفسها، وقد يسأل ثانية، ثم يكتب الخطة. لا يُنشأ شيء حتى تضغط **Accept**. القبول يحوّل الخطة إلى أمر المرحلة التالية، ويقفل المراحل الأربع عشرة، ويفتح تذكرة الفيلم وطلب عمل لكل قطعة تُسلَّم لشخص آخر. يُختار النموذج لك (Settings → Model).
+4. **البوابات الأربع لك.** السكربت والمظهر (animatic) والنسخة والنشر، كل منها يقف لاعتمادك؛ والتطبيق لا يعتمد أبدا. بين البوابات، **Continue production** في اللوحة تملأ المرحلة التالية.
+5. **الخطوات الثقيلة** (إخراج Blender والتفريغ النصي والترميز) تعمل على هذا الحاسوب، أو [مهمة مشتركة](/docs/machine#share-when-idle) على جهاز زميل خامل.
+6. تقع الملفات تحت `~/media/_projects/<film>/`، وتذهب الملفات الرئيسية المعتمدة إلى CDN كما في [النسخ](/docs/video/versions).
+
+## اقرأ بعدها
+
+- [المراحل](/docs/video/stages): المراحل الأربع عشرة واحدة واحدة.
+- [البوابات](/docs/video/gates): التوقيعات الأربعة.
+- [الطلبات](/docs/video/orders): تذكرة فيلم واحدة وطلبات عملها.
+- [السجل](/docs/video/ledger): مجلد الفيلم وسجله.
