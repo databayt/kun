@@ -4,6 +4,7 @@
   "tabs": [
     {"id": "film", "label": {"en": "Films", "ar": "الأفلام"}, "source": "ledger"},
     {"id": "stages", "label": {"en": "Stages", "ar": "المراحل"}, "source": "ledger"},
+    {"id": "network", "label": {"en": "Network", "ar": "الشبكة"}, "source": "network"},
     {"id": "kind", "label": {"en": "New", "ar": "جديد"}, "keys": ["kind", "audience", "version"]},
     {"id": "format", "label": {"en": "Format", "ar": "الصيغة"}, "keys": ["platform", "ratio", "length", "resolution", "fps"]},
     {"id": "style", "label": {"en": "Style", "ar": "الأسلوب"}, "keys": ["look", "voice", "captions", "music"]}
