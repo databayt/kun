@@ -19,6 +19,8 @@
 //       b. film masters: ~/media/_projects/<ID>/08-render (PRODUCE_HOME), only when the ledger says that version
 //          shipped and its CDN files answer (--offline: never).
 //
+//       gates: a series film that waits only on a missing (or paused) standing approval is not listed per film: one row per series,
+//       gate and template, with its `produce series sign|resume …` fix. A film at its own version gate is still listed by itself.
 // Env: PRODUCE_HOME, MKAN_DIR, VIDEO_JOBS_PRODUCE (path to produce.mjs, tests), VIDEO_CDN_INDEX (catalogue URL).
 import { spawnSync } from "node:child_process"
 import fs from "node:fs"
@@ -54,12 +56,17 @@ export function approveCommand(id, gate, film) {
   return `node .claude/skills/produce/scripts/produce.mjs approve ${id} --gate ${gate} --version ${version} --by <login>${extra}`
 }
 
-/** stalled rows + list rows → gate lines, oldest first. */
+/**
+ * stalled rows + list rows → gate lines, oldest first. A `produce stalled` row with a `series` key is already one row for a whole
+ * series (films that wait only on a missing or paused standing approval): it shows once, with the `produce series …` fix as its command.
+ */
 export function buildGates(stalled, list) {
   const byId = Object.fromEntries((list ?? []).map((f) => [f.id, f]))
   return [...(stalled ?? [])]
     .sort((a, b) => (a.since ?? "").localeCompare(b.since ?? ""))
-    .map((s) => ({ id: s.id, gate: s.gate, since: s.since, days: s.days, hours: s.hours, issue: s.issue ?? null, command: approveCommand(s.id, s.gate, byId[s.id]) }))
+    .map((s) => s.series
+      ? { id: s.series, series: true, gate: s.gate, since: s.since, days: s.days, hours: s.hours, issue: null, films: s.films, text: s.text, command: `node .claude/skills/produce/scripts/produce.mjs ${s.fix}` }
+      : { id: s.id, gate: s.gate, since: s.since, days: s.days, hours: s.hours, issue: s.issue ?? null, command: approveCommand(s.id, s.gate, byId[s.id]) })
 }
 
 export const waited = (g) => (g.days >= 1 ? `${g.days}d` : `${g.hours}h`)
@@ -254,8 +261,9 @@ function gates(o) {
   const list = buildGates(s.json, Array.isArray(l.json) ? l.json : [])
   if (o.json) { console.log(JSON.stringify({ gates: list }, null, 2)); return 0 }
   if (!list.length) { console.log(`no film waits on a human gate for more than ${hours}h`); return 0 }
-  console.log(`${list.length} film${list.length === 1 ? "" : "s"} waiting on a person, oldest first`)
-  for (const g of list) console.log(`${g.id}  ${g.gate}  ${waited(g)}${g.issue ? `  ${g.issue}` : ""}\n  ${g.command}`)
+  const films = list.reduce((n, g) => n + (g.films ?? 1), 0)
+  console.log(`${films} film${films === 1 ? "" : "s"} waiting on a person, oldest first`)
+  for (const g of list) console.log(g.series ? `${g.text}  ${waited(g)}\n  ${g.command}` : `${g.id}  ${g.gate}  ${waited(g)}${g.issue ? `  ${g.issue}` : ""}\n  ${g.command}`)
   return 0
 }
 
@@ -354,6 +362,7 @@ async function masterPlan(o) {
   const res = { home, films: 0, shipped: 0, files: [], held: [] }
   if (!fs.existsSync(home)) return res
   for (const d of fs.readdirSync(home)) {
+    if (d.startsWith("_")) continue // _series, _index: the ledger's own folders, not films
     const p = readJson(path.join(home, d, "project.json"), null)
     if (!p) continue
     res.films++

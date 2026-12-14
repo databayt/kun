@@ -29,6 +29,12 @@ $P lines <ID> [--variant sa-ar] [--json] [--out voice.json]   # the script's bea
 $P status <ID>                  # shared stages, then a variant x per-variant-stage grid + predicted URLs
 $P advance <ID> <stage> --file <deliverable> [--verdict pass|fail] [--variant sa-ar] [--force]   # script: every CAPTURE path must exist under ~/media/<repo>/; storyboard: needs the signed script
 $P approve <ID> --version V001 --by <login> [--gate script|look|version|publish] [--variant sa-ar|--all] [--destination facebook] [--issue databayt/x#n]
+$P init … --template card-v4    # a series film (a type whose types.json entry says gates: "series", today mkan listing) needs it; any other type refuses it
+$P series status [<brand> <type>] [--json]   # every series, or one: templates, who signed what, paused or not, films waiting on a missing standing approval
+$P series sign mkan listing --gate script|look --template card-v4 --by <login> [--issue databayt/x#n]
+$P series sign mkan listing --gate publish --destination tiktok --by <login> [--issue databayt/x#n]
+$P series pause mkan listing --by <login> [--why "…"]   # | series resume mkan listing --by <login>
+$P approve <ID> --gate version --version V001 --by <login> --consent <ref>   # a series film's version gate: its own, and it names the stored consent of the owner of the listing
 $P url <ID> [--variant sa-ar]   # predicted CDN URLs, before anything renders
 $P build <ID> --variant sa-ar|--all [--dry-run]   # piece.mjs -> assemble.mjs per variant; unchanged inputs are skipped
 $P ship <ID> [--variant v|--all] --dry-run [--no-web]   # CDN keys + cache rules + web rendition + manifest/catalogue preview; real run only after the version approval; it ends with a verify (failed = exit 1, cdn stage not done)
@@ -84,6 +90,20 @@ Projects without markets keep the old single-line flow.
 1. **Script sign-off** — light, before expensive stages (visual, audio, edit, render refuse without it unless `--force`).
 2. **Exact-version approval** — attached to one `Vnnn` and the sha of its master. A re-render changes the sha, drops the qa stage and voids the approval. `approve` refuses if qa has not passed; `ship` refuses without it.
 3. **Publish approval** — a separate yes naming the destination. Approving a version is not approving a post.
+
+## Standing approval (a daily series)
+
+A type that declares `"gates": "series"` in `departments/video/types.json` (today: mkan `listing`, 3 to 15 reels a day from one card
+template) cannot take one signature per film per gate. Its films run on a **standing approval**, kept outside the films in
+`<ledger home>/_series/<brand>-<type>.json` (not a film: `list`, `index`, `stalled` and `video-jobs` skip every `_` folder):
+
+- **script** and **look** are signed once per card template (`init --template <id>`); a new template id has no approval, so both gates are open again for it.
+- **publish** is signed once per destination for the whole series, and only counts for a film whose own version gate is signed.
+- **version** is never standing. A series film's own `approve --gate version` needs `--consent <ref>` (the stored consent of the person whose property is shown) and keeps it in the record.
+- A film's own approval still wins; the standing one is read, never copied into the film. `status` shows `approved by <login> (series)`.
+- `series pause` makes every film wait on the standing gates (`the mkan listing series is paused by <login>`) until `series resume`.
+- `stalled` and `video-jobs gates` show a missing standing approval **once per series, gate and template**, with the `produce series sign …` fix; a film waiting at its own version gate is still listed by itself.
+- **The line never signs.** Every `series` command needs `--by <login>`; no default login, no environment variable and no agent fills it in.
 
 ## Hard rules
 

@@ -205,3 +205,38 @@ test("applyReelPrune refuses a file that is not a reel source or has become rece
     assert.ok(left(fx).includes("notes.txt") && left(fx).includes("10000004.mp4"))
   } finally { fs.rmSync(fx.root, { recursive: true, force: true }) }
 })
+
+// ---- series: one row for a whole series, and the ledger's own folders are not films ----
+
+test("buildGates: a series row passes through once with the produce series fix; films at their own gate stay per film", () => {
+  const rows = [
+    { id: "mkan-listing-a-v001", gate: "version", since: "2026-12-12T00:00:00Z", days: 2, hours: 48, issue: null },
+    { series: "mkan-listing", brand: "mkan", type: "listing", gate: "script", template: "card-v4", films: 7, ids: ["a", "b"], since: "2026-12-11T00:00:00Z", days: 3, hours: 72, issue: null,
+      text: "mkan listing series: script not signed for template card-v4 (7 films wait)", fix: "series sign mkan listing --gate script --template card-v4 --by <login>" },
+  ]
+  const g = buildGates(rows, [{ id: "mkan-listing-a-v001", version: "V001", markets: [] }])
+  assert.equal(g.length, 2)
+  assert.equal(g[0].series, true)
+  assert.equal(g[0].films, 7)
+  assert.equal(g[0].text, "mkan listing series: script not signed for template card-v4 (7 films wait)")
+  assert.equal(g[0].command, "node .claude/skills/produce/scripts/produce.mjs series sign mkan listing --gate script --template card-v4 --by <login>")
+  assert.equal(g[1].id, "mkan-listing-a-v001")
+  assert.match(g[1].command, /approve mkan-listing-a-v001 --gate version/)
+})
+
+test("_series is not a film: prune does not count it, gates does not list it", () => {
+  const fx = fixture()
+  try {
+    // a _series folder as the ledger keeps it, plus a decoy project.json that would count as a shipped film if it were read
+    fs.mkdirSync(path.join(fx.home, "_series"))
+    fs.writeFileSync(path.join(fx.home, "_series", "mkan-listing.json"), JSON.stringify({ brand: "mkan", type: "listing", paused: null, templates: {}, publish: {} }))
+    fs.writeFileSync(path.join(fx.home, "_series", "project.json"), JSON.stringify({ id: "_series", version: "V001", cdn: { urls: { master: "https://cdn/x.mp4" } } }))
+    const r = cli(fx, ["--offline"])
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(JSON.parse(r.stdout).masters.films, 0)
+    assert.equal(JSON.parse(r.stdout).masters.shipped, 0)
+    const g = spawnSync(process.execPath, [SCRIPT, "gates", "--json"], { encoding: "utf8", env: { ...process.env, PRODUCE_HOME: fx.home } })
+    assert.equal(g.status, 0, g.stderr)
+    assert.deepEqual(JSON.parse(g.stdout).gates, [])
+  } finally { fs.rmSync(fx.root, { recursive: true, force: true }) }
+})

@@ -47,6 +47,35 @@ A separate yes that names the destination (`facebook` by default). It refuses un
 
 The person who owns the decision signs. The department's gate formulas (`video.gate.script`, `video.gate.look`, `video.gate.version`, `video.gate.publish`) walk the reviewer through what is under review: what the person is approving, what changed and what worries the agent. They end with the exact approve command. The decision and the command belong to the person.
 
+## Standing approval
+
+A daily run of films from one template, such as mkan's property reels on TikTok (3 to 15 a day), cannot take a signature per film per gate. A [series](/docs/video/glossary) runs on a standing approval instead. Only a film type that declares it can: in `departments/video/types.json` the type carries `"gates": "series"` (today only `listing`). A film of that type is a series film when `init` was given `--template <id>` (the card template it is built from); `init` refuses the flag for any other type, and refuses a series type without it.
+
+| Gate | Signed once per | Notes |
+| --- | --- | --- |
+| `script` | card template | A new template id has no approval: its script gate is open again |
+| `look` | card template | The same |
+| `publish` | destination | Only counts for a film whose own version gate is signed |
+| `version` | never standing | Each film keeps its own, and it needs `--consent <ref>`: the stored consent of the person whose property is shown |
+
+```bash
+$P series sign mkan listing --gate script --template card-v4 --by <login> [--issue databayt/x#n]
+$P series sign mkan listing --gate look --template card-v4 --by <login>
+$P series sign mkan listing --gate publish --destination tiktok --by <login>
+$P series pause mkan listing --by <login> [--why "<text>"]
+$P series resume mkan listing --by <login>
+$P series status [mkan listing] [--json]
+$P approve <ID> --gate version --version V001 --by <login> --consent <ref>
+```
+
+The approvals live in `<ledger home>/_series/<brand>-<type>.json`: the pause, and for each template who signed script and look and when, and for each destination who signed publish and when. That folder is not a film: `list`, `status`, the index and the video jobs skip it. Nothing is written into a film for a standing approval. Wherever the line asks whether a gate is approved, a series film with no approval of its own reads the standing one for its template (script, look) or for the destination it is published to (publish), and `status` shows `approved by <login> (series)`. A film's own approval, when present, still wins.
+
+**Pause.** `series pause` takes every standing approval away at once: the gates read as waiting, with the sentence `the mkan listing series is paused by <login>`, until `series resume`. Use it when a destination bans the account or a template turns out wrong.
+
+**Waiting shows once.** A missing standing approval is one row per series, gate and template, not one per film: `mkan listing series: script not signed for template card-v4 (7 films wait)`, with the `series sign` command as the fix. This is how `stalled` and the video jobs show it. A film waiting at its own version gate is still listed by itself.
+
+**The line never signs.** Every `series` command needs `--by <login>`: a person's name, typed by that person. No default login, no environment variable and no agent fills it in, and no standing approval is ever written by the line itself.
+
 ## Which films are waiting
 
 ```bash

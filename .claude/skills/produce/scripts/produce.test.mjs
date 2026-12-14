@@ -1137,3 +1137,218 @@ test("utm: the publish gate writes it to metadata.json, the command prints the t
   assert.equal(f.sp("utm", f.id, "--variant", "sd-ar").status, 2)
   assert.notEqual(f.sp("utm", f.id, "--variant", "sd-ar", "--url", "nope").status, 0)
 })
+
+// ---- series: a standing approval for a daily run of films (mkan listing) --------------------------------------------
+const sRoot = mkdtempSync(join(tmpdir(), "produce-series-"))
+const serHome = join(sRoot, "projects")
+// KUN_LOGIN is set on purpose: nothing may sign with it
+const sEnv = { ...process.env, PRODUCE_HOME: serHome, PRODUCE_STUB_DIR: join(sRoot, "stub"), KUN_LOGIN: "tester" }
+const sr = (...a) => spawnSync("node", [PRODUCE, ...a], { encoding: "utf8", env: sEnv })
+const sPj = (id) => JSON.parse(readFileSync(join(serHome, id, "project.json"), "utf8"))
+const sSave = (id, p) => writeFileSync(join(serHome, id, "project.json"), JSON.stringify(p))
+const sFile = join(sRoot, "s.md")
+writeFileSync(sFile, "# script")
+let sN = 0
+// a mkan listing film with its script stage done, in the given template
+function reel(template, { script = true } = {}) {
+  const r = sr("init", "--brand", "mkan", "--category", "listing", "--subject", `r${++sN}`, "--lang", "ar", "--template", template)
+  assert.equal(r.status, 0, r.stderr)
+  const id = JSON.parse(r.stdout).id
+  if (script) assert.equal(sr("advance", id, "script", "--file", sFile).status, 0)
+  return id
+}
+const sGates = (id) => JSON.parse(sr("status", id, "--json").stdout).gates
+const signScript = (t, by = "abdout") => sr("series", "sign", "mkan", "listing", "--gate", "script", "--template", t, "--by", by)
+
+test("series: init needs --template for a type that declares the mode, and refuses it for any other", () => {
+  let r = sr("init", "--brand", "mkan", "--category", "listing", "--subject", "no-template", "--lang", "ar")
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /run as a series on a standing approval: pass --template <id>/)
+  r = sr("init", "--brand", "hogwarts", "--category", "intro", "--subject", "t", "--lang", "ar", "--template", "card-v4")
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /--template only applies to a film type that runs as a series/)
+  r = sr("init", "--brand", "mkan", "--category", "listing", "--subject", "bad", "--lang", "ar", "--template", "Card V4")
+  assert.equal(r.status, 2)
+  const id = reel("card-v4")
+  assert.deepEqual(sPj(id).series, { template: "card-v4" })
+  assert.equal(JSON.parse(sr("status", id, "--json").stdout).series.template, "card-v4")
+  assert.deepEqual(JSON.parse(readFileSync(join(ROOT_TYPES(), "departments/video/types.json"), "utf8")).types.listing.gates, "series")
+  const others = Object.entries(JSON.parse(readFileSync(join(ROOT_TYPES(), "departments/video/types.json"), "utf8")).types).filter(([k, t]) => t.gates && k !== "listing")
+  assert.deepEqual(others, [], "no other type declares the mode")
+})
+function ROOT_TYPES() { return join(dirname(PRODUCE), "..", "..", "..", "..") }
+
+test("series sign: every refusal, and nothing signs without --by", () => {
+  const sign = (...a) => sr("series", "sign", ...a)
+  let r = sign("mkan", "listing", "--gate", "script", "--template", "card-v4")
+  assert.equal(r.status, 2); assert.match(r.stderr, /pass --by <login>\. Nothing fills it in/)
+  r = sign("mkan", "listing", "--gate", "script", "--template", "card-v4", "--by")
+  assert.equal(r.status, 2, "a bare --by is not a login")
+  r = sign("mkan", "listing", "--gate", "version", "--by", "abdout")
+  assert.equal(r.status, 1); assert.match(r.stderr, /version gate is never standing/)
+  r = sign("mkan", "listing", "--gate", "script", "--by", "abdout")
+  assert.equal(r.status, 2); assert.match(r.stderr, /per card template: pass --template/)
+  r = sign("mkan", "listing", "--gate", "look", "--by", "abdout")
+  assert.equal(r.status, 2)
+  r = sign("mkan", "listing", "--gate", "publish", "--by", "abdout")
+  assert.equal(r.status, 2); assert.match(r.stderr, /per destination: pass --destination/)
+  r = sign("hogwarts", "introduction", "--gate", "script", "--template", "x", "--by", "abdout")
+  assert.equal(r.status, 1); assert.match(r.stderr, /do not run on a standing approval/)
+  r = sign("nowhere", "listing", "--gate", "script", "--template", "x", "--by", "abdout")
+  assert.equal(r.status, 1); assert.match(r.stderr, /unknown brand "nowhere"/)
+  r = sr("series", "pause", "mkan", "listing")
+  assert.equal(r.status, 2)
+  r = sr("series", "resume", "mkan", "listing", "--by", "abdout")
+  assert.equal(r.status, 1); assert.match(r.stderr, /is not paused/)
+  assert.ok(!existsSync(join(serHome, "_series", "mkan-listing.json")), "no refused command wrote a file")
+})
+
+test("series: a standing script approval covers its template, a new template is open again, nothing is written into the film", () => {
+  const a = reel("card-v4"), b = reel("card-v5")
+  assert.equal(sGates(a).script, null)
+  assert.match(sr("advance", a, "storyboard", "--file", sFile).stderr, /script not signed for template card-v4/)
+  const s = signScript("card-v4")
+  assert.equal(s.status, 0, s.stderr)
+  const file = JSON.parse(readFileSync(join(serHome, "_series", "mkan-listing.json"), "utf8"))
+  assert.deepEqual(Object.keys(file), ["brand", "type", "paused", "templates", "publish"])
+  assert.equal(file.paused, null)
+  assert.deepEqual(Object.keys(file.templates["card-v4"].script).sort(), ["at", "by"])
+  assert.equal(file.templates["card-v4"].script.by, "abdout")
+  assert.equal(sGates(a).script.series, "mkan-listing")
+  assert.equal(sGates(a).script.by, "abdout")
+  assert.equal(sGates(b).script, null, "card-v5 has no approval")
+  assert.deepEqual(sPj(a).approvals, [], "nothing is written into the film")
+  assert.match(sr("status", a).stdout, /script signed by abdout \(series\)/)
+  assert.match(sr("issue", a).stdout, /script — approved by abdout \(series\)/)
+  assert.match(sr("issue", b).stdout, /script — waiting \(script not signed for template card-v5\)/)
+  // the stage past the gate no longer says the script gate waits
+  assert.doesNotMatch(sr("advance", a, "storyboard", "--file", sFile).stderr, /needs the signed script/)
+  // a film's own approval still wins
+  assert.equal(sr("approve", b, "--gate", "script", "--version", "V001", "--by", "sedon").status, 0)
+  assert.equal(sGates(b).script.by, "sedon"); assert.equal(sGates(b).script.series, undefined)
+})
+
+test("series pause: both templates wait with the plain sentence, resume restores them, the file keeps who and why", () => {
+  const a = reel("card-v4"), b = reel("card-v6")
+  assert.equal(signScript("card-v4").status, 0); assert.equal(signScript("card-v6", "sedon").status, 0)
+  assert.ok(sGates(a).script && sGates(b).script)
+  const p = sr("series", "pause", "mkan", "listing", "--by", "abdout", "--why", "ban wave")
+  assert.equal(p.status, 0, p.stderr)
+  assert.equal(sGates(a).script, null); assert.equal(sGates(b).script, null)
+  assert.match(sr("status", a).stdout, /the mkan listing series is paused by abdout/)
+  assert.match(sr("advance", a, "storyboard", "--file", sFile).stderr, /the mkan listing series is paused by abdout/)
+  const st = JSON.parse(sr("series", "status", "mkan", "listing", "--json").stdout)
+  assert.equal(st.paused.by, "abdout"); assert.equal(st.paused.why, "ban wave")
+  assert.ok(st.waitingFilms >= 2)
+  assert.match(sr("series", "status").stdout, /PAUSED by abdout .*ban wave/)
+  assert.equal(sr("series", "resume", "mkan", "listing", "--by", "abdout").status, 0)
+  assert.ok(sGates(a).script && sGates(b).script)
+  assert.equal(JSON.parse(readFileSync(join(serHome, "_series", "mkan-listing.json"), "utf8")).paused, null)
+})
+
+test("series version gate: per film, needs --consent, the record keeps it; --consent on a non-series film is ignored", () => {
+  const id = reel("card-v4")
+  const d = join(serHome, id)
+  const master = join(d, "08-render/masters/master.mp4"), qa = join(d, "09-quality/qa-report.md")
+  writeFileSync(master, "master-bytes"); writeFileSync(qa, "ok")
+  assert.equal(sr("advance", id, "render", "--file", master, "--force").status, 0)
+  assert.equal(sr("advance", id, "qa", "--file", qa, "--verdict", "pass", "--force").status, 0)
+  let r = sr("approve", id, "--gate", "version", "--version", "V001", "--by", "abdout")
+  assert.equal(r.status, 1); assert.match(r.stderr, /version gate of a series film is the owner of the listing's consent/)
+  assert.deepEqual(sPj(id).approvals, [])
+  r = sr("approve", id, "--gate", "version", "--version", "V001", "--consent", "--by", "abdout")
+  assert.equal(r.status, 1, "a flag is not a consent reference")
+  r = sr("approve", id, "--gate", "version", "--version", "V001", "--by", "abdout", "--consent", "consent/owner-77")
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(JSON.parse(r.stdout).consent, "consent/owner-77")
+  assert.equal(sPj(id).approvals.at(-1).consent, "consent/owner-77")
+  assert.ok(sPj(id).approvals.at(-1).masterSha, "the master hash is still recorded")
+  // a film that is not a series film: --consent is no error and not recorded
+  const h = JSON.parse(sr("init", "--brand", "hogwarts", "--category", "intro", "--subject", "plain", "--lang", "ar").stdout).id
+  const hm = join(serHome, h, "08-render/masters/master.mp4"), hq = join(serHome, h, "09-quality/qa-report.md")
+  writeFileSync(hm, "m"); writeFileSync(hq, "ok")
+  sr("advance", h, "render", "--file", hm, "--force"); sr("advance", h, "qa", "--file", hq, "--verdict", "pass", "--force")
+  r = sr("approve", h, "--gate", "version", "--version", "V001", "--by", "abdout", "--consent", "whatever")
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(JSON.parse(r.stdout).consent, undefined)
+})
+
+test("series publish: standing per destination, and never a way round the film's own version gate", () => {
+  const id = reel("card-v4")
+  // the film's destination is its lane's platform, with no hand edit: a TikTok reel publishes to tiktok
+  assert.equal(JSON.parse(readFileSync(join(serHome, id, "10-publishing/metadata.json"), "utf8")).destination, "tiktok")
+  assert.equal(sr("series", "sign", "mkan", "listing", "--gate", "publish", "--destination", "TikTok", "--by", "abdout").status, 0) // case does not matter
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(serHome, "_series", "mkan-listing.json"), "utf8")).publish), ["tiktok"])
+  const mf = join(serHome, id, "10-publishing/metadata.json")
+  writeFileSync(mf, JSON.stringify({ ...JSON.parse(readFileSync(mf, "utf8")), caption: "A home in Khartoum" }))
+  assert.equal(sGates(id).publish, null, "the version is not approved: the standing publish does not apply")
+  assert.match(sr("advance", id, "publish", "--file", sFile).stderr, /version of this series film is not approved yet/)
+  const p = sPj(id)
+  p.approvals.push({ gate: "version", version: "V001", by: "abdout", at: new Date().toISOString(), consent: "c-1" })
+  p.stages.cdn = { status: "done", at: new Date().toISOString() }
+  sSave(id, p)
+  assert.equal(sGates(id).publish.series, "mkan-listing")
+  assert.equal(sGates(id).publish.by, "abdout")
+  const other = sr("series", "sign", "mkan", "listing", "--gate", "publish", "--destination", "elsewhere", "--by", "abdout")
+  assert.equal(other.status, 0)
+  const m = join(serHome, id, "10-publishing/metadata.json")
+  writeFileSync(m, JSON.stringify({ ...JSON.parse(readFileSync(m, "utf8")), destination: "unsigned-place" }))
+  assert.equal(sGates(id).publish, null)
+  assert.equal(sGates(id).publish, null, "a destination nobody signed")
+  assert.match(sr("advance", id, "publish", "--file", sFile).stderr, /publish not signed for destination unsigned-place/)
+})
+
+test("series stalled and video-jobs: one row per series gate and template, a film at its own version gate stays per film", () => {
+  const home2 = join(sRoot, "projects2"), e2 = { ...sEnv, PRODUCE_HOME: home2 }
+  const r2 = (...a) => spawnSync("node", [PRODUCE, ...a], { encoding: "utf8", env: e2 })
+  const ids = []
+  for (let i = 0; i < 4; i++) {
+    const t = i === 3 ? "card-v9" : "card-v4"
+    const id = JSON.parse(r2("init", "--brand", "mkan", "--category", "listing", "--subject", `q${i}`, "--lang", "ar", "--template", t).stdout).id
+    assert.equal(r2("advance", id, "script", "--file", sFile).status, 0)
+    ids.push(id)
+  }
+  // film 2 has its own script yes and has passed QA: it waits at the version gate by itself
+  assert.equal(r2("approve", ids[2], "--gate", "script", "--version", "V001", "--by", "sedon").status, 0)
+  const pj = join(home2, ids[2], "project.json"), p = JSON.parse(readFileSync(pj, "utf8"))
+  p.stages.qa = { status: "passed", at: new Date().toISOString(), file: "x" }
+  writeFileSync(pj, JSON.stringify(p))
+  for (const id of ids) { const f = join(home2, id, "project.json"), q = JSON.parse(readFileSync(f, "utf8")); q.stages.script.at = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString(); if (q.stages.qa) q.stages.qa.at = q.stages.script.at; writeFileSync(f, JSON.stringify(q)) }
+  const rows = JSON.parse(r2("stalled", "--hours", "0", "--json").stdout)
+  const v4 = rows.filter((x) => x.series && x.template === "card-v4")
+  assert.equal(v4.length, 1); assert.equal(v4[0].id, "mkan-listing", "a reader that prints x.id (aware.mjs) still gets a name"); assert.equal(v4[0].films, 2); assert.deepEqual(v4[0].ids.sort(), [ids[0], ids[1]].sort())
+  assert.equal(v4[0].text, "mkan listing series: script not signed for template card-v4 (2 films wait)")
+  assert.equal(v4[0].fix, "series sign mkan listing --gate script --template card-v4 --by <login>")
+  assert.equal(rows.filter((x) => x.series && x.template === "card-v9")[0].films, 1)
+  assert.deepEqual(rows.filter((x) => !x.series).map((x) => [x.id, x.gate]), [[ids[2], "version"]])
+  assert.match(r2("stalled", "--hours", "0").stdout, /mkan listing series: script not signed for template card-v4 \(2 films wait\)/)
+  const st = JSON.parse(r2("series", "status", "mkan", "listing", "--json").stdout)
+  assert.equal(st.films, 4); assert.equal(st.waitingFilms, 3)
+  // a paused series: one row whatever the template
+  assert.equal(r2("series", "sign", "mkan", "listing", "--gate", "script", "--template", "card-v4", "--by", "abdout").status, 0)
+  assert.equal(r2("series", "pause", "mkan", "listing", "--by", "abdout").status, 0)
+  const paused = JSON.parse(r2("stalled", "--hours", "0", "--json").stdout).filter((x) => x.series)
+  assert.equal(paused.length, 1); assert.equal(paused[0].films, 3)
+  assert.match(paused[0].text, /^the mkan listing series is paused by abdout \(3 films wait\)$/)
+  // video-jobs gates reads the same rows
+  const vj = spawnSync("node", [join(ROOT_TYPES(), ".claude/scripts/video-jobs.mjs"), "gates", "--hours", "1", "--json"], { encoding: "utf8", env: e2 })
+  const g = JSON.parse(vj.stdout).gates
+  assert.equal(g.filter((x) => x.series).length, 1)
+  assert.match(g.find((x) => x.series).command, /produce\.mjs series resume mkan listing --by <login>$/)
+  assert.equal(g.filter((x) => x.id === ids[2]).length, 1)
+})
+
+test("_series is not a film: list, status, index and the stalled walk skip it", () => {
+  assert.ok(existsSync(join(serHome, "_series")))
+  writeFileSync(join(serHome, "_series", "project.json"), JSON.stringify({ id: "_series", brand: "mkan", category: "listing", approvals: [], stages: {}, version: "V001" }))
+  try {
+    assert.ok(!JSON.parse(sr("list", "--json").stdout).some((x) => x.id === "_series" || x.dir.endsWith("_series")))
+    assert.ok(!sr("list").stdout.includes("_series"))
+    const out = join(sRoot, "index.json")
+    assert.equal(sr("index", "--out", out).status, 0)
+    assert.ok(!JSON.parse(readFileSync(out, "utf8")).videos.some((v) => v.id === "_series"))
+    assert.ok(!sr("stalled", "--hours", "0").stdout.includes("_series"))
+  } finally { rmSync(join(serHome, "_series", "project.json")) }
+  assert.notEqual(sr("status", "_series").status, 0)
+  assert.match(sr("status", "_series").stderr, /no project _series/)
+})

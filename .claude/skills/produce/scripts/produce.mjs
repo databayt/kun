@@ -33,6 +33,13 @@
 //   produce ship <ID> [--variant <v>|--all] [--dry-run] [--no-web]   archive (immutable) then stable keys, the web rendition, the manifest and the catalogue; ends with a verify
 //   produce ship <ID> --verify [--variant <v>|--all]   no upload: request every shipped file, check status, type and size, and that video/index.json lists the film; recorded in the ledger
 //   produce utm <ID> --variant <v> --url <landing> [--destination <d>]   print the landing URL tagged utm_source/utm_medium/utm_campaign (read-only)
+//   produce init … --template <id>                  a series film (a type whose types.json entry says gates: "series", today mkan listing) needs it; any other type refuses it
+//   produce series status [<brand> <type>] [--json]   every series, or one: its templates, who signed what, paused or not, how many films wait on a missing standing approval
+//   produce series sign <brand> <type> --gate script|look --template <id> --by <login> [--issue databayt/x#n]
+//   produce series sign <brand> <type> --gate publish --destination <d> --by <login> [--issue databayt/x#n]
+//   produce series pause <brand> <type> --by <login> [--why "<text>"]  |  produce series resume <brand> <type> --by <login>
+//        a series film's script, look and publish gates fall back to the standing approval in <HOME>/_series/<brand>-<type>.json; its version gate stays per film
+//        and needs `approve --gate version … --consent <ref>`. A person signs: no command here fills in --by.
 //   produce index [--out <file>]
 //   produce validate <project.json|shot-list.json>
 //   produce init … --from-reference <video>        also copy the video to 02-research/reference/, transcribe it (mlx_whisper), cut a contact sheet, seed 03-script/script.md
@@ -57,7 +64,7 @@
 // Legacy keys (projects without markets): <brand>/video/<ID>/{master.mp4,fb-16x9.mp4,…,manifest.json}, plus video/index.json.
 // The existing <ns>/<lang>/<flow>/video.mp4 keys are untouched (publish.mjs modes unchanged).
 import { spawnSync } from "node:child_process"
-import { copyFileSync, existsSync, mkdtempSync, mkdirSync, rmSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
+import { copyFileSync, existsSync, mkdtempSync, mkdirSync, rmSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { createRequire } from "node:module"
 import { basename, dirname, isAbsolute, join, resolve } from "node:path"
@@ -118,7 +125,7 @@ const opt = (name, def) => {
 }
 const has = (name) => argv.includes(`--${name}`)
 const optAll = (name) => argv.flatMap((a, i) => (a === `--${name}` && i + 1 < argv.length ? [argv[i + 1]] : []))
-const VALUE_FLAGS = new Set(["markets", "slug", "variant", "brand", "category", "subject", "lang", "title", "version", "by", "gate", "destination", "issue", "file", "verdict", "item", "usd", "note", "repo", "out", "identity", "audience", "objective", "from-reference", "to", "set", "after", "summary", "next", "stage", "items", "plan", "spec", "path", "ratio", "platform", "dialect", "url"])
+const VALUE_FLAGS = new Set(["markets", "slug", "variant", "brand", "category", "subject", "lang", "title", "version", "by", "gate", "destination", "issue", "file", "verdict", "item", "usd", "note", "repo", "out", "identity", "audience", "objective", "from-reference", "to", "set", "after", "summary", "next", "stage", "items", "plan", "spec", "path", "ratio", "platform", "dialect", "url", "template", "consent", "why"])
 const pos = () => {
   const out = []
   for (let i = 0; i < argv.length; i++) {
@@ -325,6 +332,7 @@ function init() {
   }
   const subject = opt("subject") ?? types?.types?.[category]?.subject?.default
   if (!subject) die("init needs --subject <slug>", 2)
+  const series = seriesOfInit(b, category)
   const langs = (opt("lang", "ar,en")).split(",").map((s) => s.trim()).filter(Boolean)
   const identity = opt("identity") ? checkIdentity(opt("identity")) : b
   const markets = opt("markets") ? parseMarkets(opt("markets")) : null
@@ -346,11 +354,11 @@ function init() {
     id, brand: b, identity, category: category.toLowerCase(), subject: subject.toLowerCase(), title: opt("title", `${b} ${category} — ${subject}`),
     langs, version: v, status: "draft", createdAt: now(), issue: null, owner, reviewer: null,
     slug: pslug, ...(markets ? { markets } : {}), variants, ...(markets ? { variantStages: {} } : {}),
-    stages: {}, assets: [], cost: [], approvals: [], cdn: {},
+    stages: {}, assets: [], cost: [], approvals: [], cdn: {}, ...(series ? { series } : {}),
   }
   writeFileSync(join(dir, "01-brief/request.json"), JSON.stringify({ id, brand: b, identity, category, subject, langs, slug: pslug, markets, audience: opt("audience", "TODO"), objective: opt("objective", "TODO"), references: [], requestedAt: now() }, null, 2) + "\n")
   writeJson(join(dir, "04-storyboard/shot-list.json"), { id, scenes: [] })
-  writeFileSync(join(dir, "10-publishing/metadata.json"), JSON.stringify({ id, brand: b, cdn: kit.cdn, destination: "facebook", caption: "TODO", hashtags: [] }, null, 2) + "\n")
+  writeFileSync(join(dir, "10-publishing/metadata.json"), JSON.stringify({ id, brand: b, cdn: kit.cdn, destination: series ? String(opt("platform") ?? types?.types?.[category]?.defaults?.platform ?? "facebook").toLowerCase() : "facebook", caption: "TODO", hashtags: [] }, null, 2) + "\n")
   p.stages.request = { status: "done", file: "01-brief/request.json", at: now() }
   p.status = "in-production"
   // the lane (the type's catalogue entry): its defaults become plan.picks-level decisions at `lock`, its recipe.skip stages are not needed
@@ -365,7 +373,7 @@ function init() {
   save(p)
   const ref = opt("from-reference")
   if (ref) fromReferenceSeed(id, ref, true)
-  console.log(JSON.stringify({ id, dir, brand: b, identity, cdn: kit.cdn, version: v, langs, slug: pslug, markets, variants: variants.map((x) => x.id), next: "research (02-research/product-research.md) — then `produce issue " + id + " --create`" }, null, 2))
+  console.log(JSON.stringify({ id, dir, brand: b, identity, cdn: kit.cdn, version: v, langs, slug: pslug, markets, variants: variants.map((x) => x.id), ...(series ? { series } : {}), next: "research (02-research/product-research.md) — then `produce issue " + id + " --create`" }, null, 2))
 }
 
 // a ratio / platform must be an option of settings.json (when that file is found)
@@ -416,7 +424,8 @@ function statusJson(p) {
   return {
     id: p.id, title: p.title, status: p.status, version: p.version, issue: p.issue ?? null, orders: p.orders ?? [],
     stages: Object.fromEntries(STAGES.map((s) => [s.key, stageDone(p, s)])),
-    gates: Object.fromEntries(GATE_NAMES.map((g) => [g, gateRec(p, g) ? { by: gateRec(p, g).by, at: gateRec(p, g).at } : null])),
+    gates: Object.fromEntries(GATE_NAMES.map((g) => [g, gateRec(p, g) ? { by: gateRec(p, g).by, at: gateRec(p, g).at, ...(gateRec(p, g).series ? { series: gateRec(p, g).series } : {}) } : null])),
+    series: isSeriesFilm(p) ? { key: seriesKey(p.brand, p.category), template: p.series.template } : null,
     contributors: contributors(p),
     brand: p.brand, identity: p.identity ?? p.brand, format: formatOf(p), dialect: p.dialect ?? null, category: p.category, subject: p.subject, langs: p.langs, markets: p.markets ?? [], focus: p.focus ?? [],
     stage_list: stageList, variants, next, urls: filmUrls(p), verified: p.cdn?.verify?.ok === true, verify: p.cdn?.verify ?? null, paths, files, voice: p.voice ?? {},
@@ -451,8 +460,10 @@ function status(id) {
     const kit = loadBrand(p.brand)
     for (const v of variantsOf(p)) console.log(`    ${v.id.padEnd(w)}${cdnUrl(`${stableBase(p, kit)}/${v.id}/fb-9x16.mp4`)}`)
   }
-  const g = (gate) => approval(p, gate)
-  console.log(`  gates: look ${g("look") ? `approved by ${g("look").by}` : "NOT signed"} · script ${g("script") ? `signed by ${g("script").by}` : "NOT signed"} · version ${p.version} ${g("version") ? `approved by ${g("version").by}${g("version").variants ? ` (${Object.keys(g("version").variants).join(",")})` : ""}` : "NOT approved"} · publish ${g("publish") ? `approved by ${g("publish").by} (${g("publish").destination})` : "NOT approved"}`)
+  const g = (gate) => gateApproval(p, gate)
+  const via = (a) => (a.series ? " (series)" : "")
+  if (isSeriesFilm(p)) console.log(`  series ${seriesKey(p.brand, p.category)}  template ${p.series.template}  (script and look follow the standing approval; the version gate is this film's own)`)
+  console.log(`  gates: look ${g("look") ? `approved by ${g("look").by}${via(g("look"))}` : `NOT signed${seriesWhy(p, "look")}`} · script ${g("script") ? `signed by ${g("script").by}${via(g("script"))}` : `NOT signed${seriesWhy(p, "script")}`} · version ${p.version} ${g("version") ? `approved by ${g("version").by}${g("version").variants ? ` (${Object.keys(g("version").variants).join(",")})` : ""}${g("version").consent ? ` · consent ${g("version").consent}` : ""}` : "NOT approved"} · publish ${g("publish") ? `approved by ${g("publish").by}${via(g("publish"))} (${g("publish").destination})` : `NOT approved${seriesWhy(p, "publish")}`}`)
   if (p.cdn?.verify) console.log(`  cdn: verified ${p.cdn.verify.ok ? "yes" : "NO"} (${p.cdn.verify.at}) — produce ship ${p.id} --verify`)
   const orders = p.orders ?? []
   if (orders.length) console.log(`  work orders: ${orders.map((o) => `${o.issue.split("#").pop()} ${o.label ?? o.formula} → ${o.to}`).join(" · ")}`)
@@ -547,9 +558,9 @@ function advance(id, stage) {
     const bad = captionProblem(p, perVariant ? selectVariants(p)[0] : null)
     if (bad) die(bad)
   }
-  if (stage === "publish" && !approval(p, "publish")) die("publish needs its own approval first: produce approve <ID> --gate publish --version Vnnn --by <login> --destination facebook")
-  if (HEAVY.has(stage) && !approval(p, "script") && !has("force")) die(`"${stage}" is expensive production: sign the script off first (produce approve <ID> --gate script --version ${p.version} --by <login>), or pass --force`)
-  if (stage === "storyboard" && !approval(p, "script") && !has("force")) die(`"storyboard" needs the signed script (a script change redoes every shot): sign the script off first (produce approve <ID> --gate script --version ${p.version} --by <login>), or pass --force`)
+  if (stage === "publish" && !gateApproval(p, "publish")) die(publishRefusal(p))
+  if (HEAVY.has(stage) && !gateApproval(p, "script") && !has("force")) die(seriesRefusal(p, "script", `"${stage}" waits on the script gate`) ?? `"${stage}" is expensive production: sign the script off first (produce approve <ID> --gate script --version ${p.version} --by <login>), or pass --force`)
+  if (stage === "storyboard" && !gateApproval(p, "script") && !has("force")) die(seriesRefusal(p, "script", `"storyboard" needs the signed script`) ?? `"storyboard" needs the signed script (a script change redoes every shot): sign the script off first (produce approve <ID> --gate script --version ${p.version} --by <login>), or pass --force`)
   if (HEAVY.has(stage) && !p.locks?.[stage] && !has("force")) die(`"${stage}" is not locked: lock its spec first (produce lock ${id} ${stage} [--set k=v]…, or produce lock ${id} --all), or pass --force`)
   // a stage whose spec was re-locked after it was done must be redone first: the stages after it wait for it
   const stale = STAGE_KEYS.slice(0, STAGE_KEYS.indexOf(stage)).find((k) => p.locks?.[k]?.changed)
@@ -636,6 +647,11 @@ function approve(id) {
   const rec = { gate, version, by, at: now(), ...(opt("issue") ? { issue: opt("issue") } : {}) }
   const vm = variantMode(p)
   if (gate === "version") {
+    // the version gate is never standing: a series film's own yes needs the stored consent of the person whose property is shown
+    if (isSeriesFilm(p)) {
+      if (!opt("consent") || opt("consent").startsWith("-")) die(`the version gate of a series film is the owner of the listing's consent: pass --consent <ref>, the stored consent of the person whose property this film shows (${seriesKey(p.brand, p.category)} films are signed one by one)`)
+      rec.consent = opt("consent")
+    }
     if (vm) {
       const vs = selectVariants(p)
       const notQa = vs.filter((v) => vst(p, v.id, "qa")?.status !== "passed")
@@ -671,6 +687,216 @@ function approve(id) {
   save(p)
   console.log(JSON.stringify(rec, null, 2))
   syncFilm(p, `approved: ${gate} · ${version} · by ${by}`)
+}
+
+// ---- series: a daily run of films of one type from one template, on a standing approval ---------------------------
+// mkan posts 3 to 15 property reels a day from one card template: one signature per reel per gate is impossible. A type that
+// declares `gates: "series"` in departments/video/types.json (today: mkan listing) runs on a standing approval: script and look
+// are signed once per card template, publish once per destination, in <HOME>/_series/<brand>-<type>.json. The version gate is
+// never standing: each film keeps its own, and it needs the consent reference of the owner of the listing.
+// A person signs, always: every command here needs --by and nothing fills it in. Nothing is written into a film for a standing
+// approval: `gateApproval` answers from the file, with a record that says where it came from.
+const seriesKey = (brand, type) => `${brand}-${type}`
+const seriesPath = (brand, type) => join(HOME, "_series", `${seriesKey(brand, type)}.json`)
+const declaresSeries = (type) => typesDoc()?.types?.[type]?.gates === "series"
+const seriesTypeIds = () => Object.entries(typesDoc()?.types ?? {}).filter(([, t]) => t.gates === "series").map(([id]) => id)
+const isSeriesFilm = (p) => declaresSeries(p.category) && !!p.series?.template
+const TEMPLATE_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/
+// null when there is no file, or when it cannot be read (a gate then reads as waiting: it fails closed). strict: refuse to go on instead.
+function readSeries(brand, type, strict = false) {
+  const f = seriesPath(brand, type)
+  if (!existsSync(f)) return null
+  try {
+    const s = readJson(f)
+    return { ...s, brand, type, paused: s.paused ?? null, templates: s.templates ?? {}, publish: s.publish ?? {} }
+  } catch {
+    if (strict) die(`${f} is not valid JSON: fix or remove it before signing again`)
+    return null
+  }
+}
+function writeSeries(s) {
+  const f = seriesPath(s.brand, s.type)
+  mkdirSync(dirname(f), { recursive: true })
+  const { brand, type, paused, templates, publish } = s
+  writeJson(`${f}.tmp`, { brand, type, paused, templates, publish })
+  renameSync(`${f}.tmp`, f)
+}
+// where this film is published to: what the film's publishing metadata names, else facebook
+// (lowercase: `TikTok` and `tiktok` are one destination)
+const filmDestination = (p) => { try { const d = readJson(join(dirOf(p.id), "10-publishing/metadata.json")).destination; return typeof d === "string" && d && d !== "TODO" ? d.toLowerCase() : "facebook" } catch { return "facebook" } }
+// the standing approval for a gate of a series film, or null: not a series film, the version gate, a paused series, nothing signed,
+// or (publish) a film whose own version is not approved: a standing publish never skips the film's own version gate
+function standingApproval(p, gate) {
+  if (!isSeriesFilm(p) || !["script", "look", "publish"].includes(gate)) return null
+  if (gate === "publish" && !approval(p, "version")) return null
+  const s = readSeries(p.brand, p.category)
+  if (!s || s.paused) return null
+  const destination = filmDestination(p)
+  const rec = gate === "publish" ? s.publish[destination] : s.templates[p.series.template]?.[gate]
+  if (!rec?.by) return null
+  return { gate, version: p.version, by: rec.by, at: rec.at, ...(rec.issue ? { issue: rec.issue } : {}), series: seriesKey(p.brand, p.category), ...(gate === "publish" ? { destination } : { template: p.series.template }) }
+}
+// the one question every caller asks: is this gate approved? The film's own approval wins; a series film may fall back.
+const gateApproval = (p, gate, version = p.version) => approval(p, gate, version) ?? (version === p.version ? standingApproval(p, gate) : null)
+// why a series film's gate waits on the series, or null (not a series film, signed, or waiting for another reason)
+function seriesWait(p, gate) {
+  if (!isSeriesFilm(p) || !["script", "look", "publish"].includes(gate) || approval(p, gate)) return null
+  if (gate === "publish" && !approval(p, "version")) return null // that film waits on its own version gate first
+  const s = readSeries(p.brand, p.category)
+  const destination = gate === "publish" ? filmDestination(p) : null
+  const base = { key: seriesKey(p.brand, p.category), brand: p.brand, type: p.category, gate, ...(destination ? { destination } : { template: p.series.template }) }
+  const where = destination ? `--destination ${destination}` : `--template ${p.series.template}`
+  if (s?.paused) return { ...base, paused: s.paused, text: `the ${p.brand} ${p.category} series is paused by ${s.paused.by}`, fix: `series resume ${p.brand} ${p.category} --by <login>` }
+  const rec = destination ? s?.publish[destination] : s?.templates[p.series.template]?.[gate]
+  if (rec?.by) return null
+  return { ...base, paused: null, text: `${gate} not signed for ${destination ? `destination ${destination}` : `template ${p.series.template}`}`, fix: `series sign ${p.brand} ${p.category} --gate ${gate} ${where} --by <login>` }
+}
+const seriesWhy = (p, gate) => { const w = seriesWait(p, gate); return w ? ` (${w.text})` : "" }
+const seriesRefusal = (p, gate, head) => { const w = seriesWait(p, gate); return w ? `${head}: ${w.text}. Fix: produce ${w.fix}, or pass --force` : null }
+function publishRefusal(p) {
+  const w = seriesWait(p, "publish")
+  if (w) return `publish waits: ${w.text}. Fix: produce ${w.fix}`
+  if (isSeriesFilm(p) && !approval(p, "version")) return `publish waits: the version of this series film is not approved yet (produce approve ${p.id} --gate version --version ${p.version} --by <login> --consent <ref>)`
+  return "publish needs its own approval first: produce approve <ID> --gate publish --version Vnnn --by <login> --destination facebook"
+}
+// stalled / video-jobs: the films that wait only on a missing standing approval become one row per series, gate and template (or destination)
+function groupSeriesRows(rows) {
+  const out = [], groups = new Map()
+  for (const x of rows) {
+    if (!x.series) { out.push(x); continue }
+    const w = x.series, k = w.paused ? `${w.key}|paused` : [w.key, w.gate, w.template ?? w.destination].join("|") // a paused series is one row: one fix
+    const g = groups.get(k) ?? { w, films: [] }
+    groups.set(k, g)
+    g.films.push(x)
+  }
+  for (const { w, films: rowsOfGroup } of groups.values()) {
+    const films = w.paused ? [...new Map(rowsOfGroup.map((f) => [f.id, f])).values()] : rowsOfGroup // a film may wait on two gates of a paused series: it counts once
+    const oldest = films.reduce((a, b) => (b.hours > a.hours ? b : a))
+    const n = films.length
+    const gate = w.paused ? [...new Set(rowsOfGroup.map((f) => f.gate))].join("+") : w.gate
+    const count = `${n} film${n === 1 ? " waits" : "s wait"}`
+    out.push({ id: w.key, series: w.key, brand: w.brand, type: w.type, gate, ...(w.paused ? {} : w.template ? { template: w.template } : { destination: w.destination }), paused: w.paused ? { by: w.paused.by, at: w.paused.at } : null,
+      films: n, ids: films.map((f) => f.id), since: oldest.since, hours: oldest.hours, days: oldest.days, issue: null,
+      text: w.paused ? `${w.text} (${count})` : `${w.brand} ${w.type} series: ${w.text} (${count})`, fix: w.fix })
+  }
+  return out
+}
+// init: a type that declares the mode needs --template <id>; any other type refuses it
+function seriesOfInit(brand, category) {
+  const t = opt("template")
+  if (declaresSeries(category)) {
+    if (!t) die(`${brand} ${category} films run as a series on a standing approval: pass --template <id>, the card template the film is built from. Script and look are signed once per template (produce series status ${brand} ${category}), the version gate stays per film.`, 2)
+    if (!TEMPLATE_ID.test(t)) die(`template "${t}" must be lowercase a-z, 0-9 and hyphens (card-v4)`, 2)
+    return { template: t }
+  }
+  if (t !== undefined || has("template")) die(`--template only applies to a film type that runs as a series (types.json gates: "series": ${seriesTypeIds().join(", ") || "none today"}); a ${category} film signs every gate itself`, 2)
+  return null
+}
+function seriesTarget(brand, type) {
+  if (!brand || !type) die("usage: series <status|sign|pause|resume> <brand> <type> …", 2)
+  if (!BRANDS.has(brand)) die(`unknown brand "${brand}": brands are ${[...BRANDS].join(", ")}`)
+  const t = typesDoc()
+  const id = t?.aliases?.[type?.toLowerCase()] ?? type
+  if (!t?.types?.[id] || !(t.brands?.[brand] ?? []).includes(id)) die(`${brand} has no film type "${type}" (produce types --brand ${brand})`)
+  if (!declaresSeries(id)) die(`${brand} ${id} films do not run on a standing approval: types.json does not declare gates "series" for ${id} (types that do: ${seriesTypeIds().join(", ") || "none"}). Sign each film with produce approve.`)
+  return id
+}
+// a login is a person's: never empty, never a flag or a placeholder left as it was typed
+function byOf() {
+  const by = opt("by")
+  if (!by || by.startsWith("-") || by.startsWith("<")) die("series signs for a person: pass --by <login>. Nothing fills it in.", 2)
+  return by
+}
+function issueOf() {
+  if (!opt("issue")) return {}
+  const r = parseRef(opt("issue"))
+  return r ? { issue: r.ref } : die(`--issue "${opt("issue")}" must look like databayt/kun#12`, 2)
+}
+function seriesSign(brand, type) {
+  const t = seriesTarget(brand, type)
+  const gate = opt("gate")
+  if (!gate) die("usage: series sign <brand> <type> --gate script|look --template <id> --by <login>  |  --gate publish --destination <d> --by <login>", 2)
+  if (gate === "version") die("the version gate is never standing: every film's version is signed one by one (produce approve <ID> --gate version --version Vnnn --by <login> --consent <ref>)")
+  if (!["script", "look", "publish"].includes(gate)) die("--gate is script|look|publish (the version gate is never standing)", 2)
+  const by = byOf()
+  const template = opt("template"), destination = opt("destination")
+  if (gate !== "publish" && !template) die(`the ${gate} gate of a series is signed per card template: pass --template <id>`, 2)
+  if (gate === "publish" && !destination) die("the publish gate of a series is signed per destination: pass --destination <d> (facebook, tiktok, …)", 2)
+  if (gate !== "publish" && !TEMPLATE_ID.test(template)) die(`template "${template}" must be lowercase a-z, 0-9 and hyphens (card-v4)`, 2)
+  const s = readSeries(brand, t, true) ?? { brand, type: t, paused: null, templates: {}, publish: {} }
+  const rec = { by, at: now(), ...issueOf() }
+  if (gate === "publish") s.publish[destination.toLowerCase()] = rec
+  else (s.templates[template] ??= {})[gate] = rec
+  writeSeries(s)
+  console.log(JSON.stringify({ series: seriesKey(brand, t), gate, ...(gate === "publish" ? { destination: destination.toLowerCase() } : { template }), ...rec }, null, 2))
+}
+function seriesPause(brand, type, resume) {
+  const t = seriesTarget(brand, type)
+  const by = byOf()
+  const s = readSeries(brand, t, true) ?? { brand, type: t, paused: null, templates: {}, publish: {} }
+  if (resume && !s.paused) die(`the ${brand} ${t} series is not paused`)
+  s.paused = resume ? null : { by, at: now(), why: opt("why") ?? null }
+  writeSeries(s)
+  console.log(resume ? `the ${brand} ${t} series runs again (resumed by ${by})` : `the ${brand} ${t} series is paused by ${by}: its films wait on every standing gate until: produce series resume ${brand} ${t} --by <login>`)
+}
+// every film of a series
+function seriesFilms(brand, type) {
+  const out = []
+  for (const d of existsSync(HOME) ? readdirSync(HOME) : []) {
+    if (d.startsWith("_")) continue
+    try { const p = readJson(join(HOME, d, "project.json")); if (p.brand === brand && p.category === type && isSeriesFilm(p)) out.push(p) } catch { /* not a film */ }
+  }
+  return out
+}
+function seriesReport(brand, type) {
+  const s = readSeries(brand, type) ?? { brand, type, paused: null, templates: {}, publish: {} }
+  const films = seriesFilms(brand, type)
+  const waiting = new Map()
+  for (const p of films) for (const g of dueGates(p)) {
+    if (!g.series) continue
+    const k = `${g.gate}|${g.series.template ?? g.series.destination}`
+    const w = waiting.get(k) ?? { gate: g.gate, ...(g.series.template ? { template: g.series.template } : { destination: g.series.destination }), films: 0, ids: [], fix: g.series.fix }
+    w.films++; w.ids.push(p.id); waiting.set(k, w)
+  }
+  const templates = Object.fromEntries([...new Set([...Object.keys(s.templates), ...films.map((p) => p.series.template)])].sort().map((t) => [t, { script: s.templates[t]?.script ?? null, look: s.templates[t]?.look ?? null }]))
+  const stuck = [...waiting.values()]
+  return { series: seriesKey(brand, type), brand, type, paused: s.paused, templates, publish: s.publish, films: films.length, waiting: stuck, waitingFilms: new Set(stuck.flatMap((w) => w.ids)).size }
+}
+function seriesStatus(brand, type) {
+  const pairs = []
+  if (brand || type) pairs.push([brand, seriesTarget(brand, type)])
+  else {
+    const seen = new Set()
+    const add = (b, t) => { if (BRANDS.has(b) && declaresSeries(t) && !seen.has(`${b}|${t}`)) { seen.add(`${b}|${t}`); pairs.push([b, t]) } }
+    for (const f of existsSync(join(HOME, "_series")) ? readdirSync(join(HOME, "_series")).sort() : []) {
+      const m = /^([a-z]+)-(.+)\.json$/.exec(f)
+      if (m) add(m[1], m[2])
+    }
+    for (const d of existsSync(HOME) ? readdirSync(HOME) : []) {
+      if (d.startsWith("_")) continue
+      try { const p = readJson(join(HOME, d, "project.json")); if (isSeriesFilm(p)) add(p.brand, p.category) } catch { /* not a film */ }
+    }
+  }
+  const reports = pairs.map(([b, t]) => seriesReport(b, t))
+  if (has("json")) return console.log(JSON.stringify(brand ? reports[0] : reports, null, 2))
+  if (!reports.length) return console.log(`no series yet. Types that run as one: ${seriesTypeIds().join(", ") || "none"}`)
+  const sig = (r) => (r ? `by ${r.by} ${r.at}${r.issue ? ` (${r.issue})` : ""}` : "NOT signed")
+  for (const r of reports) {
+    console.log(`${r.brand} ${r.type} series  ${r.paused ? `PAUSED by ${r.paused.by} ${r.paused.at}${r.paused.why ? `: ${r.paused.why}` : ""}` : "running"}  (${r.films} film${r.films === 1 ? "" : "s"})`)
+    for (const [t, v] of Object.entries(r.templates)) console.log(`  template ${t}\n    script ${sig(v.script)}\n    look   ${sig(v.look)}`)
+    for (const [d, v] of Object.entries(r.publish)) console.log(`  publish ${d}  ${sig(v)}`)
+    if (!Object.keys(r.publish).length) console.log("  publish  NOT signed for any destination")
+    console.log(r.waitingFilms ? `  waiting: ${r.waitingFilms} film${r.waitingFilms === 1 ? "" : "s"} on a missing standing approval` : "  waiting: no film waits on a standing approval")
+    for (const w of r.waiting) console.log(`    ${w.gate} ${w.template ? `template ${w.template}` : `destination ${w.destination}`}: ${w.films} film${w.films === 1 ? "" : "s"}  fix: produce ${w.fix}`)
+  }
+}
+function seriesCmd(args) {
+  const [sub, brand, type] = args
+  if (sub === "status") return seriesStatus(brand, type)
+  if (sub === "sign") return seriesSign(brand, type)
+  if (sub === "pause") return seriesPause(brand, type, false)
+  if (sub === "resume") return seriesPause(brand, type, true)
+  die("usage: series <status [<brand> <type>] [--json] | sign <brand> <type> --gate … --by <login> | pause <brand> <type> --by <login> [--why …] | resume <brand> <type> --by <login>>", 2)
 }
 
 // ---- lock / plan / mirror ----------------------------------------------------------------------
@@ -972,10 +1198,10 @@ const brandRepo = (p) => ({ hogwarts: "hogwarts", mkan: "mkan", databayt: "kun" 
 // The only text a public tracker must never carry: commission or revenue-share terms (COMMISSION, loaded at the top). Prices (the public list price) are fine.
 const safeText = (t) => (t && typeof t === "string" && !COMMISSION.test(t) && t !== "TODO" ? t.replace(/\s+/g, " ").trim() : null)
 const stageDone = (p, s) => (variantMode(p) && PER_VARIANT.includes(s.key) ? variantsOf(p).every((v) => vdone(p, v.id, s.key) || vst(p, v.id, s.key)?.status === "skipped") : done(p, s.key) || isSkipped(p, s.key))
-const gateRec = (p, g) => approval(p, g)
+const gateRec = (p, g) => gateApproval(p, g)
 const gateState = (p, g) => {
   const a = gateRec(p, g)
-  return a ? `approved by ${a.by}` : "waiting"
+  return a ? `approved by ${a.by}${a.series ? " (series)" : ""}` : `waiting${seriesWhy(p, g)}`
 }
 function filmUrls(p) {
   try {
@@ -1461,7 +1687,7 @@ function verifyCmd(p) {
 // The video index: product, feature/subject, version, approved, current, urls — what the docs site and the chatbot read.
 function buildIndex({ approvedOnly = false } = {}) {
   const projects = existsSync(HOME)
-    ? readdirSync(HOME).filter((d) => existsSync(join(HOME, d, "project.json"))).map((d) => readJson(join(HOME, d, "project.json")))
+    ? readdirSync(HOME).filter((d) => !d.startsWith("_") && existsSync(join(HOME, d, "project.json"))).map((d) => readJson(join(HOME, d, "project.json")))
     : []
   const key = (p) => `${p.brand}/${p.category}/${p.subject}`
   const newestApproved = {}
@@ -1477,7 +1703,7 @@ function indexEntry(p, newest) {
     id: p.id, product: p.brand, category: p.category, feature: p.subject, title: p.title, version: p.version,
     langs: p.langs, approved: !!ap, approvedBy: ap?.by ?? null, approvedAt: ap?.at ?? null,
     current: !!ap && newest === p.version,
-    published: !!approval(p, "publish"),
+    published: !!gateApproval(p, "publish"),
     urls: c.urls ?? null,
     versions: Object.values(c.variants ?? {}).map((r) => ({
       variant: r.variant, market: r.market ?? null, lang: r.lang, revision: r.version,
@@ -1722,7 +1948,7 @@ function build(id) {
       results.push({ variant: v.id, status: "dry-run", script: rel(p, scriptF), piece: rel(p, pieceF), inputsHash: hash, wouldRun: `node assemble.mjs ${rel(p, pieceF)} --aspect 9:16 --deliver` })
       continue
     }
-    if (!approval(p, "script") && !has("force")) die(`"build" renders heavy stages: sign the script off first (produce approve ${id} --gate script --version ${p.version} --by <login>), or pass --force`)
+    if (!gateApproval(p, "script") && !has("force")) die(seriesRefusal(p, "script", `"build" renders heavy stages`) ?? `"build" renders heavy stages: sign the script off first (produce approve ${id} --gate script --version ${p.version} --by <login>), or pass --force`)
     const a = spawnSync("node", [ASSEMBLE, pieceF, "--aspect", "9:16", "--deliver"], { encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "inherit"] })
     if (a.status !== 0) die(`assemble.mjs failed for ${v.id} (exit ${a.status})`)
     let rep
@@ -1982,12 +2208,13 @@ function dueGates(p) {
   const out = []
   const vm = variantMode(p)
   const at = (st) => st?.at ?? null
-  if (done(p, "script") && !approval(p, "script")) out.push({ gate: "script", since: at(p.stages.script) })
-  if (done(p, "visual") && !approval(p, "look")) out.push({ gate: "look", since: at(p.stages.visual) })
+  const due = (gate, since) => out.push({ gate, since, ...(seriesWait(p, gate) ? { series: seriesWait(p, gate) } : {}) })
+  if (done(p, "script") && !gateApproval(p, "script")) due("script", at(p.stages.script))
+  if (done(p, "visual") && !gateApproval(p, "look")) due("look", at(p.stages.visual))
   const qaRecs = vm ? variantsOf(p).map((v) => vst(p, v.id, "qa")) : [p.stages.qa]
   const qaPassed = qaRecs.length > 0 && qaRecs.every((r) => r?.status === "passed")
   if (qaPassed && !approval(p, "version")) out.push({ gate: "version", since: qaRecs.map(at).filter(Boolean).sort().at(-1) ?? null })
-  if (approval(p, "version") && done(p, "cdn") && !approval(p, "publish")) out.push({ gate: "publish", since: at(p.stages.cdn) })
+  if (approval(p, "version") && done(p, "cdn") && !gateApproval(p, "publish")) due("publish", at(p.stages.cdn))
   return out
 }
 function stalledList(hours) {
@@ -2000,10 +2227,10 @@ function stalledList(hours) {
       const ms = g.since ? t - Date.parse(g.since) : NaN
       if (!Number.isFinite(ms)) continue
       const h = ms / 36e5
-      if (h >= hours) out.push({ id: p.id, gate: g.gate, since: g.since, hours: Math.floor(h), days: Math.floor(h / 24), issue: p.issue ?? null })
+      if (h >= hours) out.push({ id: p.id, gate: g.gate, since: g.since, hours: Math.floor(h), days: Math.floor(h / 24), issue: p.issue ?? null, ...(g.series ? { series: g.series } : {}) })
     }
   }
-  return out.sort((a, b) => b.hours - a.hours)
+  return groupSeriesRows(out).sort((a, b) => b.hours - a.hours)
 }
 const waited = (x) => (x.hours >= 48 ? `${x.days}d` : `${x.hours}h`)
 function stalledCmd() {
@@ -2012,7 +2239,10 @@ function stalledCmd() {
   const list = stalledList(hours)
   if (has("json")) return console.log(JSON.stringify(list, null, 2))
   if (!list.length) return console.log(`no human gate has waited more than ${hours}h`)
-  for (const x of list) console.log(`${x.id}  ${x.gate} gate waiting ${waited(x)}  (since ${x.since})${x.issue ? `  ${x.issue}` : ""}`)
+  for (const x of list) {
+    if (x.text) console.log(`${x.text}  waiting ${waited(x)}  (since ${x.since})\n  fix: produce ${x.fix}`)
+    else console.log(`${x.id}  ${x.gate} gate waiting ${waited(x)}  (since ${x.since})${x.issue ? `  ${x.issue}` : ""}`)
+  }
 }
 
 // ---- friction: what the productions learned, filed once ----------------------------------------------------
@@ -2228,7 +2458,8 @@ const run = {
   friction: frictionCmd,
   doc: () => docCmd(rest[0], rest[1]),
   lines: () => linesCmd(rest[0]),
+  series: () => seriesCmd(rest),
   "from-reference": () => fromReferenceSeed(rest[0], rest[1]),
 }[cmd]
-if (!run) die("usage: produce <init|list|types|set|status|advance|approve|lock|unlock|plan|mirror|cost|issue|order|submit|url|utm|build|ship|index|validate|readiness|stalled|friction|doc|lines|from-reference> …  (see the header of this file)", 2)
+if (!run) die("usage: produce <init|list|types|series|set|status|advance|approve|lock|unlock|plan|mirror|cost|issue|order|submit|url|utm|build|ship|index|validate|readiness|stalled|friction|doc|lines|from-reference> …  (see the header of this file)", 2)
 run()
