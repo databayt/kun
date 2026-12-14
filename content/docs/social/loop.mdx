@@ -118,7 +118,7 @@ The definition counts only what has shipped: the kun deploy and the Machine rele
 
 ## Status today
 
-On 2026-12-12 the line is half old, half new. Built: fan-out, the queue API, the drain, the weekly refill, and the stock read. Planned: the rule-table rewrite, the auto-approve gate, `paused`, the per-publish refill, the clock and the digest, the config store and the card controls. The rollout is one sub-issue per step: hogwarts Facebook and Instagram first, then mkan, kun, databayt, the fifth page, then the next network for each brand in the same order. Each step's check is "first post live and measured". The old week-by-week loop (Monday pick, Friday digest, a yes on every post) is retired. Its 27-day silent stall is the reason the gate is automatic now.
+On 2026-12-12 the line is half old, half new. Built: fan-out, the queue API, the drain, `paused`, the weekly refill, and the stock read. Planned: the rule-table rewrite, the auto-approve gate, the per-publish refill, the clock and the digest, the config store and the card controls. The rollout is one sub-issue per step: hogwarts Facebook and Instagram first, then mkan, kun, databayt, the fifth page, then the next network for each brand in the same order. Each step's check is "first post live and measured". The old week-by-week loop (Monday pick, Friday digest, a yes on every post) is retired. Its 27-day silent stall is the reason the gate is automatic now.
 
 ## Blockers
 
@@ -127,7 +127,7 @@ On 2026-12-12 the line is half old, half new. Built: fan-out, the queue API, the
 | 1 | TikTok has no account: the SIM for its verification is missing | Open. TikTok waits |
 | 2 | mkan Facebook and Instagram need recorded broker consent | Open. mkan posts hold |
 | 3 | Instagram link uses the default-profile session, so switch first | Known. See [accounts](/docs/social/accounts) |
-| 4 | The kun deploy (queue API, `paused` migration) and the Machine release | Need Abdout's `!` line. Not shipped |
+| 4 | The kun deploy (queue API, `paused`) and the Machine release | Shipped: production has the `paused` value (checked 12-14) and the Machine 0.3.15 release (12-13) has Pause. No post has been paused yet |
 
 ## Check it
 
