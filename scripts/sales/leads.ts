@@ -900,7 +900,9 @@ function draft(
   const c = CITIES[city];
   // Only leads nobody has touched: a card past AUDITED (contacted, replied,
   // lost…) belongs to the follow-up cadence, never to a first-touch packet.
+  // --carded: only leads with a card, so `mark` can record the send and they do not come back.
   const fresh = (l: Lead) => {
+    if (args.includes("--carded") && !live.has(l.fingerprint)) return false;
     const st = live.get(l.fingerprint)?.stage;
     return !st || st === "AUDITED" || st === "QUALIFIED";
   };
@@ -946,7 +948,7 @@ function draft(
   // second APEDDH node landed in a first-touch packet two weeks after wave 1).
   const sent = new Set<string>(
     Object.values(load(city))
-      .filter((l) => !fresh(l))
+      .filter((l) => !["AUDITED", "QUALIFIED", undefined, null].includes(live.get(l.fingerprint)?.stage))
       .map((l) => mobileOf(l.phone, l.country))
       .filter((m): m is string => !!m),
   );

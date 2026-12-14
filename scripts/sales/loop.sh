@@ -8,7 +8,7 @@
 #   loop.sh funding    Mon  funding:wave --propose (sponsors + funding, every beneficiary);
 #                           draws nothing while the last proposal still waits for its yes
 #   loop.sh businesses Tue  sales:leads discover → audit → draft (Databayt); no board write
-#   loop.sh hosts      Wed  mkan crm:outreach first-touch drafts into its outbox; no --apply
+#   loop.sh hosts      Wed  mkan crm:outreach first-touch drafts into its own file; no --apply
 #
 # Run by launchd through job-run.sh (engine.json → jobs.sales-*),
 # so the run ledger, the supervisor and runs.sh cover it like every other job.
@@ -67,18 +67,18 @@ PY
     # OpenStreetMap often refuses a long query run: draft from the leads already held.
     pnpm --dir "$KUN" --silent sales:leads discover --city all || echo "businesses: discovery refused, using the leads already held"
     pnpm --dir "$KUN" --silent sales:leads audit --city all
-    pnpm --dir "$KUN" --silent sales:leads draft --city all
+    pnpm --dir "$KUN" --silent sales:leads draft --city all --carded
     kun_notify me "Sales — businesses" "Databayt's first-touch drafts are in kun jobs/packets/sales. Nothing was sent."
     ;;
   hosts)
     # The drafts name hosts and their numbers: keep them out of the job log, print the count line only.
-    if ! out=$(pnpm --dir "$MKAN" --silent crm:outreach --type=first-touch 2>&1); then
+    if ! out=$(pnpm --dir "$MKAN" --silent crm:outreach --type=first-touch --out=scripts/crm/.data/outreach-weekly-drafts.json 2>&1); then
       echo "$out" | tail -n 1
       exit 1
     fi
     summary=$(echo "$out" | grep "ready to send" || echo "hosts: drafts written")
     echo "$summary"
-    case "$summary" in *" 0 ready to send"*) ;; *) kun_notify me "Sales — hosts" "Mkan host drafts wait in the outbox. Nothing was sent." ;; esac
+    case "$summary" in *" 0 ready to send"*) ;; *) kun_notify me "Sales — hosts" "Mkan host drafts wait in mkan scripts/crm/.data/outreach-weekly-drafts.json. Nothing was sent." ;; esac
     ;;
   *)
     echo "usage: loop.sh daily|weekly|funding|businesses|hosts" >&2
