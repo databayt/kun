@@ -10,13 +10,13 @@ export const count = (n: number | null): string => (n === null ? NA : num.format
 export const percent = (r: number | null): string =>
   r === null ? NA : `${num.format(Math.round(r * 1000) / 10)}%`;
 
-/** Hours as the largest sensible unit: 90 min, 5.5 h, 3 d. */
+/** Minutes under an hour, whole hours under two days (42 h), then days with one decimal (19.2 d). The Machine app's Delivery screen uses the same steps. */
 export function duration(hours: number | null, lang: Locale): string {
   if (hours === null) return NA;
   const ar = lang === "ar";
-  if (hours < 1) return `${num.format(Math.round(hours * 60))} ${ar ? "د" : "min"}`;
-  if (hours < 48) return `${num.format(hours)} ${ar ? "س" : "h"}`;
-  return `${num.format(hours / 24)} ${ar ? "يوم" : "d"}`;
+  if (hours < 1) return `${Math.round(hours * 60)} ${ar ? "د" : "min"}`;
+  if (hours < 48) return `${Math.round(hours)} ${ar ? "س" : "h"}`;
+  return `${Math.round((hours / 24) * 10) / 10} ${ar ? "يوم" : "d"}`;
 }
 
 export const minutesAsDuration = (m: number | null, lang: Locale): string =>

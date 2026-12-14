@@ -86,7 +86,10 @@ export default function RepoCard({ repo, generatedAt, windowDays, lang }: RepoCa
             {hasMerges && (
               <>
                 <Stat label={t("Merged", "المدموجة")} value={count(pulls.merged)} />
-                <Stat label={t("Median lines", "وسيط الأسطر")} value={count(pulls.medianLines)} />
+                <Stat
+                  label={t("Median lines", "وسيط الأسطر")}
+                  value={count(pulls.medianLines === null ? null : Math.round(pulls.medianLines))}
+                />
                 <Stat label={t("Over 400 lines", "فوق 400 سطر")} value={percent(pulls.over400)} />
                 <Stat
                   label={t("Median open to merge", "وسيط الفتح إلى الدمج")}
