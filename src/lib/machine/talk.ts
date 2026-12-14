@@ -124,6 +124,10 @@ export interface TalkDeps {
   authMs?: number;
   /** The clock the timing reads (default `Date.now`); tests pass a fake so the numbers are exact. */
   clock?: () => number;
+  /** This instance's count of talk requests (this one included) and the ms since its first: only for the `timing` event. */
+  inst?: { n: number; age: number };
+  /** Marks the stable head of the prompt for the prompt cache. A switch for measuring it (machine#218): off unless set. */
+  cache?: boolean;
 }
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
@@ -151,6 +155,7 @@ export function buildTalkParams(
   notes?: string | null,
   place?: Place,
   now?: string | null,
+  cache?: boolean,
 ): Record<string, unknown> {
   const hints = [
     lang
@@ -158,6 +163,28 @@ export function buildTalkParams(
       : "",
     whereLine({ dept, repo, ...place }),
   ].filter(Boolean);
+  // The head is the same for every turn of a conversation in one place and language; the tail changes with the question.
+  const head = [
+    [TALK_SYSTEM, ...hints].join(" "),
+    brief?.trim()
+      ? `Company context (may be out of date): ${brief.trim()}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  const tail = [
+    notes?.trim()
+      ? `From the company knowledge base, found for this question (use it when it answers; ignore it when it does not): ${notes.trim()}`
+      : "",
+    // The language comes last, where the model weighs it most: a long English context pulled Arabic answers into English.
+    lang
+      ? lang === "ar"
+        ? "Answer this turn in Sudanese Arabic."
+        : "Answer this turn in English."
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
   return {
     model: FRONT_MODEL,
     max_tokens: TALK_MAX_TOKENS,
@@ -165,23 +192,18 @@ export function buildTalkParams(
     // started, and the first word waited for it. A spoken answer of 1-3 sentences does not need it (allowed at effort <= high).
     thinking: { type: "disabled" },
     output_config: { effort: "low" },
-    system: [
-      [TALK_SYSTEM, ...hints].join(" "),
-      brief?.trim()
-        ? `Company context (may be out of date): ${brief.trim()}`
-        : "",
-      notes?.trim()
-        ? `From the company knowledge base, found for this question (use it when it answers; ignore it when it does not): ${notes.trim()}`
-        : "",
-      // The language comes last, where the model weighs it most: a long English context pulled Arabic answers into English.
-      lang
-        ? lang === "ar"
-          ? "Answer this turn in Sudanese Arabic."
-          : "Answer this turn in English."
-        : "",
-    ]
-      .filter(Boolean)
-      .join("\n\n"),
+    // One string unless the cache is asked for: then the head is a block of its own, marked, and tools and head are
+    // read from the cache on the next turn. The words are the same either way.
+    system: cache
+      ? [
+          {
+            type: "text",
+            text: head,
+            cache_control: { type: "ephemeral" },
+          },
+          ...(tail ? [{ type: "text", text: `\n\n${tail}` }] : []),
+        ]
+      : [head, tail].filter(Boolean).join("\n\n"),
     messages: withNow(messages, now),
     tools: [HANDOFF_TOOL],
     stream: true,
@@ -324,6 +346,7 @@ export async function* runTalk(
     notes,
     { sub: input.sub, block: input.block },
     input.now === undefined ? null : scrub(input.now),
+    deps.cache === true,
   );
   const estimate = estimateMicro(bytes(JSON.stringify(params)));
   const now = deps.now().toISOString();
@@ -390,6 +413,7 @@ export async function* runTalk(
         read: usage.cache_read_input_tokens ?? 0,
         write: usage.cache_creation_input_tokens ?? 0,
       },
+      ...(deps.inst ? { inst: deps.inst } : {}),
     };
     return timing;
   };
@@ -465,6 +489,8 @@ export async function* runTalk(
     t: (timing as TalkTiming | null)?.ms ?? null,
     brief: briefCode,
     notes: notesCode,
+    inst: deps.inst ?? null,
+    cache: deps.cache === true,
     stop,
   });
   yield { type: "done" };

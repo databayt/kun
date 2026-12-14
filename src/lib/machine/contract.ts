@@ -1082,6 +1082,8 @@ export interface TalkTiming {
   brief: TalkBriefFrom;
   notes: TalkNotesState;
   tokens: { in: number; read: number; write: number };
+  /** The instance that answered: its count of talk requests (this one included) and the ms since its first. `n` 1 is the request that started it. */
+  inst?: { n: number; age: number };
 }
 
 export type TalkEvent =

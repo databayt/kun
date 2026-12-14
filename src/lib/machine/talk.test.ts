@@ -856,4 +856,74 @@ describe("the timing event (where a turn's wait went)", () => {
     expect(json).not.toContain("SECRET");
     expect(json).not.toContain("hi\"");
   });
+
+  it("names the instance that answered when the route counts it, on the event and the ok line", async () => {
+    const { out, lines } = await timed({ inst: { n: 1, age: 0 } });
+    expect(timings(out)[0]).toMatchObject({ inst: { n: 1, age: 0 } });
+    expect(lines.find((l) => l.reason === "ok")).toMatchObject({
+      inst: { n: 1, age: 0 },
+      cache: false,
+    });
+  });
+
+  it("leaves the instance out when nothing counted it", async () => {
+    const { out } = await timed({});
+    expect(timings(out)[0]).not.toHaveProperty("inst");
+  });
+});
+
+describe("the prompt cache switch (machine#218: measured before it is kept)", () => {
+  type Block = { type: string; text: string; cache_control?: unknown };
+  /** What a turn sends as `system`, with a brief and the question's notes wired. */
+  const system = async (cache: boolean | undefined, notes = "Notes here") => {
+    const calls: Record<string, unknown>[] = [];
+    const { store } = fakeStore();
+    const stream: TalkStream = async (params) => {
+      calls.push(params);
+      return (async function* () {
+        yield* text("hi");
+      })();
+    };
+    for await (const e of runTalk(
+      {
+        env: ON,
+        stream: () => stream,
+        store,
+        now: () => NOW,
+        log: () => undefined,
+        brief: async () => "Sprint 4",
+        context: async () => notes,
+        cache,
+      },
+      "ali",
+      { ...BODY, lang: "ar" },
+    ))
+      void e;
+    return calls[0].system;
+  };
+
+  it("is off unless the route asks: the system prompt stays one string", async () => {
+    expect(typeof (await system(undefined))).toBe("string");
+    expect(typeof (await system(false))).toBe("string");
+  });
+
+  it("marks the head and keeps every word in its place", async () => {
+    const off = (await system(false)) as string;
+    const on = (await system(true)) as Block[];
+    expect(on).toHaveLength(2);
+    expect(on[0].cache_control).toEqual({ type: "ephemeral" });
+    expect(on[1].cache_control).toBeUndefined();
+    expect(on.map((b) => b.text).join("")).toBe(off);
+    // The head holds what a conversation repeats; the tail what one question changes, the language line still last.
+    expect(on[0].text).toContain("Sprint 4");
+    expect(on[0].text).not.toContain("Notes here");
+    expect(on[1].text).toContain("Notes here");
+    expect(on[1].text.endsWith("Answer this turn in Sudanese Arabic.")).toBe(true);
+  });
+
+  it("keeps the head the same when only the question's notes change", async () => {
+    const a = ((await system(true, "one")) as Block[])[0].text;
+    const b = ((await system(true, "two")) as Block[])[0].text;
+    expect(a).toBe(b);
+  });
 });
