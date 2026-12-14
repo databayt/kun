@@ -64,9 +64,10 @@ PY
     kun_notify me "Sales — funding" "Ten programmes are drawn for your yes (sponsors, investors, grants)."
     ;;
   businesses)
-    for step in discover audit draft; do
-      pnpm --dir "$KUN" --silent sales:leads "$step" --city all
-    done
+    # OpenStreetMap often refuses a long query run: draft from the leads already held.
+    pnpm --dir "$KUN" --silent sales:leads discover --city all || echo "businesses: discovery refused, using the leads already held"
+    pnpm --dir "$KUN" --silent sales:leads audit --city all
+    pnpm --dir "$KUN" --silent sales:leads draft --city all
     kun_notify me "Sales — businesses" "Databayt's first-touch drafts are in kun jobs/packets/sales. Nothing was sent."
     ;;
   hosts)
