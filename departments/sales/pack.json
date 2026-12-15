@@ -191,7 +191,7 @@
         "metric": {
           "result": "shortlisted leads with a contact",
           "leading": "contact gap closed this week",
-          "source": "~/hogwarts/scripts/crm/.data/sales-metrics.json (line.steps) and contact-gap.json"
+          "source": "~/hogwarts/scripts/crm/.data/contact-gap.json"
         },
         "cadence": [
           {

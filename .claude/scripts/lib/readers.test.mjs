@@ -51,7 +51,6 @@ test("sales: counts, a ratio with its interval, and the brand", () => {
   assert.deepEqual([chat.k, chat.n, chat.lo, chat.hi], [2, 3, 0.208, 0.939])
   assert.deepEqual(chat.brands, { hogwarts: "2/3" })
   assert.equal(read("sales/deals.leading").value, 3)
-  assert.equal(read("sales/leads.result").value, 18)
   assert.equal(read("support/success.result").value, 1)
 })
 test("sales: zero collected is zero this month; a running total above zero is not a monthly number", () => {
@@ -66,8 +65,8 @@ test("sales: no replies is unmeasured, a missing stage is unmeasured, old data i
   sales({ stages: [] })
   assert.equal(read("support/success.result").status, "unmeasured")
   sales({ asOf: "2026-12-13T00:00:00Z" })
-  const old = read("sales/leads.result")
-  assert.deepEqual([old.status, old.value, old.last.value], ["stale", null, 18])
+  const old = read("sales/deals.leading")
+  assert.deepEqual([old.status, old.value, old.last.value], ["stale", null, 3])
 })
 test("support: an old scorecard is stale even when it counts no cases", () => {
   const file = ".claude/state/support/scorecard.json"

@@ -19,7 +19,7 @@ All figures are from 15 December 2026 unless a date is given.
 most tokens per second = memory speed / bytes read per token
 ```
 
-**Our numbers.** At 4 bits, a billion weights take about 0.5 GB. The planned machine reads 460 GB a second.
+**Our numbers.** At 4 bits, a billion weights take about 0.5 GB, and a whole model file is a little larger. The planned machine reads 460 GB a second.
 
 | Model | Read per token | Ceiling |
 | --- | --- | --- |
@@ -34,25 +34,26 @@ These are ceilings, not forecasts. For a 120B model with 5B active, on a machine
 
 ## Retries are a feedback loop
 
-**Our problem.** `seek:ats` failed 182 times in the 14 days to 14 December, every time it ran.
+**Our problem.** The job that reads support messages, `support:ingest`, failed 116 times from 7 to 13 December. Every failure had the same error: it could not open the message database.
 
-**The idea.** A retry is feedback: the system reacts to its own output. If the reaction ignores the result, the loop never settles. Failures that retry together also arrive together, and the next attempt is harder. The usual cure is to wait longer after each failure, with some randomness. Google's engineers [advise exactly that](https://sre.google/sre-book/addressing-cascading-failures/).
+**The idea.** A retry is feedback: the system reacts to its own output. If the reaction ignores the result, the loop never settles. There are two kinds of failure:
+
+- **A passing fault**, such as a network drop, fixes itself. Waiting helps, and waiting longer after each failure, with some randomness, keeps retries from piling up together. Google's engineers [advise exactly that](https://sre.google/sre-book/addressing-cascading-failures/).
+- **A lasting fault**, such as a file the job may not open, never fixes itself. Only a person can end it.
 
 ```text
 wait = random between 0 and min(longest wait, first wait × 2^failures)
 ```
 
-**Our numbers.** 182 runs in 14 days is 13 a day, all failing. With a wait that doubles from one hour up to a day, the same fault would cost roughly 20 runs.
+**Our numbers.** 116 identical failures carried no more information than the first three. With a wait that doubles from one hour up to a day, the same week would have had about 10. The job is now red on the board and not running, and the support numbers have not been refreshed since 2 December.
 
-There are two kinds of failure. A network drop fixes itself, so waiting helps. A missing login never does, so retrying only adds noise.
-
-**What changes.** After a few failures in a row with the same error, a job should stop and ask for a person.
+**What changes.** After a few failures in a row with the same error, a job should stop and ask for a person, with the error in the message.
 
 **Experiment.** Stop any job after five failures in a row with the same error, and open one issue. *Measure:* failed runs per week, and hours until a person acts. *Stop:* if a job that would have recovered gets stopped twice in a month, raise the limit.
 
 ## Signal and noise
 
-**Our problem.** Daily numbers move all the time. Which moves mean something?
+**Our problem.** Weekly numbers move all the time. Which moves mean something?
 
 **The idea.** For counts of separate events, chance alone moves the number by about its square root. A change smaller than twice that is usually noise.
 
@@ -60,11 +61,11 @@ There are two kinds of failure. A network drop fixes itself, so waiting helps. A
 normal range ≈ count ± 2 × sqrt(count)
 ```
 
-**Our numbers.** `kun` closed 251 issues in 30 days, or about 59 a week. The normal range is about 44 to 74. A week of 50 isn't a slump and a week of 70 isn't a breakthrough. Issues often close in batches, so the true range is wider still.
+**Our numbers.** `kun` closed 11 issues in each of two ordinary weeks, from 23 November to 6 December. The normal range is about 4 to 18, so a week of 6 isn't a slump and a week of 16 isn't a breakthrough. The next week closed 227. That is far outside the range, so it has a cause: the cleanup on 11 and 12 December.
 
 A post with 29 views, like one of ours this month, has a range of about 18 to 40. Comparing it with a post that got 35 tells us nothing.
 
-**What changes.** Ignore small moves in small counts. Look at four weeks together, and ask for a cause only when a number leaves its range.
+**What changes.** Ignore small moves in small counts. Look for a cause when a number leaves its range, and leave that week out of the average.
 
 **Experiment.** Draw the normal range on one weekly chart for eight weeks. *Measure:* how many weeks fall outside it. *Stop:* if more than two do, the events aren't separate, and the range has to be set from past weeks instead.
 

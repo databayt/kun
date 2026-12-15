@@ -16,7 +16,7 @@ On the company scorecard (`.claude/scripts/scorecard.mjs`) a unit is green only 
 
 Measured on 2026-12-15: 42 units declare 84 numbers, 2 had a value, and 32 units were green. Green meant "its scheduled jobs run" or "it has an exam grade". Nobody could tell a healthy department from one that is not measured. Work is tracked in databayt/kun#477.
 
-The same day the scorecard learned to read its sources. On that first run 17 of 84 numbers were measured, 5 were stale and 62 were unmeasured; 4 units were green, 12 red and 26 unknown.
+The same day the scorecard learned to read its sources. On that first run 16 of 84 numbers were measured, 5 were stale and 63 were unmeasured; 4 units were green, 12 red and 26 unknown.
 
 Green still does not mean good. The cards hold no targets, so zero schools paying is a measured number and shows green. Targets are a later decision.
 

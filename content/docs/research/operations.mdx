@@ -9,30 +9,33 @@ All figures are from 15 December 2026 unless a date is given.
 
 ## How long work waits
 
-**Our problem.** Open issues pile up. Is 100 open issues a lot?
+**Our problem.** `kun` has 102 open issues. Is that a lot?
 
-**The idea.** [Little's law](https://en.wikipedia.org/wiki/Little%27s_law) links three averages in any steady system:
+**The idea.** [Little's law](https://en.wikipedia.org/wiki/Little%27s_law) links three averages in a steady system:
 
 ```text
 work in progress = finish rate × time each item takes
 ```
 
-So the time is the open count divided by the finish rate.
+So the time is the open count divided by the finish rate. The word that matters is *steady*.
 
-**Our numbers.** Closed issues are from 15 November to 14 December.
+**Our numbers.** `kun` closed 251 issues from 15 November to 14 December, or 8.4 a day. Divide 102 by that and each issue takes 12 days, which looks healthy.
 
-| Repo | Open | Closed a day | Average time |
+It is wrong. 225 of the 251 were closed on two days, 11 and 12 December, in one large cleanup. On the other 28 days the finish rates were much lower:
+
+| Repo | Open | Closed in 28 days | Time at that pace |
 | --- | --- | --- | --- |
-| kun | 100 | 8.4 | 12 days |
-| machine | 64 | 5.6 | 11 days |
-| hogwarts | 27 | 4.4 | 6 days |
-| mkan | 12 | 2.5 | 5 days |
+| kun | 102 | 26 | 110 days |
+| hogwarts | 27 | 40 | 19 days |
+| mkan | 12 | 28 | 12 days |
 
-The law assumes a steady state, and ours is only close to one. In `kun`, the issues that closed had a median age of 6 days and a mean of 37. Most close fast, and a few sit for months.
+`machine` is left out: it closed only 4 issues before the cleanup, too few to give a rate.
 
-**What changes.** To finish things sooner, open fewer. Working harder on all 100 changes nothing unless more get closed. An issue older than 30 days should be done, split or closed as not planned.
+These times are not forecasts either. Half of the open issues in `kun` are no more than 2 days old, so the list itself is new and the system is not steady yet. What the table shows is that the old pace can't clear the new list.
 
-**Experiment.** Hold `kun` at 60 open issues or fewer for one sprint. *Measure:* the median days from open to closed. *Stop:* if it has not fallen below 6 days by the end of the sprint, the limit did not help.
+**What changes.** Check that a flow is steady before using its average. Look at the count for each day first. And either the finish rate has to rise, or fewer issues should be opened.
+
+**Experiment.** Count issues opened and closed each day for two ordinary weeks. *Measure:* closed divided by opened. *Stop:* at two weeks. If it is below 1, the list can only grow, so cut what gets opened.
 
 ## Why some replies take all night
 
@@ -50,7 +53,7 @@ That gives 1 at half busy, 4 at 80% and 19 at 95%.
 
 **What changes.** Answering faster during the day would not fix the long waits. Covering the gap would: a set hour for evening replies, or an automatic message that says when a person will answer.
 
-**Experiment.** First repair the support intake, which is failing today and recorded no cases in its last two weekly counts. Then cover one evening hour for two weeks. *Measure:* the time within which nine in ten get a first reply. *Stop:* if it stays above 8 hours, the gap is not in the evening.
+**Experiment.** First repair the [support intake](/docs/research/physics#retries-are-a-feedback-loop), which is not running and recorded no cases in its last two weekly counts. Then cover one evening hour for two weeks. *Measure:* the time within which nine in ten get a first reply. *Stop:* if it stays above 8 hours, the gap is not in the evening.
 
 ## The bottleneck in the sales path
 
@@ -63,7 +66,7 @@ That gives 1 at half busy, 4 at 80% and 19 at 95%.
 | Step | Schools |
 | --- | --- |
 | Ready to message | 156 |
-| Picked, not yet messaged | 18 |
+| Left from retired waves | 18 |
 | Messaged by the line | 0 |
 | In conversation | 1 |
 | In trial | 2 |
@@ -81,23 +84,23 @@ There are two constraints, at different ends. Nothing leaves the list, because n
 
 **The idea.** Failures are rarely spread evenly. Sort them, and fix from the top.
 
-**Our numbers.** The run ledger on the engine Mac holds 2,346 runs for the 14 days to 14 December. 615 of them failed.
+**Our numbers.** The run ledger on the engine Mac holds 2,346 runs for the 14 days to 14 December. 615 of them failed, and four jobs caused 80% of those:
 
-| Job | Failures | Share |
+| Job | Failures | Last failure |
 | --- | --- | --- |
-| `seek:ats` | 182 | 30% |
-| `support:ingest` | 116 | 19% |
-| `mkan-tiktok-inbox` | 114 | 19% |
-| `mkan-tiktok-upload-retry` | 83 | 13% |
-| 25 others | 120 | 20% |
+| `seek:ats` | 182 | 4 Dec |
+| `support:ingest` | 116 | 13 Dec |
+| `mkan-tiktok-inbox` | 114 | 14 Dec |
+| `mkan-tiktok-upload-retry` | 83 | 11 Dec |
+| 25 others | 120 | |
 
-Four jobs make up 80% of the failures.
+The last column matters as much as the count. `seek:ats` is at the top but has not run since 4 December. In the last three days, `support:ingest` and `mkan-tiktok-inbox` made up 46 of 73 failures.
 
 The timing is uneven too. 196 runs finished in the first minute of an hour, against an average of 39 for any minute. The jobs compete for one Mac at the same moment.
 
-**What changes.** Fix or pause those four before touching the rest. Give jobs that run hourly or less often different start minutes, which costs nothing.
+**What changes.** Sort by recent failures, not by the total. Fix those two jobs first. Give jobs that run hourly or less often different start minutes, which costs nothing.
 
-**Experiment.** Fix or pause the four, and spread the start minutes. *Measure:* failed runs over the next 14 days. *Stop:* if they are not below 250, the causes are shared, so look at the Mac and not the jobs.
+**Experiment.** Fix or pause the two, and spread the start minutes. *Measure:* failed runs over the next 14 days. *Stop:* if they are not below 200, the causes are shared, so look at the Mac and not the jobs.
 
 ## Timetables are a constraint problem
 

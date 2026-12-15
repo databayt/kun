@@ -164,7 +164,6 @@ export const READERS = {
   },
   // collectedSAR is a running total, so it answers "this month" only while it is zero
   "sales.result": { source: S, max_h: DAY, read: sales((m) => (m.cash?.collectedSAR === 0 ? { value: 0 } : { why: "the file holds total SAR collected, not this month's" })) },
-  "sales/leads.result": { source: S, max_h: DAY, read: sales((m) => ({ value: m.line?.steps?.find((s) => s.id === "shortlist")?.count ?? NaN })) },
   "sales/chat.result": { source: S, max_h: DAY, read: sales((m, stage) => ({ k: stage("qualified") ?? NaN, n: stage("replied") ?? NaN })) },
   "sales/deals.leading": { source: S, max_h: DAY, read: sales((m, stage) => ({ value: (stage("quoted") ?? NaN) - (stage("paid") ?? NaN) })) },
   "support/success.result": { source: S, max_h: DAY, read: sales((m, stage) => ({ value: stage("paid") ?? NaN })) },
@@ -208,6 +207,7 @@ export const WHY = {
   "rnd/benchmark.result": "exam and bench are two scores with no agreed way to add them; the exam has its own column",
   "rnd/curriculum.leading": "the file records unsettled pages after adjudication, not pages waiting for it",
   "sales.leading": "the file holds qualified schools in total, not per week",
+  "sales/leads.result": "the only shortlist on file is what is left of two retired waves",
   "sales/leads.leading": "needs last week's census to compare with, and only one is kept",
   "sales/outreach.result": WAVES,
   "sales/outreach.leading": WAVES,
