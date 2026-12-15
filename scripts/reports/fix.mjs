@@ -62,6 +62,9 @@ export const newFailures = (before, after) => after.filter((x) => !before.includ
  *  running on another machine: the claim tells. */
 export const startable = (work) => !work || (["investigating", "fixing", "failed"].includes(work.stage) && (work.tries ?? 1) < TRIES);
 
+/** Whether an issue's labels leave it to the queue. `status:in-progress` without a run of ours is a person working on it. */
+export const free = (names, work) => !names.some((l) => l === "support" || l === "status:review" || (l === "status:in-progress" && !work));
+
 /** Why this Mac should not start a fix now, or null. `pressure` is macOS's own level: 1 normal, 2 warning, 4 critical. */
 export const cramped = ({ pressure, freeGb }) =>
   pressure >= 4 ? "the Mac is out of memory" : freeGb < 3 ? `only ${freeGb.toFixed(1)} GB of disk is free` : null;
@@ -276,6 +279,7 @@ export async function fixOne(repo, n, { dry = false, words = null, ref = null } 
     if (r.state !== "OPEN") throw new Held("the issue is closed");
     if (!dry) await lib.setWork(repo, n, { stage: "investigating", ref: r.ref, title: r.title, tries, commit: null, files: [], diff: null });
     await log("investigating", "Looking for the cause");
+    if (!dry) lib.labels(repo, n, ["status:in-progress", "dept:tech"]); // Kun's Issues tab lists by department and shows who is on it
 
     const test = `src/tests/reports/issue-${n}.test.tsx`;
     let found = null, before = "no result", last = null;
@@ -326,7 +330,7 @@ export async function fixOne(repo, n, { dry = false, words = null, ref = null } 
     const commit = land(lib.repoDir(repo), patch, landMessage(repo, n, clean(said.summary)));
     fs.rmSync(patch, { force: true });
     await log("tonight", clean(found.why, 300), { commit, summary: clean(said.summary) });
-    lib.labels(repo, n, ["status:in-progress"], ["needs-human"]);
+    lib.labels(repo, n, [], ["needs-human"]);
     lib.comment(repo, n, "Reproduced with a failing test and fixed. It goes live with the next nightly release.\nأُعيد إنتاج المشكلة وأُصلحت، وتُنشر مع إصدار الليلة القادمة.");
     return "tonight";
   } catch (e) {
@@ -334,10 +338,10 @@ export async function fixOne(repo, n, { dry = false, words = null, ref = null } 
     const why = e instanceof Held ? e.message : `The loop broke: ${clean(e.message, 200)}`;
     const again = !(e instanceof Held) && tries < TRIES;
     await log(e instanceof Held ? "held" : again ? "investigating" : "failed", again ? `${why}. It will be tried again` : why, { tries });
-    if (!dry && !(e instanceof Held) && tries >= TRIES) lib.notify("Kun: the report loop broke", `${repo}#${n}: ${why}`.slice(0, 180)); // our fault, so nothing is said on the issue
+    if (!dry && !(e instanceof Held) && tries >= TRIES) lib.labels(repo, n, [], ["status:in-progress"]), lib.notify("Kun: the report loop broke", `${repo}#${n}: ${why}`.slice(0, 180)); // our fault, so nothing is said on the issue
     if (!dry && e instanceof Held) {
       const lost = /^Not reproduced/.test(why);
-      lib.labels(repo, n, ["needs-human", ...(lost ? ["cannot-reproduce"] : [])]);
+      lib.labels(repo, n, ["needs-human", ...(lost ? ["cannot-reproduce"] : [])], ["status:in-progress"]);
       lib.comment(repo, n, lost ? "Could not reproduce this from the report. Held for a person.\nلم نتمكن من إعادة إنتاج المشكلة من البلاغ. بانتظار قرار شخص." : "Looked into and held for a person.\nجرى فحصها وهي بانتظار قرار شخص.");
       lib.notify("Kun: a report needs you", `${repo}#${n}: ${why}`.slice(0, 180));
     }
@@ -365,7 +369,7 @@ function waiting() {
   const { fix_repos, since } = lib.config();
   return fix_repos.filter((repo) => fs.existsSync(path.join(lib.repoDir(repo), "node_modules"))).flatMap((repo) => {
     const open = JSON.parse(lib.gh("issue", "list", "--repo", `databayt/${repo}`, "--label", "accepted", "--state", "open", "--limit", "100", "--json", "number,labels,createdAt"));
-    return byUrgency(open.filter((i) => lib.inScope(i.createdAt, since) && startable(lib.stateOf(repo, i.number)) && !i.labels.some((l) => /^status:/.test(l.name) || l.name === "support"))).map((i) => ({ repo, number: i.number }));
+    return byUrgency(open.filter((i) => lib.inScope(i.createdAt, since) && startable(lib.stateOf(repo, i.number)) && free(i.labels.map((l) => l.name), lib.stateOf(repo, i.number)))).map((i) => ({ repo, number: i.number }));
   });
 }
 

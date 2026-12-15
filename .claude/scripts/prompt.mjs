@@ -170,7 +170,7 @@ export function makeGh() {
   return {
     me: () => run(["api", "user", "--jq", ".login"]).trim(),
     issue: ({ owner, repo, n }) => {
-      const i = JSON.parse(run(["issue", "view", String(n), "--repo", owner + "/" + repo, "--json", "number,title,body,labels,url,state"]))
+      const i = JSON.parse(run(["issue", "view", String(n), "--repo", owner + "/" + repo, "--json", "number,title,body,labels,url,state,createdAt"]))
       return { ...i, repo }
     },
     comments: ({ owner, repo, n }) =>

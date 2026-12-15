@@ -614,8 +614,8 @@ describe("Issues tab cutoff (kun#376)", () => {
   });
 
   it("drops issues created before the cutoff, keeps the cutoff day on", () => {
-    expect(showsOnIssuesTab(t("2026-12-11T23:59:59Z"))).toBe(false);
-    expect(showsOnIssuesTab(t("2026-12-12T00:00:00Z"))).toBe(true);
+    expect(showsOnIssuesTab(t("2026-12-14T23:59:59Z"))).toBe(false);
+    expect(showsOnIssuesTab(t("2026-12-15T00:00:00Z"))).toBe(true);
     expect(showsOnIssuesTab(t("2027-01-03T10:00:00Z"))).toBe(true);
     expect(showsOnIssuesTab(t("not a date"))).toBe(false);
   });

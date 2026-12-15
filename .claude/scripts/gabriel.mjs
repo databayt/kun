@@ -120,6 +120,7 @@ export function policy(e = engine()) {
     lane_ceiling: q.lane_ceiling || "build",
     turns: q.turns ?? 40,
     minutes: q.minutes ?? 30,
+    cutoff: e.issues?.cutoff || null,
     ask_patterns: (e.mandate?.ask_patterns || []).map((p) => ({ rule: p.rule, re: new RegExp(p.pattern, "iu") })),
     lanes: e.lanes || {},
   };
@@ -353,6 +354,9 @@ export const isAutoAsk = (issue, pol, engine) => {
   const fp = fpOf(issue.body);
   return !!engine && labels.includes(pol.label) && labels.includes("auto") && issue.author === engine && !!fp && fp === bodyFp(issue.title, issue.body);
 };
+/** An issue from before the door's start date is out: it is passed over, never closed or relabelled. */
+export const tooOld = (issue, cutoff) => !!cutoff && !!issue.createdAt && Date.parse(issue.createdAt) < Date.parse(`${cutoff}T00:00:00Z`);
+
 export function decide(issue, comments, permission, pol, ranToday, opts = {}) {
   const labels = issue.labels || [];
   const has = (l) => labels.includes(`${pol.label}:${l}`);
@@ -441,7 +445,7 @@ function tick(dry) {
     let autoRan = ranToday(true);
     const engine = process.env.GABRIEL_FIXTURE ? be.engine?.() ?? pol.approver : me;
     const home = pol.repo.split("/")[1];
-    for (const issue of be.issues()) {
+    for (const issue of be.issues().filter((i) => !tooOld(i, pol.cutoff))) {
       const d = decide(issue, be.comments(issue.number, issue.repo), be.permission(issue.author), pol, ran, { engine, autoRan });
       const n = issue.number;
       const rp = issue.repo && issue.repo !== home ? issue.repo : null; // an auto issue may live in any databayt repo

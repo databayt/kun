@@ -594,7 +594,7 @@
   "disk_floor_gb": 10
  },
   "issues": {
-    "cutoff": "2026-12-12",
-    "$comment": "Machine Issues tab shows only issues created on/after this date (Abdout 2026-12-12, kun#376); also hides standing/supervisor/hygiene labels. Mirrored as ISSUES_CUTOFF in src/lib/machine/tasks.ts (tasks.test.ts checks they match)."
+    "cutoff": "2026-12-15",
+    "$comment": "The issue door starts here (Abdout 2026-12-15): the Machine Issues tab, Gabriel's queue and the sprint cron pass over any issue created before this date; nothing closes or relabels them. The report loop has the same date as `since` in .claude/reports.json. The tab also hides standing/supervisor/hygiene labels. Mirrored as ISSUES_CUTOFF in src/lib/machine/tasks.ts (tasks.test.ts checks they match)."
   }
 }

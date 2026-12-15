@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { byUrgency, clean, cramped, land, lastJson, newFailures, remembered, startable } from "./fix.mjs";
+import { byUrgency, clean, cramped, free, land, lastJson, newFailures, remembered, startable } from "./fix.mjs";
 import { inScope } from "./lib.mjs";
 
 test("a model's words are one clean short line before they are printed", () => {
@@ -35,6 +35,13 @@ test("a run that was killed or broke is started again, twice; a decided one neve
     assert.equal(startable({ stage, tries: 3 }), false, stage);
   }
   for (const stage of ["held", "tonight", "shipped"]) assert.equal(startable({ stage, tries: 1 }), false, stage);
+});
+
+test("an issue a person is on is left alone; one of our own broken runs is not", () => {
+  assert.equal(free(["accepted", "P1"], null), true);
+  assert.equal(free(["accepted", "status:in-progress"], null), false);
+  assert.equal(free(["accepted", "status:in-progress"], { stage: "investigating", tries: 1 }), true);
+  for (const l of ["support", "status:review"]) assert.equal(free(["accepted", l], { stage: "investigating" }), false, l);
 });
 
 test("no fix starts on a Mac with no memory or disk left", () => {

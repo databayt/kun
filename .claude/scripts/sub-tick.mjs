@@ -23,6 +23,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { loadSprints, currentSubSprints, today as todayStr } from "./sprint.mjs"
 import { compileIssue, makeGh } from "./prompt.mjs"
+import { tooOld } from "./gabriel.mjs"
 import { decide, gatherFacts, loadSchedule, mergeSchedule, parseDf, parseIdle, parsePower, statusFile } from "./job-schedule.mjs"
 
 export { decide }
@@ -61,7 +62,7 @@ const refStr = (r) => r.repo + "#" + r.n
 
 // Pure: the next task to run in a sub-sprint. view(ref) -> { state, labels } | null (live issue); ticked = refs done before.
 // Returns { pick: task|null, reason }.
-export function pickNext(sprint, view, ticked = []) {
+export function pickNext(sprint, view, ticked = [], cutoff = null) {
   const byId = new Map((sprint.tasks ?? []).map((t) => [t.id, t]))
   const seen = new Map()
   const live = (t) => {
@@ -80,12 +81,17 @@ export function pickNext(sprint, view, ticked = []) {
   const order = (sprint.tasks ?? []).map((t, i) => ({ t, i })).sort((a, b) => prioRank(a.t.priority) - prioRank(b.t.priority) || a.i - b.i)
   let open = 0
   let blocked = 0
+  let old = 0
   for (const { t } of order) {
     const r = refOf(t)
     if (!r || t.state === "closed") continue
     if (ticked.includes(refStr(r))) continue
     const v = live(t)
     if (!v || v.state === "closed") continue
+    if (tooOld(v, cutoff)) {
+      old++
+      continue
+    }
     open++
     if (v.labels.some((l) => TERMINAL.includes(l))) continue
     if (!(t.after ?? []).every(closed)) {
@@ -94,11 +100,11 @@ export function pickNext(sprint, view, ticked = []) {
     }
     return { pick: t, reason: "next open task (" + t.priority + ")" }
   }
-  return { pick: null, reason: open ? (blocked ? blocked + " open tasks wait on their `after`" : "every open task is in flight or finished") : "no open task issues" }
+  return { pick: null, reason: open ? (blocked ? blocked + " open tasks wait on their `after`" : "every open task is in flight or finished") : old ? "every open task is from before " + cutoff + ", the day the door starts" : "no open task issues" }
 }
 
 // One tick. io: { gh, compile, today, state: {read(), write(obj)} }. Returns { rows, errors }.
-export function tick({ doc, subs, io, dry = false, every = 24 }) {
+export function tick({ doc, subs, io, dry = false, every = 24, cutoff = null }) {
   const day = io.today()
   const now = io.now ? io.now() : Date.now()
   // launchd may fire a few minutes early or late: half an hour of slack under the interval
@@ -120,7 +126,7 @@ export function tick({ doc, subs, io, dry = false, every = 24 }) {
       continue
     }
     try {
-      const { pick, reason } = pickNext(sp, (r) => io.gh.view(r), mine.ticked ?? [])
+      const { pick, reason } = pickNext(sp, (r) => io.gh.view(r), mine.ticked ?? [], cutoff)
       if (!pick) {
         rows.push({ sub, action: "skip", reason })
         continue
@@ -195,6 +201,9 @@ function runTests() {
     ok(pickNext(d, (r) => live[refStr(r)]).pick.id === "t2", "t2")
     ok(pickNext(d, (r) => live[refStr(r)], ["hogwarts#102"]).pick === null, "ticked skipped")
     ok(/in flight/.test(pickNext(d, (r) => live[refStr(r)], ["hogwarts#102"]).reason), "reason")
+    const aged = (d) => ({ "hogwarts#101": { ...open(), createdAt: "2026-12-14T20:00:00Z" }, "hogwarts#102": { ...open(), createdAt: d }, "hogwarts#103": { state: "closed", labels: [] } })
+    ok(pickNext(d, (r) => aged("2026-12-15T09:00:00Z")[refStr(r)], [], "2026-12-15").pick.id === "t2", "a task from before the door's start date is passed over")
+    ok(/from before 2026-12-15/.test(pickNext(d, (r) => aged("2026-12-13T09:00:00Z")[refStr(r)], [], "2026-12-15").reason), "and says so when nothing else is left")
     ok(/no open task issues/.test(pickNext(sp([task("t1", { issue: null })]), () => null).reason), "no issues")
   })
   t("tick: compiles the prompt, then adds queue + auto, once per sub per day", () => {
@@ -346,7 +355,7 @@ async function main() {
     gh: {
       view: (r) => {
         const i = gh.issue(r)
-        return { state: String(i.state).toLowerCase() === "closed" ? "closed" : "open", labels: (i.labels ?? []).map((l) => l.name ?? l) }
+        return { state: String(i.state).toLowerCase() === "closed" ? "closed" : "open", labels: (i.labels ?? []).map((l) => l.name ?? l), createdAt: i.createdAt }
       },
       addLabels: (r, l) => gh.addLabels(r, l),
     },
@@ -359,7 +368,7 @@ async function main() {
       },
     },
   }
-  const { rows, errors } = tick({ doc, subs: enrolledSubs(), io, dry, every: 0 }) // the gate owns the pacing
+  const { rows, errors } = tick({ doc, subs: enrolledSubs(), io, dry, every: 0, cutoff: readJson(path.join(ROOT, ".claude", "engine.json"), {})?.issues?.cutoff ?? null }) // the gate owns the pacing
   save({ lastRun: new Date(now).toISOString() })
   console.log(argv.includes("--json") ? JSON.stringify({ rows, errors }, null, 2) : render(rows, dry))
   for (const e of errors) console.error("sub-tick: " + e)

@@ -154,11 +154,11 @@ export type RawTask = Omit<Task, "order"> & {
 };
 
 /**
- * The Machine Issues tab shows only issues created on/after this date (Abdout 2026-12-12, kun#376).
+ * The Machine Issues tab shows only issues created on/after this date (Abdout 2026-12-15, kun#373).
  * Mirrors `.claude/engine.json` -> `issues.cutoff` (not imported: the Worker should not bundle the 75 KB
  * engine file); tasks.test.ts fails when the two drift.
  */
-export const ISSUES_CUTOFF = "2026-12-12";
+export const ISSUES_CUTOFF = "2026-12-15";
 
 /** Rhythm and supervisor issues, not work: `standing` (recurring reviews and the weekly hygiene issue, ensure.mjs / reset.mjs),
  *  `job-health` (supervise.mjs failure issues, engine.json jobs.$supervise.issue_label), plus `supervisor`, `hygiene`, `job-failure`. */
