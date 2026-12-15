@@ -1,6 +1,6 @@
 ---
 title: Issue
-description: Issue pipeline — from the Report an Issue dialog to a human-gated fix, including the credibility pipeline, the report skill, the report agent, and the session-start hook
+description: Issue pipeline — from the Report an Issue dialog to a fix, by a person or by the unattended loop, including the credibility pipeline, the report skill, the report agent, and the session-start hook
 ---
 
 # Issue
@@ -134,8 +134,9 @@ carries `rated-late`. The points, the fair split and the proof chain are in
 
 
 The issue pipeline connects user-reported bugs to fixes. Anyone clicks "Report an
-Issue" in the UI, a GitHub issue is created, **a human takes or rejects it**, and the
-report agent fixes what was taken.
+Issue" in the UI and a GitHub issue is created. In hogwarts the **unattended loop** decides and
+fixes what it can prove; in every other repo, and for everything the loop holds, **a human takes
+or rejects it** and the report agent fixes what was taken.
 
 ## Report an Issue (User-Facing)
 
@@ -230,9 +231,44 @@ and under the subscription-only billing posture it is not.
 | `needs-human` / `low-confidence` | Score bands — hints that order the list |
 | `severity/*`, `lang/*` | Only when AI triage ran |
 
+## The unattended loop
+
+Since 2026-12-15, in the repos that `.claude/reports.json` lists (`service_repos`, `fix_repos`).
+**Proof decides, not confidence in a sentence.** The Machine app shows every step under
+**Support → Reports**.
+
+| Step | What happens | What decides |
+|------|--------------|--------------|
+| **Judge** | Within a minute a report is rejected, sent to the support desk, taken, or held | A small model, plus a fixed rule: only gibberish can be rejected, and never a teammate's report |
+| **Investigate** | An agent writes one test that fails because of the bug | The test must fail on an assertion. No such test means `cannot-reproduce`, held for a person |
+| **Fix** | A second agent makes the smallest change; a third reads only the diff | `scripts/reports/gate.mjs`, not a model |
+| **Ship** | At 22:00, the **live commit plus at most three fixes**, never `main` | Mains power, free disk, and each fix's own test passing on that code |
+| **Check** | The site must answer with the new commit and stay healthy | Anything wrong puts the old image back, reopens the issues and pauses the loop |
+
+**The gate.** The test failed before and passes after, no other test or type breaks, at most 5 files
+and 150 lines, the reviewer approved, and no fenced path: login, permissions, money, webhooks,
+the database schema, scripts, configuration and dependencies belong to a person.
+
+**A report is a stranger's text.** The agents have no shell, network or secrets and cannot leave a
+copy of the code. The test they write runs in a macOS sandbox that cannot reach the network, the
+keychain or the home folder; `scripts/reports/sandbox.test.mjs` attacks it.
+
+**Switches**, each `false` until its proof has passed: `auto_reject`, `auto_support`, `auto_take`
+and `ship.enabled` in `reports.json`. A switch that is off means the verdict is only written to the
+local log.
+
+| To prove | Run |
+|----------|-----|
+| The judge, on 110 past reports | `node scripts/reports/replay.mjs` |
+| One fix, without committing | `node scripts/reports/fix.mjs run hogwarts <n> --dry` |
+| The way back | `node scripts/reports/ship.mjs drill` |
+
+**To stop it:** the Pause button in the app. The loop also pauses itself after a rollback, and after
+a person overturns two of its decisions in seven days. Only a person resumes it.
+
 ## The human gate
 
-**The queue is listed. Abdout chooses. Nothing is auto-processed.**
+**Everything the loop does not own is listed, and Abdout chooses.**
 
 ```
 report                # list the whole org queue, then take / reject
@@ -301,13 +337,13 @@ Every Claude Code session in a databayt repo runs `~/.claude/hooks/session-start
    hogwarts#382   low-confidence   59d  in the student drop down list not all the students appears
 ```
 
-It lists; it never starts the agent. The policy lives in `~/.claude/rules/session-start.md`.
+The list never starts the agent. The policy lives in `~/.claude/rules/session-start.md`.
 
-**Why a human gate (since 2026-09-13).** The buckets used to be verdicts. But AI triage never ran in production — there is no API-key spend under the subscription-only billing posture — so every real report was scored on reporter and content signals alone, and the "auto-fix" bucket was unreachable. The pipeline still scores every submission and kills junk before an issue exists, but the score now only orders the list; Abdout takes or rejects each row.
+**Why a human gate (since 2026-09-13).** The buckets used to be verdicts. But AI triage never ran in production — there is no API-key spend under the subscription-only billing posture — so every real report was scored on reporter and content signals alone, and the "auto-fix" bucket was unreachable. The pipeline still scores every submission and kills junk before an issue exists, but the score now only orders the list. The unattended loop does not bring the buckets back: it asks for a failing test.
 
 ## Scheduled Trigger (Paused)
 
-A remote trigger exists that runs the report agent every 2 hours in Anthropic's cloud. Currently **paused** — the human gate makes an unattended run pointless until reports are accepted.
+A remote trigger exists that runs the report agent every 2 hours in Anthropic's cloud. Currently **paused** — the unattended loop above runs on the Mac instead.
 
 | Field | Value |
 |-------|-------|
@@ -356,7 +392,9 @@ Issue closed with structured comment; kun live on push, hogwarts/mkan after /dep
 | `.claude/skills/report/SKILL.md` | List → choose → apply → fix |
 | `.claude/agents/report.md` | The fix lane (12 steps) |
 | `.claude/hooks/session-start-reports.sh` | Session hook, canonical copy |
-| `.claude/rules-global/session-start.md` | The hook lists, the human chooses |
+| `.claude/rules-global/session-start.md` | The hook lists; a session never works the list by itself |
+| `.claude/reports.json` | The unattended loop: repos, switches, limits |
+| `scripts/reports/` | The loop: replay, fix, gate, sandbox, ship |
 | `content/docs/issue.mdx` | This documentation |
 
 ## Issue Creation (CLI)

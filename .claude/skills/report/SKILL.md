@@ -10,9 +10,13 @@ effort: medium
 # Report — list, choose, fix
 
 The dialog on every page files a GitHub issue labeled `report`. This skill is the
-other half: **it lists them, Abdout chooses, the agent fixes what he took.** Nothing
-is auto-processed. The scoring pipeline's buckets order the list and kill junk before
-an issue exists; they are not verdicts.
+other half: **it lists them, Abdout chooses, the agent fixes what he took.** The scoring
+pipeline's buckets order the list and kill junk before an issue exists; they are not verdicts.
+
+In the repos that `.claude/reports.json` names, the unattended loop (`scripts/reports/`, databayt/kun#373)
+decides and fixes by itself what a failing test proves. This skill is for the rest: the reports it holds
+and the repos it does not own. An issue with a file in `~/.claude/state/reports/work/` whose stage is
+`investigating`, `fixing` or `tonight` is the loop's: show it in the table, do not fix it.
 
 ## Usage
 
