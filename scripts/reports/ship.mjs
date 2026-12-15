@@ -5,6 +5,7 @@
 //   node scripts/reports/ship.mjs run --dry      say what it would do; build nothing, change nothing
 //   node scripts/reports/ship.mjs drill          ship an empty commit on top of the live one, then roll it back: the proof that
 //                                                must pass before reports.json ship.enabled is set
+//   node scripts/reports/ship.mjs recover        finish or undo a release whose process died; nothing to do is the normal answer
 //
 // What goes live is the LIVE commit plus at most three fixes, never `main`: other sessions leave unfinished work there. So the
 // live site must say which commit it runs (/api/health "commit"); a build that was "-dirty" cannot be added to.
@@ -51,6 +52,21 @@ export function unhealthy(health, commit, pages) {
   return broken ? `${broken.path} answers ${broken.status || "nothing"}` : null;
 }
 
+/** The site runs neither this release nor what was there before it: someone deployed since, and that is never rolled back. */
+export const theirs = (open, now) => !!now && now !== open.short && now !== open.live;
+
+/** What to do with a release whose process died: it was never sent or someone deployed over it, it is live and well, or it must go back. */
+export const recovery = (open, wrong, now) => (!open.sent || theirs(open, now) ? "forget" : wrong ? "back" : "finish");
+
+/** The stage of a fix whose release failed. Back from production: a person looks. Never built: our fault, so it waits for the next
+ *  nights, three in all. */
+export function afterFailure(work, deployed, trouble) {
+  const nights = (work.nights ?? 0) + 1;
+  if (deployed) return { stage: "held", nights, why: `The release was rolled back: ${trouble}`.slice(0, 300) };
+  if (nights >= 3) return { stage: "held", nights, why: `The release failed three nights: ${trouble}`.slice(0, 300) };
+  return { stage: "tonight", nights, why: `The last release did not build, so it is tried again: ${trouble}`.slice(0, 300) };
+}
+
 // ---- the Mac and the site ----------------------------------------------------------------------------------
 
 const onMains = () => /AC Power/.test(lib.tryRun("pmset", ["-g", "batt"]).stdout);
@@ -63,13 +79,16 @@ async function statusOf(url) {
 }
 const PAGES = ["https://balqalam.com/ar", "https://balqalam.com/en/login", "https://demo.balqalam.com/ar/login", "https://demo.balqalam.com/ar/dashboard"];
 
+async function look(healthUrl, commit) {
+  const pages = [];
+  for (const p of PAGES) pages.push({ path: new URL(p).pathname, status: await statusOf(p) });
+  return unhealthy(await getJson(healthUrl), commit, pages);
+}
 async function watch(healthUrl, commit, minutes) {
   let why = "no answer yet";
   let good = 0;
   for (const end = Date.now() + minutes * 60_000; Date.now() < end; ) {
-    const pages = [];
-    for (const p of PAGES) pages.push({ path: new URL(p).pathname, status: await statusOf(p) });
-    why = unhealthy(await getJson(healthUrl), commit, pages);
+    why = await look(healthUrl, commit);
     good = why ? 0 : good + 1;
     if (good === 3) return null; // three clean looks in a row, 30 s apart
     await sleep(why ? 15 : 30);
@@ -86,15 +105,17 @@ export function releaseCommit(dir, base, fixes) {
   const git = (args, opt = {}) => lib.sh("git", ["-C", dir, ...args], { env, ...opt });
   try {
     git(["read-tree", base]);
-    const took = [], left = [];
+    const took = [], left = [], there = [];
     for (const f of fixes) {
       const patch = `${lib.tryRun("git", ["-C", dir, "diff-tree", "-p", "--binary", `${f.commit}^`, f.commit]).stdout}`;
       const r = lib.tryRun("git", ["-C", dir, "apply", "--cached", "--whitespace=nowarn", "-"], { env, input: patch });
-      (r.ok ? took : left).push(f);
+      // taking it back out works: the live code has it already, from someone's normal deploy
+      const has = !r.ok && lib.tryRun("git", ["-C", dir, "apply", "--cached", "--check", "-R", "--whitespace=nowarn", "-"], { env, input: patch }).ok;
+      (r.ok ? took : has ? there : left).push(f);
     }
     const names = took.map((f) => `${f.repo}#${f.number}`).join(", ") || "a drill, no change";
     const commit = git(["commit-tree", git(["write-tree"]), "-p", base, "-m", `release: ${names}`]);
-    return { commit, took, left };
+    return { commit, took, left, there };
   } finally {
     fs.rmSync(index, { force: true });
   }
@@ -116,35 +137,105 @@ async function tellReporter(n) {
 
 // ---- the release -------------------------------------------------------------------------------------------
 
+const OPEN = path.join(lib.STATE, "release.json"); // a release under way; a file with no process behind it is one that died
+const readOpen = () => { try { return JSON.parse(fs.readFileSync(OPEN, "utf8")); } catch { return null; } };
+const setOpen = (v) => { fs.writeFileSync(`${OPEN}.tmp`, JSON.stringify(v, null, 1)); fs.renameSync(`${OPEN}.tmp`, OPEN); };
+
+async function shipped(repo, short, fixes) {
+  for (const f of fixes) {
+    lib.setWork(repo, f.number, { stage: "shipped", why: `Live in ${short}` });
+    lib.labels(repo, f.number, ["status:review"], ["status:in-progress"]);
+    lib.comment(repo, f.number, `Live on production in ${short} (fix ${f.commit.slice(0, 9)}).\n\n- [x] A test that failed before the fix passes after it: \`${f.test}\`\n- [x] The site was healthy after the release\n\nالإصلاح متاح الآن على المنصة.`);
+    log(`${repo}#${f.number} ${(await tellReporter(f.number)) ? "reporter told" : "no reporter to tell"}`);
+  }
+}
+
+/** Puts the old image back and stops the loop until a person looks. */
+async function goBack(dir, open, trouble) {
+  const { short, live, before } = open;
+  const now = (await getJson(lib.config().ship.health))?.commit;
+  if (theirs(open, now)) {
+    log(`someone deployed ${now} meanwhile: nothing is rolled back`);
+    lib.pause(`The release ${short} failed (${trouble}), and someone deployed ${now} over it`);
+    return true;
+  }
+  const r = lib.tryRun(path.join(dir, "scripts/rollback-cloudflare.sh"), ["to", before, live], { cwd: dir, timeout: 20 * 60_000 });
+  log(r.ok ? `rolled back to ${live}` : `ROLLBACK FAILED\n${r.out.slice(-2000)}`);
+  lib.pause(r.ok ? `The release ${short} was rolled back: ${trouble}` : `The release ${short} failed and the rollback failed too: ${trouble}`);
+  return r.ok;
+}
+function failed(repo, fixes, deployed, trouble) {
+  for (const f of fixes) {
+    const v = afterFailure(lib.readWork(repo, f.number) ?? {}, deployed, trouble);
+    lib.setWork(repo, f.number, v);
+    if (v.stage !== "held") continue;
+    if (deployed) lib.tryRun("gh", ["issue", "reopen", String(f.number), "--repo", `databayt/${repo}`]);
+    lib.labels(repo, f.number, ["needs-human"], ["status:in-progress"]);
+  }
+  lib.notify("Kun: the release failed", trouble.slice(0, 180));
+}
+
+/** A release whose process died (the Mac slept, restarted or ran out of memory) is finished or undone, never left half way. */
+async function recover() {
+  const open = readOpen();
+  if (!open) return 0;
+  const dir = lib.repoDir(open.repo);
+  const wrong = open.sent ? await watch(lib.config().ship.health, open.short, 5) : null;
+  const what = recovery(open, wrong, (await getJson(lib.config().ship.health))?.commit);
+  log(`the release ${open.short} stopped half way: ${what}${wrong ? ` (${wrong})` : ""}`);
+  if (what === "finish" && !open.drill) await shipped(open.repo, open.short, open.fixes);
+  if (what === "back" || (what === "finish" && open.drill)) {
+    const ok = await goBack(dir, open, wrong ?? "a drill that stopped half way");
+    failed(open.repo, open.fixes, true, wrong ?? "a drill that stopped half way");
+    if (!ok) return 1; // the note stays, so the next look tries again
+  }
+  fs.rmSync(OPEN, { force: true });
+  return 0;
+}
+
 async function release({ dry, drill }) {
   const cfg = lib.config().ship;
   const repo = cfg.repo ?? "hogwarts", dir = lib.repoDir(repo);
-  const fixes = drill ? [] : pick(lib.allWork(), repo, cfg.max_fixes);
+  let fixes = drill ? [] : pick(lib.allWork(), repo, cfg.max_fixes);
   const live = (await getJson(cfg.health))?.commit ?? null;
   const known = !!live && lib.tryRun("git", ["-C", dir, "rev-parse", "--verify", "--quiet", `${live}^{commit}`]).ok;
   const why = blocked({ paused: lib.paused(), enabled: cfg.enabled, drill, fixes: fixes.length, mains: onMains(), freeGb: freeGb(), minFreeGb: cfg.min_free_gb, live, known });
   if (why) { log(`not tonight: ${why}`); return fixes.length && !dry ? (lib.notify("Kun: no release tonight", why), 0) : 0; }
+  // a site that is unwell already would be blamed on the fix, and rolled back to the same trouble
+  const unwell = await look(cfg.health, live);
+  if (unwell) { log(`not tonight: the site is unwell before the release: ${unwell}`); if (!dry) lib.notify("Kun: no release tonight", `The site is unwell: ${unwell}`); return 0; }
 
-  const { commit, took, left } = releaseCommit(dir, live, fixes);
+  // proved on main is not proved here: run each fix's own test on the code that will really ship, and go on without one that fails
+  let r;
+  for (;;) {
+    r = releaseCommit(dir, live, fixes);
+    let bad = null;
+    for (const f of r.took) {
+      const w = copyOf(repo, "release", r.commit);
+      try { if (!isGreen(vitest(w, ["run", f.test]).json)) { bad = f; break; } } finally { w.remove(); }
+    }
+    if (!bad) break;
+    log(`${repo}#${bad.number} fails its test on the live code`);
+    if (!dry) { lib.setWork(repo, bad.number, { stage: "held", why: "Its test fails on the code that is live" }); lib.labels(repo, bad.number, ["needs-human"], ["status:in-progress"]); }
+    fixes = fixes.filter((f) => f !== bad);
+  }
+  const { commit, took, left, there } = r;
   for (const f of left) {
     log(`${repo}#${f.number} does not apply to the live code; it ships with the next normal deploy`);
     if (!dry) lib.setWork(repo, f.number, { why: "It needs code that is not live yet, so it ships with the next normal deploy" });
   }
-  if (!drill && took.length === 0) { log("nothing applies to the live code"); return 0; }
-
-  // proved on main is not proved here: run each fix's own test on the code that will really ship
-  for (const f of took) {
-    const w = copyOf(repo, "release", commit);
-    try {
-      if (!isGreen(vitest(w, ["run", f.test]).json)) { log(`${repo}#${f.number} fails its test on the live code`); if (!dry) lib.setWork(repo, f.number, { stage: "held", why: "Its test fails on the code that is live" }); return 1; }
-    } finally { w.remove(); }
-  }
+  for (const f of there) log(`${repo}#${f.number} is live already, from a normal deploy`);
+  if (!dry) await shipped(repo, live, there);
+  if (!drill && took.length === 0) { log("nothing new to ship"); return 0; }
   const short = lib.sh("git", ["-C", dir, "rev-parse", "--short=9", commit]);
   log(`${dry ? "would ship" : "shipping"} ${short} = ${live} + ${took.map((f) => `#${f.number}`).join(", ") || "nothing"}`);
   if (dry) return 0;
 
   const before = lib.sh(path.join(dir, "scripts/rollback-cloudflare.sh"), ["live"]);
+  if (!/^registry\.cloudflare\.com\/\S+$/.test(before)) { log("not tonight: the live image has no name to go back to"); return 1; }
   lib.sh("git", ["-C", dir, "update-ref", `refs/reports/${short}`, commit]); // so tomorrow's release still finds it
+  const open = { repo, short, live, before, drill, sent: false, fixes: took.map(({ number, commit, test }) => ({ number, commit, test })), at: new Date().toISOString() };
+  setOpen(open);
   const env = path.join(lib.CACHE, "release.env"), build = path.join(lib.CACHE, "release-build");
   const script = path.join(dir, "scripts/deploy-cloudflare.sh");
   const run = (cmd, args, extra = {}) => {
@@ -153,7 +244,7 @@ async function release({ dry, drill }) {
     if (!r.ok) throw new Error(`${path.basename(cmd)} ${args[1] ?? ""} failed (exit ${r.code})`);
   };
   const startedDocker = !lib.tryRun("docker", ["info"]).ok;
-  let deployed = false, trouble = null;
+  let trouble = null;
   try {
     fs.writeFileSync(env, "", { mode: 0o600 });
     run("vercel", ["env", "pull", env, "--environment=production", "--scope", "databayt", "--yes"]);
@@ -161,7 +252,8 @@ async function release({ dry, drill }) {
     if (startedDocker) run("colima", ["start"]);
     run(script, [env, "build"]);
     run(script, [env, "smoke"]);
-    deployed = true; // the new Worker is live before its image is pushed: from here on, a failure means going back
+    open.sent = true; // the new Worker is live before its image is pushed: from here on, a failure means going back
+    setOpen(open);
     run(script, [env, "deploy"]);
     trouble = await watch(cfg.health, short, 20);
   } catch (e) {
@@ -172,44 +264,36 @@ async function release({ dry, drill }) {
     if (startedDocker) lib.tryRun("colima", ["stop"]);
   }
 
-  const back = () => lib.tryRun(path.join(dir, "scripts/rollback-cloudflare.sh"), ["to", before, live], { cwd: dir, timeout: 20 * 60_000 });
   if (drill && !trouble) {
     log("the drill is live; putting the old image back");
-    const r = back();
+    const r = lib.tryRun(path.join(dir, "scripts/rollback-cloudflare.sh"), ["to", before, live], { cwd: dir, timeout: 20 * 60_000 });
     const after = (await getJson(cfg.health))?.commit;
     const ok = r.ok && after === live;
     log(ok ? `drill passed: ${live} → ${short} → ${live}` : `DRILL FAILED: the site runs ${after}\n${r.out.slice(-1500)}`);
+    if (ok) fs.rmSync(OPEN, { force: true });
     return ok ? 0 : 1;
   }
   if (!trouble) {
     log(`live: ${short}`);
     lib.tryRun("git", ["-C", dir, "push", "origin", "main"]);
-    for (const f of took) {
-      lib.setWork(repo, f.number, { stage: "shipped", why: `Live in ${short}` });
-      lib.labels(repo, f.number, ["status:review"], ["status:in-progress"]);
-      lib.comment(repo, f.number, `Live on production in ${short} (fix ${f.commit.slice(0, 9)}).\n\n- [x] A test that failed before the fix passes after it: \`${f.test}\`\n- [x] It passes on the released code\n- [x] The site was healthy after the release\n\nالإصلاح متاح الآن على المنصة.`);
-      log(`${repo}#${f.number} ${(await tellReporter(f.number)) ? "reporter told" : "no reporter to tell"}`);
-    }
+    await shipped(repo, short, took);
+    fs.rmSync(OPEN, { force: true });
     return 0;
   }
-
   log(`FAILED: ${trouble}`);
-  if (deployed) {
-    const r = back();
-    log(r.ok ? `rolled back to ${live}` : `ROLLBACK FAILED\n${r.out.slice(-2000)}`);
-    lib.pause(r.ok ? `The release ${short} was rolled back: ${trouble}` : `The release ${short} failed and the rollback failed too: ${trouble}`);
-  }
-  for (const f of took) {
-    lib.setWork(repo, f.number, { stage: "held", why: `The release ${deployed ? "was rolled back" : "did not build"}: ${trouble}`.slice(0, 300) });
-    if (deployed) { lib.tryRun("gh", ["issue", "reopen", String(f.number), "--repo", `databayt/${repo}`]); lib.labels(repo, f.number, ["needs-human"], ["status:in-progress"]); }
-  }
-  lib.notify("Kun: the release failed", trouble.slice(0, 180));
+  const back = open.sent ? await goBack(dir, open, trouble) : true;
+  failed(repo, took, open.sent, trouble);
+  if (back) fs.rmSync(OPEN, { force: true });
   return 1;
 }
 
 async function main([cmd, ...flags]) {
-  if (cmd !== "run" && cmd !== "drill") { console.error("usage: ship.mjs run [--dry] | drill"); return 2; }
+  if (!["run", "drill", "recover"].includes(cmd)) { console.error("usage: ship.mjs run [--dry] | drill | recover"); return 2; }
   if (!lib.lock("ship")) { console.log("another release is running"); return 0; }
+  if (!flags.includes("--dry")) {
+    const code = await recover();
+    if (code || cmd === "recover") return code;
+  }
   return release({ dry: flags.includes("--dry"), drill: cmd === "drill" });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) process.exitCode = await main(process.argv.slice(2));

@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { blocked, pick, releaseCommit, unhealthy } from "./ship.mjs";
+import { afterFailure, blocked, pick, recovery, releaseCommit, unhealthy } from "./ship.mjs";
 
 const ready = { paused: null, enabled: true, drill: false, fixes: 1, mains: true, freeGb: 30, minFreeGb: 20, live: "abc123def", known: true };
 
@@ -55,6 +55,10 @@ test("the release is the live commit plus the fixes: not main's other work, and 
     fs.writeFileSync(path.join(dir, "a.txt"), "someone is editing\n");
     const r = releaseCommit(dir, live, [{ repo: "x", number: 1, commit: good }, { repo: "x", number: 2, commit: needs }]);
     assert.deepEqual([r.took.map((f) => f.number), r.left.map((f) => f.number)], [[1], [2]]);
+    assert.deepEqual(r.there, []);
+    // the next normal deploy has the first fix: it is neither shipped again nor left waiting for good
+    const later = releaseCommit(dir, good, [{ repo: "x", number: 1, commit: good }]);
+    assert.deepEqual([later.took, later.left, later.there.map((f) => f.number)], [[], [], [1]]);
     assert.equal(git("show", `${r.commit}:a.txt`), "one\nTWO\nthree");
     assert.equal(git("ls-tree", "--name-only", r.commit), "a.txt");
     assert.equal(git("rev-parse", `${r.commit}^`), live);
@@ -65,4 +69,20 @@ test("the release is the live commit plus the fixes: not main's other work, and 
     for (const [k, v] of Object.entries(old)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("a release that died is forgotten, finished or undone", () => {
+  const open = { sent: true, short: "new", live: "old" };
+  assert.equal(recovery({ ...open, sent: false }, null, "old"), "forget");
+  assert.equal(recovery(open, null, "new"), "finish");
+  assert.equal(recovery(open, "health is silent", undefined), "back");
+  assert.equal(recovery(open, "the site still runs old", "old"), "back");
+  // a colleague's deploy after the crash is theirs: never rolled back
+  assert.equal(recovery(open, "the site still runs theirs", "theirs"), "forget");
+});
+
+test("a fix waits out a build that failed, three nights; one taken back from production waits for a person", () => {
+  assert.equal(afterFailure({}, false, "colima failed").stage, "tonight");
+  assert.equal(afterFailure({ nights: 2 }, false, "colima failed").stage, "held");
+  assert.equal(afterFailure({}, true, "/ar answers 500").stage, "held");
 });
