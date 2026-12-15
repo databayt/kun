@@ -261,7 +261,13 @@ local log.
 |----------|-----|
 | The judge, on 110 past reports | `node scripts/reports/replay.mjs` |
 | One fix, without committing | `node scripts/reports/fix.mjs run hogwarts <n> --dry` |
+| A hostile report, or an old bug whose fix is known | `node scripts/reports/fix.mjs try hogwarts <file> [commit]` |
 | The way back | `node scripts/reports/ship.mjs drill` |
+
+**When something breaks.** A fix that was killed, or failed for our own reasons, is tried three times,
+then it waits for a person. No fix starts when the Mac is out of memory or disk. A release is written
+down before it starts: if its process dies, `node scripts/reports/ship.mjs recover` (also the first step
+of every release) finishes it or puts the old image back, but never over a deploy someone made since.
 
 **To stop it:** the Pause button in the app. The loop also pauses itself after a rollback, and after
 a person overturns two of its decisions in seven days. Only a person resumes it.
@@ -305,8 +311,8 @@ READ → LOCATE → CONTEXT → VALIDATE → SEE → DEBUG → IDENTIFY → FIX 
 | **SEE / DEBUG** | Screenshot, console, network |
 | **FIX** | Minimum diff, documented patterns |
 | **BUILD** | `pnpm tsc --noEmit` + `pnpm build` (hogwarts ignores type errors in the build) |
-| **PUSH** | `fix:` commit with `Closes #N`, straight to `main` — no branches, no PRs |
-| **VERIFY** | kun redeploys itself on push (Vercel); hogwarts and mkan need `/deploy` (Cloudflare) |
+| **PUSH** | `fix:` commit with `Refs #N` (the accept loop closes), straight to `main` — no branches, no PRs |
+| **VERIFY** | A push deploys none of kun, hogwarts or mkan: run `/deploy` (Cloudflare) |
 | **CLOSE** | `gh issue close` with root cause, fix, files, verification — and which platform has it |
 
 ### Escalation
