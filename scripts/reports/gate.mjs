@@ -33,6 +33,7 @@ export const numstat = (text) =>
 const DANGER = [
   [/\bprocess\.env\b/, "reads the environment"],
   [/\bchild_process\b|\bexecSync?\(|\bspawn(?:Sync)?\(/, "starts a program"],
+  [/(?:from|require\(|import\(|import)\s*["'](?:node:)?(?:fs|net|tls|dns|http|https|http2|os|vm|worker_threads|child_process|inspector)(?:\/|["'])/, "reaches for files, the network or the system"],
   [/\beval\(|new Function\(/, "runs text as code"],
   [/dangerouslySetInnerHTML/, "writes raw HTML"],
   [/https?:\/\/(?!(?:[\w-]+\.)*(?:balqalam\.com|databayt\.org)(?![\w.-]))/, "names an outside address"],

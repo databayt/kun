@@ -63,13 +63,16 @@ function copyOf(repo, n) {
   const have = [...EXPORT, ...fs.readdirSync(src).filter((f) => /^vitest\.config\.m?ts$/.test(f))].filter((f) => fs.existsSync(path.join(src, f)));
   const base = lib.sh("git", ["-C", src, "rev-parse", "HEAD"]);
   lib.sh("bash", ["-c", 'set -o pipefail; git -C "$1" archive "$2" -- "${@:4}" | tar -x -C "$3"', "_", src, base, work, ...have]);
-  fs.symlinkSync(path.join(src, "node_modules"), path.join(work, "node_modules"));
+  // a real folder of links, not one link: vite writes its temporary config in here, and it may not write in the repo's own
+  const modules = path.join(src, "node_modules");
+  fs.mkdirSync(path.join(work, "node_modules"));
+  for (const f of fs.readdirSync(modules).filter((f) => !/^\.(vite|cache)/.test(f))) fs.symlinkSync(path.join(modules, f), path.join(work, "node_modules", f));
   const git = (...a) => lib.sh("git", ["--git-dir", gitDir, "--work-tree", work, "-c", "core.hooksPath=/dev/null", "-c", "user.name=kun", "-c", "user.email=kun@databayt.org", ...a]);
   lib.sh("git", ["init", "-q", "--bare", gitDir]);
   fs.writeFileSync(path.join(gitDir, "info/exclude"), "node_modules\n.tmp/\n.report/\n*.tsbuildinfo\n");
   git("add", "-A");
   git("commit", "-q", "-m", "base");
-  return { work, git, base, modules: path.join(src, "node_modules"), remove: () => [work, gitDir, `${work}.sb`].forEach((p) => fs.rmSync(p, { recursive: true, force: true })) };
+  return { work, git, base, modules, remove: () => [work, gitDir, `${work}.sb`].forEach((p) => fs.rmSync(p, { recursive: true, force: true })) };
 }
 
 const changed = (w) => { w.git("add", "-A"); return w.git("diff", "--cached", "--name-only", "HEAD").split("\n").filter(Boolean); };
@@ -88,7 +91,7 @@ function vitest(w, args) {
   fs.rmSync(out, { force: true });
   const r = runNode(w.work, w.modules, ["node_modules/vitest/vitest.mjs", ...args, "--reporter=json", `--outputFile=${out}`, "--reporter=default"]);
   let json = null;
-  try { json = JSON.parse(fs.readFileSync(out, "utf8")); } catch { /* it never got that far */ }
+  try { json = JSON.parse(fs.readFileSync(out, "utf8")); } catch { throw new Error(`vitest did not run: ${r.out.replace(/\x1b\[[0-9;]*m/g, "").trim().slice(0, 160)}`); }
   return { json, text: r.out.replace(/\x1b\[[0-9;]*m/g, "").slice(-5000) };
 }
 const failing = (json) => (json?.testResults ?? []).flatMap((f) =>
@@ -97,7 +100,7 @@ const failing = (json) => (json?.testResults ?? []).flatMap((f) =>
 function typeErrors(w) {
   const r = runNode(w.work, w.modules, ["--max-old-space-size=8192", "node_modules/typescript/bin/tsc", "--noEmit", "--incremental", "false"], { timeout: 900_000 });
   const errors = r.out.split("\n").filter((l) => /error TS\d+/.test(l)).map((l) => l.replace(/\(\d+,\d+\)/, ""));
-  if (!r.ok && errors.length === 0) throw new Held("the typecheck could not run");
+  if (!r.ok && errors.length === 0) throw new Error("tsc did not run");
   return errors;
 }
 
@@ -284,7 +287,8 @@ export async function fixOne(repo, n, { dry = false } = {}) {
     if (e instanceof Later) { console.log(`${repo}#${n} later: ${e.message}`); if (!dry) fs.rmSync(path.join(lib.STATE, "work", `${repo}-${n}.json`), { force: true }); return "later"; }
     const why = e instanceof Held ? e.message : `The loop broke: ${clean(e.message, 200)}`;
     log(e instanceof Held ? "held" : "failed", why);
-    if (!dry) {
+    if (!dry && !(e instanceof Held)) lib.notify("Kun: the report loop broke", `${repo}#${n}: ${why}`.slice(0, 180)); // our fault, so nothing is said on the issue
+    if (!dry && e instanceof Held) {
       const lost = /^Not reproduced/.test(why);
       lib.labels(repo, n, ["needs-human", ...(lost ? ["cannot-reproduce"] : [])]);
       lib.comment(repo, n, lost ? "Could not reproduce this from the report. Held for a person.\nلم نتمكن من إعادة إنتاج المشكلة من البلاغ. بانتظار قرار شخص." : "Looked into and held for a person.\nجرى فحصها وهي بانتظار قرار شخص.");
