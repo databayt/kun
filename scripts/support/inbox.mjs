@@ -6,6 +6,7 @@
 // "support-inbox-token". The token is never printed. The case row keeps only the scrubbed title snippet; the raw text goes to the
 // private per-case file (~/.cache/support/<school>/cases/<id>.json, mode 0600, Mac-local) that every stage runner reads.
 // A text the scrub gate blocks (or cannot check: it fails closed) becomes a case titled "[blocked by scrub]" and is still marked read.
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { STATE_DIR, STAGES, SLA_MIN, readJson, writeJson, topicOf, scrubBatch, keychain, HERE, cacheRoot as defaultCacheRoot, rawFile, writePrivateJson } from "./lib.mjs";
@@ -15,6 +16,18 @@ const trim = (v) => (v || "").replace(/["\r\n]/g, "").trim();
 export const inboxBase = () => trim(process.env.SUPPORT_INBOX_URL).replace(/\/+$/, "") || DEFAULT_BASE;
 export const inboxToken = () => trim(process.env.SUPPORT_INBOX_TOKEN) || trim(keychain("support-inbox-token"));
 const snippet = (t, n) => (t || "").replace(/\s+/g, " ").trim().slice(0, n);
+
+/** "support" | "other" | "waiting": what Kun's judge made of a report (scripts/reports, the Reports screen). */
+export function judged(issue) {
+  if (!issue) return "waiting"; // GitHub did not answer: ask again next run
+  const has = (l) => issue.labels.some((x) => x.name === l);
+  return has("support") ? "support" : issue.state !== "OPEN" || has("accepted") || has("needs-human") ? "other" : "waiting";
+}
+function issueOf(n) {
+  const r = spawnSync("gh", ["issue", "view", String(n), "--repo", "databayt/hogwarts", "--json", "state,labels"], { encoding: "utf8", timeout: 20_000 });
+  try { return JSON.parse(r.stdout); } catch { return null; }
+}
+const WAIT_DAYS = 14;
 
 function schools() {
   const dir = path.join(HERE, "schools");
@@ -78,13 +91,24 @@ export async function runInbox(opts = {}) {
   const headers = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
   const store = readJson(CASES, { updated: null, cases: [] }), meta = readJson(META, {});
   const cursor = typeof meta.inboxCursor === "string" ? meta.inboxCursor : "";
-  const res = await f(base + "/api/support/inbox?" + new URLSearchParams({ ...(cursor ? { since: cursor } : {}), limit: "100" }), { headers });
+  // A report belongs to the desk only once the judge called it support. Until then its time is kept here (never its text),
+  // and the read starts early enough to see it again.
+  const waiting = Object.values(meta.inboxWaiting || {}).sort()[0];
+  const since = waiting && cursor ? [cursor, new Date(new Date(waiting).getTime() - 1).toISOString()].sort()[0] : cursor;
+  const res = await f(base + "/api/support/inbox?" + new URLSearchParams({ ...(since ? { since } : {}), limit: "100" }), { headers });
   if (!res.ok) throw new Error("inbox GET failed: HTTP " + res.status);
   const body = await res.json();
   const list = schools();
   const items = (body.items || []).filter((i) => !opts.school || schoolOf(i, list) === opts.school);
   const known = new Map(store.cases.filter((c) => c.inboxId).map((c) => [c.inboxId, c]));
-  const fresh = items.filter((i) => !known.has(i.id));
+  const still = {};
+  const fresh = items.filter((i) => {
+    if (known.has(i.id)) return false;
+    if (i.door !== "report" || !i.issueNumber) return true;
+    const v = judged((opts.issueOf || issueOf)(i.issueNumber));
+    if (v === "waiting" && i.updatedAt && now() - new Date(i.createdAt || i.updatedAt) < WAIT_DAYS * 86_400_000) still[i.id] = i.updatedAt;
+    return v === "support";
+  });
   const out = { fetched: items.length, created: 0, updated: 0, blocked: 0, patched: 0, cases: [] };
 
   // existing: only a status change touches the row, and only its updatedAt (the remembered status lives in meta)
@@ -136,7 +160,8 @@ export async function runInbox(opts = {}) {
     if (p.ok) out.patched++; else log("inbox: PATCH " + x.inboxId + " failed HTTP " + p.status);
   }
   const next = body.cursor || items.map((i) => i.updatedAt).filter(Boolean).sort().pop();
-  if (next) meta.inboxCursor = next;
+  if (next) meta.inboxCursor = [next, cursor].sort().pop(); // an early read never moves it back
+  meta.inboxWaiting = still;
   store.updated = now().toISOString();
   writeJson(CASES, store); writeJson(META, meta);
   log("inbox: " + out.created + " new (" + out.blocked + " blocked), " + out.updated + " status change(s), " + out.patched + " patched");

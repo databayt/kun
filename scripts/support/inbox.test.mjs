@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { runInbox, schoolOf } from "./inbox.mjs";
+import { judged, runInbox, schoolOf } from "./inbox.mjs";
 import { rawFile } from "./lib.mjs";
 
 const SID = JSON.parse(fs.readFileSync(new URL("./schools/alabidae.json", import.meta.url), "utf8")).schoolId;
@@ -101,4 +101,30 @@ test("blocked text: raw file keeps the text on this Mac, scrubbedText null; dry-
   const s2 = setup([item()]);
   await run(s2, { dryRun: true });
   assert.ok(!fs.existsSync(path.join(s2.dir, "cache")));
+});
+
+test("a report waits for the judge: no second decision, and support still reaches the desk", async () => {
+  const at = "2026-12-05T10:30:00.000Z";
+  const s = setup([item({ door: "report", issueNumber: 7, updatedAt: at })]);
+  const open = (...l) => () => ({ state: "OPEN", labels: l.map((name) => ({ name })) });
+  await run(s, { issueOf: open("report") });
+  assert.equal(read(s, "cases.json").cases.length, 0);
+  assert.deepEqual(read(s, "cases-meta.json").inboxWaiting, { in1: at });
+  assert.ok(!JSON.stringify(read(s, "cases-meta.json")).includes("كلمة السر"), "its text is not kept");
+  assert.equal(s.calls.filter((c) => c.method === "PATCH").length, 0);
+  // judged support: the next read starts before it, and it becomes a case
+  fs.writeFileSync(path.join(s.dir, "cases-meta.json"), JSON.stringify({ inboxCursor: "2026-12-05T10:50:00.000Z", inboxWaiting: { in1: at } }));
+  await run(s, { issueOf: open("report", "support") });
+  assert.equal(new URL(s.calls.filter((c) => c.method === "GET").pop().url).searchParams.get("since"), "2026-12-05T10:29:59.999Z");
+  assert.equal(read(s, "cases.json").cases.length, 1);
+  assert.deepEqual(read(s, "cases-meta.json").inboxWaiting, {});
+});
+
+test("taken, held and closed reports are not the desk's; a silent GitHub means ask again", () => {
+  const i = (state, ...l) => ({ state, labels: l.map((name) => ({ name })) });
+  assert.equal(judged(i("OPEN", "accepted")), "other");
+  assert.equal(judged(i("OPEN", "needs-human")), "other");
+  assert.equal(judged(i("CLOSED", "report")), "other");
+  assert.equal(judged(i("OPEN", "needs-human", "support")), "support");
+  assert.equal(judged(null), "waiting");
 });
