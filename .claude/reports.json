@@ -1,8 +1,10 @@
 {
-  "$comment": "The report judge in the Kun app (kun#373, machine#174). The app runs it only on a computer where this file exists and enabled is true, so one Mac judges and teammates' apps never race it. An auto_* switch that is false = shadow for that verdict: it goes to the local log only. take means investigate: a fix still needs a test that failed before it (scripts/reports/fix.mjs, gate.mjs). service_repos: reports read from report.databayt.org; repos: from GitHub search; fix_repos: where a fix may be made. fence_paths adds to the fixed list in gate.mjs. ship: the nightly release (ship.mjs), off until the rollback drill has passed. Confidence is the model's 0-10; thresholds come from scripts/reports/replay.mjs.",
+  "$comment": "The report loop (kun#373, machine#174), for every registered machine. This file is the source; `node scripts/reports/publish.mjs` sends it to the report service, and the machines read it there each minute. since: a report opened before it is out, whatever its state. An auto_* switch that is false = shadow for that verdict: it goes to the log only. take means investigate: a fix still needs a test that failed before it (scripts/reports/fix.mjs, gate.mjs). service_repos: reports read from report.databayt.org; github_repos: from GitHub search, for apps that do not use the service yet; fix_repos: where a fix may be made. fence_paths adds to the fixed list in gate.mjs. ship: the nightly release (ship.mjs), off until the rollback drill has passed. repos stays EMPTY: Kun 0.3.18 and older read it, judge by the old rules, and switch off when it is empty.",
   "enabled": true,
-  "repos": ["hogwarts"],
+  "since": "2026-12-15T00:00:00+02:00",
+  "repos": [],
   "service_repos": ["hogwarts"],
+  "github_repos": ["hogwarts"],
   "fix_repos": ["hogwarts"],
   "tick_minutes": 10,
   "auto_reject": false,

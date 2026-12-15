@@ -143,7 +143,7 @@ const setOpen = (v) => { fs.writeFileSync(`${OPEN}.tmp`, JSON.stringify(v, null,
 
 async function shipped(repo, short, fixes) {
   for (const f of fixes) {
-    lib.setWork(repo, f.number, { stage: "shipped", why: `Live in ${short}` });
+    await lib.setWork(repo, f.number, { stage: "shipped", why: `Live in ${short}` });
     lib.labels(repo, f.number, ["status:review"], ["status:in-progress"]);
     lib.comment(repo, f.number, `Live on production in ${short} (fix ${f.commit.slice(0, 9)}).\n\n- [x] A test that failed before the fix passes after it: \`${f.test}\`\n- [x] The site was healthy after the release\n\nالإصلاح متاح الآن على المنصة.`);
     log(`${repo}#${f.number} ${(await tellReporter(f.number)) ? "reporter told" : "no reporter to tell"}`);
@@ -156,18 +156,18 @@ async function goBack(dir, open, trouble) {
   const now = (await getJson(lib.config().ship.health))?.commit;
   if (theirs(open, now)) {
     log(`someone deployed ${now} meanwhile: nothing is rolled back`);
-    lib.pause(`The release ${short} failed (${trouble}), and someone deployed ${now} over it`);
+    await lib.pause(`The release ${short} failed (${trouble}), and someone deployed ${now} over it`);
     return true;
   }
   const r = lib.tryRun(path.join(dir, "scripts/rollback-cloudflare.sh"), ["to", before, live], { cwd: dir, timeout: 20 * 60_000 });
   log(r.ok ? `rolled back to ${live}` : `ROLLBACK FAILED\n${r.out.slice(-2000)}`);
-  lib.pause(r.ok ? `The release ${short} was rolled back: ${trouble}` : `The release ${short} failed and the rollback failed too: ${trouble}`);
+  await lib.pause(r.ok ? `The release ${short} was rolled back: ${trouble}` : `The release ${short} failed and the rollback failed too: ${trouble}`);
   return r.ok;
 }
-function failed(repo, fixes, deployed, trouble) {
+async function failed(repo, fixes, deployed, trouble) {
   for (const f of fixes) {
-    const v = afterFailure(lib.readWork(repo, f.number) ?? {}, deployed, trouble);
-    lib.setWork(repo, f.number, v);
+    const v = afterFailure(lib.stateOf(repo, f.number) ?? {}, deployed, trouble);
+    await lib.setWork(repo, f.number, v);
     if (v.stage !== "held") continue;
     if (deployed) lib.tryRun("gh", ["issue", "reopen", String(f.number), "--repo", `databayt/${repo}`]);
     lib.labels(repo, f.number, ["needs-human"], ["status:in-progress"]);
@@ -186,7 +186,7 @@ async function recover() {
   if (what === "finish" && !open.drill) await shipped(open.repo, open.short, open.fixes);
   if (what === "back" || (what === "finish" && open.drill)) {
     const ok = await goBack(dir, open, wrong ?? "a drill that stopped half way");
-    failed(open.repo, open.fixes, true, wrong ?? "a drill that stopped half way");
+    await failed(open.repo, open.fixes, true, wrong ?? "a drill that stopped half way");
     if (!ok) return 1; // the note stays, so the next look tries again
   }
   fs.rmSync(OPEN, { force: true });
@@ -196,10 +196,11 @@ async function recover() {
 async function release({ dry, drill }) {
   const cfg = lib.config().ship;
   const repo = cfg.repo ?? "hogwarts", dir = lib.repoDir(repo);
+  lib.sh("git", ["-C", dir, "fetch", "-q", "origin", "main"]); // a fix may come from another machine
   let fixes = drill ? [] : pick(lib.allWork(), repo, cfg.max_fixes);
   const live = (await getJson(cfg.health))?.commit ?? null;
   const known = !!live && lib.tryRun("git", ["-C", dir, "rev-parse", "--verify", "--quiet", `${live}^{commit}`]).ok;
-  const why = blocked({ paused: lib.paused(), enabled: cfg.enabled, drill, fixes: fixes.length, mains: onMains(), freeGb: freeGb(), minFreeGb: cfg.min_free_gb, live, known });
+  const why = blocked({ paused: (await lib.unsentPause()) ?? lib.paused(), enabled: cfg.enabled, drill, fixes: fixes.length, mains: onMains(), freeGb: freeGb(), minFreeGb: cfg.min_free_gb, live, known });
   if (why) { log(`not tonight: ${why}`); return fixes.length && !dry ? (lib.notify("Kun: no release tonight", why), 0) : 0; }
   // a site that is unwell already would be blamed on the fix, and rolled back to the same trouble
   const unwell = await look(cfg.health, live);
@@ -216,13 +217,13 @@ async function release({ dry, drill }) {
     }
     if (!bad) break;
     log(`${repo}#${bad.number} fails its test on the live code`);
-    if (!dry) { lib.setWork(repo, bad.number, { stage: "held", why: "Its test fails on the code that is live" }); lib.labels(repo, bad.number, ["needs-human"], ["status:in-progress"]); }
+    if (!dry) { await lib.setWork(repo, bad.number, { stage: "held", why: "Its test fails on the code that is live" }); lib.labels(repo, bad.number, ["needs-human"], ["status:in-progress"]); }
     fixes = fixes.filter((f) => f !== bad);
   }
   const { commit, took, left, there } = r;
   for (const f of left) {
     log(`${repo}#${f.number} does not apply to the live code; it ships with the next normal deploy`);
-    if (!dry) lib.setWork(repo, f.number, { why: "It needs code that is not live yet, so it ships with the next normal deploy" });
+    if (!dry) await lib.setWork(repo, f.number, { why: "It needs code that is not live yet, so it ships with the next normal deploy" });
   }
   for (const f of there) log(`${repo}#${f.number} is live already, from a normal deploy`);
   if (!dry) await shipped(repo, live, there);
@@ -275,14 +276,13 @@ async function release({ dry, drill }) {
   }
   if (!trouble) {
     log(`live: ${short}`);
-    lib.tryRun("git", ["-C", dir, "push", "origin", "main"]);
     await shipped(repo, short, took);
     fs.rmSync(OPEN, { force: true });
     return 0;
   }
   log(`FAILED: ${trouble}`);
   const back = open.sent ? await goBack(dir, open, trouble) : true;
-  failed(repo, took, open.sent, trouble);
+  await failed(repo, took, open.sent, trouble);
   if (back) fs.rmSync(OPEN, { force: true });
   return 1;
 }
@@ -290,10 +290,13 @@ async function release({ dry, drill }) {
 async function main([cmd, ...flags]) {
   if (!["run", "drill", "recover"].includes(cmd)) { console.error("usage: ship.mjs run [--dry] | drill | recover"); return 2; }
   if (!lib.lock("ship")) { console.log("another release is running"); return 0; }
+  await lib.refresh();
   if (!flags.includes("--dry")) {
+    if (!(await lib.claim(`ship:${lib.config().ship.repo ?? "hogwarts"}`, 7200))) { console.log("another machine is releasing"); return 0; }
     const code = await recover();
     if (code || cmd === "recover") return code;
   }
-  return release({ dry: flags.includes("--dry"), drill: cmd === "drill" });
+  try { return await release({ dry: flags.includes("--dry"), drill: cmd === "drill" }); }
+  finally { if (!flags.includes("--dry")) await lib.release(`ship:${lib.config().ship.repo ?? "hogwarts"}`); }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) process.exitCode = await main(process.argv.slice(2));

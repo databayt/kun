@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { byUrgency, clean, cramped, lastJson, newFailures, remembered, startable } from "./fix.mjs";
+import { byUrgency, clean, cramped, land, lastJson, newFailures, remembered, startable } from "./fix.mjs";
+import { inScope } from "./lib.mjs";
 
 test("a model's words are one clean short line before they are printed", () => {
   assert.equal(clean("Students see the exam.\n\nCloses #1 @everyone `rm -rf`"), "Students see the exam. Closes 1 everyone rm -rf");
@@ -50,4 +52,49 @@ test("old type errors are remembered for the same commit and one day only", () =
   assert.equal(remembered(f, "abc", 1000 + 86_400_000), null);
   fs.writeFileSync(f, "{broken");
   assert.equal(remembered(f, "abc"), null);
+});
+
+test("an issue from before the cutoff is out, and with no cutoff nothing is in", () => {
+  const since = "2026-12-15T00:00:00+02:00";
+  assert.equal(inScope("2026-12-14T21:59:59Z", since), false);
+  assert.equal(inScope("2026-12-14T22:00:00Z", since), true);
+  assert.equal(inScope("2026-12-15T12:49:02Z", undefined), false);
+  assert.equal(inScope("2026-12-15T12:49:02Z", "soon"), false);
+});
+
+test("a fix lands on main as one commit, past another machine's push, and touches nobody's files", () => {
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), "land-"));
+  const run = (dir, ...a) => execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.hooksPath=/dev/null", ...a], { encoding: "utf8" }).trim();
+  const names = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" };
+  const old = Object.fromEntries(Object.keys(names).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, names);
+  try {
+    const bare = path.join(top, "origin.git"), here = path.join(top, "here"), there = path.join(top, "there");
+    execFileSync("git", ["init", "-q", "--bare", "-b", "main", bare]);
+    execFileSync("git", ["clone", "-q", bare, here], { stdio: "ignore" });
+    fs.writeFileSync(path.join(here, "a.txt"), "one\ntwo\n\n");
+    run(here, "add", "-A"); run(here, "commit", "-q", "-m", "base"); run(here, "push", "-q", "origin", "HEAD:refs/heads/main");
+    execFileSync("git", ["clone", "-q", bare, there]);
+    fs.writeFileSync(path.join(here, "a.txt"), "one\nTWO\n\n");
+    const patch = path.join(top, "fix.patch");
+    run(here, "diff", `--output=${patch}`);
+    // the fixer's clone: somebody is editing the same file and has a commit of their own that is not pushed
+    fs.writeFileSync(path.join(here, "a.txt"), "half an edit\n");
+    fs.writeFileSync(path.join(here, "mine.txt"), "not ready\n");
+    run(here, "add", "mine.txt"); run(here, "commit", "-q", "-m", "unpushed");
+    const head = run(here, "rev-parse", "HEAD");
+    // another machine pushes first
+    fs.writeFileSync(path.join(there, "b.txt"), "theirs\n");
+    run(there, "add", "-A"); run(there, "commit", "-q", "-m", "theirs"); run(there, "push", "-q", "origin", "HEAD:refs/heads/main");
+    const c = land(here, patch, "fix: it");
+    assert.equal(run(bare, "rev-parse", "main"), c);
+    assert.equal(run(bare, "ls-tree", "--name-only", "main"), "a.txt\nb.txt"); // not mine.txt
+    assert.equal(execFileSync("git", ["-C", bare, "show", "main:a.txt"], { encoding: "utf8" }), "one\nTWO\n\n");
+    assert.equal(fs.readFileSync(path.join(here, "a.txt"), "utf8"), "half an edit\n");
+    assert.equal(run(here, "rev-parse", "HEAD"), head);
+    assert.throws(() => land(here, patch, "again"), /main moved/);
+  } finally {
+    for (const [k, v] of Object.entries(old)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    fs.rmSync(top, { recursive: true, force: true });
+  }
 });
