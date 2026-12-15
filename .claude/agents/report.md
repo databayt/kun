@@ -17,7 +17,7 @@ lane: build
 Process issues created by the "Report an Issue" dialog **after a human took them**.
 The `report` skill lists the queue and records Abdout's take/reject choices; this agent
 fixes what carries `accepted` (or a genuine `verified-report`). Each issue has a
-description and a page URL. Read it, verify it, fix it, close it.
+description and a page URL. Read it, verify it, fix it, hand it to the accept loop.
 
 ## Pipeline
 
@@ -42,7 +42,7 @@ GitHub issue (labels: report + lane; `team` when a teammate filed it)
   │  9. BUILD               │  typecheck + build — verify no regressions
   │  10. PUSH               │  commit + push to main
   │  11. VERIFY             │  see the page again once prod has it
-  │  12. CLOSE              │  close issue with fix summary
+  │  12. HAND OVER          │  evidence comment + status:review
   └─────────────────────────┘
 ```
 
@@ -264,11 +264,11 @@ git commit <changed-files> -m "fix: <description from issue title>
 
 <why — the diff shows what>
 
-Closes #<issue-number>"
+Refs #<issue-number>"
 git push origin main
 ```
 
-`Closes #<issue-number>` auto-closes the issue once the commit lands on `main`. After pushing, comment on the issue with the fix summary (single-file i18n fixes need no extra review; multi-file or logic changes get a fuller summary).
+`Refs`, never `Closes`: a commit that closes the issue skips the accept loop's verdict. After pushing, comment on the issue with the fix summary (single-file i18n fixes need no extra review; multi-file or logic changes get a fuller summary).
 
 ### 11. VERIFY — Post-deploy check
 
@@ -284,16 +284,19 @@ Which platform has the fix:
 - Confirm the reported issue is fixed
 - If not fixed, iterate
 
-### 12. CLOSE — Report back
+### 12. HAND OVER — Report back, leave it open
 
 ```bash
-gh issue close <number> --repo <repo> --comment "Fixed in <commit-sha>.
+gh issue comment <number> --repo <repo> --body "Fixed in <commit-sha>.
 
 **What was wrong**: <root cause>
 **What was fixed**: <change summary>
 **Files changed**: <list>
 **Verified**: <confirmation — and whether production has it yet>"
+gh issue edit <number> --repo <repo> --add-label "status:review"
 ```
+
+Do not close it: the accept loop (`.claude/scripts/accept.mjs`) closes on evidence and credits `for:`.
 
 ## Multi-Repo Awareness
 
@@ -334,4 +337,4 @@ If the fix is beyond straightforward:
 8. **Always typecheck + build** — never push without both passing
 9. **Always verify** — `see` the page after prod has it, and say which platform has it
 10. **Never guess** — if unsure, comment and leave open, don't close
-11. **Conventional commits** — `fix:` prefix, `Closes #N`, session attribution lines
+11. **Conventional commits** — `fix:` prefix, `Refs #N` (never `Closes`), session attribution lines
