@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { byUrgency, clean, cramped, free, handled, land, lastJson, newFailures, remembered, startable } from "./fix.mjs";
+import { byUrgency, clean, cramped, free, handled, land, lastJson, newFailures, remembered, startable, wholeFiles } from "./fix.mjs";
 import { inScope } from "./lib.mjs";
 
 test("a model's words are one clean short line before they are printed", () => {
@@ -107,4 +107,16 @@ test("a fix lands on main as one commit, past another machine's push, and touche
     for (const [k, v] of Object.entries(old)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
     fs.rmSync(top, { recursive: true, force: true });
   }
+});
+
+test("the reviewer gets the changed files in full, and a cut one says so", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "whole-"));
+  try {
+    fs.writeFileSync(path.join(root, "a.ts"), "register()\n");
+    fs.writeFileSync(path.join(root, "b.ts"), "x".repeat(50));
+    const out = wholeFiles(root, ["a.ts", "gone.ts", "b.ts"], 20);
+    assert.match(out, /<file path="a.ts">\nregister\(\)/);
+    assert.match(out, /x{20}\n\[cut here: the file goes on\]/);
+    assert.ok(!out.includes("gone.ts"), "a deleted file has no text to show");
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
