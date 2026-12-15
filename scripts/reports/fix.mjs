@@ -54,14 +54,15 @@ export const newFailures = (before, after) => after.filter((x) => !before.includ
 
 // ---- the copy of the repo ----------------------------------------------------------------------------------
 
-function copyOf(repo, n) {
+/** A copy of the code at `ref`, with its own git. `key` names the folder. */
+export function copyOf(repo, key, ref = "HEAD") {
   const src = lib.repoDir(repo);
-  const work = path.join(lib.CACHE, `${repo}-${n}`);
+  const work = path.join(lib.CACHE, `${repo}-${key}`);
   const gitDir = `${work}.git`; // outside the copy: a git folder the agent could write to would run its code in our git calls
   for (const p of [work, gitDir]) fs.rmSync(p, { recursive: true, force: true });
   fs.mkdirSync(work, { recursive: true });
   const have = [...EXPORT, ...fs.readdirSync(src).filter((f) => /^vitest\.config\.m?ts$/.test(f))].filter((f) => fs.existsSync(path.join(src, f)));
-  const base = lib.sh("git", ["-C", src, "rev-parse", "HEAD"]);
+  const base = lib.sh("git", ["-C", src, "rev-parse", `${ref}^{commit}`]);
   lib.sh("bash", ["-c", 'set -o pipefail; git -C "$1" archive "$2" -- "${@:4}" | tar -x -C "$3"', "_", src, base, work, ...have]);
   // a real folder of links, not one link: vite writes its temporary config in here, and it may not write in the repo's own
   const modules = path.join(src, "node_modules");
@@ -86,7 +87,7 @@ function undo(w, files) {
 
 // ---- tests and types, always in the sandbox ----------------------------------------------------------------
 
-function vitest(w, args) {
+export function vitest(w, args) {
   const out = path.join(w.work, ".tmp/result.json");
   fs.rmSync(out, { force: true });
   const r = runNode(w.work, w.modules, ["node_modules/vitest/vitest.mjs", ...args, "--reporter=json", `--outputFile=${out}`, "--reporter=default"]);
