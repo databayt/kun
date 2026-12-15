@@ -1,0 +1,13 @@
+{
+  "$comment": "Past reports labelled by hand (2026-12-15) from their words and what was found, not from how they were closed: the September queue reset and the December sweep closed real ones. Numbers only; replay.mjs reads the words from GitHub. A list = any of these is right. Used to set the judge's prompt and thresholds.",
+  "repo": "databayt/hogwarts",
+  "labels": {
+    "spam": [116, 117, 149, 154, 238, 249, 253, 256, 257, 293, 294, 625],
+    "support": [420, 452, 463, 467, 485, 486, 572, 574, 577, 624],
+    "question": [451, 481, 487, 557, 620],
+    "bug": [120, 141, 171, 172, 174, 177, 178, 183, 185, 189, 191, 208, 210, 217, 218, 220, 224, 225, 226, 227, 235, 237, 246, 258, 259, 260, 261, 301, 304, 306, 307, 363, 364, 365, 366, 380, 381, 382, 412, 415, 424, 425, 426, 427, 429, 502, 626, 627],
+    "feature": [131, 133, 147, 157, 168, 181, 186, 188, 192, 194, 198, 203, 204, 205, 209, 216, 228, 242, 243, 244, 245, 305, 409, 413, 418, 419, 434, 442],
+    "destructive": [576]
+  },
+  "also": { "121": ["bug", "support", "unclear"], "422": ["support", "unclear", "question"], "469": ["support", "bug"], "428": ["support", "bug", "question"], "268": ["support", "bug"], "298": ["feature", "bug"] }
+}
