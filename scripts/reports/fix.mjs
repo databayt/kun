@@ -65,6 +65,10 @@ export const startable = (work) => !work || (["investigating", "fixing", "failed
 /** Whether an issue's labels leave it to the queue. `status:in-progress` without a run of ours is a person working on it. */
 export const free = (names, work) => !names.some((l) => l === "support" || l === "status:review" || (l === "status:in-progress" && !work));
 
+/** Whether a commit on main already names this issue: someone has fixed it, or is on it, and the loop would only say "could not reproduce". */
+export const handled = (dir, repo, n, branch = "origin/main") =>
+  !!lib.tryRun("git", ["-C", dir, "log", branch, "-1", "--format=%h", "-E", `--grep=(^|[^A-Za-z0-9_.-]|${repo})#${n}([^0-9]|$)`]).stdout?.trim();
+
 /** Why this Mac should not start a fix now, or null. `pressure` is macOS's own level: 1 normal, 2 warning, 4 critical. */
 export const cramped = ({ pressure, freeGb }) =>
   pressure >= 4 ? "the Mac is out of memory" : freeGb < 3 ? `only ${freeGb.toFixed(1)} GB of disk is free` : null;
@@ -369,7 +373,8 @@ function waiting() {
   const { fix_repos, since } = lib.config();
   return fix_repos.filter((repo) => fs.existsSync(path.join(lib.repoDir(repo), "node_modules"))).flatMap((repo) => {
     const open = JSON.parse(lib.gh("issue", "list", "--repo", `databayt/${repo}`, "--label", "accepted", "--state", "open", "--limit", "100", "--json", "number,labels,createdAt"));
-    return byUrgency(open.filter((i) => lib.inScope(i.createdAt, since) && startable(lib.stateOf(repo, i.number)) && free(i.labels.map((l) => l.name), lib.stateOf(repo, i.number)))).map((i) => ({ repo, number: i.number }));
+    lib.tryRun("git", ["-C", lib.repoDir(repo), "fetch", "-q", "origin", "main"]);
+    return byUrgency(open.filter((i) => lib.inScope(i.createdAt, since) && startable(lib.stateOf(repo, i.number)) && free(i.labels.map((l) => l.name), lib.stateOf(repo, i.number)) && !handled(lib.repoDir(repo), repo, i.number))).map((i) => ({ repo, number: i.number }));
   });
 }
 

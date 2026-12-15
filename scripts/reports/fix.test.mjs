@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { byUrgency, clean, cramped, free, land, lastJson, newFailures, remembered, startable } from "./fix.mjs";
+import { byUrgency, clean, cramped, free, handled, land, lastJson, newFailures, remembered, startable } from "./fix.mjs";
 import { inScope } from "./lib.mjs";
 
 test("a model's words are one clean short line before they are printed", () => {
@@ -82,6 +82,9 @@ test("a fix lands on main as one commit, past another machine's push, and touche
     fs.writeFileSync(path.join(here, "a.txt"), "one\ntwo\n\n");
     run(here, "add", "-A"); run(here, "commit", "-q", "-m", "base"); run(here, "push", "-q", "origin", "HEAD:refs/heads/main");
     execFileSync("git", ["clone", "-q", bare, there]);
+    // an issue a commit on main names is somebody's already; the same number in another repo, or a longer number, is not
+    run(there, "commit", "-q", "--allow-empty", "-m", "fix: x\n\nRefs databayt/hogwarts#62\nRefs #7\nRefs databayt/kun#9"); run(there, "push", "-q", "origin", "HEAD:refs/heads/main"); run(here, "fetch", "-q");
+    assert.deepEqual([62, 7, 9, 6, 2].map((n) => handled(here, "hogwarts", n)), [true, true, false, false, false]);
     fs.writeFileSync(path.join(here, "a.txt"), "one\nTWO\n\n");
     const patch = path.join(top, "fix.patch");
     run(here, "diff", `--output=${patch}`);
