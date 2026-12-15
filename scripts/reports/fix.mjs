@@ -27,6 +27,7 @@ import { runNode } from "./sandbox.mjs";
 
 const ROUNDS = 3;
 const EXPORT = ["src", "prisma", "package.json", "tsconfig.json", "components.json", "postcss.config.mjs"];
+const TRIES = 3; // a run that broke or was killed is started again this often, then it waits for a person
 const PARKED = 75; // kun-claude: over the budget or the plan's limit
 
 class Held extends Error {}
@@ -53,6 +54,18 @@ export const byUrgency = (issues) => {
 
 /** Failures that were not there before the fix. */
 export const newFailures = (before, after) => after.filter((x) => !before.includes(x));
+
+/** Whether the queue may start this report: it is new, or an earlier run broke or was killed. Asked under the fix lock, so a run
+ *  that still says investigating or fixing has no process behind it. */
+export const startable = (work) => !work || (["investigating", "fixing", "failed"].includes(work.stage) && (work.tries ?? 1) < TRIES);
+
+/** Why this Mac should not start a fix now, or null. `pressure` is macOS's own level: 1 normal, 2 warning, 4 critical. */
+export const cramped = ({ pressure, freeGb }) =>
+  pressure >= 4 ? "the Mac is out of memory" : freeGb < 3 ? `only ${freeGb.toFixed(1)} GB of disk is free` : null;
+const machine = () => {
+  const s = fs.statfsSync(lib.HOME);
+  return { pressure: Number(lib.tryRun("sysctl", ["-n", "kern.memorystatus_vm_pressure_level"]).stdout) || 1, freeGb: (s.bavail * s.bsize) / 1e9 };
+};
 
 // ---- the copy of the repo ----------------------------------------------------------------------------------
 
@@ -107,10 +120,17 @@ function typeErrors(w) {
   return errors;
 }
 
+/** The type errors of one commit do not change, and looking takes minutes: kept for a day, for the latest commit only. */
+export function remembered(file, key, now = Date.now()) {
+  try { const v = JSON.parse(fs.readFileSync(file, "utf8")); return v.key === key && now - v.at < 86_400_000 && Array.isArray(v.errors) ? v.errors : null; } catch { return null; }
+}
+
 /** What is broken with the change and was not without it. The base is checked only when something is broken. */
-function breaks(w, look) {
+function breaks(w, look, memo = null) {
   const after = look();
   if (after.length === 0) return [];
+  const known = memo && remembered(memo, w.base);
+  if (known) return newFailures(known, after);
   w.git("add", "-A");
   const tree = w.git("write-tree");
   const files = changed(w);
@@ -118,6 +138,7 @@ function breaks(w, look) {
   const before = look();
   w.git("read-tree", tree);
   w.git("checkout-index", "-a", "-f");
+  if (memo) fs.writeFileSync(memo, JSON.stringify({ key: w.base, at: Date.now(), errors: before }));
   return newFailures(before, after);
 }
 
@@ -225,13 +246,16 @@ function commitOnMain(repo, n, files, patch, summary) {
 
 export async function fixOne(repo, n, { dry = false, words = null, ref = "HEAD" } = {}) {
   const cfg = lib.config();
+  const tight = cramped(machine());
+  if (tight) return console.log(`${repo}#${n} later: ${tight}`), "later";
+  const tries = (lib.readWork(repo, n)?.tries ?? 0) + 1;
   const w = copyOf(repo, n, ref);
   const log = (stage, why, extra = {}) => { console.log(`${repo}#${n} ${stage}: ${why}`); if (!dry) lib.setWork(repo, n, { stage, why, ...extra }); };
   const keep = path.join(lib.STATE, "work", `${repo}-${n}.diff`);
   try {
     const r = words ? { ref: null, title: "a made-up report", state: "OPEN", words, images: [] } : await reportOf(repo, n, w.work);
     if (r.state !== "OPEN") throw new Held("the issue is closed");
-    if (!dry) lib.setWork(repo, n, { ref: r.ref, title: r.title, commit: null, files: [], diff: null });
+    if (!dry) lib.setWork(repo, n, { ref: r.ref, title: r.title, tries, commit: null, files: [], diff: null });
     log("investigating", "Looking for the cause");
 
     const test = `src/tests/reports/issue-${n}.test.tsx`;
@@ -271,7 +295,7 @@ export async function fixOne(repo, n, { dry = false, words = null, ref = "HEAD" 
     if (early) throw new Held(`Fixed, not shipped: ${early}`);
     const code = files.filter((f) => f !== test);
     facts.related = breaks(w, () => failing(vitest(w, ["related", "--run", ...code]).json)).length === 0;
-    facts.types = breaks(w, () => typeErrors(w)).length === 0;
+    facts.types = breaks(w, () => typeErrors(w), path.join(lib.CACHE, `types-${repo}.json`)).length === 0;
     const review = lastJson(ask(w, { model: "opus", tools: "", prompt: reviewPrompt(r, diff) }));
     facts.review = review?.verdict;
     const no = gate(facts);
@@ -279,7 +303,7 @@ export async function fixOne(repo, n, { dry = false, words = null, ref = "HEAD" 
 
     if (dry) { console.log(`${repo}#${n} would commit: ${clean(said.summary)}\n${files.join("\n")}\ndiff: ${w.work}.diff`); return "tonight"; }
     const patch = `${w.work}.patch`;
-    fs.writeFileSync(patch, `${w.git("diff", "--cached", "--binary", "HEAD")}\n`);
+    w.git("diff", "--cached", "--binary", `--output=${patch}`, "HEAD"); // straight to the file: trimmed text is a broken patch
     const commit = commitOnMain(repo, n, files, patch, clean(said.summary));
     fs.rmSync(patch, { force: true });
     log("tonight", clean(found.why, 300), { commit, summary: clean(said.summary) });
@@ -289,8 +313,9 @@ export async function fixOne(repo, n, { dry = false, words = null, ref = "HEAD" 
   } catch (e) {
     if (e instanceof Later) { console.log(`${repo}#${n} later: ${e.message}`); if (!dry) fs.rmSync(path.join(lib.STATE, "work", `${repo}-${n}.json`), { force: true }); return "later"; }
     const why = e instanceof Held ? e.message : `The loop broke: ${clean(e.message, 200)}`;
-    log(e instanceof Held ? "held" : "failed", why);
-    if (!dry && !(e instanceof Held)) lib.notify("Kun: the report loop broke", `${repo}#${n}: ${why}`.slice(0, 180)); // our fault, so nothing is said on the issue
+    const again = !(e instanceof Held) && tries < TRIES;
+    log(e instanceof Held ? "held" : again ? "investigating" : "failed", again ? `${why}. It will be tried again` : why, { tries });
+    if (!dry && !(e instanceof Held) && tries >= TRIES) lib.notify("Kun: the report loop broke", `${repo}#${n}: ${why}`.slice(0, 180)); // our fault, so nothing is said on the issue
     if (!dry && e instanceof Held) {
       const lost = /^Not reproduced/.test(why);
       lib.labels(repo, n, ["needs-human", ...(lost ? ["cannot-reproduce"] : [])]);
@@ -318,7 +343,7 @@ async function next() {
 function waiting() {
   return lib.config().fix_repos.flatMap((repo) => {
     const open = JSON.parse(lib.gh("issue", "list", "--repo", `databayt/${repo}`, "--label", "accepted", "--state", "open", "--limit", "100", "--json", "number,labels,createdAt"));
-    return byUrgency(open.filter((i) => !lib.readWork(repo, i.number) && !i.labels.some((l) => /^status:/.test(l.name) || l.name === "support"))).map((i) => ({ repo, number: i.number }));
+    return byUrgency(open.filter((i) => startable(lib.readWork(repo, i.number)) && !i.labels.some((l) => /^status:/.test(l.name) || l.name === "support"))).map((i) => ({ repo, number: i.number }));
   });
 }
 
