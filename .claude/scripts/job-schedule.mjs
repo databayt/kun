@@ -131,10 +131,11 @@ export const parseDf = (out) => {
 }
 
 // ── facts (impure; never throws) ───────────────────────────────────────────
+// /usr/sbin holds ioreg, and a launchd job's PATH leaves it out: without it every daytime tick "cannot tell whether you are away".
 const run = (cmd, args, timeout = 8000) =>
   new Promise((resolve) => {
     try {
-      execFile(cmd, args, { timeout, maxBuffer: 16 * 1024 * 1024, env: { ...process.env, PATH: process.env.PATH + ":/opt/homebrew/bin:/usr/local/bin:" + path.join(os.homedir(), ".local", "bin") } }, (err, stdout) => resolve({ ok: !err, out: String(stdout ?? "") }))
+      execFile(cmd, args, { timeout, maxBuffer: 16 * 1024 * 1024, env: { ...process.env, PATH: process.env.PATH + ":/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin:" + path.join(os.homedir(), ".local", "bin") } }, (err, stdout) => resolve({ ok: !err, out: String(stdout ?? "") }))
     } catch {
       resolve({ ok: false, out: "" })
     }

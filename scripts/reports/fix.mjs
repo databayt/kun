@@ -64,7 +64,7 @@ export const cramped = ({ pressure, freeGb }) =>
   pressure >= 4 ? "the Mac is out of memory" : freeGb < 3 ? `only ${freeGb.toFixed(1)} GB of disk is free` : null;
 const machine = () => {
   const s = fs.statfsSync(lib.HOME);
-  return { pressure: Number(lib.tryRun("sysctl", ["-n", "kern.memorystatus_vm_pressure_level"]).stdout) || 1, freeGb: (s.bavail * s.bsize) / 1e9 };
+  return { pressure: Number(lib.tryRun("/usr/sbin/sysctl", ["-n", "kern.memorystatus_vm_pressure_level"]).stdout) || 1, freeGb: (s.bavail * s.bsize) / 1e9 };
 };
 
 // ---- the copy of the repo ----------------------------------------------------------------------------------
