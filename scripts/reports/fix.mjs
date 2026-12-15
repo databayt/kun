@@ -301,15 +301,23 @@ export async function fixOne(repo, n, { dry = false } = {}) {
   }
 }
 
+/** Works the queue until it is empty, the loop is paused, or the plan has no room. Asked again before each one: a take can come at any time. */
 async function next() {
-  const stop = lib.paused();
-  if (stop) return console.log(`paused by ${stop.by}: ${stop.why}`);
-  for (const repo of lib.config().fix_repos) {
-    const open = JSON.parse(lib.gh("issue", "list", "--repo", `databayt/${repo}`, "--label", "accepted", "--state", "open", "--limit", "100", "--json", "number,labels,createdAt"));
-    const todo = byUrgency(open.filter((i) => !lib.readWork(repo, i.number) && !i.labels.some((l) => /^status:/.test(l.name) || l.name === "support")));
-    if (todo.length) return void (await fixOne(repo, todo[0].number));
+  const tried = new Set();
+  for (let i = 0; i < 10; i++) {
+    const stop = lib.paused();
+    if (stop) return console.log(`paused by ${stop.by}: ${stop.why}`);
+    const one = waiting().find((x) => !tried.has(`${x.repo}#${x.number}`));
+    if (!one) return console.log("nothing to fix");
+    tried.add(`${one.repo}#${one.number}`);
+    if ((await fixOne(one.repo, one.number)) === "later") return;
   }
-  console.log("nothing to fix");
+}
+function waiting() {
+  return lib.config().fix_repos.flatMap((repo) => {
+    const open = JSON.parse(lib.gh("issue", "list", "--repo", `databayt/${repo}`, "--label", "accepted", "--state", "open", "--limit", "100", "--json", "number,labels,createdAt"));
+    return byUrgency(open.filter((i) => !lib.readWork(repo, i.number) && !i.labels.some((l) => /^status:/.test(l.name) || l.name === "support"))).map((i) => ({ repo, number: i.number }));
+  });
 }
 
 async function main([cmd, repo, number, ...flags]) {
