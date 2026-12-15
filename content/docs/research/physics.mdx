@@ -1,0 +1,85 @@
+---
+title: Physics for systems
+description: Hard limits, feedback, noise and flow, and where physics is only a comparison
+---
+
+Physics helps in two ways. Some limits are real: no software gets past the speed of memory. Other ideas, such as feedback and noise, are math that physics worked out first and that fits our systems too.
+
+A company is not a physical system, though. Words like momentum and energy sound exact but measure nothing here, so this page leaves them out.
+
+All figures are from 15 December 2026 unless a date is given.
+
+## The limit on a local model
+
+**Our problem.** The [hardware plan](/docs/hardware) has to choose which models to run on our own machine.
+
+**The idea.** To write one token, the machine reads every active weight from memory. Memory speed sets a ceiling that no setting can beat:
+
+```text
+most tokens per second = memory speed / bytes read per token
+```
+
+**Our numbers.** At 4 bits, a billion weights take about 0.5 GB. The planned machine reads 460 GB a second.
+
+| Model | Read per token | Ceiling |
+| --- | --- | --- |
+| 30B, 3B active | 1.5 GB | about 300 a second |
+| 70B, all active | 40 GB | about 11 a second |
+
+These are ceilings, not forecasts. For a 120B model with 5B active, on a machine reading 614 GB a second, the ceiling is about 245. The hardware page records about 75, or 30% of it.
+
+**What changes.** Before testing a model, do this division. If the ceiling is already too slow, skip the download. Buy memory speed before processor speed.
+
+**Experiment.** Measure one model on the current Mac. *Measure:* the real speed as a share of the ceiling. *Stop:* after one model. Use that share to estimate the rest.
+
+## Retries are a feedback loop
+
+**Our problem.** `seek:ats` failed 182 times in the 14 days to 14 December, every time it ran.
+
+**The idea.** A retry is feedback: the system reacts to its own output. If the reaction ignores the result, the loop never settles. Failures that retry together also arrive together, and the next attempt is harder. The usual cure is to wait longer after each failure, with some randomness. Google's engineers [advise exactly that](https://sre.google/sre-book/addressing-cascading-failures/).
+
+```text
+wait = random between 0 and min(longest wait, first wait × 2^failures)
+```
+
+**Our numbers.** 182 runs in 14 days is 13 a day, all failing. With a wait that doubles from one hour up to a day, the same fault would cost roughly 20 runs.
+
+There are two kinds of failure. A network drop fixes itself, so waiting helps. A missing login never does, so retrying only adds noise.
+
+**What changes.** After a few failures in a row with the same error, a job should stop and ask for a person.
+
+**Experiment.** Stop any job after five failures in a row with the same error, and open one issue. *Measure:* failed runs per week, and hours until a person acts. *Stop:* if a job that would have recovered gets stopped twice in a month, raise the limit.
+
+## Signal and noise
+
+**Our problem.** Daily numbers move all the time. Which moves mean something?
+
+**The idea.** For counts of separate events, chance alone moves the number by about its square root. A change smaller than twice that is usually noise.
+
+```text
+normal range ≈ count ± 2 × sqrt(count)
+```
+
+**Our numbers.** `kun` closed 251 issues in 30 days, or about 59 a week. The normal range is about 44 to 74. A week of 50 isn't a slump and a week of 70 isn't a breakthrough. Issues often close in batches, so the true range is wider still.
+
+A post with 29 views, like one of ours this month, has a range of about 18 to 40. Comparing it with a post that got 35 tells us nothing.
+
+**What changes.** Ignore small moves in small counts. Look at four weeks together, and ask for a cause only when a number leaves its range.
+
+**Experiment.** Draw the normal range on one weekly chart for eight weeks. *Measure:* how many weeks fall outside it. *Stop:* if more than two do, the events aren't separate, and the range has to be set from past weeks instead.
+
+## Stocks and flows
+
+**Our problem.** The Mac often runs short of memory and disk, and cleaning it helps only for a while.
+
+**The idea.** A level changes by what comes in minus what goes out. Emptying a bath doesn't help for long with the tap running.
+
+```text
+level tomorrow = level today + in − out
+```
+
+**Our numbers.** Swap, the disk space used when memory is full, has averaged 83% full since 1 November, across 1,718 readings. It was at 80% or more in 81% of them. Free disk has been as low as 0.2 GB. On 15 December 9 sessions were open.
+
+**What changes.** Set the flow, not the level. A limit on open sessions and a regular clean keep the level down, and a single clean does not. The same holds for open issues and unpublished drafts: 135 answered drafts are waiting for review, so writing more only adds to the pile.
+
+**Experiment.** Keep to 5 sessions at once for one week. *Measure:* the share of readings with swap at 80% or more. *Stop:* if it is still above half, sessions aren't the main cause, so look at the jobs.

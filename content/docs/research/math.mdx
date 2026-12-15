@@ -1,0 +1,110 @@
+---
+title: Math for decisions
+description: Small samples, message tests, beliefs that update and expected value, worked through with databayt's own numbers
+---
+
+Our numbers are small: three schools in conversation, two of them in trial, ten reviewed decisions. Small numbers mislead easily, and the math here is mostly about how far to trust them.
+
+All figures are from 15 December 2026 unless a date is given.
+
+## How sure is a small sample
+
+**Our problem.** The sales file says 2 of 3 qualified schools got their own site. That is 67%, but it can't be a forecast after three schools.
+
+**The idea.** A percentage from a few cases is one draw from a range of possible truths. The [Wilson interval](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval) gives that range. The scorecard prints it beside every ratio.
+
+```text
+p  = k / n          z = 1.96
+low, high = (p + z²/2n ± z·sqrt(p(1−p)/n + z²/4n²)) / (1 + z²/n)
+```
+
+**Our numbers.**
+
+| Ratio | Plain | 95% range |
+| --- | --- | --- |
+| Schools set up after qualifying | 2 of 3 | 21% to 94% |
+| Qualified after replying | 3 of 3 | 44% to 100% |
+| Decisions judged right | 8 of 10 | 49% to 94% |
+| Sudan textbooks verified | 21 of 120 | 12% to 25% |
+
+The formula assumes each case is separate and alike. Ours are only roughly so. All three schools were brought in by people who know them, so these rates say nothing about a school that gets a cold message.
+
+**What changes.** Say "2 of 3", never "67%", until there are at least 30 cases. Compare two ratios only when their ranges are clearly apart.
+
+**Experiment.** Put the range beside every ratio in the weekly review for four weeks. *Measure:* how many decisions cited a ratio with its sample. *Stop:* if none did by week four, the range is decoration, so drop it from the review.
+
+## How many messages a test needs
+
+**Our problem.** The [outreach line](/docs/sales/outreach) scores its messages after every 10 sends, and picks a winner between two versions with 10 sends each.
+
+**The idea.** Before a test, work out how many cases it takes to see the difference you care about. With `p₁` and `p₂` as the two reply rates, for a test that finds a real difference 80% of the time:
+
+```text
+m = (p₁ + p₂) / 2
+a = 1.96 · sqrt(2m(1−m))
+b = 0.84 · sqrt(p₁(1−p₁) + p₂(1−p₂))
+n per version ≈ (a + b)² / (p₁ − p₂)²
+```
+
+**Our numbers.** These are calculated, not observed. No opener from the current line has been recorded as sent.
+
+| Reply rates | Sends per version |
+| --- | --- |
+| 5% against 10% | 435 |
+| 10% against 20% | 199 |
+| 10% against 30% | 62 |
+| 10% against 50% | 20 |
+
+We have 174 reachable schools. Split in two, that is 87 per version, enough to notice only a very large difference. At 10 per version, even 10% against 50% would often be missed.
+
+Silence says something too. After `n` sends with no reply, the true rate is probably below `3/n`. This [rule of three](https://en.wikipedia.org/wiki/Rule_of_three_(statistics)) works best above 30 sends. Zero replies from 30 means the rate is likely under 10%.
+
+**What changes.**
+
+- Send one good message to everyone. Don't split the list to compare wording.
+- Use the digest after 10 sends to catch breakage, such as a wrong number or a blocked account. Don't use it to pick a winner.
+- If you do test, test something big: a different offer or channel, not a different opening line.
+
+**Experiment.** Send the current opener to the next 60 schools without changing it. *Measure:* replies out of delivered. *Stop:* if there are no replies after 30 deliveries, change the offer or the channel.
+
+## Update a belief, don't replace it
+
+**Our problem.** The pipeline value uses assumed chances for each stage, such as 60% for a trial that reaches a quote. Real results are arriving in ones and twos. The file keeps the assumption until 30 schools have been reached, then switches.
+
+**The idea.** Bayes' rule mixes the two, and the weight moves to the evidence as it grows. Write the assumption as if it were a few past cases:
+
+```text
+belief = (assumed successes + real successes)
+         / (assumed cases + real cases)
+```
+
+**Our numbers.** Say the 60% is worth 10 imaginary cases, 6 of them successes. So far 0 of 2 trials has reached a quote:
+
+```text
+(6 + 0) / (10 + 2) = 50%
+```
+
+The belief moves from 60% to 50%. Two cases should move it a little, not all the way to zero. The weight of 10 is our choice, and it should be written next to the number.
+
+**What changes.** Every assumed rate gets a weight, and each real result updates it. No switch at 30 is needed.
+
+**Experiment.** Calculate the pipeline value both ways for one quarter. *Measure:* which came closer to the money collected. *Stop:* at the end of the quarter, keep the closer one.
+
+## What a lead is worth
+
+**Our problem.** With 174 reachable schools, is it better to message them or to find more?
+
+**The idea.** Expected value is the chance times the prize, added up over every try.
+
+**Our numbers.** The funnel file assumes 1 paying school for every 280 messaged. That is an assumption, not a measurement. The minimum price is 6,000 SAR a year.
+
+| | |
+| --- | --- |
+| Expected paying schools from 174 | 0.6 |
+| Chance of at least one | 46% |
+| Schools needed for an 80% chance | about 450 |
+| Expected first-year value per school | about 21 SAR |
+
+**What changes.** 21 SAR is the most a cold contact is worth in its first year at these rates, so finding and messaging one has to cost less than that. Schools that come through people we know have done far better so far: three of three replied and qualified, though that count holds only schools already in conversation. Ask each trial school for one introduction before buying or scraping more contacts.
+
+**Experiment.** Ask both trial schools to introduce one other school each. *Measure:* introductions that lead to a conversation. *Stop:* after both have been asked twice.

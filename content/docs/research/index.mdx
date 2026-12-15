@@ -1,0 +1,84 @@
+---
+title: Measure first
+description: How databayt uses math, operations research, first principles and physics to decide, and how to tell a number from a guess
+---
+
+Databayt decides with numbers. A claim without one is an opinion, and a number without a source, a date and a sample size is a guess that looks like a fact.
+
+On 15 December 2026 the company scorecard held 84 numbers, two for each of 42 units: the company, its departments and their sub-departments. Two of the 84 had a value. Even so, 32 units showed green.
+
+After the first round of work, 17 are measured, 5 are out of date and 62 are still unmeasured. These pages use the ones we have, and say which missing ones matter most.
+
+## Run the scorecard
+
+From the `kun` folder:
+
+```bash
+node .claude/scripts/scorecard.mjs
+```
+
+| Add | To get |
+| --- | --- |
+| `--dept sales` | One department |
+| `--json` | Sources, dates and reasons |
+| `--save` | This run kept on this machine |
+| `--compare` | What changed since the last save |
+
+It reads files and commands on the engine Mac. It uses no tokens, and no network unless you add `--issues`.
+
+## What a number needs
+
+| Part | Question it answers |
+| --- | --- |
+| Definition | What exactly is counted? |
+| Source | Which file or command? |
+| Sample | Out of how many? |
+| Date | When was it true? |
+| Range | How wrong could it be? |
+
+The scorecard shows each number in one of three ways:
+
+- **Measured.** A count, or a ratio such as `3/3 (44%-100%)`. The range is a [95% interval](/docs/research/math#how-sure-is-a-small-sample).
+- **Stale.** The source is older than its limit, so the age is shown instead of the value.
+- **Unmeasured.** Nothing local holds that exact number. `--json` gives the reason.
+
+Where a source records the brand, the number is split by brand. Nothing is split by guessing.
+
+## What the colours mean
+
+- **Red:** a job is failing or has stopped, or an exam grade fell.
+- **Green:** the unit's result number is measured and fresh, and nothing is red.
+- **Unknown:** nobody is measuring the result.
+
+Green does not mean good. The departments have no targets yet, so a measured zero is green.
+
+## Where the gain is
+
+These are ranked by how directly they bear on the first paying schools. The order is a judgement, not a calculation.
+
+1. [Reach more schools before comparing messages](/docs/research/math#how-many-messages-a-test-needs). At the assumed rates, today's list is too short to expect one paying school.
+2. [Put the week on the bottleneck](/docs/research/operations#where-the-week-goes). Sales is the limit, and most commits go elsewhere.
+3. [Four schools cover the recorded costs](/docs/research/first-principles#what-covers-the-costs), if those costs are right. They need checking.
+4. [Fix four jobs](/docs/research/operations#which-jobs-to-fix-first) and 80% of recorded job failures go away.
+5. [Stop retrying what cannot succeed](/docs/research/physics#retries-are-a-feedback-loop).
+
+## Numbers to start recording
+
+Each of these is missing today and would settle a decision:
+
+1. **Cash in the bank and the real monthly cost.** The cash figure was last checked in April.
+2. **Time to the first human reply** to a school that writes to us.
+3. **The cost of serving one school** for a month.
+4. **Hours per product per week.** Commits are a poor stand-in.
+5. **Accepted tasks against planned tasks** in each sprint, kept locally so the scorecard can read it.
+
+## The pages
+
+- [Math for decisions](/docs/research/math): small samples, tests, beliefs and expected value.
+- [Operations research](/docs/research/operations): queues, bottlenecks, schedules and where time goes.
+- [First principles](/docs/research/first-principles): what a sale and a price are made of.
+- [Physics for systems](/docs/research/physics): hard limits, feedback and noise.
+
+Every section runs the same way: our problem, the idea, our numbers, what changes, and an experiment with a measure and a rule for stopping.
+
+[Mathematics](/docs/mathematics) is a different page: it covers how contributions are counted and paid.
