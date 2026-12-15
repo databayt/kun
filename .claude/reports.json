@@ -1,15 +1,20 @@
 {
-  "$comment": "The report judge in the Kun app (kun#373, machine#174). The app runs it only on a computer where this file exists and enabled is true, so one Mac judges and teammates' apps never race it. auto_reject / auto_take false = shadow: verdicts go to the local log only, nothing on GitHub changes. Confidence is the model's 0-10.",
+  "$comment": "The report judge in the Kun app (kun#373, machine#174). The app runs it only on a computer where this file exists and enabled is true, so one Mac judges and teammates' apps never race it. An auto_* switch that is false = shadow for that verdict: it goes to the local log only. take means investigate: a fix still needs a test that failed before it (scripts/reports/fix.mjs, gate.mjs). service_repos: reports read from report.databayt.org; repos: from GitHub search; fix_repos: where a fix may be made. fence_paths adds to the fixed list in gate.mjs. ship: the nightly release (ship.mjs), off until the rollback drill has passed. Confidence is the model's 0-10; thresholds come from scripts/reports/replay.mjs.",
   "enabled": true,
   "repos": ["hogwarts"],
+  "service_repos": ["hogwarts"],
+  "fix_repos": ["hogwarts"],
   "tick_minutes": 10,
   "auto_reject": false,
   "auto_take": false,
   "auto_support": false,
   "reject_min": 9,
-  "take_min": 9,
+  "take_min": 7,
   "support_min": 7,
   "lead": "abdout",
   "never_reject_roles": ["ADMIN", "TEACHER", "STAFF", "ACCOUNTANT", "DEVELOPER"],
-  "fence_paths": ["prisma/", "src/auth", "auth.ts", "auth.config.ts", "middleware.ts", "proxy.ts", ".env", "wrangler.jsonc", "src/lib/tenant-context.ts"]
+  "fence_paths": ["prisma/", "src/auth", "auth.ts", "auth.config.ts", "middleware.ts", "proxy.ts", ".env", "wrangler.jsonc", "src/lib/tenant-context.ts"],
+  "max_files": 5,
+  "max_lines": 150,
+  "ship": { "enabled": false, "repo": "hogwarts", "max_fixes": 3, "min_free_gb": 20, "health": "https://balqalam.com/api/health" }
 }
