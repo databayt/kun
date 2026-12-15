@@ -126,6 +126,10 @@ The first reset ran on 2026-12-11 over 668 open issues in 13 repos.
 
 ### Clean start
 
+**The issue door starts on 2026-12-15.** Issues created before that day are out of the Issues tab, the queue,
+the sprint cron and the report loop. They stay open and unchanged. The date is `issues.cutoff` in `engine.json`
+and `since` in `.claude/reports.json`; [Doors](/docs/machine/order/doors#three-ways-through-the-issue-door) shows every way in.
+
 Scoring starts on **2026-12-06**. Before that date issues are read, not scored; an issue rated late
 carries `rated-late`. The points, the fair split and the proof chain are in
 [Mathematics](/docs/mathematics).
@@ -244,6 +248,24 @@ Since 2026-12-15, in the repos that `.claude/reports.json` lists (`service_repos
 | **Fix** | A second agent makes the smallest change; a third reads only the diff | `scripts/reports/gate.mjs`, not a model |
 | **Ship** | At 22:00, the **live commit plus at most three fixes**, never `main` | Mains power, free disk, and each fix's own test passing on that code |
 | **Check** | The site must answer with the new commit and stay healthy | Anything wrong puts the old image back, reopens the issues and pauses the loop |
+
+**On every machine.** The report service keeps the loop's settings, its pause, who holds what and how far each
+fix is, so every Kun app sees the same board.
+
+| Work | Which machines |
+|------|----------------|
+| Judge a report | Any machine of `tech`, `support` or `ceo` with Kun open |
+| Investigate and fix | A Mac that has the repo with its dependencies installed and is signed in to Claude |
+| Ship | The owner's Mac only |
+
+A machine claims a report before it works on it. If that machine dies, the claim runs out and another one takes
+over. Machines without the judge key go through `/api/machine/reports/*` on kun, which checks their token and
+writes who acted. `.claude/reports.json` is the source of the settings; after a change, publish it:
+
+```bash
+node scripts/reports/publish.mjs          # what every machine reads from now on
+node scripts/reports/publish.mjs --show   # what they read now
+```
 
 **The gate.** The test failed before and passes after, no other test or type breaks, at most 5 files
 and 150 lines, the reviewer approved, and no fenced path: login, permissions, money, webhooks,

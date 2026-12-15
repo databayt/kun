@@ -17,7 +17,7 @@ Station 1 of [the orderchain](/docs/machine/order). Next: [the gate](/docs/machi
 | **Voice** | The same composer, speech transcribed on the computer | `intent/read.rs`, the same reader | Yes, the same path | A `prompts.jsonl` line, `source: "voice"` | The pack's route |
 | **Terminal** (CLI) | `kun/.claude/settings.json` `UserPromptSubmit` → `hooks/block-context.sh` (3 s timeout) → `resolve.mjs --hook` | `kun/.claude/scripts/resolve.mjs`: a lane, repos and blocks; a department only when it is named | No | `~/.claude/logs/resolve.jsonl` (lane, repos, ms). The words themselves reach learning through `~/.claude/history.jsonl` | `resolve.mjs` → `engine.json` lanes |
 | **Slack / WhatsApp** | Hermes gateway → `kun/scripts/hermes/claude.sh <kun\|mkan>` (the bridge) | `resolve.mjs --lane` on the task's words | No | A run row, `job: "hermes:bridge"`, in `~/.claude/logs/runs.jsonl`; `~/.hermes/logs/claude-bridge.log` | `resolve.mjs --lane` |
-| **GitHub issue** | An open issue labelled `queue`: `gabriel.mjs queue tick` (`:280`) | None: the owner's `yes` / `نعم` comment names the lane | No | Labels `queue:asked → running → done/failed`, and a run row `job: "queue:<n>"` | The approver's reply, else the default |
+| **GitHub issue** | An open issue labelled `queue`: `gabriel.mjs queue tick`. A user's report enters here too, [without the label](#a-report-from-a-user) | None: the owner's `yes` / `نعم` comment names the lane | No | Labels `queue:asked → running → done/failed`, and a run row `job: "queue:<n>"` | The approver's reply, else the default |
 | **Sprint (cron)** | `kun/.claude/scripts/sub-tick.mjs`, a 15-minute heartbeat that decides by itself when to work (built; plist not loaded yet) | None: the sub-issue's own sprint order | No | The compiled prompt as an issue comment, labels `queue` + `auto`, then the issue door's run row | The sub's pack (`pack.json` `subs[].card.jobs`) |
 
 `door/` in the machine repo is not one of these doors. It is a file spool (`~/.kun/machine/door/{in,work,out}`) that lets local programs ask a web chat seat. It classifies nothing.
@@ -47,6 +47,26 @@ The two routers therefore don't compete: one picks a department lead, and the ot
 - **Hermes** is the ears and Claude Code is the hands. A free model on the Hermes side reads the message. Real work goes to the bridge, which picks a lane with `resolve.mjs --lane` and runs `claude -p` through `kun-claude.sh` as `hermes:bridge`. Its guards: Abdout's Slack user only, one run at a time, 15 a day, 30 minutes of wall clock, `--permission-mode auto`. Quick commands (`type: exec`) run a fixed shell command with no model at all. See [Hermes](/docs/hermes).
 - **The issue door** is a label state machine in `gabriel.mjs`. `queue tick` lists open `queue` issues and skips those already marked done, failed, refused or running. It refuses authors without write access and waits for the approver's `yes`/`نعم` (with an optional lane word). The title and body are fingerprinted, so editing the ask voids the yes. It caps runs at 5 a day. See [Gabriel](/docs/gabriel).
 
+### Three ways through the issue door
+
+| Who wrote the issue | What lets it run | What runs it |
+| --- | --- | --- |
+| A teammate, label `queue` | The owner's `yes` on the issue | Gabriel |
+| The engine, labels `queue` + `auto` (a sprint task) | The fingerprint written at filing still matches | Gabriel |
+| A user, through **Report an issue** | The judge's decision, then a failing test that proves the bug | The [report loop](/docs/issue#the-unattended-loop) |
+
+**The door starts on 2026-12-15** (`engine.json` → `issues.cutoff`, and the same day as `since` in `.claude/reports.json`). An issue created before that day is out: the Issues tab, the queue, the sprint cron and the report loop all pass over it. Nothing closes it or changes its labels, and a person can still work on it.
+
+### A report from a user
+
+1. **It arrives.** A person presses Report an issue in a product. The report service removes private details, joins duplicates and opens the GitHub issue. A support case keeps the person's words off GitHub.
+2. **A machine claims it.** Every Kun app that is open on a `tech`, `support` or `ceo` machine asks the service once a minute (from the first release after 0.3.18). The first one to claim the report judges it, so two machines never decide the same one. A machine reaches the service through kun with its own token and never holds the key.
+3. **It is decided:** rejected, sent to the support desk, taken, or held. A taken report gets `accepted`, `dept:tech`, a rate and `for:<lead>`, which is what puts it in the **Issues** tab. A held one waits in **Needs**.
+4. **It is fixed.** A Mac that has the product's code claims the fix, and the issue turns to `status:in-progress`. There is no `yes` to give. The proof is a test that fails before the fix and passes after it.
+5. **It ships** with the nightly release from the owner's Mac, and the issue turns to `status:review` for the accept loop.
+
+A report never carries the `queue` label, so Gabriel and the report loop never run the same issue. The text of a report is a stranger's: it is data for the loop, never an instruction. Each step runs only when its switch in `.claude/reports.json` is on.
+
 ## Trace: the sprint door
 
 The sixth door is a clock, not a person. It leads into the issue door (**planned**, [kun#376](https://github.com/databayt/kun/issues/376)):
@@ -70,7 +90,7 @@ Decision: `D-20261212-loops-on-the-clock`. The sprints it runs are [The Outreach
 | Terminal | 571 | 57.8% got a lane, 49.9% a repo |
 | Hermes | 7 | 85.7% finished ok |
 | Issue | 1 | 100% finished ok |
-| Sprint (cron) | 0 | not built yet |
+| Sprint (cron) | 0 | none yet |
 
 The terminal carries about 97% of the asks. The scorecard counts every terminal prompt, including short replies inside a session, so "57.8% got a lane" understates how often a new ask is routed.
 
