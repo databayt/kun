@@ -308,7 +308,7 @@ export async function fixOne(repo, n, { dry = false, words = null, ref = null } 
     }
     if (before !== "red") throw new Held(`Not reproduced: ${before === "green" ? "the test passes, so the app does what it should" : before}`);
     const wall = fenced((found.files ?? []).filter((f) => typeof f === "string"), cfg.fence_paths);
-    if (wall) throw new Held(`Reproduced, but the fix is in ${clean(wall, 120)}, which only a person changes`);
+    if (wall) throw new Held(`Reproduced. Only a person may change this code: ${clean(wall, 160)}`);
 
     await log("fixing", clean(found.why, 300));
     const testHash = () => crypto.createHash("sha256").update(fs.readFileSync(path.join(w.work, test))).digest("hex");
