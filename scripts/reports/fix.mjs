@@ -372,7 +372,8 @@ async function next() {
 function waiting() {
   const { fix_repos, since } = lib.config();
   return fix_repos.filter((repo) => fs.existsSync(path.join(lib.repoDir(repo), "node_modules"))).flatMap((repo) => {
-    const open = JSON.parse(lib.gh("issue", "list", "--repo", `databayt/${repo}`, "--label", "accepted", "--state", "open", "--limit", "100", "--json", "number,labels,createdAt"));
+    // REST, not `gh issue list --label`: that one asks GitHub's search, which does not know a label given seconds ago, and a take starts this at once
+    const open = JSON.parse(lib.gh("api", `repos/databayt/${repo}/issues?labels=accepted&state=open&per_page=100`)).filter((i) => !i.pull_request).map((i) => ({ number: i.number, labels: i.labels, createdAt: i.created_at }));
     lib.tryRun("git", ["-C", lib.repoDir(repo), "fetch", "-q", "origin", "main"]);
     return byUrgency(open.filter((i) => lib.inScope(i.createdAt, since) && startable(lib.stateOf(repo, i.number)) && free(i.labels.map((l) => l.name), lib.stateOf(repo, i.number)) && !handled(lib.repoDir(repo), repo, i.number))).map((i) => ({ repo, number: i.number }));
   });
