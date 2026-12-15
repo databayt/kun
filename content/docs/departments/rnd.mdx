@@ -161,8 +161,8 @@ A number for how well the engine routes and runs, and every upstream change read
 
 **The two numbers**
 
-- Result: **exam and bench score trend** (source: .claude/memory/unit-scores.json)
-- Leading: **sync tiers overdue** (source: .claude/memory/unit-scores.json)
+- Result: **exam and bench score trend** (source: .claude/engine.json (sync, sync.cadence\_days) and .claude/memory/unit-scores.json)
+- Leading: **sync tiers overdue** (source: .claude/engine.json (sync, sync.cadence\_days) and .claude/memory/unit-scores.json)
 
 **Cadence**
 
@@ -207,8 +207,8 @@ Every textbook has a Markdown twin that two blind reads agree on
 
 **The two numbers**
 
-- Result: **textbook twins verified** (source: .claude/memory/textbook-scores.json)
-- Leading: **pages waiting for adjudication** (source: .claude/memory/textbook-scores.json)
+- Result: **textbook twins verified** (source: pnpm gate sd --json in ~/catalog (the twin gate))
+- Leading: **pages waiting for adjudication** (source: pnpm gate sd --json in ~/catalog (the twin gate))
 
 **Cadence**
 

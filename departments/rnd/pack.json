@@ -469,7 +469,7 @@
         "metric": {
           "result": "exam and bench score trend",
           "leading": "sync tiers overdue",
-          "source": ".claude/memory/unit-scores.json"
+          "source": ".claude/engine.json (sync, sync.cadence_days) and .claude/memory/unit-scores.json"
         },
         "cadence": [
           {
@@ -574,7 +574,7 @@
         "metric": {
           "result": "textbook twins verified",
           "leading": "pages waiting for adjudication",
-          "source": ".claude/memory/textbook-scores.json"
+          "source": "pnpm gate sd --json in ~/catalog (the twin gate)"
         },
         "cadence": [
           {
