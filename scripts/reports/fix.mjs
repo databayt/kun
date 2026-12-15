@@ -31,6 +31,7 @@ import { runNode } from "./sandbox.mjs";
 const ROUNDS = 3;
 const EXPORT = ["src", "prisma", "package.json", "tsconfig.json", "components.json", "postcss.config.mjs"];
 const TRIES = 3; // a run that broke or was killed is started again this often, then it waits for a person
+const LOOKS = 4; // empty looks at the queue before a run gives up, 15 s apart
 const PARKED = 75; // kun-claude: over the budget or the plan's limit
 
 class Held extends Error {}
@@ -358,13 +359,20 @@ export async function fixOne(repo, n, { dry = false, words = null, ref = null } 
 /** Works the queue until it is empty, the loop is paused, or the plan has no room. */
 async function next() {
   const tried = new Set();
+  let empty = 0;
   for (let i = 0; i < 10; i++) {
     await lib.refresh(); // asked again before each one: a take, a pause or a new config can come at any time
     const stop = (await lib.unsentPause()) ?? lib.paused();
     if (stop) return console.log(`paused by ${stop.by}: ${stop.why}`);
     if (!lib.config().enabled) return console.log("the loop is off");
     const one = waiting().find((x) => !tried.has(`${x.repo}#${x.number}`));
-    if (!one) return console.log("nothing to fix");
+    if (!one) {
+      // GitHub's lists learn of a label some seconds late, and a take starts this at once: an empty list is asked again for a minute
+      if (tried.size || ++empty > LOOKS) return console.log("nothing to fix");
+      await new Promise((done) => setTimeout(done, 15_000));
+      i--;
+      continue;
+    }
     tried.add(`${one.repo}#${one.number}`);
     if ((await fixOne(one.repo, one.number)) === "later") return;
   }
@@ -372,7 +380,7 @@ async function next() {
 function waiting() {
   const { fix_repos, since } = lib.config();
   return fix_repos.filter((repo) => fs.existsSync(path.join(lib.repoDir(repo), "node_modules"))).flatMap((repo) => {
-    // REST, not `gh issue list --label`: that one asks GitHub's search, which does not know a label given seconds ago, and a take starts this at once
+    // REST, not `gh issue list --label`: that one asks GitHub's search, which is later still with a new label
     const open = JSON.parse(lib.gh("api", `repos/databayt/${repo}/issues?labels=accepted&state=open&per_page=100`)).filter((i) => !i.pull_request).map((i) => ({ number: i.number, labels: i.labels, createdAt: i.created_at }));
     lib.tryRun("git", ["-C", lib.repoDir(repo), "fetch", "-q", "origin", "main"]);
     return byUrgency(open.filter((i) => lib.inScope(i.createdAt, since) && startable(lib.stateOf(repo, i.number)) && free(i.labels.map((l) => l.name), lib.stateOf(repo, i.number)) && !handled(lib.repoDir(repo), repo, i.number))).map((i) => ({ repo, number: i.number }));
