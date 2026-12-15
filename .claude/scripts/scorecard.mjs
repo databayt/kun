@@ -1,14 +1,19 @@
 #!/usr/bin/env node
 // scorecard.mjs — the company scorecard: every unit's two numbers, exam grade, jobs and open issues, and which are red.
 //
-//   node .claude/scripts/scorecard.mjs [--dept d] [--baseline name] [--issues] [--json]
+//   node .claude/scripts/scorecard.mjs [--dept d] [--baseline name] [--issues] [--json] [--save] [--compare]
 //   node .claude/scripts/scorecard.mjs --test
 //
 // State: red = a job of the unit is red or stale-red in aware.json, or its exam holdout on a layer has fewer passes than the previous baseline on the same number of questions.
-//        unknown = no job health and no exam result for the unit; green = otherwise. A department is red when any sub is red; ceo when any department is.
-//        A unit with no evidence of its own takes green from a green sub (or department); aware.json older than 3 hours counts as no job health.
-// Read only: it writes nothing and reads no network unless --issues (one `gh issue list` per repo). A metric has a value only when
-// READERS below names its exact source; every other metric prints `unmeasured`. SCORECARD_ROOT / SCORECARD_AWARE move the inputs (tests).
+//        green = not red, and the unit's result number is measured and fresh. Everything else is unknown: a unit nobody
+//        measures is never green (D-20261215-unmeasured-is-not-green). Green says "measured and nothing is broken", not "good":
+//        the cards hold no targets. A department is red when any sub is red; ceo when any department is.
+//        aware.json older than 3 hours counts as no job health.
+// Numbers: lib/readers.mjs names the source of each one. A ratio prints k/n with its Wilson 95% interval (lib/stats.mjs);
+//        data older than the reader allows prints `stale` with its age; the rest prints `unmeasured`, and --json says why.
+// Read only, and no network unless --issues (one `gh issue list` per repo). --save appends this run to
+// ~/.claude/state/scorecard-history.jsonl (never the repo: it can hold sales figures); --compare shows what changed since
+// the last saved run. SCORECARD_ROOT / SCORECARD_HOME / SCORECARD_AWARE move the inputs (tests).
 // Zero tokens, node built-ins only.
 import { spawnSync } from "node:child_process"
 import fs from "node:fs"
@@ -16,6 +21,8 @@ import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { LAYERS, paths } from "./exam.mjs"
+import { READERS, WHY, runLocal } from "./lib/readers.mjs"
+import { wilson } from "./lib/stats.mjs"
 
 const SELF = fileURLToPath(import.meta.url)
 const REPO = path.resolve(path.dirname(SELF), "../..")
@@ -35,35 +42,32 @@ const today = () => {
   return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`
 }
 
-// ── the readers: (source string of a card, which metric) -> a function of the root, returning { value } or { why } ──
-// A reader exists only where the source is one local file or command and the number is one count. Add one here, never scrape.
-const SYNC_SOURCE = ".claude/engine.json (sync, sync.cadence_days)"
-export function syncTiersOverdue(root, date) {
-  const sync = readJson(paths(root).engine)?.sync
-  if (!sync || !Array.isArray(sync.tiers) || !sync.cadence_days) return { why: "engine.json has no sync section" }
-  const day = (s) => Date.parse(`${s}T00:00:00Z`) / 86400000
-  const now = day(date)
-  let n = 0
-  for (const tier of sync.tiers) {
-    const stamp = sync[tier]
-    const every = sync.cadence_days[tier]
-    if (!Number.isFinite(every)) continue
-    if (typeof stamp !== "string" || !Number.isFinite(day(stamp)) || now - day(stamp) > every) n++
-  }
-  return { value: n }
+// ── one number: measured, stale or unmeasured ────────────────────────────────
+const round = (x) => Math.round(x * 1000) / 1000
+export function metricOf(card, which, unit, ctx, readers = READERS) {
+  const name = typeof card?.metric?.[which] === "string" ? card.metric[which] : null
+  if (!name) return { name: null, value: null, status: "unmeasured", source: null, why: "the card names no such metric" }
+  const key = `${unit}.${which}`
+  const reader = readers[key]
+  const source = reader?.source ?? card.metric.source ?? null
+  const none = (why) => ({ name, value: null, status: "unmeasured", source, why })
+  if (!reader) return none(WHY[key] ?? (source ? "no local reader for this source" : "the card names no source"))
+  const got = reader.read(ctx)
+  if (got.why) return none(got.why)
+  const age_h = (Date.parse(ctx.now) - Date.parse(got.asOf)) / 3600000
+  if (!Number.isFinite(age_h)) return none("the source does not say when it was measured")
+  const ratio = got.n !== undefined
+  const empty = ratio && got.n === 0
+  const w = ratio && !empty ? wilson(got.k, got.n) : null
+  const reading = empty ? null : { value: ratio ? round(w.p) : got.value, ...(ratio ? { k: got.k, n: got.n, lo: round(w.lo), hi: round(w.hi) } : {}), as_of: got.asOf, ...(got.brands && Object.keys(got.brands).length ? { brands: got.brands } : {}) }
+  if (age_h > reader.max_h) return { name, value: null, status: "stale", source, why: `last measured ${Math.round(age_h / 24)} days ago, the limit is ${round(reader.max_h / 24)}`, last: reading }
+  if (empty) return none("nothing to divide by yet: the source counts 0 cases")
+  return { name, status: "measured", source, ...reading }
 }
-const READERS = [{ source: SYNC_SOURCE, which: "leading", read: (root, ctx) => syncTiersOverdue(root, ctx.date) }]
-
-export function metricOf(card, which, unit, root, ctx) {
-  const m = card?.metric
-  const name = typeof m?.[which] === "string" ? m[which] : null
-  const source = typeof m?.source === "string" ? m.source : null
-  if (!name) return { name: null, value: null, source: null, why: "the card names no such metric" }
-  if (!source) return { name, value: null, source: null, why: "the card names no source" }
-  const r = READERS.find((x) => x.source === source && x.which === which)
-  if (!r) return { name, value: null, source, why: "no local reader for this source" }
-  const got = r.read(root, ctx)
-  return got.value === undefined ? { name, value: null, source, why: got.why } : { name, value: got.value, source }
+export function coverageOf(units) {
+  const c = { measured: 0, stale: 0, unmeasured: 0, total: 0 }
+  for (const u of units) for (const m of [u.metric.result, u.metric.leading]) (c[m.status]++, c.total++)
+  return c
 }
 
 // ── inputs ───────────────────────────────────────────────────────────────────
@@ -125,18 +129,22 @@ const ownState = (u) => {
   for (const k of u.jobs.stale_keys) why.push(`job stale: ${k}`)
   for (const d of u.drops) why.push(`exam holdout ${d.layer} ${d.now.pass}/${d.now.total} below ${d.prevName} ${d.before.pass}/${d.before.total}`)
   if (why.length) return { state: "red", why }
-  const hasJobs = u.jobs.health === "known" && u.jobs.total > 0
-  const hasExam = Object.keys(u.exam).length > 0
-  return { state: hasJobs || hasExam ? "green" : "unknown", why: [] }
+  return u.metric.result.status === "measured" ? { state: "green", why: [] } : { state: "unknown", why: [`result ${u.metric.result.status}`] }
 }
 
 // ── build ────────────────────────────────────────────────────────────────────
-export function build(root, { dept, baseline, aware, date = today(), issues = null } = {}) {
+export function build(root, { dept, baseline, aware, date = today(), issues = null, now = new Date().toISOString(), home = os.homedir(), awareFile = null, run = runLocal, readers = READERS } = {}) {
   const { packs, team } = loadWorld(root)
   const { cur, prev, all } = pickBaselines(readJson(paths(root).scores), baseline)
   const B = all[cur] ?? null
   const P = prev ? all[prev] : null
-  const ctx = { date }
+  const memo = new Map() // two cards can name one command: run it once
+  const once = (cmd, args, opts) => {
+    const k = JSON.stringify([cmd, args])
+    if (!memo.has(k)) memo.set(k, run(cmd, args, opts))
+    return memo.get(k)
+  }
+  const ctx = { root, home, awareFile, date, now, run: once }
   const headsOf = (name) => list(team.people).filter((p) => list(p.lead_of).includes(name)).map((p) => p.login)
   const mk = (id, level, dname, sub, card, jobsList, examKey) => {
     const keys = [...new Set(jobsList.map((j) => j.key))]
@@ -146,7 +154,7 @@ export function build(root, { dept, baseline, aware, date = today(), issues = nu
     const drops = examDrops(exam, P ? examOf(P, examKey) : null).map((d) => ({ ...d, prevName: prev }))
     const u = {
       id, level, dept: dname, sub, head: headsOf(sub ?? dname),
-      metric: { result: metricOf(card, "result", id, root, ctx), leading: metricOf(card, "leading", id, root, ctx) },
+      metric: { result: metricOf(card, "result", id, ctx, readers), leading: metricOf(card, "leading", id, ctx, readers) },
       exam,
       jobs: { total: keys.length, red: aware.ok ? red_keys.length : null, stale: aware.ok ? stale_keys.length : null, keys, health: aware.ok ? "known" : "unknown", red_keys, stale_keys },
       issues: issues ? { open: issues(dname, sub) } : null,
@@ -167,12 +175,12 @@ export function build(root, { dept, baseline, aware, date = today(), issues = nu
     })
     const d = mk(dname, isRoot ? "ceo" : "department", dname, null, pack.card, jobs, `company/${dname}`)
     if (isRoot) d.issues = null
-    // roll up: red when any sub is red; green from a green sub when the unit has no evidence of its own
+    // roll up: red when any sub is red. Green never travels up: a department is green on its own result number
     const redSub = subUnits.filter((s) => s.state === "red")
     if (redSub.length) {
+      d.why = [...(d.state === "red" ? d.why : []), ...redSub.map((s) => `sub ${s.sub} is red`)]
       d.state = "red"
-      d.why = [...d.why, ...redSub.map((s) => `sub ${s.sub} is red`)]
-    } else if (d.state === "unknown" && subUnits.some((s) => s.state === "green")) d.state = "green"
+    }
     units.push(d, ...subUnits)
   }
   // ceo: red when any department is red; its leading number is the count of green units
@@ -181,9 +189,9 @@ export function build(root, { dept, baseline, aware, date = today(), issues = nu
     const depts = units.filter((u) => u.level === "department")
     const redDepts = depts.filter((u) => u.state === "red")
     if (redDepts.length) {
+      ceo.why = [...(ceo.state === "red" ? ceo.why : []), ...redDepts.map((u) => `department ${u.dept} is red`)]
       ceo.state = "red"
-      ceo.why = [...ceo.why, ...redDepts.map((u) => `department ${u.dept} is red`)]
-    } else if (ceo.state === "unknown" && depts.some((u) => u.state === "green")) ceo.state = "green"
+    }
   }
   const totals = { green: 0, red: 0, unknown: 0, units: units.length }
   const count = () => {
@@ -192,10 +200,10 @@ export function build(root, { dept, baseline, aware, date = today(), issues = nu
   }
   count()
   if (ceo && !dept && ceo.metric.leading.name && /units green/.test(ceo.metric.leading.name)) {
-    ceo.metric.leading = { ...ceo.metric.leading, value: totals.green, source: "scorecard.mjs (this table)", why: undefined }
+    ceo.metric.leading = { name: ceo.metric.leading.name, status: "measured", value: totals.green, as_of: now, source: "scorecard.mjs (this table)" }
   }
   const out = units.map(({ drops, jobs, ...u }) => ({ ...u, jobs: { total: jobs.total, red: jobs.red, stale: jobs.stale, keys: jobs.keys, ...(jobs.health === "unknown" ? { health: "unknown" } : {}) } }))
-  return { date, baseline: cur, previous: prev, aware: aware.ok ? "read" : aware.why, units: out, totals }
+  return { date, baseline: cur, previous: prev, aware: aware.ok ? "read" : aware.why, coverage: coverageOf(out), units: out, totals }
 }
 
 // ── issues: one gh call per repo, counted locally ────────────────────────────
@@ -226,7 +234,11 @@ function ghList(repo) {
 
 // ── print ────────────────────────────────────────────────────────────────────
 const short = (s) => String(s).replace(/\s*\(.*$/, "")
-const metricText = (m) => `${short(m.name ?? "-")} = ${m.value === null || m.value === undefined ? "unmeasured" : m.value}`
+const pc = (x) => `${Math.round(100 * x)}%`
+const valueText = (m) => (m.n === undefined ? String(m.value) : `${m.k}/${m.n} (${pc(m.lo)}-${pc(m.hi)})`)
+const brandText = (m) => (m.brands ? ` [${Object.entries(m.brands).map(([b, v]) => `${b} ${v}`).join(", ")}]` : "")
+const metricText = (m) => `${short(m.name ?? "-")} = ${m.status === "measured" ? valueText(m) + brandText(m) : m.status === "stale" ? `stale (${m.why.split(",")[0]})` : "unmeasured"}`
+const coverageText = (c) => `numbers: ${c.measured} of ${c.total} measured, ${c.stale} stale, ${c.unmeasured} unmeasured`
 const examText = (e) => {
   const keys = Object.keys(e)
   return keys.length ? keys.map((l) => `${l} ${e[l].pass}/${e[l].total}`).join(" ") : "none"
@@ -242,8 +254,31 @@ export function render(r) {
     parts.push(u.state.toUpperCase() + (u.state === "red" ? ` (${u.why.join("; ")})` : ""))
     lines.push(parts.join(" | "))
   }
-  lines.push(`units: ${r.totals.green} green, ${r.totals.red} red, ${r.totals.unknown} unknown`)
+  lines.push(`units: ${r.totals.green} green, ${r.totals.red} red, ${r.totals.unknown} unknown`, coverageText(r.coverage))
   return lines.join("\n")
+}
+
+// ── history: one line per saved run, on this machine only ────────────────────
+export function snapshot(r, at) {
+  const numbers = {}
+  for (const u of r.units) for (const w of ["result", "leading"]) if (u.metric[w].status === "measured") numbers[`${u.id}.${w}`] = valueText(u.metric[w])
+  return { at, coverage: r.coverage, totals: r.totals, numbers }
+}
+export function compare(now, before) {
+  if (!before) return "compare: no saved run yet (--save keeps one)"
+  const lines = [`since ${before.at.slice(0, 16)}: measured ${before.coverage.measured} -> ${now.coverage.measured} of ${now.coverage.total}, green ${before.totals.green} -> ${now.totals.green}, red ${before.totals.red} -> ${now.totals.red}`]
+  for (const k of [...new Set([...Object.keys(before.numbers), ...Object.keys(now.numbers)])].sort()) {
+    const [a, b] = [before.numbers[k] ?? "not measured", now.numbers[k] ?? "not measured"]
+    if (a !== b) lines.push(`  ${k}: ${a} -> ${b}`)
+  }
+  return lines.join("\n")
+}
+export function lastSaved(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8").trim().split("\n").at(-1))
+  } catch {
+    return null
+  }
 }
 
 function main() {
@@ -251,7 +286,9 @@ function main() {
   if (argv.includes("--test")) process.exit(test() ? 0 : 1)
   const flag = (n) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : null)
   const root = process.env.SCORECARD_ROOT ? path.resolve(process.env.SCORECARD_ROOT) : REPO
-  const awareFile = process.env.SCORECARD_AWARE ?? path.join(os.homedir(), ".claude", "state", "aware.json")
+  const home = process.env.SCORECARD_HOME ? path.resolve(process.env.SCORECARD_HOME) : os.homedir()
+  const awareFile = process.env.SCORECARD_AWARE ?? path.join(home, ".claude", "state", "aware.json")
+  const historyFile = path.join(home, ".claude", "state", "scorecard-history.jsonl")
   try {
     const dept = flag("dept")
     let issues = null
@@ -260,9 +297,13 @@ function main() {
       for (const { pack } of loadWorld(root).packs) if (!dept || pack.name === dept) for (const r of list(pack.repos)) repos.add(r)
       issues = issueCounter([...repos])
     }
-    const r = build(root, { dept, baseline: flag("baseline"), aware: readAware(awareFile), issues })
+    const r = build(root, { dept, baseline: flag("baseline"), aware: readAware(awareFile), issues, home, awareFile })
     if (dept && !r.units.length) throw new Error(`no department named ${dept}`)
     console.log(argv.includes("--json") ? JSON.stringify(r, null, 2) : render(r))
+    if (dept && (argv.includes("--save") || argv.includes("--compare"))) throw new Error("--save and --compare take the whole company: drop --dept")
+    const snap = snapshot(r, new Date().toISOString())
+    if (argv.includes("--compare")) console.error(compare(snap, lastSaved(historyFile)))
+    if (argv.includes("--save")) fs.appendFileSync(historyFile, `${JSON.stringify(snap)}\n`)
   } catch (e) {
     console.error(`scorecard: ${e.message}`)
     process.exit(2)
@@ -295,7 +336,7 @@ function test() {
   const card = (extra = {}) => ({ metric: { result: "things done", leading: "things waiting", ...extra } })
   put("departments/ceo/pack.json", { name: "ceo", level: "root", card: { metric: { result: "paying", leading: "units green on the scorecard" } } })
   put("departments/alpha/pack.json", { name: "alpha", repos: ["r1"], card: card(), subs: [{ name: "one", card: card() }, { name: "two", card: card() }] })
-  put("departments/beta/pack.json", { name: "beta", repos: ["r1", "r2"], card: card({ source: SYNC_SOURCE }), subs: [{ name: "three", card: card({ source: "somewhere/else.json" }) }] })
+  put("departments/beta/pack.json", { name: "beta", repos: ["r1", "r2"], card: card(), subs: [{ name: "three", card: card({ source: "somewhere/else.json" }) }] })
   put("departments/gamma/pack.json", { name: "gamma", card: card(), subs: [{ name: "four", card: card() }] })
   put("departments/alpha/settings.json", { jobs: [{ key: "j-red", subs: ["one"] }, { key: "j-ok", subs: null }] })
   put("departments/beta/settings.json", { jobs: [{ key: "j-stale", subs: ["three"] }] })
@@ -308,7 +349,10 @@ function test() {
   const now = Date.now()
   const get = (r, id) => r.units.find((u) => u.id === id)
   const aw = () => readAware(awareFile, now)
-  const run = (o = {}) => build(root, { aware: aw(), date: "2026-12-11", ...o })
+  const NOW = "2026-12-11T12:00:00.000Z"
+  const fixture = (value, asOf = NOW) => ({ source: "a fixture", max_h: 24, read: () => ({ value, asOf }) })
+  const FIX = { "alpha.result": fixture(1), "alpha/two.result": fixture(3), "beta.leading": READERS["rnd.leading"], "beta/three.result": fixture(9, "2026-12-01") }
+  const run = (o = {}) => build(root, { aware: aw(), date: "2026-12-11", now: NOW, home: root, awareFile, run: () => null, readers: FIX, ...o })
 
   t("counts units: ceo + 3 departments + 4 subs, totals add up", () => {
     writeAware(new Date(now).toISOString(), [], [])
@@ -346,12 +390,19 @@ function test() {
     ok(get(r, "beta/three").why[0].startsWith("job stale"))
     eq(get(r, "beta/three").jobs.stale, 1)
   })
-  t("no exam and no job is unknown; a green sub lifts a unit that has nothing of its own", () => {
+  t("green needs a fresh result number of its own: jobs, an exam, a stale number or a green sub are not enough", () => {
     writeAware(new Date(now).toISOString(), [], [])
     const r = run()
     eq(get(r, "gamma/four").state, "unknown")
     eq(get(r, "gamma").state, "unknown")
     eq(get(r, "ceo").state, "red")
+    eq(get(r, "alpha/two").state, "green")
+    const a = run({ baseline: "A", readers: { "alpha/two.result": fixture(3), "beta/three.result": fixture(9, "2026-12-01") } })
+    eq(get(a, "alpha/two").state, "green")
+    eq(get(a, "alpha").state, "unknown")
+    eq(get(a, "alpha/one").state, "unknown")
+    eq(get(a, "beta/three").why, ["result stale"])
+    eq(get(a, "ceo").state, "unknown")
   })
   t("aware.json missing, without job section or too old: jobs unknown, never guessed", () => {
     fs.rmSync(awareFile, { force: true })
@@ -376,7 +427,7 @@ function test() {
     writeAware(new Date(now).toISOString(), [], [])
     const r = run()
     eq(get(r, "beta").metric.leading.value, 2) // b is 10 days old (cadence 7), c never synced; a is fresh
-    eq(get(r, "beta").metric.leading.source, SYNC_SOURCE)
+    eq(get(r, "beta").metric.leading.source, READERS["rnd.leading"].source)
     eq(get(r, "beta").metric.result.value, null)
     eq(get(r, "beta/three").metric.leading.value, null)
     eq(get(r, "alpha").metric.leading.value, null)
