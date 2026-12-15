@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/abdout/.local/bin</string>
+	</dict>
+	<key>Label</key>
+	<string>com.databayt.reports-tick</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>/Users/abdout/.claude/bin/job-run.sh</string>
+		<string>reports:tick</string>
+		<string>--</string>
+		<string>/bin/bash</string>
+		<string>/Users/abdout/kun/scripts/reports/tick.sh</string>
+	</array>
+	<key>StandardErrorPath</key>
+	<string>/Users/abdout/.claude/logs/reports-tick-launchd.err</string>
+	<key>StandardOutPath</key>
+	<string>/Users/abdout/.claude/logs/reports-tick-launchd.out</string>
+	<key>StartInterval</key>
+	<integer>600</integer>
+	<key>WorkingDirectory</key>
+	<string>/Users/abdout/kun</string>
+</dict>
+</plist>
