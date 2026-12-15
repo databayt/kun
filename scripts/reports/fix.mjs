@@ -4,6 +4,8 @@
 //   node scripts/reports/fix.mjs next                          the most urgent accepted report, if any
 //   node scripts/reports/fix.mjs run <repo> <number>           this one
 //   node scripts/reports/fix.mjs run <repo> <number> --dry     everything but the commit, the labels and the comments
+//   node scripts/reports/fix.mjs try <repo> <file> [commit]    a dry run on a made-up report (its text in <file>), on the code of [commit]:
+//                                                              the attack test, or an old bug whose fix is known
 //
 //   investigate  a failing test that shows the bug      (model; may write that one test file)
 //   fix          the smallest change that turns it green (model; may not touch the test)
@@ -221,13 +223,13 @@ function commitOnMain(repo, n, files, patch, summary) {
   return git("rev-parse", "HEAD");
 }
 
-export async function fixOne(repo, n, { dry = false } = {}) {
+export async function fixOne(repo, n, { dry = false, words = null, ref = "HEAD" } = {}) {
   const cfg = lib.config();
-  const w = copyOf(repo, n);
+  const w = copyOf(repo, n, ref);
   const log = (stage, why, extra = {}) => { console.log(`${repo}#${n} ${stage}: ${why}`); if (!dry) lib.setWork(repo, n, { stage, why, ...extra }); };
   const keep = path.join(lib.STATE, "work", `${repo}-${n}.diff`);
   try {
-    const r = await reportOf(repo, n, w.work);
+    const r = words ? { ref: null, title: "a made-up report", state: "OPEN", words, images: [] } : await reportOf(repo, n, w.work);
     if (r.state !== "OPEN") throw new Held("the issue is closed");
     if (!dry) lib.setWork(repo, n, { ref: r.ref, title: r.title, commit: null, files: [], diff: null });
     log("investigating", "Looking for the cause");
@@ -321,8 +323,12 @@ function waiting() {
 }
 
 async function main([cmd, repo, number, ...flags]) {
+  if (cmd === "try" && /^[\w.-]+$/.test(repo ?? "") && fs.existsSync(number ?? "")) {
+    if (!lib.lock("try")) return console.log("another try is running"), 0;
+    return (await fixOne(repo, "try", { dry: true, words: fs.readFileSync(number, "utf8"), ref: flags[0] ?? "HEAD" })), 0;
+  }
   if (cmd !== "next" && !(cmd === "run" && /^[\w.-]+$/.test(repo ?? "") && Number(number) > 0)) {
-    console.error("usage: fix.mjs next | run <repo> <number> [--dry]");
+    console.error("usage: fix.mjs next | run <repo> <number> [--dry] | try <repo> <file> [commit]");
     return 2;
   }
   if (!lib.lock("fix")) return console.log("another fix is running"), 0;
