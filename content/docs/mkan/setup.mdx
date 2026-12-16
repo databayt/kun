@@ -101,18 +101,18 @@ eligibility was not confirmed.
 
 | | |
 |---|---|
-| **Who sells it** | RICTA runs .rw but doesn't sell to the public; accredited registrars do. Anyone, anywhere can register a plain .rw name ([Irembo FAQ](https://support.new.irembo.gov.rw/en/support/solutions/articles/47001270673-faqs-about-rw-domain-registration-)). Second-level names (.co.rw) have their own rules; we want plain **mkan.rw**. |
-| **Price** | Retail varies widely: [Dynadot](https://www.dynadot.com/domain/rw) lists $216 a year, [Asia Register](https://www.asiaregister.com/en/domains/tlds/rw) $650. Compare a Rwandan registrar before buying. |
-| **DNS** | Add **mkan.rw** as a zone in Cloudflare (Databayt's account) and set the registrar's nameservers to the two Cloudflare gives. The shell's Cloudflare token cannot write DNS, so this is a dashboard step. |
-| **Done when** | `dig NS mkan.rw` shows Cloudflare. Tick **mkan.rw on Cloudflare**. |
-| **Next** | The loop prepares the mkan Worker's custom-domain route and the page mkan.rw opens on (the TikTok bio page, below). `wrangler.jsonc` is a held path, so the deploy happens in a session: say "deploy mkan". |
+| **Who sells it** | RICTA runs .rw; accredited registrars sell it. Ours is [register.rw](https://register.rw), bought 16 December 2026 on the company account. It runs out 16 December 2027. |
+| **Price** | 15,000 RWF a year at register.rw. Foreign registrars ask $216 to $650 for the same name. |
+| **DNS** | **mkan.rw** is a zone in Databayt's Cloudflare account, and register.rw points at its two nameservers. |
+| **Done when** | Done: `dig NS mkan.rw` shows Cloudflare and [www.mkan.rw](https://www.mkan.rw) opens. Tick **mkan.rw on Cloudflare**. |
+| **Next** | One app serves both addresses: mkan.rw is Rwanda (English, French, Kinyarwanda, Arabic), mkan.sd is Sudan (Arabic, English). Links to Kigali homes on mkan.sd forward to mkan.rw. |
 
 **What mkan.rw shows.** The TikTok bio link opens the homes from our videos:
 - today's posts, each with its code and an **Ask on WhatsApp** button that opens the chat with that code;
 - one general WhatsApp button.
 
 Chats that start there are tagged *TikTok bio*, so the scorecard counts the link's conversions apart from the
-captions'. Until mkan.rw is live, the same page is at **mkan.sd/en/tt**.
+captions'. The page is **mkan.rw/en/tt**; plain mkan.rw opens the Rwanda home page.
 
 ## 5 · @mkan.rw as a TikTok Business page
 
@@ -191,7 +191,7 @@ the Keychain as `cf-mkan-MOMO_SUBSCRIPTION_KEY`, `cf-mkan-MOMO_API_USER` and `cf
 |---|---|---|
 | Databayt Ltd | Free to RWF 40,000 | Sources disagree. The Kimironko office rent is the business's own cost. |
 | MTN SIM | A few hundred RWF | Plus airtime and data. |
-| mkan.rw | ~$216–650 a year | Registrar retail. Compare. |
+| mkan.rw | 15,000 RWF a year | Paid to 16 December 2027. |
 | TikTok Business, verification | Free | Ads are separate. |
 | MoMo merchant code | Free to register | MTN takes a fee per transaction. |
 | MoMo API | Sandbox free | MTN earns on live transactions. |
@@ -204,10 +204,10 @@ does the code work that step unlocks.
 
 | You tick | The loop then |
 |---|---|
-| — (now) | Builds the TikTok bio page (mkan.sd/en/tt, later mkan.rw), with chats tagged *TikTok bio*. |
+| — (now) | Builds the TikTok bio page (mkan.rw/en/tt), with chats tagged *TikTok bio*. |
 | Company registered | Puts "Mkan is a product of Databayt Ltd · TIN …" in the site footer and the video end card's trust line. |
 | WhatsApp on the new number | Moves the number in code, captions, end cards and broker messages; readies the "we moved" auto-reply. The re-pair is yours. |
-| mkan.rw on Cloudflare | Prepares the Worker route and the mkan.rw home page, then asks you once to deploy in a session. |
+| mkan.rw on Cloudflare | Sends every link to a Kigali home on mkan.rw. |
 | Website link | Reads the bio link and profile visits into the TikTok numbers; updates the playbook. |
 | MoMo Pay | The share request carries the pay line; the warning on /monetize goes. |
 | — (now) | Builds MoMo request-to-pay in the sandbox: one tap asks the broker, and the payment closes the deal. |
