@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { afterFailure, blocked, pick, recovery, releaseCommit, unhealthy } from "./ship.mjs";
+import { afterFailure, blocked, notNow, pick, recovery, releaseCommit, unhealthy } from "./ship.mjs";
 
 const ready = { paused: null, enabled: true, drill: false, fixes: 1, mains: true, freeGb: 30, minFreeGb: 20, live: "abc123def", known: true };
 
@@ -85,4 +85,13 @@ test("a fix waits out a build that failed, three nights; one taken back from pro
   assert.equal(afterFailure({}, false, "colima failed").stage, "tonight");
   assert.equal(afterFailure({ nights: 2 }, false, "colima failed").stage, "held");
   assert.equal(afterFailure({}, true, "/ar answers 500").stage, "held");
+});
+
+test("production is not restarted over a class, on battery, or blind", () => {
+  const ok = { mains: true, classes: { live: 0, soon: 0 } };
+  assert.equal(notNow(ok), null);
+  assert.match(notNow({ ...ok, classes: { live: 2, soon: 0 } }), /running: 2/);
+  assert.match(notNow({ ...ok, classes: { live: 0, soon: 24 } }), /about to start: 24/);
+  assert.match(notNow({ ...ok, classes: null }), /could not be read/);
+  assert.match(notNow({ ...ok, mains: false }), /battery/);
 });

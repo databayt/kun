@@ -38,6 +38,14 @@ export function blocked({ paused, enabled, drill, fixes, mains, freeGb, minFreeG
   return null;
 }
 
+/** Why production must not be restarted this minute, or null. `classes` is {live, soon}, or null when it could not be read. */
+export function notNow({ mains, classes }) {
+  if (!mains) return "the Mac is on battery";
+  if (!classes) return "the timetable could not be read";
+  if (classes.live > 0) return `live classes are running: ${classes.live}`;
+  return classes.soon > 0 ? `classes are about to start: ${classes.soon}` : null;
+}
+
 /** Oldest proved fix first, up to the limit. */
 export const pick = (work, repo, max) =>
   work.filter((w) => w.repo === repo && w.stage === "tonight" && /^[0-9a-f]{40}$/.test(w.commit ?? "")).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)).slice(0, max);
@@ -94,6 +102,30 @@ async function watch(healthUrl, commit, minutes) {
     await sleep(why ? 15 : 30);
   }
   return why ?? "it never stayed healthy";
+}
+
+/** Classes running now, and planned ones that start within half an hour or should have started in the last quarter of one.
+ *  The practice room is always open and does not count. Read only. */
+const CLASSES = `select count(*) filter (where status = 'live'), count(*) filter (where status = 'scheduled'
+  and "scheduledStart" between (now() at time zone 'utc') - interval '15 minutes' and (now() at time zone 'utc') + interval '30 minutes')
+  from live_class_sessions where not "isPractice" and "deletedAt" is null`;
+export function classes(envFile) {
+  const url = fs.readFileSync(envFile, "utf8").split("\n").filter((l) => l.startsWith("DATABASE_URL=")).pop()?.slice(13).replace(/^"|"$/g, "");
+  if (!url) return null;
+  const u = new URL(url); // in the environment, not as an argument: arguments show in the process list
+  const env = { ...process.env, PGHOST: u.hostname, PGPORT: u.port || "5432", PGUSER: decodeURIComponent(u.username), PGPASSWORD: decodeURIComponent(u.password), PGDATABASE: u.pathname.slice(1), PGSSLMODE: "require", PGCONNECT_TIMEOUT: "15" };
+  const m = lib.tryRun("psql", ["-XAtF", " ", "-c", "begin read only", "-c", CLASSES], { env, timeout: 60_000 }).stdout.match(/^(\d+) (\d+)$/m);
+  return m && { live: Number(m[1]), soon: Number(m[2]) };
+}
+
+/** Waits for a quiet minute, an hour at most. Returns the reason when none came. */
+async function quiet(envFile, minutes = 60) {
+  let why, said;
+  for (const end = Date.now() + minutes * 60_000; ; await sleep(60)) {
+    why = notNow({ mains: onMains(), classes: classes(envFile) });
+    if (!why || Date.now() > end) return why;
+    if (why !== said) log(`waiting: ${(said = why)}`);
+  }
 }
 
 // ---- the release commit ------------------------------------------------------------------------------------
@@ -245,7 +277,7 @@ async function release({ dry, drill }) {
     if (!r.ok) throw new Error(`${path.basename(cmd)} ${args[1] ?? ""} failed (exit ${r.code})`);
   };
   const startedDocker = !lib.tryRun("docker", ["info"]).ok;
-  let trouble = null;
+  let trouble = null, busy = null, after = null;
   try {
     fs.writeFileSync(env, "", { mode: 0o600 });
     run("vercel", ["env", "pull", env, "--environment=production", "--scope", "databayt", "--yes"]);
@@ -253,10 +285,13 @@ async function release({ dry, drill }) {
     if (startedDocker) run("colima", ["start"]);
     run(script, [env, "build"]);
     run(script, [env, "smoke"]);
+    // the build took a while: what was quiet when it started may not be now
+    if ((busy = await quiet(env))) throw new Error(busy);
     open.sent = true; // the new Worker is live before its image is pushed: from here on, a failure means going back
     setOpen(open);
     run(script, [env, "deploy"]);
     trouble = await watch(cfg.health, short, 20);
+    if (drill && !trouble) after = await quiet(env); // going back restarts the site a second time
   } catch (e) {
     trouble = e.message;
   } finally {
@@ -265,12 +300,22 @@ async function release({ dry, drill }) {
     if (startedDocker) lib.tryRun("colima", ["stop"]);
   }
 
+  if (busy) { // nothing was sent and nothing is wrong with the fixes: they wait for the next night
+    log(`not tonight: ${busy}`);
+    lib.notify("Kun: no release tonight", busy);
+    fs.rmSync(OPEN, { force: true });
+    return drill ? 1 : 0;
+  }
+  if (after) { // the drill's build is the same code, so it can stay until the nightly run undoes it (recover)
+    log(`the drill stops half way, and the next run puts the old image back: ${after}`);
+    return 1;
+  }
   if (drill && !trouble) {
     log("the drill is live; putting the old image back");
     const r = lib.tryRun(path.join(dir, "scripts/rollback-cloudflare.sh"), ["to", before, live], { cwd: dir, timeout: 20 * 60_000 });
-    const after = (await getJson(cfg.health))?.commit;
-    const ok = r.ok && after === live;
-    log(ok ? `drill passed: ${live} → ${short} → ${live}` : `DRILL FAILED: the site runs ${after}\n${r.out.slice(-1500)}`);
+    const now = (await getJson(cfg.health))?.commit;
+    const ok = r.ok && now === live;
+    log(ok ? `drill passed: ${live} → ${short} → ${live}` : `DRILL FAILED: the site runs ${now}\n${r.out.slice(-1500)}`);
     if (ok) fs.rmSync(OPEN, { force: true });
     return ok ? 0 : 1;
   }
