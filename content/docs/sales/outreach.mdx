@@ -22,7 +22,7 @@ Tracking issue: [kun#376](https://github.com/databayt/kun/issues/376). Owner: sa
 | 5 | Opener vN | Send the template of the current version | Built for touches 1-4 only. No version yet |
 | 6 | Reply and chat funnel | Qualify, value or demo, price, objection, close, payments handoff | Planned. Only the opener is scripted |
 | 7 | Twenty writes and workflows | Every contact and stage change lands in the CRM | Partly built. Workflows planned |
-| 8 | Digest every 10 | Score the last 10, write `learned.md`, bump to v+1 | Planned |
+| 8 | Digest every 10 | Score the last 10, write `learned.md`, bump to v+1 | Built |
 
 ## Station 1: order in
 
@@ -84,7 +84,7 @@ Every touch is logged in the CRM (`logTouch` in `src/lib/machine/sales.ts`, `src
 
 ## Station 8: digest every 10
 
-After every 10 sends the loop pauses for an hour (configurable), scores the last 10 by replies, writes `learned.md`, and bumps the funnel version. `sales.clock.report` reads the numbers. **Planned.** The older `learn.ts` and `metrics.ts` (stage counts with Wilson intervals, reply rate by variant) are the base.
+After every 10 sends the loop pauses for an hour (configurable), scores the last 10 by replies, writes `learned.md`, and bumps the funnel version. `sales.clock.report` reads the numbers (**planned**). The loop itself is built: `hogwarts/scripts/funnel/clock.ts`, every 3 minutes through `clock.sh`, one opener at most per run, settings from the config route below. A version records the texts and what they did; it never writes new words to a school. A new text is a variant a person activates, and the loop stops until `crm:funnel-next-wave --approve-policy` is run again. The older `learn.ts` and `metrics.ts` (stage counts with Wilson intervals, reply rate by variant) are the base.
 
 ## Controls on the cards
 
@@ -116,6 +116,8 @@ The definition counts only what has shipped.
 
 On 2026-12-12 zero openers have reached a school since August, because every lane stalled at a human press. Built: scraping, the fit draw, the send tick with caps, inbox sync, the CRM writes. Planned: the clock module and digest, the versioned funnel, the chat agent, the refresh scrape, the workflows, the sales formulas on the home chat. Open carried items: hogwarts#596 (line), #597 (auto-send), #598 (chat agent), #599 (digest). The unapproved w1 and w2 proposals are closed as superseded. Order of work: transport, clock, hogwarts funnel v1, scraping, CRM, home chat, then the mkan, kun and databayt funnels.
 
+On 2026-12-17 the clock went in ([hogwarts#613](https://github.com/databayt/hogwarts/issues/613)) and waves w1 and w2 were retired. It sends as soon as the line is linked.
+
 ## Blockers
 
 | | Blocker | State |
@@ -131,7 +133,7 @@ On 2026-12-12 zero openers have reached a school since August, because every lan
 node ~/kun/.claude/scripts/sub-tick.mjs --dry-run            # one issue per enrolled sub (after the job lands)
 cd ~/hogwarts && pnpm crm:funnel-gates                       # reachable, unmessaged census
 cd ~/hogwarts && pnpm crm:funnel-metrics                     # stage counts, reply rate by variant
-ls ~/.claude/state/sales/*/clock.json                        # empty until the clock exists
+cd ~/hogwarts && pnpm crm:funnel-clock --status              # armed? the last decision and why
 grep -n "planTouch\|logTouch" ~/kun/src/lib/machine/sales.ts
 ```
 
