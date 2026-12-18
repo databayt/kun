@@ -87,7 +87,7 @@ export interface Approval {
 /** Any machine whose departments include sales may read the state and use the hands. */
 export const canUseSales = (p: Profile): boolean =>
   p.departments.includes("sales");
-/** Only a login with engine rights (machines/<login>.json access.engine) may push the Mac's state or collect approvals. */
+/** Only the engine Mac (machines/<login>.json access.host) may push the Mac's state or collect approvals. */
 export const canPush = (p: Profile): boolean => p.engine === true;
 
 // ---------------------------------------------------------------------------------------------

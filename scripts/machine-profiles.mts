@@ -14,15 +14,17 @@ const machines = readdirSync(join(root, "machines"))
   .map((f) => JSON.parse(readFileSync(join(root, "machines", f), "utf8")))
   .map((m) => ({
     login: m.login,
-    // The GitHub login self-registration proves; defaults to the machine login.
-    github: String(m.github ?? m.login).toLowerCase(),
+    // The GitHub login self-registration proves. Never guessed from the machine login: GitHub's `samia` is a stranger.
+    github: String(m.github ?? "").toLowerCase(),
     name: m.name,
     os: m.os ?? "",
     department: m.department ?? m.departments?.[0] ?? null,
     departments: m.departments ?? [],
     repos: m.repos ?? [],
     catalog: m.access?.catalog ?? "profile",
-    engine: m.access?.engine === true,
+    // The server's engine rights go with one computer, the engine Mac (`access.host`), not with the Engine screens
+    // (`access.engine`): two computers pushing the sales files would overwrite each other.
+    engine: m.access?.host === true,
     leadOf: leadOf(m.login),
   }));
 // Every lead in team.json, registered statically or not: self-registered machines resolve leadOf from this map.

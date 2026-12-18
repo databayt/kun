@@ -1,5 +1,6 @@
 {
   "login": "abdout",
+  "github": "abdout",
   "name": "Abdout",
   "os": "macos",
   "department": "tech",
@@ -24,7 +25,8 @@
     "code": "write",
     "workspace": "write",
     "catalog": "all",
-    "engine": true
+    "engine": true,
+    "host": true
   },
   "secrets": [
     "TWENTY_API_KEY"

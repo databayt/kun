@@ -6,7 +6,7 @@ import { DEPARTMENT_PACKS, LEADS, MACHINE_PROFILES } from "./profiles.generated"
 
 export interface Profile {
   login: string;
-  /** The GitHub login that may self-register this machine (lowercase). */
+  /** The GitHub login that may self-register this machine (lowercase); "" when nobody has confirmed it. */
   github: string;
   name: string;
   os: string;
@@ -15,7 +15,7 @@ export interface Profile {
   departments: Department[];
   repos: string[];
   catalog: string;
-  /** Engine rights (machines/<login>.json access.engine): may push the Mac's state, e.g. the sales files. */
+  /** The engine Mac (machines/<login>.json access.host): may push the Mac's state, e.g. the sales files. */
   engine?: boolean;
   /** Departments this login leads (departments/team.json lead_of): may accept or reject their brain proposals. */
   leadOf?: string[];
@@ -50,7 +50,7 @@ export function getProfile(login: string): Profile | null {
 /** The profile a GitHub login may register as. */
 export function profileForGithub(github: string): Profile | null {
   const g = github.toLowerCase();
-  return allProfiles().find((p) => p.github === g) ?? null;
+  return (g && allProfiles().find((p) => p.github === g)) || null;
 }
 
 /** Departments whose pack lists `repo` (packs without a repos list contribute nothing). */

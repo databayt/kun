@@ -37,7 +37,7 @@ export const MACHINE_PROFILES = [
   },
   {
     "login": "abobaker",
-    "github": "abobaker",
+    "github": "",
     "name": "Abobaker",
     "os": "windows",
     "department": "business",
@@ -108,7 +108,7 @@ export const MACHINE_PROFILES = [
   },
   {
     "login": "ibrahim",
-    "github": "ibrahim",
+    "github": "",
     "name": "Ibrahim",
     "os": "windows",
     "department": "tech",
@@ -125,7 +125,7 @@ export const MACHINE_PROFILES = [
   },
   {
     "login": "moed",
-    "github": "moed",
+    "github": "",
     "name": "معد",
     "os": "windows",
     "department": "sales",
@@ -152,7 +152,7 @@ export const MACHINE_PROFILES = [
   },
   {
     "login": "moutaz",
-    "github": "moutaz",
+    "github": "",
     "name": "Moutaz",
     "os": "windows",
     "department": "tech",
@@ -173,7 +173,7 @@ export const MACHINE_PROFILES = [
   },
   {
     "login": "samia",
-    "github": "samia",
+    "github": "",
     "name": "Samia",
     "os": "windows",
     "department": "rnd",
@@ -235,7 +235,8 @@ export const DEPARTMENT_PACKS = [
     "name": "image",
     "repos": [
       "kun",
-      "hogwarts"
+      "hogwarts",
+      "mkan"
     ]
   },
   {

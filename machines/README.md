@@ -8,6 +8,7 @@ which is how the founder's own Mac behaves.
 | Field | Meaning |
 | --- | --- |
 | `login` | Same as the file name. |
+| `github` | The person's GitHub username, confirmed by them. Only this account may register the machine under this login, so a profile without it cannot be matched by a name that happens to be the same. Required before `access.catalog` is `all`. |
 | `name` | Display name (Arabic first). |
 | `os` | `windows`, `macos` or `linux`. Informational. |
 | `driver` | Agent CLI the machine locks to (`claude`, `codex`, `opencode`). Omit to let the person pick. |
@@ -18,6 +19,7 @@ which is how the founder's own Mac behaves.
 | `access.workspace` | `write`: runs may write in `~/Kun/<login>/work/`. `none`: nowhere. |
 | `access.catalog` | `profile`: the catalog lists, installs and uninstalls only the profile's packs and what they need. `all`: everything. |
 | `access.engine` | Whether the Engine section is shown. `true` also lifts the `repos` limit: every repo on the menu (the founder's machine, and the no-profile default). |
+| `access.host` | `true` on one computer only, the engine Mac: kun's server lets it push the sales files, run approved requests and apply accepted facts. It is a job, not a level of access. |
 | `secrets` | Names the person may store in the OS credential store (Keychain / Credential Manager). Passed to a run as environment variables, never shown to the UI. |
 | `launchers` | Optional list of launcher letters (`c`, `a`, `o`, `h`; see `.claude/machine/launchers.json`) written to the shell's managed block. Omit for every launcher whose agent is installed. |
 | `hidden` | Catalog ids (`skill:edit`) this machine never gets, even inside its packs: not in the menu, not installable, not linked into the workspace. Use it for lanes that need someone else's credentials or another OS (see `moed.md`). |
