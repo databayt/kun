@@ -43,8 +43,8 @@ Issue (opt.) → Analyze → Commit → Push `main` → Verify → Close
 
 ```bash
 # Local repo
-if [ -d "/Users/abdout/$REPO" ]; then
-  cd /Users/abdout/$REPO
+if [ -d "$HOME/$REPO" ]; then
+  cd ~/$REPO
 # GitHub repo
 elif echo "$REPO" | grep -q "/"; then
   gh repo clone $REPO /tmp/analyze-$REPO

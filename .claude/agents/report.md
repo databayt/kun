@@ -304,11 +304,11 @@ The `GITHUB_REPO` env var and issue body tell you which repo to work in:
 
 | Repo     | Local Path               | Production URL                |
 | -------- | ------------------------ | ----------------------------- |
-| hogwarts | `/Users/abdout/hogwarts` | `*.balqalam.com` (Cloudflare) |
-| kun      | `/Users/abdout/kun`      | `kun.databayt.org` (Vercel)   |
-| mkan     | `/Users/abdout/mkan`     | `www.mkan.sd` (Cloudflare)    |
-| souq     | `/Users/abdout/souq`     | —                             |
-| shifa    | `/Users/abdout/shifa`    | —                             |
+| hogwarts | `~/hogwarts` | `*.balqalam.com` (Cloudflare) |
+| kun      | `~/kun`      | `kun.databayt.org` (Vercel)   |
+| mkan     | `~/mkan`     | `www.mkan.sd` (Cloudflare)    |
+| souq     | `~/souq`     | —                             |
+| shifa    | `~/shifa`    | —                             |
 
 ## Escalation
 

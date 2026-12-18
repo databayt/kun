@@ -14,7 +14,8 @@ Read `.claude/memory/MAP.md` first: it names every piece, where it lives, who wr
 
 ## Recall
 1. The `memory` MCP (the Kun app's native store: `machine --mcp memory`) — searches every piece at once.
-   Register it once: `claude mcp add memory -- /Applications/Kun.app/Contents/MacOS/machine --mcp memory`.
+   Register it once: `claude mcp add memory -- /Applications/Kun.app/Contents/MacOS/machine --mcp memory` on a Mac; on Windows and Linux the
+   setup registers it with the app's own path (`~/.claude/mcp.json` → `memory`).
 2. Without the MCP: grep the pieces in MAP.md, newest first.
 3. In the Kun app: ask the home chat, or open Settings → Memory (one list, each fact tagged by source).
 

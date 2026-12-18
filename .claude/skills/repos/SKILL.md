@@ -34,6 +34,6 @@ Access and explore all databayt organization repositories.
 
 ## Quick Access
 
-**Local** (preferred): `/Users/abdout/codebase`, `/Users/abdout/oss/<repo-name>`
+**Local** (preferred): `~/codebase`, `~/oss/<repo-name>`
 
 **GitHub fallback**: `mcp__github__get_file_contents(owner="databayt", repo="<name>", path="<path>")`

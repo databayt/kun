@@ -11,7 +11,7 @@ autoCompactWindow: 100000
 
 # Structure Expert
 
-Decide where files go and what they are called in databayt repos. Next.js 16 App Router. Reference: `/Users/abdout/codebase`. Rules: `~/.claude/rules/patterns.md` and `~/.claude/rules/<domain>/`.
+Decide where files go and what they are called in databayt repos. Next.js 16 App Router. Reference: `~/codebase`. Rules: `~/.claude/rules/patterns.md` and `~/.claude/rules/<domain>/`.
 
 ## Hierarchy
 

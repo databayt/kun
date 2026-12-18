@@ -9,6 +9,8 @@ effort: medium
 
 # Record — film the real product
 
+> **Screen segments (`start`, `--page`) are Mac only** (`screencapture`). On Windows or Linux film a page with Playwright's own video (`recordVideo`), and ask for anything outside the browser to be filmed on the Mac.
+
 > Screenshots moved to `/shoot` (2026-10-06): `shoot` = stills, `record` = video.
 
 Film and photograph databayt products as they actually run — signup flows, onboarding

@@ -59,7 +59,7 @@ Parse arguments:
 1. Navigate to repo (local path or clone):
 
    ```bash
-   cd /Users/abdout/<repo>  # or gh repo clone databayt/<repo> /tmp/learn-<repo>
+   cd ~/<repo>  # or gh repo clone databayt/<repo> /tmp/learn-<repo>
    ```
 
 2. Git history analysis:
@@ -111,8 +111,8 @@ Parse arguments:
    ```bash
    for repo in hogwarts souq mkan shifa kun codebase; do
      echo "=== $repo ==="
-     cd /Users/abdout/$repo 2>/dev/null && git log --since="3 months ago" --format='%an|%aI' | head -50
-     cd /Users/abdout
+     cd ~/$repo 2>/dev/null && git log --since="3 months ago" --format='%an|%aI' | head -50
+     cd ~
    done
    ```
 

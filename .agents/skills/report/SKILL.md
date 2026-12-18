@@ -107,11 +107,11 @@ One issue, one commit. Fix only what was reported.
 
 | Repo     | Local path               | Production                    | Deploys on push |
 | -------- | ------------------------ | ----------------------------- | --------------- |
-| hogwarts | `/Users/abdout/hogwarts` | `*.balqalam.com` (Cloudflare) | no → `/deploy`  |
-| kun      | `/Users/abdout/kun`      | `kun.databayt.org` (Vercel)   | yes             |
-| mkan     | `/Users/abdout/mkan`     | `www.mkan.sd` (Cloudflare)    | no → `/deploy`  |
-| souq     | `/Users/abdout/souq`     | —                             | —               |
-| shifa    | `/Users/abdout/shifa`    | —                             | —               |
+| hogwarts | `~/hogwarts` | `*.balqalam.com` (Cloudflare) | no → `/deploy`  |
+| kun      | `~/kun`      | `kun.databayt.org` (Vercel)   | yes             |
+| mkan     | `~/mkan`     | `www.mkan.sd` (Cloudflare)    | no → `/deploy`  |
+| souq     | `~/souq`     | —                             | —               |
+| shifa    | `~/shifa`    | —                             | —               |
 
 ## Escalation
 

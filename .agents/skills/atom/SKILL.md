@@ -1,7 +1,7 @@
 ---
 name: atom
 description: Create atoms - compositions of 2+ shadcn/ui primitives
-when_to_use: When creating, listing, previewing, or documenting an atom in /Users/abdout/codebase — a reusable composition of 2+ shadcn/ui primitives registered at /atoms and installable via npx codebase add. Triggers on "atom <name>", "create an atom", "new atom", "register this as an atom".
+when_to_use: When creating, listing, previewing, or documenting an atom in ~/codebase — a reusable composition of 2+ shadcn/ui primitives registered at /atoms and installable via npx codebase add. Triggers on "atom <name>", "create an atom", "new atom", "register this as an atom".
 argument-hint: "<name|list|preview|docs> [name]"
 allowed-tools:
   ["Bash(pnpm *)", "Read", "Write", "Edit", "Glob", "Grep", "mcp__shadcn__*"]
@@ -11,7 +11,7 @@ effort: medium
 
 # Atom Skill
 
-Create and manage atoms in `/Users/abdout/codebase` — compositions of 2+
+Create and manage atoms in `~/codebase` — compositions of 2+
 shadcn/ui primitives, mirrored on shadcn's "components" docs pattern.
 Deep expertise: the `atom` agent (`.claude/agents/atom.md` in the repo).
 

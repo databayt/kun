@@ -62,13 +62,13 @@ Source: Gary Klein, "Performing a Project Premortem," *Harvard Business Review*,
    - **Block**: this risk is severe enough that we don't proceed. Re-think the subject.
 
 6. **Output**
-   - Write the premortem to `/Users/abdout/kun/.claude/memory/decisions/<date>-premortem-<slug>.md`
+   - Write the premortem to `~/kun/.claude/memory/decisions/<date>-premortem-<slug>.md`
    - For each "Mitigate" risk, suggest adding to `risks.json` via `/risk add`
    - For each "Block" risk, escalate to Abdout via Apple Notes Dispatch/Inbox
 
 ## File format
 
-Write to `/Users/abdout/kun/.claude/memory/decisions/<YYYY-MM-DD>-premortem-<slug>.md`:
+Write to `~/kun/.claude/memory/decisions/<YYYY-MM-DD>-premortem-<slug>.md`:
 
 ```markdown
 # Premortem: <subject>
@@ -134,8 +134,8 @@ Based on this premortem:
 
 ## After writing
 
-1. Append a one-line entry to `/Users/abdout/kun/.claude/memory/captain_journal.md` with `#premortem` tag.
-2. For each "Mitigate" risk, write to `/Users/abdout/kun/.claude/memory/risks.json` (via `/risk add`).
+1. Append a one-line entry to `~/kun/.claude/memory/captain_journal.md` with `#premortem` tag.
+2. For each "Mitigate" risk, write to `~/kun/.claude/memory/risks.json` (via `/risk add`).
 3. If "Block" decided, dispatch to Apple Notes Dispatch/Inbox with deadline.
 
 ## Reference

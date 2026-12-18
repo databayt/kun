@@ -28,7 +28,7 @@ Trigger when user says:
 |-------|-------|
 | **URL** | https://github.com/databayt/souq |
 | **Stack** | Next.js, Redux Toolkit, Tailwind CSS |
-| **Local** | /Users/abdout/oss/souq (if cloned) |
+| **Local** | ~/oss/souq (if cloned) |
 
 ## Core Patterns
 

@@ -56,7 +56,7 @@ different object.
 
 ```bash
 export TWENTY_API_URL=http://localhost:3100          # NEVER 3000 — that is hogwarts' dev server
-export TWENTY_API_KEY=$(security find-generic-password -s databayt-twenty -a <product> -w)
+node ~/kun/.claude/scripts/keychain.mjs env --ref databayt-twenty/<product>=TWENTY_API_KEY -- <command>   # every system; the key never shows
 ```
 
 Off this Mac: `https://crm-api.databayt.org` (Hetzner since 2026-11-14; `localhost:3100` is an SSH tunnel to it).
@@ -218,8 +218,9 @@ The lane needs no login (yt-dlp on public videos), so no account is at risk. It 
 ```bash
 cd ~/mkan && pnpm crm:tiktok-status                 # ledger by state + skip reason
 pnpm crm:tiktok-seeds                               # accounts: search PROPOSES, a human --promote=h / --ignore=h
-caffeinate -i pnpm crm:tiktok --fetch-limit=10 --read-limit=10          # requeue → discover → fetch → read → upsert (dry)
-caffeinate -i pnpm crm:tiktok --fetch-limit=10 --read-limit=10 --apply  # writes S3 frames + Twenty host/home/note, mirrors /find leads
+# on a Mac put `caffeinate -i` in front, so a long run does not sleep
+pnpm crm:tiktok --fetch-limit=10 --read-limit=10          # requeue → discover → fetch → read → upsert (dry)
+pnpm crm:tiktok --fetch-limit=10 --read-limit=10 --apply  # writes S3 frames + Twenty host/home/note, mirrors /find leads
 pnpm crm:tiktok-requeue                             # caption-skipped rows today's gate passes → back to fetch (run auto)
 pnpm crm:tiktok-settle [--apply]                    # SUSPECTED same-facts homes → DUPLICATE of the first copy
 pnpm crm:tiktok-posts [--apply]                     # one Twenty `tiktokPost` per read video (run does it)

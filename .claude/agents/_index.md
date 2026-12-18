@@ -230,7 +230,7 @@ To check what's current before an upgrade decision (`/package` owns upgrades):
 
 All agents reference production patterns from:
 
-- **Local**: `/Users/abdout/codebase`
+- **Local**: `~/codebase`
 - **GitHub**: `databayt/codebase`
 - **Registry**: 82 shadcn registries via MCP
 

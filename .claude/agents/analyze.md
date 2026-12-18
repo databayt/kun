@@ -185,7 +185,7 @@ git push origin main
 The main flow. Analyzes repo and commits the config straight to `main`.
 
 ```
-/analyze hogwarts        → analyze /Users/abdout/hogwarts, commit to main
+/analyze hogwarts        → analyze ~/hogwarts, commit to main
 /analyze databayt/souq   → clone if needed, analyze, commit to main
 /analyze .               → analyze current directory
 /analyze https://github.com/vercel/next.js → clone, analyze (read-only, no commit)

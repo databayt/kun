@@ -17,12 +17,13 @@ Find and display the most recent screenshot.
 ## Instructions
 
 1. If user provided a specific path, read that file directly
-2. Otherwise, find most recent screenshot on Desktop:
+2. Otherwise, find the most recent screenshot:
    ```bash
-   ls -t /Users/abdout/Desktop/Screenshot*.png 2>/dev/null | head -1
+   # macOS saves to Desktop; Windows to Pictures/Screenshots (often under OneDrive); Linux to Pictures
+   find ~/Desktop ~/Pictures ~/OneDrive/Desktop ~/OneDrive/Pictures ~/Downloads -maxdepth 2 -iname '*screen*shot*.png' -mtime -30 -exec ls -t {} + 2>/dev/null | head -1
    ```
-3. If not found, check Downloads:
+3. If nothing is found (a Windows in another language names the file differently), take the newest image:
    ```bash
-   ls -t /Users/abdout/Downloads/Screenshot*.png 2>/dev/null | head -1
+   find ~/Desktop ~/Pictures ~/OneDrive ~/Downloads -maxdepth 3 -name '*.png' -mtime -2 -exec ls -t {} + 2>/dev/null | head -1
    ```
 4. Display the screenshot and describe what you see

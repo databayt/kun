@@ -207,7 +207,7 @@ adopting later, and any unresolved diffs. The `.clone/<slug>` snapshot stays as 
 2. Look up the keyword (e.g., `pattern:form` → keyword `form`)
 3. Resolve to canonical repo + path (e.g., hogwarts → `src/components/form/`)
 4. Read the pattern card at `.claude/patterns/cards/{keyword}.md` for context
-5. Clone from the canonical local path: `/Users/abdout/{repo}/{path}`
+5. Clone from the canonical local path: `~/{repo}/{path}`
 6. Adapt imports: replace canonical repo paths with current project paths
 7. Generalize tenant-specific code (e.g., `schoolId` → parameterized)
 8. Apply project conventions (shadcn/ui, RTL-first, Tailwind CSS 4)

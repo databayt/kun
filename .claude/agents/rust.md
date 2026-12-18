@@ -33,7 +33,7 @@ Builds and reviews Rust in databayt repos, chiefly the `machine` desktop app: a 
 ## Commands
 
 ```bash
-cd /Users/abdout/machine/machine && cargo clippy --all-targets -- -D warnings
+cd ~/machine/machine && cargo clippy --all-targets -- -D warnings
 MACHINE_ONLY=driver cargo test      # build just one feature
 ```
 

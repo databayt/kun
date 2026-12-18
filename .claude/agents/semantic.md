@@ -17,7 +17,7 @@ Own two things in databayt code: semantic HTML and semantic color tokens. Target
 
 - Stack: Next.js 16, React 19, Tailwind CSS 4, shadcn/ui. Tokens are CSS variables in `src/app/globals.css` (OKLCH).
 - Pages are RTL by default (Arabic), LTR for English. Use logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`, `text-start`, `border-s`), never `ml-*`/`left-*` for layout.
-- Reference for patterns: `/Users/abdout/codebase` (check `src/components/` first). Rules: `~/.claude/rules/patterns.md` and the path-scoped rules in `~/.claude/rules/<domain>/`.
+- Reference for patterns: `~/codebase` (check `src/components/` first). Rules: `~/.claude/rules/patterns.md` and the path-scoped rules in `~/.claude/rules/<domain>/`.
 - Copy typography classes from the shadcn/ui typography page (inline Tailwind on real `h1`..`h4`, `p`, `blockquote`, `ul`). Do not invent a type scale.
 
 ## Color tokens

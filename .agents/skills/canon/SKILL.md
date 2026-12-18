@@ -9,7 +9,7 @@ effort: xhigh
 
 # Canon
 
-Retrieve from the operative CEO canon. Source of truth: `/Users/abdout/kun/docs/CANON.md`.
+Retrieve from the operative CEO canon. Source of truth: `~/kun/docs/CANON.md`.
 `/canon` lists the 10; `/canon <decision-type|keyword>` surfaces the matching book + its operating moves.
 
 ## Usage
@@ -27,7 +27,7 @@ Retrieve from the operative CEO canon. Source of truth: `/Users/abdout/kun/docs/
 
 ## Process
 
-1. **Read** `/Users/abdout/kun/docs/CANON.md` (the retrieval index + the 10 entries).
+1. **Read** `~/kun/docs/CANON.md` (the retrieval index + the 10 entries).
 2. **No argument** → print the 10 as a numbered list (`N. Title — one-line thesis`). Stop.
 3. **Argument present** → match against the "decision-type → book" routing table below first (left-column keywords), then fall back to fuzzy-match on book titles and operating-move text.
 4. **On match** → print: book title, 1-line thesis, the 2–3 operating moves _verbatim_, the principle number(s) it powers (link `docs/PRINCIPLES.md`), and the databayt-application line.
@@ -57,6 +57,6 @@ Retrieve from the operative CEO canon. Source of truth: `/Users/abdout/kun/docs/
 
 ## Reference
 
-- Operative layer: `/Users/abdout/kun/docs/CANON.md`
-- Belief layer: `/Users/abdout/kun/docs/PRINCIPLES.md` (24 numbered principles)
-- Bibliography: `/Users/abdout/kun/docs/CEO-OS.md` Part V (passages) + Part VII (reading order)
+- Operative layer: `~/kun/docs/CANON.md`
+- Belief layer: `~/kun/docs/PRINCIPLES.md` (24 numbered principles)
+- Bibliography: `~/kun/docs/CEO-OS.md` Part V (passages) + Part VII (reading order)

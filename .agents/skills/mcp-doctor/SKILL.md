@@ -11,6 +11,16 @@ effort: medium
 
 When the user says `mcp__browser__*` is disconnected, returns "tool not found", or you see "Playwright MCP is still disconnected", run this skill.
 
+The commands below use two folders that differ by system. Set them first, in the same command:
+
+```bash
+case "$(uname -s)" in
+  Darwin) CLI_LOGS=~/Library/Caches/claude-cli-nodejs; PW_CACHE=~/Library/Caches/ms-playwright ;;
+  MINGW*|MSYS*) CLI_LOGS="$(cygpath "$LOCALAPPDATA")/claude-cli-nodejs"; PW_CACHE="$(cygpath "$LOCALAPPDATA")/ms-playwright" ;;
+  *) CLI_LOGS=~/.cache/claude-cli-nodejs; PW_CACHE=~/.cache/ms-playwright ;;
+esac
+```
+
 ## Step 0 — LEARN FROM HISTORY FIRST (do this before anything else)
 
 Every Playwright error is debugged **once**, then guarded forever. The catalog of known errors and their permanent fixes is `~/.claude/skills/mcp-doctor/ERRORS.md`. **Always consult it before improvising.**
@@ -21,10 +31,10 @@ Every Playwright error is debugged **once**, then guarded forever. The catalog o
 
    ```bash
    # newest browser log, current project + all projects
-   latest=$(find ~/Library/Caches/claude-cli-nodejs -path "*mcp-logs-browser*" -name "*.txt" -exec ls -t {} + 2>/dev/null | head -1)
+   latest=$(find "$CLI_LOGS" -path "*mcp-logs-browser*" -name "*.txt" -exec ls -t {} + 2>/dev/null | head -1)
    echo "LATEST: $latest"; tail -50 "$latest"
    echo "=== recurring errors across ALL projects ==="
-   find ~/Library/Caches/claude-cli-nodejs -path "*mcp-logs-browser*" -name "*.txt" 2>/dev/null -print0 \
+   find "$CLI_LOGS" -path "*mcp-logs-browser*" -name "*.txt" 2>/dev/null -print0 \
      | xargs -0 grep -hiE "error|failed|404|token|executable|Singleton|disconnected|Timeout" 2>/dev/null \
      | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.Z-]+//g; s/[0-9]+/N/g' \
      | sort | uniq -c | sort -rn | head -20
@@ -62,14 +72,14 @@ done; echo "  ✅ clean (if no ❌ above)"
 
 # 3. Cache size
 echo "[3] ms-playwright cache:"
-du -sh ~/Library/Caches/ms-playwright 2>/dev/null
+du -sh "$PW_CACHE" 2>/dev/null
 
 # 4. Project-level browser shadows (must be empty)
 echo "[4] project-level browser shadows:"
 find ~ -maxdepth 5 \( -name "mcp.json" -o -name ".mcp.json" \) \
   -not -path "*/node_modules/*" -not -path "*/.git/*" \
   -not -path "*/.claude/mcp.json*" 2>/dev/null \
-  -exec grep -l '"browser"' {} \; | grep -v "^/Users/abdout/.claude/mcp.json$" || echo "  ✅ none"
+  -exec grep -l '"browser"' {} \; | grep -v "^$HOME/.claude/mcp.json$" || echo "  ✅ none"
 
 # 5. User-level config sanity
 echo "[5] user-level config:"
@@ -110,10 +120,10 @@ Open the file printed by diagnostic step [4]. Delete any `"browser"` or `"browse
 
 ```bash
 # Inspect first
-du -sh ~/Library/Caches/ms-playwright/*
+du -sh "$PW_CACHE"/*
 # Delete old Chromium revisions (keep newest 1 + headless_shell variant)
 # Replace 1217 with whatever revision the current playwright pin needs (see step F)
-cd ~/Library/Caches/ms-playwright && \
+cd "$PW_CACHE" && \
   ls -d chromium-* chromium_headless_shell-* | grep -v "1217" | xargs rm -rf
 ```
 
@@ -141,6 +151,6 @@ Restart Claude Code (the MCP server only starts once at session start). The firs
 ## Source of truth
 
 - **Error history + permanent fixes**: `~/.claude/skills/mcp-doctor/ERRORS.md` (the ledger — read it first, append to it after solving anything new).
-- **Doctrine + root-cause writeup**: `/Users/abdout/kun/content/docs/mcp.mdx` (Troubleshooting section).
+- **Doctrine + root-cause writeup**: `~/kun/content/docs/mcp.mdx` (Troubleshooting section).
 
 $ARGUMENTS

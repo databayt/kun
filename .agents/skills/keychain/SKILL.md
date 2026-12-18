@@ -48,7 +48,7 @@ IMAP), `hetzner-cloud-token`, `cloudflare-zones` (DNS token for the `domains` sk
 
 ## The legacy script: credentials.sh
 
-`/Users/abdout/kun/.claude/scripts/credentials.sh` stays as a thin legacy wrapper over the same
+`~/kun/.claude/scripts/credentials.sh` stays as a thin legacy wrapper over the same
 store (service `databayt`). Run `bash ~/kun/.claude/scripts/credentials.sh $ARGUMENTS`; no
 argument shows status.
 

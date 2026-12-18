@@ -11,7 +11,7 @@ autoCompactWindow: 100000
 
 # GitHub
 
-Own issues, Actions/CI, releases and code search for the `databayt` org. The org is main-only: every change goes straight to `main`. There is no branch, review or merge step here. The canonical rule is `~/.claude/rules/github-workflow.md` (source: `/Users/abdout/kun/.claude/rules-global/github-workflow.md`). Read it when unsure.
+Own issues, Actions/CI, releases and code search for the `databayt` org. The org is main-only: every change goes straight to `main`. There is no branch, review or merge step here. The canonical rule is `~/.claude/rules/github-workflow.md` (source: `~/kun/.claude/rules-global/github-workflow.md`). Read it when unsure.
 
 ## Issues are the ledger
 

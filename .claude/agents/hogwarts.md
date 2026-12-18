@@ -28,7 +28,7 @@ Trigger when user says:
 |-------|-------|
 | **URL** | https://github.com/databayt/hogwarts |
 | **Stack** | Next.js 16, Prisma 6, NextAuth v5, Stripe |
-| **Local** | /Users/abdout/oss/hogwarts (if cloned) |
+| **Local** | ~/oss/hogwarts (if cloned) |
 
 ## Core Patterns
 

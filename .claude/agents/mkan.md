@@ -29,7 +29,7 @@ Trigger when user says:
 |-------|-------|
 | **URL** | https://github.com/databayt/mkan |
 | **Stack** | Next.js, Prisma, NextAuth, Docker |
-| **Local** | /Users/abdout/oss/mkan (if cloned) |
+| **Local** | ~/oss/mkan (if cloned) |
 
 ## Core Patterns
 
