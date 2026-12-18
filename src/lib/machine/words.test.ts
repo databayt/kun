@@ -115,4 +115,8 @@ describe("clientNames", () => {
     expect(names).toEqual([]);
     expect(buildWords({ profiles: [{ name: "Ali", repos: [] }], clients: names }).words.length).toBeGreaterThan(8);
   });
+  it("leaves out test rows and a bot's own record", () => {
+    for (const x of ["⚠ e2e test — delete me", "Chatbot", "Demo school"]) expect(cleanName(x)).toBe("");
+    expect(cleanName("Contest Academy")).toBe("Contest Academy");
+  });
 });

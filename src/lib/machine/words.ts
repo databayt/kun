@@ -41,6 +41,8 @@ export function cleanName(raw: unknown): string {
   if (/[@/\\]|https?:|www\./i.test(s)) return "";
   if (scrub(s) !== s) return ""; // a phone number or an email rode in the name
   if (/\d{4,}/.test(s)) return "";
+  // A test row or a bot's own record is not a name anyone says.
+  if (/\p{Extended_Pictographic}/u.test(s) || /\b(?:test|e2e|demo|chatbot)\b/i.test(s)) return "";
   return s;
 }
 
