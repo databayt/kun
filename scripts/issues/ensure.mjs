@@ -10,7 +10,11 @@
 //        [--type bug] [--dept tech|<sub>] [--priority P1] [--rate 2] [--for aseel] \
 //        [--standing] [--key login-redirect] [--parent databayt/hogwarts#40] [--body "..." | --body-file f|-] \
 //        [--label extra] [--assignee <github login>] [--json] [--dry-run]
+//        [--scope a,b --check "cmd" --test-file <path>]   the free pool picks it up by itself (kun#427)
 //
+// --scope / --check / --test-file (repeatable) go together: the files that may change, the command that proves it, and the
+// test that fails today, read from this checkout and carried in the issue. The issue gets the `pool` label; the rules are
+// .claude/scripts/dispatch/pool.mjs and an issue they refuse is not created.
 // --standing files a recurring review: the `standing` label and NO rate label (it never scores;
 // --rate with --standing is an error).
 // --key makes it idempotent: an issue whose kun block carries task=<key> is returned instead
@@ -26,6 +30,9 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
+import { buildBody as taskBlock, testBlock } from "../../.claude/scripts/dispatch/lib.mjs"
+import { LABEL as POOL_LABEL, loadPool, refuseWork } from "../../.claude/scripts/dispatch/pool.mjs"
+import { refusePublic } from "../../.claude/scripts/lib/public-guard.mjs"
 import { buildBody } from "./body.mjs"
 import { resolveDept, subdepartments } from "./depts.mjs"
 
@@ -88,6 +95,13 @@ export function plan(opts, tax, team, subs = subdepartments()) {
   else if (logins.size && !logins.has(who)) errors.push(`--for ${who} is not a login in departments/team.json`)
   const key = opts.key ? slug(opts.key) : slug(repo + "-" + title)
   if (opts.parent && !/^(?:databayt\/)?[A-Za-z0-9_.-]+#\d+$/.test(opts.parent)) errors.push("--parent must look like databayt/<repo>#<n>")
+  const pooled = opts.scope || opts.check || opts.tests?.length
+  if (pooled) {
+    const why = refuseWork({ repo, scope: opts.scope, check: opts.check, tests: opts.tests }, opts.pool ?? loadPool())
+      || refusePublic({ title, body: [opts.body, ...(opts.tests ?? []).map((t) => t.text)].join("\n") })
+    if (why) errors.push("the pool would refuse this: " + why)
+    if (/\n/.test(`${opts.scope}${opts.check}`)) errors.push("--scope and --check are one line each")
+  }
   if (errors.length) return { errors }
 
   const labels = [
@@ -98,6 +112,7 @@ export function plan(opts, tax, team, subs = subdepartments()) {
     ...(standing ? [tax.ledger.standing ?? "standing"] : [tax.ledger.rate_prefix + rate]),
     tax.ledger.for_prefix + who,
     ...(opts.labels ?? []),
+    ...(pooled ? [POOL_LABEL] : []),
   ]
   const fields = [`task=${key}`]
   if (opts.parent) fields.push(`parent=${opts.parent.replace(/^databayt\//, "")}`)
@@ -115,6 +130,7 @@ export function plan(opts, tax, team, subs = subdepartments()) {
   if (/<!--\s*kun:/i.test(body)) {
     if (!/task=/.test(body)) body = body.replace(/<!--\s*kun:\s*/i, `<!-- kun: task=${key}; `)
   } else body += "\n\n" + block
+  if (pooled) body = taskBlock(body + "\n\n" + opts.tests.map(testBlock).join("\n\n"), { scope: opts.scope, check: opts.check }).trim()
   const issueType = tax.type.issue_type[type] ?? tax.type.issue_type["*"]
   return { repo, title, labels, body, key, rate, who, issueType, assignee: opts.assignee ?? null, warnings }
 }
@@ -176,7 +192,7 @@ function linkParent(parent, repo, n) {
 }
 
 function parseArgs(argv) {
-  const o = { labels: [] }
+  const o = { labels: [], tests: [] }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     const v = () => argv[++i]
@@ -194,6 +210,11 @@ function parseArgs(argv) {
     else if (a === "--body-file") {
       const f = v()
       o.body = fs.readFileSync(f === "-" ? 0 : f, "utf8")
+    } else if (a === "--scope") o.scope = v()
+    else if (a === "--check") o.check = v()
+    else if (a === "--test-file") {
+      const f = v()
+      o.tests.push({ file: f, text: fs.readFileSync(f, "utf8") })
     } else if (a === "--label") o.labels.push(v())
     else if (a === "--assignee") o.assignee = v()
     else if (a === "--json") o.json = true
@@ -243,6 +264,12 @@ function selfTest() {
   ok(plan({ repo: "kun", title: "x", for: "abdout", standing: true, rate: 2 }, tax, team).errors.some((e) => /--standing/.test(e)), "--rate with --standing is an error")
   ok(!plan({ repo: "kun", title: "x", for: "abdout" }, tax, team).labels.includes("standing"), "no standing label by default")
   ok(labelColor("standing", tax) === tax.ledger.standing_color && tax.ledger.machine.includes("standing"), "standing colour and machine list")
+  const pool = { max_files: 3, repos: { kun: { allow: ["scripts/"] } } }
+  const t = { file: "scripts/x.test.mjs", text: "test()\n" }
+  const po = plan({ repo: "kun", title: "pooled", for: "abdout", scope: "scripts/x.mjs", check: "node --test scripts/x.test.mjs", tests: [t], pool }, tax, team)
+  ok(!po.errors && po.labels.includes("pool") && /js test=scripts\/x\.test\.mjs\ntest\(\)/.test(po.body) && /scope: scripts\/x\.mjs/.test(po.body) && /<!-- kun: task=/.test(po.body), "a pool issue carries its proof " + JSON.stringify(po))
+  ok(plan({ repo: "kun", title: "x", for: "abdout", scope: "scripts/x.mjs", check: "true", pool }, tax, team).errors.some((e) => /failing test/.test(e)), "no test, no pool issue")
+  ok(!plan({ repo: "kun", title: "x", for: "abdout" }, tax, team).labels.includes("pool"), "no pool label by default")
   console.log("ensure.mjs: ok")
 }
 

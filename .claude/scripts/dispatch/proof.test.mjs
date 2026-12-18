@@ -1,7 +1,7 @@
 // Proved work: a task with a scope and a check runs on the free pool in its own copy of the repo and comes back as a patch
 // for review (databayt/kun#427). The worker here is a stand-in script; no model is called.
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -68,7 +68,7 @@ function world(does) {
     const r = spawnSync("bash", [path.join(KUN_DIR, ".claude/bin/kun-free-work.sh"), "--copy", "--scope", "new.txt", ...args, "brief"], { cwd: repo, encoding: "utf8", env: { ...process.env, KUN_CLAUDE_WRAPPER: worker, KUN_FREE_WORK_DIR: path.join(dir, "work") } });
     return { code: r.status, out: r.stdout + r.stderr, left: fs.readdirSync(path.join(dir, "work")) };
   };
-  return { repo, git, run };
+  return { repo, git, run, dir, worker };
 }
 
 test("copy: the work comes back as a patch that applies, and the tree it came from is untouched", () => {
@@ -103,4 +103,38 @@ test("copy --with: an uncommitted test goes in and stays out of the patch; a sec
   const patch = fs.readFileSync(path.join(path.dirname(w.repo), "work", r.left[0]), "utf8");
   assert.ok(/new\.txt/.test(patch) && !/want\.txt/.test(patch));
   assert.equal(w.run("--with", ".env", "--check", "true").code, 64);
+});
+
+test("copy --seed: the test fails first, comes back in the patch, and a check that already passes is refused", () => {
+  const w = world("echo made > new.txt");
+  const seed = fs.mkdtempSync(path.join(os.tmpdir(), "seed-"));
+  fs.mkdirSync(path.join(seed, "t")); fs.writeFileSync(path.join(seed, "t/x.test.sh"), "test -f new.txt\n");
+  const r = w.run("--seed", seed, "--check", "sh t/x.test.sh");
+  assert.equal(r.code, 0, r.out);
+  const patch = fs.readFileSync(path.join(w.dir, "work", r.left[0]), "utf8");
+  assert.ok(/new\.txt/.test(patch) && /x\.test\.sh/.test(patch));
+  const no = world("echo made > new.txt").run("--seed", seed, "--check", "true");
+  assert.equal(no.code, 65);
+  assert.deepEqual(no.left, []);
+});
+
+test("copy --seed: a worker that rewrites the test is caught", () => {
+  const w = world("echo made > new.txt; echo true > t.test.sh");
+  const seed = fs.mkdtempSync(path.join(os.tmpdir(), "seed-"));
+  fs.writeFileSync(path.join(seed, "t.test.sh"), "test -f nothing\n");
+  assert.equal(w.run("--seed", seed, "--check", "sh t.test.sh").code, 3);
+});
+
+test("copy: stopped halfway, the worker dies too, the patch stays and the copy goes", async () => {
+  const w = world(`echo half > new.txt; echo $$ > "$KFW_PID"; sleep 60`);
+  const work = path.join(w.dir, "work"), pidFile = path.join(w.dir, "pid");
+  const child = spawn("bash", [path.join(KUN_DIR, ".claude/bin/kun-free-work.sh"), "--copy", "--scope", "new.txt", "brief"], { cwd: w.repo, stdio: "ignore", env: { ...process.env, KUN_CLAUDE_WRAPPER: w.worker, KUN_FREE_WORK_DIR: work, KFW_PID: pidFile } });
+  const until = async (f) => { for (let i = 0; i < 100; i++) { if (f()) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
+  assert.ok(await until(() => fs.existsSync(pidFile) && fs.readFileSync(pidFile, "utf8").trim()));
+  const pid = Number(fs.readFileSync(pidFile, "utf8"));
+  child.kill("SIGTERM");
+  assert.equal(await new Promise((r) => child.on("close", r)), 143);
+  assert.ok(await until(() => fs.readdirSync(work).length === 1), "only the patch is left");
+  assert.match(fs.readFileSync(path.join(work, fs.readdirSync(work)[0]), "utf8"), /\+half/);
+  assert.throws(() => process.kill(pid, 0), "the worker is gone");
 });

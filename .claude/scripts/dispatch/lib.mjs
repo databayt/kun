@@ -126,6 +126,7 @@ export const LABELS = {
   dispatch: ["dispatch", "0e8a16", "Work-bus task for a coding agent"],
   done: ["done", "0e8a16", "Dispatch task finished"],
   failed: ["failed", "d73a4a", "Dispatch task failed"],
+  review: ["status:review", "fbca04", "Done; a person looks at it next"],
 };
 
 // The real gh: returns stdout, throws on non-zero. Tests pass a mock with the same shape.
@@ -146,7 +147,17 @@ export function login(gh) {
 
 // ---- brief parsing ---------------------------------------------------------------------
 // Body = markdown brief + optional fenced ```yaml block {repo, cwd, timeout_min, model}.
-export function parseBrief(body = "") {
+// A task may carry its own failing test: a fence whose info line says test=<path>. It is put in the copy, not in the brief.
+const TEST_FENCE = /^(`{3,})[A-Za-z]*[ \t]+test=(\S+)[ \t]*\r?\n([\s\S]*?)\r?\n\1[ \t]*$/gm;
+export const parseTests = (body = "") => [...String(body).matchAll(TEST_FENCE)].map((m) => ({ file: m[2], text: `${m[3].replace(/\r\n/g, "\n")}\n` }));
+export function testBlock({ file, text }) {
+  const fence = "`".repeat(Math.max(3, ...[...text.matchAll(/`{3,}/g)].map((m) => m[0].length + 1)));
+  return `${fence}js test=${file}\n${text.replace(/\n$/, "")}\n${fence}`;
+}
+export const patchFile = (repo, n) => path.join(process.env.KUN_FREE_WORK_DIR || path.join(STATE_DIR, "work"), `${String(repo).split("/").pop()}-${n}.patch`);
+
+export function parseBrief(raw = "") {
+  const body = String(raw).replace(TEST_FENCE, "");
   const m = body.match(/```ya?ml\s*\n([\s\S]*?)```/i);
   const cfg = {};
   let brief = body;
@@ -240,7 +251,7 @@ export function proofGuard({ agent, scope, check } = {}) {
   return agent === "fcc" ? null : `refused: scope and check run on fcc, not \`${agent}\``;
 }
 
-export function buildCommand(agent, { brief, cwd, model, lane, engine, scope, check }) {
+export function buildCommand(agent, { brief, cwd, model, lane, engine, scope, check, seed, patch }) {
   const lm = laneModel(lane, engine);
   const m = model || lm.model;
   const kunClaude = path.join(KUN_DIR, ".claude/bin/kun-claude.sh");
@@ -253,7 +264,7 @@ export function buildCommand(agent, { brief, cwd, model, lane, engine, scope, ch
       return { cmd: kunClaude, args: a, env, cwd };
     }
     case "fcc":
-      if (scope && check) return { cmd: path.join(KUN_DIR, ".claude/bin/kun-free-work.sh"), args: ["--copy", "--scope", scope, "--check", check, "--", brief], env: { KUN_HEADLESS: "1" }, cwd };
+      if (scope && check) return { cmd: path.join(KUN_DIR, ".claude/bin/kun-free-work.sh"), args: ["--copy", ...(seed ? ["--seed", seed] : []), "--scope", scope, "--check", check, "--", brief], env: { KUN_HEADLESS: "1", ...(patch ? { KUN_FREE_PATCH: patch } : {}) }, cwd };
       return { cmd: path.join(KUN_DIR, ".claude/bin/kun-free.sh"), args: ["-p", brief, "--dangerously-skip-permissions"], env, cwd };
     case "codex":
       return { cmd: "codex", args: ["exec", "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-C", cwd, ...(model ? ["-m", model] : []), brief], env, cwd };

@@ -15,6 +15,8 @@
 #                   sessions' half-done edits never reach the worker and it never reaches theirs. An
 #                   unattended run (dispatch) always uses it. Only the patch stays, also when the run fails.
 #   --with a,b,…    uncommitted files the copy needs (the failing test you just wrote); not in the patch
+#   --seed dir      files a dispatched task carries (its failing test): committed in the copy, returned in the
+#                   patch, and the check must fail before the work starts (exit 65 when it does not)
 #
 # What it does: runs Claude Code on the pool (kun-free.sh, lean: file tools + Bash) through
 # kun-claude.sh, so the run is ledgered ($0, job free-work:<repo>); no plan fallback
@@ -25,7 +27,7 @@
 # · 64 usage. Own data and internal output only: never client data or secrets (free providers
 # may read prompts).
 set -u
-SCOPE=""; CHECK=""; COMBO="code"; TURNS=40; COPY=0; WITH=""
+SCOPE=""; CHECK=""; COMBO="code"; TURNS=40; COPY=0; WITH=""; SEED=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --scope) SCOPE="${2:-}"; shift 2 ;;
@@ -34,7 +36,8 @@ while [ $# -gt 0 ]; do
         --turns) TURNS="${2:-40}"; shift 2 ;;
         --copy) COPY=1; shift ;;
         --with) WITH="${2:-}"; COPY=1; shift 2 ;;
-        -h|--help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --seed) SEED="${2:-}"; COPY=1; shift 2 ;;
+        -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         --) shift; break ;;
         -*) echo "kun-free-work: unknown option $1" >&2; exit 64 ;;
         *) break ;;
@@ -52,7 +55,7 @@ if [ "$COPY" = 1 ]; then
     WORK_DIR="${KUN_FREE_WORK_DIR:-$HOME/.kun/dispatch/work}"; mkdir -p "$WORK_DIR" || exit 1
     COPY_DIR=$(mktemp -d "$WORK_DIR/$NAME-$(date +%m%d-%H%M%S)-XXXX") || exit 1
     git clone -q --no-hardlinks --depth 1 "file://$ROOT" "$COPY_DIR" || { echo "kun-free-work: could not copy $ROOT" >&2; exit 1; }
-    ROOT="$COPY_DIR"; PATCH="$COPY_DIR.patch"; cd "$ROOT" || exit 1
+    ROOT="$COPY_DIR"; PATCH="${KUN_FREE_PATCH:-$COPY_DIR.patch}"; cd "$ROOT" || exit 1
     git remote remove origin   # nothing to push to
     # packages are shared, never the .env: a free model has no business with a secret
     [ -d "$HOME_ROOT/node_modules" ] && [ ! -e node_modules ] && ln -s "$HOME_ROOT/node_modules" node_modules
@@ -65,8 +68,16 @@ if [ "$COPY" = 1 ]; then
         done
         git add -A && git -c core.hooksPath=/dev/null -c user.name=kun -c user.email=noreply@databayt.org commit -qm "inputs"   # so the patch holds the work alone
     fi
+    BASE=$(git rev-parse HEAD)
+    if [ -n "$SEED" ]; then
+        cp -R "$SEED/." . && git add -A && git -c core.hooksPath=/dev/null -c user.name=kun -c user.email=noreply@databayt.org commit -qm "the failing test" || exit 1
+    fi
     # a check that passes before any work proves nothing: say so beside the result
     if [ -n "$CHECK" ] && bash -c "$CHECK" </dev/null >/dev/null 2>&1; then PASSED_BEFORE=1; fi
+    if [ -n "$SEED" ] && [ "${PASSED_BEFORE:-0}" = 1 ]; then
+        echo "kun-free-work: the check passes before any work, so there is nothing to prove" >&2
+        cd "$HOME_ROOT" && rm -rf "${COPY_DIR:?}"; exit 65
+    fi
 fi
 
 # Every dirty path and its content hash: the tree is shared with other sessions, so "what the
@@ -85,6 +96,20 @@ while i < len(raw):
 }
 BEFORE=$(mktemp -t kfw-before.XXXX); AFTER=$(mktemp -t kfw-after.XXXX)
 trap 'rm -f "$BEFORE" "$AFTER"' EXIT
+# Stopped from outside (the runner's timeout): stop the worker and all it started, keep the patch, drop the copy.
+# The runner waits 5 s before it kills for good, so the copy is removed by a process that outlives this one.
+killtree() { local c; for c in $(pgrep -P "$1"); do killtree "$c"; done; kill -TERM "$1" 2>/dev/null; }
+stopped() {
+    trap - TERM INT
+    [ -n "${CHILD:-}" ] && killtree "$CHILD"
+    if [ -n "$PATCH" ]; then
+        git add -A -N . 2>/dev/null; git --no-pager diff --binary ${SEED:+"$BASE"} > "$PATCH" 2>/dev/null
+        cd "$HOME_ROOT" && nohup rm -rf "${COPY_DIR:?}" >/dev/null 2>&1 &
+        echo "== stopped; the unfinished work is in $PATCH"
+    fi
+    rm -f "$BEFORE" "$AFTER"; exit 143
+}
+trap stopped TERM INT
 snapshot | sort > "$BEFORE"
 
 PROMPT="You are working in the git repository at $ROOT.
@@ -100,8 +125,9 @@ echo "kun-free-work: the pool ($COMBO) is working — scope: $SCOPE" >&2
 STARTED=$(date +%s)
 KUN_JOB="free-work:$NAME" KUN_LANE=free KUN_FREE_COMBO="$COMBO" KUN_NO_FALLBACK=1 \
 KUN_CHECK="$CHECK" KUN_FREE_LEAN=1 KUN_FREE_LEAN_TOOLS="${KUN_FREE_LEAN_TOOLS:-Read,Write,Edit,Glob,Grep,Bash}" \
-    "$WRAP" -p "$PROMPT" --dangerously-skip-permissions --max-turns "$TURNS" </dev/null
-RC=$?
+    "$WRAP" -p "$PROMPT" --dangerously-skip-permissions --max-turns "$TURNS" </dev/null &
+CHILD=$!   # waited for, not run in front: bash hears a TERM only between commands
+wait "$CHILD"; RC=$?; CHILD=""
 echo "kun-free-work: the run took $(( $(date +%s) - STARTED ))s, exit $RC" >&2
 
 snapshot | sort > "$AFTER"
@@ -136,7 +162,7 @@ END=0
 [ -n "$OUT" ] && END=3
 [ "$END" = 0 ] && [ -z "$CHANGED" ] && { echo "kun-free-work: it changed nothing"; END=1; }
 if [ -n "$PATCH" ]; then
-    git --no-pager diff --binary > "$PATCH"
+    if [ -n "$SEED" ]; then git --no-pager diff --binary "$BASE" > "$PATCH"; else git --no-pager diff --binary > "$PATCH"; fi
     # A clone of hogwarts is 3.6 GB and the patch holds all the work, so a failed run keeps the patch alone.
     cd "$HOME_ROOT" && rm -rf "${COPY_DIR:?}"
     if [ "$END" = 0 ]; then

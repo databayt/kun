@@ -1,10 +1,15 @@
 #!/bin/bash
 # kun-dispatch — the work bus door.
 #   kun-dispatch "<brief>" --to codex [--machine <login>] [--repo r] [--lane l]   send a task
+#   kun-dispatch land <repo>#<n>          apply a pool patch and run its check; you read it and commit
+#   kun-dispatch landed <repo>#<n> <sha>  close the task once its commit is on main
+#   kun-dispatch pool                     what the pool would pick up by itself now
 #   kun-dispatch run | heartbeat | install                                         runner pass / status / launchd plist
 D="$(cd "$(dirname "$(readlink "$0" || echo "$0")")/../scripts/dispatch" && pwd)"
 case "${1:-}" in
   run) shift; exec node "$D/runner.mjs" "$@" ;;
+  land|landed) exec node "$D/land.mjs" "$@" ;;
+  pool) shift; exec node "$D/pool.mjs" "$@" ;;
   heartbeat) shift; exec node "$D/heartbeat.mjs" "$@" ;;
   install) shift; exec node "$D/install.mjs" "$@" ;;
   send) shift; exec node "$D/send.mjs" "$@" ;;
