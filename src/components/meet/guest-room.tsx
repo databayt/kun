@@ -10,6 +10,8 @@ import type { Participant, Room } from "livekit-client"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
+import { TranscribingNotice } from "./transcribing"
+
 type Lang = "en" | "ar"
 type Phase = "form" | "joining" | "live" | "left" | "error"
 
@@ -145,6 +147,7 @@ export function GuestRoom({ lang, room, k }: { lang: Lang; room: string; k: stri
     const sharing = local.isScreenShareEnabled
     return (
       <main className="min-h-dvh p-3 pb-24">
+        <TranscribingNotice room={live} lang={lang} />
         <div className={cn("grid gap-2", COLS[gridCols(specs.length)])}>
           {specs.map((s) => (
             <Tile key={s.key} spec={s} you={t(copy.you)} isLocal={s.participant === local} />
