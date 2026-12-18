@@ -4,6 +4,7 @@ description: Boost a published video post as a paid ad, switch it on and off, re
 when_to_use: "Use when a post should be promoted with money, or an ad's state, budget or numbers are the question — boost, pause, resume, cap, remove, how much it spent and reached. Paid distribution only: never writes copy (/draft), publishes organically (/publish) or judges organic reach (/measure). Triggers on: ad, ads, boost, promote this post, paid post, ad budget, switch off the ad, how is the ad doing, إعلان, إعلان ممول, ترويج, موّل المنشور."
 argument-hint: "list | posts | add <variantId> --usd N --days N | on|off|remove <id> | budget <id> --usd N --days N"
 lane: mechanical
+context: fork
 model: haiku
 effort: low
 ---

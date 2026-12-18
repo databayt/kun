@@ -111,7 +111,7 @@ template) cannot take one signature per film per gate. Its films run on a **stan
 - **Generated property scenes are illustrative** (`/higgs`, `/blender`): they set `illustrative:true`, are listed in the manifest, and the video says so. Never a generated "screenshot" of the app.
 - **No publish without approve.** No agent publishes because it believes the video is done.
 - No invented metric, customer, price or date in script or caption; brand TODO fields are never guessed (renderers refuse a draft brand).
-- Thmanyah fonts stay local (`~/Library/Fonts`); never commit or rehost.
+- Thmanyah fonts stay local (the system's user fonts folder (Mac `~/Library/Fonts`, Windows `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, Linux `~/.local/share/fonts`)); never commit or rehost.
 - Free and local by default (`engine.json → media`); log any spend with `produce cost`.
 
 ## One film issue and its work orders
