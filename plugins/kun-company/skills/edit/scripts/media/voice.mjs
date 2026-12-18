@@ -10,7 +10,7 @@
 //                                                       (script.voice e.g. "Charon", script.style) —
 //                                                       no clone, so no consent; GEMINI_API_KEY from kun/.env;
 //                                                       --model picks the TTS model (default gemini-3.8-flash-tts)
-//                                                       --dialect <saudi|egyptian|msa|neutral> and --style "<free text>" (or the script's
+//                                                       --dialect <saudi|egyptian|sudanese|msa|neutral> and --style "<free text>" (or the script's
 //                                                       `dialect`/`style` fields) steer a Gemini delivery: the dialect directive is prepended
 //                                                       to the speech_metadata style (never the spoken text). Arabic lines only. Chatterbox
 //                                                       cannot do dialect: gen warns once and records dialectApplied:false in voice.json;
@@ -245,7 +245,7 @@ if (sub === "gen") {
   const engine = forced || (wantsDialect && script.engine !== "gemini" ? "gemini" : script.engine)
   const gemini = engine === "gemini"
   if (wantsDialect && !gemini) console.error(`voice: dialect "${dialect}" cannot be applied on Chatterbox (engine forced) — the line is read in the reference voice's own accent`)
-  const DIALECTS = { saudi: "Speak in a calm Saudi Arabic dialect (Gulf/Najdi accent), not Modern Standard Arabic.", egyptian: "Speak in a calm Egyptian Arabic dialect (Cairene accent), not Modern Standard Arabic.", msa: "Speak in clear Modern Standard Arabic (fusha).", neutral: "" }
+  const DIALECTS = { saudi: "Speak in a calm Saudi Arabic dialect (Gulf/Najdi accent), not Modern Standard Arabic.", egyptian: "Speak in a calm Egyptian Arabic dialect (Cairene accent), not Modern Standard Arabic.", sudanese: "Speak in a calm, plain Sudanese Arabic dialect, the way a Sudanese person speaks, not Modern Standard Arabic.", msa: "Speak in clear Modern Standard Arabic (fusha).", neutral: "" }
   const styleFull = gemini ? [lang === "ar" && dialect ? DIALECTS[dialect] ?? `Speak in ${dialect} Arabic.` : "", styleText].filter(Boolean).join(" ") || undefined : styleText
   const GEMINI_MODEL = arg("model", script.model || process.env.MEDIA_GEMINI_TTS || "gemini-3.8-flash-tts")
   const result = { voice: id, engine: gemini ? "gemini" : "chatterbox", model: gemini ? GEMINI_MODEL : MODEL, lang, dialect: dialect || null, style: styleFull || null, dialectApplied: !wantsDialect ? null : gemini, generated: new Date().toISOString(), lines: lines.map((text, i) => ({ i, text, file: null, ok: false, tries: 0 })) }

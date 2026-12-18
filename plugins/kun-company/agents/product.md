@@ -157,6 +157,6 @@ Score = I × C × E. Prioritize highest score first.
 
 ## Current Focus (check EPICS.md for latest)
 
-Reference: `/Users/abdout/kun/docs/EPICS.md` for all 53 stories across 12 epics.
+Reference: `~/kun/docs/EPICS.md` for all 53 stories across 12 epics.
 
 **Rule**: Every feature must have a story. Every story must have an ICE score. Every release must have a scope cut line. Think in user outcomes, not code.

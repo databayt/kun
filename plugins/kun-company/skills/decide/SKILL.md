@@ -10,7 +10,7 @@ effort: high
 
 # Decide
 
-Write a structured decision journal entry to `/Users/abdout/kun/.claude/memory/decisions/<YYYY-MM-DD>-<slug>.md`. Forces the writer to confront the difference between decision and outcome (Annie Duke). Surfaces failure modes (Klein premortem). Schedules a review (Bezos / Grove "what was your prediction").
+Write a structured decision journal entry to `~/kun/.claude/memory/decisions/<YYYY-MM-DD>-<slug>.md`. Forces the writer to confront the difference between decision and outcome (Annie Duke). Surfaces failure modes (Klein premortem). Schedules a review (Bezos / Grove "what was your prediction").
 
 ## Usage
 
@@ -69,7 +69,7 @@ Write a structured decision journal entry to `/Users/abdout/kun/.claude/memory/d
 
 ## File format
 
-Write to `/Users/abdout/kun/.claude/memory/decisions/<YYYY-MM-DD>-<slug>.md`:
+Write to `~/kun/.claude/memory/decisions/<YYYY-MM-DD>-<slug>.md`:
 
 ```markdown
 # <Decision title>
@@ -131,7 +131,7 @@ What's true that makes this decision needed now? Reference any state files (runw
 
 ## After writing
 
-1. Append a one-line entry to `/Users/abdout/kun/.claude/memory/captain_journal.md` with `#decision` tag and a link to the file.
+1. Append a one-line entry to `~/kun/.claude/memory/captain_journal.md` with `#decision` tag and a link to the file.
 2. If the decision is `escalated to Abdout`, dispatch to Apple Notes Dispatch/Inbox with deadline.
 3. Print the file path so the user can edit if needed.
 

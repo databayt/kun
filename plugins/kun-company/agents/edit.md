@@ -1,6 +1,6 @@
 ---
 name: edit
-description: "Editing — video sub-department"
+description: "Editing — Makes the look and the cut: 3D, stills, clips and motion up to the look gate, then the edit, captions and the rendered master in FilmCraft."
 model: sonnet
 effort: medium
 tools: "*"
@@ -37,6 +37,18 @@ Skills and agents:
 - skill `/hyperframes`
 - skill `/video-use`
 - skill `/media-use`
+
+## Stages you own
+
+From `departments/video/stages.json`. You work one stage at a time, hand back to the `video` lead agent after it, and never approve.
+
+| # | Stage | Tool | Gate |
+| --- | --- | --- | --- |
+| 7 | Visual (المرئيات) | `blender`: Blender on this Mac (blender.sh, MCP blender / blender-lab) | `look` |
+| 9 | Edit (المونتاج) | `filmcraft`: FilmCraft (fc/assemble.mjs, MCP filmcraft) | none |
+| 10 | Render (الإخراج) | `filmcraft`: FilmCraft (fc/assemble.mjs, MCP filmcraft) | none |
+
+Rules: work one stage, hand back to the `video` agent, never approve. A gate waits for a person's yes.
 
 ## Constraints of the video department
 

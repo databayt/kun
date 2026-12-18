@@ -1,7 +1,7 @@
 ---
 name: template
 description: Create templates - full-page layouts and major UI sections
-when_to_use: When creating, listing, previewing, or rebuilding a template in /Users/abdout/codebase — a full-page layout (shadcn blocks equivalent) registered at /templates with per-template MDX docs. Triggers on "template <name>", "create a template", "new hero/sidebar/login template", "rebuild the template registry".
+when_to_use: When creating, listing, previewing, or rebuilding a template in ~/codebase — a full-page layout (shadcn blocks equivalent) registered at /templates with per-template MDX docs. Triggers on "template <name>", "create a template", "new hero/sidebar/login template", "rebuild the template registry".
 argument-hint: "<name|list|preview|build> [name]"
 allowed-tools:
   ["Bash(pnpm *)", "Read", "Write", "Edit", "Glob", "Grep", "mcp__shadcn__*"]
@@ -11,7 +11,7 @@ effort: medium
 
 # Template Skill
 
-Create and manage templates in `/Users/abdout/codebase` — full-page layouts
+Create and manage templates in `~/codebase` — full-page layouts
 mirroring shadcn's blocks, plus our per-template MDX docs layer.
 Deep expertise: the `template` agent (`.claude/agents/template.md` in the repo).
 

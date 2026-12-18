@@ -170,7 +170,7 @@ cd <project> && $S/hf.sh check && $S/hf.sh render     # output in renders/
 House rules that its lint doesn't fully teach:
 
 - **Never `<html dir="rtl">`.** It renders a blank video. Put `direction: rtl` on each text element.
-- **Fonts:** copy the Thmanyah `.ttf` from `~/Library/Fonts/` into the project's `fonts/` and
+- **Fonts:** copy the Thmanyah `.ttf` from the system's user fonts folder (Mac `~/Library/Fonts`, Windows `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, Linux `~/.local/share/fonts`) into the project's `fonts/` and
   declare it with `@font-face`. Lint requires that. Never commit or rehost them. Headlines use
   Thmanyah Serif Display 900 with `ss01`, and body text Thmanyah Sans. Brand kit:
   `content/docs/media.mdx` (clay `#e05638`).

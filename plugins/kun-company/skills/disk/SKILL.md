@@ -11,6 +11,8 @@ effort: low
 
 # disk — keep the Mac's disk from filling
 
+> **Mac only.** On Windows or Linux say so and stop: report free space with `df -h ~`, and point to Windows' own Storage settings. Never run `disk.sh` there.
+
 `disk.sh` runs hourly through launchd (`com.databayt.disk`, via `job-run.sh`) and prunes by
 how much is free. Thresholds live in `engine.json → devices.hygiene`; this Mac's own override
 (`critical_wipe`) is `~/.claude/state/disk/config.json`.

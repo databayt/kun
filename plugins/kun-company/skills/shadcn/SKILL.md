@@ -24,7 +24,7 @@ effort: medium
 
 The single word that loads everything Databayt knows about shadcn/ui — say `shadcn`
 and this pack is in context, no website or repo lookup needed. We adopt shadcn deeply:
-`ui` primitives are copied from it, the org registry at `/Users/abdout/codebase` is
+`ui` primitives are copied from it, the org registry at `~/codebase` is
 built **on top of** its registry system, and its **docs-block** pattern is reused
 across repos.
 
@@ -94,7 +94,7 @@ Create these with the `/atom`, `/template`, `/block` skills — they already com
 
 ## Directories that follow shadcn's pattern
 
-Recognize and work with these wherever they appear (look in `/Users/abdout/codebase` first, per `org-refs`):
+Recognize and work with these wherever they appear (look in `~/codebase` first, per `org-refs`):
 
 | Path                                                            | Holds                                              |
 | --------------------------------------------------------------- | -------------------------------------------------- |
@@ -106,7 +106,7 @@ Recognize and work with these wherever they appear (look in `/Users/abdout/codeb
 | `public/r/**`                                                   | built registry JSON (what the CLI installs from)   |
 | `content/{docs,atoms}/**.mdx`                                   | docs-block MDX (see `shadcn docs`)                 |
 
-**Lookup order:** `/Users/abdout/codebase` (`databayt/codebase`) → `databayt/shadcn` fork (`apps/v4/registry/new-york-v4`) → `databayt/radix`.
+**Lookup order:** `~/codebase` (`databayt/codebase`) → `databayt/shadcn` fork (`apps/v4/registry/new-york-v4`) → `databayt/radix`.
 
 ## Routing
 
@@ -122,6 +122,6 @@ Recognize and work with these wherever they appear (look in `/Users/abdout/codeb
 - **Docs**: https://ui.shadcn.com/docs · /docs/cli · /docs/skills · /docs/mcp · /docs/registry (/registry/registry-json, /registry/registry-item-json) · /docs/directory
 - **Schemas**: https://ui.shadcn.com/schema/registry.json · https://ui.shadcn.com/schema/registry-item.json
 - **Repo**: https://github.com/shadcn-ui/ui — `apps/v4` (site + `content/docs` + `registry/new-york-v4`), `packages/shadcn` (CLI), `templates/`, `skills/shadcn`
-- **Org**: `/Users/abdout/codebase` (`databayt/codebase`) · `databayt/shadcn` fork · `databayt/radix`
+- **Org**: `~/codebase` (`databayt/codebase`) · `databayt/shadcn` fork · `databayt/radix`
 
 Only WebFetch these when you need something genuinely newer than this pack.

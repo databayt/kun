@@ -6,8 +6,11 @@ GitHub search: `📋 Open reports: N (A accepted, T from the team). Say "report"
 ordered accepted → verified → team → needs-human → low-confidence → legacy, oldest first
 within a lane. No output means no open reports.
 
-**The hook lists. Abdout chooses. Nothing is auto-processed** (the human gate, since
-2026-09-13). At session start do nothing with the list — mention the count if relevant. When
+**The hook lists. A session never processes the list on its own.** At session start do nothing
+with it — mention the count if relevant. One process may decide and fix without him: the unattended
+loop (`kun/.claude/reports.json`, `kun/scripts/reports/`, its screen is Support → Reports in the
+Machine app), only in the repos and with the switches that file names, and only what a failing test
+proves. Leave an issue alone while it has a file in `~/.claude/state/reports/work/`. When
 he says `report` ("list the reports", "what did the team report", "البلاغات"), run the
 `report` skill: numbered table → his take / reject choices → fix what he accepted.
 `report <repo>#N` treats that issue as accepted and skips the list; `report --status` renders

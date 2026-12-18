@@ -227,7 +227,7 @@ node ~/.claude/skills/shoot/scripts/sim.mjs --flow add-student --direct-only   #
   frames. A 121 s tutorial directs in ~30 s and delivers in under 2 min (it used to take ~25 min).
 - **Look = brand kit**: overlay, caption badge, toasts, cards and the click ripple take colours,
   fonts and the mark from `content/media/brand-kit.json → production` (the hogwarts repo renders as
-  `balqalam`, Clay). Fonts come from `~/Library/Fonts`.
+  `balqalam`, Clay). Fonts come from the system's user fonts folder (Mac `~/Library/Fonts`, Windows `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, Linux `~/.local/share/fonts`).
 - **Deliverables**, one file each, overwritten (never `-v2`):
   - into `~/media/<repo>/<flow>/`: `<flow>-ar.mp4` (H.264), `<flow>-ar.av1.mp4`, `<flow>-ar.poster.webp`, `<flow>-ar.vtt`
   - reel: `<flow>-ar.reel.mp4`. 1080×1920 with a brand band, a square camera, captions inside the

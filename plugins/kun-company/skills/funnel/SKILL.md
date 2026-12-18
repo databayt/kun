@@ -85,7 +85,7 @@ listing to busy, because a guest who books an occupied unit does not come back.
 
 ```bash
 export TWENTY_API_URL=http://localhost:3100          # NEVER 3000 — that is hogwarts' dev server
-export TWENTY_API_KEY=$(security find-generic-password -s databayt-twenty -a <product> -w)
+node ~/kun/.claude/scripts/keychain.mjs env --ref databayt-twenty/<product>=TWENTY_API_KEY -- <command>   # every system; the key never shows
 ```
 
 **hogwarts Postgres is the source of truth for gate state. Twenty is a mirrored Kanban.** A card

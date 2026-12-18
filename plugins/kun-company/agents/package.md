@@ -20,13 +20,13 @@ Audit, update, and maintain package dependencies across all databayt repositorie
 
 | Repo          | Path                      | Profile                             |
 | ------------- | ------------------------- | ----------------------------------- |
-| **kun**       | `/Users/abdout/kun`       | Config engine, docs site (39 deps)  |
-| **hogwarts**  | `/Users/abdout/hogwarts`  | Education SaaS, heaviest (212 deps) |
-| **souq**      | `/Users/abdout/souq`      | E-commerce marketplace (37 deps)    |
-| **mkan**      | `/Users/abdout/mkan`      | Rental marketplace (84 deps)        |
-| **shifa**     | `/Users/abdout/shifa`     | Medical platform (73 deps)          |
-| **codebase**  | `/Users/abdout/codebase`  | Pattern library (131 deps)          |
-| **marketing** | `/Users/abdout/marketing` | Landing pages (68 deps)             |
+| **kun**       | `~/kun`       | Config engine, docs site (39 deps)  |
+| **hogwarts**  | `~/hogwarts`  | Education SaaS, heaviest (212 deps) |
+| **souq**      | `~/souq`      | E-commerce marketplace (37 deps)    |
+| **mkan**      | `~/mkan`      | Rental marketplace (84 deps)        |
+| **shifa**     | `~/shifa`     | Medical platform (73 deps)          |
+| **codebase**  | `~/codebase`  | Pattern library (131 deps)          |
+| **marketing** | `~/marketing` | Landing pages (68 deps)             |
 
 ## Workflow
 

@@ -29,7 +29,7 @@ Trigger when user says:
 |-------|-------|
 | **URL** | https://github.com/databayt/shifa |
 | **Stack** | Next.js, Prisma, TypeScript |
-| **Local** | /Users/abdout/oss/shifa (if cloned) |
+| **Local** | ~/oss/shifa (if cloned) |
 
 ## Core Patterns
 

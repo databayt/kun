@@ -1,6 +1,8 @@
 ---
 name: memory
 description: The one company memory — what databayt remembers, where each piece lives, how to recall and write
+lane: build
+effort: medium
 when_to_use: "Use when the question is what the company remembers, or a fact should be remembered, forgotten or found — across Claude Code, Codex, Gemini, the Kun app and chat models. Not /learn (mining git history) or /decide (the decision journal). Triggers on: memory, remember this, what do we remember about, forget this, recall, الذاكرة, تذكّر, ماذا نتذكر عن."
 argument-hint: "[recall <query>|remember <fact>|forget <slug>|map]"
 ---

@@ -26,13 +26,13 @@ Audit, update, and align dependencies across all databayt repositories.
 
 ### Repository Paths
 
-- kun: `/Users/abdout/kun`
-- hogwarts: `/Users/abdout/hogwarts`
-- souq: `/Users/abdout/souq`
-- mkan: `/Users/abdout/mkan`
-- shifa: `/Users/abdout/shifa`
-- codebase: `/Users/abdout/codebase`
-- marketing: `/Users/abdout/marketing`
+- kun: `~/kun`
+- hogwarts: `~/hogwarts`
+- souq: `~/souq`
+- mkan: `~/mkan`
+- shifa: `~/shifa`
+- codebase: `~/codebase`
+- marketing: `~/marketing`
 
 ### If argument is empty — Full Audit
 
@@ -56,7 +56,7 @@ Audit, update, and align dependencies across all databayt repositories.
 
 **Single repo** (e.g., `update hogwarts`):
 
-1. `cd /Users/abdout/<repo>`
+1. `cd ~/<repo>`
 2. `pnpm outdated` — see what's behind
 3. `pnpm update` — apply safe updates (minor/patch)
 4. `pnpm build` — verify nothing broke

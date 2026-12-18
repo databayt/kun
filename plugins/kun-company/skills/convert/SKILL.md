@@ -61,7 +61,7 @@ a knowledge base, or the content pipeline as Markdown the model can read.
   a fresh environment and the first call in a session may pause while it does.
 - Plain-language requests like "convert this PDF to markdown: <path>" route to
   the same `markitdown` tool without typing `/convert`.
-- Audio transcription needs `ffmpeg`; image EXIF needs `exiftool` (`brew install`).
+- Audio transcription needs `ffmpeg`; image EXIF needs `exiftool` (`brew install`; on Windows `winget install`).
 - **Arabic / RTL PDFs come out unusable raw** — pdfminer emits Arabic in visual
   order (every word letter-reversed), presentation-form glyphs, and `(cid:NN)` tokens
   for fonts without a Unicode map. For textbooks use the `textbook` skill, whose

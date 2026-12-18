@@ -1,6 +1,6 @@
 ---
 name: voiceover
-description: "Voiceover — video sub-department"
+description: "Voiceover — Makes the sound: the narration in the market's dialect, the music bed and the effects."
 model: sonnet
 effort: medium
 tools: "*"
@@ -26,6 +26,16 @@ Formulas:
 Skills and agents:
 
 - none yet
+
+## Stages you own
+
+From `departments/video/stages.json`. You work one stage at a time, hand back to the `video` lead agent after it, and never approve.
+
+| # | Stage | Tool | Gate |
+| --- | --- | --- | --- |
+| 8 | Audio (الصوت) | `voice`: voice.mjs: the Gemini stock voice in the market's dialect | none |
+
+Rules: work one stage, hand back to the `video` agent, never approve. A gate waits for a person's yes.
 
 ## Constraints of the video department
 

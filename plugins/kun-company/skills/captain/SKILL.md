@@ -3,7 +3,7 @@ name: Captain
 description: Databayt CEO brain - synthesize identity + state + journal, suggest next action
 when_to_use: "Use when the question is what to work on next at company level. Unlike /canon (a principle for one decision) or /weekly (the Friday ritual). Triggers on: what should I do next, company status, brief me, where do I spend this week."
 argument-hint: "[brief|status|next|allocate]"
-allowed-tools: ["Read", "Glob", "Grep", "Bash(gh *)", "Bash(git status)", "Bash(/Users/abdout/kun/.claude/scripts/dispatch.sh *)"]
+allowed-tools: ["Read", "Glob", "Grep", "Bash(gh *)", "Bash(git status)", "Bash(~/kun/.claude/scripts/dispatch.sh *)"]
 lane: captain
 effort: xhigh
 ---
@@ -27,22 +27,22 @@ Synthesize Databayt's CEO operating state and suggest the next action. Reads the
 ## Files this skill reads (in order)
 
 ```
-/Users/abdout/kun/docs/CONSTITUTION.md       # mission, vision, values
-/Users/abdout/kun/docs/PRINCIPLES.md         # the 24 founder principles
-/Users/abdout/kun/docs/NORTH-STAR.md         # the one metric
+~/kun/docs/CONSTITUTION.md       # mission, vision, values
+~/kun/docs/PRINCIPLES.md         # the 24 founder principles
+~/kun/docs/NORTH-STAR.md         # the one metric
 
-/Users/abdout/kun/.claude/memory/captain_journal.md  (last 5 entries)
-/Users/abdout/kun/.claude/memory/runway.json
-/Users/abdout/kun/.claude/memory/north_star.json
-/Users/abdout/kun/.claude/memory/okrs.json
-/Users/abdout/kun/.claude/memory/risks.json   (any score ≥ 11)
-/Users/abdout/kun/.claude/memory/customers.json
-/Users/abdout/kun/.claude/memory/pipeline.json   (any days_since_contact > 14)
-/Users/abdout/kun/.claude/memory/capacity.json
-/Users/abdout/kun/.claude/memory/team.json
+~/kun/.claude/memory/captain_journal.md  (last 5 entries)
+~/kun/.claude/memory/runway.json
+~/kun/.claude/memory/north_star.json
+~/kun/.claude/memory/okrs.json
+~/kun/.claude/memory/risks.json   (any score ≥ 11)
+~/kun/.claude/memory/customers.json
+~/kun/.claude/memory/pipeline.json   (any days_since_contact > 14)
+~/kun/.claude/memory/capacity.json
+~/kun/.claude/memory/team.json
 
-/Users/abdout/kun/.claude/memory/weekly/   (latest archive)
-/Users/abdout/kun/.claude/memory/monthly/  (latest archive)
+~/kun/.claude/memory/weekly/   (latest archive)
+~/kun/.claude/memory/monthly/  (latest archive)
 ```
 
 Plus, when accessible:
@@ -207,9 +207,9 @@ The captain agent's Decision Matrix governs what counts as ACT vs ESCALATE vs DE
 
 ## Reference
 
-- Source agent: `/Users/abdout/kun/.claude/agents/business.md`
+- Source agent: `~/kun/.claude/agents/business.md`
 - Standard of Performance: see business.md "Captain's Standard of Performance" section (12 principles)
-- Plan: `/Users/abdout/.claude/plans/i-want-you-to-unified-piglet.md`
+- Plan: `~/.claude/plans/i-want-you-to-unified-piglet.md`
 
 ## Operating mantra
 

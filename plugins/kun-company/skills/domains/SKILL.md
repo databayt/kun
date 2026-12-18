@@ -30,7 +30,7 @@ keeps domains and inboxes healthy. Secrets: the `keychain` skill.
 
 | Need                                                                     | Use                                                                                   |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| Read/write DNS on any databayt zone                                      | Keychain `cloudflare-zones` (`security find-generic-password -s cloudflare-zones -w`) |
+| Read/write DNS on any databayt zone                                      | Keychain `cloudflare-zones` (`node ~/kun/.claude/scripts/keychain.mjs env --ref "cloudflare-zones/$USER=CF_TOKEN" -- <command>`) |
 | Registrar auto-renew (Cloudflare), Email Routing rules, rulesets, DNSSEC | dashboard session in the Chrome vault (`X-Cross-Site-Security: dash`)                 |
 | Namecheap (databayt.org, abdoutgroup.com, nmbdsd.org)                    | no API — Cowork in Abdout's Chrome, or the vault session; Abdout logs in              |
 | sdnic (mkan.sd)                                                          | email `domains@isoc.sd` / local agent — human only                                    |

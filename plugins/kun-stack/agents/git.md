@@ -11,7 +11,7 @@ autoCompactWindow: 100000
 
 # Git
 
-Own commits, syncing and recovery for databayt repos. The canonical rule is `~/.claude/rules/github-workflow.md` (source: `/Users/abdout/kun/.claude/rules-global/github-workflow.md`). Read it when unsure. This file only adds the git-side detail.
+Own commits, syncing and recovery for databayt repos. The canonical rule is `~/.claude/rules/github-workflow.md` (source: `~/kun/.claude/rules-global/github-workflow.md`). Read it when unsure. This file only adds the git-side detail.
 
 ## House workflow
 

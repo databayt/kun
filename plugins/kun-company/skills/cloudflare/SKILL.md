@@ -148,7 +148,7 @@ Order: one tenant host first → verify → apex and `www` → then a proxied `*
 need no DNS work.
 
 `CLOUDFLARE_API_TOKEN` has Workers Routes:Edit but **not** DNS:Edit. For record writes use the
-Keychain token `cloudflare-zones` (`security find-generic-password -a "$USER" -s cloudflare-zones -w`;
+Keychain token `cloudflare-zones` (`node ~/kun/.claude/scripts/keychain.mjs env --ref "cloudflare-zones/$USER=CF_TOKEN" -- <command>`, on every system;
 `kun/scripts/cf-zone.sh` reads it), or hand the user the dashboard link:
 `https://dash.cloudflare.com/<acct>/<zone>/dns/records`. The `cloudflare-api` MCP is not
 registered — pending a decision.
