@@ -32,7 +32,7 @@ describe("open_issues", () => {
   const tool = openIssues(find as never, () => NOW);
   it("says the true count, then the most urgent first with repo, holder and age, and never an issue number", async () => {
     const t = (await tool.run({}, member())).content[0].text;
-    expect(t.split("\n")[0]).toBe("41 open, the 3 most urgent:");
+    expect(t.split("\n")[0]).toBe("41 open (in all repos, all your departments), the 3 most urgent:");
     expect(t.split("\n")[1]).toBe("- P0 · mkan · Login broken · held by sara · 10 days old");
     expect(t).toContain("no priority · hogwarts · Report card · unheld");
     expect(t).not.toMatch(/#\d|databayt\//);
@@ -46,7 +46,19 @@ describe("open_issues", () => {
     expect(t).not.toMatch(/[\u0000-\u0009]/);
     expect(t.split("\n")).toHaveLength(2);
     expect(t.length).toBeLessThan(250);
-    expect(issuesText({ total: 0, rows: [] }, NOW)).toBe("No open issues match.");
+    expect(issuesText({ total: 0, rows: [] }, NOW)).toBe("0 open (in all repos, all your departments).");
+    expect(issuesText({ total: 0, rows: [], without: 311 }, NOW, { query: "urgent" })).toContain("Without those title words: 311 open.");
+    expect(issuesText({ total: 0, rows: [], noRepo: true }, NOW, { repo: "nope" })).toMatch(/no repo called "nope"/);
+  });
+  it("reads a department given as a repo, an owner prefix, and empty or null arguments the way they were meant", async () => {
+    const last = () => find.mock.lastCall![0];
+    await tool.run({ repo: "tech", query: "", mine: null }, member({ departments: ["tech", "sales"] }));
+    expect(last()).toEqual({ departments: ["tech"], repo: undefined, query: undefined });
+    await tool.run({ repo: "databayt/mkan", department: null }, member());
+    expect(last()).toEqual({ departments: ["tech"], repo: "mkan", query: undefined });
+    find.mockClear();
+    expect((await tool.run({ department: "ceo" }, member())).isError).toBe(true);
+    expect(find).not.toHaveBeenCalled();
   });
   it("is not there for a bot", async () => {
     await expect(createServer(bot).callTool("open_issues", {})).rejects.toThrow();
@@ -109,12 +121,22 @@ describe("deploys", () => {
 
 describe("the voice's reader", () => {
   const server = createServer(member({ departments: ["tech", "sales"], repos: ["hogwarts"] }));
+  process.env.SUPPORT_SCHOOLS = '{"demo":"1"}';
   const l = lookupFor(auth({}), server);
+  delete process.env.SUPPORT_SCHOOLS;
+  it("does not offer the case tools while no school is connected: they could only fail", () => {
+    const names = lookupFor(auth({}), server).tools.map((t) => t.name);
+    expect(names).not.toContain("list_cases");
+    expect(names).not.toContain("get_case");
+    expect(names).toContain("open_issues");
+  });
   it("offers only the read tools of the registry, in the short wording, with no property descriptions", () => {
     const names = l.tools.map((t) => t.name);
     expect(names).toEqual(expect.arrayContaining(["open_issues", "crm", "deploys", "search_knowledge", "read_doc", "my_tasks", "team", "company_state", "list_cases", "get_case"]));
     for (const w of ["propose_fact", "open_case", "search_kb", "find_route", "search_code", "get_video"]) expect(names).not.toContain(w);
     expect(JSON.stringify(l.tools)).not.toContain("Arabic or English");
+    expect(JSON.stringify(l.tools.find((t) => t.name === "crm"))).toContain("then_send_to");
+    expect(JSON.stringify(l.tools.find((t) => t.name === "search_knowledge"))).not.toContain("then_send_to");
   });
   it("refuses a tool the model names that was not offered, even a real one that writes", async () => {
     await expect(l.call("propose_fact", { title: "t", slug: "s", type: "user", body: "b" })).rejects.toThrow();

@@ -44,8 +44,12 @@ describe("findIssues", () => {
     await findIssues({ departments: ["tech"] }, 61_000);
     expect(gh).toHaveBeenCalledTimes(6);
   });
-  it("says none for a repo that does not exist", async () => {
+  it("gives the plain total beside a title search, so nine matches are never said as nine open", async () => {
+    gh.mockImplementation(async (p: string) => (decodeURIComponent(p).includes("in:title") ? reply(9, [hit(1, "P0")]) : reply(311, [])));
+    expect(await findIssues({ departments: ["tech"], query: "issue" })).toMatchObject({ total: 9, without: 311 });
+  });
+  it("says so for a repo that does not exist", async () => {
     gh.mockImplementation(async () => new Response("", { status: 422 }));
-    expect(await findIssues({ departments: ["tech"], repo: "nope" })).toEqual({ total: 0, rows: [] });
+    expect(await findIssues({ departments: ["tech"], repo: "nope" })).toEqual({ total: 0, rows: [], noRepo: true });
   });
 });

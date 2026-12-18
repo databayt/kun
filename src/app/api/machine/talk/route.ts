@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { getDelivery } from "@/lib/delivery";
 import { authenticate, isResponse } from "@/lib/machine/auth";
 import type { TalkEvent } from "@/lib/machine/contract";
 import { prismaFrontStore } from "@/lib/machine/front-store";
@@ -16,6 +18,9 @@ const BRIEF_BUDGET_MS = 250;
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+// Looking things up mid-answer (kun#491): TALK_LOOKUP=on for everyone; the header asks for it on one request, so it can be timed first.
+const looksUp = (r: Request) => process.env.TALK_LOOKUP === "on" || r.headers.get("x-kun-try") === "lookup";
 
 const line = (e: TalkEvent) => `data: ${JSON.stringify(e)}\n\n`;
 
@@ -38,6 +43,8 @@ export async function GET(request: Request): Promise<Response> {
   instance(Date.now());
   const auth = await authenticate(request);
   if (isResponse(auth)) return auth;
+  // The delivery report takes longer to build than a spoken look-up may wait: it is made ready (15 minutes) as the talk starts.
+  if (looksUp(request)) after(() => getDelivery().then(() => undefined, () => undefined));
   return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
 }
 
@@ -55,7 +62,6 @@ export async function POST(request: Request): Promise<Response> {
   const raw: unknown = await request.json().catch(() => undefined);
 
   const env = process.env;
-  // Looking things up mid-answer (kun#491): TALK_LOOKUP=on for everyone; the header asks for it on one turn, so it can be timed first.
   const events = runTalk(
     {
       env,
@@ -64,7 +70,7 @@ export async function POST(request: Request): Promise<Response> {
       now: () => new Date(),
       brief: (who, seen) => shortBrief(auth, who, BRIEF_BUDGET_MS, seen),
       context: (q) => questionNotes(auth, q.text, q.place),
-      lookup: env.TALK_LOOKUP === "on" || request.headers.get("x-kun-try") === "lookup" ? lookupFor(auth) : undefined,
+      lookup: looksUp(request) ? lookupFor(auth) : undefined,
       arrived,
       authMs,
       inst,

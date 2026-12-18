@@ -20,6 +20,10 @@ export interface IssueRow {
 }
 export interface IssuesFound {
   total: number;
+  /** Asked with title words: how many are open without them. */
+  without?: number;
+  /** The repo asked for does not exist. */
+  noRepo?: true;
   rows: IssueRow[];
 }
 
@@ -58,10 +62,10 @@ interface Hit {
   labels: ({ name?: string } | string)[];
 }
 
-async function search(q: string, rows: number): Promise<{ total: number; hits: Hit[] }> {
+async function search(q: string, rows: number): Promise<{ total: number; hits: Hit[]; noRepo?: true }> {
   const res = await gh(`/search/issues?q=${encodeURIComponent(q)}&per_page=${rows}&sort=created&order=asc`);
   // 422 is GitHub's answer for a repo that does not exist.
-  if (res.status === 422) return { total: 0, hits: [] };
+  if (res.status === 422) return { total: 0, hits: [], noRepo: true };
   if (!res.ok) throw new Error(`github search ${res.status}`);
   const got = (await res.json()) as { total_count: number; items: Hit[] };
   return { total: got.total_count, hits: got.items };
@@ -78,10 +82,11 @@ export async function findIssues(a: IssueAsk, now = Date.now()): Promise<IssuesF
   if (!q) return { total: 0, rows: [] };
   const hit = cache.get(q);
   if (hit && now - hit.at < TTL) return hit.found;
-  const [all, urgent] = await Promise.all([search(q, 10), search(`${q} label:P0,P1`, 20)]);
+  const plain = a.query ? searchText({ ...a, query: undefined }) : null;
+  const [all, urgent, wide] = await Promise.all([search(q, 10), search(`${q} label:P0,P1`, 20), plain && plain !== q ? search(plain, 1) : null]);
   const seen = new Set<string>();
   const rows = [...urgent.hits, ...all.hits].map(row).filter((r) => !seen.has(r.id) && !!seen.add(r.id));
-  const found = { total: all.total, rows };
+  const found: IssuesFound = { total: all.total, rows, ...(wide ? { without: wide.total } : {}), ...(all.noRepo ? { noRepo: true } : {}) };
   if (cache.size >= KEPT) cache.clear();
   cache.set(q, { at: now, found });
   return found;

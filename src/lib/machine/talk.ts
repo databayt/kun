@@ -15,6 +15,8 @@ import {
   TALK_LOOKUP_BY_MS,
   TALK_LOOKUP_ROUNDS,
   dataFrame,
+  sendTo,
+  sentText,
   filler,
   runLookups,
 } from "./talk-read";
@@ -526,6 +528,9 @@ export async function* runTalk(
   // Every call reserves its own estimate and settles its own cost on the month row; the day was counted once, at the first.
   const callCost = (c: Call, est: number) => (c.seen ? costMicro(c.usage) : est);
   const lookups = { rounds: 0, calls: 0, missed: 0 };
+  // "Find it and send it to tech": the department comes from the FIRST call, which has read nothing yet. No later call can set it.
+  let goesTo: Department | null = null;
+  let answer = "";
   let total = { cost: 0, inTokens: 0, outTokens: 0, cacheRead: 0, cacheWrite: 0 };
   const wire: { role: string; content: unknown }[] = [...(params.messages as { role: string; content: unknown }[])];
   let callParams = params;
@@ -562,13 +567,18 @@ export async function* runTalk(
 
     // Another lookup round, or the answer is whatever this call said.
     const asks: ToolAsk[] = c.blocks.filter((b): b is Extract<Block, { t: "tool" }> => b.t === "tool" && b.name !== "handoff");
-    if (finalCall || !lookup || !asks.length) break;
+    if (finalCall || !lookup || !asks.length) {
+      answer = c.blocks.map((b) => (b.t === "text" ? b.text : "")).join(" ").trim();
+      break;
+    }
+    if (n === 0 && !c.blocks.some((b) => b.t === "tool" && b.name === "handoff" && b.sent)) goesTo = sendTo(asks, handoffDept) as Department | null;
     // What was said before the lookup is voiced now, not glued to the answer: the app waits for the space after a sentence.
     if (c.blocks.some((b) => b.t === "text" && b.text.trim())) yield { type: "delta", text: " " };
     lookups.rounds += 1;
     lookups.calls += Math.min(asks.length, 3);
     const results = await runLookups(lookup, asks);
     lookups.missed += results.filter((r) => r.isError).length;
+    if (lookups.missed) goesTo = null; // what could not be read is not sent
     // The next call: what the model said and asked, the tool_results first, then one line saying they are data.
     const tools = c.blocks.filter((b): b is Extract<Block, { t: "tool" }> => b.t === "tool");
     const said1 = c.blocks.some((b) => b.t === "text" && b.text.trim()) ? null : said0;
@@ -589,7 +599,7 @@ export async function* runTalk(
             const content = b.name === "handoff" ? (b.sent ? "Sent." : "Not sent.") : (r?.content ?? "Not run.");
             return { type: "tool_result", tool_use_id: b.id, content, ...(r?.isError || (b.name === "handoff" && !b.sent) ? { is_error: true } : {}) };
           }),
-          { type: "text", text: dataFrame(said0) },
+          { type: "text", text: dataFrame(said0, goesTo) },
         ],
       },
     );
@@ -611,6 +621,7 @@ export async function* runTalk(
   const cost = total.cost;
   // A reply with nothing in it (a refusal, a cut-off before the first word) is an error, not silence: the app answers on-device.
   if (!said) return (note("empty", { cost, stop }), yield err("model_error"));
+  if (goesTo && answer) yield { type: "handoff", dept: goesTo, text: sentText(input.text, answer, lang) };
   note("ok", {
     cost,
     estimate,
