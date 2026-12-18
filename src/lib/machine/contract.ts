@@ -1223,3 +1223,10 @@ export interface RequestCreateResponse {
 export interface RequestListResponse {
   requests: MachineRequestView[];
 }
+
+/** GET /api/machine/words: our proper names for speech recognition, in priority order (kun#490). `also` is the same name in the other script. */
+export type WordKind = "product" | "person" | "client" | "repo" | "department";
+export interface WordsResponse {
+  words: { w: string; kind: WordKind; also?: string[] }[];
+  at: string;
+}
