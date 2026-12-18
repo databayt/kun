@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { getDelivery } from "@/lib/delivery";
+import { openList } from "@/lib/mcp/read/issues-search";
 import { authenticate, isResponse } from "@/lib/machine/auth";
 import type { TalkEvent } from "@/lib/machine/contract";
 import { prismaFrontStore } from "@/lib/machine/front-store";
@@ -43,8 +44,8 @@ export async function GET(request: Request): Promise<Response> {
   instance(Date.now());
   const auth = await authenticate(request);
   if (isResponse(auth)) return auth;
-  // The delivery report takes longer to build than a spoken look-up may wait: it is made ready (15 minutes) as the talk starts.
-  if (looksUp(request)) after(() => getDelivery().then(() => undefined, () => undefined));
+  // The delivery report and the issue list take longer to read than a spoken answer should wait: both are made ready as the talk starts.
+  if (looksUp(request)) after(() => Promise.allSettled([getDelivery(), openList()]).then(() => undefined));
   return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
 }
 

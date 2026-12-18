@@ -1,4 +1,4 @@
-// open_issues: the open work of the caller's own departments, searched by exact labels (the model's words are only ever title words).
+// open_issues: the open work of the caller's own departments, filtered from one shared list (the model's words never reach GitHub).
 import { z } from "zod";
 import { DEPARTMENTS } from "@/lib/machine/contract";
 import { textResult } from "../protocol";
@@ -36,7 +36,7 @@ const scopeText = (s: Scope): string =>
 
 /** The text of the tool: how many match, then the most urgent few (priority, then oldest first). */
 export function issuesText({ total, rows, without, noRepo }: IssuesFound, now: number, scope: Scope = {}): string {
-  if (noRepo) return `There is no repo called "${clean(scope.repo, 40)}", so nothing was counted. Ask again without repo.`;
+  if (noRepo) return `No open issue is in a repo called "${clean(scope.repo, 40)}": check the name, or ask again without repo.`;
   const beside = without === undefined ? [] : [`Without those title words: ${without} open.`];
   if (!rows.length) return [`0 open (${scopeText(scope)}).`, ...beside].join("\n");
   const top = [...rows]

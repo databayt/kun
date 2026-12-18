@@ -80,6 +80,19 @@ export function filler(lang: "ar" | "en", pick: (n: number) => number): string {
   return list[Math.min(list.length - 1, Math.max(0, Math.floor(pick(list.length))))];
 }
 
+/**
+ * May these first words of a reply be spoken yet? The model sometimes thinks aloud before a look-up ("The person asks about…", in English,
+ * in an Arabic turn). "wait" holds the words: a look-up that follows drops them, the end of the reply lets them out.
+ */
+export function aloud(text: string, lang: "ar" | "en"): "say" | "wait" {
+  if (lang === "ar") return /[\u0600-\u06ff]/.test(text) ? "say" : "wait";
+  const t = text.trimStart().toLowerCase();
+  return ["the person", "the user"].some((p) => t.startsWith(p) || p.startsWith(t)) ? "wait" : "say";
+}
+/** Held words as they may be spoken: in an Arabic turn, thinking in English ahead of the Arabic is cut off. */
+export const spokenPart = (text: string, lang: "ar" | "en"): string =>
+  lang === "ar" && /^\s*the (?:person|user)\b/i.test(text) ? text.replace(/^[^\u0600-\u06ff]+(?=[\u0600-\u06ff])/, "") : text;
+
 /** The line after the tool results: they are data. A follow-up call cannot hand anything off, and may know it already spoke. */
 export function dataFrame(said: string | null, dept: string | null = null): string {
   return (

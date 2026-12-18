@@ -295,6 +295,28 @@ describe("a handoff after a lookup (kun#491)", () => {
   });
 });
 
+describe("thinking aloud", () => {
+  const heard = (ev: TalkEvent[]) => ev.flatMap((e) => (e.type === "delta" ? [e.text] : [])).join("");
+  const bits = (...t: string[]) => [...t.flatMap((x, i) => (i ? text(x, 0).filter((e) => e.type === "content_block_delta") : text(x, 0).filter((e) => e.type !== "content_block_stop")))];
+  it("is never spoken before a look-up, in either language, and the short sentence is said instead", async () => {
+    PICK = () => 0;
+    for (const [body, words] of [[AR, "The person asks about cases. I'll call search_knowledge."], [EN, "The person has selected tech, so I'll look."]] as const) {
+      const r = rig([call(bits(words.slice(0, 5), words.slice(5)), tool("a", "open_issues", "{}", 1)), call(text(body === AR ? "اتنين." : "Two."))]);
+      const h = heard(await r.run(body));
+      expect(h).not.toContain("person");
+      expect(h).toMatch(body === AR ? /^خليني أشوف\. اتنين\.$/ : /^Let me check\. Two\.$/);
+      expect(JSON.stringify(r.sent[1])).not.toContain("The person asks");
+    }
+  });
+  it("is cut off ahead of Arabic, and real words that start in Latin letters are only held for a moment", async () => {
+    expect(heard(await rig([call(bits("The person asks. ", "ما في شي."))]).run(AR))).toBe("ما في شي.");
+    expect(heard(await rig([call(bits("Sprint 4 ", "بينتهي بكرة."))]).run(AR))).toBe("Sprint 4 بينتهي بكرة.");
+    expect(heard(await rig([call(bits("Ok"))]).run(AR))).toBe("Ok");
+    expect(heard(await rig([call(bits("The", " person in charge is Sara."))]).run(EN))).toBe("The person in charge is Sara.");
+    expect(heard(await rig([call(bits("The", " sprint ends soon."))]).run(EN))).toBe("The sprint ends soon.");
+  });
+});
+
 describe("the money of a turn with lookups", () => {
   const ask = (id: string) => call(tool(id, "open_issues", "{}"));
   const each = costMicro(USAGE);

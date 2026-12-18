@@ -22,7 +22,7 @@ const member = (profile: Record<string, unknown> = {}): Principal => ({ kind: "m
 const bot: Principal = { kind: "bot", scope: "support" };
 const NOW = Date.parse("2026-12-18T10:00:00Z");
 
-const row = (o: Partial<IssueRow>): IssueRow => ({ id: "mkan#1", repo: "mkan", title: "Fix login", priority: 1, holder: null, createdAt: "2026-12-08T10:00:00Z", ...o });
+const row = (o: Partial<IssueRow>): IssueRow => ({ id: "mkan#1", department: "tech", assignee: null, repo: "mkan", title: "Fix login", priority: 1, holder: null, createdAt: "2026-12-08T10:00:00Z", ...o });
 
 describe("open_issues", () => {
   const find = vi.fn(async (..._a: unknown[]) => ({
@@ -48,7 +48,7 @@ describe("open_issues", () => {
     expect(t.length).toBeLessThan(250);
     expect(issuesText({ total: 0, rows: [] }, NOW)).toBe("0 open (in all repos, all your departments).");
     expect(issuesText({ total: 0, rows: [], without: 311 }, NOW, { query: "urgent" })).toContain("Without those title words: 311 open.");
-    expect(issuesText({ total: 0, rows: [], noRepo: true }, NOW, { repo: "nope" })).toMatch(/no repo called "nope"/);
+    expect(issuesText({ total: 0, rows: [], noRepo: true }, NOW, { repo: "nope" })).toMatch(/in a repo called "nope"/);
   });
   it("reads a department given as a repo, an owner prefix, and empty or null arguments the way they were meant", async () => {
     const last = () => find.mock.lastCall![0];

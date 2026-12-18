@@ -11,6 +11,8 @@ import { screenBlock, chatCount } from "./talk-screen";
 import { whereLine } from "./talk-where";
 import type { Place } from "./talk-where";
 import {
+  aloud,
+  spokenPart,
   LOOKUP_RULE,
   TALK_LOOKUP_BY_MS,
   TALK_LOOKUP_ROUNDS,
@@ -459,6 +461,19 @@ export async function* runTalk(
     mayLookup: boolean,
   ): AsyncGenerator<TalkEvent> {
     let cur: Block | null = null;
+    let held: { t: "text"; text: string } | null = null;
+    const release = function* (): Generator<TalkEvent> {
+      if (!held) return;
+      held.text = spokenPart(held.text, lang);
+      const words = held.text;
+      held = null;
+      if (!words.trim()) return;
+      said = true;
+      spoken = true;
+      const t = firstWord();
+      yield { type: "delta", text: words };
+      if (t) yield t;
+    };
     for await (const ev of events) {
       c.sawEvent = true;
       if (ev.type === "message_start" && ev.message?.usage) {
@@ -475,6 +490,10 @@ export async function* runTalk(
         if (b?.type === "tool_use") {
           cur = { t: "tool", id: b.id || `call_${c.blocks.length}`, name: b.name ?? "", json: "", sent: false };
           c.blocks.push(cur);
+          if (held && readable.has(cur.name)) {
+            held.text = ""; // thinking aloud before a look-up: never spoken, and the model is not told that it was
+            held = null;
+          } else yield* release();
           // A lookup is starting and nothing has been said: say one short sentence now, so the wait is not silence.
           if (mayLookup && !spoken && readable.has(cur.name)) {
             const f = filler(lang, deps.pick ?? Math.random);
@@ -492,7 +511,13 @@ export async function* runTalk(
             cur = { t: "text", text: "" };
             c.blocks.push(cur);
           }
+          // Only a reply's first words are weighed, and only when look-ups are offered: a plain turn streams as it always did.
+          if (lookup && !held && !cur.text && aloud(ev.delta.text, lang) === "wait") held = cur;
           cur.text += ev.delta.text;
+          if (held) {
+            if (aloud(held.text, lang) === "say") yield* release();
+            continue;
+          }
           said = true;
           spoken = true;
           const t = firstWord();
@@ -523,6 +548,7 @@ export async function* runTalk(
         }
       }
     }
+    yield* release();
   };
 
   // Every call reserves its own estimate and settles its own cost on the month row; the day was counted once, at the first.
