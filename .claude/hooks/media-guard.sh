@@ -34,9 +34,15 @@ const HEAVY = new Set(["png", "jpg", "jpeg", "webp", "avif", "gif", "heic", "tif
 const LIMIT = 2 * 1024 * 1024;
 
 // Paths: a Windows path may arrive as C:\Users\x or, from Git Bash, as /c/Users/x. node:path copes with
-// the first; nat() turns the second into the first. On macOS and Linux nat() changes nothing.
+// the first; nat() turns the second into the first, and asks Git Bash where its own folders (/tmp, /usr) are.
+// On macOS and Linux nat() changes nothing.
 const win = process.platform === "win32";
-const nat = (p) => (win && /^\/[a-zA-Z](\/|$)/.test(p) ? p[1].toUpperCase() + ":" + (p.slice(2) || "/") : p);
+const nat = (p) => {
+  if (!win || !/^\/(?!\/)/.test(p)) return p;
+  if (/^\/[a-zA-Z](\/|$)/.test(p)) return p[1].toUpperCase() + ":" + (p.slice(2) || "/");
+  const r = spawnSync("cygpath", ["-m", p], { encoding: "utf8" });
+  return r.status === 0 && r.stdout.trim() ? r.stdout.trim() : p;
+};
 const expand = (p) => (p === "~" || /^~[\\/]/.test(p) ? os.homedir() + p.slice(1) : p);
 const joinNorm = (base, p) => path.resolve(nat(base), nat(expand(p)));
 
@@ -72,7 +78,7 @@ function git(d, ...a) {
 }
 
 const hits = [];
-let here = cwd;
+let here = nat(cwd);
 for (const seg of cmd.split(/&&|\|\||;/)) {
   let tok;
   try { tok = shlex(seg); } catch (e) { continue; }
