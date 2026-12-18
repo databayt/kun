@@ -39,8 +39,9 @@ POOL_URL="${KUN_POOL_URL:-http://127.0.0.1:20128}"
 COMBO="${KUN_FREE_COMBO:-code}"
 SMALL_COMBO="${KUN_FREE_SMALL_COMBO:-fast}"
 
+# A ledger that says "down" is only a moment, up to 30 minutes old: the live probe below decides (kun#481).
 pool_ready() {
-    python3 -c "import json,sys;d=json.load(open('$HOME/.claude/state/harvest.json'));sys.exit(0 if d.get('pool_ready') and d.get('combos',{}).get('$COMBO',{}).get('ready') else 1)" 2>/dev/null \
+    python3 -c "import json,sys;d=json.load(open('$HOME/.claude/state/harvest.json'));sys.exit(0 if (d.get('pool_ready') or (d.get('gateway') or {}).get('status')=='down') and d.get('combos',{}).get('$COMBO',{}).get('ready') else 1)" 2>/dev/null \
         && curl -s -m 2 -o /dev/null "$POOL_URL/api/health"
 }
 pool_key() { security find-generic-password -s org.databayt.kun.machine -a OMNIROUTE_API_KEY -w 2>/dev/null; }

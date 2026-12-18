@@ -19,6 +19,7 @@ Each person's computer runs one Pool: [OmniRoute](https://github.com/cheaper-inf
 | `o` | opencode on the Pool, class `long` by default (`kun-oc.sh` exports the Keychain key; `/models` picks a Zen model by hand) |
 | `o -m omniroute/code` | opencode on a named class |
 | `lane pool` | Every source: status, requests, success rate, plus the combos |
+| `lane credit` | What is left today, and what free runs bought: runs, how many were proven by a check, tokens |
 
 ## Long sessions
 
@@ -96,7 +97,27 @@ Subagents cannot change endpoint, so a session delegates to the pool through Bas
 kun-free-work.sh --scope src/lib/coupon.ts --check "node test.js" "Fix the rounding in pct()"
 ```
 
-It runs on the `code` class for $0 with no plan fallback (the session is the fallback), lists every path the run changed, flags any outside `--scope` (exit 3), reruns the check and prints the diff of the scope. It never commits, stages or reverts. The session reviews the diff and lands it. First real run, 12 Dec: a planted bug fixed and checked in 13 s.
+It runs on the `code` class for $0 with no plan fallback (the session is the fallback), lists every path the run changed, flags any outside `--scope` (exit 3), reruns the check and prints the diff of the scope. It never commits, stages or reverts. The session reviews the diff and lands it.
+
+| Flag | Use it when |
+| --- | --- |
+| `--copy` | Other sessions are working in the same tree. The worker gets a clone of the last commit (packages shared, no `.env`) and hands back a patch; the command to apply it is the last line |
+| `--with <files>` | The worker needs a file you have not committed, such as the failing test you just wrote. It goes into the copy and stays out of the patch |
+
+The copy keeps work apart; it is not a security sandbox. The worker still runs commands on this Mac.
+
+What works best, from the first real tasks (18 Dec): write the failing test yourself, name the exact files, and let the pool make it pass. The harvest fix (databayt/kun#481) took 109 s and `lane credit` took 189 s, for $0. Read the diff every time: both passed their tests, and the second still needed two corrections.
+
+## From an issue
+
+The same proved work, with nobody at the keyboard:
+
+```bash
+kun-dispatch send "Fix the rounding in pct()" --in databayt/hogwarts \
+  --scope src/lib/coupon.ts --check "npx vitest run src/tests/lib/coupon.test.ts"
+```
+
+A runner picks it up within two minutes, works in a copy, and comments with the check's result and the patch's path. The issue gets `status:review` and stays open until a person lands the patch. See [Dispatch](/docs/machine/dispatch#proved-work).
 
 ## Limits
 

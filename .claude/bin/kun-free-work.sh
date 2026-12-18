@@ -11,6 +11,10 @@
 #                   down the free retry chain (a second pool model), never to the plan
 #   --combo c       the pool class (code default; fast, long)
 #   --turns N       max turns (40)
+#   --copy          work in a clone of the last commit, not in this tree, and hand back a patch: other
+#                   sessions' half-done edits never reach the worker and it never reaches theirs. An
+#                   unattended run (dispatch) always uses it. The clone stays when the run fails.
+#   --with a,b,…    uncommitted files the copy needs (the failing test you just wrote); not in the patch
 #
 # What it does: runs Claude Code on the pool (kun-free.sh, lean: file tools + Bash) through
 # kun-claude.sh, so the run is ledgered ($0, job free-work:<repo>); no plan fallback
@@ -21,14 +25,16 @@
 # · 64 usage. Own data and internal output only: never client data or secrets (free providers
 # may read prompts).
 set -u
-SCOPE=""; CHECK=""; COMBO="code"; TURNS=40
+SCOPE=""; CHECK=""; COMBO="code"; TURNS=40; COPY=0; WITH=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --scope) SCOPE="${2:-}"; shift 2 ;;
         --check) CHECK="${2:-}"; shift 2 ;;
         --combo) COMBO="${2:-code}"; shift 2 ;;
         --turns) TURNS="${2:-40}"; shift 2 ;;
-        -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --copy) COPY=1; shift ;;
+        --with) WITH="${2:-}"; COPY=1; shift 2 ;;
+        -h|--help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         --) shift; break ;;
         -*) echo "kun-free-work: unknown option $1" >&2; exit 64 ;;
         *) break ;;
@@ -38,7 +44,30 @@ BRIEF="$*"
 [ -n "$SCOPE" ] && [ -n "$BRIEF" ] || { echo "usage: kun-free-work.sh --scope <paths> [--check cmd] \"<brief>\"" >&2; exit 64; }
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "kun-free-work: run it inside a git repo" >&2; exit 64; }
 cd "$ROOT" || exit 64
+NAME=$(basename "$ROOT")
 WRAP="${KUN_CLAUDE_WRAPPER:-$(dirname "$0")/kun-claude.sh}"
+
+HOME_ROOT="$ROOT"; PATCH=""
+if [ "$COPY" = 1 ]; then
+    WORK_DIR="${KUN_FREE_WORK_DIR:-$HOME/.kun/dispatch/work}"; mkdir -p "$WORK_DIR" || exit 1
+    COPY_DIR=$(mktemp -d "$WORK_DIR/$NAME-$(date +%m%d-%H%M%S)-XXXX") || exit 1
+    git clone -q --no-hardlinks --depth 1 "file://$ROOT" "$COPY_DIR" || { echo "kun-free-work: could not copy $ROOT" >&2; exit 1; }
+    ROOT="$COPY_DIR"; PATCH="$COPY_DIR.patch"; cd "$ROOT" || exit 1
+    git remote remove origin   # nothing to push to
+    # packages are shared, never the .env: a free model has no business with a secret
+    [ -d "$HOME_ROOT/node_modules" ] && [ ! -e node_modules ] && ln -s "$HOME_ROOT/node_modules" node_modules
+    echo /node_modules >> .git/info/exclude
+    if [ -n "$WITH" ]; then
+        IFS=',' read -r -a WF <<< "$WITH"
+        for f in "${WF[@]}"; do
+            case "/$f/" in */../*|*/.env*) echo "kun-free-work: --with refuses $f" >&2; exit 64 ;; esac
+            mkdir -p "$(dirname "$f")" && cp "$HOME_ROOT/$f" "$f" || { echo "kun-free-work: --with: no $f" >&2; exit 64; }
+        done
+        git add -A && git -c core.hooksPath=/dev/null -c user.name=kun -c user.email=noreply@databayt.org commit -qm "inputs"   # so the patch holds the work alone
+    fi
+    # a check that passes before any work proves nothing: say so beside the result
+    if [ -n "$CHECK" ] && bash -c "$CHECK" </dev/null >/dev/null 2>&1; then PASSED_BEFORE=1; fi
+fi
 
 # Every dirty path and its content hash: the tree is shared with other sessions, so "what the
 # worker changed" is what differs from this snapshot, not everything git shows as modified.
@@ -69,7 +98,7 @@ Rules:
 
 echo "kun-free-work: the pool ($COMBO) is working — scope: $SCOPE" >&2
 STARTED=$(date +%s)
-KUN_JOB="free-work:$(basename "$ROOT")" KUN_LANE=free KUN_FREE_COMBO="$COMBO" KUN_NO_FALLBACK=1 \
+KUN_JOB="free-work:$NAME" KUN_LANE=free KUN_FREE_COMBO="$COMBO" KUN_NO_FALLBACK=1 \
 KUN_CHECK="$CHECK" KUN_FREE_LEAN=1 KUN_FREE_LEAN_TOOLS="${KUN_FREE_LEAN_TOOLS:-Read,Write,Edit,Glob,Grep,Bash}" \
     "$WRAP" -p "$PROMPT" --dangerously-skip-permissions --max-turns "$TURNS" </dev/null
 RC=$?
@@ -96,10 +125,22 @@ if [ -n "$CHECK" ]; then
     bash -c "$CHECK" </dev/null 2>&1 | tail -15; CHECK_RC=${PIPESTATUS[0]}
     echo "  → $([ "$CHECK_RC" = 0 ] && echo pass || echo "FAIL ($CHECK_RC)")"
 fi
+[ "${PASSED_BEFORE:-0}" = 1 ] && echo "  note: this check already passed before the work, so it proves nothing new"
 echo "== diff (scope)"
+[ -n "$PATCH" ] && git add -A -N . 2>/dev/null   # the clone's own index: new files show in the diff
 git --no-pager diff --stat -- "${SC[@]}"
 git --no-pager diff -- "${SC[@]}" | head -"${KUN_FREE_WORK_DIFF_LINES:-400}"
 git ls-files --others --exclude-standard -- "${SC[@]}" | sed 's/^/  new: /'
-[ -n "$OUT" ] && exit 3
-[ "$RC" = 0 ] && [ "$CHECK_RC" = 0 ] || exit 1
+END=0
+[ "$RC" = 0 ] && [ "$CHECK_RC" = 0 ] || END=1
+[ -n "$OUT" ] && END=3
+[ "$END" = 0 ] && [ -z "$CHANGED" ] && { echo "kun-free-work: it changed nothing"; END=1; }
+if [ -n "$PATCH" ]; then
+    git --no-pager diff --binary > "$PATCH"
+    if [ "$END" = 0 ]; then
+        cd "$HOME_ROOT" && rm -rf "$COPY_DIR"
+        echo "== land it, after reading it"; echo "  cd $HOME_ROOT && git apply --3way $PATCH"
+    else echo "== kept for a look: $COPY_DIR (patch: $PATCH)"; fi
+fi
+[ "$END" = 0 ] || exit "$END"
 exit 0

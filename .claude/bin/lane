@@ -5,6 +5,7 @@
 #   lane test [c a o h f]         same bug-fix task through each lane in a temp folder → PASS/FAIL + seconds
 #   lane models                   which model each lane is set to
 #   lane pool                     the token pool: each source's status, use and quota (harvest.mjs)
+#   lane credit [--json]          what is left in the pool today and what free runs bought (credit.mjs)
 #   lane --pool [combo] <f|o> …   run f or o on a pool combo (code default; fast, long…)
 #   lane test --model <provider/model> [f o]   the same task on ONE model through the pool (default lane f);
 #                                 stores {ok, seconds, at} in ~/.claude/state/pool-bench.json — combos.mjs ranks by it
@@ -76,6 +77,7 @@ case "${1:-}" in
     ""|-h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     models) models ;;
     pool) node "$HOME/kun/.claude/scripts/harvest/harvest.mjs" ;;
+    credit) shift; node "$HOME/kun/.claude/scripts/harvest/credit.mjs" "$@" ;;
     test)
         shift
         if [ "${1:-}" = --model ]; then

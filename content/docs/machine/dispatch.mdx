@@ -56,8 +56,14 @@ repo: hogwarts        # a folder under ~, ~/oss or ~/Documents, or an absolute p
 cwd: /abs/path        # used when repo is absent; default is the kun checkout
 timeout_min: 30
 model: sonnet
+scope: src/lib/coupon.ts            # proved work only, with check
+check: npx vitest run coupon.test   # proved work only, with scope
 ```
 ````
+
+### Proved work
+
+A task with both `scope` (the paths it may change, comma separated) and `check` (the command that proves it) runs on `fcc` through `kun-free-work.sh --copy`: a clone of the last commit, on the free pool, for $0. Success needs the check to pass, at least one change, and nothing changed outside the scope. Then the issue gets `status:review`, not `done`: the patch is in `~/.kun/dispatch/work/` on the machine that ran it, and a person reads it and lands it. Half a pair, or another agent, is refused. Own code only: free providers may read what they get.
 
 **States.** `open`, then `claimed:<host>`, then `done` (issue closed) or `failed` (issue stays open). The result is one comment: status, agent, host, the last 3,500 characters of output and the ledger run id (the output rules are below). A timeout, a missing repo or a refused model is a `failed` with the reason.
 
@@ -90,7 +96,7 @@ A `data:private` task runs only on `claude`; any other agent is refused with a `
 | Agent | Headless command |
 | --- | --- |
 | `claude` | `kun-claude.sh -p <brief> --dangerously-skip-permissions --model <lane model>` |
-| `fcc` | `kun-free.sh -p <brief>` (Claude Code on the [Pool](/docs/machine/pool)) |
+| `fcc` | `kun-free.sh -p <brief>` (Claude Code on the [Pool](/docs/machine/pool)). With `scope` and `check`: `kun-free-work.sh --copy` |
 | `codex` | `codex exec --dangerously-bypass-approvals-and-sandbox -C <cwd> <brief>` |
 | `opencode` | `opencode run --dir <cwd> <brief>` |
 | `agy` | `agy -p <brief> --dangerously-skip-permissions` |

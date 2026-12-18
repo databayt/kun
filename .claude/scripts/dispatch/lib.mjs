@@ -154,15 +154,15 @@ export function parseBrief(body = "") {
     brief = body.replace(m[0], "").trim();
     for (const line of m[1].split("\n")) {
       const k = line.match(/^\s*([A-Za-z_]+)\s*:\s*(.*?)\s*$/);
-      if (k) cfg[k[1]] = k[2].replace(/^["']|["']$/g, "");
+      if (k) cfg[k[1]] = k[2].replace(/^(["'])(.*)\1$/, "$2"); // a whole quoted value only: a check may end in a quote
     }
   }
   for (const k of ["timeout_min", "hours", "step_timeout_min", "steps_max"]) if (cfg[k] !== undefined) cfg[k] = Number(cfg[k]) || undefined;
   return { brief: brief.trim(), cfg };
 }
 
-export function buildBody(brief, { repo, cwd, timeout_min, model, hours, step_timeout_min, steps_max } = {}) {
-  const y = Object.entries({ repo, cwd, timeout_min, model, hours, step_timeout_min, steps_max }).filter(([, v]) => v !== undefined && v !== "");
+export function buildBody(brief, { repo, cwd, timeout_min, model, hours, step_timeout_min, steps_max, scope, check } = {}) {
+  const y = Object.entries({ repo, cwd, timeout_min, model, hours, step_timeout_min, steps_max, scope, check }).filter(([, v]) => v !== undefined && v !== "");
   return y.length ? `${brief}\n\n\`\`\`yaml\n${y.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\`\`\`\n` : `${brief}\n`;
 }
 
@@ -232,7 +232,15 @@ export function installedAgents(whichFn = which) {
 }
 
 // ---- argv per agent -------------------------------------------------------------------
-export function buildCommand(agent, { brief, cwd, model, lane, engine }) {
+// A task with a scope and a check is proved work: the pool does it in its own copy of the repo, the check decides, and a
+// patch comes back for review (databayt/kun#427). Only fcc has that door; half a pair, or another agent, is refused.
+export function proofGuard({ agent, scope, check } = {}) {
+  if (!scope && !check) return null;
+  if (!scope || !check) return "refused: scope and check go together (the paths it may change, and the command that proves it)";
+  return agent === "fcc" ? null : `refused: scope and check run on fcc, not \`${agent}\``;
+}
+
+export function buildCommand(agent, { brief, cwd, model, lane, engine, scope, check }) {
   const lm = laneModel(lane, engine);
   const m = model || lm.model;
   const kunClaude = path.join(KUN_DIR, ".claude/bin/kun-claude.sh");
@@ -245,6 +253,7 @@ export function buildCommand(agent, { brief, cwd, model, lane, engine }) {
       return { cmd: kunClaude, args: a, env, cwd };
     }
     case "fcc":
+      if (scope && check) return { cmd: path.join(KUN_DIR, ".claude/bin/kun-free-work.sh"), args: ["--copy", "--scope", scope, "--check", check, "--", brief], env: { KUN_HEADLESS: "1" }, cwd };
       return { cmd: path.join(KUN_DIR, ".claude/bin/kun-free.sh"), args: ["-p", brief, "--dangerously-skip-permissions"], env, cwd };
     case "codex":
       return { cmd: "codex", args: ["exec", "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-C", cwd, ...(model ? ["-m", model] : []), brief], env, cwd };

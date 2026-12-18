@@ -5,7 +5,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import {
   REPO, busRepos, STATE_DIR, WEB_AGENTS, realGh, hostId, login, parseBrief, matchIssue, installedAgents, busyAgents, takeLock,
-  claim, billingGuard, buildCommand, execAgent, formatComment, lastLedgerRun, loadEngine, repoCwd, publicOutput, authorMayRun, vetAuthor, loadProfile, privateBrief,
+  claim, billingGuard, buildCommand, execAgent, formatComment, lastLedgerRun, loadEngine, repoCwd, publicOutput, authorMayRun, vetAuthor, loadProfile, privateBrief, proofGuard,
 } from "./lib.mjs";
 
 const labelNames = (i) => (i.labels || []).map((l) => l.name || l);
@@ -16,7 +16,10 @@ export async function runTask(gh, issue, agent, { host, engine, exec = execAgent
   const lane = (issue.labels || []).map((l) => l.name || l).find((x) => x.startsWith("lane:"))?.slice(5);
   const repo = issue.repo || REPO;
   const comment = (b) => gh(["issue", "comment", String(n), "--repo", repo, "--body-file", "-"], { input: b });
+  const proved = !!(cfg.scope && cfg.check);
   const finish = (ok) => {
+    // a proved patch is not landed work: it waits for a person's review, open
+    if (ok && proved) return void gh(["issue", "edit", String(n), "--repo", repo, "--add-label", "status:review"]);
     gh(["issue", "edit", String(n), "--repo", repo, "--add-label", ok ? "done" : "failed"]);
     if (ok) gh(["issue", "close", String(n), "--repo", repo, "--reason", "completed"]);
   };
@@ -27,7 +30,7 @@ export async function runTask(gh, issue, agent, { host, engine, exec = execAgent
     if (pub.withheld) { try { fs.mkdirSync(stateDir, { recursive: true }); fs.writeFileSync(path.join(stateDir, `task-${n}.log`), String(f.output || "")); } catch {} }
     comment(formatComment({ ...f, host, agent, output: pub.output, withheld: pub.withheld, ...(pub.withheld?.private ? { runId: undefined } : {}) }));
   };
-  const bad = billingGuard({ model: cfg.model, lane }) || (labels.includes("data:private") && agent !== "claude" ? `refused: data:private work runs only on claude, not \`${agent}\`` : null);
+  const bad = billingGuard({ model: cfg.model, lane }) || (labels.includes("data:private") && agent !== "claude" ? `refused: data:private work runs only on claude, not \`${agent}\`` : null) || proofGuard({ agent, ...cfg });
   const cwd = repoCwd(cfg.repo || cfg.cwd);
   const refuse = bad || (!cwd || !fs.existsSync(cwd) ? `repo/cwd not found on ${host}: ${cfg.repo || cfg.cwd}` : null);
   if (refuse) {
@@ -35,7 +38,7 @@ export async function runTask(gh, issue, agent, { host, engine, exec = execAgent
     finish(false);
     return { ok: false, refused: true };
   }
-  const spec = buildCommand(agent, { brief: privateBrief(brief, { repo, labels, engine }), cwd, model: cfg.model, lane, engine });
+  const spec = buildCommand(agent, { brief: privateBrief(brief, { repo, labels, engine }), cwd, model: cfg.model, lane, engine, scope: cfg.scope, check: cfg.check });
   const started = now();
   const res = await exec(spec, (cfg.timeout_min || 30) * 60_000);
   const ok = res.code === 0 && !res.timedOut;
