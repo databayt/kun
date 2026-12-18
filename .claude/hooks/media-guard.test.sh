@@ -18,11 +18,11 @@ head -c 1024 /dev/zero > "$T/clip.mp4"
 head -c 4194304 /dev/zero > "$T/book.pdf"
 head -c 1024 /dev/zero > "$T/thmanyah-sans-500.ttf"
 
-run() { printf '{"tool_input":{"command":%s},"cwd":"%s"}' "$(python3 -c 'import json,sys;print(json.dumps(sys.argv[1]))' "$1")" "$T" | bash "$GUARD"; }
+run() { printf '{"tool_input":{"command":%s},"cwd":"%s"}' "$(node -p 'JSON.stringify(process.argv[1])' "$1")" "$T" | bash "$GUARD"; }
 expect() { # <deny|allow> <command>
   local out; out="$(run "$2")"
   if [ "$1" = deny ]; then
-    printf '%s' "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["hookSpecificOutput"]["permissionDecision"]=="deny"' 2>/dev/null \
+    printf '%s' "$out" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); if(d.hookSpecificOutput.permissionDecision!=="deny") process.exit(1)' 2>/dev/null \
       && echo "ok   deny  $2" || { echo "FAIL deny  $2 → ${out:-<empty>}"; fail=1; }
   else
     [ -z "$out" ] && echo "ok   allow $2" || { echo "FAIL allow $2 → $out"; fail=1; }

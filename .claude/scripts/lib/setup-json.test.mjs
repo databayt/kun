@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { mcpHere, merge } from "./setup-json.mjs";
 
 const HELPER = path.join(path.dirname(fileURLToPath(import.meta.url)), "setup-json.mjs");
 const run = (...args) => spawnSync(process.execPath, [HELPER, ...args], { encoding: "utf8" });
@@ -248,4 +249,44 @@ test("a path with a space and a colon-free argument list reach the helper intact
 test("an unknown subcommand or missing arguments exit non-zero", () => {
   assert.notEqual(run("bogus").status, 0);
   assert.notEqual(run("merge", "only-one").status, 0);
+});
+
+const CATALOG = { mcpServers: {
+  gh: { command: "npx", args: ["-y", "x"], description: "d" },
+  chrome: { command: "/Users/abdout/.claude/bin/chrome-devtools-mcp.sh" },
+  support: { command: "node", args: ["/Users/abdout/kun/scripts/support/mcp.mjs"] },
+  memory: { command: "/Applications/Kun.app/Contents/MacOS/machine", args: ["--mcp", "memory"] },
+  blender: { command: "/Users/abdout/kun/.claude/scripts/blender.sh", args: ["mcp"] },
+  kun: { type: "http", url: "https://kun.databayt.org/api/mcp" },
+} };
+
+test("mcp: Windows gets commands it can start, and no server whose program is missing", () => {
+  const env = { LOCALAPPDATA: "C:\\Users\\Test User\\AppData\\Local", ProgramFiles: "C:\\Program Files" };
+  const here = (found) => mcpHere(CATALOG, { platform: "win32", home: "C:\\Users\\Test User", env, exists: (p) => found.some((f) => p.endsWith(f)) }).mcpServers;
+  const s = here(["Git/bin/bash.exe", "Kun/machine.exe"]);
+  assert.deepEqual([s.gh.command, ...s.gh.args], ["cmd", "/c", "npx", "-y", "x"]);
+  assert.deepEqual([s.chrome.command, ...s.chrome.args], ["C:/Program Files/Git/bin/bash.exe", "C:/Users/Test User/.claude/bin/chrome-devtools-mcp.sh"]);
+  assert.deepEqual(s.support.args, ["C:/Users/Test User/kun/scripts/support/mcp.mjs"]);
+  assert.equal(s.memory.command, "C:/Users/Test User/AppData/Local/Kun/machine.exe");
+  assert.equal(s.blender, undefined);
+  assert.deepEqual(s.kun, CATALOG.mcpServers.kun);
+  assert.equal(here([]).memory, undefined);
+});
+
+test("mcp: the owner's Mac gets the catalog unchanged, and the catalog itself is never edited", () => {
+  const before = JSON.stringify(CATALOG);
+  assert.deepEqual(mcpHere(CATALOG, { platform: "darwin", home: "/Users/abdout" }), CATALOG);
+  mcpHere(CATALOG, { platform: "win32", home: "C:/u", env: {}, exists: () => true });
+  assert.equal(JSON.stringify(CATALOG), before);
+});
+
+test("merge: a teammate gets their own folders and never the owner's GitHub name; the owner keeps both", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kun-home-"));
+  const src = path.join(dir, "engine.json"), dst = path.join(dir, "settings.json");
+  fs.writeFileSync(src, JSON.stringify({ env: { OSS_PATH: "/Users/abdout/oss", GITHUB_USER: "abdout", OTHER: "/Users/abdoutx/a" } }));
+  merge(src, dst, () => {}, "C:\\Users\\Test User");
+  assert.deepEqual(JSON.parse(fs.readFileSync(dst, "utf8")).env, { OSS_PATH: "C:/Users/Test User/oss", OTHER: "/Users/abdoutx/a" });
+  merge(src, dst, () => {}, "/Users/abdout");
+  assert.equal(JSON.parse(fs.readFileSync(dst, "utf8")).env.GITHUB_USER, "abdout");
+  fs.rmSync(dir, { recursive: true });
 });

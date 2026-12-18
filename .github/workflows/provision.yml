@@ -20,6 +20,9 @@ on:
       - ".claude/scripts/compile/**"
       - ".claude/scripts/mirror-agents.mjs"
       - ".claude/scripts/readiness-catalog.test.mjs"
+      - ".claude/hooks/**"
+      - ".claude/settings.json"
+      - ".claude/mcp.json"
       - ".claude/machine/readiness.json"
       - ".gitattributes"
       - ".github/workflows/provision.yml"
@@ -78,6 +81,23 @@ jobs:
           node --test .claude/scripts/lib/setup-json.test.mjs
           node --test .claude/scripts/readiness-catalog.test.mjs
 
+      # Claude Code runs a hook's command in Git Bash here. python3 is hidden: a teammate's laptop has none.
+      - name: Every wired hook runs, and the guards block
+        if: ${{ !cancelled() }}
+        run: |
+          export PATH="/c/Program Files/Git/bin:/c/Program Files/Git/usr/bin:$PATH"
+          mkdir -p "$RUNNER_TEMP/nopython"
+          printf '#!/bin/sh\nexit 49\n' | tee "$RUNNER_TEMP/nopython/python3" > "$RUNNER_TEMP/nopython/python"
+          chmod +x "$RUNNER_TEMP/nopython/"*
+          export PATH="$(cygpath -u "$RUNNER_TEMP")/nopython:$PATH"
+          node --test .claude/hooks/wiring.test.mjs
+          bad=0; pids=""
+          for t in .claude/hooks/*.test.sh; do
+            ( bash "$t" > "$RUNNER_TEMP/$(basename "$t").log" 2>&1 || { echo "FAIL $t"; tail -20 "$RUNNER_TEMP/$(basename "$t").log"; exit 1; } ) & pids="$pids $!"
+          done
+          for p in $pids; do wait "$p" || bad=1; done
+          exit $bad
+
       - name: Readiness checks pass from a clone with a space in its path
         if: ${{ !cancelled() }}
         run: |
@@ -119,6 +139,10 @@ jobs:
           # A first write lets setup.sh install files the plan was drawn before; the second converges.
           node .claude/scripts/compile/index.mjs --only claude --quiet
           node .claude/scripts/compile/index.mjs --only claude --check
+          # The installed copy, not the source: the guard in this home must really block.
+          bash .claude/scripts/kun-ready engine.hooks
+          jq -r '.mcpServers | to_entries[] | select(.value.command) | "\(.key)\t\(.value.command)"' "$HOME/.claude/mcp.json"
+          if grep -n "/Users/abdout" "$HOME/.claude/settings.json" "$HOME/.claude/mcp.json"; then echo "the owner's paths reached this computer"; exit 1; fi
 
       # A laptop with Node and Git Bash but no python3 (or the Microsoft Store alias that exits 9009).
       # setup.sh must merge settings.json, write the manifest and report valid JSON without it, and must

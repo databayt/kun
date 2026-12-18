@@ -7,7 +7,7 @@ set -uo pipefail
 GUARD="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/mandate-guard.sh"
 export KUN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 fail=0
-run() { printf '{"tool_name":"Bash","tool_input":{"command":%s}}' "$(python3 -c 'import json,sys;print(json.dumps(sys.argv[1]))' "$1")" | KUN_MANDATE="$2" bash "$GUARD" >/dev/null 2>&1; echo $?; }
+run() { printf '{"tool_name":"Bash","tool_input":{"command":%s}}' "$(node -p 'JSON.stringify(process.argv[1])' "$1")" | KUN_MANDATE="$2" bash "$GUARD" >/dev/null 2>&1; echo $?; }
 expect() { # <block|allow> <mandate 1|0> <command>
   local code; code=$(run "$3" "$2")
   local want=0; [ "$1" = block ] && want=2

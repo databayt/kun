@@ -270,12 +270,9 @@ fi
 # keys the engine doesn't define (model, effortLevel, voice, …) survive the
 # refresh. Anything deeper than top level is engine territory.
 SRC_SETTINGS="$KUN_DIR/.claude/settings.json"
-# Windows settings only on Windows shells. Until 2026-11-01 this tested `!= Darwin`,
-# which handed Linux the Windows file: no destructive-bash guard, no prompt hook.
-case "$(uname -s)" in
-    MINGW*|MSYS*|CYGWIN*)
-        [ -f "$KUN_DIR/.claude/settings-windows.json" ] && SRC_SETTINGS="$KUN_DIR/.claude/settings-windows.json" ;;
-esac
+# One settings file for every system. Until 2026-12-18 Windows had its own with a single hook, so
+# teammates ran without the destructive-command guard, the issue gate or the router. Claude Code runs
+# hook commands in Git Bash on Windows, and .claude/hooks/wiring.test.mjs fires each of them there.
 # Never copy over an existing settings.json: without node, or if the merge fails, a missing file is
 # copied and an existing one is left as it is (with a warning). An existing file that cannot be parsed
 # is kept as settings.json.bak-<date> beside the engine copy.
@@ -304,9 +301,11 @@ chmod 600 "$CLAUDE_DIR/settings.json" 2>/dev/null || true
 #
 # The loop after it is what actually registers the catalog with Claude Code.
 if [ -f "$KUN_DIR/.claude/mcp.json" ]; then
-    # The catalog is authored on one Mac; its absolute paths name that home folder.
-    # Rewrite them to this machine's $HOME for both the copy and the registration.
-    sed "s#/Users/abdout#$HOME#g" "$KUN_DIR/.claude/mcp.json" > "$CLAUDE_DIR/mcp.json"
+    # The catalog is authored on one Mac. `sj mcp` turns its paths into this computer's and, on Windows,
+    # wraps scripts and npx so they can start; servers for programs this computer lacks are left out.
+    if [ "$HAVE_NODE" != 1 ] || ! sj mcp "$KUN_DIR/.claude/mcp.json" "$CLAUDE_DIR/mcp.json"; then
+        sed "s#/Users/abdout#$HOME#g" "$KUN_DIR/.claude/mcp.json" > "$CLAUDE_DIR/mcp.json"
+    fi
     chmod 600 "$CLAUDE_DIR/mcp.json" 2>/dev/null || true
     MCP_COUNT=$(grep -c '"description"' "$CLAUDE_DIR/mcp.json" 2>/dev/null || echo 0)
     info "MCP catalog copied ($MCP_COUNT) — health input, not the live config"
@@ -330,14 +329,15 @@ if [ -f "$KUN_DIR/.claude/mcp.json" ]; then
         # NOT be registered — today that is `vercel`, whose tools already arrive
         # via the claude.ai connector, so registering it too would put two Vercel
         # servers in every session.
-        for name in $(jq -r '.mcpServers | to_entries[] | select(.value["$skipRegistration"] != true) | .key' "$KUN_DIR/.claude/mcp.json"); do
+        for name in $(jq -r '.mcpServers | to_entries[] | select(.value["$skipRegistration"] != true) | .key' "$CLAUDE_DIR/mcp.json" | tr -d '\r'); do
             claude mcp get "$name" >/dev/null 2>&1 && continue
             # add-json takes the JSON as an argument. Piping it with "-" passes the
             # literal string "-", which is rejected: every fresh install printed
             # "skipped" for each server and registered none (fixed 2026-11-02).
+            # MSYS2_ARG_CONV_EXCL: Git Bash would rewrite a "/c" inside the JSON into "C:/". Ignored elsewhere.
             # A variable's value is not re-expanded, so literal ${VAR} survives.
             spec=$(jq -c ".mcpServers.\"$name\" | del(.description, .\"\$skipRegistration\", .\"\$skipRegistration_why\", .\"\$passEnv\", .\"\$passEnv_why\")" "$CLAUDE_DIR/mcp.json")
-            if [ -n "$spec" ] && claude mcp add-json -s user "$name" "$spec" >/dev/null 2>&1; then
+            if [ -n "$spec" ] && MSYS2_ARG_CONV_EXCL='*' claude mcp add-json -s user "$name" "$spec" >/dev/null 2>&1; then
                 MCP_NEW=$((MCP_NEW + 1))
             else
                 info "MCP registration skipped: $name"

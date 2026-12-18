@@ -338,7 +338,9 @@ p_engine_mcp() {
     has claude || return 2
     local n want
     n="$(claude mcp list 2>/dev/null | grep -cE ' - (✔|✓|✗|✘|!|⚠)')"
-    want="$(jq -r '.counts.project_mcp // 10' "$KUN_ROOT/.claude/engine.json" 2>/dev/null)"
+    # This computer's own catalog (setup.sh leaves out servers whose program is not here), else the engine's count.
+    want="$(jq -r '[.mcpServers[]|select(.["$skipRegistration"]!=true)]|length' "$CLAUDE_DIR/mcp.json" 2>/dev/null | tr -d '\r')"
+    [ -n "$want" ] || want="$(jq -r '.counts.project_mcp // 10' "$KUN_ROOT/.claude/engine.json" 2>/dev/null)"
     [ "$n" -ge "$want" ] && ok "$n registered (expected $want+)" || bad "$n registered (expected $want+)"
 }
 p_engine_browser_mcp() {
@@ -435,12 +437,20 @@ p_engine_fresh() {
     ok "manifest ${days}d old"
 }
 p_engine_hooks() {
-    local f="$CLAUDE_DIR/settings.json" h missing=""
+    local f="$CLAUDE_DIR/settings.json" g="$CLAUDE_DIR/hooks/block-destructive-bash.sh" h missing="" rc
     [ -f "$f" ] || { bad "no ~/.claude/settings.json"; return; }
-    for h in session-start-reports block-context block-guard block-destructive-bash route-guard; do
+    for h in session-aware session-start-reports block-context block-guard block-destructive-bash issue-gate route-guard; do
         grep -q "$h.sh" "$f" 2>/dev/null || missing="$missing $h"
+        [ -f "$CLAUDE_DIR/hooks/$h.sh" ] || missing="$missing $h.sh(file)"
     done
-    [ -z "$missing" ] && ok "5 hooks wired" || bad "settings.json lacks:$missing"
+    [ -z "$missing" ] || { bad "hooks not wired or not installed:$missing"; return; }
+    # On Windows Claude runs shell commands through its PowerShell tool; a guard that matches only Bash never fires.
+    grep -q 'Bash|PowerShell' "$f" || { bad "the guards do not cover PowerShell (update kun, then setup.sh)"; return; }
+    # Fire the guard the way Claude Code does. Nothing runs: the command is only text in the payload.
+    printf '%s' '{"tool_name":"Bash","tool_input":{"command":"git reset --hard"}}' | bash "$g" >/dev/null 2>&1; rc=$?
+    [ "$rc" -eq 2 ] || { bad "the destructive-command guard did not block (exit $rc)"; return; }
+    printf '%s' '{"tool_name":"Bash","tool_input":{"command":"git status"}}' | bash "$g" >/dev/null 2>&1; rc=$?
+    [ "$rc" -eq 0 ] && ok "7 hooks wired, the guard blocks" || bad "the guard refuses a harmless command (exit $rc)"
 }
 p_engine_rules() {
     local r missing=""

@@ -10,31 +10,50 @@
 #
 # The contract in the prompt asks for the same thing in words. This hook is what makes it
 # hold when the words are ignored. Patterns live in engine.json so the owner can tune them;
-# with engine.json or python3 missing the guard fails CLOSED for an unattended run.
+# with engine.json or node missing the guard fails CLOSED for an unattended run.
 # Installed at ~/.claude/hooks/mandate-guard.sh; canonical copy in kun.
 
 [ "${KUN_MANDATE:-}" = 1 ] || { cat >/dev/null; exit 0; }   # drain stdin so the caller never sees a broken pipe
 json="$(cat)"
 engine="${KUN_DIR:-$HOME/kun}/.claude/engine.json"
-verdict=$(HOOK_JSON="$json" python3 - "$engine" <<'PY' 2>/dev/null
-import json, os, re, sys
-try:
-    cmd = (json.loads(os.environ.get("HOOK_JSON") or "{}").get("tool_input") or {}).get("command") or ""
-except Exception:
-    cmd = os.environ.get("HOOK_JSON") or ""
-try:
-    rules = (json.load(open(sys.argv[1])).get("mandate") or {}).get("blocked_commands") or []
-except Exception:
-    print("unreadable"); sys.exit(0)
-for r in rules:
-    try:
-        if re.search(r["pattern"], cmd, re.I):
-            print("block\t" + r["rule"]); sys.exit(0)
-    except re.error:
-        continue
-print("allow")
-PY
-)
+# A path as node can open it: Git Bash hands out /c/Users/x, node on Windows wants C:/Users/x.
+wp() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+# The program is held in a variable, not inline in $( ), so macOS bash 3.2 parses it.
+IFS= read -r -d '' js <<'JS'
+const fs = require("fs");
+const raw = process.env.HOOK_JSON || "";
+// an empty or missing value counts as {}, a non-object raises
+const dict = (x) => {
+  if (!x || (Array.isArray(x) && !x.length)) return {};
+  if (typeof x !== "object" || Array.isArray(x)) throw new TypeError("not an object");
+  return x;
+};
+let cmd;
+try {
+  cmd = dict(dict(JSON.parse(raw || "{}")).tool_input).command || "";
+} catch (e) {
+  cmd = raw;
+}
+let rules;
+try {
+  rules = dict(dict(JSON.parse(fs.readFileSync(process.argv[1], "utf8"))).mandate).blocked_commands || [];
+  if (!Array.isArray(rules)) throw new TypeError("rules");
+} catch (e) {
+  console.log("unreadable"); process.exit(0);
+}
+for (const r of rules) {
+  // a malformed rule or a non-text command raises: no verdict, so the caller fails closed
+  if (typeof cmd !== "string" || typeof r !== "object" || r === null || typeof r.pattern !== "string") throw new TypeError("bad rule");
+  let re;
+  try { re = new RegExp(r.pattern.replace(/^\(\?i\)/, ""), "i"); } catch (e) { continue; }   // a pattern that does not compile is skipped
+  if (re.test(cmd)) {
+    if (r.rule === undefined) throw new TypeError("rule has no name");
+    console.log("block\t" + r.rule); process.exit(0);
+  }
+}
+console.log("allow");
+JS
+verdict=$(HOOK_JSON="$json" node -e "$js" "$(wp "$engine")" 2>/dev/null)
 case "$verdict" in
     allow) exit 0 ;;
     block*)
@@ -46,7 +65,7 @@ case "$verdict" in
         exit 2
         ;;
     *)
-        echo "BLOCKED: the mandate could not be read (engine.json or python3 missing) — an unattended run does not go on without it." >&2
+        echo "BLOCKED: the mandate could not be read (engine.json or node missing) — an unattended run does not go on without it." >&2
         exit 2
         ;;
 esac

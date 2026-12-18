@@ -14,7 +14,7 @@ echo "$n" > "$f"
 if [ "$n" -ge $(( cap - 5 )) ]; then
   left=$(( cap - n )); [ "$left" -lt 0 ] && left=0
   msg="Figma MCP: call $n of ~$cap this month ($left left on the free plan). Prefer rendered PNGs, Adobe/Canva/Claude Design, or HTML templates for the rest of the month."
-  printf '{"systemMessage":%s,"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":%s}}\n' \
-    "$(python3 -c 'import json,sys;print(json.dumps(sys.argv[1]))' "$msg")" "$(python3 -c 'import json,sys;print(json.dumps(sys.argv[1]))' "$msg")"
+  j=$(node -p 'JSON.stringify(process.argv[1])' "$msg")
+  printf '{"systemMessage":%s,"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":%s}}\n' "$j" "$j"
 fi
 exit 0

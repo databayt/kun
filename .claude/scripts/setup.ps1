@@ -243,9 +243,13 @@ Get-ChildItem "$KUN_DIR\.claude\agents\*.md" -EA SilentlyContinue | ForEach-Obje
 $agentCount = (Get-ChildItem "$CLAUDE_DIR\agents\*.md" -EA SilentlyContinue).Count
 Info "agents ($agentCount)"
 
-if (Test-Path "$KUN_DIR\.claude\rules") {
-    Get-ChildItem "$KUN_DIR\.claude\rules\*.md" -EA SilentlyContinue | ForEach-Object {
-        Copy-Item $_.FullName "$CLAUDE_DIR\rules\" -Force
+# The global rules only (rules-global), as setup.sh does: .claude/rules belongs to the kun repo itself.
+$rulesSrc = "$KUN_DIR\.claude\rules-global"
+if (Test-Path $rulesSrc) {
+    Get-ChildItem $rulesSrc -Recurse -File -Filter *.md -EA SilentlyContinue | Where-Object { -not $_.Name.StartsWith("_") } | ForEach-Object {
+        $to = Join-Path "$CLAUDE_DIR\rules" $_.FullName.Substring($rulesSrc.Length).TrimStart("\")
+        New-Item -ItemType Directory -Force -Path (Split-Path $to) | Out-Null
+        Copy-Item $_.FullName $to -Force
     }
 }
 $ruleCount = (Get-ChildItem "$CLAUDE_DIR\rules\*.md" -EA SilentlyContinue).Count
@@ -271,10 +275,10 @@ if (Test-Path "$KUN_DIR\.claude\scripts\lib") {
     Info "scripts/lib"
 }
 
-# User-global hooks (session-maintain-status.ps1 runs in EVERY project, so it
-# must live under ~/.claude/hooks, not only inside the kun repo)
+# User-global hooks: they run in EVERY project, so they live under ~/.claude/hooks. Claude Code runs
+# them with Git Bash on Windows.
 if (Test-Path "$KUN_DIR\.claude\hooks") {
-    Get-ChildItem "$KUN_DIR\.claude\hooks\*.ps1" -EA SilentlyContinue | ForEach-Object {
+    Get-ChildItem "$KUN_DIR\.claude\hooks\*.sh" -EA SilentlyContinue | Where-Object { $_.Name -notlike "*.test.sh" } | ForEach-Object {
         Copy-Item $_.FullName "$CLAUDE_DIR\hooks\" -Force
     }
     Info "hooks"
@@ -335,7 +339,7 @@ $srcNames = @{
     skills    = Get-SourceNames "$KUN_DIR\.claude\skills" "dir"
     agents    = Get-SourceNames "$KUN_DIR\.claude\agents" ".md"
     workflows = Get-SourceNames "$KUN_DIR\.claude\workflows" ".js"
-    rules     = Get-SourceNames "$KUN_DIR\.claude\rules" ".md"
+    rules     = Get-SourceNames "$KUN_DIR\.claude\rules-global" ".md"
 }
 
 $prunedItems = @()
@@ -394,32 +398,16 @@ if (Test-Path "$KUN_DIR\.claude\agents\_index.md") {
 # Full settings + hooks — engine-defined keys win, but personal top-level
 # keys the engine doesn't define (model, effortLevel, voice, …) survive the
 # refresh. Anything deeper than top level is engine territory.
-$srcSettings = if (Test-Path "$KUN_DIR\.claude\settings-windows.json") {
-    "$KUN_DIR\.claude\settings-windows.json"
-} else {
-    "$KUN_DIR\.claude\settings.json"
-}
-$mergedSettings = Get-Content $srcSettings -Raw | ConvertFrom-Json
-if (Test-Path "$CLAUDE_DIR\settings.json") {
-    try {
-        $oldSettings = Get-Content "$CLAUDE_DIR\settings.json" -Raw | ConvertFrom-Json
-        foreach ($prop in $oldSettings.PSObject.Properties) {
-            if (-not ($mergedSettings.PSObject.Properties.Name -contains $prop.Name)) {
-                $mergedSettings | Add-Member -MemberType NoteProperty -Name $prop.Name -Value $prop.Value
-            }
-        }
-    } catch { }
-}
-$tmpSettings = "$CLAUDE_DIR\settings.json.tmp"
-$mergedSettings | ConvertTo-Json -Depth 10 | Set-Content -Path $tmpSettings
-Move-Item -Path $tmpSettings -Destination "$CLAUDE_DIR\settings.json" -Force
-Info "settings (engine keys refreshed, personal keys preserved)"
+$srcSettings = "$KUN_DIR\.claude\settings.json"
+# The same Node helper setup.sh uses: it merges, keeps personal keys, and turns the owner's paths into this computer's.
+$setupJson = "$KUN_DIR\.claude\scripts\lib\setup-json.mjs"
+node $setupJson merge $srcSettings "$CLAUDE_DIR\settings.json"
+if ($LASTEXITCODE -eq 0) { Info "settings (engine keys refreshed, personal keys preserved)" } else { Fail "settings.json not updated (needs Node.js)" }
 
-# Full MCP fleet
+# Full MCP fleet, as this computer can start it. setup.sh registers it with Claude Code.
 if (Test-Path "$KUN_DIR\.claude\mcp.json") {
-    Copy-Item "$KUN_DIR\.claude\mcp.json" "$CLAUDE_DIR\mcp.json" -Force
-    $mcpCount = (Select-String -Path "$CLAUDE_DIR\mcp.json" -Pattern '"description"' -EA SilentlyContinue).Count
-    Info "MCP servers ($mcpCount)"
+    node $setupJson mcp "$KUN_DIR\.claude\mcp.json" "$CLAUDE_DIR\mcp.json"
+    if ($LASTEXITCODE -eq 0) { Info "MCP catalog" } else { Fail "mcp.json not written (needs Node.js)" }
 }
 
 # Antigravity doctrine template (the ~/.gemini bridge itself is wired by

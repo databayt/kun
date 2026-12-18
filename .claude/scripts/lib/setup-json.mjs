@@ -7,11 +7,13 @@
 //   setup-json.mjs disabled  <disabled.json> <claude-dir>
 //   setup-json.mjs prune     <kun-dir> <claude-dir> <manifest>
 //   setup-json.mjs merge     <engine-settings> <settings.json>
+//   setup-json.mjs mcp       <catalog> <out>   the MCP catalog as this computer can start it
 //   setup-json.mjs valid     <file>            exit 0 if the file parses as JSON, else 1
 //
 // Output and exit codes match the python blocks they replace. Writes are temp file + rename and
 // serialise like python's json.dump(indent=2): ASCII only, "\uXXXX" escapes, a trailing newline.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -172,12 +174,68 @@ export function prune(kun, claude, manifestPath, out = console.log) {
   return 0;
 }
 
+// ── here: the engine files are authored on the owner's Mac and name its home folder ──
+const OWNER_HOME = "/Users/abdout";
+const OWNER_ONLY_ENV = ["GITHUB_USER"]; // who the owner is on GitHub, never who a teammate is
+
+/** A copy of `value` with the owner's home folder turned into `home` (forward slashes, so bash and Node both read it). */
+export function rehome(value, home) {
+  const to = home.replaceAll("\\", "/");
+  const walk = (v) =>
+    typeof v === "string" ? v.replace(/\/Users\/abdout(?=\/|$)/g, () => to)
+    : Array.isArray(v) ? v.map(walk)
+    : isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]))
+    : v;
+  return walk(value);
+}
+
+/** Git Bash itself, not System32's bash.exe (WSL), which cannot see these paths. */
+function gitBash(env, exists) {
+  const roots = [env.ProgramFiles, env["ProgramFiles(x86)"], env.LOCALAPPDATA && `${env.LOCALAPPDATA}/Programs`].filter(Boolean);
+  return roots.map((r) => `${r.replaceAll("\\", "/")}/Git/bin/bash.exe`).find(exists) ?? "bash";
+}
+
+/**
+ * The catalog as this computer can start it. Windows cannot spawn a shell script or `npx` (a .cmd file) directly, and
+ * the Kun app lives elsewhere than on a Mac. A server whose program is not on this computer is left out, not registered
+ * broken. The owner's Mac gets the catalog unchanged.
+ */
+export function mcpHere(catalog, { platform = process.platform, home = os.homedir(), env = process.env, exists = fs.existsSync } = {}) {
+  const out = rehome(catalog, home);
+  if (platform === "darwin") return out;
+  const win = platform === "win32";
+  const app = win ? `${(env.LOCALAPPDATA ?? "").replaceAll("\\", "/")}/Kun/machine.exe` : "/usr/bin/machine";
+  for (const [name, spec] of Object.entries(out.mcpServers ?? {})) {
+    if (!spec.command) continue;
+    const args = spec.args ?? [];
+    if (spec.command.startsWith("/Applications/Kun.app/")) {
+      if (exists(app)) spec.command = app;
+      else delete out.mcpServers[name];
+    } else if (/\/(filmcraft|blender)\.sh$/.test(spec.command)) {
+      delete out.mcpServers[name]; // their launchers start Mac apps
+    } else if (win && spec.command.includes("/.claude/")) {
+      spec.args = [spec.command, ...args];
+      spec.command = gitBash(env, exists);
+    } else if (win && spec.command === "npx") {
+      spec.args = ["/c", "npx", ...args];
+      spec.command = "cmd";
+    }
+  }
+  return out;
+}
+
+export function mcp(srcPath, dstPath) {
+  writeAtomic(dstPath, stringify(mcpHere(readJson(srcPath))));
+  return 0;
+}
+
 // ── merge: engine keys win, the person's own top-level keys survive ──
 const stamp = () => new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "").replace("T", "-");
 
-export function merge(srcPath, dstPath, out = console.log) {
-  const merged = readJson(srcPath); // an unreadable engine file is a failure: the caller decides
+export function merge(srcPath, dstPath, out = console.log, home = os.homedir()) {
+  const merged = rehome(readJson(srcPath), home); // an unreadable engine file is a failure: the caller decides
   if (!isObject(merged)) throw new Error("engine settings is not an object");
+  if (home !== OWNER_HOME && isObject(merged.env)) for (const k of OWNER_ONLY_ENV) delete merged.env[k];
   if (fs.existsSync(dstPath)) {
     let old;
     let readable = true;
@@ -225,9 +283,10 @@ function main(argv) {
     case "disabled": need(2); return disabled(a[0], a[1]);
     case "prune": need(3); return prune(a[0], a[1], a[2]);
     case "merge": need(2); return merge(a[0], a[1]);
+    case "mcp": need(2); return mcp(a[0], a[1]);
     case "valid": need(1); return valid(a[0]);
     default:
-      console.error("usage: setup-json.mjs uninstall|disabled|prune|merge|valid <args>");
+      console.error("usage: setup-json.mjs uninstall|disabled|prune|merge|mcp|valid <args>");
       return 2;
   }
 }

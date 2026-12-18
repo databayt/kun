@@ -30,6 +30,7 @@ PATTERNS=(
   'git reset --hard — discards uncommitted local work@@git[[:space:]]+reset[[:space:]]+--hard'
   'git clean -f… — deletes untracked files irrecoverably@@git[[:space:]]+clean[[:space:]]+-[a-z]*f'
   'force push — rewrites shared history (use --force-with-lease)@@git[[:space:]]+push[[:space:]].*(--force([[:space:]]|$)|-f([[:space:]]|$))'
+  'Remove-Item -Recurse on a drive, the home folder, * or .  (PowerShell)@@(remove-item|(^|[;|&[:space:]])(rm|ri|del|rd|rmdir))[[:space:]][^;|&]*(([a-z]:[\\/]?|~[\\/]?|\$home[\\/]?|\$env:userprofile[\\/]?|\*|\.{1,2})["'"'"']?([[:space:]]+-r[a-z]*)|-r[a-z]*([[:space:]]+-(force|fo[a-z]*))?([[:space:]]+-(literal)?path)?[[:space:]]+["'"'"']?([a-z]:[\\/]?|~[\\/]?|\$home[\\/]?|\$env:userprofile[\\/]?|\*|\.{1,2})["'"'"']?([[:space:];|&]|$))'
   'destructive SQL — DROP/TRUNCATE destroys data@@(drop[[:space:]]+(table|database)|truncate[[:space:]]+table)'
 )
 

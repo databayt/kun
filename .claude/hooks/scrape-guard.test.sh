@@ -41,7 +41,7 @@ run_guard() { # run_guard <command-string> [ENV=VAL ...] ; sets $OUT and $CODE
   local cmd="$1"
   shift
   local payload
-  payload=$(python3 -c 'import json,sys;print(json.dumps({"tool_input":{"command":sys.argv[1]}}))' "$cmd")
+  payload=$(node -p 'JSON.stringify({tool_input:{command:process.argv[1]}})' "$cmd")
   if [ $# -gt 0 ]; then
     OUT=$(printf '%s' "$payload" | env "$@" bash "$GUARD" 2>/dev/null)
   else
@@ -71,11 +71,11 @@ run_guard 'node scripts/crm/tier4-enricher.js' \
   FB_SCRAPE_PROFILE="$DEDICATED" FB_SCRAPE_PORT=9333
 if [ "$CODE" != 0 ]; then
   bad "unthrottled -> ask" "expected exit 0, got $CODE"
-elif ! printf '%s' "$OUT" | python3 -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null; then
+elif ! printf '%s' "$OUT" | node -e 'JSON.parse(require("fs").readFileSync(0,"utf8"))' 2>/dev/null; then
   bad "unthrottled -> ask" "stdout is not valid JSON: ${OUT:0:120}"
 else
-  decision=$(printf '%s' "$OUT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["permissionDecision"])' 2>/dev/null)
-  event=$(printf '%s' "$OUT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["hookEventName"])' 2>/dev/null)
+  decision=$(printf '%s' "$OUT" | node -p 'JSON.parse(require("fs").readFileSync(0,"utf8")).hookSpecificOutput.permissionDecision' 2>/dev/null)
+  event=$(printf '%s' "$OUT" | node -p 'JSON.parse(require("fs").readFileSync(0,"utf8")).hookSpecificOutput.hookEventName' 2>/dev/null)
   [ "$decision" = "ask" ] || bad "unthrottled -> ask" "permissionDecision was '$decision'"
   [ "$event" = "PreToolUse" ] || bad "unthrottled -> ask" "hookEventName was '$event'"
   [ "$decision" = "ask" ] && [ "$event" = "PreToolUse" ] && ok "unthrottled -> permissionDecision=ask on stdout"
