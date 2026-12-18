@@ -37,6 +37,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { api, catalog, connect, connections, keychain, unlock } from "./omni.mjs";
+import { settledStatus } from "./gateway.mjs";
 import { backstopStep } from "./backstop.mjs";
 import { dueDaily, fetchCandidates } from "./daily.mjs";
 import { applyLimits, limitsFor } from "./limits.mjs";
@@ -108,7 +109,7 @@ async function main() {
   const cat = catalog();
   const prev = readPrev();
   const now = Date.now();
-  const gateway = gatewayStatus();
+  const gateway = await settledStatus(gatewayStatus);
   let conns = [];
   let stats = [];
   let avail = [];
