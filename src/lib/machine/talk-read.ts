@@ -33,6 +33,7 @@ export const LOOKUP_TOOLS: Record<string, string> = {
   company_state: "The sprint and the team leads.",
   open_issues: "Counts open issues (the team's own work, never customer support cases) and lists the most urgent first. To count them all, give no arguments.",
   crm: "Sales board counts and records. Needs the sales department.",
+  hogwarts_price: "What a school pays for Hogwarts (Balqalam), by number of students. Use it for every price question.",
   deploys: "Is main green, and how often each repo shipped.",
   list_cases: "Recent support cases of a school.",
   get_case: "One support case by id.",

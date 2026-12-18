@@ -19,7 +19,7 @@ export type Principal = { kind: "member"; auth: MachineAuth } | { kind: "bot"; s
 
 export const SERVER_INFO = { name: "kun", version: "1.0.0" };
 export const INSTRUCTIONS =
-  "Databayt's company knowledge and live state. Before answering any question about databayt, its products (hogwarts, mkan, kun, souq, shifa), people, prices, decisions or how things work, call search_knowledge first, read the best hits with read_doc, and cite the sources (path or url) in your answer. If nothing relevant comes back, say so instead of guessing. Team members also have company_state, my_tasks, team, open_issues, crm, deploys and propose_fact.";
+  "Databayt's company knowledge and live state. Before answering any question about databayt, its products (hogwarts, mkan, kun, souq, shifa), people, prices, decisions or how things work, call search_knowledge first, read the best hits with read_doc, and cite the sources (path or url) in your answer. If nothing relevant comes back, say so instead of guessing. Team members also have company_state, my_tasks, team, open_issues, crm, deploys, hogwarts_price and propose_fact.";
 
 /** The chunk scopes a principal may read. */
 export function allowedScopes(p: Principal): string[] {

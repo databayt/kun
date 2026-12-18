@@ -15,6 +15,7 @@ import type { Principal } from "../tools";
 import { crm } from "./crm";
 import { deliveryText, deploys } from "./deploys";
 import { issuesText, openIssues } from "./issues";
+import { priceText } from "./price";
 import type { IssueRow } from "./issues-search";
 
 const auth = (profile: Record<string, unknown>) => ({ machineId: "m", login: "ali", profile: { login: "ali", departments: ["tech"], repos: ["mkan"], ...profile } }) as unknown as MachineAuth;
@@ -71,7 +72,8 @@ describe("crm", () => {
   const rec = (o: Partial<CrmRecord>): CrmRecord => ({ id: "i", name: "Al-Noor", stage: "PROSPECT", ownerId: "", owner: "", line: "", ...o });
   const list = (records: CrmRecord[], more = false): CrmList => ({ canAdd: true, canOwn: true, stages: [], members: [], records, more });
   const lister = vi.fn(async (..._a: unknown[]) => list([rec({ owner: "Sara", line: "whatsapp · 2026-12-15" }), rec({ name: "Al-Amal", stage: "CONTACTED", line: "Khartoum free text with a note" })]));
-  const tool = crm(lister as never);
+  const counter = vi.fn(async () => [{ stage: "PROSPECT", count: 38 }, { stage: "CONTACTED", count: 1204 }]);
+  const tool = crm(lister as never, counter as never);
   const sales = { departments: ["sales"], repos: ["hogwarts"] };
 
   it("refuses a member whose profile lacks the sales department or the repo, and never reads the CRM", async () => {
@@ -81,21 +83,24 @@ describe("crm", () => {
       expect(r.content[0].text).toMatch(/^Not allowed/);
     }
     expect(lister).not.toHaveBeenCalled();
+    expect(counter).not.toHaveBeenCalled();
   });
   it("gives counts per stage and records with stage, owner and last touch, and nothing else of the row", async () => {
     const t = (await tool.run({ repo: "hogwarts", sub: "leads", query: "Al" }, member(sales))).content[0].text;
-    expect(t).toContain("hogwarts leads: 2 records. By stage: prospect 1, contacted 1.");
+    expect(t).toContain("hogwarts leads: 2 match the search.");
+    expect(counter).not.toHaveBeenCalled();
     expect(t).toContain("- Al-Noor · prospect · owner Sara · last touch 2026-12-15");
     expect(t).toContain("- Al-Amal · contacted");
     expect(t).not.toMatch(/free text|whatsapp/);
     expect(lister.mock.calls[0].slice(1)).toEqual(["hogwarts", "leads", "Al"]);
   });
-  it("says 50+ when the board holds more than it returned, and lists ten at most", async () => {
+  it("counts a board exactly, however many rows it lists", async () => {
     const many = Array.from({ length: 50 }, (_, i) => rec({ name: `School ${i}` }));
-    const t = (await crm((async () => list(many, true)) as never).run({ repo: "hogwarts", sub: "leads" }, member(sales))).content[0].text;
-    expect(t).toContain("50+ records (counts are of the first 50)");
+    const t = (await crm((async () => list(many, true)) as never, counter as never).run({ repo: "hogwarts", sub: "leads", query: "" }, member(sales))).content[0].text;
+    expect(t).toContain("hogwarts leads: 1242 in all. By stage: prospect 38, contacted 1204. These counts are exact.");
+    expect(t).not.toContain("50");
     expect(t.split("\n").filter((l) => l.startsWith("- "))).toHaveLength(10);
-    expect(t).toContain("and 40 more not listed");
+    expect((await crm((async () => list(many, true)) as never, counter as never).run({ repo: "hogwarts", sub: "leads", query: "School" }, member(sales))).content[0].text).toContain("more than 50 match");
   });
   it("is not there for a bot, and a bad repo is an argument error", async () => {
     await expect(createServer(bot).callTool("crm", { repo: "mkan", sub: "leads" })).rejects.toThrow();
@@ -118,6 +123,16 @@ describe("deploys", () => {
     expect(t).toContain("- mkan: could not be read.");
     expect(t).not.toContain("403");
     expect(deliveryText(report, "nope")).toBe("No such repo in the delivery report.");
+  });
+});
+
+describe("hogwarts_price", () => {
+  it("works the price out: the minimum up to 250 students, then 24 a student", () => {
+    expect(priceText(48)).toContain("48 students: 6,000 SAR a year, 1,500 SAR per instalment (the yearly minimum)");
+    expect(priceText(250)).toContain("6,000 SAR a year");
+    expect(priceText(300)).toContain("300 students: 7,200 SAR a year, 1,800 SAR per instalment.");
+    expect(priceText(1200)).toContain("own contract");
+    expect(priceText()).toMatch(/^Hogwarts \(Balqalam\) costs 24 SAR/);
   });
 });
 

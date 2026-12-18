@@ -3,5 +3,6 @@ import type { Tool } from "../tools";
 import { crm } from "./crm";
 import { deploys } from "./deploys";
 import { openIssues } from "./issues";
+import { price } from "./price";
 
-export const READ_TOOLS: Tool[] = [openIssues(), crm(), deploys()];
+export const READ_TOOLS: Tool[] = [openIssues(), crm(), deploys(), price];

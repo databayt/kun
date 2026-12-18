@@ -495,6 +495,19 @@ export async function listCrm(
   };
 }
 
+/** How many records stand at each stage of a sub, exactly: one count per stage, no rows read. (The list above stops at fifty.) */
+export async function countCrm(cfg: TwentyConfig, repo: CrmRepo, sub: CrmSub, fetchFn: Fetch = fetch): Promise<{ stage: string; count: number }[]> {
+  const a = adapterFor(repo, sub);
+  return Promise.all(
+    a.stages.subs[sub].map(async (stage) => {
+      const raw = await twentyRest(cfg, "GET", `${a.path}?limit=1&depth=0&filter=${encodeURIComponent(`stage[eq]:"${stage}"`)}`, undefined, fetchFn);
+      const count = (raw as { totalCount?: unknown } | null)?.totalCount;
+      if (typeof count !== "number") throw new CrmError("crm_unreachable", 502);
+      return { stage, count };
+    }),
+  );
+}
+
 /** The digits of one record's phone (an Mkan deal asks its tenant); "" when it has none. Returned to one request, never logged. */
 export async function crmPhone(
   cfg: TwentyConfig,

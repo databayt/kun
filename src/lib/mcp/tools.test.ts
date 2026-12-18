@@ -26,10 +26,10 @@ describe("scope filtering", () => {
   });
   it("bots see only the knowledge tools; members see everything", () => {
     expect(toolsFor(bot).map((t) => t.name)).toEqual(["search_knowledge", "read_doc", "search_kb", "find_route", "search_code", "get_video"]);
-    expect(toolsFor(member).map((t) => t.name)).toEqual(["search_knowledge", "read_doc", "company_state", "my_tasks", "team", "propose_fact", "open_issues", "crm", "deploys", "search_kb", "find_route", "search_code", "get_video", "list_cases", "get_case", "open_case"]);
+    expect(toolsFor(member).map((t) => t.name)).toEqual(["search_knowledge", "read_doc", "company_state", "my_tasks", "team", "propose_fact", "open_issues", "crm", "deploys", "hogwarts_price", "search_kb", "find_route", "search_code", "get_video", "list_cases", "get_case", "open_case"]);
   });
   it("a bot calling a team tool gets an unknown-tool error", async () => {
-    for (const name of ["company_state", "my_tasks", "team", "propose_fact", "open_issues", "crm", "deploys"]) await expect(createServer(bot).callTool(name, {})).rejects.toThrow();
+    for (const name of ["company_state", "my_tasks", "team", "propose_fact", "open_issues", "crm", "deploys", "hogwarts_price"]) await expect(createServer(bot).callTool(name, {})).rejects.toThrow();
   });
   it("searches pass the principal's scopes to the store", async () => {
     await createServer(bot).callTool("search_knowledge", { query: "رسوم", limit: 3 });
