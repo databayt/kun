@@ -89,7 +89,7 @@ test("copy: a failed check, a change outside the scope and no change at all are 
   const stray = world("echo made > new.txt; echo x > stray.txt").run("--check", "true");
   assert.equal(stray.code, 3);
   assert.match(stray.out, /OUTSIDE --scope[\s\S]*stray\.txt/);
-  assert.equal(stray.left.length, 2); // the clone is kept for a look
+  assert.equal(stray.left.length, 1); // the patch alone: a clone can be gigabytes
   const idle = world(":").run("--check", "true");
   assert.equal(idle.code, 1);
   assert.match(idle.out, /already passed before[\s\S]*changed nothing/);

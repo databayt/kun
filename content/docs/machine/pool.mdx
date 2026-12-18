@@ -108,6 +108,8 @@ The copy keeps work apart; it is not a security sandbox. The worker still runs c
 
 What works best, from the first real tasks (18 Dec): write the failing test yourself, name the exact files, and let the pool make it pass. The harvest fix (databayt/kun#481) took 109 s and `lane credit` took 189 s, for $0. Read the diff every time: both passed their tests, and the second still needed two corrections.
 
+Give it one to three files. Nine files in hogwarts (databayt/hogwarts#629) ran out of turns twice, 13 minutes in all. The unfinished patch was still useful: one line was broken, and the rest landed. The test was also wrong and could never pass, so check that yours can before you send it. A failed run leaves its patch in `~/.kun/dispatch/work/`.
+
 ## From an issue
 
 The same proved work, with nobody at the keyboard:

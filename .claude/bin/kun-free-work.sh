@@ -13,7 +13,7 @@
 #   --turns N       max turns (40)
 #   --copy          work in a clone of the last commit, not in this tree, and hand back a patch: other
 #                   sessions' half-done edits never reach the worker and it never reaches theirs. An
-#                   unattended run (dispatch) always uses it. The clone stays when the run fails.
+#                   unattended run (dispatch) always uses it. Only the patch stays, also when the run fails.
 #   --with a,b,…    uncommitted files the copy needs (the failing test you just wrote); not in the patch
 #
 # What it does: runs Claude Code on the pool (kun-free.sh, lean: file tools + Bash) through
@@ -137,10 +137,11 @@ END=0
 [ "$END" = 0 ] && [ -z "$CHANGED" ] && { echo "kun-free-work: it changed nothing"; END=1; }
 if [ -n "$PATCH" ]; then
     git --no-pager diff --binary > "$PATCH"
+    # A clone of hogwarts is 3.6 GB and the patch holds all the work, so a failed run keeps the patch alone.
+    cd "$HOME_ROOT" && rm -rf "${COPY_DIR:?}"
     if [ "$END" = 0 ]; then
-        cd "$HOME_ROOT" && rm -rf "$COPY_DIR"
         echo "== land it, after reading it"; echo "  cd $HOME_ROOT && git apply --3way $PATCH"
-    else echo "== kept for a look: $COPY_DIR (patch: $PATCH)"; fi
+    else echo "== not proven; the unfinished work is in $PATCH"; fi
 fi
 [ "$END" = 0 ] || exit "$END"
 exit 0
