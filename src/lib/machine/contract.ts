@@ -476,7 +476,12 @@ export interface Reference {
   /** https://github.com/owner/name */
   url: string;
   note: { en: string; ar: string };
+  /** The shelf it stands on. An older app ignores it and shows one list. */
+  group?: ReferenceGroup;
 }
+
+/** The shelves of the references, in the order they are shown. */
+export type ReferenceGroup = "computer" | "agents" | "stack" | "media" | "growth" | "support";
 
 /** GET /api/machine/repos — the org repos this login's profile may see. */
 export interface ReposResponse {
