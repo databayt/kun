@@ -1,0 +1,1 @@
+- [kun deploy 2026-12-18](kun-deploy-2026-12-18.md) — Worker df8318ed, main 66c8f4e, kun.databayt.org healthy; no schema/seed steps owed
