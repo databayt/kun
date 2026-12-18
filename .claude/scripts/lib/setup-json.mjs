@@ -232,10 +232,16 @@ export function mcp(srcPath, dstPath) {
 // ── merge: engine keys win, the person's own top-level keys survive ──
 const stamp = () => new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "").replace("T", "-");
 
+/** The engine's settings as this computer gets them, before the person's own keys are added. */
+export function engineSettings(srcPath, home = os.homedir()) {
+  const s = rehome(readJson(srcPath), home);
+  if (!isObject(s)) throw new Error("engine settings is not an object");
+  if (home !== OWNER_HOME && isObject(s.env)) for (const k of OWNER_ONLY_ENV) delete s.env[k];
+  return s;
+}
+
 export function merge(srcPath, dstPath, out = console.log, home = os.homedir()) {
-  const merged = rehome(readJson(srcPath), home); // an unreadable engine file is a failure: the caller decides
-  if (!isObject(merged)) throw new Error("engine settings is not an object");
-  if (home !== OWNER_HOME && isObject(merged.env)) for (const k of OWNER_ONLY_ENV) delete merged.env[k];
+  const merged = engineSettings(srcPath, home); // an unreadable engine file is a failure: the caller decides
   if (fs.existsSync(dstPath)) {
     let old;
     let readable = true;

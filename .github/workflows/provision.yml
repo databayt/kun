@@ -79,6 +79,7 @@ jobs:
           node --test .claude/skills/provision/scripts/provision.test.mjs
           node --test .claude/scripts/compile/compile.test.mjs
           node --test .claude/scripts/lib/setup-json.test.mjs
+          node --test .claude/scripts/compile/claude.test.mjs
           node --test .claude/scripts/readiness-catalog.test.mjs
 
       # Claude Code runs a hook's command in Git Bash here. python3 is hidden: a teammate's laptop has none.
