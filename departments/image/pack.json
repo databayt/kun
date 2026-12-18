@@ -1,6 +1,11 @@
 {
   "name": "image",
-  "autopilot": {"enabled": false, "decision": null, "allow": [], "max_runs_per_day": 2},
+  "autopilot": {
+    "enabled": false,
+    "decision": null,
+    "allow": [],
+    "max_runs_per_day": 2
+  },
   "title": "Image",
   "title_ar": "الصور",
   "keywords": {
@@ -42,24 +47,23 @@
   },
   "description": "Shoot screenshots, generate stills and build carousels — with a QA agent before anything goes out.",
   "description_ar": "لقطات الشاشة وتوليد الصور وبناء الكاروسيل — مع وكيل مراجعة قبل أي نشر.",
-  "items": [
-    "skill:shoot",
-    "skill:higgs",
-    "skill:carousel",
-    "agent:media-qa"
-  ],
-  "repos": [
-    "kun",
-    "hogwarts"
-  ],
-  "docs": [
-    "shoot",
-    "media",
-    "brand"
-  ],
+  "items": ["skill:shoot", "skill:higgs", "skill:carousel", "agent:media-qa"],
+  "repos": ["kun", "hogwarts", "mkan"],
+  "docs": ["shoot", "media", "brand"],
   "prompt": "prompt.md",
   "defaultDriver": "claude",
   "quickActions": [
+    {
+      "id": "image.homes.make",
+      "tags": ["homes", "photos", "mkan"],
+      "formula": "image.homes.make",
+      "subs": ["graphics"],
+      "label_ar": "صور المنازل",
+      "label_en": "Home photos",
+      "prompt": "Make the home photos of the next 3 mkan homes.",
+      "description_en": "Airbnb-style photos, title and description from each home's TikTok video, live on mkan.",
+      "description_ar": "صور وعنوان ووصف بأسلوب Airbnb من فيديو كل منزل، مباشرة على مكان."
+    },
     {
       "id": "image.screenshot.shoot",
       "was": ["quick.image.0"],
@@ -152,22 +156,13 @@
       "route": "plan"
     }
   ],
-  "cards": [
-    "media",
-    "social-hub",
-    "apps"
-  ],
+  "cards": ["media", "social-hub", "apps"],
   "lead": "image",
   "ledger": {
     "adapter": "none",
     "gates": [],
     "stages": [],
-    "signals": [
-      "issues:dept:image",
-      "sprint",
-      "drive",
-      "habit"
-    ]
+    "signals": ["issues:dept:image", "sprint", "drive", "habit"]
   },
   "card": {
     "purpose": "Every picture a brand shows is either real or approved.",
@@ -245,10 +240,26 @@
       "title": "Graphic design",
       "title_ar": "التصميم الجرافيكي",
       "keywords": {
-        "en": ["graphics", "graphic design", "brand kit", "moodboard", "infographic", "poster"],
-        "ar": ["التصميم الجرافيكي", "هوية بصرية", "إنفوجرافيك"]
+        "en": [
+          "graphics",
+          "graphic design",
+          "brand kit",
+          "moodboard",
+          "infographic",
+          "poster",
+          "home photos"
+        ],
+        "ar": ["التصميم الجرافيكي", "هوية بصرية", "إنفوجرافيك", "صور المنازل"]
       },
-      "formulas": ["image.lane.plan", "image.pack.make", "image.slides.render", "image.graphics.review"],
+      "formulas": [
+        "image.lane.plan",
+        "image.pack.make",
+        "image.slides.render",
+        "image.graphics.review",
+        "image.homes.make",
+        "image.homes.review",
+        "image.homes.undo"
+      ],
       "items": ["skill:higgs", "skill:carousel"],
       "card": {
         "purpose": "Designed and generated pictures, ready for media-qa.",
@@ -256,7 +267,8 @@
         "owns": [
           "generated packs (pack.json, the pictures, report.json)",
           "rendered slides under ~/Downloads/carousels/<brand>/<slug>/",
-          "the listing-photo mastering queue of mkan"
+          "the listing-photo mastering queue of mkan",
+          "the photos, titles and descriptions made from the TikTok videos of mkan homes"
         ],
         "not": [
           {
@@ -276,7 +288,8 @@
           "Plan a new pack from a brief",
           "Make the generated pictures from an approved brief",
           "Render the slides of a deck that already exists",
-          "Read the sub's two numbers each week"
+          "Read the sub's two numbers each week",
+          "Keep the mkan home photos line running and undo a home whose photos are wrong"
         ],
         "in": [
           {
@@ -320,7 +333,7 @@
         "gates": [
           "Starting a generator run waits for the person's yes, because the seat's picture cap is shared",
           "Uploading slides or attaching them to a draft waits for the person's yes",
-          "A pack is approved by the owner after media-qa, never by the sub"
+          "A pack is approved by the owner after media-qa, never by the sub; mkan home photos go live on their own checks"
         ],
         "split_when": "mkan's listing-photo mastering gets its own sub once someone other than the graphics head reads its queue each week"
       }
@@ -333,7 +346,11 @@
         "en": ["screenshots", "screenshot", "shoot the page", "page capture"],
         "ar": ["لقطات الشاشة", "لقطة شاشة", "تصوير الصفحة"]
       },
-      "formulas": ["image.pack.review", "image.page.shoot", "image.screenshots.stale"],
+      "formulas": [
+        "image.pack.review",
+        "image.page.shoot",
+        "image.screenshots.stale"
+      ],
       "items": ["skill:shoot", "agent:media-qa"],
       "card": {
         "purpose": "Real product stills, framed one way and checked.",
@@ -404,7 +421,7 @@
     }
   ],
   "constraints": [
-    "Nothing is published before media-qa passes and a human approval is recorded.",
+    "Nothing is published before media-qa passes and a human approval is recorded. One exception: mkan home photos (`image.homes.make`) go live on their own checks (D-20261218-home-photos-publish-without-approval).",
     "No real faces, names or data of students or parents in any frame.",
     "One file per image: overwrite the old one, never branch variants.",
     "Never commit or redistribute licensed fonts or assets."
