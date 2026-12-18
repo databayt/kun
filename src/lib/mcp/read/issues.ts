@@ -35,9 +35,13 @@ const scopeText = (s: Scope): string =>
   [s.mine ? "yours" : "", s.query ? `with "${clean(s.query, 60)}" in the title` : "", s.repo ? `in the ${s.repo} repo` : "in all repos", s.department ? `${s.department} department only` : "all your departments"].filter(Boolean).join(", ");
 
 /** The text of the tool: how many match, then the most urgent few (priority, then oldest first). */
-export function issuesText({ total, rows, without, noRepo }: IssuesFound, now: number, scope: Scope = {}): string {
+export function issuesText({ total, rows, without, noRepo }: IssuesFound, now: number, scope: Scope = {}, everywhere?: number): string {
   if (noRepo) return `No open issue is in a repo called "${clean(scope.repo, 40)}": check the name, or ask again without repo.`;
-  const beside = without === undefined ? [] : [`Without those title words: ${without} open.`];
+  // One department's count is never the company's: the other number stands beside it, so neither is said as the other.
+  const beside = [
+    ...(without === undefined ? [] : [`Without those title words: ${without} open.`]),
+    ...(everywhere === undefined ? [] : [`In all departments, not only ${scope.department}: ${everywhere} open.`]),
+  ];
   if (!rows.length) return [`0 open (${scopeText(scope)}).`, ...beside].join("\n");
   const top = [...rows]
     .sort((a, b) => (a.priority ?? 9) - (b.priority ?? 9) || Date.parse(a.createdAt) - Date.parse(b.createdAt))
@@ -69,7 +73,9 @@ export const openIssues = (find: typeof findIssues = findIssues, clock: () => nu
     const department = a.department ?? (isDept(named) ? named : undefined);
     const repo = isDept(named) ? undefined : named;
     if (department && !own.includes(department)) return textResult(`Not read: ${clean(department, 40)} is not one of your departments (${own.join(", ")}).`, true);
-    const found = await find({ departments: department ? [department] : own, repo, query: a.query, ...(a.mine ? { mine: auth.login.toLowerCase() } : {}) });
-    return textResult(issuesText(found, clock(), { department, repo, query: a.query, mine: a.mine }));
+    const ask = { repo, query: a.query, ...(a.mine ? { mine: auth.login.toLowerCase() } : {}) };
+    const found = await find({ departments: department ? [department] : own, ...ask });
+    const wide = department && own.length > 1 ? (await find({ departments: own, ...ask })).total : undefined;
+    return textResult(issuesText(found, clock(), { department, repo, query: a.query, mine: a.mine }, wide));
   },
 });

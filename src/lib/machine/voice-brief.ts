@@ -103,7 +103,8 @@ export function onlineText(machines: MachineStatus[]): string {
 
 /** The `team` tool's text. */
 export function teamText(machines: MachineStatus[]): string {
-  return machines.map((m) => `- ${m.login} (${m.name}) ${m.departments.join("/")} · ${m.online ? "online" : "offline"}${m.currentTask ? ` · on ${m.currentTask}` : ""}`).join("\n") || "No one.";
+  const head = machines.length ? `${machines.length} accounts, ${machines.filter((m) => m.online).length} online:\n` : "";
+  return head + machines.map((m) => `- ${m.login} (${m.name}) ${m.departments.join("/")} · ${m.online ? "online" : "offline"}${m.currentTask ? ` · on ${m.currentTask}` : ""}`).join("\n") || "No one.";
 }
 
 // ---- scrub -----------------------------------------------------------------------------------------

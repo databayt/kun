@@ -52,8 +52,10 @@ describe("open_issues", () => {
   });
   it("reads a department given as a repo, an owner prefix, and empty or null arguments the way they were meant", async () => {
     const last = () => find.mock.lastCall![0];
-    await tool.run({ repo: "tech", query: "", mine: null }, member({ departments: ["tech", "sales"] }));
-    expect(last()).toEqual({ departments: ["tech"], repo: undefined, query: undefined });
+    find.mockClear();
+    const t = (await tool.run({ repo: "tech", query: "", mine: null }, member({ departments: ["tech", "sales"] }))).content[0].text;
+    expect(find.mock.calls.map((c) => c[0])).toEqual([{ departments: ["tech"], repo: undefined, query: undefined }, { departments: ["tech", "sales"], repo: undefined, query: undefined }]);
+    expect(t).toContain("In all departments, not only tech: 41 open.");
     await tool.run({ repo: "databayt/mkan", department: null }, member());
     expect(last()).toEqual({ departments: ["tech"], repo: "mkan", query: undefined });
     find.mockClear();
