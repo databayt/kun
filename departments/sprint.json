@@ -4077,7 +4077,8 @@
         "Scraping finds new schools and refreshes existing CRM records (names, phones, emails, decision maker) weekly",
         "Twenty: workflows configured; kun workspace live, معلمي removed; mkan wired into the Machine app",
         "From the home chat input: follow up X, move X to a stage, pause the line, what is stalled — each updates Twenty",
-        "The outreach line in the Machine docs is live, clickable, and its cards control networks, models and numbers"
+        "The outreach line in the Machine docs is live, clickable, and its cards control networks, models and numbers",
+        "Every official company address sends and receives from its own mailbox, proven by a round trip"
       ],
       "metrics": [
         "Stock floor never empty (≥ 20 ready schools per brand)",
@@ -4085,7 +4086,8 @@
         "Contacts refreshed per week",
         "Median days reply → qualified",
         "Deals closed / SAR collected per sprint",
-        "Zero sends outside caps or quiet hours"
+        "Zero sends outside caps or quiet hours",
+        "Official addresses passing the send and receive test: all of them"
       ],
       "epics": [
         {
@@ -4111,6 +4113,12 @@
           "title": "mkan, kun and databayt funnels on the same loop",
           "goal": "Each brand climbs from its own v1",
           "issue": "kun#389"
+        },
+        {
+          "id": "sales-e5",
+          "title": "Official email: every company address sends and receives",
+          "goal": "Schools and partners hear from databayt addresses, never a personal one",
+          "issue": "kun#496"
         }
       ],
       "stories": [
@@ -4178,6 +4186,17 @@
             "Each brand has a v1 funnel and its own clock"
           ],
           "issue": "kun#390"
+        },
+        {
+          "id": "sales-s7",
+          "epic": "sales-e5",
+          "title": "Official mailboxes work end to end",
+          "dod": [
+            "sales@databayt.org sends from webmail and SMTP",
+            "Replies to schools leave from an official address",
+            "The provider and the outreach domain are decided"
+          ],
+          "issue": "kun#497"
         }
       ],
       "tasks": [
@@ -4654,6 +4673,131 @@
             "departments/sales/funnel/databayt/v1.json",
             "The docs chart card for this step turns live"
           ]
+        },
+        {
+          "id": "s4o-mail-unblock",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Official email: get Namecheap to unblock sending for sales@databayt.org (ticket NC-QNJ-2432)",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P0",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "state": "open",
+          "story": "sales-s7",
+          "outcome": "sales@databayt.org can send mail again.",
+          "evidence": "The support answer summarised on the issue, and the two send tests",
+          "acceptance": [
+            "Namecheap answers ticket NC-QNJ-2432 with the cause (follow-up emailed 2026-12-18)",
+            "If they ask for proof of ownership, Abdout gives it (human gate)",
+            "One SMTP login on port 465 succeeds; never retry in a loop, failed logins lock the mailbox",
+            "A webmail message leaves Drafts, shows in Sent and arrives at an outside address"
+          ],
+          "gate": "human",
+          "issue": "kun#498"
+        },
+        {
+          "id": "s4o-mail-switch",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [
+            "hogwarts"
+          ],
+          "title": "Official email: move the funnel reply address back to sales@ once the mailbox sends",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "s4o-mail-unblock"
+          ],
+          "private": false,
+          "state": "open",
+          "story": "sales-s7",
+          "outcome": "Schools write to and hear from sales@, with no personal address in between.",
+          "evidence": "The dry-run line with route and reply address, and the round-trip test",
+          "acceptance": [
+            "FUNNEL_MAILBOX is sales@ and FUNNEL_ALSO_READ is the temporary personal mailbox, so old replies are still read",
+            "The route (mailbox or Resend) is chosen on purpose and FUNNEL_TRANSPORT says so",
+            "A test opener shows sales@ as sender and as reply-to, and its reply is read by the loop"
+          ],
+          "gate": "human",
+          "issue": "hogwarts#639"
+        },
+        {
+          "id": "s4o-mail-addresses",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Official email: list every company address and prove each one sends and receives",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "s4o-mail-unblock"
+          ],
+          "private": false,
+          "state": "open",
+          "story": "sales-s7",
+          "outcome": "We know which official addresses work, and the broken ones are fixed or retired.",
+          "evidence": "The table in content/docs/email.mdx with test dates",
+          "acceptance": [
+            "A table in the email docs: address, mailbox or alias, owner role, sends, receives",
+            "hi@ and sales@ on databayt.org, balqalam.com and the mkan domain are each tested once",
+            "Each failure has its own issue or is marked not created"
+          ],
+          "gate": "human",
+          "issue": "kun#499"
+        },
+        {
+          "id": "s4o-mail-provider",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Official email: decide the mail provider and a separate domain for cold outreach",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "state": "open",
+          "story": "sales-s7",
+          "outcome": "One recorded decision on where company mail lives and where outreach is sent from.",
+          "evidence": "The decision file link",
+          "acceptance": [
+            "Stay on Namecheap Private Email or move, decided from the comparison in content/docs/email.mdx (human gate: Abdout)",
+            "The docs rule that outreach never leaves from hi@ or sales@ is kept or changed on purpose; the funnel breaks it today",
+            "The decision is written to org memory, with the follow-up tasks filed"
+          ],
+          "gate": "human",
+          "issue": "kun#500"
         }
       ]
     },
