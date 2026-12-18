@@ -9,7 +9,7 @@ Cash flow first. Break-even or bust. This drive governs every decision and settl
 Active paying schools using Hogwarts. Now: 0 (measured 2026-11-24). Next target: 1 by 2026-12-31.
 
 ## Sprint
-Sprint 2, 22 November – 5 December 2026: First money on 30 November; two schools in their free month.
+Sprint 4, 13–26 December 2026: Four lanes that run by themselves.
 Epic in flight: E8: Hogwarts Pilot (P0, in progress).
 
 ## Pilot
@@ -19,4 +19,4 @@ Al-Ibda is client #1. Value carried from the 2026-11-21 measurement; Al-Ibda sti
 24 SAR per student per year in Saudi Arabia; 24 AED in United Arab Emirates; 6.4 USD in Egypt, Sudan, Rwanda.
 
 ## Why this film
-A film earns its place only if it moves a school toward paying. North Star: 0 active paying schools (target 1 by 2026-12-31). Sprint: First money on 30 November; two schools in their free month. Pilot: Al-Ibda, client #1. Price: 24 SAR per student per year in Saudi Arabia; 24 AED in United Arab Emirates; 6.4 USD in Egypt, Sudan, Rwanda. Show the product working, name the price, end on one next step.
+A film earns its place only if it moves a school toward paying. North Star: 0 active paying schools (target 1 by 2026-12-31). Sprint: Four lanes that run by themselves. Pilot: Al-Ibda, client #1. Price: 24 SAR per student per year in Saudi Arabia; 24 AED in United Arab Emirates; 6.4 USD in Egypt, Sudan, Rwanda. Show the product working, name the price, end on one next step.
