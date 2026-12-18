@@ -5,7 +5,7 @@ import { readFileSync, mkdtempSync, copyFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadRecipe, loadRecipes, fillPlaceholders, placeholderContext, buildPlan, renderPlan, looksSecret, matchRecipe, doctorFindings, recordRow, parseArgs } from "./account.mjs";
+import { loadRecipe, loadRecipes, fillPlaceholders, placeholderContext, buildPlan, renderPlan, looksSecret, matchRecipe, doctorFindings, recordRow, parseArgs, rowFor, resolveIdentityAddress, parsePointer, emailPlan } from "./account.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fx = join(here, "fixtures");
@@ -38,13 +38,13 @@ test("plan renders gates with the required prefixes", () => {
   assert.match(text, /\[YOU\] approve payment — stop/);
   assert.match(text, /route through \/approve/);
   assert.match(text, /printf %s "\$V" \| node .*keychain\.mjs set WIDGET_KEY/);
-  assert.match(renderPlan(buildPlan(loadRecipe("gadget", recipes), entity)), /\[OWNER\] approve the request/);
+  assert.match(renderPlan(buildPlan(loadRecipe("gadget", recipes), entity)), /\[OWNER wile\] approve the request/);
 });
 
 test("owner check: org account by a non-owner starts with [OWNER]; the owner does not", () => {
   const r = loadRecipe("widget", recipes);
   const notOwner = buildPlan(r, entity, { forTarget: "org" });
-  assert.match(notOwner.sections[0].title, /^\[OWNER\] only the org owner creates org accounts/);
+  assert.match(notOwner.sections[0].title, /^\[OWNER wile\] only the org owner creates org accounts/);
   const owner = buildPlan(r, { ...entity, org: { ...entity.org, owner: "beep" } }, { forTarget: "org" });
   assert.doesNotMatch(owner.sections[0].title, /OWNER/);
   assert.doesNotMatch(buildPlan(r, entity, { forTarget: "person" }).sections[0].title, /OWNER/);
@@ -115,4 +115,78 @@ test("CLI plan --json and list work against fixtures", () => {
 test("parseArgs: flags with values and booleans", () => {
   const a = parseArgs(["record", "x", "--owner", "org", "--json", "--notes=a b"]);
   assert.deepEqual([a.cmd, a.id, a.flags.owner, a.flags.json, a.flags.notes], ["record", "x", "org", true, "a b"]);
+});
+
+const brandEntity = { ...entity, brands: [{ id: "rocket-x", name: "Rocket X", handle: "rocket.test" }] };
+
+test("brand placeholders: {BRAND} uppercased, {brand} is the id, {brand.name} the name", () => {
+  const ctx = placeholderContext(brandEntity, "rocket-x");
+  assert.equal(fillPlaceholders("KEY_{BRAND} {brand} {brand.id} {brand.name}", ctx), "KEY_ROCKET_X rocket-x rocket-x Rocket X");
+});
+
+test("org.mailbox falls back to mail.mailboxes[0]; no warning when either exists", () => {
+  const p = buildPlan(loadRecipe("widget", recipes), entity, { forTarget: "org" });
+  assert.ok(!p.warnings.includes("fill entity.json: org.mailbox"));
+  assert.equal(placeholderContext({ org: { mailbox: "x@y.test", mail: { mailboxes: ["z@y.test"] } } })["org.mailbox"], "x@y.test");
+});
+
+test("ledger match respects the brand owner and never falls back to another brand", () => {
+  const led = [{ service: "widget-other", recipe: "widget", owner: "brand:other" }, { service: "widget-rocket-x", owner: "brand:rocket-x" }, { service: "widget", owner: "org" }];
+  assert.equal(rowFor("widget", led, ["widget"], "brand:rocket-x").service, "widget-rocket-x");
+  assert.equal(rowFor("widget", led, ["widget"], "brand:nobody"), null);
+  assert.equal(rowFor("widget", led, ["widget"], "org").service, "widget");
+  assert.equal(rowFor("widget", [led[0]], ["widget"], "org"), null);
+});
+
+test("identity: org -> org mailbox, person -> handle@domain, brand -> brand@domain", () => {
+  assert.equal(resolveIdentityAddress(entity, "org"), "hi@acme.test");
+  assert.equal(resolveIdentityAddress(entity, "person"), "beep@acme.test");
+  assert.equal(resolveIdentityAddress(entity, "brand:rocket"), "rocket@acme.test");
+  const text = renderPlan(buildPlan(loadRecipe("widget", recipes), { ...entity, person: { ...entity.person, email: "sara@other.test" } }, { forTarget: "org" }));
+  assert.match(text, /enter hi@acme\.test/);
+  assert.doesNotMatch(text, /other\.test/);
+});
+
+test("owner lines name the owner; the owner's own run drops the approval; no-reader mail adds a gate", () => {
+  const g = loadRecipe("gadget", recipes);
+  assert.match(renderPlan(buildPlan(g, entity)), /\[OWNER wile\] approve the request/);
+  const own = renderPlan(buildPlan(g, { ...entity, org: { ...entity.org, owner: "beep" } }));
+  assert.doesNotMatch(own, /OWNER/);
+  assert.match(renderPlan(buildPlan(g, { ...entity, person: { ...entity.person, email: "x@elsewhere.test" } })), /\[YOU\] read the confirmation code\/link from x@elsewhere\.test/);
+  assert.match(renderPlan(buildPlan(loadRecipe("widget", recipes), entity, { forTarget: "org" })), /mail-code\.sh --imap hi@acme\.test --to hi@acme\.test/);
+});
+
+test("needs prints 0b until the recipe is in the ledger; proof prints after verify", () => {
+  const r = { ...loadRecipe("widget", recipes), needs: ["gadget"], proof: "post a test and read it back" };
+  const t = renderPlan(buildPlan(r, entity, { ledger: [], ids: ["widget", "gadget"] }));
+  assert.match(t, /0b\) Needs first: gadget \(run plan gadget\)/);
+  assert.match(t, /Proof \(the real test\)\n   - post a test and read it back/);
+  const have = renderPlan(buildPlan(r, entity, { ledger: [{ service: "gadget", recipe: "gadget", owner: "person" }], ids: ["widget", "gadget"], forTarget: "person" }));
+  assert.doesNotMatch(have, /Needs first/);
+});
+
+test("parsePointer strips annotations; a bare name is service-only", () => {
+  assert.deepEqual(parsePointer("svc/acct (note here)"), { service: "svc", account: "acct" });
+  assert.deepEqual(parsePointer("svc"), { service: "svc", account: null });
+  assert.deepEqual(parsePointer("privateemail-imap/hi@acme.test"), { service: "privateemail-imap", account: "hi@acme.test" });
+  assert.equal(parsePointer("/x"), null);
+});
+
+test("email plan: departments on the first mailbox, members on the second, cap flagged", () => {
+  const ent = { org: { domain: "acme.test", mail: { mailboxes: ["hi@acme.test", "team@acme.test"] } }, departments: ["sales", "ops"] };
+  const p = emailPlan(ent, [{ login: "beep", departments: ["ops", "lab"] }], [{ service: "namecheap-alias-beep", recipe: "namecheap-alias", notes: "alias on team@acme.test" }]);
+  const by = (a) => p.rows.find((r) => r.address === a);
+  assert.equal(by("ops@acme.test").mailbox, "hi@acme.test");
+  assert.equal(by("lab@acme.test").kind, "department");
+  assert.equal(by("beep@acme.test").mailbox, "team@acme.test");
+  assert.equal(by("beep@acme.test").state, "exists");
+  const many = emailPlan(ent, [], [], { members: Array.from({ length: 11 }, (_, i) => `m${i}`) });
+  assert.equal(many.usage[1].over, true);
+  assert.equal(many.usage[0].over, false);
+});
+
+test("CLI email plan runs offline against fixtures", () => {
+  const r = cli(["email", "plan", "--members", "beep", "--departments", "sales"], { KUN_LEDGER: join(fx, "ledger.json") });
+  assert.match(r.stdout, /beep@acme\.test/);
+  assert.equal(r.status, 0);
 });

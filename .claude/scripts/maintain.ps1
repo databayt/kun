@@ -171,6 +171,9 @@ function Get-DiskFreeGB { [int]((Get-Item $env:USERPROFILE).PSDrive.Free / 1GB) 
 # Mirror note (2026-12-02, kun#239): maintain.sh also removes idle Cargo target/ folders, the
 # node_modules/.next of dormant repos (devices.hygiene.build_output_keep_days, dormant_repo_days)
 # and cleans the Homebrew + npm caches. Not mirrored here yet: untested on Windows.
+# Mirror note (2026-12-11, kun#364): maintain.sh now hands disk work to disk.sh, which adds an
+# hourly job and the aggressive/critical tiers (Rust target trim, log truncation, wipe). Windows
+# keeps only this plain prune tier, with the same prune_below_gb default (40).
 function Prune-Caches($cacheCapGB, $imageAge) {
     if (Get-Command uv -ErrorAction SilentlyContinue) {
         $env:UV_LOCK_TIMEOUT = "10"
@@ -193,7 +196,7 @@ function Prune-Caches($cacheCapGB, $imageAge) {
 function Step-Disk {
     $script:DISK_FREE_GB = Get-DiskFreeGB
     $script:DISK_PRUNED = "no"
-    $floor = 30; $cacheCap = 8; $imageAge = "72h"
+    $floor = 40; $cacheCap = 8; $imageAge = "72h"
     $engine = "$KUN_DIR\.claude\engine.json"
     if (Test-Path $engine) {
         $hygiene = (Get-Content $engine -Raw | ConvertFrom-Json).devices.hygiene

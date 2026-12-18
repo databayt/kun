@@ -35,6 +35,9 @@ if (!ns || (key === undefined && arg("slug") === undefined) || !files.length) {
 const dry = flag("dry-run")
 const IMMUTABLE = "public, max-age=31536000, immutable"
 const STABLE = "public, max-age=3600, s-maxage=31536000"
+// An approved revision lives under <slug>/_v/Vnnn/…: every object there is immutable (one-year cache) and never rewritten.
+// Same rule as produce.mjs (cacheFor); stable keys keep the one-hour rule and are invalidated when their bytes change.
+const isArchive = (k) => /(^|\/)_v\/V\d+\//.test(k)
 
 // --key: a still's widths become bare / @2x / @3x, narrowest first; a phone's lone 1179 stays bare
 const widthOf = (f) => Number(/-(\d+)\.(avif|webp)$/.exec(basename(f))?.[1] || 0)
@@ -86,8 +89,9 @@ for (const file of files) {
     url = `https://${CDN_HOST}/${k}`
     if (!dry) {
       const had = remoteSha(k)
+      if (isArchive(k) && had !== null && had !== sha) throw new Error(`refusing to overwrite ${k}: an archived revision is immutable and its checksum differs (remote ${had}, local ${sha})`)
       if (had !== sha) {
-        aws(["s3", "cp", file, `s3://${CDN_BUCKET}/${k}`, "--content-type", ct, "--cache-control", STABLE, "--metadata", `sha=${sha}`, "--only-show-errors"])
+        aws(["s3", "cp", file, `s3://${CDN_BUCKET}/${k}`, "--content-type", ct, "--cache-control", isArchive(k) ? IMMUTABLE : STABLE, "--metadata", `sha=${sha}`, "--only-show-errors"])
         if (had !== null) overwritten.push(`/${k}`)
       }
     }

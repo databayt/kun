@@ -35,6 +35,7 @@ Never another person's identity. Never a second account to dodge a limit.
 
 ```
 node ~/kun/.claude/skills/account/scripts/account.mjs plan <id> [--for person|org|brand:<x>]
+node ~/kun/.claude/skills/account/scripts/account.mjs email plan [--members a,b] [--departments x,y]   # which aliases, on which mailbox, offline
 ```
 
 1. Read the plan. It is a numbered checklist; gates are marked `[YOU]` or `[OWNER]`.

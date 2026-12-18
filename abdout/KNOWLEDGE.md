@@ -11,6 +11,11 @@ _No facts yet._
 
 ### Decisions — `/Users/abdout/kun/.claude/memory/decisions`
 
+- 2026-12-15 — **A unit nobody measures is not green** — `/Users/abdout/kun/.claude/memory/decisions/2026-12-15-unmeasured-is-not-green.md`
+- 2026-12-14 — **Pull requests replace main-only: the startup-standard Git workflow** — `/Users/abdout/kun/.claude/memory/decisions/2026-12-14-pull-requests-replace-main-only.md`
+- 2026-12-12 — **nmbd dashboard terminal: a cloud Claude agent, hard-capped at $10/month** — `/Users/abdout/kun/.claude/memory/decisions/2026-12-12-nmbd-terminal-cloud-agent-capped.md`
+- 2026-12-12 — **Sales outreach and social run on the clock, with no per-item yes** — `/Users/abdout/kun/.claude/memory/decisions/2026-12-12-loops-run-on-the-clock.md`
+- 2026-12-09 — **The pool stays inside Cloudflare's free allowance; OpenRouter gets a one-time $10** — `/Users/abdout/kun/.claude/memory/decisions/2026-12-09-pool-limits-cloudflare-free-only.md`
 - 2026-12-08 — **Kun reads the team group and turns clear tasks into issues (it never posts)** — `/Users/abdout/kun/.claude/memory/decisions/2026-12-08-kun-in-the-team-group.md`
 - 2026-12-07 — **The chat's front layer is company Haiku for the whole team, with the 2B local model as an optional download** — `/Users/abdout/kun/.claude/memory/decisions/2026-12-07-chat-front-layer-haiku.md`
 - 2026-12-05 — **Seek charges 199 SAR per opportunity listing; plans publish free** — `/Users/abdout/kun/.claude/memory/decisions/2026-12-05-seek-listing-price.md`
@@ -66,13 +71,12 @@ _No facts yet._
 
 ## kun — org, products, team, pricing (content/docs)
 
+- **Account** — `/Users/abdout/kun/content/docs/account.mdx` — One door for every account, key and page — sign up, log in, connect, share and renew, by recipe, with the session vault and the Keychain
 - **Agents** — `/Users/abdout/kun/content/docs/agents.mdx` — 55 agents in two fleets — 28 company, 27 stack
 - **Aldar Education** — `/Users/abdout/kun/content/docs/aldar.mdx` — Aldar (29 schools, 33K students) conversion plan — five requirements as epics, with the license & isolation decision called out.
 - **Antigravity (secondary agent)** — `/Users/abdout/kun/content/docs/antigravity.mdx` — Google's Antigravity CLI as kun's fallback agent — same MCP fleet, skills, and playbook, reached with `a`
 - **Apps** — `/Users/abdout/kun/content/docs/apps.mdx` — Claude in Slack, Figma, and Asana
 - **Architecture** — `/Users/abdout/kun/content/docs/architecture.mdx` — 5-layer Anthropic-native engine architecture for Databayt
-- **Auth** — `/Users/abdout/kun/content/docs/auth.mdx` — How Claude logs into websites and CLIs on your behalf — the session vault, greenlist, and Keychain identities
-- **Behalf** — `/Users/abdout/kun/content/docs/behalf.mdx` — Claude Code runs web errands in your name — sign up, confirm the email, finish the job, bring back the keys
 - **Brand & Voice** — `/Users/abdout/kun/content/docs/brand.mdx` — Databayt visual identity, tone, and the rules every social post and generated asset must follow.
 - **Captain** — `/Users/abdout/kun/content/docs/captain.mdx` — CEO brain — delegates across the agent fleet and 7 humans
 - **CDN** — `/Users/abdout/kun/content/docs/cdn.mdx` — The org-wide asset namespace for cdn.databayt.org — taxonomy, catalog scheme, helper API, and migration policy
@@ -85,17 +89,18 @@ _No facts yet._
 - **العقود** — `/Users/abdout/kun/content/docs/contracts.ar.mdx` — اقتصاد المشاركة شيفرةً على سلسلة علنية — خمسة عقود صغيرة تسجّل الشهر وتعدّ النقاط وتحفظ الصناديق وتدفع بالحصة. مكتوبة ومختبرة، ولم يُنشَر منها شيء.
 - **Contracts** — `/Users/abdout/kun/content/docs/contracts.mdx` — The share economy as code on a public chain — five small contracts that record the month, count points, hold the pools and pay by share. Written and tested; nothing is deployed.
 - **Cowork** — `/Users/abdout/kun/content/docs/cowork.mdx` — Same brain, two modes — one thinks, one acts
-- **Credentials** — `/Users/abdout/kun/content/docs/credentials.mdx` — Keychain-based API key management for 18 services
 - **CRM** — `/Users/abdout/kun/content/docs/crm.mdx` — The Twenty fork — 5 workspaces, one login per member, and a backend that sleeps when the laptop does
 - **Delivery Models** — `/Users/abdout/kun/content/docs/delivery.mdx` — From community SaaS to fully private enterprise — the spectrum of how databayt products ship to customers.
 - **Business** — `/Users/abdout/kun/content/docs/departments/business.mdx` — Set the week, decide with the canon, price and propose — the CEO-desk department.
+- **CEO** — `/Users/abdout/kun/content/docs/departments/ceo.mdx` — The calls across departments: where the week goes, yes or no on a decision, the scorecard, and how an order is split.
 - **Image** — `/Users/abdout/kun/content/docs/departments/image.mdx` — Shoot screenshots, generate stills and build carousels — with a QA agent before anything goes out.
 - **Departments** — `/Users/abdout/kun/content/docs/departments/index.mdx` — Eight departments, each with a lead agent, run from the Machine
 - **Marketing** — `/Users/abdout/kun/content/docs/departments/marketing.mdx` — Plan the calendar, draft Arabic-first posts, build carousels, get approval, publish and measure.
 - **R&D** — `/Users/abdout/kun/content/docs/departments/rnd.mdx` — Mine patterns, benchmark the engine, sync upstream and convert textbooks.
 - **Sales** — `/Users/abdout/kun/content/docs/departments/sales.mdx` — Find leads, convert replies, write proposals and price the product — the cash-flow department.
-- **Support** — `/Users/abdout/kun/content/docs/departments/support.mdx` — Triage reports, handle incidents, keep domains and deploys healthy — customer success.
-- **Technology** — `/Users/abdout/kun/content/docs/departments/tech.mdx` — Build, check, ship and watch the products — the engineering department.
+- **The shape** — `/Users/abdout/kun/content/docs/departments/shape.mdx` — Why nine units and 33 subs, what every unit carries, and how a unit is graded
+- **Support** — `/Users/abdout/kun/content/docs/departments/support.mdx` — Triage reports, handle incidents, keep customer-facing domains and deploys healthy — customer success.
+- **Technology** — `/Users/abdout/kun/content/docs/departments/tech.mdx` — Build, check, release and watch the products — the engineering department.
 - **Video** — `/Users/abdout/kun/content/docs/departments/video.mdx` — Record, edit and generate video — reels, demos and explainers — with a QA agent before anything goes out.
 - **Desk** — `/Users/abdout/kun/content/docs/desk.mdx` — Build the Kigali workstation desk — a fixed-height 200 × 75 cm solid-hardwood top on welded steel T-legs. Bill of materials, tools, Kigali suppliers, drawings and the step-by-step build.
 - **Edit** — `/Users/abdout/kun/content/docs/edit.mdx` — Video editing with Claude Code on the Mac — say a keyword, get a cut, captions, a motion graphic, a demo or a reel. Arabic-first, all local, zero API spend
@@ -110,10 +115,11 @@ _No facts yet._
 - **Hooks** — `/Users/abdout/kun/content/docs/hooks.mdx` — Seventeen lifecycle automations the engine can't forget to run
 - **Introduction** — `/Users/abdout/kun/content/docs/index.mdx` — State of the art AI configuration and harness engineering that drive complete workflow from a single keyword or spell.
 - **Interconnection** — `/Users/abdout/kun/content/docs/interconnection.mdx` — How work flows and how every piece connects — the SENSE → THINK → ACT → LEARN loop, the dispatch table, kun engine, machines, Hermes, CRM, and the Claude surfaces
-- **Issue** — `/Users/abdout/kun/content/docs/issue.mdx` — Issue pipeline — from the Report an Issue dialog to a human-gated fix, including the credibility pipeline, the report skill, the report agent, and the session-start hook
+- **Issue** — `/Users/abdout/kun/content/docs/issue.mdx` — Issue pipeline — from the Report an Issue dialog to a fix, by a person or by the unattended loop, including the credibility pipeline, the report skill, the report agent, and the session-start hook
 - **Jev** — `/Users/abdout/kun/content/docs/jev.mdx` — A model that answers typed questions instead of writing text — what it is, what it costs, and where it could serve the engine and the products in later phases
 - **محرك الوظائف** — `/Users/abdout/kun/content/docs/jobs.ar.mdx` — محرك مطابقة وتقييم الفرص المهنية والوظيفية القائم على الأدلة الهندسية الحقيقية المستخرجة من مستودعات ومشاريع داتابايت
 - **Job Engine** — `/Users/abdout/kun/content/docs/jobs.mdx` — Evidence-based career intelligence comparing market opportunities against real architectural proof extracted from Databayt repositories
+- **Keychain** — `/Users/abdout/kun/content/docs/keychain.mdx` — Secrets in the OS keychain — one helper to store, read, inject and list API keys on macOS, Windows and Linux
 - **The Standard Book of Spells** — `/Users/abdout/kun/content/docs/keywords.mdx` — 240 incantations that bend code to your will — the complete Kun spellbook
 - **Lanes** — `/Users/abdout/kun/content/docs/lanes.mdx` — One table decides which model and how much effort each kind of work gets
 - **Loops** — `/Users/abdout/kun/content/docs/loops.mdx` — Every scheduled job databayt runs (launchd, Hermes, GitHub Actions, Cloudflare crons) in one list, and how to watch and operate them
@@ -125,17 +131,28 @@ _No facts yet._
 - **Dispatch** — `/Users/abdout/kun/content/docs/machine/dispatch.mdx` — The cross-machine work bus — a GitHub issue is a task, and any coding agent on any machine can claim and run it
 - **The first interaction** — `/Users/abdout/kun/content/docs/machine/first.mdx` — From opening the Kun app to the first answer — what the person sees, what the app decides, and which building block does each step
 - **The main gate** — `/Users/abdout/kun/content/docs/machine/gate.mdx` — The silent pipeline every chat send goes through before it reaches a department lead — what it reads, what it decides, what it writes, as the code does it today
-- **GitHub workflow** — `/Users/abdout/kun/content/docs/machine/github-workflow.mdx` — Issues track the work; databayt commits straight to main; pull requests are only for outside repos
+- **سير العمل على GitHub** — `/Users/abdout/kun/content/docs/machine/github-workflow.ar.mdx` — كيف يصل التغيير إلى main في databayt، وأيّ مستودع على أيّ مسار، والدليل وراء كل قاعدة
+- **GitHub workflow** — `/Users/abdout/kun/content/docs/machine/github-workflow.mdx` — How a change reaches main at databayt, which repo is on which flow, and the evidence behind each rule
 - **Machine** — `/Users/abdout/kun/content/docs/machine/index.mdx` — The Kun desktop app on a teammate's computer — onboard with the latest kun config, chat with the org, and keep every coding agent working
 - **Install** — `/Users/abdout/kun/content/docs/machine/install.mdx` — One click from kun.databayt.org/download to a running Kun — the download starts by itself, and the page walks the first launch
 - **Long mode** — `/Users/abdout/kun/content/docs/machine/long.mdx` — Start a long job before you sleep. It runs step by step on your Mac until it is done, fails or hits a deadline, and every step is a comment on a GitHub issue
-- **Memory** — `/Users/abdout/kun/content/docs/machine/memory.mdx` — The org's public shared memory — one fact per file in kun, read and written by every agent on every machine
+- **Memory research** — `/Users/abdout/kun/content/docs/machine/memory-research.mdx` — How AI systems handle memory, mapped to human memory, and what the Kun app copies
+- **Memory** — `/Users/abdout/kun/content/docs/machine/memory.mdx` — One memory for driving and operating databayt — every agent and chat model feeds it, one index, one list
 - **Onboard** — `/Users/abdout/kun/content/docs/machine/onboard.mdx` — A fresh computer, with no Claude or other accounts, to a working kun environment in three touches
 - **Pool** — `/Users/abdout/kun/content/docs/machine/pool.mdx` — Every free and paid model source in one token pool — classified, ranked, swapped when one runs dry
 - **Readiness** — `/Users/abdout/kun/content/docs/machine/readiness.mdx` — The step catalogue that says whether a computer is ready — check, fix, Heal, the gate, and the opt-outs
 - **Server mode** — `/Users/abdout/kun/content/docs/machine/server.mdx` — Make a teammate's computer a quiet server — the screen goes dark after a time you choose, the machine stays awake and keeps working, and everything can be put back exactly
 - **Sprint** — `/Users/abdout/kun/content/docs/machine/sprint.mdx` — The sprint lives in one file, and the board, the tasks API, the company brief and GitHub all follow it
 - **Web seats** — `/Users/abdout/kun/content/docs/machine/web.mdx` — ChatGPT, DeepSeek, GLM and Gemini free daily quotas, driven in your own signed-in Chrome, for text tasks at $0
+- **Analytics** — `/Users/abdout/kun/content/docs/marketing/analytics.mdx` — The weekly marketing numbers, where each comes from, and how they feed the next calendar
+- **Brand** — `/Users/abdout/kun/content/docs/marketing/brand.mdx` — How the marketing media looks and sounds: palette, the no-AI-text rule, consent and the Balqalam name
+- **Campaigns** — `/Users/abdout/kun/content/docs/marketing/campaigns.mdx` — Paid boosts of Facebook video posts are live (the recipe, limits, Sudan blocked), plus the ads plan: Click-to-WhatsApp, Instant Form, kill rules
+- **Content** — `/Users/abdout/kun/content/docs/marketing/content.mdx` — The hook formula, caption length and voice for Arabic-first Facebook posts and reels
+- **التسويق** — `/Users/abdout/kun/content/docs/marketing/index.ar.mdx` — سلسلة التسويق من التقويم إلى قمع العملاء، والقواعد المعتمدة في 10 ديسمبر 2026، والأقسام الفرعية الستة
+- **Marketing** — `/Users/abdout/kun/content/docs/marketing/index.mdx` — The marketing chain from calendar to CRM funnel, the rules adopted on 2026-12-10, and the six sub-departments that own each station
+- **Relations** — `/Users/abdout/kun/content/docs/marketing/relations.mdx` — Replies, reviews and testimonials: how Hogwarts, shown to schools as Balqalam, earns trust in public
+- **السوشيال** — `/Users/abdout/kun/content/docs/marketing/social.ar.mdx` — خط النشر من تطبيق كن — كيف يمشي المنشور، والقطع التي يقوم عليها، وأي منصة تأخذ أي شكل، وكيف يبقى الطابور ممتلئًا، والمنصات القادمة
+- **Social** — `/Users/abdout/kun/content/docs/marketing/social.mdx` — The social pipeline from the Kun app: how a post moves, the blocks it runs on, which platform gets which format, how the queue stays full, and the next platforms
 - **Master** — `/Users/abdout/kun/content/docs/master.mdx` — Bad listing photos in, professional ones out — one photo at a time.
 - **الرياضيات** — `/Users/abdout/kun/content/docs/mathematics.ar.mdx` — حساب الشركة العادلة — الدليل مصدرٌ وحيد للحقيقة، والمساهمة تُسعَّر قبل العمل، والقيمة تُقسَم بقاعدة، والقواعد تنتقل إلى السلسلة.
 - **Mathematics** — `/Users/abdout/kun/content/docs/mathematics.mdx` — The arithmetic of a fair company — evidence as the single source of truth, contribution priced before work, value shared by rule, and the rules moving on-chain.
@@ -153,16 +170,23 @@ _No facts yet._
 - **Video pipeline** — `/Users/abdout/kun/content/docs/pipeline.mdx` — How a film starts in Machine, step by step. Phase 1 covers everything from the home screen to an accepted plan on GitHub, including how the prompt is filled
 - **Places** — `/Users/abdout/kun/content/docs/places.mdx` — Every repository and every feature block is a keyword — what to say, and where it lands
 - **PRD** — `/Users/abdout/kun/content/docs/prd.mdx` — Configuration requirements by phase for the Kun engine
-- **Produce** — `/Users/abdout/kun/content/docs/produce.mdx` — The video factory — one engine, three production lines, 14 stages from a request to Facebook, with four human gates and a CDN tier. Arabic-first, local, free by default
+- **Privacy policy** — `/Users/abdout/kun/content/docs/privacy.mdx` — What Databayt LTD collects when it publishes to social platforms and runs its products, why, where it is kept, and how to have it deleted.
+- **Produce** — `/Users/abdout/kun/content/docs/produce.mdx` — The produce skill, the video factory's ledger, which takes a request to an approved, published film through 14 stages and four human gates.
 - **Anthropic Products** — `/Users/abdout/kun/content/docs/products.mdx` — Complete product catalog mapped to Databayt's team and operations
 - **Projects** — `/Users/abdout/kun/content/docs/projects.mdx` — Browse and clone open projects from the databayt organization
 - **PWA** — `/Users/abdout/kun/content/docs/pwa.mdx` — Installable, offline-capable, push-enabled products on the web — the decision, the lane, and how it is verified
 - **Record** — `/Users/abdout/kun/content/docs/record.mdx` — Screen-record demo videos and screenshot sets of the real product, filed by repo/flow and mirrored to Google Drive
 - **References** — `/Users/abdout/kun/content/docs/references.mdx` — What the engine watches, and how it reaches the outside world
 - **Organization Repos** — `/Users/abdout/kun/content/docs/repositories.mdx` — Reference guide for databayt repositories
+- **First principles** — `/Users/abdout/kun/content/docs/research/first-principles.mdx` — Taking a price, a cost and a sale apart until only facts are left, then building back up
+- **Measure first** — `/Users/abdout/kun/content/docs/research/index.mdx` — How databayt uses math, operations research, first principles and physics to decide, and how to tell a number from a guess
+- **Math for decisions** — `/Users/abdout/kun/content/docs/research/math.mdx` — Small samples, message tests, beliefs that update and expected value, worked through with databayt's own numbers
+- **Operations research** — `/Users/abdout/kun/content/docs/research/operations.mdx` — Queues, bottlenecks, schedules and allocation, applied to our issues, support, sales path, scheduled jobs and week
+- **Physics for systems** — `/Users/abdout/kun/content/docs/research/physics.mdx` — Hard limits, feedback, noise and flow, and where physics is only a comparison
 - **Reverse** — `/Users/abdout/kun/content/docs/reverse.mdx` — Feature teardowns — how a competitor's app really does X, with evidence, before we build our own
 - **Rules** — `/Users/abdout/kun/content/docs/rules.mdx` — 37 atomic guardrails that auto-load when you touch a matching file
-- **The sales journey** — `/Users/abdout/kun/content/docs/sales-journey.mdx` — From a cold lead to a paying school — who owns each stage, the script that runs it, the number it is judged by, and the one yes that starts a wave
+- **The Outreach line** — `/Users/abdout/kun/content/docs/sales/outreach.mdx` — Eight stations from an order to the next funnel version. Outreach runs on a clock with a stock floor, caps and quiet hours, not in numbered waves and not behind a yes per wave. What each station calls today, what is built, what is planned.
+- **The sales journey** — `/Users/abdout/kun/content/docs/sales-journey.mdx` — From a cold lead to a paying school — who owns each stage, the script that runs it, the number it is judged by, and the clock that replaced the wave yes
 - **Scrape** — `/Users/abdout/kun/content/docs/scrape.mdx` — The lead acquisition lane — contact gap first, enrichment second, discovery last, measured every time
 - **Secrets** — `/Users/abdout/kun/content/docs/secrets.mdx` — API keys, tokens, and env vars for the Kun engine + databayt products
 - **سيك** — `/Users/abdout/kun/content/docs/seek.ar.mdx` — حلقة فرص مفتوحة تعمل داخل Claude Code — تكتشف الفرص، وتكتب سيرة ذاتية وخطابًا مفصّلين، وتقدّم، وتتابع، وتخبرك عندما يرد أحد
@@ -173,6 +197,7 @@ _No facts yet._
 - **Shoot** — `/Users/abdout/kun/content/docs/shoot.mdx` — Stills and tutorial videos of real product flows — one name grammar from ~/media to a CDN grouped by block
 - **Skills** — `/Users/abdout/kun/content/docs/skills.mdx` — 85 skills — packaged one-word workflows
 - **Slack** — `/Users/abdout/kun/content/docs/slack.mdx` — Team communication setup — workspace, channels, MCP integration
+- **Company accounts** — `/Users/abdout/kun/content/docs/social/accounts.mdx` — Every brand account is held by Databayt LTD on a company address, with two-step login required and a second human able to recover it. The account map, the naming rule, and what is still missing.
 - **Architecture & Loops** — `/Users/abdout/kun/content/docs/social/architecture.mdx` — Who talks to whom — kun, Hermes, the platforms, and the marketing team — the three publish loops, the generate→approve→schedule→publish chain, the cron jobs, and the keywords that drive them.
 - **Balqalam — Social** — `/Users/abdout/kun/content/docs/social/balqalam.mdx` — بالقلم — the school SaaS brand and its Facebook Page. The one face the school product publishes as, with the marketing strategy wired into calendar, draft, media and publish.
 - **Carousel** — `/Users/abdout/kun/content/docs/social/carousel.mdx` — Multi-slide bilingual brand carousels — deck JSON in, platform-ready slides out, human gate before any channel
@@ -181,11 +206,10 @@ _No facts yet._
 - **Databayt — Social** — `/Users/abdout/kun/content/docs/social/databayt.mdx` — The umbrella brand — open source, the sharing economy, Kun, and developer relations. B2B and dev-facing.
 - **Hogwarts — Social** — `/Users/abdout/kun/content/docs/social/hogwarts.mdx` — School-management SaaS. B2B to schools and administrators, B2C reach to parents.
 - **Social** — `/Users/abdout/kun/content/docs/social/index.mdx` — You pick the brand, the feature, the channels and the shape. Those picks become the prompt that writes the post. The whole journey, one small step at a time.
-- **The loop** — `/Users/abdout/kun/content/docs/social/loop.mdx` — Seven steps run every week. Six are machines, one is you — and everything after your step is waiting on it. What the loop does, where you stand in it, and what happens when nobody says yes.
+- **Kun — Social** — `/Users/abdout/kun/content/docs/social/kun.mdx` — The engine brand — the Kun configuration layer and the Kun desktop app. For founders, small teams and developers who run a company with Claude Code.
+- **The Social line** — `/Users/abdout/kun/content/docs/social/loop.mdx` — Eight stations from an order to the next template version. Posts run on a clock with a stock floor, not in weekly batches and not behind a per-post yes. What each station calls today, what is built, what is planned, and the controls on each card.
 - **Mkan — Social** — `/Users/abdout/kun/content/docs/social/mkan.mdx` — Property-rental marketplace. B2C to renters, B2B to hosts. The most visual brand.
-- **Moallimee — Social** — `/Users/abdout/kun/content/docs/social/moallimee.mdx` — Teachers & tutoring platform — pre-launch. Social scaffold; positioning to confirm at launch.
 - **Ownership & accounts** — `/Users/abdout/kun/content/docs/social/ownership.mdx` — Who actually owns the brand accounts, why that is a problem, how team members get access, and the per-brand email scheme Instagram forces on us.
-- **Sijillee — Social** — `/Users/abdout/kun/content/docs/social/sijillee.mdx` — Sudan-oriented business accounting — invoices, inventory, debts, reports. B2B, early stage.
 - **Spotlight** — `/Users/abdout/kun/content/docs/social/spotlight.mdx` — One plain-words page per feature, written for the people who write and film about it. The social block reads it to explain the feature, steer the AI and offer the real screens.
 - **Status** — `/Users/abdout/kun/content/docs/social/status.mdx` — Where social automation actually stands — wired vs configured vs live, per channel and per loop, with the gaps named honestly.
 - **Strategy** — `/Users/abdout/kun/content/docs/social/strategy.mdx` — Six lenses — organic, viral, when, grow, pay off, moral — and the operating decisions that make five brands on eight channels feasible for a seven-person team.
@@ -196,9 +220,35 @@ _No facts yet._
 - **الدعم** — `/Users/abdout/kun/content/docs/support.ar.mdx` — قسم الدعم — سلّم واحد من المساعد الآلي إلى الهندسة، والخط الأساسي المقيس في مدرسة الإبداع، والحالات التي تسأل عنها المدارس فعلًا، والقواعد التي تعلمناها بالطريقة الصعبة، والتجربة التي تحدد متى يعمل الدعم وحده
 - **Support** — `/Users/abdout/kun/content/docs/support.mdx` — The support department — one ladder from the chatbot to engineering, the measured baseline at Al-Ibda, the cases schools really ask, the rules we learned the hard way, and the trial that decides when support runs itself
 - **Team** — `/Users/abdout/kun/content/docs/team.mdx` — Eight people, one engine — every machine carries the full config, one login opens every workspace
+- **Terms of service** — `/Users/abdout/kun/content/docs/terms.mdx` — The terms for using Databayt LTD's Kun app, kun.databayt.org and its publishing tool.
 - **Textbook** — `/Users/abdout/kun/content/docs/textbook.mdx` — A scanned textbook to a verified Markdown twin — vision transcription, a blind second read, adjudication against the scan, and a benchmark of the hardest pages
 - **Tips** — `/Users/abdout/kun/content/docs/tips.mdx` — Master-level techniques and advanced workflows
 - **Tweets** — `/Users/abdout/kun/content/docs/tweets.mdx` — Track Claude Code updates and tips on X
+- **CDN** — `/Users/abdout/kun/content/docs/video/cdn.ar.mdx` — كيف يصل الفيديو إلى cdn.databayt.org، ونظاما المفاتيح، وقواعد التخزين المؤقت، والتحقق بعد الرفع، وما بقي للبناء.
+- **CDN** — `/Users/abdout/kun/content/docs/video/cdn.mdx` — How video reaches cdn.databayt.org, the key schemes, the cache rules, the verify after upload, and what is still to build.
+- **CRM** — `/Users/abdout/kun/content/docs/video/crm.ar.mdx` — كيف يلتقي قسم الفيديو بـ CRM وقمع المبيعات اليوم: الفيلم المرفوع يصير فيديو القمع، والصفقة تطلب فيلما. وما بقي للبناء.
+- **CRM** — `/Users/abdout/kun/content/docs/video/crm.mdx` — How the video department meets the CRM and the sales funnel today: a shipped film becomes the funnel's video, and a deal can ask for a film. What is still to build.
+- **Gates** — `/Users/abdout/kun/content/docs/video/gates.mdx` — The four human gates of the line, where a film stops until a named person signs.
+- **Glossary** — `/Users/abdout/kun/content/docs/video/glossary.mdx` — One word for each idea in the video department, and the code names that keep their old spelling.
+- **الفيديو** — `/Users/abdout/kun/content/docs/video/index.ar.mdx` — قسم الفيديو يصنع أفلام علامات داتابايت من طلب بسطر واحد حتى الملف المعتمد، ولا يعتمد فيلما بنفسه أبدا.
+- **Video** — `/Users/abdout/kun/content/docs/video/index.mdx` — The video department makes films for the databayt brands, from a one-line request to an approved master, and never approves one itself.
+- **Jobs** — `/Users/abdout/kun/content/docs/video/jobs.mdx` — Jobs are the tasks that run on the clock, and for video today they are the TikTok jobs for mkan.
+- **Ledger** — `/Users/abdout/kun/content/docs/video/ledger.mdx` — The film's record, kept in one folder and one project file, and the commands that read it.
+- **الخط** — `/Users/abdout/kun/content/docs/video/line.ar.mdx` — المسار ذو المراحل الأربع عشرة الذي يسلكه كل فيلم، من الطلب إلى منشور على فيسبوك، ويحفظه سجل واحد.
+- **Line** — `/Users/abdout/kun/content/docs/video/line.mdx` — The 14-stage path every film travels, from a request to a post on Facebook, kept by one ledger.
+- **شبكة الفيديو** — `/Users/abdout/kun/content/docs/video/network.ar.mdx` — خط إنتاج الفيديو في خريطة واحدة، من الشركة إلى الأداة في كل مرحلة.
+- **Video network** — `/Users/abdout/kun/content/docs/video/network.mdx` — The video production line as one map, from the company to the tool at every stage.
+- **Orders** — `/Users/abdout/kun/content/docs/video/orders.mdx` — How one film is tracked on GitHub by a film issue, and how each piece for another person becomes its own work order.
+- **Quality** — `/Users/abdout/kun/content/docs/video/quality.mdx` — Quality is the check that every film and clip passes before it goes out, done by the media-qa agent against numbers and by eye.
+- **Queue** — `/Users/abdout/kun/content/docs/video/queue.mdx` — The queue is the list of films waiting on a gate or on their next stage, oldest first.
+- **References** — `/Users/abdout/kun/content/docs/video/references.mdx` — The books, open-source tools, papers and studio write-ups behind the video line, and the one rule or job each one gives it.
+- **Sprint** — `/Users/abdout/kun/content/docs/video/sprint.mdx` — A sprint is the week's plan for one sub-department, written as epics and stories and filed as linked GitHub issues.
+- **Stages** — `/Users/abdout/kun/content/docs/video/stages.mdx` — The 14 stages of the line, each with what it produces, where the file goes and which tool does the work.
+- **Standards** — `/Users/abdout/kun/content/docs/video/standards.mdx` — The rules a finished master must meet, each with its source, and the stage of the line that checks it.
+- **Toolkit** — `/Users/abdout/kun/content/docs/video/toolkit.mdx` — The toolkit is the set of tools the video department uses, laid out as one ladder per stage with the cheapest rung first.
+- **Types** — `/Users/abdout/kun/content/docs/video/types.mdx` — The film types each brand can make, how a film and its files are named, and which identity shows on screen.
+- **Versions** — `/Users/abdout/kun/content/docs/video/versions.mdx` — One film ships as many versions, each a market and a language, and each version has revisions that never change.
+- **Voice** — `/Users/abdout/kun/content/docs/video/voice.mdx` — The Kun app's voice lets you talk to Kun hands-free, and with Video picked it answers from these video pages and hands real work to the chat.
 - **Voice** — `/Users/abdout/kun/content/docs/voice.mdx` — Speak commands instead of typing them
 - **Workflows** — `/Users/abdout/kun/content/docs/workflows.mdx` — How keywords chain together — from morning start to production deploy
 

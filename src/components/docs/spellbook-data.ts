@@ -2557,6 +2557,20 @@ export const schools: School[] = [
         depends: [],
       },
       {
+        name: "disk",
+        effect:
+          "The Mac's disk — tiered prune by free space, repos at risk, archive proposals",
+        order: [s("/disk")],
+        steps: [
+          "status: free GB, tier, top eaters, repos GitHub lacks, archive proposals",
+          "clean: tier by free space (prune, aggressive, critical on this Mac only)",
+          "dry-run first when unsure; nothing deleted",
+          "Proposals and vault archive/restore only on Abdout's yes",
+        ],
+        connects: ["health"],
+        depends: [],
+      },
+      {
         name: "health",
         effect: "Config health across the team + engine drift check",
         order: [s("/health")],

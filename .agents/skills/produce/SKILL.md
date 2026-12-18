@@ -24,18 +24,28 @@ $P submit <issue-ref> <file>… [--summary …] [--next …] [--create]         
 $P init … --markets sa,ae,eg,sd --slug intro   # market x language versions (content/media/markets.json)
 $P set <ID> identity balqalam   # change the on-film identity of an existing project
 $P set <ID> slug intro          # | set <ID> markets sa,ae,eg,sd
+$P set <ID> ratio 9:16       # | platform Facebook | dialect sudanese: the film's own choice wins over its type's lane and over markets.json (init takes --ratio --platform --dialect); `status --json` shows format + dialect
+$P lines <ID> [--variant sa-ar] [--json] [--out voice.json]   # the script's beats table Voice column as the lines voice.mjs gen takes; read-only unless --out; refuses with no table / no Voice column
 $P status <ID>                  # shared stages, then a variant x per-variant-stage grid + predicted URLs
 $P advance <ID> <stage> --file <deliverable> [--verdict pass|fail] [--variant sa-ar] [--force]   # script: every CAPTURE path must exist under ~/media/<repo>/; storyboard: needs the signed script
 $P approve <ID> --version V001 --by <login> [--gate script|look|version|publish] [--variant sa-ar|--all] [--destination facebook] [--issue databayt/x#n]
+$P init … --template card-v4    # a series film (a type whose types.json entry says gates: "series", today mkan listing) needs it; any other type refuses it
+$P series status [<brand> <type>] [--json]   # every series, or one: templates, who signed what, paused or not, films waiting on a missing standing approval
+$P series sign mkan listing --gate script|look --template card-v4 --by <login> [--issue databayt/x#n]
+$P series sign mkan listing --gate publish --destination tiktok --by <login> [--issue databayt/x#n]
+$P series pause mkan listing --by <login> [--why "…"]   # | series resume mkan listing --by <login>
+$P approve <ID> --gate version --version V001 --by <login> --consent <ref>   # a series film's version gate: its own, and it names the stored consent of the owner of the listing
 $P url <ID> [--variant sa-ar]   # predicted CDN URLs, before anything renders
 $P build <ID> --variant sa-ar|--all [--dry-run]   # piece.mjs -> assemble.mjs per variant; unchanged inputs are skipped
-$P ship <ID> [--variant v|--all] --dry-run        # CDN keys + plan; real run only after the version approval
+$P ship <ID> [--variant v|--all] --dry-run [--no-web]   # CDN keys + cache rules + web rendition + manifest/catalogue preview; real run only after the version approval; it ends with a verify (failed = exit 1, cdn stage not done)
+$P ship <ID> --verify [--variant v|--all]   # no upload: request master, poster, captions, web, archive master, manifest, and check video/index.json lists the film; recorded in the ledger (status --json: verified)
+$P utm <ID> --variant v --url <landing> [--destination facebook]   # print the tagged landing URL (read-only); `approve --gate publish` writes utm + taggedUrl to 10-publishing/metadata.json
 $P index                        # rebuild the local video index
-$P readiness [--fix] [--json]   # ffmpeg, blender, filmcraft-cli, mlx_whisper, uv, Playwright browsers, disk >= 15 GB, power, Kun.app, MCPs, GEMINI key; exit 1 if a critical row fails (--fix installs webkit + chromium)
+$P readiness [--fix] [--json]   # ffmpeg, blender, filmcraft-cli, mlx_whisper, uv, Playwright browsers, disk >= 15 GB, power, Kun.app, MCPs, GEMINI key; exit 1 if a critical row fails (--fix installs webkit + chromium); every failing row prints `fix: <command>` (JSON rows gain a `fix` key). `advance publish` refuses an empty or TODO caption in 10-publishing/metadata.json
 $P init … --from-reference clip.mp4   # | from-reference <ID> clip.mp4: copy to 02-research/reference/, whisper transcript.srt, contact.png, seed 03-script/script.md; research = "seeded"
 $P from-reference <ID> clip.mp4 --voiceover [--variant sd-ar|--all]   # + the video's audio as 48 kHz mono wav in 07-audio/voiceover/<variant>.wav; recorded in project.json voice.<variant>
 $P status <ID> --json           # stage_list, variants grid, gates, next, urls, paths (shot-list, asset-manifest), voice: what the Kun app's production strip reads
-$P list --json [--repo hogwarts]   # every project with next stage, focus, variants
+$P list --json [--repo hogwarts]   # every project with next stage, focus, variants, last change, versions on the CDN
 $P stalled [--hours 48] [--json]   # films whose next action is a human gate (script|look|version|publish) waiting longer than N hours
 $P friction [--create]          # unfiled bullets of every 09-quality/friction.md as one issue draft (dept:video, P2); --create files it and remembers the items
 $P doc <ID> <plan|script|storyboard|look> [--file <rel>] [--json]   # read-only: the stage Markdown as a ready Claude Docs payload (birth + fills + record command); the agent makes the Docs MCP calls
@@ -80,6 +90,20 @@ Projects without markets keep the old single-line flow.
 1. **Script sign-off** — light, before expensive stages (visual, audio, edit, render refuse without it unless `--force`).
 2. **Exact-version approval** — attached to one `Vnnn` and the sha of its master. A re-render changes the sha, drops the qa stage and voids the approval. `approve` refuses if qa has not passed; `ship` refuses without it.
 3. **Publish approval** — a separate yes naming the destination. Approving a version is not approving a post.
+
+## Standing approval (a daily series)
+
+A type that declares `"gates": "series"` in `departments/video/types.json` (today: mkan `listing`, 3 to 15 reels a day from one card
+template) cannot take one signature per film per gate. Its films run on a **standing approval**, kept outside the films in
+`<ledger home>/_series/<brand>-<type>.json` (not a film: `list`, `index`, `stalled` and `video-jobs` skip every `_` folder):
+
+- **script** and **look** are signed once per card template (`init --template <id>`); a new template id has no approval, so both gates are open again for it.
+- **publish** is signed once per destination for the whole series, and only counts for a film whose own version gate is signed.
+- **version** is never standing. A series film's own `approve --gate version` needs `--consent <ref>` (the stored consent of the person whose property is shown) and keeps it in the record.
+- A film's own approval still wins; the standing one is read, never copied into the film. `status` shows `approved by <login> (series)`.
+- `series pause` makes every film wait on the standing gates (`the mkan listing series is paused by <login>`) until `series resume`.
+- `stalled` and `video-jobs gates` show a missing standing approval **once per series, gate and template**, with the `produce series sign …` fix; a film waiting at its own version gate is still listed by itself.
+- **The line never signs.** Every `series` command needs `--by <login>`; no default login, no environment variable and no agent fills it in.
 
 ## Hard rules
 
@@ -145,9 +169,9 @@ colors, `produce.{direction,voiceNote,subtitle,lowerThird,intro,outro}`. Unknown
 Variant projects (stable slug, URL known before the render, e.g. `https://cdn.databayt.org/hogwarts/video/intro/sa-ar/fb-9x16.mp4`):
 
 ```
-<cdn>/video/<slug>/<variant>/{fb-9x16.mp4, poster.webp, <lang>.vtt}   stable — overwritten on re-approval, invalidated
+<cdn>/video/<slug>/<variant>/{fb-9x16.mp4, web-720.mp4, poster.webp, <lang>.vtt}   stable (1 h cache) — overwritten on re-approval, invalidated
 <cdn>/video/<slug>/manifest.json                                       every shipped variant (max-age 60)
-<cdn>/video/<slug>/_v/<Vnnn>/<variant>/…                               immutable archive per version
+<cdn>/video/<slug>/_v/<Vnnn>/<variant>/…                               immutable archive per revision: every object one-year immutable, never rewritten (ship refuses a differing checksum)
 ```
 
 `ship` refuses when another film (different category/subject) already owns the brand+slug. Legacy projects:
@@ -157,8 +181,9 @@ Variant projects (stable slug, URL known before the render, e.g. `https://cdn.da
 video/index.json     product · feature · version · approved · current · urls   (approved videos only)
 ```
 
+`web-720.mp4` is made by ffmpeg from the approved master at ship time (H.264, yuv420p, faststart, 720 px short side, AAC; `--no-web` skips it).
 `<ns>/<lang>/<flow>/video.mp4` tutorial keys are a different tier and stay as `/record` + `/shoot` publish them.
-Run `ship --dry-run` first; the real run uploads, verifies and invalidates.
+Run `ship --dry-run` first; the real run uploads, invalidates and verifies.
 
 ## Pilots (blueprint §19)
 

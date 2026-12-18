@@ -16,6 +16,7 @@ Request: $ARGUMENTS — if it names a repo (kun · catalog · codebase), add `--
 1. **No request** — run `node ~/kun/.claude/scripts/station.mjs board --dept rnd [--repo <repo>] --json` and show its up-to-three options (`label_en` / `label_ar`, `why`). The person taps one or types text.
 2. **A request** — run `node ~/kun/.claude/scripts/station.mjs match "<text>" --dept rnd [--repo <repo>] --json`.
    - It names a formula (`id`): run `node ~/kun/.claude/scripts/station.mjs fill <id> --dept rnd [--repo <repo>] --json`, show the filled `prompt`, ask for anything in `missing`, then hand it to the `rnd` agent on the `route` the fill returns.
+   - `by` is `sentence` (confidence under 0.6): the router found no trigger phrase and read the whole sentence. It is right about six times in ten. Name the formula by its label and ask "this one?" before the fill; on a no, treat it as no formula.
    - `id` is null: no formula fits. Hand the request to the `rnd` agent in the department's frame (`departments/rnd/pack.json` → `formula.en`: Task · Context · References · Constraints · Deliverable).
 3. The agent plans and judges; building goes to cheaper lanes with a written brief. It stops at every human gate and never approves.
 

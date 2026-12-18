@@ -17,8 +17,14 @@ Read this before any sign-up. The rules are short and have no exceptions.
 6. Free tiers only; payment, KYC and public posts are gates (`signup.md`), whoever is running.
 7. Facts about the person (name, handle, email) come from the entity profile
    `~/.claude/state/entity.json` or `~/kun/jobs/profile.json`; never invent them. Recipes use
-   placeholders (`{org.name}`, `{org.domain}`, `{person.handle}`, `{brand}`) and never hold a real
+   placeholders (`{org.name}`, `{org.domain}`, `{person.handle}`, `{brand}`, `{BRAND}`) and never hold a real
    phone, address, personal email, id, token or login-only alias; this repo is public.
+
+8. **Secrets live where the entity is operated.** An entity's secrets sit in its own Keychain
+   service on the machine of the person who operates it. Do not store another entity's secrets on
+   our Mac unless that entity is operated from it. The service name is always
+   `entity.keychainService || entity.slug || "kun"`, the account is the env var name, and the
+   ledger pointer is `<service>/<ENV>`.
 
 Owner field in the ledger: `person`, `org` or `brand:<id>`. Pick it before you start; it decides
 which of the rules above applies.

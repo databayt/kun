@@ -31,7 +31,10 @@ ask him to tick it again and submit at once. A login form with no CAPTCHA is sti
 
 Everything else (forms, email confirmation, choosing a free product, generating keys, settings)
 is yours to finish. In a recipe, these gates are the `signup.gates` values (`captcha`, `sms`,
-`payment`, `kyc`, `public-post`, `owner-approval`, `anti-bot`); `account.mjs plan` marks them `[YOU]`.
+`payment`, `kyc`, `public-post`, `owner-approval`, `anti-bot`); `account.mjs plan` marks them `[YOU]`
+(or `[OWNER <handle>]`). `public-post` is only for a step that publishes content; creating a page
+or account is `owner-approval`, not `public-post`. A zone, nameserver or registrar change is an
+`owner-approval` step too.
 
 ## 1. Before touching the browser
 
@@ -86,7 +89,9 @@ shell variable. **Never print a secret into chat or a log**; report only the fir
 
 ## 5. Store, then deliver
 
-- **API keys / tokens** -> Keychain, account = the env-var name, value on stdin (never in argv):
+- **API keys / tokens** -> Keychain. One naming rule everywhere: service = `entity.keychainService`
+  (else `entity.slug`, else `kun`), account = the env-var name; record the pointer as
+  `<service>/<ENV>`. Value on stdin (never in argv):
   `printf %s "$VALUE" | node ~/kun/.claude/scripts/keychain.mjs set MOMO_API_KEY`
   (`credentials.sh set` is the legacy wrapper over the same store; see the `keychain` skill).
 - **A site password that isn't the shared one** -> the same command with key
@@ -106,9 +111,9 @@ Upsert one row in `~/.claude/accounts.json` (`account.mjs record <id> ...`). No 
   "identity": "databayt-primary",
   "createdAt": "2026-10-18",
   "keychain": [
-    "databayt/MOMO_SUBSCRIPTION_KEY",
-    "databayt/MOMO_API_USER",
-    "databayt/MOMO_API_KEY"
+    "<service>/MOMO_SUBSCRIPTION_KEY",
+    "<service>/MOMO_API_USER",
+    "<service>/MOMO_API_KEY"
   ],
   "usedBy": ["food/.env"],
   "notes": "Collections product; sandbox API user callback host bu.databayt.org",

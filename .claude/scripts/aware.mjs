@@ -669,6 +669,14 @@ function markdown(s) {
   if (s.video_gates) L.push(`Video gates waiting: ${s.video_gates.map((g) => `${g.id} ${g.gate} ${g.hours >= 48 ? `${g.days}d` : `${g.hours}h`}`).join(" · ")}`);
   const m = s.machine;
   L.push(`Machine: disk ${m.disk_gb} GB${m.disk_delta_24h != null ? ` (${m.disk_delta_24h >= 0 ? "+" : ""}${m.disk_delta_24h} GB/24h)` : ""}${m.swap_pct != null ? ` · swap ${m.swap_pct}%` : ""} · ${m.sessions ?? "?"} sessions${m.rc_armed ? ` · RC ${m.rc_up ? "up" : "DOWN"}` : ""}`);
+  // disk agent (disk.sh): repos holding work GitHub lacks, and idle folders worth archiving (proposals only)
+  {
+    const ds = readJSON(path.join(CLAUDE, "state", "disk", "status.json"));
+    const risk = (ds?.repos || []).map((r) => ({ r, bits: [r.dirty && `${r.dirty} dirty`, r.unpushed && `${r.unpushed} unpushed`, r.stash && `${r.stash} stash`].filter(Boolean) })).filter((x) => x.bits.length);
+    if (risk.length) L.push(`Repos at risk: ${risk.map((x) => `${x.r.name} (${x.bits.join(", ")})`).join(" · ")}`);
+    const pr = (ds?.proposals || []).slice(0, 3);
+    if (pr.length) L.push(`Disk proposals: ${pr.map((p) => `archive ${p.path.replace(process.env.HOME || "", "~")} (${p.gb} GB)`).join(" · ")}`);
+  }
   if (m.power) {
     const hm = (iso) => new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
     const pw = m.power;

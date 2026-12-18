@@ -238,127 +238,22 @@ step_health() {
     log "health: $VERDICT ($HEALTH_LINE)"
 }
 
-disk_free_gb() { df -Pk "$HOME" 2>/dev/null | awk 'NR==2 {print int($4/1048576)}'; }
-
-# Only caches that rebuild themselves — nothing a running container, a repo or an
-# installed tool needs. Each command is optional; a failure just skips that cache.
-prune_caches() {
-    command -v uv >/dev/null 2>&1 && UV_LOCK_TIMEOUT=10 uv cache prune >/dev/null 2>&1 && log "  pruned the uv cache"
-    # sim takes, media scratch and assembled recordings past their keep window (engine.json → media)
-    local media="$HOME/.claude/skills/edit/scripts/media.sh"
-    [ -x "$media" ] && "$media" purge >/dev/null 2>&1 && log "  purged stale media render caches"
-    command -v pnpm >/dev/null 2>&1 && pnpm store prune >/dev/null 2>&1 && log "  pruned the pnpm store"
-    # Cloudflare build copies (~/.cache/cf-build/<repo>): every deploy rm -rf's its own
-    # folder before building, so an idle one is a pure leftover — 29 GB of them on
-    # 2026-11-01. Folders only, idle past devices.hygiene.cf_build_keep_days; files and
-    # anything named *env* (production dotenvs live here) are never touched.
-    local cfb="$HOME/.cache/cf-build" d
-    if [ -d "$cfb" ]; then
-        while IFS= read -r d; do
-            # pnpm10 is a tool, not a build copy: the sales jobs and hogwarts builds run through it.
-            case "$(basename "$d")" in *env* | pnpm10) continue ;; esac
-            # -mtime is portable across BSD find, GNU find and bfs (-newermt "-N days" is
-            # not: bfs rejects it, the empty answer read as idle, and fresh folders went).
-            # Fail safe: if find errors, we cannot tell, so nothing is removed.
-            local recent rc
-            recent=$(find "$d" -type f -mtime "-${CF_BUILD_KEEP_DAYS}" -print -quit 2>/dev/null); rc=$?
-            [ "$rc" -ne 0 ] && continue
-            [ -n "$recent" ] && continue
-            rm -rf -- "$d" && log "  removed idle build copy $(basename "$d")"
-        done < <(find "$cfb" -mindepth 1 -maxdepth 1 -type d 2>/dev/null)
-    fi
-    prune_build_outputs
-    command -v brew >/dev/null 2>&1 && brew cleanup -s >/dev/null 2>&1 && log "  cleaned the Homebrew cache"
-    command -v npm >/dev/null 2>&1 && npm cache clean --force >/dev/null 2>&1 && log "  cleaned the npm cache"
-    prune_docker
-}
-
-# Build outputs that rebuild themselves (approved 2026-12-02, kun#239). On 12-02 the disk
-# fell to 7 GB with ~50 GB of them outside the cache rules above: a 24 GB Rust target/ and
-# node_modules in repos nobody had touched for weeks.
-#  - a Cargo target/ under ~/<repo> or ~/<repo>/<dir> with no file newer than
-#    BUILD_OUTPUT_KEEP_DAYS (the next cargo/tauri build recreates it)
-#  - node_modules and .next of a git repo directly under ~ whose last commit is older than
-#    DORMANT_REPO_DAYS and whose working files are just as idle (pnpm install restores them)
-# Source, .git, .env and out/ are never touched. Fail safe: a find error skips the folder.
-prune_build_outputs() {
-    local t rc recent repo last now
-    while IFS= read -r t; do
-        [ -f "$(dirname "$t")/Cargo.toml" ] || continue
-        recent=$(find "$t" -type f -mtime "-${BUILD_OUTPUT_KEEP_DAYS}" -print -quit 2>/dev/null); rc=$?
-        [ "$rc" -ne 0 ] || [ -n "$recent" ] && continue
-        rm -rf -- "$t" && log "  removed idle Rust build output ${t#"$HOME"/}"
-    done < <(find "$HOME" -mindepth 2 -maxdepth 3 -type d -name target -not -path '*/node_modules/*' -not -path "$HOME/Library/*" -not -path "$HOME/.*" 2>/dev/null)
-    now=$(date +%s)
-    for repo in "$HOME"/*/; do
-        repo="${repo%/}"
-        [ -d "$repo/.git" ] || continue
-        [ -d "$repo/node_modules" ] || [ -d "$repo/.next" ] || continue
-        last=$(git -C "$repo" log -1 --format=%ct 2>/dev/null) || continue
-        [ -n "$last" ] || continue
-        [ $(( (now - last) / 86400 )) -ge "$DORMANT_REPO_DAYS" ] || continue
-        recent=$(find "$repo" \( -name node_modules -o -name .next -o -name .git \) -prune -o -type f -mtime "-${DORMANT_REPO_DAYS}" -print -quit 2>/dev/null); rc=$?
-        [ "$rc" -ne 0 ] || [ -n "$recent" ] && continue
-        rm -rf -- "$repo/node_modules" "$repo/.next" && log "  removed node_modules/.next of dormant repo $(basename "$repo")"
-    done
-}
-
-# Docker: the build cache above its cap, containers stopped for a week, unused old images,
-# then a TRIM. Volumes are never pruned: twenty_db-data is the CRM.
-prune_docker() {
-    command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 || return 0
-    # A Cloudflare deploy in flight builds on this cache: clean up after it, never under it.
-    if pgrep -f 'deploy-cloudflare\.sh|docker(-buildx)? (buildx )?build|wrangler[^ ]* (deploy|containers)' >/dev/null 2>&1; then
-        log "  left Docker alone — a build is running"
-        return 0
-    fi
-    docker builder prune -af --max-used-space "${DOCKER_CACHE_CAP_GB}gb" >/dev/null 2>&1 \
-        && log "  capped the Docker build cache at ${DOCKER_CACHE_CAP_GB}GB"
-    # Containers stopped longer than DOCKER_CONTAINER_IDLE_DAYS: a crashed compose stack held
-    # 2.4 GB on 2026-11-02. Named volumes and bind mounts keep their data after the container
-    # goes; an anonymous volume would be orphaned, so a container with one stays. Any docker
-    # or jq error leaves the list empty, and nothing is removed.
-    local exited stale
-    exited=$(docker ps -aq --filter status=exited 2>/dev/null)
-    if [ -n "$exited" ] && command -v jq >/dev/null 2>&1; then
-        # shellcheck disable=SC2086  # container ids, split on purpose
-        stale=$(docker inspect $exited 2>/dev/null | jq -r --argjson days "$DOCKER_CONTAINER_IDLE_DAYS" '
-            .[] | select((.State.FinishedAt | sub("\\.[0-9]+"; "") | fromdateiso8601) < (now - $days * 86400))
-                | select([.Mounts[]? | select(.Type == "volume" and (.Name | test("^[0-9a-f]{64}$")))] | length == 0)
-                | .Id' 2>/dev/null)
-        # shellcheck disable=SC2086
-        [ -n "$stale" ] && docker rm $stale >/dev/null 2>&1 \
-            && log "  removed $(printf '%s\n' "$stale" | wc -l | tr -d ' ') container(s) stopped over ${DOCKER_CONTAINER_IDLE_DAYS} days (volumes kept)"
-    fi
-    docker image prune -af --filter "until=${DOCKER_IMAGE_AGE}" >/dev/null 2>&1 \
-        && log "  removed Docker images older than ${DOCKER_IMAGE_AGE} that no container uses"
-    # A VM disk gives freed blocks back to the host only after a TRIM.
-    command -v colima >/dev/null 2>&1 && colima status >/dev/null 2>&1 \
-        && colima ssh -- sudo fstrim -a >/dev/null 2>&1 && log "  trimmed the colima disk"
-    return 0
-}
-
+# The disk agent owns the tiers, the pruning rules and the config (disk.sh, kun#364):
+# maintain only runs it, then reads the free space back for the heartbeat verdict.
 step_disk() {
-    DISK_FREE_GB=$(disk_free_gb)
-    DISK_FREE_GB="${DISK_FREE_GB:-0}"
+    local disk="$KUN_DIR/.claude/scripts/disk.sh" before after
+    [ -f "$disk" ] || disk="$CLAUDE_DIR/scripts/disk.sh"
     DISK_PRUNED="no"
-    local engine="$KUN_DIR/.claude/engine.json" floor=30 before
-    DOCKER_CACHE_CAP_GB=8; DOCKER_IMAGE_AGE=72h; DOCKER_CONTAINER_IDLE_DAYS=7; CF_BUILD_KEEP_DAYS=3; BUILD_OUTPUT_KEEP_DAYS=3; DORMANT_REPO_DAYS=14
-    if command -v jq >/dev/null 2>&1 && [ -f "$engine" ]; then
-        floor=$(jq -r '.devices.hygiene.prune_below_gb // 30' "$engine")
-        DOCKER_CACHE_CAP_GB=$(jq -r '.devices.hygiene.docker_cache_cap_gb // 8' "$engine")
-        DOCKER_IMAGE_AGE=$(jq -r '.devices.hygiene.docker_image_age // "72h"' "$engine")
-        DOCKER_CONTAINER_IDLE_DAYS=$(jq -r '.devices.hygiene.docker_container_idle_days // 7' "$engine")
-        CF_BUILD_KEEP_DAYS=$(jq -r '.devices.hygiene.cf_build_keep_days // 3' "$engine")
-        BUILD_OUTPUT_KEEP_DAYS=$(jq -r '.devices.hygiene.build_output_keep_days // 3' "$engine")
-        DORMANT_REPO_DAYS=$(jq -r '.devices.hygiene.dormant_repo_days // 14' "$engine")
-    fi
-    if [ "$DISK_FREE_GB" -lt "$floor" ]; then
-        before="$DISK_FREE_GB"
-        log "disk: ${before}GB free, under ${floor}GB — pruning caches"
-        prune_caches
-        DISK_FREE_GB=$(disk_free_gb); DISK_FREE_GB="${DISK_FREE_GB:-0}"
-        DISK_PRUNED="${before}GB->${DISK_FREE_GB}GB"
+    if [ -f "$disk" ]; then
+        before=$(bash "$disk" --free 2>/dev/null); before="${before:-0}"
+        bash "$disk" --run --quiet >/dev/null 2>&1 || log "disk: disk.sh run failed (non-fatal)"
+        DISK_FREE_GB=$(bash "$disk" --free 2>/dev/null)
+        DISK_FREE_GB="${DISK_FREE_GB:-0}"
+        [ "$DISK_FREE_GB" != "$before" ] && DISK_PRUNED="${before}GB->${DISK_FREE_GB}GB"
+    else
+        DISK_FREE_GB=$(df -Pk "$HOME" 2>/dev/null | awk 'NR==2 {print int($4/1048576)}')
+        DISK_FREE_GB="${DISK_FREE_GB:-0}"
+        log "disk: disk.sh missing — report only"
     fi
     if [ "$DISK_FREE_GB" -lt 5 ] && [ "$VERDICT" = "GREEN" ]; then
         VERDICT="YELLOW"

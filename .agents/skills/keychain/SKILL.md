@@ -28,7 +28,8 @@ node ~/kun/.claude/scripts/keychain.mjs <command> [NAME] [--service X]
 | `delete NAME`                                      | remove the entry                                                                                 |
 
 Service resolution: `--service X`, else `entityKeychainService` / slug from
-`~/.claude/state/entity.json`, else `kun`. On Abdout's Mac that is `databayt`.
+`~/.claude/state/entity.json`, else `kun` (always `entity.keychainService || entity.slug || "kun"`;
+the account is the env var name and the ledger pointer is `<service>/<ENV>`). On Abdout's Mac that is `databayt`.
 Backends: macOS `security` (via `-i`, so the secret never sits in argv or `ps`), Windows
 Credential Manager (PowerShell CredRead/CredWrite, target `<service>/<NAME>`), Linux `secret-tool`.
 
@@ -64,7 +65,7 @@ Prefer `keychain.mjs`; use `credentials.sh` for `status`, `setup` and `login`.
 1. Load it into the shell: `eval "$(node ~/kun/.claude/scripts/keychain.mjs export)"`.
 2. Restart Claude Code so new MCP connections pick up `${VAR}` (expands from the launch
    environment; see `account/references/connect.md`).
-3. Record the pointer in the ledger: `account.mjs record <id> --keychain databayt/NAME`.
+3. Record the pointer in the ledger: `account.mjs record <id> --keychain <service>/NAME`.
 4. Deliver to the repo's central `.env` (never `.env.local`) or its production secrets lane.
 
 ## Never
