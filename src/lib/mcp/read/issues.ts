@@ -53,7 +53,7 @@ export const openIssues = (find: typeof findIssues = findIssues, clock: () => nu
   inputSchema: {
     type: "object",
     properties: {
-      department: { type: "string", enum: [...DEPARTMENTS], description: "Only when one department was asked about" },
+      department: { type: "string", enum: [...DEPARTMENTS], description: "Only when this message names a department; leave out for the whole company" },
       repo: { type: "string", description: "A code repo such as mkan, hogwarts, kun, machine; never a department" },
       query: { type: "string", description: "A topic to find in titles (login, voice). Never words like urgent, open or issue: urgent ones always come first" },
       mine: { type: "boolean", description: "Only the ones you hold or were given" },

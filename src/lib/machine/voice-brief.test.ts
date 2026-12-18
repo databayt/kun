@@ -24,7 +24,7 @@ const order = (s: string[]) => s.join("|");
 describe("buildVoiceBrief", () => {
   it("emits the sections in order with plain heading lines", async () => {
     const r = await buildVoiceBrief(deps(), { ...input, dept: "tech", repo: "kun" });
-    expect(order(r.sections)).toBe("Who you are|Company now|Your tasks|Who is online|Knowledge");
+    expect(order(r.sections)).toBe("Who you are|Company now|Your tasks|Team right now|Knowledge");
     expect(r.brief.indexOf("Who you are")).toBeLessThan(r.brief.indexOf("Company now"));
     expect(r.brief.indexOf("Your tasks")).toBeLessThan(r.brief.indexOf("Knowledge"));
   });
@@ -44,11 +44,11 @@ describe("buildVoiceBrief", () => {
   });
   it("a throwing dep skips its section and never throws", async () => {
     const r = await buildVoiceBrief(deps({ tasks: async () => { throw new Error("db down"); }, search: async () => { throw new Error("x"); } }), input);
-    expect(order(r.sections)).toBe("Who you are|Company now|Who is online");
+    expect(order(r.sections)).toBe("Who you are|Company now|Team right now");
   });
   it("empty output skips a section", async () => {
     const r = await buildVoiceBrief(deps({ online: async () => "  " }), input);
-    expect(r.sections).not.toContain("Who is online");
+    expect(r.sections).not.toContain("Team right now");
   });
   it("caps full and short, dropping knowledge, then online, then tasks, never mid-line", async () => {
     const big = "word ".repeat(100);
@@ -62,7 +62,7 @@ describe("buildVoiceBrief", () => {
     expect(short.sections).toContain("Who you are");
     // knowledge is dropped before online: huge online section but small knowledge still keeps order
     const only = await buildVoiceBrief(deps({ online: async () => "o ".repeat(4000) }), { ...input, size: "short", dept: "tech" });
-    expect(only.sections).not.toContain("Who is online");
+    expect(only.sections).not.toContain("Team right now");
     expect(only.sections).toContain("Your tasks");
   });
   it("scrubs secrets, emails and phones from every section", async () => {
@@ -110,7 +110,7 @@ describe("the Films section (kun#449)", () => {
   const films = async () => Array.from({ length: 6 }, (_, i) => `- film${i}: waiting at the look gate for 3 days`).join("\n");
   it("sits after who is online and before knowledge, and is omitted with no films", async () => {
     const r = await buildVoiceBrief(deps({ films }), { ...input, dept: "tech", repo: "kun" });
-    expect(r.sections.join("|")).toBe("Who you are|Company now|Your tasks|Who is online|Films|Knowledge");
+    expect(r.sections.join("|")).toBe("Who you are|Company now|Your tasks|Team right now|Films|Knowledge");
     const none = await buildVoiceBrief(deps({ films: async () => "" }), input);
     expect(none.sections).not.toContain("Films");
     const absent = await buildVoiceBrief(deps(), input);
@@ -129,6 +129,15 @@ describe("the Films section (kun#449)", () => {
     const withFilms = await buildVoiceBrief(deps({ films, search: async () => [], companyState: async () => filler(n) }), short);
     expect(withFilms.sections).not.toContain("Films");
     expect(withFilms.sections).toContain("Your tasks");
-    expect(withFilms.sections).not.toContain("Who is online");
+    expect(withFilms.sections).not.toContain("Team right now");
+  });
+});
+
+describe("onlineText", () => {
+  const m = (name: string, online: boolean, currentTask: string | null = null) => ({ login: name.toLowerCase(), name, departments: ["tech"], online, currentTask }) as never;
+  it("says who is online by itself, so no offline name is read under that heading", async () => {
+    const { onlineText } = await import("./voice-brief");
+    expect(onlineText([m("Sara", false, "mkan#1"), m("Ali", false)])).toBe("Online now: nobody.\nNot online: Sara (on mkan#1), Ali.");
+    expect(onlineText([m("Sara", true), m("Ali", false)])).toBe("Online now: Sara.\nNot online: Ali.");
   });
 });

@@ -95,6 +95,12 @@ export function tasksText(res: TasksResponse): string {
   return [`Sprint: ${res.sprint?.title ?? "none"} · in progress ${res.inProgress}/${res.wipLimit}`, ...(res.mine.length ? res.mine.map(line) : ["No tasks."])].join("\n");
 }
 
+/** The brief's own lines: who is online first and by itself. Under the heading "Who is online", rows ending in "offline" were said as online. */
+export function onlineText(machines: MachineStatus[]): string {
+  const say = (on: boolean) => machines.filter((m) => m.online === on).map((m) => `${m.name}${m.currentTask ? ` (on ${m.currentTask})` : ""}`).join(", ") || "nobody";
+  return machines.length ? `Online now: ${say(true)}.\nNot online: ${say(false)}.` : "No one.";
+}
+
 /** The `team` tool's text. */
 export function teamText(machines: MachineStatus[]): string {
   return machines.map((m) => `- ${m.login} (${m.name}) ${m.departments.join("/")} · ${m.online ? "online" : "offline"}${m.currentTask ? ` · on ${m.currentTask}` : ""}`).join("\n") || "No one.";
@@ -190,7 +196,7 @@ export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInp
   // The short brief is read by the voice, which must not say issue numbers aloud; the full one (pasted into a chat) keeps them.
   const spoken = (t: string | null) => (t && input.size === "short" ? unref(t) : t);
   add("Your tasks", [tasks ? spoken(voiceTasks(tasks, input.size === "short" ? 8 : 20)) : null]);
-  add("Who is online", [spoken(online)]);
+  add("Team right now", [spoken(online)]);
   add("Films", [films]);
 
   const seen = new Set<string>();
@@ -215,7 +221,7 @@ export async function buildVoiceBrief(deps: VoiceBriefDeps, input: VoiceBriefInp
   const k = find("Knowledge");
   while (bytes(renderAll(sections)) > cap && k && k.parts.length) k.parts.pop();
   if (k && !k.parts.length) drop("Knowledge");
-  for (const h of ["Who is online", "Films", "Your tasks"]) if (bytes(renderAll(sections)) > cap) drop(h);
+  for (const h of ["Team right now", "Films", "Your tasks"]) if (bytes(renderAll(sections)) > cap) drop(h);
 
   const brief = cutLines(renderAll(sections), cap);
   return { brief, sections: sections.map((s) => s.heading).filter((h) => brief.includes(`${h}\n`) || brief.endsWith(h)) };
@@ -234,7 +240,7 @@ export function realVoiceBriefDeps(auth: MachineAuth): VoiceBriefDeps {
       return tasksText(res);
     },
     async online(dept) {
-      return teamText((await loadTeam(dept)).machines);
+      return onlineText((await loadTeam(dept)).machines);
     },
     search: (query, limit) => searchChunks({ query, scopes, limit }),
   };
