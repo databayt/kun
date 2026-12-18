@@ -26,11 +26,13 @@ export const MACHINE_PROFILES = [
     "catalog": "all",
     "engine": true,
     "leadOf": [
+      "ceo",
       "tech",
       "vision",
       "desktop",
       "quality",
-      "jobs"
+      "jobs",
+      "product"
     ]
   },
   {
@@ -49,8 +51,10 @@ export const MACHINE_PROFILES = [
     "catalog": "profile",
     "engine": false,
     "leadOf": [
+      "ceo",
       "business",
-      "vision"
+      "vision",
+      "finance"
     ]
   },
   {
@@ -79,7 +83,7 @@ export const MACHINE_PROFILES = [
   },
   {
     "login": "huwaida",
-    "github": "huwaida",
+    "github": "hwydabdalltyf665-source",
     "name": "هويدا",
     "os": "windows",
     "department": "sales",
@@ -142,7 +146,8 @@ export const MACHINE_PROFILES = [
       "marketing",
       "video",
       "content",
-      "voiceover"
+      "voiceover",
+      "script"
     ]
   },
   {
@@ -179,7 +184,8 @@ export const MACHINE_PROFILES = [
     ],
     "repos": [
       "kun",
-      "hogwarts"
+      "hogwarts",
+      "machine"
     ],
     "catalog": "profile",
     "engine": false,
@@ -215,6 +221,12 @@ export const MACHINE_PROFILES = [
 export const DEPARTMENT_PACKS = [
   {
     "name": "business",
+    "repos": [
+      "kun"
+    ]
+  },
+  {
+    "name": "ceo",
     "repos": [
       "kun"
     ]
@@ -278,15 +290,19 @@ export const DEPARTMENT_PACKS = [
 ] as const;
 export const LEADS: Record<string, readonly string[]> = {
   "abdout": [
+    "ceo",
     "tech",
     "vision",
     "desktop",
     "quality",
-    "jobs"
+    "jobs",
+    "product"
   ],
   "abobaker": [
+    "ceo",
     "business",
-    "vision"
+    "vision",
+    "finance"
   ],
   "moutaz": [
     "business"
@@ -300,7 +316,8 @@ export const LEADS: Record<string, readonly string[]> = {
     "marketing",
     "video",
     "content",
-    "voiceover"
+    "voiceover",
+    "script"
   ],
   "samia": [
     "rnd",

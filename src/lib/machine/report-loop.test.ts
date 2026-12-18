@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { MachineAuth } from "./auth";
 import { forward } from "./report-loop";
-import type { Department, Profile } from "./profiles";
+import type { Department } from "./contract";
+import type { Profile } from "./profiles";
 
 const who = (departments: string[] = ["tech"]): MachineAuth => ({
   machineId: "cmabc123-x-12345678",

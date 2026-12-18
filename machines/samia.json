@@ -11,10 +11,11 @@
   ],
   "repos": [
     "kun",
-    "hogwarts"
+    "hogwarts",
+    "machine"
   ],
   "access": {
-    "code": "read",
+    "code": "write",
     "workspace": "write",
     "catalog": "profile",
     "engine": false
