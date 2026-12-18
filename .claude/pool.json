@@ -1,7 +1,7 @@
 {
   "$comment": "Issues the free pool picks up by itself (databayt/kun#427). An issue opts in with the label `pool`, which only a person or session with triage rights can add; its body carries scope, check and the failing test (scripts/issues/ensure.mjs --scope --check --test-file). The picker is .claude/scripts/dispatch/pool.mjs: rules only, no model. It files a child task; the patch that comes back is landed by a person. enabled false = off. shadow true = print what it would pick and do nothing. machine: the one GitHub login whose runner picks. repos: where it may look; allow = folders that reports' fence (scripts/reports/gate.mjs) would otherwise keep for a person.",
   "enabled": true,
-  "shadow": true,
+  "shadow": false,
   "machine": "abdout",
   "repos": {
     "kun": { "allow": [".claude/scripts/", "scripts/"] },
