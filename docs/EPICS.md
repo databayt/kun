@@ -200,11 +200,11 @@
 - [ ] `.claude/settings.local.json` for personal overrides (.gitignore)
 **Points**: 2 | **Priority**: P0 | **Owner**: Abdout
 
-#### Story 7.3: Accessibility Setup for Samia
+#### Story 7.3: Accessibility Setup
 - [ ] Screen reader compatibility verified (VoiceOver, NVDA)
 - [ ] Cowork workflows tested with assistive technology
 - [ ] Keyboard-only navigation confirmed
-**Points**: 2 | **Priority**: P0 | **Owner**: Abdout + Samia
+**Points**: 2 | **Priority**: P0 | **Owner**: Abdout
 
 #### Story 7.4: Role-Based Configurations
 - [ ] Engineer config: full agents, MCPs, CLI

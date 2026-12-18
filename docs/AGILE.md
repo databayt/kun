@@ -57,7 +57,7 @@ Everything that already works stays untouched:
 |------------|--------|-----------|---------------|
 | **Product Owner** | Abdout | Sprint goals, architecture, final approval | `product` agent writes stories and ICE scores; Abdout approves |
 | **QA Lead** | Ali | Judgment QA, client demos, sales pipeline | `quality` agent runs automated QA; Ali does human judgment passes |
-| **Research Lead** | Samia | Vision input, R&D, Kun caretaking | `marketing` agent drafts content; Samia reviews and directs via screen reader |
+| **Research Lead** | Samia | Vision input, R&D, Kun caretaking | `marketing` agent drafts content; Samia reviews and directs |
 | **Operations Lead** | Sedon | Saudi ops, physical tasks, reliable delivery | `ops` agent monitors infrastructure; Sedon executes physical tasks |
 | **Scrum Facilitator** | captain agent | Runs all ceremonies, tracks metrics, generates reports | N/A — IS the AI |
 

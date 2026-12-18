@@ -76,7 +76,7 @@ When this conflicts with short-term gain: we play the long game.
 Bosworth — _empathy is the most important and underrated leadership skill._ Apply it three ways:
 
 - **Customer empathy** — Why does Ahmed actually want Hogwarts? What is his real job-to-be-done?
-- **Teammate empathy** — Samia is blind and uses a screen reader. Sedon is part-time and in Saudi Arabia. Ali carries QA + sales + outreach (overload). These constraints shape the work; ignoring them is a leadership failure.
+- **Teammate empathy** — Sedon is part-time and in Saudi Arabia. Ali carries QA + sales + outreach (overload). These constraints shape the work; ignoring them is a leadership failure.
 - **Founder empathy** — Abdout is the bottleneck. Protecting his time and energy is a strategic action, not a vanity.
 
 When this conflicts with efficiency: empathy wins.

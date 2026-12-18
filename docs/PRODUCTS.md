@@ -61,7 +61,7 @@ Standalone macOS/Windows application.
 | **Code tab**          | Full Claude Code in visual UI | Visual diff review              |
 | **Multiple sessions** | Side-by-side sessions         | Parallel workstreams            |
 | **Scheduled tasks**   | Recurring local tasks         | Daily builds                    |
-| **Voice mode**        | Spoken interaction            | Accessibility for Samia         |
+| **Voice mode**        | Spoken interaction            | Accessibility                   |
 
 ---
 

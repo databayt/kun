@@ -218,15 +218,7 @@
         "content": "high",
         "operations": "medium"
       },
-      "accessibility": {
-        "blind": true,
-        "screen_reader_user": true,
-        "primary_screen_reader": "Unknown (likely NVDA on Windows)",
-        "workflow_implications": "Voice-first interaction preferred. UI changes must pass screen-reader testing. Documents must be properly headed (markdown headings, semantic HTML)."
-      },
-      "blockers": [
-        "Some Anthropic product UIs not fully screen-reader-friendly"
-      ],
+      "blockers": [],
       "device": "Dell Windows, iPhone 13 Mini",
       "background": "Most talented and gifted on the team — reads books on sharing economy and startups",
       "activity_evidence": "git log --since=2026-10-25 across the repos under /Users/abdout: 0 commits under this identity; cron jobs in aware.md are owned by the engine, not people",

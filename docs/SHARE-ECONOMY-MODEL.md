@@ -71,7 +71,6 @@ The doctrine you are reading does not invent anything new. It names what already
 | [`hogwarts/content/docs-en/shared-economy.mdx`](https://github.com/databayt/hogwarts/blob/main/content/docs-en/shared-economy.mdx)                                     | Operational CU spec — measurement, anti-gaming, governance.   |
 | [`hogwarts/LICENSE`](https://github.com/databayt/hogwarts/blob/main/LICENSE) + [`docs/LICENSING.md`](https://github.com/databayt/hogwarts/blob/main/docs/LICENSING.md) | SSPL dual-license — the structural enforcement.               |
 | `.claude/memory/hiring.md` line 6                                                                                                                                      | Current compensation: $0 cash / all equity / sweat / CU.      |
-| `.claude/memory/1on1/samia.md`                                                                                                                                         | Samia owns the Q3 2026 operational framework.                 |
 
 ### The bridge to the references
 
@@ -566,7 +565,6 @@ The `CEO-OS.md` Part VII "Reading order" 12-week founder reading list (Grove →
 - `CEO-OS.md` Part V (Founder canon, Section I added) — the bibliography that includes this doctrine's references.
 - `CEO-OS.md` Part III Helmer's 7 Powers — the Counter-Positioning argument.
 - `.claude/memory/decisions/2026-05-12-share-economy-doctrine.md` — the Type-1 decision entry for this doctrine.
-- `.claude/memory/1on1/samia.md` — Samia's R&D mandate, including the Q3 2026 operational framework.
 - `.claude/memory/hiring.md` — the equity / sweat / CU compensation phase; references the future `databayt/revenue` repo.
 
 ### Across databayt repos

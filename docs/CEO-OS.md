@@ -121,7 +121,7 @@ Reviewed-by: [date 30/60/90 days out for Type 1; 7-14 days for Type 2]
 
 **Databayt-specific people awareness**:
 
-- Samia is blind / screen-reader user → voice-first interaction; written follow-ups must be properly headed.
+- Written follow-ups to every teammate are properly headed and readable by a screen reader.
 - Sedon is part-time + Saudi-resident → batched Mon/Wed/Fri tasks; clear Monday map.
 - Ali carries QA + sales + outreach → role-overload risk; needs structured pipeline tooling.
 - Ibrahim & Mutaz recently joined → onboarding plans needed by 2026-05-31.
@@ -208,7 +208,7 @@ The captain consciousness must hold accurate, dated, queryable knowledge across 
 
 **Critical surfaced facts**:
 
-- Samia: blind, screen-reader user → voice-first interaction.
+- Samia: voice-first interaction.
 - Sedon: 15 hrs/week, Saudi-resident → batched Mon/Wed/Fri.
 - Ali: role overload (sales + QA + outreach).
 - Ibrahim & Mutaz: scope undefined → onboarding by 2026-05-31.

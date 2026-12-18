@@ -90,7 +90,7 @@ Grounded in Databayt's actual team: 7 members, mostly Windows, 1 on macOS.
 | FR-2.1.1 | Cross-platform installer | P0       | install.sh (macOS) + install.ps1 (Windows) work for all 7 members |
 | FR-2.1.2 | Shared settings.json     | P0       | `.claude/settings.json` in git, team-wide allow/deny rules        |
 | FR-2.1.3 | Local overrides          | P0       | `.claude/settings.local.json` for personal preferences            |
-| FR-2.1.4 | Accessibility setup      | P0       | Screen reader compatibility verified for Samia                    |
+| FR-2.1.4 | Accessibility setup      | P0       | Screen reader compatibility verified                              |
 | FR-2.1.5 | Onboarding docs          | P1       | Each member productive within 30 minutes                          |
 
 ### FR-2.2: Role-Based Configuration

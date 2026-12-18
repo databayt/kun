@@ -74,7 +74,7 @@ Log the decision, log the expected outcome, log the actual outcome 30 days later
 
 > _"Empathy is the most important and underrated leadership skill."_ — Andrew Bosworth
 
-Customer empathy → JTBD. Teammate empathy → accessibility (Samia screen-reader, Sedon part-time Saudi, Ali overload). Founder empathy → Abdout's time and energy are strategic resources.
+Customer empathy → JTBD. Teammate empathy → accessibility and real constraints (Sedon part-time Saudi, Ali overload). Founder empathy → Abdout's time and energy are strategic resources.
 
 ### 10. Hire for talent density; ask the keeper test
 
