@@ -35,6 +35,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { calendarMatcher, cronMatcher, nextFire } from './supervise.mjs';
+import { PURPOSES } from './job-purposes.mjs';
 
 export const JOBS_VERSION = '1';
 export const CORE = new Set(['supervisor', 'ai.hermes.gateway']); // pausing these would blind or stop the engine
@@ -312,53 +313,7 @@ const prettyRoute = (path) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-/** Built-in one-liners for the jobs that have no `purpose` in engine.json (engine.json wins). */
-export const PURPOSES = {
-  jobs: 'Income loop: opportunities for Abdout and Databayt',
-  funnel: 'Funnel loop: qualify, nurture and follow up replied leads',
-  textbook: 'Textbook PDF to Markdown conversion loop',
-  disk: 'Hourly disk guard: prunes by free-space tier, lists repos at risk',
-  maintain: 'Daily engine maintenance and health digest',
-  'social-drafts': 'Drains the social draft queue',
-  'social-nudge': 'Daily nudge about social drafts waiting for review',
-  'social-seed': 'Weekly seeding of social drafts',
-  'social-digest': 'Weekly social digest',
-  domains: 'Weekly domain and mail health probe',
-  'twenty-backup': 'Backup of the Twenty CRM',
-  'mkan-crm-hygiene': 'mkan CRM hygiene pass',
-  'mkan-crm-sync-up': 'mkan CRM sync-up, hourly',
-  'mkan-home-sweep': 'mkan home intake sweep',
-  'mkan-monetize-snapshot': 'mkan monetize snapshot, hourly',
-  'mkan-master-sweep': 'mkan mastering queue sweep',
-  'mkan-mastering-reconcile': 'mkan mastering reconcile',
-  'mkan-mastering-webhook': 'mkan mastering webhook server',
-  'support:ingest': 'Support desk ingest from school WhatsApp groups',
-  'team-loop': 'Team WhatsApp group loop: read, file tasks, answer tags',
-  'team-digest': 'Team group digest at 18:00 Sudan time',
-  aware: 'Refreshes the live state in aware.md',
-  'sales-daily': 'Sales department daily loop',
-  'sales-weekly': 'Sales department weekly loop',
-  'sales-funding': 'Sales: draws the sponsor and funding proposal, sends nothing',
-  'sales-businesses': 'Sales: drafts Databayt\'s business first touches, sends nothing',
-  'sales-hosts': 'Sales: drafts Mkan host first touches, sends nothing',
-  'sales-sync': 'Sales: pushes state, applies approvals and teammates\' job requests',
-  'captain-weekly': 'Captain weekly plan',
-  'chrome-vault': 'Session-vault Chrome on :9222',
-  'remote-control': 'Remote-control server for devices',
-  presence: 'Presence loop that holds the Mac awake as a server',
-  supervisor: 'Job supervisor: re-fires, heals and escalates (core)',
-  'ai.hermes.gateway': 'Hermes gateway: runs every Hermes cron (core)',
-  omniroute: 'OmniRoute model router on :20128',
-  'twenty-tunnel': 'SSH tunnel to the Twenty CRM on Hetzner (:3100)',
-  'tiktok-chrome': 'Headless Chrome for the TikTok jobs on :9223',
-  'video-gates': 'Video: films waiting on a human gate, oldest first',
-  'video-ready': 'Video: readiness of the tools, browsers and disk',
-  'video-cdn': 'Video: shipped films and tutorial clips answer on the CDN',
-  'video-prune': 'Video: lists local video files safe to delete (deletes only on a confirm)',
-  'dispatch-runner': 'Runs queued dispatch tasks',
-  'brain-sync': 'Syncs the company brain for the Machine app',
-  'knowledge-sync': 'Syncs the knowledge base',
-};
+export { PURPOSES };
 
 // ── the catalog (pure: every input is passed in) ───────────────────────────────────────────────
 /**

@@ -73,7 +73,7 @@ import path from "node:path"
 import { spawn, spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { loadSprints, currentSprint } from "./sprint.mjs"
-import { PURPOSES } from "./jobs.mjs"
+import { PURPOSES } from "./job-purposes.mjs"
 import { compile as compileCompany } from "./company-brief.mjs"
 
 const SELF = fileURLToPath(import.meta.url)
