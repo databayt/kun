@@ -52,8 +52,8 @@ test("format: plain lines a person can read", () => {
   assert.match(out, /openrouter\s+40 of 50 requests left/);
   assert.match(out, /nvidia\s+no daily meter/);
   assert.match(out, /gemini\s+exhausted/);
-  assert.match(out, /24 h: 3 runs, 2 ok, 1 proven, 3000 tokens, \$0/);
-  assert.match(out, /7 days: 4 runs, 3 ok, 2 proven, 4000 tokens, \$0/);
+  assert.match(out, /24 h: 3 runs, 2 ok, 1 proven, 3,000 tokens, \$0/);
+  assert.match(out, /7 days: 4 runs, 3 ok, 2 proven, 4,000 tokens, \$0/);
 });
 
 test("a connected source with nothing left is spent, not usable", () => {

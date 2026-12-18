@@ -112,6 +112,7 @@ export function credit({ harvest, runs = [], now = Date.now() } = {}) {
 
 export function format(c) {
   if (!c || typeof c !== "object") return "credit: closed";
+  const num = (n) => (typeof n === "number" && !isNaN(n) ? n.toLocaleString("en-US") : n);
   const lines = [];
   lines.push(`credit: ${c.open ? "open" : "closed"}`);
   lines.push("sources:");
@@ -119,8 +120,8 @@ export function format(c) {
     let detail = "";
     if (s.usable) {
       if (s.left && (s.left.remaining !== undefined || s.left.limit !== undefined)) {
-        const rem = s.left.remaining !== undefined ? s.left.remaining : "?";
-        const lim = s.left.limit !== undefined ? s.left.limit : "?";
+        const rem = s.left.remaining !== undefined ? num(s.left.remaining) : "?";
+        const lim = s.left.limit !== undefined ? num(s.left.limit) : "?";
         const unit = s.left.unit || "requests";
         detail = `${rem} of ${lim} ${unit} left`;
       } else {
@@ -133,8 +134,8 @@ export function format(c) {
   }
   const d = c.day || {};
   const w = c.week || {};
-  lines.push(`24 h: ${d.runs || 0} runs, ${d.ok || 0} ok, ${d.proven || 0} proven, ${d.tokens || 0} tokens, \$${d.cost_usd || 0}`);
-  lines.push(`7 days: ${w.runs || 0} runs, ${w.ok || 0} ok, ${w.proven || 0} proven, ${w.tokens || 0} tokens, \$${w.cost_usd || 0}`);
+  lines.push(`24 h: ${d.runs || 0} runs, ${d.ok || 0} ok, ${d.proven || 0} proven, ${num(d.tokens || 0)} tokens, \$${d.cost_usd || 0}`);
+  lines.push(`7 days: ${w.runs || 0} runs, ${w.ok || 0} ok, ${w.proven || 0} proven, ${num(w.tokens || 0)} tokens, \$${w.cost_usd || 0}`);
   return lines.join("\n");
 }
 
