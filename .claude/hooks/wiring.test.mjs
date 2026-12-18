@@ -27,10 +27,10 @@ after(() => fs.rmSync(root, { recursive: true, force: true }));
 const env = { ...process.env, HOME: slash(home), USERPROFILE: home, CLAUDE_PROJECT_DIR: slash(project), KUN_DIR: slash(KUN), GH_TOKEN: "", GITHUB_TOKEN: "" };
 delete env.KUN_HEADLESS;
 
-function fire(command, payload) {
+function fire(command, payload, extra = {}) {
   const t0 = Date.now();
   return new Promise((resolve) => {
-    const c = spawn("bash", ["-c", command], { env, cwd: project });
+    const c = spawn("bash", ["-c", command], { env: { ...env, ...extra }, cwd: project });
     let out = "";
     let err = "";
     c.stdout.on("data", (d) => (out += d));
@@ -114,4 +114,13 @@ test("the router reads a prompt", async () => {
   const r = await fire(guard("block-context"), PAYLOAD.UserPromptSubmit);
   assert.equal(r.code, 0);
   assert.equal(r.err, "");
+});
+
+test("a Kun terminal tab starts knowing the sprint, and a free model is never given it", async () => {
+  const file = path.join(root, "session.md");
+  fs.writeFileSync(file, "Company context: sprint 4\n");
+  const start = (extra) => fire(guard("session-aware"), PAYLOAD.SessionStart, { KUN_SESSION_BRIEF: slash(file), ANTHROPIC_BASE_URL: "", ...extra });
+  const [own, free, headless] = await Promise.all([start({}), start({ ANTHROPIC_BASE_URL: "http://127.0.0.1:1" }), start({ KUN_HEADLESS: "1" })]);
+  assert.match(own.out, /sprint 4/);
+  assert.doesNotMatch(free.out + headless.out, /sprint 4/);
 });

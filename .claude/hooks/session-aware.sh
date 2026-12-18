@@ -9,6 +9,12 @@
 
 [ -n "${KUN_HEADLESS:-}" ] && exit 0   # headless `claude -p` (kun-claude.sh): nobody reads a brief
 
+# A terminal tab of the Kun app (terminal/brief.rs): the sprint and this computer's memory, as a new chat gets them.
+# Memory can be private: it goes to the person's own Claude only, never to a free model behind another base URL.
+if [ -n "${KUN_SESSION_BRIEF:-}" ] && [ -f "$KUN_SESSION_BRIEF" ] && [ -z "${ANTHROPIC_BASE_URL:-}" ]; then
+    head -c 4000 "$KUN_SESSION_BRIEF"; echo
+fi
+
 KUN="${KUN_DIR:-$HOME/kun}"
 AWARE="$KUN/.claude/scripts/aware.mjs"
 if command -v node >/dev/null 2>&1 && [ -f "$AWARE" ]; then
