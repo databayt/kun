@@ -121,6 +121,35 @@ kun-dispatch send "Fix the rounding in pct()" --in databayt/hogwarts \
 
 A runner picks it up within two minutes, works in a copy, and comments with the check's result and the patch's path. The issue gets `status:review` and stays open until a person lands the patch. See [Dispatch](/docs/machine/dispatch#proved-work).
 
+## By itself
+
+An issue that carries its own failing test is picked up without anyone sending it. Write the test in your checkout, then file it:
+
+```bash
+node scripts/issues/ensure.mjs --repo hogwarts --type bug --title "pct() rounds down" \
+  --scope src/lib/coupon.ts --test-file src/tests/lib/coupon.test.ts \
+  --check "npx vitest run src/tests/lib/coupon.test.ts"
+```
+
+The test travels inside the issue, so nothing broken lands on main. The issue gets the label `pool`. Every ten minutes the runner on one Mac looks, and files at most one child task. When the patch is ready:
+
+```bash
+kun-dispatch land kun#503             # applies the patch, runs the check, commits nothing
+kun-dispatch landed kun#503 <sha>     # after you read, commit and push it
+```
+
+| Rule | Value |
+| --- | --- |
+| A day | 3 picks, and none while 3 patches wait to be read |
+| Size | 3 files, each named in full |
+| Proof | The test must fail before the work, and the worker may not change it |
+| Never | Issues labelled `report` or `data:private`, files for auth, money, the database or the build |
+| Who | The author needs write access to the repo |
+
+`kun-dispatch pool` shows what would be picked now and why the rest would not. The switch, the limits and the repos are in `.claude/pool.json`; `"enabled": false` turns it off. No model decides anything here: the rules are `.claude/scripts/dispatch/pool.mjs`.
+
+Before you file one, check that the tests do not contradict each other. Two of the first five tasks had a test that could not pass.
+
 ## Limits
 
 The account behind our Cloudflare token is on Workers Paid, so Workers AI never refuses past the free 10,000 neurons a day: it bills $0.011 per 1,000 neurons. With dead models ahead of it in every class, Cloudflare quietly carried most of the traffic and cost about $25 between 24 Nov and 8 Dec while the ledger said 0 ([decision](https://github.com/databayt/kun/blob/main/.claude/memory/decisions/2026-12-09-pool-limits-cloudflare-free-only.md)). Two stops now hold it at the free allowance:
