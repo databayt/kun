@@ -3,6 +3,7 @@ import type { TalkEvent } from "@/lib/machine/contract";
 import { prismaFrontStore } from "@/lib/machine/front-store";
 import { realStream, runTalk } from "@/lib/machine/talk";
 import { shortBrief } from "@/lib/machine/talk-brief";
+import { lookupFor } from "@/lib/machine/talk-lookup";
 import { questionNotes } from "@/lib/machine/talk-place";
 
 /**
@@ -54,6 +55,7 @@ export async function POST(request: Request): Promise<Response> {
   const raw: unknown = await request.json().catch(() => undefined);
 
   const env = process.env;
+  // Looking things up mid-answer (kun#491): TALK_LOOKUP=on for everyone; the header asks for it on one turn, so it can be timed first.
   const events = runTalk(
     {
       env,
@@ -62,6 +64,7 @@ export async function POST(request: Request): Promise<Response> {
       now: () => new Date(),
       brief: (who, seen) => shortBrief(auth, who, BRIEF_BUDGET_MS, seen),
       context: (q) => questionNotes(auth, q.text, q.place),
+      lookup: env.TALK_LOOKUP === "on" || request.headers.get("x-kun-try") === "lookup" ? lookupFor(auth) : undefined,
       arrived,
       authMs,
       inst,

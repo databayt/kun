@@ -10,6 +10,15 @@ import { capNow, nowBlock } from "./films";
 import { screenBlock, chatCount } from "./talk-screen";
 import { whereLine } from "./talk-where";
 import type { Place } from "./talk-where";
+import {
+  LOOKUP_RULE,
+  TALK_LOOKUP_BY_MS,
+  TALK_LOOKUP_ROUNDS,
+  dataFrame,
+  filler,
+  runLookups,
+} from "./talk-read";
+import type { Lookup, ToolAsk } from "./talk-read";
 import Anthropic from "@anthropic-ai/sdk";
 import { DEPARTMENTS, SUBDEPARTMENTS, talkRequestSchema } from "./contract";
 import type {
@@ -81,7 +90,7 @@ export interface TalkStreamEvent {
   type: string;
   message?: { usage?: Usage | null };
   index?: number;
-  content_block?: { type: string; name?: string };
+  content_block?: { type: string; name?: string; id?: string };
   delta?: {
     type?: string;
     text?: string;
@@ -127,6 +136,10 @@ export interface TalkDeps {
   clock?: () => number;
   /** This instance's count of talk requests (this one included) and the ms since its first: only for the `timing` event. */
   inst?: { n: number; age: number };
+  /** The read tools of the kun registry as this member (kun#491). Absent: the turn is the single call it always was. */
+  lookup?: Lookup;
+  /** An index below n, for the short sentence said when a lookup starts (default random); tests pass a fixed one. */
+  pick?: (n: number) => number;
 }
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
@@ -173,6 +186,7 @@ export function buildTalkParams(
   place?: Place,
   now?: string | null,
   screen?: string | null,
+  lookup?: Lookup | null,
 ): Record<string, unknown> {
   const hints = [
     lang
@@ -191,7 +205,7 @@ export function buildTalkParams(
     // (tools, instructions, place, brief: 2,921 tokens) marked: the model's first word came no sooner on a cache read
     // (median 8 ms later), and 64 ms later on the turn that wrote it. The cost it would save is a fraction of a cent a day.
     system: [
-      [TALK_SYSTEM, ...hints].join(" "),
+      [TALK_SYSTEM, ...(lookup ? [LOOKUP_RULE] : []), ...hints].join(" "),
       brief?.trim()
         ? `Company context (may be out of date): ${brief.trim()}`
         : "",
@@ -208,7 +222,7 @@ export function buildTalkParams(
       .filter(Boolean)
       .join("\n\n"),
     messages: withScreen(withNow(messages, now), screen),
-    tools: [HANDOFF_TOOL],
+    tools: lookup ? [HANDOFF_TOOL, ...lookup.tools] : [HANDOFF_TOOL],
     stream: true,
   };
 }
@@ -262,6 +276,7 @@ export async function* runTalk(
 
   const open = deps.stream();
   if (!open) return yield err("off");
+  const lookup = deps.lookup?.tools.length ? deps.lookup : null;
 
   // The brief and the question's own knowledge are fetched together; each has its own limit and neither fails a turn.
   const gaveUp = new Set<string>();
@@ -351,6 +366,7 @@ export async function* runTalk(
     { sub: input.sub, block: input.block },
     input.now === undefined ? null : scrub(input.now),
     screenBlock(onScreen, scrub),
+    lookup,
   );
   const estimate = estimateMicro(bytes(JSON.stringify(params)));
   const now = deps.now().toISOString();
@@ -389,12 +405,11 @@ export async function* runTalk(
     return (note(dayOk ? "capped" : "daily"), yield err("cap"));
   }
 
-  const usage: Usage = {};
-  let seenUsage = false;
-  let tool: { json: string } | null = null;
-  let sawEvent = false;
+  const usage: Usage = {}; // the first call's: the `timing` event reads it
   let stop: string | null = null;
-  let said = false;
+  let said = false; // the model's own words (or a handoff): the filler never counts
+  let spoken = false; // anything out loud this turn, the filler included
+  let said0 = null as string | null; // the filler, once spoken
   // Measured when the first word is about to go out, and sent right after it: the word never waits for the numbers.
   let timing: TalkTiming | null = null;
   const firstWord = (): TalkTiming | null => {
@@ -421,36 +436,72 @@ export async function* runTalk(
     };
     return timing;
   };
-  try {
-    const events = await opening;
+
+  // One model call's stream. Text and a handoff go out as they arrive. A read tool is only collected here: it is run after the
+  // call ends. A handoff is honoured in the FIRST call only: it has seen no tool result, so it can only come from the person's words.
+  type Block =
+    | { t: "text"; text: string }
+    | { t: "tool"; id: string; name: string; json: string; sent: boolean };
+  interface Call {
+    usage: Usage;
+    seen: boolean;
+    sawEvent: boolean;
+    stop: string | null;
+    blocks: Block[];
+  }
+  const readable = new Set(lookup?.tools.map((t) => t.name));
+  const consume = async function* (
+    events: AsyncIterable<TalkStreamEvent>,
+    c: Call,
+    first: boolean,
+    mayLookup: boolean,
+  ): AsyncGenerator<TalkEvent> {
+    let cur: Block | null = null;
     for await (const ev of events) {
-      sawEvent = true;
+      c.sawEvent = true;
       if (ev.type === "message_start" && ev.message?.usage) {
-        Object.assign(usage, ev.message.usage);
-        seenUsage = true;
+        Object.assign(c.usage, ev.message.usage);
+        c.seen = true;
       } else if (ev.type === "message_delta") {
-        if (ev.delta?.stop_reason) stop = ev.delta.stop_reason;
+        if (ev.delta?.stop_reason) c.stop = ev.delta.stop_reason;
         if (ev.usage) {
-          Object.assign(usage, ev.usage);
-          seenUsage = true;
+          Object.assign(c.usage, ev.usage);
+          c.seen = true;
         }
       } else if (ev.type === "content_block_start") {
-        tool =
-          ev.content_block?.type === "tool_use" &&
-          ev.content_block.name === "handoff"
-            ? { json: "" }
-            : null;
+        const b = ev.content_block;
+        if (b?.type === "tool_use") {
+          cur = { t: "tool", id: b.id || `call_${c.blocks.length}`, name: b.name ?? "", json: "", sent: false };
+          c.blocks.push(cur);
+          // A lookup is starting and nothing has been said: say one short sentence now, so the wait is not silence.
+          if (mayLookup && !spoken && readable.has(cur.name)) {
+            const f = filler(lang, deps.pick ?? Math.random);
+            spoken = true;
+            said0 = f;
+            const t = firstWord();
+            yield { type: "delta", text: `${f} ` }; // the app voices a sentence only when a space follows it
+            if (t) yield t;
+          }
+        } else cur = b?.type === "text" ? { t: "text", text: "" } : null;
+        if (cur?.t === "text") c.blocks.push(cur);
       } else if (ev.type === "content_block_delta") {
         if (ev.delta?.type === "text_delta" && ev.delta.text) {
+          if (cur?.t !== "text") {
+            cur = { t: "text", text: "" };
+            c.blocks.push(cur);
+          }
+          cur.text += ev.delta.text;
           said = true;
-          const first = firstWord();
+          spoken = true;
+          const t = firstWord();
           yield { type: "delta", text: ev.delta.text };
-          if (first) yield first;
-        } else if (ev.delta?.type === "input_json_delta" && tool)
-          tool.json += ev.delta.partial_json ?? "";
-      } else if (ev.type === "content_block_stop" && tool) {
-        const pending = tool;
-        tool = null;
+          if (t) yield t;
+        } else if (ev.delta?.type === "input_json_delta" && cur?.t === "tool")
+          cur.json += ev.delta.partial_json ?? "";
+      } else if (ev.type === "content_block_stop" && cur?.t === "tool") {
+        const pending = cur;
+        cur = null;
+        if (pending.name !== "handoff" || !first) continue;
         try {
           const v = JSON.parse(pending.json || "{}") as {
             dept?: unknown;
@@ -459,46 +510,134 @@ export async function* runTalk(
           const dept = handoffDept(v.dept);
           if (dept && typeof v.text === "string" && v.text.trim()) {
             said = true;
-            const first = firstWord();
+            spoken = true;
+            pending.sent = true;
+            const t = firstWord();
             yield { type: "handoff", dept, text: v.text.trim() };
-            if (first) yield first;
+            if (t) yield t;
           }
         } catch {
           // a malformed tool call is dropped: the spoken sentence already went out
         }
       }
     }
-  } catch (error) {
-    const f = classify(error);
-    if (f.released && !sawEvent) {
-      await settle(0);
-      await giveBackDay();
+  };
+
+  // Every call reserves its own estimate and settles its own cost on the month row; the day was counted once, at the first.
+  const callCost = (c: Call, est: number) => (c.seen ? costMicro(c.usage) : est);
+  const lookups = { rounds: 0, calls: 0, missed: 0 };
+  let total = { cost: 0, inTokens: 0, outTokens: 0, cacheRead: 0, cacheWrite: 0 };
+  const wire: { role: string; content: unknown }[] = [...(params.messages as { role: string; content: unknown }[])];
+  let callParams = params;
+  let callEst = estimate;
+  let opened = opening;
+  let finalCall = !lookup;
+  for (let n = 0; ; n++) {
+    const c: Call = { usage: n === 0 ? usage : {}, seen: false, sawEvent: false, stop: null, blocks: [] };
+    try {
+      yield* consume(await opened, c, n === 0, !finalCall);
+    } catch (error) {
+      const f = classify(error);
+      if (f.released && !c.sawEvent) {
+        if (n === 0) {
+          await settle(0);
+          await giveBackDay();
+        } else await deps.store.adjustMonth(monthKey, -callEst).catch(() => undefined);
+      }
+      if (f.reason === "billing")
+        await deps.store.closeMonth(monthKey).catch(() => undefined);
+      note(f.reason, { status: f.status, estimate: callEst, ...(n ? { round: n } : {}) });
+      return yield err(f.reason === "billing" ? "billing" : "model_error");
     }
-    if (f.reason === "billing")
-      await deps.store.closeMonth(monthKey).catch(() => undefined);
-    note(f.reason, { status: f.status, estimate });
-    return yield err(f.reason === "billing" ? "billing" : "model_error");
+    const cost = callCost(c, callEst);
+    if (c.seen) await deps.store.adjustMonth(monthKey, cost - callEst).catch(() => undefined);
+    total = {
+      cost: total.cost + cost,
+      inTokens: total.inTokens + (c.usage.input_tokens ?? 0),
+      outTokens: total.outTokens + (c.usage.output_tokens ?? 0),
+      cacheRead: total.cacheRead + (c.usage.cache_read_input_tokens ?? 0),
+      cacheWrite: total.cacheWrite + (c.usage.cache_creation_input_tokens ?? 0),
+    };
+    stop = c.stop;
+
+    // Another lookup round, or the answer is whatever this call said.
+    const asks: ToolAsk[] = c.blocks.filter((b): b is Extract<Block, { t: "tool" }> => b.t === "tool" && b.name !== "handoff");
+    if (finalCall || !lookup || !asks.length) break;
+    // What was said before the lookup is voiced now, not glued to the answer: the app waits for the space after a sentence.
+    if (c.blocks.some((b) => b.t === "text" && b.text.trim())) yield { type: "delta", text: " " };
+    lookups.rounds += 1;
+    lookups.calls += Math.min(asks.length, 3);
+    const results = await runLookups(lookup, asks);
+    lookups.missed += results.filter((r) => r.isError).length;
+    // The next call: what the model said and asked, the tool_results first, then one line saying they are data.
+    const tools = c.blocks.filter((b): b is Extract<Block, { t: "tool" }> => b.t === "tool");
+    const said1 = c.blocks.some((b) => b.t === "text" && b.text.trim()) ? null : said0;
+    wire.push(
+      {
+        role: "assistant",
+        content: [
+          ...(said1 ? [{ type: "text", text: said1 }] : []),
+          ...c.blocks.flatMap((b) => (b.t === "text" && b.text.trim() ? [{ type: "text", text: b.text }] : [])),
+          ...tools.map((b) => ({ type: "tool_use", id: b.id, name: b.name, input: safeJson(b.json) })),
+        ],
+      },
+      {
+        role: "user",
+        content: [
+          ...tools.map((b) => {
+            const r = results.find((x) => x.id === b.id);
+            const content = b.name === "handoff" ? (b.sent ? "Sent." : "Not sent.") : (r?.content ?? "Not run.");
+            return { type: "tool_result", tool_use_id: b.id, content, ...(r?.isError || (b.name === "handoff" && !b.sent) ? { is_error: true } : {}) };
+          }),
+          { type: "text", text: dataFrame(said0) },
+        ],
+      },
+    );
+    finalCall = lookups.rounds >= TALK_LOOKUP_ROUNDS || clock() - started > TALK_LOOKUP_BY_MS;
+    callParams = {
+      ...params,
+      messages: [...wire],
+      tools: lookup.tools,
+      ...(finalCall ? { tool_choice: { type: "none" } } : {}),
+    };
+    callEst = estimateMicro(bytes(JSON.stringify(callParams)));
+    const ok = await deps.store.reserveMonth(monthKey, callEst, cap).catch(() => null);
+    if (ok === null) return (note("ledger"), yield err("model_error"));
+    if (!ok) return (note("capped", { round: n + 1 }), yield err("cap"));
+    opened = open(callParams, { timeout: TALK_TIMEOUT_MS, signal: abort.signal });
+    opened.catch(() => undefined);
   }
 
-  const cost = seenUsage ? costMicro(usage) : estimate;
-  if (seenUsage) await settle(cost);
+  const cost = total.cost;
   // A reply with nothing in it (a refusal, a cut-off before the first word) is an error, not silence: the app answers on-device.
   if (!said) return (note("empty", { cost, stop }), yield err("model_error"));
   note("ok", {
     cost,
     estimate,
-    inTokens: usage.input_tokens ?? null,
-    outTokens: usage.output_tokens ?? null,
-    cacheRead: usage.cache_read_input_tokens ?? 0,
-    cacheWrite: usage.cache_creation_input_tokens ?? 0,
+    inTokens: total.inTokens || (usage.input_tokens ?? null),
+    outTokens: total.outTokens || (usage.output_tokens ?? null),
+    cacheRead: total.cacheRead,
+    cacheWrite: total.cacheWrite,
     t: (timing as TalkTiming | null)?.ms ?? null,
     brief: briefCode,
     notes: notesCode,
     inst: deps.inst ?? null,
     chat: chatCount(onScreen, scrub),
     stop,
+    // Counts only: never a tool's arguments or result.
+    ...(lookups.rounds ? lookups : {}),
   });
   yield { type: "done" };
+}
+
+/** A tool call's arguments as the object the API wants back; a broken one is {}. */
+function safeJson(json: string): Record<string, unknown> {
+  try {
+    const v: unknown = JSON.parse(json || "{}");
+    return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
 }
 
 /** The real client: the front lane's own key, never the plain one; no retries (the app falls back to the on-device model). */

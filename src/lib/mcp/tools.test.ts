@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { searchChunks, readPath } = vi.hoisted(() => ({ searchChunks: vi.fn(async (_o: unknown) => []), readPath: vi.fn(async (..._a: unknown[]) => null) }));
 vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/knowledge/store", () => ({ AREAS: ["docs", "memory", "support", "code"], searchChunks, readPath }));
+vi.mock("@/lib/delivery", () => ({ getDelivery: vi.fn() }));
+vi.mock("@/lib/machine/github", () => ({ departmentBoard: vi.fn() }));
 vi.mock("@/lib/machine/views", () => ({ loadTasks: vi.fn(), loadTeam: vi.fn(), isViewError: () => false }));
 
 import type { MachineAuth } from "@/lib/machine/auth";
@@ -24,10 +26,10 @@ describe("scope filtering", () => {
   });
   it("bots see only the knowledge tools; members see everything", () => {
     expect(toolsFor(bot).map((t) => t.name)).toEqual(["search_knowledge", "read_doc", "search_kb", "find_route", "search_code", "get_video"]);
-    expect(toolsFor(member).map((t) => t.name)).toEqual(["search_knowledge", "read_doc", "company_state", "my_tasks", "team", "propose_fact", "search_kb", "find_route", "search_code", "get_video", "list_cases", "get_case", "open_case"]);
+    expect(toolsFor(member).map((t) => t.name)).toEqual(["search_knowledge", "read_doc", "company_state", "my_tasks", "team", "propose_fact", "open_issues", "crm", "deploys", "search_kb", "find_route", "search_code", "get_video", "list_cases", "get_case", "open_case"]);
   });
   it("a bot calling a team tool gets an unknown-tool error", async () => {
-    for (const name of ["company_state", "my_tasks", "team", "propose_fact"]) await expect(createServer(bot).callTool(name, {})).rejects.toThrow();
+    for (const name of ["company_state", "my_tasks", "team", "propose_fact", "open_issues", "crm", "deploys"]) await expect(createServer(bot).callTool(name, {})).rejects.toThrow();
   });
   it("searches pass the principal's scopes to the store", async () => {
     await createServer(bot).callTool("search_knowledge", { query: "رسوم", limit: 3 });

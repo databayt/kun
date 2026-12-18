@@ -11,6 +11,7 @@ import { isViewError, loadTasks, loadTeam } from "@/lib/machine/views";
 import { DEPARTMENTS } from "@/lib/machine/contract";
 import { companyStateText, tasksText, teamText } from "@/lib/machine/voice-brief";
 import { UnknownToolError, textResult } from "./protocol";
+import { READ_TOOLS } from "./read/tools";
 import { SUPPORT_TOOLS, canSeeCases } from "./support/tools";
 import type { Server, ToolDef, ToolResult } from "./protocol";
 
@@ -18,7 +19,7 @@ export type Principal = { kind: "member"; auth: MachineAuth } | { kind: "bot"; s
 
 export const SERVER_INFO = { name: "kun", version: "1.0.0" };
 export const INSTRUCTIONS =
-  "Databayt's company knowledge and live state. Before answering any question about databayt, its products (hogwarts, mkan, kun, souq, shifa), people, prices, decisions or how things work, call search_knowledge first, read the best hits with read_doc, and cite the sources (path or url) in your answer. If nothing relevant comes back, say so instead of guessing. Team members also have company_state, my_tasks, team and propose_fact.";
+  "Databayt's company knowledge and live state. Before answering any question about databayt, its products (hogwarts, mkan, kun, souq, shifa), people, prices, decisions or how things work, call search_knowledge first, read the best hits with read_doc, and cite the sources (path or url) in your answer. If nothing relevant comes back, say so instead of guessing. Team members also have company_state, my_tasks, team, open_issues, crm, deploys and propose_fact.";
 
 /** The chunk scopes a principal may read. */
 export function allowedScopes(p: Principal): string[] {
@@ -135,6 +136,7 @@ const TOOLS: Tool[] = [
       return textResult(`Proposal ${prop.id} saved as ${prop.status}. A department lead must accept it before it becomes company knowledge.\n${JSON.stringify({ id: prop.id, slug: prop.slug, title: prop.title, type: prop.type, status: prop.status, department: prop.department })}`);
     },
   },
+  ...READ_TOOLS,
   ...SUPPORT_TOOLS,
 ];
 
