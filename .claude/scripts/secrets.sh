@@ -68,8 +68,19 @@ HEADER
 
 # Parse all sections from the gist
 echo "$SECRETS" | python3 -c "
-import sys, json
+import sys, json, shlex
 data = json.load(sys.stdin)
+
+# The keys tools and MCP servers read from the shell. Every other key stays in the file only:
+# ANTHROPIC_API_KEY would bill the API instead of the plan, and an app key (DATABASE_URL,
+# AUTH_SECRET, ...) would override each project's own .env.
+exported = set('''
+GITHUB_PERSONAL_ACCESS_TOKEN NEON_API_KEY REF_API_KEY
+AIRTABLE_API_KEY NOTION_API_KEY POSTHOG_API_KEY POSTHOG_PROJECT_ID
+SLACK_BOT_TOKEN SLACK_WORKSPACE_ID MINIMAX_API_KEY TWENTY_API_KEY OMNIROUTE_API_KEY
+VERCEL_TOKEN SENTRY_AUTH_TOKEN LINEAR_API_KEY FIGMA_ACCESS_TOKEN
+'''.split())
+file_only = []
 
 # Section order for .env file
 sections = [
@@ -92,8 +103,15 @@ for section_key, section_name in sections:
             print(f'# {section_name}')
             for key, value in section.items():
                 if value and not str(value).startswith('ghp_xxx') and not str(value).startswith('neon_api_xxx') and 'GET_FROM' not in str(value):
-                    print(f'{key}={value}')
+                    # The shell sources this file, so a value with & or ; must be quoted.
+                    print(f'{key}={shlex.quote(str(value))}')
+                    if key not in exported:
+                        file_only.append(key)
             print()
+
+if file_only:
+    print('# Kept in this file, not exported to every shell (see secrets.sh)')
+    print('unset ' + ' '.join(file_only))
 " >> "$ENV_FILE"
 
 # Set permissions
@@ -106,17 +124,23 @@ echo ""
 SHELL_RC="$HOME/.zshrc"
 [ -f "$HOME/.bashrc" ] && SHELL_RC="$HOME/.bashrc"
 
-EXPORT_LINE='[ -f "$HOME/.claude/.env" ] && export $(grep -v "^#" "$HOME/.claude/.env" | xargs)'
+# The same line lib/agents.sh writes, so onboarding recognises it.
+EXPORT_LINE='[ -f "$HOME/.claude/.env" ] && set -a && . "$HOME/.claude/.env" && set +a'
+# The line this script used to write: xargs ignores the unset and exports every key.
+OLD_LINE='[ -f "$HOME/.claude/.env" ] && export $(grep -v "^#" "$HOME/.claude/.env" | xargs)'
 
-if ! grep -q ".claude/.env" "$SHELL_RC" 2>/dev/null; then
+if grep -qxF "$OLD_LINE" "$SHELL_RC" 2>/dev/null; then
+    RC_TMP=$(mktemp)
+    OLD="$OLD_LINE" NEW="$EXPORT_LINE" awk '{ print ($0 == ENVIRON["OLD"] ? ENVIRON["NEW"] : $0) }' "$SHELL_RC" > "$RC_TMP"
+    cat "$RC_TMP" > "$SHELL_RC"
+    rm -f "$RC_TMP"
+    echo -e "${GREEN}Updated auto-load in $SHELL_RC${NC}"
+elif ! grep -q ".claude/.env" "$SHELL_RC" 2>/dev/null; then
     echo "" >> "$SHELL_RC"
     echo "# Claude Code secrets" >> "$SHELL_RC"
     echo "$EXPORT_LINE" >> "$SHELL_RC"
     echo -e "${GREEN}Added auto-load to $SHELL_RC${NC}"
 fi
-
-# Load now
-export $(grep -v "^#" "$ENV_FILE" | xargs) 2>/dev/null
 
 echo ""
 echo -e "${GREEN}=== Setup Complete ===${NC}"
