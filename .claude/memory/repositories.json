@@ -690,6 +690,19 @@
         ]
       },
       {
+        "id": "bizra",
+        "name": "Bizra",
+        "url": "https://github.com/databayt/bizra",
+        "local": "/Users/abdout/bizra",
+        "description": "Bedtime stories for young children, in Arabic and English",
+        "agent": null,
+        "status": "pre-launch",
+        "aliases": [
+          "bizra.databayt.org"
+        ],
+        "visibility": "private"
+      },
+      {
         "id": "food",
         "name": "Food",
         "url": "https://github.com/databayt/food",
