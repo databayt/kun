@@ -71,7 +71,7 @@ async function open(page, url) {
   throw new Error('chatgpt: no composer after 40 s');
 }
 
-const chips = (page) => page.getByRole('button', { name: /^Remove (file|attachment|image|photo)/i });
+const chips = (page) => page.getByRole('button', { name: /^Remove (file|attachment|image|photo|.+\.(png|jpe?g|webp|gif)$)/i });
 
 async function attach(page, files) {
   if (!files.length) return;
