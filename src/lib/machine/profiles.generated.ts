@@ -21,7 +21,8 @@ export const MACHINE_PROFILES = [
       "hogwarts",
       "mkan",
       "codebase",
-      "catalog"
+      "catalog",
+      "bizra"
     ],
     "catalog": "all",
     "engine": true,
@@ -71,7 +72,8 @@ export const MACHINE_PROFILES = [
     "repos": [
       "kun",
       "hogwarts",
-      "codebase"
+      "codebase",
+      "bizra"
     ],
     "catalog": "profile",
     "engine": false,
