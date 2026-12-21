@@ -41,8 +41,10 @@ Labels used throughout:
 - **Google Workspace Business Starter is the close alternative.** It costs $7 per user per
   month, and Google Groups serve as free collaborative inboxes. Choose it if the team lives in
   Gmail, Docs and Meet.
-- **Outreach never goes out from `hi@` or `sales@`.** Cold sequences run on a separate domain
-  through a dedicated tool. App mail stays on Resend on the `send.` subdomain, which is already
+- **Bulk outreach never goes out from `hi@` or `sales@`.** Cold sequences run on a separate domain
+  through a dedicated tool. One small exception, decided on 21 December 2026 and reviewed on
+  9 January: up to 3 first emails a day for the whole domain go out from `sales@databayt.org`, and
+  up to 10 only while bounces stay under 3%. App mail stays on Resend on the `send.` subdomain, which is already
   the case for databayt.org.
 - **Twenty stays the system of record.** The mailbox is only a channel. Twenty v1.3+ syncs
   Google, Microsoft and IMAP mailboxes, but only *true mailboxes* (see §10).
@@ -255,7 +257,7 @@ Every value comes **from the provider's admin console**. Never copy values from 
 | Mail type | Volume | Where it must go out from |
 |---|---|---|
 | Human sales replies | tens a day | `sales@<product>`, via the provider |
-| Automated sales outreach | hundreds a day | **A separate domain or subdomain** (for example `try-balqalam.com` or `go.balqalam.com`) through a sequencing tool, with its own SPF, DKIM and DMARC. **Never** `hi@`/`sales@`. |
+| Automated sales outreach | hundreds a day | **A separate domain or subdomain** (for example `try-balqalam.com` or `go.balqalam.com`) through a sequencing tool, with its own SPF, DKIM and DMARC. **Never** `hi@`/`sales@`, apart from the small daily limit above. |
 | Transactional (OTP, invites) | app-driven | Resend/SES on `send.<domain>`, as Hogwarts already does on databayt.org |
 | Marketing newsletters | batch | an ESP with one-click unsubscribe |
 

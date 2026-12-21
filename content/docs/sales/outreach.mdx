@@ -18,9 +18,9 @@ Tracking issue: [kun#376](https://github.com/databayt/kun/issues/376). Owner: sa
 | 1 | Order in | The home chat, or the 4-hourly sub-tick, starts work | Chat built. Sub-tick planned |
 | 2 | Stock floor and substitutes | Keep at least 20 ready schools per brand | Partly built. The floor and refresh are planned |
 | 3 | Draw | Pick the next school from the fit ranking, bottom first | Built |
-| 4 | Caps, quiet hours, line | Daily cap, 09-20 Khartoum, the WhatsApp line | Caps built. The line is blocked on a human gate |
-| 5 | Opener vN | Send the template of the current version | Built for touches 1-4 only. No version yet |
-| 6 | Reply and chat funnel | Qualify, value or demo, price, objection, close, payments handoff | Planned. Only the opener is scripted |
+| 4 | Caps, quiet hours, line | Daily cap, 09-20 Khartoum, email only | Built. WhatsApp only answers people who write |
+| 5 | Opener vN | Send the template of the current version | Schools send. Every other lane has a draft that waits for a person |
+| 6 | Reply and chat funnel | Qualify, value or demo, price, objection, close, payments handoff | All eight stages written, v2. The chat agent reads them |
 | 7 | Twenty writes and workflows | Every contact and stage change lands in the CRM | Partly built. Workflows planned |
 | 8 | Digest every 10 | Score the last 10, write `learned.md`, bump to v+1 | Built |
 
@@ -56,13 +56,13 @@ These replace the human yes:
 | Template version | Only the current version sends |
 | mkan broker care | At most 2 a day, value first, no disturbance |
 
-The send path is `hogwarts/scripts/funnel/tick.ts` and `send.ts`. Transport is the Evolution bridge in the hogwarts container, paired to the existing Balqalam sales number ([hogwarts#596](https://github.com/databayt/hogwarts/issues/596), kun#236). **Human gate:** Abdout names the number and scans the QR. Until then nothing downstream sends by WhatsApp. Email from sales@databayt.org carries what it can, and the cron works on the stories that need no transport.
+The send path is `hogwarts/scripts/funnel/tick.ts` and `send.ts`. First messages go by email from sales@databayt.org only: 3 a day for the whole domain, shared by every lane, and up to 10 only while bounces stay under 3%. **No first message goes out by WhatsApp**, by hand or by any tool, and the unofficial bridge is closed for good ([hogwarts#643](https://github.com/databayt/hogwarts/issues/643)). Schools may write to us there and a person answers: see [WhatsApp rules](/docs/sales/whatsapp-rules).
 
 ## Station 5: opener vN
 
 The opener templates are `scripts/sales/outreach.md` (touches 1-4) plus `hogwarts/scripts/funnel/templates`. A version is a file: `departments/sales/funnel/<brand>/v<N>.json`. v1 is the minimum. Each brand starts at its own v1. The body hash is recorded at send, and a changed body is a new version.
 
-Built: touches 1-4 as text. **Planned:** the versioned `v1.json` for hogwarts first, then mkan, kun and databayt.
+What each lane is, who sends it and why it waits is in one file, `departments/sales/lanes.json`. Every lane has three openers (a question first, proof first, an offer first) and follow-ups on days 3 and 10, in English and Arabic, under `departments/sales/openers/<brand>/<lane>.json`. They are drafts until a person reads them. The school texts that send are in `hogwarts/scripts/funnel/templates/variants.json`, with one set per country so the price always matches.
 
 ## Station 6: reply and the chat funnel
 
@@ -70,9 +70,9 @@ Any reply stops the clock. A chat agent (the hogwarts chatbot Haiku lane, [hogwa
 
 `reply → qualify → value or demo → price → objection → close → payments handoff`
 
-- The price comes only from the approved source (`/pricing`: 24 SAR per student per year, 6,000 SAR minimum, four instalments).
+- The price comes only from the funnel file `departments/sales/funnel/hogwarts/v2.json`, which holds each country's approved price. The agent asks for the country before it quotes.
 - **A person takes:** price exceptions, discounts, contracts, anger, and any reply past the scripted stages.
-- Code today: `hogwarts/scripts/funnel/inbox.ts`, `apply-inbox.ts`, `gates.ts`, and the [funnel](/docs/funnel) design. The agent and the stage templates are **planned**.
+- Code today: `hogwarts/scripts/funnel/inbox.ts`, `apply-inbox.ts`, `gates.ts`, and the [funnel](/docs/funnel) design. The stages are in `departments/sales/funnel/hogwarts/v2.json`; hogwarts keeps a copy that a test compares.
 
 ## Station 7: Twenty writes and workflows
 
