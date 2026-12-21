@@ -59,6 +59,7 @@ describe("lanes.json", () => {
       const k = `${l.brand}/${l.id}`;
       expect(l.openers.path, k).toBeTruthy();
       if (l.openers.repo) continue; // lives in another repo
+      if (l.openers.path.startsWith("jobs/")) continue; // private to the Mac (git-ignored): CI has no copy
       expect(fs.existsSync(path.join(ROOT, l.openers.path)), k).toBe(true);
     }
   });

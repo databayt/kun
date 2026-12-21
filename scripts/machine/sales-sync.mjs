@@ -8,7 +8,7 @@
 //    then DELETE /api/machine/sales/approve {wave}. A failed approval stays pending (printed, retried next run); one the
 //    proposal file already shows as approved is cleared.
 // 2. POST /api/machine/sales/state    → ~/.claude/state/sales/today.json, the newest <hogwarts>/scripts/crm/.data/waves/*.proposal.json,
-//    .data/sales-metrics.json, scripts/funnel/templates/variants.json, and the newest jobs/funding/waves/*.proposal.json as `funding` (a missing or broken file is sent as null).
+//    .data/sales-metrics.json, scripts/funnel/templates/variants.json, and the jobs/funding/waves/*.proposal.json that waits for a yes (else the newest) as `funding` (a missing or broken file is sent as null).
 //    Approvals run first, so the state pushed already shows them.
 // 3. Team jobs (kun#299), after the approvals: GET /api/machine/sales/jobs?pending=1 → requests {id, key, verb, by, at}. Each is
 //    re-checked here (key in any department's settings.json `jobs`, verb run|pause|resume, younger than 1 hour; the rest are dropped),
@@ -19,7 +19,7 @@
 // Token: KUN_MACHINE_TOKEN, else the keychain (service org.databayt.kun.machine, account <login>/KUN_MACHINE_TOKEN). Needs engine rights.
 // --dry-run reads, prints what it would send (sizes, waves) and writes nothing, anywhere.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { buildLog } from "./mask-log.mjs";
@@ -109,16 +109,16 @@ function allWaves() {
     });
 }
 
-/** The newest funding wave proposal (jobs/funding/waves/fN.proposal.json, local to the Mac), or null. */
-function newestFundingWave() {
-  const dir = join(process.env.FUNDING_WAVES_DIR || join(import.meta.dirname, "../../jobs/funding/waves"));
+/** The funding batch to show (jobs/funding/waves/fN.proposal.json, local to the Mac): the oldest one still waiting for a yes, else the newest. Null when none. */
+export function fundingWaveToShow(dir = process.env.FUNDING_WAVES_DIR || join(import.meta.dirname, "../../jobs/funding/waves")) {
   if (!existsSync(dir)) return null;
-  const found = readdirSync(dir)
-    .filter((f) => f.endsWith(".proposal.json"))
-    .map((f) => ({ f, v: readObject(join(dir, f)) }))
-    .filter((x) => x.v && validWave(x.v.wave))
-    .sort((a, b) => `${a.v.createdAt ?? ""}${a.f}`.localeCompare(`${b.v.createdAt ?? ""}${b.f}`));
-  return found.length ? found[found.length - 1].v : null;
+  const num = (f) => Number(f.slice(1).split(".")[0]);
+  const all = readdirSync(dir)
+    .filter((f) => /^f\d+\.proposal\.json$/.test(f))
+    .sort((a, b) => num(a) - num(b))
+    .map((f) => readObject(join(dir, f)))
+    .filter(Boolean);
+  return all.find((p) => !p.approved) ?? all.at(-1) ?? null;
 }
 
 function readState() {
@@ -130,7 +130,7 @@ function readState() {
     waves: { list: waves },
     metrics: readObject(join(data, "sales-metrics.json")),
     variants: readObject(join(hogwarts, "scripts/funnel/templates/variants.json")),
-    funding: newestFundingWave(),
+    funding: fundingWaveToShow(),
   };
 }
 
@@ -294,7 +294,9 @@ async function main() {
   if (failed) process.exitCode = 1;
 }
 
-main().catch((e) => {
-  console.error(`sales-sync: ${e instanceof Error ? e.message : e}`);
-  process.exit(1);
-});
+// Imported by a test, this file must do nothing.
+if (process.argv[1] && import.meta.filename === realpathSync(process.argv[1]))
+  main().catch((e) => {
+    console.error(`sales-sync: ${e instanceof Error ? e.message : e}`);
+    process.exit(1);
+  });

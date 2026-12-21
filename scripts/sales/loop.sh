@@ -6,7 +6,7 @@
 #   loop.sh weekly   Thu    hogwarts crm:funnel-weekly → gates, metrics, learn, next-wave
 #                           --propose, one "Wave N proposal — approve?" issue; one push
 #   loop.sh funding    Mon  funding:wave --propose (sponsors + funding, every beneficiary);
-#                           draws nothing while the last proposal still waits for its yes
+#                           says which batch waits for a yes and draws the next; stops at two
 #   loop.sh businesses Tue  sales:leads discover → audit → draft (Databayt); no board write
 #   loop.sh hosts      Wed  mkan crm:outreach first-touch drafts into its own file; no --apply
 #
@@ -48,13 +48,17 @@ PY
   funding)
     waiting=$(node -e '
       const fs = require("fs"), dir = process.argv[1]
-      const last = (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter((f) => /^f\d+\.proposal\.json$/.test(f)).sort((a, b) => Number(a.slice(1).split(".")[0]) - Number(b.slice(1).split(".")[0])).pop()
-      if (last && !JSON.parse(fs.readFileSync(`${dir}/${last}`, "utf8")).approved) console.log(last.split(".")[0])
+      const files = (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter((f) => /^f\d+\.proposal\.json$/.test(f)).sort((a, b) => Number(a.slice(1).split(".")[0]) - Number(b.slice(1).split(".")[0]))
+      console.log(files.filter((f) => !JSON.parse(fs.readFileSync(`${dir}/${f}`, "utf8")).approved).map((f) => f.split(".")[0]).join(" "))
     ' "${FUNDING_HOME:-$KUN/jobs/funding}/waves")
     if [ -n "$waiting" ]; then
-      echo "funding: $waiting still waits for a yes; nothing new drawn"
-      kun_notify me "Sales — funding" "Funding wave $waiting waits for your yes (sponsors, investors, grants)."
-      exit 0
+      echo "funding: waiting for a yes: $waiting"
+      kun_notify me "Sales — funding" "Funding batch $waiting waits for your yes (sponsors, investors, grants)."
+      # One more batch may be drawn behind the one that waits; a third would only pile up.
+      if [ "$(echo "$waiting" | wc -w)" -ge 2 ]; then
+        echo "funding: two batches already wait; nothing new drawn"
+        exit 0
+      fi
     fi
     if ! out=$(pnpm --dir "$KUN" --silent funding:wave --propose 2>&1); then
       echo "$out"
