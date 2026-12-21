@@ -991,17 +991,28 @@ export function settle(judge, { wait, tries = 40 } = {}) {
     return { accepted: done?.result === "PASS", missing: done?.missing || [done?.why || "the accept loop gave no answer"] };
   }
 }
+// accept.mjs's answer as one row. `standing` says what the issue is when there is no row: a step its own commit closed was
+// judged before, and a call cut by its time limit may already have posted the verdict.
+export function judged(r, standing) {
+  let row;
+  try {
+    row = JSON.parse(r.out).results[0];
+  } catch {
+    if (r.timedOut && standing() === "accepted") return { result: "PASS", missing: [] };
+    return { result: "error", why: (r.err || (r.timedOut ? "the accept loop took too long" : "the accept loop gave no answer")).slice(0, 300) };
+  }
+  return row || (standing() ? { result: "PASS", missing: [] } : null);
+}
 function settleIssue(ref) {
-  const judge = (dry) => {
-    const r = sh("node", [path.join(SCRIPTS, "accept.mjs"), "--issue", ref, "--json", ...(dry ? ["--dry-run"] : [])], { timeout: 300000 });
-    try {
-      const row = JSON.parse(r.out).results[0];
-      // A step its own commit closed, and that was judged before, has no new row.
-      return row || (sh("gh", ["issue", "view", ref.split("#")[1], "--repo", `databayt/${ref.split("#")[0]}`, "--json", "state", "-q", ".state"]).out === "CLOSED" ? { result: "PASS", missing: [] } : null);
-    } catch {
-      return { result: "error", why: (r.err || "the accept loop gave no answer").slice(0, 300) };
-    }
+  const [repo, n] = ref.split("#");
+  const standing = () => {
+    const v = sh("gh", ["issue", "view", n, "--repo", `databayt/${repo}`, "--json", "state,labels"]);
+    if (!v.ok) return null;
+    const i = JSON.parse(v.out);
+    if (i.state !== "CLOSED") return null;
+    return i.labels.some((l) => l.name === "accepted") ? "accepted" : "closed";
   };
+  const judge = (dry) => judged(sh("node", [path.join(SCRIPTS, "accept.mjs"), "--issue", ref, "--json", ...(dry ? ["--dry-run"] : [])], { timeout: 300000 }), standing);
   return settle(judge, { wait: () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30000) });
 }
 

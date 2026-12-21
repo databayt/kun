@@ -10,7 +10,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bodyFp } from "./lib/fingerprint.mjs";
 import { PROMPT_MARK } from "./prompt.mjs";
-import { decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { content: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -407,6 +407,16 @@ test("settle: waits while CI runs, posts one verdict, and names what is missing"
   assert.equal(settle(() => ({ result: "HOLD", missing: ["CI is pending on it"] }), { wait: () => {}, tries: 3 }).accepted, false);
   assert.deepEqual(settle(() => ({ result: "skipped", why: "open challenge label" }), { wait: () => {} }).missing, ["open challenge label"]);
   assert.equal(settle(() => null, { wait: () => {} }).accepted, false);
+});
+test("judged: a call cut by its limit still sees the verdict it had posted", () => {
+  const cut = { ok: false, out: "", err: "", timedOut: true };
+  assert.equal(judged(cut, () => "accepted").result, "PASS");
+  assert.equal(judged(cut, () => "closed").result, "error");
+  assert.match(judged(cut, () => null).why, /too long/);
+  assert.equal(judged({ out: "", err: "boom" }, () => "accepted").why, "boom");
+  assert.equal(judged({ out: '{"results":[]}' }, () => "closed").result, "PASS");
+  assert.equal(judged({ out: '{"results":[]}' }, () => null), null);
+  assert.equal(judged({ out: '{"results":[{"result":"HOLD"}]}' }, () => "closed").result, "HOLD");
 });
 test("idleResult: one word for why nothing runs", () => {
   const k = (number, more = {}) => childMeta({ number, repo: "kun", title: "t", step: number, ...more });

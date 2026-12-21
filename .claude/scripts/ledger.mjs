@@ -547,6 +547,25 @@ export function closeMonth(lines, month) {
   return { month, yyyymm: Number(month.replace("-", "")), lines: mine.length, total_units: total.toString(), root: merkleRoot(leaves), leaves };
 }
 
+// One writer at a time: a folder is made or it is not. One left by a killed run is taken over after an hour.
+export function proofLock(dir, now = Date.now()) {
+  const lock = path.join(dir, ".lock");
+  fs.mkdirSync(dir, { recursive: true });
+  try {
+    if (now - fs.statSync(lock).mtimeMs > 3600000) fs.rmdirSync(lock);
+  } catch {}
+  try {
+    fs.mkdirSync(lock);
+  } catch {
+    return null;
+  }
+  return () => {
+    try {
+      fs.rmdirSync(lock);
+    } catch {}
+  };
+}
+
 // ── output ─────────────────────────────────────────────────────────────────
 const money = (x) => `$${Number(x).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 function printScores(s, month, pol = policy()) {
@@ -883,6 +902,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
         }
         console.log(`ok: ${total} lines`);
       } else {
+        // Two writers would chain onto the same last line and break the chain. The one running records the whole month.
+        const unlock = argv.includes("--write") ? proofLock(dir) : () => {};
+        if (!unlock) {
+          console.log(`proof — ${month}: another proof is being written`);
+          process.exit(0);
+        }
+        process.on("exit", unlock);
         const s = liveScores(pol, month);
         const file = path.join(dir, `${month.slice(0, 4)}.jsonl`);
         const existing = readLines(file);

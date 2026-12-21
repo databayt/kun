@@ -28,7 +28,7 @@
 // exactly what is missing, posted only when it differs from the last verdict (no spam); the issue
 // stays open. Points mint only after the challenge window, or at once when a lead who is not
 // the contributor labels accepted-by:<lead> (ledger.mjs scoreIssues).
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -276,8 +276,13 @@ function run(opts) {
     }
   }
   let proof = null;
-  if (!opts.dryRun && passes > 0) {
-    const r = spawnSync("node", [path.join(HERE, "ledger.mjs"), "proof", "--write", "--month", new Date().toISOString().slice(0, 7)], { encoding: "utf8" });
+  const proofArgs = [path.join(HERE, "ledger.mjs"), "proof", "--write", "--month", new Date().toISOString().slice(0, 7)];
+  if (!opts.dryRun && passes > 0 && opts.only) {
+    // The proof reads the whole month and takes minutes. Whoever judged one issue (a plan's next step) waits for the verdict only.
+    spawn("node", proofArgs, { detached: true, stdio: "ignore" }).unref();
+    proof = "started in the background";
+  } else if (!opts.dryRun && passes > 0) {
+    const r = spawnSync("node", proofArgs, { encoding: "utf8" });
     proof = (r.stdout || r.stderr || "").trim().split("\n").slice(-2).join(" | ");
   }
   return { dryRun: !!opts.dryRun, results, passes, proof };
