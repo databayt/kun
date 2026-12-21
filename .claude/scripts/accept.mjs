@@ -65,7 +65,7 @@ export function leadsFor(dept, t = team(), sub = null) {
   return people.map((p) => (p.github ? `@${p.github}` : p.name || p.login));
 }
 
-// Combine a commit's combined status and check-runs: success | failure | pending | none.
+// Combine a commit's combined status and check-runs: success | failure | pending | cancelled | none.
 export function ciState(status, checks) {
   const states = [];
   if (status && status.total_count > 0) states.push(status.state === "success" ? "success" : status.state === "pending" ? "pending" : "failure");
@@ -73,12 +73,22 @@ export function ciState(status, checks) {
   for (const r of runs) {
     if (r.status !== "completed") states.push("pending");
     else if (["success", "neutral", "skipped"].includes(r.conclusion)) states.push("success");
+    else if (r.conclusion === "cancelled") states.push("cancelled");
     else states.push("failure");
   }
   if (!states.length) return "none";
   if (states.includes("failure")) return "failure";
   if (states.includes("pending")) return "pending";
+  if (states.includes("cancelled")) return "cancelled";
   return "success";
+}
+
+// A push that comes right after a commit cancels that commit's CI, which says nothing about it. The next commits hold the same
+// change, so their CI speaks for it. later: their states, oldest first.
+export function supersededCi(ci, later) {
+  if (ci !== "cancelled") return ci;
+  const said = later.filter((x) => x !== "cancelled" && x !== "none");
+  return said.includes("success") ? "success" : said[0] || ci;
 }
 
 export const isReceiptWithArtifacts = (body = "") => body.includes("<!-- kun:receipt -->") && (/https?:\/\//.test(body) || /artifacts?/i.test(body));
@@ -189,7 +199,12 @@ function gather(c) {
   if (good.length) {
     const last = good[good.length - 1];
     try {
-      ci = ciState(api(`repos/${ORG}/${last.repo}/commits/${last.sha}/status`), api(`repos/${ORG}/${last.repo}/commits/${last.sha}/check-runs`));
+      const stateOf = (sha) => ciState(api(`repos/${ORG}/${last.repo}/commits/${sha}/status`), api(`repos/${ORG}/${last.repo}/commits/${sha}/check-runs`));
+      ci = stateOf(last.sha);
+      if (ci === "cancelled") {
+        const newest = api(`repos/${ORG}/${last.repo}/commits?per_page=50`).map((x) => x.sha);
+        ci = supersededCi(ci, newest.slice(0, Math.max(0, newest.indexOf(last.sha))).reverse().slice(0, 8).map(stateOf));
+      }
     } catch {
       ci = "none";
     }
@@ -308,6 +323,7 @@ function test() {
   ok("a receipt with no artifacts does not", !evaluate({ ...good, commits: [], comments: [{ body: "<!-- kun:receipt -->\ndone" }] }, tx).pass);
   ok("a closed machine child is evidence", evaluate({ ...good, commits: [], children: ["kun#9"] }, tx).pass);
   ok("red CI holds, no CI passes with a note", !evaluate({ ...good, ci: "failure" }, tx).pass && evaluate({ ...good, ci: "none" }, tx).pass && evaluate({ ...good, ci: "none" }, tx).evidence.some((e) => /passes, noted/.test(e.text)));
+  ok("a cancelled run is no verdict: the next commits' CI speaks", ciState({ total_count: 0 }, { check_runs: [{ status: "completed", conclusion: "success" }, { status: "completed", conclusion: "cancelled" }] }) === "cancelled" && supersededCi("cancelled", ["cancelled", "failure", "success"]) === "success" && supersededCi("cancelled", ["none", "pending"]) === "pending" && supersededCi("cancelled", ["failure"]) === "failure" && supersededCi("cancelled", []) === "cancelled" && supersededCi("failure", ["success"]) === "failure" && !evaluate({ ...good, ci: "cancelled" }, tx).pass);
   ok("pending CI holds", !evaluate({ ...good, ci: "pending" }, tx).pass);
   ok("no rate holds", /no rate/.test(evaluate({ ...good, labels: ["for:x"] }, tx).missing[0]));
   ok("no contributor holds; an assignee is enough", !evaluate({ ...good, labels: ["rate:2"] }, tx).pass && evaluate({ ...good, labels: ["rate:2"], assignees: [{ login: "x" }] }, tx).pass);
