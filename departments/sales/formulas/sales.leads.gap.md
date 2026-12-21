@@ -66,7 +66,7 @@
 ---
 
 ## Task
-Report the contact gap for the {{queue}} queue and propose the cheapest way to close it: the schools in the CRM we cannot reach yet, grouped by what would make them reachable. A wave can only go to a school we can reach, so the shortlist grows faster here than by discovering new schools.
+Report the contact gap for the {{queue}} queue and propose the cheapest way to close it: the schools in the CRM we cannot reach yet, grouped by what would make them reachable. A batch can only go to a school we can reach, so the shortlist grows faster here than by discovering new schools.
 
 ## Context
 - Today: {{today}} · repo {{repo}}
@@ -82,7 +82,7 @@ Report the contact gap for the {{queue}} queue and propose the cheapest way to c
 - Read the census file first and run the census again only when the file is more than a week old, because a fresh census costs minutes and the yield log already shows the trend.
 - Show schools as CRM record ids only, because names, numbers and addresses stay in the CRM and this repo is public.
 - Count a landline as unreachable, because WhatsApp goes to verified mobile numbers only.
-- Propose each enrichment run with its measured yield and stop: a run that writes contacts waits for the owner's yes, because it changes the records the waves are drawn from.
+- Propose each enrichment run with its measured yield and stop: a run that writes contacts waits for the owner's yes, because it changes the records the batches are drawn from.
 
 ## Deliverable
 - One line: the gap now (schools per tier, with the file's date) and the change since the previous run.

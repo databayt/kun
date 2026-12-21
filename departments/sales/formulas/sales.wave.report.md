@@ -2,12 +2,12 @@
 {
   "id": "sales.wave.report",
   "label": {
-    "en": "What the wave did",
-    "ar": "ماذا فعلت الموجة"
+    "en": "What the batch did",
+    "ar": "ماذا فعلت الدفعة"
   },
   "icon": "BarChart3",
   "when": {
-    "intent": "report what the last wave did: reached, delivered, replied"
+    "intent": "report what the last batch did: reached, delivered, replied"
   },
   "route": "plan",
   "subs": [
@@ -16,7 +16,7 @@
   "gate": null,
   "slots": {
     "wave": {
-      "ask": "the wave to report, or 'last'",
+      "ask": "the batch to report, or 'last'",
       "default": "last"
     },
     "login": {
@@ -57,14 +57,14 @@
 ---
 
 ## Task
-Report what wave {{wave}} did for {{login}}: how many schools it reached, delivered to and heard back from, and how each variant and segment performed, so the next wave is drawn from evidence.
+Report what batch {{wave}} did for {{login}}: how many schools it reached, delivered to and heard back from, and how each variant and segment performed, so the next batch is drawn from evidence.
 
 ## Context
 - Today: {{today}}
-- The ledger of a wave is `scripts/crm/.data/waves/<wave>.json` in hogwarts (events: sent, delivered, replied). The rates, with Wilson 95% intervals, are in `scripts/crm/.data/sales-metrics.json`; refresh it with `pnpm crm:funnel-metrics` (read only, no tokens).
+- The ledger of a batch is `scripts/crm/.data/waves/<wave>.json` in hogwarts (events: sent, delivered, replied). The rates, with Wilson 95% intervals, are in `scripts/crm/.data/sales-metrics.json`; refresh it with `pnpm crm:funnel-metrics` (read only, no tokens).
 
 ## References
-- The metrics file and the wave ledgers named above
+- The metrics file and the batch ledgers named above
 - The journey and its metrics: {{journey_doc_url}}
 
 ## Constraints
@@ -73,8 +73,8 @@ Report what wave {{wave}} did for {{login}}: how many schools it reached, delive
 - Read only: send nothing and change no ledger.
 
 ## Deliverable
-- A table: wave · recipients · reached · delivered · replied, each with its interval.
+- A table: batch · recipients · reached · delivered · replied, each with its interval.
 - One line per variant and per segment with its reply rate and count.
 - One line: what to change in the next wave.
 
-Done when: the wave's three counts and their intervals are stated and the one change for the next wave is named.
+Done when: the batch's three counts and their intervals are stated and the one change for the next batch is named.

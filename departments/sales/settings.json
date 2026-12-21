@@ -743,8 +743,8 @@
     {
       "key": "sales-weekly",
       "label": {
-        "en": "Next wave",
-        "ar": "الموجة القادمة"
+        "en": "Next batch",
+        "ar": "الدفعة القادمة"
       },
       "subs": [
         "outreach"
@@ -753,15 +753,15 @@
         "hogwarts"
       ],
       "confirm": {
-        "en": "This files a public issue with the wave proposal. Go on?",
-        "ar": "سيفتح هذا مسألة عامة بمقترح الموجة. هل نتابع؟"
+        "en": "This files a public issue with the batch proposal. Go on?",
+        "ar": "سيفتح هذا مسألة عامة بمقترح الدفعة. هل نتابع؟"
       }
     },
     {
       "key": "sales-funding",
       "label": {
-        "en": "Funding wave",
-        "ar": "موجة التمويل"
+        "en": "Funding batch",
+        "ar": "دفعة التمويل"
       },
       "subs": [
         "outreach"

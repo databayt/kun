@@ -21,7 +21,7 @@ Schools that fit become schools that pay.
 **Owns**
 
 - the CRM board of schools and the stage each one is at
-- the wave proposal, its ledger and its one yes
+- the batch proposal, its ledger and its one yes
 - the daily follow-up list (today.json)
 - quotes and proposals at the approved price
 - the instalment schedule and the payments received
@@ -44,7 +44,7 @@ Schools that fit become schools that pay.
 
 **Gates**
 
-- The owner's one yes per wave, before anything reaches a school
+- The owner's one yes per batch, before anything reaches a school
 - Every quote, proposal, reminder and answer is a draft until the owner says yes
 - A payment counts as collected only when the owner confirms the money arrived
 - Applications and bids wait for the founder's yes
@@ -77,7 +77,7 @@ A scored list of schools worth contacting
 
 **Not here**
 
-- Approving and sending a wave: drawing the shortlist is leads, approving the wave is outreach → `outreach`
+- Approving and sending a batch: drawing the shortlist is leads, approving the batch is outreach → `outreach`
 - A reply and the conversation after it → `chat`
 - Opportunities for Databayt, from clients and tenders to grants, investors and the odd chance → `jobs`
 
@@ -113,13 +113,13 @@ A scored list of schools worth contacting
 
 ## Outreach (`outreach`) · التواصل
 
-Reach the shortlist through the outreach loop, without waves
+Reach the shortlist from one checked queue, a few a day
 
-الوصول إلى القائمة المختصرة عبر موجات معتمدة
+الوصول إلى القائمة المختصرة من طابور واحد مدقّق، بضع رسائل في اليوم
 
 **Owns**
 
-- the wave proposal and its ledger
+- the batch proposal and its ledger
 - the line controls (pause, daily cap, quiet hours)
 - the daily follow-up list (today.json)
 - the funnel numbers (sales-metrics.json)
@@ -132,31 +132,31 @@ Reach the shortlist through the outreach loop, without waves
 
 **The two numbers**
 
-- Result: **reply rate per wave** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
-- Leading: **waves sent** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+- Result: **reply rate per batch** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
+- Leading: **batches sent** (source: ~/hogwarts/scripts/crm/.data/sales-metrics.json)
 
 **Cadence**
 
 - `daily`: The follow-up list: who needs a person today (runs `sales.followup.today`)
-- `weekly:thu`: Propose the next wave for approval (runs `sales.wave.propose`)
+- `weekly:thu`: Propose the next batch for approval (runs `sales.wave.propose`)
 
 **Gates**
 
-- One recorded yes per wave covers its recipients and exact message bodies (the owner)
-- Resuming the line, starting a wave or raising the cap needs a yes
+- One recorded yes per batch covers its recipients and exact message bodies (the owner)
+- Resuming the line, starting a batch or raising the cap needs a yes
 - Touch 3 and later are drafts for a person, never sent by the loop
 
 **Quick actions**
 
-- Approve the wave
+- Approve the batch
 - Who to follow up
 - Why is it slow?
 
 **Jobs**
 
 - Follow-up list (`sales-daily`)
-- Next wave (`sales-weekly`) — asks before it runs
-- Funding wave (`sales-funding`)
+- Next batch (`sales-weekly`) — asks before it runs
+- Funding batch (`sales-funding`)
 - Business drafts (`sales-businesses`)
 - Host drafts (`sales-hosts`)
 
@@ -414,9 +414,9 @@ Right department: the question reached the right department. Right formula: the 
 | `sales.shortlist.draw` | Draw the shortlist | — | no |
 | `sales.sprint.close` | Close a sprint deal | — | no |
 | `sales.trial.check` | Check a trial | — | no |
-| `sales.wave.approve` | Approve the wave | — | no |
-| `sales.wave.propose` | Propose the next wave | — | no |
-| `sales.wave.report` | What the wave did | — | no |
+| `sales.wave.approve` | Approve the batch | — | no |
+| `sales.wave.propose` | Propose the next batch | — | no |
+| `sales.wave.report` | What the batch did | — | no |
 
 ## Constraints
 

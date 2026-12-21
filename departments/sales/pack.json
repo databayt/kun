@@ -157,7 +157,7 @@
         ],
         "not": [
           {
-            "what": "Approving and sending a wave: drawing the shortlist is leads, approving the wave is outreach",
+            "what": "Approving and sending a batch: drawing the shortlist is leads, approving the batch is outreach",
             "to": "outreach"
           },
           {
@@ -173,13 +173,13 @@
           "Measure the contact gap and close it",
           "Find new schools once the gap is worked",
           "Score and qualify each lead",
-          "Draw the shortlist for the next wave",
+          "Draw the shortlist for the next batch",
           "Review the sub's two numbers each week"
         ],
         "in": [
           {
             "from": "outreach",
-            "what": "segment reply rates from past waves, to weigh the next shortlist"
+            "what": "segment reply rates from past batches, to weigh the next shortlist"
           }
         ],
         "out": [
@@ -218,14 +218,14 @@
       "title": "Outreach",
       "title_ar": "التواصل",
       "keywords": {
-        "en": ["outreach", "waves", "openers", "sends", "cold outreach", "pause the line", "line controls", "stop the wave"],
+        "en": ["outreach", "queue", "waves", "openers", "sends", "cold outreach", "pause the line", "line controls", "stop the wave"],
         "ar": ["التواصل", "الموجات", "الافتتاحيات", "الإرسال", "إيقاف الخط", "إيقاف الموجة"]
       },
       "card": {
-        "purpose": "Reach the shortlist through the outreach loop, without waves",
-        "purpose_ar": "الوصول إلى القائمة المختصرة عبر موجات معتمدة",
+        "purpose": "Reach the shortlist from one checked queue, a few a day",
+        "purpose_ar": "الوصول إلى القائمة المختصرة من طابور واحد مدقّق، بضع رسائل في اليوم",
         "owns": [
-          "the wave proposal and its ledger",
+          "the batch proposal and its ledger",
           "the line controls (pause, daily cap, quiet hours)",
           "the daily follow-up list (today.json)",
           "the funnel numbers (sales-metrics.json)"
@@ -245,9 +245,9 @@
           }
         ],
         "accountabilities": [
-          "Propose each week's wave",
-          "Take the one yes that approves a wave",
-          "Report what each wave did",
+          "Propose each week's batch",
+          "Take the one yes that approves a batch",
+          "Report what each batch did",
           "Say who to follow up today",
           "Explain where the funnel is slow and pause the line when asked"
         ],
@@ -260,12 +260,12 @@
         "out": [
           {
             "to": "chat",
-            "what": "replies to a wave message"
+            "what": "replies to a batch message"
           }
         ],
         "metric": {
-          "result": "reply rate per wave",
-          "leading": "waves sent",
+          "result": "reply rate per batch",
+          "leading": "batches sent",
           "source": "~/hogwarts/scripts/crm/.data/sales-metrics.json"
         },
         "cadence": [
@@ -279,14 +279,14 @@
           {
             "id": "wave-proposal",
             "when": "weekly:thu",
-            "what": "Propose the next wave for approval",
+            "what": "Propose the next batch for approval",
             "job": "sales-weekly",
             "formula": "sales.wave.propose"
           }
         ],
         "gates": [
-          "One recorded yes per wave covers its recipients and exact message bodies (the owner)",
-          "Resuming the line, starting a wave or raising the cap needs a yes",
+          "One recorded yes per batch covers its recipients and exact message bodies (the owner)",
+          "Resuming the line, starting a batch or raising the cap needs a yes",
           "Touch 3 and later are drafts for a person, never sent by the loop"
         ]
       },
@@ -334,7 +334,7 @@
         "in": [
           {
             "from": "outreach",
-            "what": "replies to a wave message"
+            "what": "replies to a batch message"
           }
         ],
         "out": [
@@ -599,7 +599,7 @@
     "purpose_ar": "المدارس المناسبة تصبح مدارس تدفع.",
     "owns": [
       "the CRM board of schools and the stage each one is at",
-      "the wave proposal, its ledger and its one yes",
+      "the batch proposal, its ledger and its one yes",
       "the daily follow-up list (today.json)",
       "quotes and proposals at the approved price",
       "the instalment schedule and the payments received",
@@ -629,7 +629,7 @@
     "in": [
       {
         "from": "ceo",
-        "what": "the approved price and each wave's one yes"
+        "what": "the approved price and each batch's one yes"
       }
     ],
     "out": [
@@ -656,7 +656,7 @@
       }
     ],
     "gates": [
-      "The owner's one yes per wave, before anything reaches a school",
+      "The owner's one yes per batch, before anything reaches a school",
       "Every quote, proposal, reminder and answer is a draft until the owner says yes",
       "A payment counts as collected only when the owner confirms the money arrived",
       "Applications and bids wait for the founder's yes"
@@ -729,9 +729,9 @@
       ],
       "label_ar": "اسحب القائمة المختصرة",
       "label_en": "Draw the shortlist",
-      "prompt": "Draw the shortlist of leads for the next wave, ranked by score, as CRM record ids only. Propose only; move no lead until I say yes.",
-      "description_en": "The ranked shortlist for the next wave; nothing moves before your yes.",
-      "description_ar": "القائمة المختصرة المرتّبة للموجة القادمة؛ لا يتحرك شيء قبل موافقتك.",
+      "prompt": "Draw the shortlist of leads for the next batch, ranked by score, as CRM record ids only. Propose only; move no lead until I say yes.",
+      "description_en": "The ranked shortlist for the next batch; nothing moves before your yes.",
+      "description_ar": "القائمة المختصرة المرتّبة للدفعة القادمة؛ لا يتحرك شيء قبل موافقتك.",
       "route": "plan"
     },
     {
@@ -740,11 +740,11 @@
       "subs": [
         "outreach"
       ],
-      "label_ar": "اعتمد الموجة",
-      "label_en": "Approve the wave",
-      "prompt": "Show the pending wave proposal: the recipients (CRM record ids only), the exact message bodies and their hash, the send caps. Ask for the one yes; on yes record it with next-wave.ts --approve <wave> --by <login>. Approve nothing without it.",
-      "description_en": "Review the proposed wave and give the one yes that covers its recipients and exact messages.",
-      "description_ar": "راجع الموجة المقترحة وأعطِ الموافقة الواحدة التي تشمل مستلميها ونصوص رسائلها.",
+      "label_ar": "اعتمد الدفعة",
+      "label_en": "Approve the batch",
+      "prompt": "Show the pending batch proposal: the recipients (CRM record ids only), the exact message bodies and their hash, the send caps. Ask for the one yes; on yes record it with next-wave.ts --approve <wave> --by <login>. Approve nothing without it.",
+      "description_en": "Review the proposed batch and give the one yes that covers its recipients and exact messages.",
+      "description_ar": "راجع الدفعة المقترحة وأعطِ الموافقة الواحدة التي تشمل مستلميها ونصوص رسائلها.",
       "route": "plan"
     },
     {

@@ -7,7 +7,7 @@
   },
   "icon": "PauseCircle",
   "when": {
-    "intent": "pause or resume the outreach line, a wave or the daily cap"
+    "intent": "pause or resume the outreach line, a batch or the daily cap"
   },
   "route": "plan",
   "gate": null,
@@ -23,7 +23,7 @@
       "default": "pause"
     },
     "wave": {
-      "ask": "the wave number, for stopWave or startWave; leave empty otherwise",
+      "ask": "the batch number, for stopWave or startWave; leave empty otherwise",
       "default": "none"
     },
     "cap": {
@@ -71,19 +71,19 @@
 ---
 
 ## Task
-Apply one line control for {{login}}: {{action}} (wave {{wave}}, cap {{cap}} where they apply). Read the line state first and show it before and after.
+Apply one line control for {{login}}: {{action}} (batch {{wave}}, cap {{cap}} where they apply). Read the line state first and show it before and after.
 
 ## Context
 - Today: {{today}}
-- The line is the live outreach sender. Its state is: paused or running, the daily cap, the quiet hours, and the waves that are stopped.
-- Pausing and stopping only ever make the line quieter. Resuming, starting a wave or raising the cap makes it send more, so those need a yes.
+- The line is the live outreach sender. Its state is: paused or running, the daily cap, the quiet hours, and the batches that are stopped.
+- Pausing and stopping only ever make the line quieter. Resuming, starting a batch or raising the cap makes it send more, so those need a yes.
 
 ## References
 - The sales journey, gates and safety rules: {{funnel_doc_url}}
 
 ## Constraints
 - Ask {{login}} for a yes before any action that changes what is sent; state in one line what will change. Pause and stopWave may be done at once when {{login}} asked for them.
-- Never raise the cap past the ramp the approved wave allows, and never lift a pause that someone else set without telling them, because the ramp protects the sender's standing and the other person may have paused for a reason.
+- Never raise the cap past the ramp the approved batch allows, and never lift a pause that someone else set without telling them, because the ramp protects the sender's standing and the other person may have paused for a reason.
 - The line's secret never appears in the chat, an issue or a note.
 
 ## Deliverable

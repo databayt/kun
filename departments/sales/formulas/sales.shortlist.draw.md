@@ -7,7 +7,7 @@
   },
   "icon": "ListFilter",
   "when": {
-    "intent": "draw the shortlist of leads for the next wave"
+    "intent": "draw the shortlist of leads for the next batch"
   },
   "route": "plan",
   "gate": null,
@@ -80,7 +80,7 @@ Draw a shortlist of at most {{size}} leads from segment {{segment}} for {{login}
 ## Context
 - Today: {{today}} · repo {{repo}}
 - Candidates are COLD or PROSPECT leads with a verified mobile number, no opt-out and no touch inside the cadence. Warm schools are never shortlisted: people work them.
-- Rank by the lead score (see sales.lead.score): the highest first, so one wave carries the schools most likely to answer.
+- Rank by the lead score (see sales.lead.score): the highest first, so one batch carries the schools most likely to answer.
 
 ## References
 - The funnel: gates, segments, the cadence: {{funnel_doc_url}}
@@ -88,7 +88,7 @@ Draw a shortlist of at most {{size}} leads from segment {{segment}} for {{login}
 
 ## Constraints
 - Show every lead as a CRM record id only: no names, numbers or addresses in the issue or the chat.
-- Never exceed the wave's send cap; the shortlist feeds a wave proposal, and the wave still needs its one recorded yes (sales.wave.approve).
+- Never exceed the batch's send cap; the shortlist feeds a batch proposal, and the batch still needs its one recorded yes (sales.wave.approve).
 - Moving a lead to SHORTLISTED in the CRM is a write: do it only after {{login}} says yes to the list.
 
 ## Deliverable
