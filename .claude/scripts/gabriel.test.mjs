@@ -10,7 +10,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bodyFp } from "./lib/fingerprint.mjs";
 import { PROMPT_MARK } from "./prompt.mjs";
-import { decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { content: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -393,4 +393,39 @@ test("cli: queue tick against a fixture runs an auto issue and asks for a strang
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /#7 run \(auto\) lane=build/);
   assert.match(r.stdout, /#8 ask/);
+});
+
+// ── a plan the app runs step by step ──
+test("settle: waits while CI runs, posts one verdict, and names what is missing", () => {
+  const rows = [{ result: "HOLD", missing: ["CI is pending on the latest referencing commit"] }, { result: "PASS", missing: [] }, { result: "PASS", missing: [] }];
+  const asked = [];
+  let waits = 0;
+  assert.deepEqual(settle((dry) => (asked.push(dry), rows.shift()), { wait: () => waits++ }), { accepted: true, missing: [] });
+  assert.deepEqual([asked, waits], [[true, true, false], 1]);
+  const box = { result: "HOLD", missing: ["CI is pending on it", "acceptance checklist 0/1 done"] };
+  assert.deepEqual(settle(() => box, { wait: () => assert.fail("a box nobody ticked is not worth waiting for") }), { accepted: false, missing: box.missing });
+  assert.equal(settle(() => ({ result: "HOLD", missing: ["CI is pending on it"] }), { wait: () => {}, tries: 3 }).accepted, false);
+  assert.deepEqual(settle(() => ({ result: "skipped", why: "open challenge label" }), { wait: () => {} }).missing, ["open challenge label"]);
+  assert.equal(settle(() => null, { wait: () => {} }).accepted, false);
+});
+test("idleResult: one word for why nothing runs", () => {
+  const k = (number, more = {}) => childMeta({ number, repo: "kun", title: "t", step: number, ...more });
+  assert.equal(idleResult([k(1, { state: "closed" })]).result, "done");
+  assert.deepEqual(idleResult([k(1, { labels: ["needs-owner"] })]), { result: "needs-owner", refs: ["kun#1"] });
+  assert.deepEqual(idleResult([k(1, { labels: ["status:review"] }), k(2, { depends: ["kun#1"] })]), { result: "held", refs: ["kun#1"] });
+  assert.equal(idleResult([k(1, { labels: ["in-progress"] })]).result, "busy");
+  assert.equal(idleResult([]).result, "blocked");
+});
+test("cli: plan next --json ends with one object, for a step that is ready, a plan that is done and a step only the owner may do", () => {
+  const kid1 = { number: 1, repo: "kun", title: "one", state: "open", step: 1, labels: ["dept:tech"] };
+  const last = (fx) => {
+    const r = cli(["plan", "next", "--json", "--", "kun#9"], { children: { "kun#9": [fx] } });
+    assert.equal(r.code, 0, r.err);
+    return JSON.parse(r.out.split("\n").pop());
+  };
+  const ready = last(kid1);
+  assert.deepEqual([ready.ok, ready.result, ready.step], [true, "ready", { ref: "kun#1", title: "one", n: 1, lane: "build" }]);
+  assert.equal(last({ ...kid1, state: "closed" }).result, "done");
+  assert.equal(last({ ...kid1, labels: ["needs-owner"] }).result, "needs-owner");
+  assert.deepEqual(JSON.parse(cli(["plan", "stop", "--json", "--", "kun#1"], {}).out), { ok: true, ref: "kun#1" });
 });

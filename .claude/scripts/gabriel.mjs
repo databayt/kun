@@ -26,7 +26,8 @@
 //   gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f] [--json]
 //                                        an ask → a parent issue + one sub-issue per step (≤8,
 //                                        validated, mandate hits labelled needs-owner)
-//   gabriel plan next <parent>           run the next unblocked step (max 2 running at once)
+//   gabriel plan next <parent> [--json]  run the next unblocked step (max 2 running at once) and judge it at once
+//   gabriel plan stop <step>             a step whose run was killed may run again
 //   gabriel plan status <parent> [--json] each step: state, dept, lane, blocked-by, evidence
 //   gabriel plan sweep [--dry]          close every plan whose steps are all closed (the maintain tick)
 //   gabriel score [--days N] [--json]    one scorecard for the order chain: gate, runs, steps vs targets
@@ -668,6 +669,8 @@ function nodeTick(flags) {
 // kun#252; design on kun#256). The model only proposes steps; everything that decides what
 // is allowed is deterministic and exported for the tests.
 export const PLAN_LANES = ["lookup", "research", "build", "mechanical", "free"];
+/** Lanes whose steps read and answer; they leave no commit. */
+const READ_LANES = ["lookup", "research"];
 export const MAX_STEPS = 8;
 export const MAX_RUNNING = 2;
 
@@ -971,20 +974,101 @@ export function deptRules(dept, root = KUN) {
   return Array.isArray(rules) && rules.length ? `\n\nThe ${dept} department's rules:\n${rules.map((r) => `- ${r}`).join("\n")}` : "";
 }
 
+// A finished step is judged at once, by the accept loop's own rules, so the step after it can start: dependants wait for
+// `closed`, and nothing schedules the whole loop for a plan. CI on the commit may still be running, so a verdict whose only
+// gap is that is asked for again; the real (posting) judgement is made once. judge(dry) -> accept.mjs's row, or null.
+export const CI_PENDING = /^CI is pending/;
+export function settle(judge, { wait, tries = 40 } = {}) {
+  for (let n = 0; ; n++) {
+    const probe = judge(true);
+    const missing = probe?.missing || [];
+    if (n < tries && probe?.result === "HOLD" && missing.length > 0 && missing.every((m) => CI_PENDING.test(m))) {
+      wait();
+      continue;
+    }
+    if (!probe || probe.result === "error" || probe.result === "skipped") return { accepted: false, missing: [probe?.why || "the accept loop gave no answer"] };
+    const done = judge(false);
+    return { accepted: done?.result === "PASS", missing: done?.missing || [done?.why || "the accept loop gave no answer"] };
+  }
+}
+function settleIssue(ref) {
+  const judge = (dry) => {
+    const r = sh("node", [path.join(SCRIPTS, "accept.mjs"), "--issue", ref, "--json", ...(dry ? ["--dry-run"] : [])], { timeout: 300000 });
+    try {
+      const row = JSON.parse(r.out).results[0];
+      // A step its own commit closed, and that was judged before, has no new row.
+      return row || (sh("gh", ["issue", "view", ref.split("#")[1], "--repo", `databayt/${ref.split("#")[0]}`, "--json", "state", "-q", ".state"]).out === "CLOSED" ? { result: "PASS", missing: [] } : null);
+    } catch {
+      return { result: "error", why: (r.err || "the accept loop gave no answer").slice(0, 300) };
+    }
+  };
+  return settle(judge, { wait: () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30000) });
+}
+
+// Why nothing can run now, as one word the Machine app can act on. Pure.
+export function idleResult(kids, held = []) {
+  const byRef = new Map(kids.map((c) => [c.ref, c]));
+  const at = (st) => kids.filter((c) => childState(c, byRef) === st).map((c) => c.ref);
+  if (kids.length && kids.every((c) => c.state === "closed")) return { result: "done", refs: [] };
+  if (at("running").length) return { result: "busy", refs: at("running") };
+  if (held.length || at("review").length) return { result: "held", refs: held.length ? held : at("review") };
+  if (at("needs-owner").length) return { result: "needs-owner", refs: at("needs-owner") };
+  return { result: "blocked", refs: at("blocked") };
+}
+
+function closePlan(be, p) {
+  be.act("comment", p.n, "Gabriel: every step is closed — closing the plan.", p.repo);
+  be.act("close", p.n, "completed", p.repo);
+}
+
+// --json (the Machine app): a line {"event":"step",...} when a step starts, then one object on the last line:
+// result ran (accepted), held (missing), failed, done, needs-owner, busy, blocked. It exits 0 whatever the step did.
 function planNext(flags, parentArg) {
   const pol = policy();
   const p = parseRef(parentArg, pol.repo);
   if (!p) die("plan next needs the parent: gabriel plan next kun#256");
   const pref = `${p.repo}#${p.n}`;
+  const json = !!flags.json;
   const dry = !!flags.dry || !!process.env.GABRIEL_FIXTURE;
   const be = backend(pol, dry);
-  const kids = be.children(pref).map(childMeta);
+  const line = (o) => json && console.log(JSON.stringify(o));
+  const say = (text) => !json && console.log(text);
+  const end = (o) => line({ ok: true, parent: pref, step: null, missing: [], reason: null, ...o });
+  let kids = be.children(pref).map(childMeta);
+  // Steps that finished before and still wait for a verdict come first: one of them may be what the rest waits for.
+  const missing = [];
+  const held = [];
+  if (!dry) {
+    const waiting = kids.filter((c) => childState(c, new Map()) === "review");
+    for (const c of waiting) {
+      const v = settleIssue(c.ref);
+      say(`${c.ref}: ${v.accepted ? "accepted" : `held — ${v.missing.join("; ")}`}`);
+      if (!v.accepted) {
+        held.push(c.ref);
+        missing.push(...v.missing);
+      }
+    }
+    if (waiting.length > held.length) kids = be.children(pref).map(childMeta);
+  }
   const { pick, reason } = pickNext(kids, MAX_RUNNING);
-  if (!pick) return console.log(`plan ${pref}: ${reason}`);
+  if (!pick) {
+    const idle = idleResult(kids, held);
+    if (idle.result === "done" && be.parentState(pref) === "open") closePlan(be, p);
+    say(`plan ${pref}: ${reason}`);
+    return end({ ...idle, missing, reason });
+  }
   const R = pick.repo || p.repo;
-  console.log(`plan ${pref}: next is ${pick.ref} (lane ${pick.lane}) — ${pick.title}`);
-  if (dry) return console.log("(dry: nothing run)");
-  if (!repoDir(R)) return console.log(`${R} is not cloned on this machine`);
+  const step = { ref: pick.ref, title: pick.title, n: pick.step, lane: pick.lane };
+  say(`plan ${pref}: next is ${pick.ref} (lane ${pick.lane}) — ${pick.title}`);
+  if (dry) {
+    say("(dry: nothing run)");
+    return end({ result: "ready", step });
+  }
+  if (!repoDir(R)) {
+    say(`${R} is not cloned on this machine`);
+    return end({ result: "failed", step, reason: `${R} is not cloned on this machine` });
+  }
+  line({ event: "step", step });
   const f = pick.formula && loadFormulas().get(pick.formula);
   const task = `${pick.title}\n\nThis is ${pick.ref} (step ${pick.step} of ${pref}).${f ? ` Follow the formula ${pick.formula}: ${f.file}.` : ""} ${stepAcceptance(pick.ref.split("#")[1], R)}${deptRules(pick.dept)}`;
   const n = Number(pick.ref.split("#")[1]);
@@ -996,10 +1080,29 @@ function planNext(flags, parentArg) {
     be.act("unlabel", n, "in-progress", R);
   }
   const tail = `\n\n— lane ${pick.lane} · ${(r.models || []).join(", ") || "model unknown"} · ${r.turns ?? "?"} turns · $${r.cost?.toFixed?.(3) ?? "?"}\n— evidence: ${r.noteWritten ? "progress note on the owner's Mac" : "no progress note was written — treat this as unverified"}; ledger job \`plan:${pick.ref}\``;
-  be.act("comment", n, `Gabriel${r.ok ? "" : " (the run did not finish)"}:\n\n${String(r.error || r.result).slice(0, 3000)}${tail}`, R);
-  if (r.ok) be.act("label", n, "status:review", R);
-  console.log(r.ok ? `ran ${pick.ref}; it waits for the accept loop (status:review)` : `${pick.ref} did not finish`);
-  process.exitCode = r.ok ? 0 : 1;
+  // A step that only reads leaves no commit: its written answer is what it made, and the accept loop takes a receipt for that.
+  const receipt = r.ok && READ_LANES.includes(pick.lane) ? "<!-- kun:receipt -->\nArtifacts: the answer below.\n\n" : "";
+  be.act("comment", n, `${receipt}Gabriel${r.ok ? "" : " (the run did not finish)"}:\n\n${String(r.error || r.result).slice(0, 3000)}${tail}`, R);
+  if (!r.ok) {
+    say(`${pick.ref} did not finish`);
+    end({ result: "failed", step, reason: String(r.error || r.result || "the run did not finish").slice(0, 600) });
+    if (!json) process.exitCode = 1;
+    return;
+  }
+  be.act("label", n, "status:review", R);
+  const v = settleIssue(pick.ref);
+  say(v.accepted ? `ran ${pick.ref}; accepted` : `ran ${pick.ref}; held — ${v.missing.join("; ")}`);
+  end({ result: v.accepted ? "ran" : "held", step, missing: v.accepted ? [] : v.missing });
+}
+
+// The app stopped a step in the middle: its run is dead, so the step must not read as running for ever.
+function planStop(flags, ref) {
+  const pol = policy();
+  const p = parseRef(ref, pol.repo);
+  if (!p) die("plan stop needs the step: gabriel plan stop kun#257");
+  const be = backend(pol, !!flags.dry || !!process.env.GABRIEL_FIXTURE);
+  const ok = be.act("unlabel", p.n, "in-progress", p.repo);
+  console.log(flags.json ? JSON.stringify({ ok, ref: `${p.repo}#${p.n}` }) : `${p.repo}#${p.n} is free to run again`);
 }
 
 // Every plan whose steps are all closed gets the same close `plan status` gives one parent. Run by the
@@ -1015,8 +1118,7 @@ function planSweep(flags) {
     const p = parseRef(ref, pol.repo);
     if (!p) continue;
     if (!dry) {
-      be.act("comment", p.n, "Gabriel: every step is closed — closing the plan.", p.repo);
-      be.act("close", p.n, "completed", p.repo);
+      closePlan(be, p);
     }
     console.log(`plan sweep: ${dry ? "would close" : "closed"} ${ref}`);
   }
@@ -1035,8 +1137,7 @@ function planStatus(flags, parentArg) {
     const all = kids.length > 0 && kids.every((c) => c.state === "closed");
     let closedNow = false;
     if (all && be.parentState(pref) === "open") {
-      be.act("comment", p.n, "Gabriel: every step is closed — closing the plan.", p.repo);
-      be.act("close", p.n, "completed", p.repo);
+      closePlan(be, p);
       closedNow = !dry;
     }
     return console.log(JSON.stringify(statusJSON(pref, kids, closedNow || (all && be.parentState(pref) !== "open"))));
@@ -1051,8 +1152,7 @@ function planStatus(flags, parentArg) {
     console.log(`  ${c.ref.padEnd(14)} ${st.padEnd(12)} ${(c.sub ? `${c.dept}/${c.sub}` : c.dept || "-").padEnd(16)} ${c.lane.padEnd(10)} blocked-by ${blockers.join(",") || "-"}  evidence ${ev}  ${c.title.slice(0, 50)}`);
   }
   if (kids.every((c) => c.state === "closed") && be.parentState(pref) === "open") {
-    be.act("comment", p.n, "Gabriel: every step is closed — closing the plan.", p.repo);
-    be.act("close", p.n, "completed", p.repo);
+    closePlan(be, p);
     console.log(`${dry ? "would close" : "closed"} ${pref}: every step is closed`);
   }
 }
@@ -1268,7 +1368,7 @@ const HELP = `gabriel — carries a command to whoever runs it, and brings the a
   gabriel status                      machine, power, jobs, queue, last runs
   gabriel dark | sleep                screen off now (keeps working) | sleep this Mac by hand
   gabriel queue list | add [--for repo] [--lane l] "<ask>" | approve <n> [lane] | tick [--dry]
-  gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f] [--json] | next <parent> | status <parent> | sweep [--dry]
+  gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f] [--json] | next <parent> [--json] | stop <step> | status <parent> | sweep [--dry]
   gabriel node init [--runner c|d] [--window 22:00-06:00] [--repos a,b] | status | tick [--dry] [--now]
   gabriel score [--days N] [--json]   one scorecard: gate, runs, order-steps vs targets
 
@@ -1303,6 +1403,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       const dash = argv.indexOf("--");
       const sub = dash === 0 ? null : rest[0];
       if (sub === "next") planNext(flags, rest[1]);
+      else if (sub === "stop") planStop(flags, rest[1]);
       else if (sub === "status") planStatus(flags, rest[1]);
       else if (sub === "sweep") planSweep(flags);
       else planNew(flags, rest.join(" "));
