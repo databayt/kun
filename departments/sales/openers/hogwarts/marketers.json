@@ -1,0 +1,170 @@
+{
+  "brand": "hogwarts",
+  "lane": "marketers",
+  "issue": "kun#519",
+  "audience": "People who bring schools and are paid when a school pays",
+  "ask": "A 15-minute call on the paid terms",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [
+    "terms"
+  ],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "hogwarts-marketers-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Do you know school owners, {name}?",
+      "body": [
+        "Hello {name},",
+        "",
+        "Do you know school owners who still run everything on paper and Excel?",
+        "",
+        "We make Balqalam, a school platform. We are looking for people who introduce us to schools and are paid when a school pays.",
+        "",
+        "Shall I send you the written terms?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-marketers-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "What you would be introducing",
+      "body": [
+        "Hello {name},",
+        "",
+        "This two-minute film shows Balqalam, the school platform we make: {link}",
+        "You introduce the school. We do the demo, the setup and the support.",
+        "",
+        "Shall I send you the written terms?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-marketers-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "Paid when a school pays",
+      "body": [
+        "Hello {name},",
+        "",
+        "We make Balqalam, a school platform. You introduce a school, we do the demo, the setup and the support, and you are paid when the school pays: {terms}",
+        "",
+        "Shall I send you the written terms?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-marketers-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "هل تعرفون أصحاب مدارس، {name}؟",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل تعرفون أصحاب مدارس ما زالوا يديرون كل شيء بالورق وإكسل؟",
+        "",
+        "نحن فريق «بالقلم»، منصة لإدارة المدارس. نبحث عمّن يعرّفنا بالمدارس ويُدفع له حين تدفع المدرسة.",
+        "",
+        "هل أرسل لكم الشروط مكتوبة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-marketers-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "ما الذي ستعرّفون به",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذا فيديو من دقيقتين يعرض «بالقلم»، منصة إدارة المدارس: {link}",
+        "أنتم تعرّفوننا بالمدرسة، وعلينا العرض والتجهيز والدعم.",
+        "",
+        "هل أرسل لكم الشروط مكتوبة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-marketers-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "يُدفع لكم حين تدفع المدرسة",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق «بالقلم»، منصة لإدارة المدارس. تعرّفوننا بالمدرسة، وعلينا العرض والتجهيز والدعم، ويُدفع لكم حين تدفع المدرسة: {terms}",
+        "",
+        "هل أرسل لكم الشروط مكتوبة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "hogwarts-marketers-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Do you know school owners, {name}?",
+      "body": [
+        "Hello {name},",
+        "",
+        "Is there one school you would introduce first? We can prepare its demo before you speak to them.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-marketers-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Do you know school owners, {name}?",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-marketers-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: هل تعرفون أصحاب مدارس، {name}؟",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل هناك مدرسة تبدؤون بها؟ يمكننا تجهيز عرضها قبل أن تكلّموهم.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-marketers-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: هل تعرفون أصحاب مدارس، {name}؟",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

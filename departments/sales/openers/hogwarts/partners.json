@@ -1,0 +1,168 @@
+{
+  "brand": "hogwarts",
+  "lane": "partners",
+  "issue": "kun#520",
+  "audience": "Firms that could sell or deliver alongside the platform",
+  "ask": "A 20-minute call about working together for schools",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "hogwarts-partners-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Your school clients, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Do the schools you work with ever ask you for a system to run attendance, fees and messages to parents?",
+        "",
+        "We make Balqalam, a platform that does exactly that. You keep your client and your own work.",
+        "",
+        "Could we talk for 20 minutes about one school we could serve together?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-partners-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Something to show your school clients",
+      "body": [
+        "Hello {name},",
+        "",
+        "This two-minute film shows Balqalam, the school platform we make: {link}",
+        "You keep the client and your own services; we run the software and its support.",
+        "",
+        "Could we talk for 20 minutes about one school we could serve together?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-partners-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "One shared school to begin with",
+      "body": [
+        "Hello {name},",
+        "",
+        "We make Balqalam, a school platform. We suggest starting with one school you already serve: a free month for them, and a clear split of who does what before anything grows.",
+        "",
+        "Could we talk for 20 minutes about one school we could serve together?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-partners-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "عملاؤكم من المدارس، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل تسألكم المدارس التي تعملون معها عن نظام للحضور والرسوم والتواصل مع أولياء الأمور؟",
+        "",
+        "نحن فريق «بالقلم»، منصة تفعل ذلك تحديدًا. ويبقى العميل عميلكم وعملكم كما هو.",
+        "",
+        "هل نتحدث عشرين دقيقة عن مدرسة نخدمها معًا؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-partners-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "شيء تعرضونه على عملائكم من المدارس",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذا فيديو من دقيقتين يعرض «بالقلم»، منصة إدارة المدارس: {link}",
+        "يبقى العميل لكم وخدماتكم كما هي، وعلينا البرنامج ودعمه.",
+        "",
+        "هل نتحدث عشرين دقيقة عن مدرسة نخدمها معًا؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-partners-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "نبدأ بمدرسة واحدة معًا",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق «بالقلم»، منصة لإدارة المدارس. نقترح البدء بمدرسة تخدمونها اليوم: شهر مجاني لها، وتقسيم واضح للعمل بيننا قبل أي توسع.",
+        "",
+        "هل نتحدث عشرين دقيقة عن مدرسة نخدمها معًا؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "hogwarts-partners-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Your school clients, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "What do your school clients ask you for that you do not offer today? If it is software, we may be able to help.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-partners-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Your school clients, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-partners-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: عملاؤكم من المدارس، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "ما الذي تطلبه منكم المدارس ولا تقدمونه اليوم؟ إن كان برنامجًا فقد نستطيع المساعدة.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-partners-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: عملاؤكم من المدارس، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

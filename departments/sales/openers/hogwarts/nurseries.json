@@ -1,0 +1,168 @@
+{
+  "brand": "hogwarts",
+  "lane": "nurseries",
+  "issue": "kun#514",
+  "audience": "Nurseries and kindergartens",
+  "ask": "A free one-month trial set up under the nursery's name",
+  "sender": "sales@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "hogwarts-nurseries-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Parents' messages at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "How do parents hear from you during the day: phone calls, group chats, or a notebook in the bag?",
+        "",
+        "We make Balqalam, a school platform that keeps attendance, fees and messages to parents in one place.",
+        "",
+        "Shall we prepare it for you?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-nurseries-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "What parents see",
+      "body": [
+        "Hello {name},",
+        "",
+        "This two-minute film shows Balqalam, the school platform we make: {link}",
+        "Look at the part about parents: it is the one nurseries ask about first.",
+        "",
+        "Shall we prepare it for you?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-nurseries-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "A free month for {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Balqalam keeps attendance, fees and messages to parents in one place. We can set it up for {name} and let you use it free for a month, with no commitment.",
+        "",
+        "Shall we prepare it for you?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-nurseries-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "رسائل أولياء الأمور في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "كيف يصل صوتكم إلى الأهل خلال اليوم: اتصال، أم مجموعات محادثة، أم دفتر في الحقيبة؟",
+        "",
+        "نحن فريق «بالقلم»، منصة تجمع الحضور والرسوم والتواصل مع الأهل في مكان واحد.",
+        "",
+        "هل نجهّزها لكم؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-nurseries-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "ما يراه الأهل",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذا فيديو من دقيقتين يعرض «بالقلم»، منصة إدارة المدارس: {link}",
+        "انتبهوا إلى الجزء الخاص بالأهل، فهو أول ما يهم الحضانات.",
+        "",
+        "هل نجهّزها لكم؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-nurseries-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "شهر مجاني لـ{name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "تجمع «بالقلم» الحضور والرسوم والتواصل مع الأهل في مكان واحد. نجهّزها لـ{name} وتستخدمونها شهرًا مجانًا وبلا التزام.",
+        "",
+        "هل نجهّزها لكم؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "hogwarts-nurseries-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Parents' messages at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "When a child is absent, how long is it before someone calls the family? Balqalam shows the day's absences in one list.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-nurseries-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Parents' messages at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-nurseries-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: رسائل أولياء الأمور في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "حين يغيب طفل، كم يمضي قبل أن يتصل أحد بأهله؟ تعرض «بالقلم» غياب اليوم في قائمة واحدة.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-nurseries-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: رسائل أولياء الأمور في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+{
+  "brand": "hogwarts",
+  "lane": "charities",
+  "issue": "kun#518",
+  "audience": "Organisations that run or fund schools",
+  "ask": "A free one-month trial for one school they run or support",
+  "sender": "sales@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "hogwarts-charities-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "The schools {name} supports",
+      "body": [
+        "Hello {name},",
+        "",
+        "When you support a school, how do you find out who attended and what was spent?",
+        "",
+        "We make Balqalam, a school platform that keeps attendance, fees and records in one place, so a report comes from the school's own data.",
+        "",
+        "Could we speak for 20 minutes about one of your schools?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-charities-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Reports that come from the school",
+      "body": [
+        "Hello {name},",
+        "",
+        "This two-minute film shows Balqalam, the school platform we make: {link}",
+        "Attendance and records are kept day by day, so a report does not have to be collected at the end.",
+        "",
+        "Could we speak for 20 minutes about one of your schools?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-charities-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "One supported school, free for a month",
+      "body": [
+        "Hello {name},",
+        "",
+        "Balqalam keeps a school's attendance, records and fees in one place. Choose one school you support and we will set it up free for a month, so you can see what reaches you.",
+        "",
+        "Could we speak for 20 minutes about one of your schools?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-charities-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "المدارس التي تدعمها {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "حين تدعمون مدرسة، كيف تعرفون من حضر وفيم صُرف الدعم؟",
+        "",
+        "نحن فريق «بالقلم»، منصة تحفظ الحضور والرسوم والسجلات في مكان واحد، فيخرج التقرير من بيانات المدرسة نفسها.",
+        "",
+        "هل نتحدث عشرين دقيقة عن إحدى مدارسكم؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-charities-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "تقارير تخرج من المدرسة نفسها",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذا فيديو من دقيقتين يعرض «بالقلم»، منصة إدارة المدارس: {link}",
+        "يُسجَّل الحضور يومًا بيوم، فلا حاجة إلى جمع التقرير في النهاية.",
+        "",
+        "هل نتحدث عشرين دقيقة عن إحدى مدارسكم؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-charities-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "مدرسة واحدة تدعمونها، شهر مجاني",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "تحفظ «بالقلم» حضور المدرسة وسجلاتها ورسومها في مكان واحد. اختاروا مدرسة تدعمونها ونجهّزها شهرًا مجانًا، لتروا ما يصلكم منها.",
+        "",
+        "هل نتحدث عشرين دقيقة عن إحدى مدارسكم؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "hogwarts-charities-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: The schools {name} supports",
+      "body": [
+        "Hello {name},",
+        "",
+        "Which figure is hardest to get from the schools you support? We would like to start from that.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-charities-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: The schools {name} supports",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-charities-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: المدارس التي تدعمها {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "أي رقم يصعب عليكم الحصول عليه من المدارس التي تدعمونها؟ نودّ أن نبدأ منه.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-charities-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: المدارس التي تدعمها {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

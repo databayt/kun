@@ -1,0 +1,166 @@
+{
+  "brand": "mkan",
+  "lane": "hotels",
+  "issue": "kun#522",
+  "audience": "Hotels and furnished apartments",
+  "ask": "A call about listing their rooms on Mkan",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "mkan-hotels-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Empty rooms at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "How many of your rooms or apartments are empty on an ordinary weekday?",
+        "",
+        "We run Mkan, a site for renting homes and furnished apartments in Arabic and English, at mkan.sd.",
+        "",
+        "May we list one of your apartments to start?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-hotels-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Where your rooms would appear",
+      "body": [
+        "Hello {name},",
+        "",
+        "Mkan is our site for renting homes and furnished apartments, in Arabic and English. You can see how a listing looks here: {link}",
+        "",
+        "May we list one of your apartments to start?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-hotels-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "Send photos, we write the listing",
+      "body": [
+        "Hello {name},",
+        "",
+        "We run Mkan, a site for renting homes and furnished apartments. Send us your photos and prices, and we will write the listing in Arabic and English for you.",
+        "",
+        "May we list one of your apartments to start?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-hotels-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "الغرف الشاغرة في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "كم غرفة أو شقة تبقى شاغرة لديكم في يوم عادي؟",
+        "",
+        "نحن فريق «مكان»، موقع لإيجار المنازل والشقق المفروشة بالعربية والإنجليزية، على mkan.sd.",
+        "",
+        "هل نعرض لكم شقة واحدة للبداية؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-hotels-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "أين ستظهر شققكم",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«مكان» موقعنا لإيجار المنازل والشقق المفروشة بالعربية والإنجليزية. شاهدوا هنا كيف يبدو الإعلان: {link}",
+        "",
+        "هل نعرض لكم شقة واحدة للبداية؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-hotels-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "أرسلوا الصور ونكتب الإعلان",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق «مكان»، موقع لإيجار المنازل والشقق المفروشة. أرسلوا لنا الصور والأسعار، ونكتب لكم الإعلان بالعربية والإنجليزية.",
+        "",
+        "هل نعرض لكم شقة واحدة للبداية؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "mkan-hotels-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Empty rooms at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Which is harder for you to fill, short stays or monthly ones? We would list that kind first.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-hotels-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Empty rooms at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-hotels-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: الغرف الشاغرة في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "أيهما أصعب عليكم: الإقامات القصيرة أم الشهرية؟ نبدأ بعرض الأصعب.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-hotels-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: الغرف الشاغرة في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "brand": "databayt",
+  "lane": "press",
+  "issue": "kun#544",
+  "audience": "Journalists, podcasts and awards",
+  "ask": "A short conversation about Databayt",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "databayt-press-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "A software company between Sudan and Rwanda",
+      "body": [
+        "Hello {name},",
+        "",
+        "Is {name} interested in companies that kept building through the war in Sudan?",
+        "",
+        "We are Databayt, a small software team working from Sudan and Rwanda.",
+        "",
+        "May I send you the story?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-press-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Two products from a small team",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are Databayt, a small software team in Sudan and Rwanda. We built a school platform and a home rental site, both in Arabic first, and the code is public: {link}",
+        "",
+        "May I send you the story?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-press-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "The founder, the products and the pictures",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are Databayt, a small software team in Sudan and Rwanda. We can offer an interview with the founder, a look at the products and pictures, in Arabic or English.",
+        "",
+        "May I send you the story?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-press-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "شركة برمجيات بين السودان ورواندا",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل تهتم {name} بشركات واصلت البناء رغم الحرب في السودان؟",
+        "",
+        "نحن داتابيت، فريق برمجيات صغير يعمل من السودان ورواندا.",
+        "",
+        "هل أرسل لكم القصة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-press-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "منتجان من فريق صغير",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن داتابيت، فريق برمجيات صغير في السودان ورواندا. بنينا منصة مدارس وموقعًا لإيجار المنازل، وكلاهما بالعربية أولًا، والشيفرة منشورة: {link}",
+        "",
+        "هل أرسل لكم القصة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-press-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "المؤسس والمنتجات والصور",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن داتابيت، فريق برمجيات صغير في السودان ورواندا. نوفّر مقابلة مع المؤسس وجولة في المنتجات وصورًا، بالعربية أو الإنجليزية.",
+        "",
+        "هل أرسل لكم القصة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "databayt-press-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: A software company between Sudan and Rwanda",
+      "body": [
+        "Hello {name},",
+        "",
+        "If this is not your subject, is there a colleague at {name} who covers business or technology?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-press-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: A software company between Sudan and Rwanda",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-press-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: شركة برمجيات بين السودان ورواندا",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "إن لم يكن هذا مجالكم، فهل في {name} زميل يغطي الأعمال أو التقنية؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-press-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: شركة برمجيات بين السودان ورواندا",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

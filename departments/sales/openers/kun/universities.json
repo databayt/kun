@@ -1,0 +1,166 @@
+{
+  "brand": "kun",
+  "lane": "universities",
+  "issue": "kun#533",
+  "audience": "Computing departments",
+  "ask": "A short call about teaching with Kun",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "kun-universities-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Teaching with coding agents at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "How does {name} teach students to work with coding agents without letting the agent do the thinking?",
+        "",
+        "We build Kun, an open setup for coding agents. Students can read every instruction and check, and see why each one exists.",
+        "",
+        "Who teaches software engineering there, so I can write to them?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-universities-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Material students can read",
+      "body": [
+        "Hello {name},",
+        "",
+        "Kun is an open setup for coding agents, used by our own team every day. Students can read the instructions, the checks and the mistakes behind them: {link}",
+        "",
+        "Who teaches software engineering there, so I can write to them?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-universities-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "One guest session, free",
+      "body": [
+        "Hello {name},",
+        "",
+        "We build Kun, an open setup for coding agents. We offer one guest session for a class: a real project, a real agent, and the mistakes it makes.",
+        "",
+        "Who teaches software engineering there, so I can write to them?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-universities-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "التدريس مع الوكلاء البرمجيين في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "كيف تعلّم {name} طلابها العمل مع الوكلاء البرمجيين دون أن يفكر الوكيل عنهم؟",
+        "",
+        "نبني «كُن»، إعدادًا مفتوحًا للوكلاء البرمجيين، يقرأ فيه الطالب كل تعليمة وفحص ويعرف سبب وجوده.",
+        "",
+        "من يدرّس هندسة البرمجيات عندكم لأراسله؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-universities-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "مادة يقرؤها الطلاب",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«كُن» إعداد مفتوح للوكلاء البرمجيين يستخدمه فريقنا كل يوم. يقرأ الطلاب التعليمات والفحوص والأخطاء التي وراءها: {link}",
+        "",
+        "من يدرّس هندسة البرمجيات عندكم لأراسله؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-universities-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "محاضرة ضيف مجانية",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نبني «كُن»، إعدادًا مفتوحًا للوكلاء البرمجيين. نقدّم محاضرة ضيف واحدة: مشروع حقيقي ووكيل حقيقي والأخطاء التي يقع فيها.",
+        "",
+        "من يدرّس هندسة البرمجيات عندكم لأراسله؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "kun-universities-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Teaching with coding agents at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Would a guest session or a student project be more useful to {name}?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-universities-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Teaching with coding agents at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-universities-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: التدريس مع الوكلاء البرمجيين في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "أيهما أنفع لـ{name}: محاضرة ضيف أم مشروع طلابي؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-universities-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: التدريس مع الوكلاء البرمجيين في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

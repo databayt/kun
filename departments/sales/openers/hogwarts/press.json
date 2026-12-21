@@ -1,0 +1,166 @@
+{
+  "brand": "hogwarts",
+  "lane": "press",
+  "issue": "kun#521",
+  "audience": "Journalists, podcasts and awards",
+  "ask": "A two-minute film and a walkthrough, to decide whether it is a story",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "hogwarts-press-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "A story for {name}: school software built between Sudan and Rwanda",
+      "body": [
+        "Hello {name},",
+        "",
+        "Would your readers be interested in how a small team is building school software in Arabic, between Sudan and Rwanda?",
+        "",
+        "We are that team. The product is Balqalam, and its code is open for anyone to read.",
+        "",
+        "May I send you the story and pictures?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-press-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Arabic school software with open code",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are a small team working from Sudan and Rwanda. We build Balqalam, a school platform in Arabic and English, and its code is public. This two-minute film shows it: {link}",
+        "",
+        "May I send you the story and pictures?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-press-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "Pictures, a demo and an interview",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are a small team in Sudan and Rwanda building Balqalam, a school platform in Arabic and English. We can offer pictures, a live demo and an interview with the founder, in either language.",
+        "",
+        "May I send you the story and pictures?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-press-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "قصة لـ{name}: برنامج مدارس يُبنى بين السودان ورواندا",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل يهم جمهوركم كيف يبني فريق صغير برنامجًا للمدارس بالعربية بين السودان ورواندا؟",
+        "",
+        "نحن ذلك الفريق. المنتج اسمه «بالقلم»، وشيفرته مفتوحة لمن يريد قراءتها.",
+        "",
+        "هل أرسل لكم القصة والصور؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-press-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "برنامج مدارس عربي بشيفرة مفتوحة",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق صغير يعمل من السودان ورواندا. نبني «بالقلم»، منصة مدارس بالعربية والإنجليزية، وشيفرتها منشورة. هذا فيديو من دقيقتين يعرضها: {link}",
+        "",
+        "هل أرسل لكم القصة والصور؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-press-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "صور وعرض حي ومقابلة",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق صغير في السودان ورواندا يبني «بالقلم»، منصة مدارس بالعربية والإنجليزية. نوفّر صورًا وعرضًا حيًا ومقابلة مع المؤسس بأي من اللغتين.",
+        "",
+        "هل أرسل لكم القصة والصور؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "hogwarts-press-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: A story for {name}: school software built between Sudan and Rwanda",
+      "body": [
+        "Hello {name},",
+        "",
+        "If this is not your subject, is there a colleague at {name} who covers education or technology?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-press-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: A story for {name}: school software built between Sudan and Rwanda",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-press-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: قصة لـ{name}: برنامج مدارس يُبنى بين السودان ورواندا",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "إن لم يكن هذا مجالكم، فهل في {name} زميل يغطي التعليم أو التقنية؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-press-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: قصة لـ{name}: برنامج مدارس يُبنى بين السودان ورواندا",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

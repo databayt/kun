@@ -1,0 +1,166 @@
+{
+  "brand": "kun",
+  "lane": "developers",
+  "issue": "kun#531",
+  "audience": "Developers who would use or contribute to Kun",
+  "ask": "An honest try of Kun",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "kun-developers-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "What does your coding agent get wrong, {name}?",
+      "body": [
+        "Hello {name},",
+        "",
+        "What is the one mistake your coding agent keeps making?",
+        "",
+        "I work on Kun, an open set of instructions, checks and tools for coding agents. Mistakes like that are what it tries to stop.",
+        "",
+        "Would you try it on a small project and tell us what broke?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-developers-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "The setup we use, in the open",
+      "body": [
+        "Hello {name},",
+        "",
+        "Kun is how our small team runs its coding agents. The instructions, checks and tools are public, and so are the parts that failed: {link}",
+        "",
+        "Would you try it on a small project and tell us what broke?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-developers-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "One hour, one honest opinion",
+      "body": [
+        "Hello {name},",
+        "",
+        "Kun is an open setup for coding agents. If you spend an hour with it and tell us what broke, we will fix it or tell you why not.",
+        "",
+        "Would you try it on a small project and tell us what broke?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-developers-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "فيمَ يخطئ وكيلك البرمجي، {name}؟",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "ما الخطأ الذي يكرره وكيلك البرمجي دائمًا؟",
+        "",
+        "أعمل على «كُن»، مجموعة مفتوحة من التعليمات والفحوص والأدوات للوكلاء البرمجيين، وغايتها منع أخطاء كهذه.",
+        "",
+        "هل تجرّبه على مشروع صغير وتخبرنا بما تعطّل؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-developers-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "إعدادنا على الملأ",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«كُن» هو ما يدير به فريقنا الصغير وكلاءه البرمجيين. التعليمات والفحوص والأدوات منشورة، ومعها ما لم ينجح: {link}",
+        "",
+        "هل تجرّبه على مشروع صغير وتخبرنا بما تعطّل؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-developers-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "ساعة واحدة ورأي صريح",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«كُن» إعداد مفتوح للوكلاء البرمجيين. إن قضيت معه ساعة وأخبرتنا بما تعطّل، أصلحناه أو قلنا لك لماذا لا.",
+        "",
+        "هل تجرّبه على مشروع صغير وتخبرنا بما تعطّل؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "kun-developers-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: What does your coding agent get wrong, {name}?",
+      "body": [
+        "Hello {name},",
+        "",
+        "No time to try it? Then tell me the one check you wish your agent ran.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-developers-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: What does your coding agent get wrong, {name}?",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-developers-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: فيمَ يخطئ وكيلك البرمجي، {name}؟",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "لا وقت للتجربة؟ أخبرني إذن بالفحص الذي تتمنى أن يجريه وكيلك.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-developers-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: فيمَ يخطئ وكيلك البرمجي، {name}؟",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

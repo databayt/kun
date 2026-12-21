@@ -1,0 +1,168 @@
+{
+  "brand": "hogwarts",
+  "lane": "groups",
+  "issue": "kun#513",
+  "audience": "Owners who run several schools",
+  "ask": "A 20-minute call about running all their schools in one place",
+  "sender": "sales@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "hogwarts-groups-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Running several schools, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Each of your schools probably keeps its own registers, fee books and parent messages. How do you compare them at the end of a month?",
+        "",
+        "We make Balqalam, a platform where each school runs attendance, admissions, fees and messages to parents the same way.",
+        "",
+        "Could we take 20 minutes this week to choose the school?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-groups-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "One school first, then the rest",
+      "body": [
+        "Hello {name},",
+        "",
+        "This two-minute film shows Balqalam, the school platform we make: {link}",
+        "You could judge it with one of your schools before deciding anything about the others.",
+        "",
+        "Could we take 20 minutes this week to choose the school?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-groups-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "One school free for a month",
+      "body": [
+        "Hello {name},",
+        "",
+        "Balqalam runs a school's attendance, admissions, fees and messages to parents. Choose one of your schools and we will set it up free for a month. The others can wait until you have seen it work.",
+        "",
+        "Could we take 20 minutes this week to choose the school?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-groups-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "إدارة عدة مدارس، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "لكل مدرسة من مدارسكم على الأرجح سجلاتها ودفتر رسومها ورسائلها مع أولياء الأمور. كيف تقارنون بينها في آخر الشهر؟",
+        "",
+        "نحن فريق «بالقلم»، منصة تدير بها كل مدرسة الحضور والقبول والرسوم والتواصل مع أولياء الأمور بطريقة واحدة.",
+        "",
+        "هل نأخذ عشرين دقيقة هذا الأسبوع لاختيار المدرسة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-groups-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "مدرسة واحدة أولًا، ثم البقية",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذا فيديو من دقيقتين يعرض «بالقلم»، منصة إدارة المدارس: {link}",
+        "يمكنكم الحكم عليها في مدرسة واحدة قبل أي قرار بشأن البقية.",
+        "",
+        "هل نأخذ عشرين دقيقة هذا الأسبوع لاختيار المدرسة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-groups-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "شهر مجاني لمدرسة واحدة",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "تدير «بالقلم» الحضور والقبول والرسوم والتواصل مع أولياء الأمور. اختاروا مدرسة واحدة ونجهّزها مجانًا لشهر، وتنتظر البقية حتى تروا النتيجة.",
+        "",
+        "هل نأخذ عشرين دقيقة هذا الأسبوع لاختيار المدرسة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "hogwarts-groups-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Running several schools, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Which of your schools gives you the most paperwork today? That is usually the best one to start with.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-groups-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Running several schools, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-groups-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: إدارة عدة مدارس، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "أي مدارسكم أكثرها أوراقًا اليوم؟ هي غالبًا أفضل بداية.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-groups-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: إدارة عدة مدارس، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

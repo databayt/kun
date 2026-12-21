@@ -1,0 +1,168 @@
+{
+  "brand": "mkan",
+  "lane": "marketers",
+  "issue": "kun#525",
+  "audience": "People who bring hosts and are paid when a host lists",
+  "ask": "A 15-minute call on the paid terms",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [
+    "terms"
+  ],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "mkan-marketers-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Do people ask you for homes, {name}?",
+      "body": [
+        "Hello {name},",
+        "",
+        "Do people in your network often ask where to rent a home?",
+        "",
+        "We run Mkan, a home rental site at mkan.sd, and we would like to work with people who are asked that question.",
+        "",
+        "Shall I send you the written terms?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-marketers-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "What you would share",
+      "body": [
+        "Hello {name},",
+        "",
+        "Mkan is our home rental site in Arabic and English. This is what people would open from your post: {link}",
+        "",
+        "Shall I send you the written terms?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-marketers-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "What we would agree in writing",
+      "body": [
+        "Hello {name},",
+        "",
+        "We run Mkan, a home rental site in Arabic and English. We agree on paper what counts as a result, how it is tracked and what you are paid: {terms}",
+        "",
+        "Shall I send you the written terms?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-marketers-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "هل يسألكم الناس عن سكن، {name}؟",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل يسألكم من حولكم كثيرًا أين يستأجرون منزلًا؟",
+        "",
+        "نحن فريق «مكان»، موقع لإيجار المنازل على mkan.sd، ونودّ العمل مع من يُسألون هذا السؤال.",
+        "",
+        "هل أرسل لكم الشروط مكتوبة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-marketers-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "ما الذي ستشاركونه",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«مكان» موقعنا لإيجار المنازل بالعربية والإنجليزية. هذا ما سيفتحه الناس من منشوركم: {link}",
+        "",
+        "هل أرسل لكم الشروط مكتوبة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-marketers-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "ما نتفق عليه كتابةً",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق «مكان»، موقع لإيجار المنازل بالعربية والإنجليزية. نكتب معًا ما يُعد نتيجة وكيف تُتابع وما يُدفع لكم: {terms}",
+        "",
+        "هل أرسل لكم الشروط مكتوبة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "mkan-marketers-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Do people ask you for homes, {name}?",
+      "body": [
+        "Hello {name},",
+        "",
+        "Do your followers look for homes, or own them? We need both, and the message is different.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-marketers-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Do people ask you for homes, {name}?",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-marketers-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: هل يسألكم الناس عن سكن، {name}؟",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل متابعوكم يبحثون عن منازل أم يملكونها؟ نحتاج الطرفين، والرسالة تختلف.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-marketers-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: هل يسألكم الناس عن سكن، {name}؟",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

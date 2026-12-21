@@ -1,0 +1,169 @@
+{
+  "brand": "kun",
+  "lane": "funding",
+  "issue": "kun#537",
+  "audience": "Investors, accelerators and grants",
+  "ask": "A short call or one-page proposal on funding for Kun",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [
+    "traction",
+    "ask"
+  ],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "kun-funding-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Small teams running many coding agents",
+      "body": [
+        "Hello {name},",
+        "",
+        "Does {name} invest in tools for software teams that now work with more agents than people?",
+        "",
+        "We build Kun, the setup our own small team uses to run its coding agents.",
+        "",
+        "May I send you one page?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-funding-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Kun today",
+      "body": [
+        "Hello {name},",
+        "",
+        "We build Kun, an open setup that lets a small team run many coding agents with one set of rules. Where it stands today: {traction}",
+        "",
+        "May I send you one page?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-funding-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "What we are asking for",
+      "body": [
+        "Hello {name},",
+        "",
+        "We build Kun, an open setup that lets a small team run many coding agents. We are looking for {ask}. Where it stands today: {traction}",
+        "",
+        "May I send you one page?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-funding-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "فرق صغيرة تدير وكلاء كثيرين",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل تستثمر {name} في أدوات لفرق برمجة صار وكلاؤها أكثر من أفرادها؟",
+        "",
+        "نبني «كُن»، الإعداد الذي يدير به فريقنا الصغير وكلاءه البرمجيين.",
+        "",
+        "هل أرسل لكم صفحة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-funding-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "«كُن» اليوم",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نبني «كُن»، إعدادًا مفتوحًا يتيح لفريق صغير إدارة وكلاء برمجيين كثيرين بقواعد واحدة. وهذا وضعه اليوم: {traction}",
+        "",
+        "هل أرسل لكم صفحة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-funding-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "ما الذي نطلبه",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نبني «كُن»، إعدادًا مفتوحًا يتيح لفريق صغير إدارة وكلاء برمجيين كثيرين. نبحث عن {ask}. وهذا وضعه اليوم: {traction}",
+        "",
+        "هل أرسل لكم صفحة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "kun-funding-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Small teams running many coding agents",
+      "body": [
+        "Hello {name},",
+        "",
+        "If this is too early for {name}, what would you want to see first?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-funding-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Small teams running many coding agents",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-funding-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: فرق صغيرة تدير وكلاء كثيرين",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "إن كان الوقت مبكرًا بالنسبة إلى {name}، فما الذي تودون رؤيته أولًا؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-funding-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: فرق صغيرة تدير وكلاء كثيرين",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

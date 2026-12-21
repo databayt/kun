@@ -1,0 +1,169 @@
+{
+  "brand": "mkan",
+  "lane": "funding",
+  "issue": "kun#528",
+  "audience": "Investors, accelerators and grants",
+  "ask": "A short call or one-page proposal on funding for Mkan",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [
+    "traction",
+    "ask"
+  ],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "mkan-funding-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Renting a home in Sudan",
+      "body": [
+        "Hello {name},",
+        "",
+        "Does {name} back companies that make renting a home easier in markets where it still happens by word of mouth?",
+        "",
+        "We are building Mkan, a home rental site in Arabic and English, starting with Sudan.",
+        "",
+        "May I send you one page?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-funding-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Mkan today",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are building Mkan, a home rental site in Arabic and English, live at mkan.sd. Where it stands today: {traction}",
+        "",
+        "May I send you one page?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-funding-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "What we are asking for",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are building Mkan, a home rental site in Arabic and English, starting with Sudan. We are looking for {ask}. Where it stands today: {traction}",
+        "",
+        "May I send you one page?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-funding-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "استئجار منزل في السودان",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل تدعم {name} شركات تسهّل استئجار المنازل في أسواق ما زال ذلك فيها بالسؤال والمعارف؟",
+        "",
+        "نبني «مكان»، موقعًا لإيجار المنازل بالعربية والإنجليزية، بدءًا من السودان.",
+        "",
+        "هل أرسل لكم صفحة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-funding-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "«مكان» اليوم",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نبني «مكان»، موقعًا لإيجار المنازل بالعربية والإنجليزية، وهو يعمل على mkan.sd. وهذا وضعه اليوم: {traction}",
+        "",
+        "هل أرسل لكم صفحة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-funding-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "ما الذي نطلبه",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نبني «مكان»، موقعًا لإيجار المنازل بالعربية والإنجليزية، بدءًا من السودان. نبحث عن {ask}. وهذا وضعه اليوم: {traction}",
+        "",
+        "هل أرسل لكم صفحة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "mkan-funding-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Renting a home in Sudan",
+      "body": [
+        "Hello {name},",
+        "",
+        "If this is too early for {name}, what would you want to see first?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-funding-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Renting a home in Sudan",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-funding-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: استئجار منزل في السودان",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "إن كان الوقت مبكرًا بالنسبة إلى {name}، فما الذي تودون رؤيته أولًا؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-funding-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: استئجار منزل في السودان",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

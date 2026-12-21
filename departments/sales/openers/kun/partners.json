@@ -1,0 +1,166 @@
+{
+  "brand": "kun",
+  "lane": "partners",
+  "issue": "kun#535",
+  "audience": "Firms that could sell or deliver alongside Kun",
+  "ask": "A 20-minute call about working together",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "kun-partners-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Clients who ask {name} about AI",
+      "body": [
+        "Hello {name},",
+        "",
+        "Do your clients ask you to help their developers use coding agents, and what do you tell them today?",
+        "",
+        "We build Kun, an open setup for coding agents. You could deliver it, and we would stand behind it.",
+        "",
+        "Could we talk for 20 minutes about one client who needs this?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-partners-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "A setup you can inspect first",
+      "body": [
+        "Hello {name},",
+        "",
+        "Kun is an open setup for coding agents, in daily use by our own team. You can read all of it before you put your name beside it: {link}",
+        "",
+        "Could we talk for 20 minutes about one client who needs this?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-partners-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "One client, done together",
+      "body": [
+        "Hello {name},",
+        "",
+        "We build Kun, an open setup for coding agents. We suggest one client first: you lead, we do the technical setup, and we agree who does what in writing.",
+        "",
+        "Could we talk for 20 minutes about one client who needs this?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-partners-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "عملاء يسألون {name} عن الذكاء الاصطناعي",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل يطلب عملاؤكم مساعدة مطوريهم على استخدام الوكلاء البرمجيين، وبماذا تجيبونهم اليوم؟",
+        "",
+        "نبني «كُن»، إعدادًا مفتوحًا للوكلاء البرمجيين. تقدمونه أنتم ونقف نحن خلفه.",
+        "",
+        "هل نتحدث عشرين دقيقة عن عميل يحتاج هذا؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-partners-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "إعداد تفحصونه أولًا",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«كُن» إعداد مفتوح للوكلاء البرمجيين يستخدمه فريقنا يوميًا. تقرؤونه كله قبل أن تضعوا اسمكم بجانبه: {link}",
+        "",
+        "هل نتحدث عشرين دقيقة عن عميل يحتاج هذا؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-partners-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "عميل واحد ننجزه معًا",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نبني «كُن»، إعدادًا مفتوحًا للوكلاء البرمجيين. نقترح عميلًا واحدًا أولًا: القيادة لكم والتجهيز التقني علينا، ونكتب من يفعل ماذا.",
+        "",
+        "هل نتحدث عشرين دقيقة عن عميل يحتاج هذا؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "kun-partners-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Clients who ask {name} about AI",
+      "body": [
+        "Hello {name},",
+        "",
+        "Is it training or tooling that your clients ask for most? Kun helps more with the second.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-partners-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Clients who ask {name} about AI",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-partners-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: عملاء يسألون {name} عن الذكاء الاصطناعي",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "ما الذي يطلبه عملاؤكم أكثر: التدريب أم الأدوات؟ يفيد «كُن» في الثانية أكثر.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-partners-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: عملاء يسألون {name} عن الذكاء الاصطناعي",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

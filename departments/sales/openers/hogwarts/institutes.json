@@ -1,0 +1,168 @@
+{
+  "brand": "hogwarts",
+  "lane": "institutes",
+  "issue": "kun#515",
+  "audience": "Training and language centres",
+  "ask": "A free one-month trial set up under the institute's name",
+  "sender": "sales@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "hogwarts-institutes-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Classes and fees at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Who follows up on unpaid course fees at {name}, and where is the list kept?",
+        "",
+        "We make Balqalam. It was built for schools, and its attendance, timetable and fee tools suit a centre that teaches in groups.",
+        "",
+        "Would you try it with one course?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-institutes-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "See it before you judge it",
+      "body": [
+        "Hello {name},",
+        "",
+        "This two-minute film shows Balqalam: {link}",
+        "It was built for schools, so some of it will not apply to a training centre. Attendance, timetables and fees do.",
+        "",
+        "Would you try it with one course?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-institutes-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "A free month, and an honest answer",
+      "body": [
+        "Hello {name},",
+        "",
+        "Balqalam was built for schools. We would like to set it up for {name} free for a month, and tell you plainly which parts fit a training centre and which do not.",
+        "",
+        "Would you try it with one course?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-institutes-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "الدورات والرسوم في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "من يتابع رسوم الدورات غير المدفوعة في {name}، وأين تُحفظ القائمة؟",
+        "",
+        "نحن فريق «بالقلم». بُنيت المنصة للمدارس، وأدوات الحضور والجدول والرسوم فيها تناسب مركزًا يدرّس في مجموعات.",
+        "",
+        "هل تجرّبونها مع دورة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-institutes-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "شاهدوها قبل الحكم",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذا فيديو من دقيقتين يعرض «بالقلم»: {link}",
+        "بُنيت للمدارس، فبعضها لا يخص مركز تدريب، أما الحضور والجداول والرسوم فتناسبكم.",
+        "",
+        "هل تجرّبونها مع دورة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-institutes-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "شهر مجاني وجواب صريح",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "بُنيت «بالقلم» للمدارس. نجهّزها لـ{name} شهرًا مجانًا، ونخبركم بصراحة بما يناسب مركز التدريب منها وما لا يناسبه.",
+        "",
+        "هل تجرّبونها مع دورة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "hogwarts-institutes-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Classes and fees at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Which takes you longer each week: attendance, timetables or fees? We would start with that one.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-institutes-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Classes and fees at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-institutes-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: الدورات والرسوم في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "أيها يأخذ منكم وقتًا أطول كل أسبوع: الحضور أم الجداول أم الرسوم؟ نبدأ به.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-institutes-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: الدورات والرسوم في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "brand": "kun",
+  "lane": "teams",
+  "issue": "kun#532",
+  "audience": "Tech teams inside companies",
+  "ask": "A one-week trial of Kun on one repository",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "kun-teams-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Coding agents at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Who at {name} decides what a coding agent may change, and who checks what it did?",
+        "",
+        "We build Kun, an open setup that gives a team one set of rules, checks and records for its coding agents.",
+        "",
+        "Would a 30-minute demo for your team be useful?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-teams-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "One set of rules for every agent",
+      "body": [
+        "Hello {name},",
+        "",
+        "Our team runs its own coding agents on Kun: the same rules for everyone, and a record of each run. It is open to read: {link}",
+        "",
+        "Would a 30-minute demo for your team be useful?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-teams-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "Start with one repository",
+      "body": [
+        "Hello {name},",
+        "",
+        "Kun gives a team one set of rules, checks and records for coding agents. We would set it up with you on one repository, and measure before and after.",
+        "",
+        "Would a 30-minute demo for your team be useful?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-teams-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "الوكلاء البرمجيون في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "من يقرر في {name} ما يجوز للوكيل البرمجي تغييره، ومن يراجع ما فعله؟",
+        "",
+        "نبني «كُن»، إعدادًا مفتوحًا يعطي الفريق قواعد وفحوصًا وسجلًا واحدًا لوكلائه.",
+        "",
+        "هل يفيد فريقكم عرض من ثلاثين دقيقة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-teams-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "قواعد واحدة لكل وكيل",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "يدير فريقنا وكلاءه البرمجيين بـ«كُن»: القواعد نفسها للجميع وسجل لكل تشغيل. وهو مفتوح للقراءة: {link}",
+        "",
+        "هل يفيد فريقكم عرض من ثلاثين دقيقة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-teams-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "ابدؤوا بمستودع واحد",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "يعطي «كُن» الفريق قواعد وفحوصًا وسجلًا واحدًا للوكلاء البرمجيين. نجهّزه معكم على مستودع واحد، ونقيس قبله وبعده.",
+        "",
+        "هل يفيد فريقكم عرض من ثلاثين دقيقة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "kun-teams-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Coding agents at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Is the worry at {name} quality, cost or security? The demo is different for each.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-teams-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Coding agents at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-teams-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: الوكلاء البرمجيون في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل ما يشغلكم في {name} الجودة أم التكلفة أم الأمان؟ يختلف العرض لكل منها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-teams-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: الوكلاء البرمجيون في {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

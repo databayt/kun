@@ -1,0 +1,171 @@
+{
+  "brand": "mkan",
+  "lane": "sponsors",
+  "issue": "kun#527",
+  "audience": "Those who could pay to stand behind Mkan",
+  "ask": "A call about sponsoring Mkan",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [
+    "traction",
+    "terms"
+  ],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "mkan-sponsors-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "People moving home, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Would {name} want to be seen by people at the moment they choose a home?",
+        "",
+        "We run Mkan, a home rental site in Arabic and English at mkan.sd.",
+        "",
+        "May I send you one page about it?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-sponsors-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Mkan, with its real numbers",
+      "body": [
+        "Hello {name},",
+        "",
+        "Mkan is our home rental site in Arabic and English. These are its numbers today: {traction}",
+        "We send the real ones, small or large.",
+        "",
+        "May I send you one page about it?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-sponsors-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "One sponsor, one place",
+      "body": [
+        "Hello {name},",
+        "",
+        "We run Mkan, a home rental site in Arabic and English. We would give one sponsor one clear place on it: {terms}",
+        "",
+        "May I send you one page about it?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-sponsors-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "من ينتقلون إلى منزل جديد، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل يهم {name} أن يراها الناس لحظة اختيارهم منزلًا؟",
+        "",
+        "نحن فريق «مكان»، موقع لإيجار المنازل بالعربية والإنجليزية على mkan.sd.",
+        "",
+        "هل أرسل لكم صفحة واحدة عنه؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-sponsors-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "«مكان» بأرقامه الحقيقية",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«مكان» موقعنا لإيجار المنازل بالعربية والإنجليزية. هذه أرقامه اليوم: {traction}",
+        "نرسل الأرقام كما هي، صغيرة كانت أم كبيرة.",
+        "",
+        "هل أرسل لكم صفحة واحدة عنه؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-sponsors-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "راعٍ واحد ومكان واحد",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق «مكان»، موقع لإيجار المنازل بالعربية والإنجليزية. نمنح راعيًا واحدًا مكانًا واضحًا فيه: {terms}",
+        "",
+        "هل أرسل لكم صفحة واحدة عنه؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "mkan-sponsors-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: People moving home, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Which city matters most to {name}? We would build the page around it.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-sponsors-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: People moving home, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-sponsors-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: من ينتقلون إلى منزل جديد، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "أي مدينة تهم {name} أكثر؟ نبني الصفحة حولها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-sponsors-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: من ينتقلون إلى منزل جديد، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

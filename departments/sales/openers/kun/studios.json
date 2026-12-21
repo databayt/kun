@@ -1,0 +1,166 @@
+{
+  "brand": "kun",
+  "lane": "studios",
+  "issue": "kun#530",
+  "audience": "Software houses that would build with Kun",
+  "ask": "A trial of Kun on one project",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "kun-studios-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "How {name} uses AI agents",
+      "body": [
+        "Hello {name},",
+        "",
+        "When two people at {name} use a coding agent, do they get the same quality of result?",
+        "",
+        "We build Kun, an open set of instructions, checks and tools that makes coding agents work the same way across a team.",
+        "",
+        "Would a 30-minute demo on your own code be useful?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-studios-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Our own setup, open to read",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are a small software team, and Kun is how we run our own coding agents: the instructions, the checks and the tools. All of it is public: {link}",
+        "",
+        "Would a 30-minute demo on your own code be useful?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-studios-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "Try it on one of your projects",
+      "body": [
+        "Hello {name},",
+        "",
+        "Kun is the setup our own team uses to run coding agents. We will put it on one of your projects with you, and you keep whatever is useful.",
+        "",
+        "Would a 30-minute demo on your own code be useful?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-studios-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "كيف تستخدم {name} وكلاء الذكاء الاصطناعي",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "حين يستخدم اثنان في {name} وكيلًا برمجيًا، هل يحصلان على الجودة نفسها؟",
+        "",
+        "نبني «كُن»، مجموعة مفتوحة من التعليمات والفحوص والأدوات تجعل الوكلاء يعملون بطريقة واحدة في الفريق كله.",
+        "",
+        "هل يفيدكم عرض من ثلاثين دقيقة على شيفرتكم أنتم؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-studios-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "إعدادنا نحن، مفتوح للقراءة",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق برمجيات صغير، و«كُن» هو ما ندير به وكلاءنا: التعليمات والفحوص والأدوات. وكله منشور: {link}",
+        "",
+        "هل يفيدكم عرض من ثلاثين دقيقة على شيفرتكم أنتم؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-studios-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "جرّبوه على أحد مشاريعكم",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«كُن» هو الإعداد الذي يستخدمه فريقنا لإدارة الوكلاء البرمجيين. نضعه معكم على أحد مشاريعكم، وتحتفظون بما يفيدكم.",
+        "",
+        "هل يفيدكم عرض من ثلاثين دقيقة على شيفرتكم أنتم؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "kun-studios-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: How {name} uses AI agents",
+      "body": [
+        "Hello {name},",
+        "",
+        "What does a coding agent still get wrong on your projects? We would start the demo there.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-studios-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: How {name} uses AI agents",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-studios-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: كيف تستخدم {name} وكلاء الذكاء الاصطناعي",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "ما الذي ما زال الوكيل البرمجي يخطئ فيه في مشاريعكم؟ نبدأ العرض منه.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-studios-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: كيف تستخدم {name} وكلاء الذكاء الاصطناعي",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "brand": "kun",
+  "lane": "sponsors",
+  "issue": "kun#536",
+  "audience": "Those who could pay to stand behind Kun",
+  "ask": "A call about sponsoring Kun",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [
+    "traction",
+    "terms"
+  ],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "kun-sponsors-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Open tools for coding agents",
+      "body": [
+        "Hello {name},",
+        "",
+        "Does {name} support open tools that small software teams depend on?",
+        "",
+        "We build Kun, an open setup for coding agents, made by a small team in Sudan and Rwanda.",
+        "",
+        "May I send you one page?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-sponsors-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Kun, and who uses it",
+      "body": [
+        "Hello {name},",
+        "",
+        "Kun is an open setup for coding agents, made by a small team in Sudan and Rwanda. Where it stands today: {traction}",
+        "",
+        "May I send you one page?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-sponsors-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "What a sponsor would pay for",
+      "body": [
+        "Hello {name},",
+        "",
+        "Kun is an open setup for coding agents, made by a small team in Sudan and Rwanda. A sponsor's support would pay for: {terms}",
+        "",
+        "May I send you one page?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-sponsors-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "أدوات مفتوحة للوكلاء البرمجيين",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل تدعم {name} الأدوات المفتوحة التي تعتمد عليها فرق البرمجة الصغيرة؟",
+        "",
+        "نبني «كُن»، إعدادًا مفتوحًا للوكلاء البرمجيين، يصنعه فريق صغير في السودان ورواندا.",
+        "",
+        "هل أرسل لكم صفحة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-sponsors-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "«كُن» ومن يستخدمه",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«كُن» إعداد مفتوح للوكلاء البرمجيين يصنعه فريق صغير في السودان ورواندا. وهذا وضعه اليوم: {traction}",
+        "",
+        "هل أرسل لكم صفحة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-sponsors-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "ما الذي يموّله الراعي",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«كُن» إعداد مفتوح للوكلاء البرمجيين يصنعه فريق صغير في السودان ورواندا. ودعم الراعي يموّل: {terms}",
+        "",
+        "هل أرسل لكم صفحة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "kun-sponsors-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Open tools for coding agents",
+      "body": [
+        "Hello {name},",
+        "",
+        "Does {name} sponsor projects, people or events? We would write the page to match.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-sponsors-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Open tools for coding agents",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-sponsors-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: أدوات مفتوحة للوكلاء البرمجيين",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل ترعى {name} المشاريع أم الأشخاص أم الفعاليات؟ نكتب الصفحة بما يناسب.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-sponsors-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: أدوات مفتوحة للوكلاء البرمجيين",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

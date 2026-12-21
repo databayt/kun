@@ -1,0 +1,166 @@
+{
+  "brand": "mkan",
+  "lane": "employers",
+  "issue": "kun#524",
+  "audience": "Organisations that house their staff",
+  "ask": "A call about finding homes for their staff on Mkan",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "mkan-employers-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Housing for staff at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "When someone joins {name} from another city, who finds them a home, and how long does it take?",
+        "",
+        "We run Mkan, a home rental site in Arabic and English at mkan.sd.",
+        "",
+        "Do you have someone to house in the next two months?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-employers-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Homes your staff can look at themselves",
+      "body": [
+        "Hello {name},",
+        "",
+        "Mkan is our home rental site in Arabic and English. Your staff can look through the homes here: {link}",
+        "",
+        "Do you have someone to house in the next two months?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-employers-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "Tell us the need, we send a shortlist",
+      "body": [
+        "Hello {name},",
+        "",
+        "We run Mkan, a home rental site in Arabic and English. Tell us the city, the budget and the date, and we will reply with the homes that fit, or say plainly that we have none.",
+        "",
+        "Do you have someone to house in the next two months?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-employers-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "سكن موظفي {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "حين ينضم إلى {name} موظف من مدينة أخرى، من يجد له سكنًا، وكم يستغرق ذلك؟",
+        "",
+        "نحن فريق «مكان»، موقع لإيجار المنازل بالعربية والإنجليزية على mkan.sd.",
+        "",
+        "هل لديكم من يحتاج سكنًا خلال الشهرين القادمين؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-employers-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "منازل يطّلع عليها موظفوكم بأنفسهم",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«مكان» موقعنا لإيجار المنازل بالعربية والإنجليزية. يمكن لموظفيكم الاطلاع على المنازل هنا: {link}",
+        "",
+        "هل لديكم من يحتاج سكنًا خلال الشهرين القادمين؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-employers-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "أخبرونا بالحاجة ونرسل قائمة",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق «مكان»، موقع لإيجار المنازل. أخبرونا بالمدينة والميزانية والموعد، ونردّ بالمنازل المناسبة، أو نقول بصراحة إنه لا يوجد لدينا.",
+        "",
+        "هل لديكم من يحتاج سكنًا خلال الشهرين القادمين؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "mkan-employers-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Housing for staff at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Do you rent homes for your staff, or give them an allowance? We can help with either one.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-employers-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Housing for staff at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-employers-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: سكن موظفي {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل تستأجرون لموظفيكم أم تمنحونهم بدل سكن؟ يمكننا المساعدة في الحالتين.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-employers-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: سكن موظفي {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "brand": "databayt",
+  "lane": "marketers",
+  "issue": "kun#542",
+  "audience": "People who bring clients and are paid when one pays",
+  "ask": "A 15-minute call on the paid terms",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [
+    "terms"
+  ],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "databayt-marketers-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Businesses that ask you for a website, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Do business owners you know complain about their website, or about not having one?",
+        "",
+        "We are Databayt, a small software company. We build websites and systems, and we pay people who introduce clients.",
+        "",
+        "Shall I send you the written terms?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-marketers-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "What your contact would get",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are Databayt, a small software company. These are products we built and run ourselves: {link}",
+        "You introduce the client. We do the work and answer for it.",
+        "",
+        "Shall I send you the written terms?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-marketers-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "Paid when the client pays",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are Databayt, a small software company. You introduce a client, we do the work and answer for it, and you are paid when the client pays: {terms}",
+        "",
+        "Shall I send you the written terms?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-marketers-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "أعمال تسألكم عن موقع، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل يشكو لكم أصحاب أعمال تعرفونهم من موقعهم، أو من غيابه؟",
+        "",
+        "نحن داتابيت، شركة برمجيات صغيرة. نبني المواقع والأنظمة، وندفع لمن يعرّفنا بالعملاء.",
+        "",
+        "هل أرسل لكم الشروط مكتوبة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-marketers-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "ما الذي سيحصل عليه من تعرّفوننا به",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن داتابيت، شركة برمجيات صغيرة. هذه منتجات بنيناها ونديرها بأنفسنا: {link}",
+        "تعرّفوننا بالعميل، وعلينا العمل ومسؤوليته.",
+        "",
+        "هل أرسل لكم الشروط مكتوبة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-marketers-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "يُدفع لكم حين يدفع العميل",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن داتابيت، شركة برمجيات صغيرة. تعرّفوننا بعميل، وعلينا العمل ومسؤوليته، ويُدفع لكم حين يدفع العميل: {terms}",
+        "",
+        "هل أرسل لكم الشروط مكتوبة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "databayt-marketers-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Businesses that ask you for a website, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Is there one business you would introduce first? Tell us its trade and we will show you what we would build.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-marketers-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Businesses that ask you for a website, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-marketers-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: أعمال تسألكم عن موقع، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل هناك عمل تبدؤون به؟ أخبرونا بنشاطه ونريكم ما يمكن أن نبنيه له.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-marketers-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: أعمال تسألكم عن موقع، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

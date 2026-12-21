@@ -1,0 +1,146 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+// @ts-expect-error plain .mjs, no types
+import { refusePublic } from "../../../.claude/scripts/lib/public-guard.mjs";
+
+// kun#548 / kun#512: every sales outreach lane has a ready first message, and departments/sales/lanes.json
+// says what each lane is. Fails when a lane has no opener, a message breaks the rules, or the app's lanes differ.
+const ROOT = path.resolve(__dirname, "../../..");
+const SALES = path.join(ROOT, "departments/sales");
+const read = (p: string) => JSON.parse(fs.readFileSync(p, "utf8"));
+const doc = read(path.join(SALES, "lanes.json"));
+type Lane = { brand: string; id: string; sender: string; list: { state: string }; openers: { path: string; repo?: string }; followUps: number[]; dailyCap: number; state: string; why: string; title: { en: string; ar: string } };
+const lanes: Lane[] = doc.lanes;
+
+// The app's queue (machine sales-outreach-queue.ts), by brand: the lanes it lists.
+const APP: Record<string, string[]> = {
+  hogwarts: ["schools", "groups", "nurseries", "institutes", "universities", "ministries", "charities", "marketers", "partners", "sponsors", "funding", "press"],
+  mkan: ["hosts", "brokers", "tenants", "hotels", "developers", "employers", "marketers", "partners", "sponsors", "funding", "press"],
+  kun: ["studios", "developers", "teams", "universities", "marketers", "partners", "sponsors", "funding", "press"],
+  databayt: ["businesses", "tenders", "contracts", "talent", "marketers", "partners", "sponsors", "funding", "press"],
+};
+const ALLOWED = new Set(["name", "link", "traction", "terms", "price", "currency", "minimum", "program", "ask", "need", "date", "role"]);
+const STOP = [/"stop"/, /«إيقاف»/];
+const STATES = ["active", "waiting-for-list", "waiting-for-person", "parked"];
+const words = (lines: string[]) => lines.join(" ").split(/\s+/).filter(Boolean).length;
+const links = (s: string) => (s.match(/\{link\}|https?:\/\/|www\.|\b[a-z0-9-]+\.(?:sd|org|com|net|io)\b/gi) ?? []).length;
+const asks = (s: string) => (s.match(/[?؟]/g) ?? []).length;
+
+const openerFiles = (l: Lane) => (l.openers.path.startsWith("departments/sales/openers/") ? [path.join(ROOT, l.openers.path)] : []);
+const messageFiles = lanes.flatMap(openerFiles);
+
+describe("lanes.json", () => {
+  it("lists the same lanes as the app, per brand", () => {
+    for (const [brand, ids] of Object.entries(APP)) {
+      expect(lanes.filter((l) => l.brand === brand).map((l) => l.id).sort(), brand).toEqual([...ids].sort());
+    }
+    expect(new Set(lanes.map((l) => l.brand))).toEqual(new Set(Object.keys(APP)));
+  });
+  it("gives every lane its fields and one shared domain cap", () => {
+    expect(doc.domainCap.coldPerDay).toBe(3);
+    for (const l of lanes) {
+      const k = `${l.brand}/${l.id}`;
+      expect(["sales@databayt.org", "hi@databayt.org"], k).toContain(l.sender);
+      expect(STATES, k).toContain(l.state);
+      expect(["ready", "building", "none"], k).toContain(l.list.state);
+      expect(l.followUps, k).toEqual([3, 10]);
+      expect(Number.isInteger(l.dailyCap) && l.dailyCap >= 0, k).toBe(true);
+      expect(l.title.en && l.title.ar && l.why, k).toBeTruthy();
+    }
+  });
+  it("is truthful: only the schools lane is active", () => {
+    expect(lanes.filter((l) => l.state === "active").map((l) => `${l.brand}/${l.id}`)).toEqual(["hogwarts/schools"]);
+    for (const l of lanes.filter((x) => x.state !== "active")) {
+      if (l.state === "waiting-for-list") expect(l.list.state, `${l.brand}/${l.id}`).not.toBe("ready");
+    }
+  });
+  it("points every lane at an opener that exists", () => {
+    for (const l of lanes) {
+      const k = `${l.brand}/${l.id}`;
+      expect(l.openers.path, k).toBeTruthy();
+      if (l.openers.repo) continue; // lives in another repo
+      expect(fs.existsSync(path.join(ROOT, l.openers.path)), k).toBe(true);
+    }
+  });
+});
+
+describe("opener files", () => {
+  it("has a file for each of the 32 lanes the issue names", () => {
+    expect(messageFiles.length).toBeGreaterThanOrEqual(32);
+    const onDisk = fs.readdirSync(path.join(SALES, "openers")).flatMap((b) => fs.readdirSync(path.join(SALES, "openers", b)).map((f) => `${b}/${f}`));
+    expect(onDisk.length).toBe(32);
+  });
+  for (const file of messageFiles) {
+    const o = read(file);
+    const k = `${o.brand}/${o.lane}`;
+    describe(k, () => {
+      it("matches its path and its lane", () => {
+        expect(file.endsWith(`openers/${o.brand}/${o.lane}.json`)).toBe(true);
+        const lane = lanes.find((l) => l.brand === o.brand && l.id === o.lane);
+        expect(lane?.sender).toBe(o.sender);
+        expect(o.issue).toMatch(/^kun#\d+$/);
+        expect(o.status).toBe("draft");
+        expect(o.channel).toEqual(["email", "call"]);
+        expect(o.audience && o.ask).toBeTruthy();
+      });
+      it("has three angles in English and Arabic", () => {
+        for (const lang of ["en", "ar"]) {
+          const angles = o.messages.filter((m: { lang: string }) => m.lang === lang).map((m: { angle: string }) => m.angle).sort();
+          expect(angles, lang).toEqual(["offer", "proof", "question"]);
+        }
+        expect(o.messages).toHaveLength(6);
+        for (const m of o.messages) expect(m.id).toBe(`${o.brand}-${o.lane}-${m.angle}-${m.lang}@1`);
+      });
+      it("has follow-ups on day 3 and day 10 in both languages", () => {
+        const got = o.followUps.map((f: { day: number; lang: string }) => `${f.day}-${f.lang}`).sort();
+        expect(got).toEqual(["10-ar", "10-en", "3-ar", "3-en"]);
+      });
+      it("keeps every message short, with one link, one ask and an easy stop", () => {
+        for (const m of [...o.messages, ...o.followUps]) {
+          const text = m.body.join("\n");
+          expect(words(m.body), m.id).toBeLessThanOrEqual(90);
+          expect(links(text), m.id).toBeLessThanOrEqual(1);
+          // The question version opens with their day, then asks for one thing; a follow-up may simply offer.
+          expect(asks(text), m.id).toBeLessThanOrEqual(m.angle === "question" ? 2 : 1);
+          if (m.angle) expect(asks(text), m.id).toBeGreaterThanOrEqual(1);
+          expect(STOP.some((r) => r.test(text)), m.id).toBe(true);
+          expect(m.subject, m.id).toBeTruthy();
+        }
+      });
+      it("uses only allowed placeholders, and lists what is missing in needs", () => {
+        const used = new Set<string>();
+        for (const m of [...o.messages, ...o.followUps]) for (const t of [m.subject, ...(m.body as string[])]) for (const p of t.matchAll(/\{(\w+)\}/g)) used.add(p[1]);
+        for (const p of used) expect(ALLOWED.has(p), `${k} {${p}}`).toBe(true);
+        for (const need of ["traction", "terms", "ask", "program"]) if (used.has(need)) expect(o.needs, `${k} needs ${need}`).toContain(need);
+      });
+      it("follows the message rules", () => {
+        const all = JSON.stringify([...o.messages, ...o.followUps].map((m: { subject: string; body: string[] }) => [m.subject, m.body]));
+        expect(/hogwarts|هوغورتس|هوجورتس/i.test(all)).toBe(false);
+        expect(/commission|عمولة|عمولات/i.test(all)).toBe(false);
+        expect(/—|–|revolutionary|hope this finds/i.test(all)).toBe(false);
+        expect(/whatsapp|واتساب/i.test(all)).toBe(false);
+        if (o.lane === "marketers") expect(all).toMatch(/\{terms\}/);
+      });
+      it("passes the public guard: no phone, no personal email, no secret", () => {
+        expect(refusePublic({ title: k, body: fs.readFileSync(file, "utf8") })).toBeNull();
+      });
+    });
+  }
+  it("says something of its own in each lane: no two lanes share an opening line", () => {
+    const seen = new Map<string, string>();
+    for (const l of doc.lanes) {
+      const f = path.join(SALES, "openers", l.brand, l.id + ".json");
+      if (!fs.existsSync(f)) continue;
+      for (const m of JSON.parse(fs.readFileSync(f, "utf8")).messages.filter((x: { angle: string }) => x.angle === "question")) {
+        const first = m.body[2];
+        expect(seen.get(first), m.id).toBeUndefined();
+        seen.set(first, m.id);
+      }
+    }
+  });
+});
+
+describe("lanes.json public guard", () => {
+  it("passes", () => expect(refusePublic({ title: "lanes", body: fs.readFileSync(path.join(SALES, "lanes.json"), "utf8") })).toBeNull());
+});

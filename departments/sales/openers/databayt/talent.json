@@ -1,0 +1,169 @@
+{
+  "brand": "databayt",
+  "lane": "talent",
+  "issue": "kun#541",
+  "audience": "People who could join the team",
+  "ask": "A short call about joining the team",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [
+    "role",
+    "terms"
+  ],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "databayt-talent-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Your work, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "What would you like to build next, if you could choose?",
+        "",
+        "We are Databayt, a small team in Sudan and Rwanda. We make a school platform and a home rental site, and we are looking for {role}.",
+        "",
+        "Would you take a 20-minute call?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-talent-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "You can read our code first",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are Databayt, a small team in Sudan and Rwanda, looking for {role}. Our code is public, so you can judge us before we judge you: {link}",
+        "",
+        "Would you take a 20-minute call?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-talent-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "The role and the terms, up front",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are Databayt, a small team in Sudan and Rwanda, looking for {role}. The terms, before you spend any time on us: {terms}",
+        "",
+        "Would you take a 20-minute call?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-talent-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "عملك، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "ما الذي تودّ أن تبنيه بعد ذلك لو كان الاختيار لك؟",
+        "",
+        "نحن داتابيت، فريق صغير في السودان ورواندا. نصنع منصة مدارس وموقعًا لإيجار المنازل، ونبحث عن {role}.",
+        "",
+        "هل تناسبك مكالمة من عشرين دقيقة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-talent-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "اقرأ شيفرتنا أولًا",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن داتابيت، فريق صغير في السودان ورواندا، نبحث عن {role}. شيفرتنا منشورة، فاحكم علينا قبل أن نحكم عليك: {link}",
+        "",
+        "هل تناسبك مكالمة من عشرين دقيقة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-talent-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "الدور والشروط من البداية",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن داتابيت، فريق صغير في السودان ورواندا، نبحث عن {role}. وهذه الشروط قبل أن تعطينا شيئًا من وقتك: {terms}",
+        "",
+        "هل تناسبك مكالمة من عشرين دقيقة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "databayt-talent-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Your work, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "If the timing is wrong for you, is there someone whose work you admire and who might like this?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-talent-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Your work, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-talent-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: عملك، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "إن لم يكن الوقت مناسبًا لك، فهل تعرف من يعجبك عمله وقد يهمه هذا؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-talent-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: عملك، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+{
+  "brand": "kun",
+  "lane": "marketers",
+  "issue": "kun#534",
+  "audience": "People who bring teams and are paid when one pays",
+  "ask": "A 15-minute call on the paid terms",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [
+    "terms"
+  ],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "kun-marketers-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Your developer audience, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Do the developers who follow you ask how to get steady results from coding agents?",
+        "",
+        "We build Kun, an open setup for coding agents, and we would like it shown by people who actually use such tools.",
+        "",
+        "Shall I send you the written terms?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-marketers-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Something your followers can check",
+      "body": [
+        "Hello {name},",
+        "",
+        "Kun is an open setup for coding agents. Your followers can read all of it before trusting a word: {link}",
+        "",
+        "Shall I send you the written terms?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-marketers-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "Use it first, then decide",
+      "body": [
+        "Hello {name},",
+        "",
+        "We build Kun, an open setup for coding agents. Use it for a week first. If you would recommend it, we agree the terms in writing: {terms}",
+        "",
+        "Shall I send you the written terms?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-marketers-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "جمهورك من المطورين، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل يسألك المطورون الذين يتابعونك كيف يحصلون على نتائج ثابتة من الوكلاء البرمجيين؟",
+        "",
+        "نبني «كُن»، إعدادًا مفتوحًا للوكلاء البرمجيين، ونودّ أن يعرضه من يستخدم هذه الأدوات فعلًا.",
+        "",
+        "هل أرسل لك الشروط مكتوبة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-marketers-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "شيء يستطيع متابعوك التحقق منه",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«كُن» إعداد مفتوح للوكلاء البرمجيين. يستطيع متابعوك قراءته كله قبل تصديق كلمة: {link}",
+        "",
+        "هل أرسل لك الشروط مكتوبة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-marketers-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "استخدمه أولًا ثم قرّر",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نبني «كُن»، إعدادًا مفتوحًا للوكلاء البرمجيين. استخدمه أسبوعًا أولًا، وإن رأيت أنه يستحق التوصية اتفقنا على الشروط كتابةً: {terms}",
+        "",
+        "هل أرسل لك الشروط مكتوبة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "kun-marketers-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Your developer audience, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "What would your audience want to see it do? We can record that with you.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-marketers-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Your developer audience, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-marketers-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: جمهورك من المطورين، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "ما الذي يودّ جمهورك أن يراه يفعله؟ يمكننا تسجيله معك.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-marketers-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: جمهورك من المطورين، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "brand": "hogwarts",
+  "lane": "ministries",
+  "issue": "kun#517",
+  "audience": "Education ministries and authorities",
+  "ask": "A short meeting to present the platform to the office",
+  "sender": "sales@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "hogwarts-ministries-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Request to present a school platform",
+      "body": [
+        "To {name},",
+        "",
+        "We would be grateful to learn how {name} receives attendance and enrolment figures from schools today.",
+        "",
+        "We are Databayt, a software company registered in Rwanda, and we make Balqalam, a school management platform in Arabic and English.",
+        "",
+        "May we request a short meeting with the responsible office?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-ministries-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Balqalam: a short film for {name}",
+      "body": [
+        "To {name},",
+        "",
+        "We are Databayt, a software company registered in Rwanda. This two-minute film shows Balqalam, our school management platform in Arabic and English: {link}",
+        "",
+        "May we request a short meeting with the responsible office?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-ministries-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "Proposal: a small pilot in chosen schools",
+      "body": [
+        "To {name},",
+        "",
+        "We are Databayt, a software company registered in Rwanda, and we make Balqalam, a school management platform. We propose a one-month pilot, free of charge, in a small number of schools that {name} chooses, followed by a written report.",
+        "",
+        "May we request a short meeting with the responsible office?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-ministries-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "طلب عرض منصة لإدارة المدارس",
+      "body": [
+        "السادة {name} المحترمين، تحية طيبة وبعد،",
+        "",
+        "يسرّنا أن نعرف كيف تصل إلى {name} اليوم أرقام الحضور والتسجيل من المدارس.",
+        "",
+        "نحن شركة داتابيت، شركة برمجيات مسجّلة في رواندا، ونطوّر «بالقلم»، منصة لإدارة المدارس بالعربية والإنجليزية.",
+        "",
+        "هل يمكننا طلب لقاء قصير مع الإدارة المختصة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-ministries-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "«بالقلم»: فيديو قصير لعناية {name}",
+      "body": [
+        "السادة {name} المحترمين، تحية طيبة وبعد،",
+        "",
+        "نحن شركة داتابيت، شركة برمجيات مسجّلة في رواندا. يعرض هذا الفيديو، ومدته دقيقتان، منصتنا «بالقلم» لإدارة المدارس بالعربية والإنجليزية: {link}",
+        "",
+        "هل يمكننا طلب لقاء قصير مع الإدارة المختصة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-ministries-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "مقترح: تجربة محدودة في مدارس مختارة",
+      "body": [
+        "السادة {name} المحترمين، تحية طيبة وبعد،",
+        "",
+        "نحن شركة داتابيت، شركة برمجيات مسجّلة في رواندا، ونطوّر منصة «بالقلم» لإدارة المدارس. نقترح تجربة مجانية لمدة شهر في عدد محدود من المدارس تختارها {name}، يعقبها تقرير مكتوب.",
+        "",
+        "هل يمكننا طلب لقاء قصير مع الإدارة المختصة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "hogwarts-ministries-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Request to present a school platform",
+      "body": [
+        "To {name},",
+        "",
+        "We remain at your disposal, and would be glad to send a written summary first if that suits the office better.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-ministries-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Request to present a school platform",
+      "body": [
+        "To {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-ministries-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: طلب عرض منصة لإدارة المدارس",
+      "body": [
+        "السادة {name} المحترمين، تحية طيبة وبعد،",
+        "",
+        "نبقى رهن إشارتكم، ويسعدنا إرسال ملخص مكتوب أولًا إن كان ذلك أنسب للإدارة.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-ministries-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: طلب عرض منصة لإدارة المدارس",
+      "body": [
+        "السادة {name} المحترمين، تحية طيبة وبعد،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

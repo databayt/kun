@@ -1,0 +1,168 @@
+{
+  "brand": "mkan",
+  "lane": "partners",
+  "issue": "kun#526",
+  "audience": "Firms that could sell or deliver alongside Mkan",
+  "ask": "A 20-minute call about working together on rentals",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "mkan-partners-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "After the keys, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "When someone moves into a new home, what do they ask you for first?",
+        "",
+        "We run Mkan, a home rental site at mkan.sd. We meet people at the moment they move.",
+        "",
+        "Could we talk for 20 minutes about trying it in one city?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-partners-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Where your service would fit",
+      "body": [
+        "Hello {name},",
+        "",
+        "Mkan is our home rental site in Arabic and English: {link}",
+        "People who rent there soon need what you offer, and today we have nobody to send them to.",
+        "",
+        "Could we talk for 20 minutes about trying it in one city?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-partners-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "One city, one month",
+      "body": [
+        "Hello {name},",
+        "",
+        "We run Mkan, a home rental site. We suggest trying one city for one month: we introduce the people who are moving, you serve them, and we look at the result together.",
+        "",
+        "Could we talk for 20 minutes about trying it in one city?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-partners-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "بعد استلام المفتاح، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "حين ينتقل شخص إلى منزل جديد، ما أول ما يطلبه منكم؟",
+        "",
+        "نحن فريق «مكان»، موقع لإيجار المنازل على mkan.sd. نلتقي بالناس لحظة انتقالهم.",
+        "",
+        "هل نتحدث عشرين دقيقة عن التجربة في مدينة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-partners-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "أين تدخل خدمتكم",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«مكان» موقعنا لإيجار المنازل بالعربية والإنجليزية: {link}",
+        "من يستأجر فيه يحتاج قريبًا إلى ما تقدمونه، وليس لدينا اليوم من نرسله إليه.",
+        "",
+        "هل نتحدث عشرين دقيقة عن التجربة في مدينة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-partners-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "مدينة واحدة لشهر واحد",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق «مكان»، موقع لإيجار المنازل. نقترح تجربة في مدينة واحدة لشهر: نعرّفكم بمن ينتقلون، وتخدمونهم أنتم، ثم ننظر في النتيجة معًا.",
+        "",
+        "هل نتحدث عشرين دقيقة عن التجربة في مدينة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "mkan-partners-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: After the keys, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Which city would you want to start in? We would check how many homes we have there first.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-partners-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: After the keys, {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-partners-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: بعد استلام المفتاح، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "في أي مدينة تودون البدء؟ نتحقق أولًا من عدد المنازل لدينا هناك.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-partners-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: بعد استلام المفتاح، {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

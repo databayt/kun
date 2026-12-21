@@ -1,0 +1,166 @@
+{
+  "brand": "kun",
+  "lane": "press",
+  "issue": "kun#538",
+  "audience": "Journalists, podcasts and awards",
+  "ask": "A walkthrough of Kun",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "kun-press-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "A small team in Sudan and Rwanda, and its coding agents",
+      "body": [
+        "Hello {name},",
+        "",
+        "Would your readers like to see how a small team in Sudan and Rwanda runs a company with coding agents?",
+        "",
+        "We are that team. Kun is the setup we use, and all of it is public.",
+        "",
+        "May I send you the story?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-press-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Everything is in the open",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are a small team in Sudan and Rwanda, and much of our work is done with coding agents. The rules, the checks and the mistakes are public: {link}",
+        "",
+        "May I send you the story?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-press-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "A live session and an interview",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are a small team in Sudan and Rwanda that works with coding agents every day. We can offer a live session on a real task and an interview, in Arabic or English.",
+        "",
+        "May I send you the story?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-press-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "فريق صغير في السودان ورواندا ووكلاؤه البرمجيون",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل يودّ جمهوركم أن يرى كيف يدير فريق صغير في السودان ورواندا شركة مع وكلاء برمجيين؟",
+        "",
+        "نحن ذلك الفريق. و«كُن» هو الإعداد الذي نستخدمه، وكله منشور.",
+        "",
+        "هل أرسل لكم القصة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-press-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "كل شيء على الملأ",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق صغير في السودان ورواندا، وينجز الوكلاء البرمجيون معنا كثيرًا من العمل. القواعد والفحوص والأخطاء منشورة: {link}",
+        "",
+        "هل أرسل لكم القصة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-press-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "جلسة حية ومقابلة",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق صغير في السودان ورواندا يعمل مع الوكلاء البرمجيين كل يوم. نقدّم جلسة حية على مهمة حقيقية ومقابلة بالعربية أو الإنجليزية.",
+        "",
+        "هل أرسل لكم القصة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "kun-press-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: A small team in Sudan and Rwanda, and its coding agents",
+      "body": [
+        "Hello {name},",
+        "",
+        "If this is not your subject, is there a colleague at {name} who covers technology?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-press-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: A small team in Sudan and Rwanda, and its coding agents",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "kun-press-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: فريق صغير في السودان ورواندا ووكلاؤه البرمجيون",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "إن لم يكن هذا مجالكم، فهل في {name} زميل يغطي التقنية؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "kun-press-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: فريق صغير في السودان ورواندا ووكلاؤه البرمجيون",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

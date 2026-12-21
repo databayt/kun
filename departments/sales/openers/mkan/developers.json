@@ -1,0 +1,168 @@
+{
+  "brand": "mkan",
+  "lane": "developers",
+  "issue": "kun#523",
+  "audience": "Firms that build homes and hold empty units",
+  "ask": "A call about listing their empty units on Mkan",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "mkan-developers-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Finished units at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "How many finished units are waiting for a buyer or a tenant today?",
+        "",
+        "We run Mkan, a rental site in Arabic and English at mkan.sd. A unit that waits for a sale can earn rent meanwhile.",
+        "",
+        "May we list three of your units?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-developers-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "How a unit looks on Mkan",
+      "body": [
+        "Hello {name},",
+        "",
+        "Mkan is our rental site in Arabic and English. This is how a home appears there: {link}",
+        "Several units of the same building can each have their own page.",
+        "",
+        "May we list three of your units?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-developers-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "Three units to begin with",
+      "body": [
+        "Hello {name},",
+        "",
+        "We run Mkan, a rental site in Arabic and English. Send us photos and prices for three units, and we will write their pages for you.",
+        "",
+        "May we list three of your units?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-developers-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "الوحدات الجاهزة لدى {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "كم وحدة جاهزة تنتظر مشتريًا أو مستأجرًا اليوم؟",
+        "",
+        "نحن فريق «مكان»، موقع للإيجار بالعربية والإنجليزية على mkan.sd. والوحدة التي تنتظر البيع يمكن أن تُؤجَّر في الأثناء.",
+        "",
+        "هل نعرض ثلاثًا من وحداتكم؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-developers-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "كيف تبدو الوحدة على «مكان»",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "«مكان» موقعنا للإيجار بالعربية والإنجليزية. هكذا يظهر المنزل فيه: {link}",
+        "ويمكن أن تكون لكل وحدة في المبنى صفحتها.",
+        "",
+        "هل نعرض ثلاثًا من وحداتكم؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-developers-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "نبدأ بثلاث وحدات",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق «مكان»، موقع للإيجار بالعربية والإنجليزية. أرسلوا لنا صور ثلاث وحدات وأسعارها، ونكتب صفحاتها لكم.",
+        "",
+        "هل نعرض ثلاثًا من وحداتكم؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "mkan-developers-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Finished units at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Are your empty units furnished or not? The answer decides which tenants we look for.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-developers-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Finished units at {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-developers-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: الوحدات الجاهزة لدى {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل وحداتكم الشاغرة مفروشة أم لا؟ الجواب يحدد المستأجرين الذين نبحث عنهم.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-developers-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: الوحدات الجاهزة لدى {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

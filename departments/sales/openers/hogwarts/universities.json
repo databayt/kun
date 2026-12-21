@@ -1,0 +1,168 @@
+{
+  "brand": "hogwarts",
+  "lane": "universities",
+  "issue": "kun#516",
+  "audience": "Universities and colleges",
+  "ask": "A 20-minute call to learn whether the platform fits a college",
+  "sender": "sales@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "hogwarts-universities-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "A question about {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Is there one department or school inside {name} that still runs attendance and student records on paper?",
+        "",
+        "We make Balqalam, a platform built for schools. It is not a full university system, and we would not sell it to you as one.",
+        "",
+        "Who would be the right person to ask?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-universities-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "What it does, in two minutes",
+      "body": [
+        "Hello {name},",
+        "",
+        "This two-minute film shows Balqalam, the school platform we make: {link}",
+        "It is built for schools. A university's own school, foundation year or training unit may be where it fits.",
+        "",
+        "Who would be the right person to ask?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-universities-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "One unit, one month, free",
+      "body": [
+        "Hello {name},",
+        "",
+        "Balqalam runs attendance, timetables, fees and messages for a school. If {name} has a school, a foundation year or a training unit, we can set it up free for a month.",
+        "",
+        "Who would be the right person to ask?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-universities-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "سؤال عن {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل في {name} قسم أو وحدة ما زالت تدير الحضور وسجلات الطلاب على الورق؟",
+        "",
+        "نحن فريق «بالقلم»، منصة بُنيت للمدارس. وهي ليست نظامًا جامعيًا كاملًا، ولا نعرضها عليكم على أنها كذلك.",
+        "",
+        "من الشخص المناسب لنسأله؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-universities-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "ما تفعله في دقيقتين",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذا فيديو من دقيقتين يعرض «بالقلم»، منصة إدارة المدارس: {link}",
+        "قد تناسب مدرسة تابعة للجامعة أو السنة التحضيرية أو وحدة تدريب.",
+        "",
+        "من الشخص المناسب لنسأله؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-universities-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "وحدة واحدة، شهر واحد، مجانًا",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "تدير «بالقلم» الحضور والجداول والرسوم والتواصل. إن كان لدى {name} مدرسة أو سنة تحضيرية أو وحدة تدريب، نجهّزها لها شهرًا مجانًا.",
+        "",
+        "من الشخص المناسب لنسأله؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "hogwarts-universities-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: A question about {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Does {name} run a school or a foundation year of its own? That is where Balqalam would be useful.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-universities-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: A question about {name}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "hogwarts-universities-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: سؤال عن {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل لدى {name} مدرسة أو سنة تحضيرية تابعة لها؟ هناك تفيد «بالقلم».",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "hogwarts-universities-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: سؤال عن {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

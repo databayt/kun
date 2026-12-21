@@ -1,0 +1,166 @@
+{
+  "brand": "mkan",
+  "lane": "press",
+  "issue": "kun#529",
+  "audience": "Journalists, podcasts and awards",
+  "ask": "A walkthrough of Mkan",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "mkan-press-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "How people find a home in Sudan",
+      "body": [
+        "Hello {name},",
+        "",
+        "Has {name} covered how people look for a home to rent in Sudan today?",
+        "",
+        "We run Mkan, a home rental site in Arabic and English, and we see that search every day.",
+        "",
+        "May I send you the story and pictures?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-press-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "A rental site for Sudan, in Arabic first",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are a small team in Sudan and Rwanda. We built Mkan, a home rental site written in Arabic first, and it is live here: {link}",
+        "",
+        "May I send you the story and pictures?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-press-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "A walk through the site, and an interview",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are a small team in Sudan and Rwanda, and we run Mkan, a home rental site. We can offer pictures, a walk through the site and an interview, in Arabic or English.",
+        "",
+        "May I send you the story and pictures?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-press-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "كيف يجد الناس منزلًا في السودان",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل تناولت {name} كيف يبحث الناس اليوم عن منزل للإيجار في السودان؟",
+        "",
+        "نحن فريق «مكان»، موقع لإيجار المنازل بالعربية والإنجليزية، ونرى هذا البحث كل يوم.",
+        "",
+        "هل أرسل لكم القصة والصور؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-press-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "موقع إيجار للسودان، بالعربية أولًا",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق صغير في السودان ورواندا. بنينا «مكان»، موقعًا لإيجار المنازل كُتب بالعربية أولًا، وهو يعمل هنا: {link}",
+        "",
+        "هل أرسل لكم القصة والصور؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-press-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "جولة في الموقع ومقابلة",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن فريق صغير في السودان ورواندا، وندير «مكان»، موقعًا لإيجار المنازل. نوفّر صورًا وجولة في الموقع ومقابلة بالعربية أو الإنجليزية.",
+        "",
+        "هل أرسل لكم القصة والصور؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "mkan-press-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: How people find a home in Sudan",
+      "body": [
+        "Hello {name},",
+        "",
+        "If this is not your subject, is there a colleague at {name} who covers cities or business?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-press-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: How people find a home in Sudan",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "mkan-press-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: كيف يجد الناس منزلًا في السودان",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "إن لم يكن هذا مجالكم، فهل في {name} زميل يغطي المدن أو الأعمال؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "mkan-press-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: كيف يجد الناس منزلًا في السودان",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

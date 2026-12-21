@@ -1,0 +1,169 @@
+{
+  "brand": "databayt",
+  "lane": "contracts",
+  "issue": "kun#540",
+  "audience": "Posters of software work Databayt can take on",
+  "ask": "A call to confirm the posted work is open and scope it",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [
+    "need",
+    "date"
+  ],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "databayt-contracts-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "About {need}",
+      "body": [
+        "Hello {name},",
+        "",
+        "I saw that you need {need}. What does a good result look like to you on the day it is finished?",
+        "",
+        "We are Databayt, a small software company. We built a school platform and a home rental site that are both live.",
+        "",
+        "Would a one-page proposal help?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-contracts-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Something close to {need}",
+      "body": [
+        "Hello {name},",
+        "",
+        "I saw that you need {need}. We are Databayt, a small software company. This is the work of ours that is closest to it: {link}",
+        "",
+        "Would a one-page proposal help?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-contracts-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "A first piece of {need} by {date}",
+      "body": [
+        "Hello {name},",
+        "",
+        "I saw that you need {need}. We are Databayt, a small software company. We suggest a small first piece, finished by {date}, with a fixed price, so you can judge us before the rest.",
+        "",
+        "Would a one-page proposal help?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-contracts-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "بخصوص {need}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "رأيت أنكم تحتاجون {need}. كيف تبدو النتيجة الجيدة عندكم يوم الانتهاء؟",
+        "",
+        "نحن داتابيت، شركة برمجيات صغيرة. بنينا منصة مدارس وموقعًا لإيجار المنازل، وكلاهما يعمل.",
+        "",
+        "هل يفيدكم عرض من صفحة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-contracts-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "عمل قريب من {need}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "رأيت أنكم تحتاجون {need}. نحن داتابيت، شركة برمجيات صغيرة. هذا أقرب أعمالنا إلى ما تطلبون: {link}",
+        "",
+        "هل يفيدكم عرض من صفحة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-contracts-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "جزء أول من {need} قبل {date}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "رأيت أنكم تحتاجون {need}. نحن داتابيت، شركة برمجيات صغيرة. نقترح جزءًا أول صغيرًا يكتمل قبل {date} بسعر محدد، لتحكموا علينا قبل البقية.",
+        "",
+        "هل يفيدكم عرض من صفحة واحدة؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "databayt-contracts-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: About {need}",
+      "body": [
+        "Hello {name},",
+        "",
+        "If you have already chosen someone for {need}, no problem. Is there a later part we should know about?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-contracts-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: About {need}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-contracts-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: بخصوص {need}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "إن كنتم قد اخترتم من ينفذ {need} فلا بأس. هل هناك جزء لاحق ينبغي أن نعرفه؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-contracts-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: بخصوص {need}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

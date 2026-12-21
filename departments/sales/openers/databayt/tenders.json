@@ -1,0 +1,169 @@
+{
+  "brand": "databayt",
+  "lane": "tenders",
+  "issue": "kun#539",
+  "audience": "Issuers of public and private software bids",
+  "ask": "How to submit a proposal for their software tender",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [
+    "need",
+    "date"
+  ],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "databayt-tenders-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Your request for {need}",
+      "body": [
+        "Hello {name},",
+        "",
+        "I read your request for {need}. Is {date} the final deadline, and are companies registered in Rwanda accepted?",
+        "",
+        "We are Databayt, a software company registered in Rwanda. We built Balqalam, a school platform, and Mkan, a home rental site.",
+        "",
+        "May we send you a proposal?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-tenders-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "Work you can open, for {need}",
+      "body": [
+        "Hello {name},",
+        "",
+        "I read your request for {need}. We are Databayt, a software company registered in Rwanda. Two of our products are live and open to look at, a school platform and a home rental site: {link}",
+        "",
+        "May we send you a proposal?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-tenders-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "A proposal for {need}",
+      "body": [
+        "Hello {name},",
+        "",
+        "I read your request for {need}. We are Databayt, a software company registered in Rwanda. We can send a proposal before {date}, with a fixed scope, a price and the names of the people who will do the work.",
+        "",
+        "May we send you a proposal?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-tenders-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "طلبكم بخصوص {need}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "قرأت طلبكم بخصوص {need}. هل {date} هو الموعد النهائي، وهل تُقبل الشركات المسجّلة في رواندا؟",
+        "",
+        "نحن داتابيت، شركة برمجيات مسجّلة في رواندا. بنينا «بالقلم»، منصة مدارس، و«مكان»، موقعًا لإيجار المنازل.",
+        "",
+        "هل نرسل لكم عرضًا؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-tenders-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "عمل يمكنكم فتحه، بخصوص {need}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "قرأت طلبكم بخصوص {need}. نحن داتابيت، شركة برمجيات مسجّلة في رواندا. اثنان من منتجاتنا يعملان ويمكنكم الاطلاع عليهما، منصة مدارس وموقع لإيجار المنازل: {link}",
+        "",
+        "هل نرسل لكم عرضًا؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-tenders-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "عرض بخصوص {need}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "قرأت طلبكم بخصوص {need}. نحن داتابيت، شركة برمجيات مسجّلة في رواندا. نرسل عرضًا قبل {date}، بنطاق محدد وسعر وأسماء من سينفذون العمل.",
+        "",
+        "هل نرسل لكم عرضًا؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "databayt-tenders-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Your request for {need}",
+      "body": [
+        "Hello {name},",
+        "",
+        "Is there a question about {need} that other bidders have left unclear? We would answer it first.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-tenders-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Your request for {need}",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-tenders-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: طلبكم بخصوص {need}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل في {need} مسألة لم توضحها العروض الأخرى؟ نجيب عنها أولًا.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-tenders-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: طلبكم بخصوص {need}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}

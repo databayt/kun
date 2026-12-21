@@ -1,0 +1,168 @@
+{
+  "brand": "databayt",
+  "lane": "partners",
+  "issue": "kun#543",
+  "audience": "Firms that could sell or deliver alongside Databayt",
+  "ask": "A 20-minute call about working together",
+  "sender": "hi@databayt.org",
+  "channel": [
+    "email",
+    "call"
+  ],
+  "needs": [],
+  "status": "draft",
+  "messages": [
+    {
+      "id": "databayt-partners-question-en@1",
+      "angle": "question",
+      "lang": "en",
+      "subject": "Work {name} turns away",
+      "body": [
+        "Hello {name},",
+        "",
+        "What do you do when a client asks {name} for software you do not build?",
+        "",
+        "We are Databayt, a small software company. We build that part and stay behind you, or beside you, as you prefer.",
+        "",
+        "Could we talk for 20 minutes about one project?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-partners-proof-en@1",
+      "angle": "proof",
+      "lang": "en",
+      "subject": "What we could build for your clients",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are Databayt, a small software company. We built and run a school platform and a home rental site: {link}",
+        "We could do the same quality of work for a client of yours.",
+        "",
+        "Could we talk for 20 minutes about one project?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-partners-offer-en@1",
+      "angle": "offer",
+      "lang": "en",
+      "subject": "One small project together",
+      "body": [
+        "Hello {name},",
+        "",
+        "We are Databayt, a small software company. We suggest one small project: you keep the client, we build, and the price and the dates are fixed in writing before we start.",
+        "",
+        "Could we talk for 20 minutes about one project?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-partners-question-ar@1",
+      "angle": "question",
+      "lang": "ar",
+      "subject": "العمل الذي تعتذر عنه {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "ماذا تفعلون حين يطلب عميل من {name} برنامجًا لا تبنونه؟",
+        "",
+        "نحن داتابيت، شركة برمجيات صغيرة. نبني ذلك الجزء ونبقى خلفكم أو إلى جانبكم كما تفضلون.",
+        "",
+        "هل نتحدث عشرين دقيقة عن مشروع واحد؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-partners-proof-ar@1",
+      "angle": "proof",
+      "lang": "ar",
+      "subject": "ما الذي نبنيه لعملائكم",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن داتابيت، شركة برمجيات صغيرة. بنينا وندير منصة مدارس وموقعًا لإيجار المنازل: {link}",
+        "ويمكننا تقديم العمل بالجودة نفسها لأحد عملائكم.",
+        "",
+        "هل نتحدث عشرين دقيقة عن مشروع واحد؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-partners-offer-ar@1",
+      "angle": "offer",
+      "lang": "ar",
+      "subject": "مشروع صغير معًا",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "نحن داتابيت، شركة برمجيات صغيرة. نقترح مشروعًا صغيرًا: العميل لكم والبناء علينا، والسعر والمواعيد مكتوبة قبل أن نبدأ.",
+        "",
+        "هل نتحدث عشرين دقيقة عن مشروع واحد؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ],
+  "followUps": [
+    {
+      "id": "databayt-partners-day3-en@1",
+      "day": 3,
+      "lang": "en",
+      "subject": "Re: Work {name} turns away",
+      "body": [
+        "Hello {name},",
+        "",
+        "Do you prefer a partner your clients can see, or one who stays behind you? We can do either.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-partners-day10-en@1",
+      "day": 10,
+      "lang": "en",
+      "subject": "Re: Work {name} turns away",
+      "body": [
+        "Hello {name},",
+        "",
+        "This is my last note, so I will not fill your inbox.",
+        "If the timing is wrong, tell me a better month and I will write then.",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ]
+    },
+    {
+      "id": "databayt-partners-day3-ar@1",
+      "day": 3,
+      "lang": "ar",
+      "subject": "Re: العمل الذي تعتذر عنه {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هل تفضلون شريكًا يراه عملاؤكم أم يبقى خلفكم؟ يمكننا الأمران.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    },
+    {
+      "id": "databayt-partners-day10-ar@1",
+      "day": 10,
+      "lang": "ar",
+      "subject": "Re: العمل الذي تعتذر عنه {name}",
+      "body": [
+        "السلام عليكم ورحمة الله، {name}،",
+        "",
+        "هذه رسالتي الأخيرة، فلا أريد أن أثقل بريدكم.",
+        "إن لم يكن الوقت مناسبًا، فأخبروني بشهر أنسب وأراسلكم حينها.",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ]
+    }
+  ]
+}
