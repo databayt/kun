@@ -27,6 +27,7 @@ const mask = (s) => {
 // What is allowed to look like a number or a secret: CRM ids, UUIDs, hashes. Cut out before scanning.
 function allowed(text) {
   return text
+    .replace(/\bfp=[0-9a-f]{12}(?![0-9a-f])/g, " ") // the kun marker's own hash can be all digits
     .replace(/twenty:[a-z][a-zA-Z]*:[0-9a-f-]{8,}/g, " ")
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, " ")
     .replace(/\b(?=[0-9a-f]*[a-f])[0-9a-f]{7,64}\b/gi, " ")
@@ -97,6 +98,7 @@ function runTests() {
   pass_("issue refs", "After hogwarts#412 and #7, see databayt/kun#201.")
   pass_("sha256 hash", "sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
   pass_("short commit sha", "Fixed in 47319f3.")
+  pass_("an all-digit marker fingerprint", "<!-- kun: task=a; fp=864123456779 -->")
   pass_("price", "Quote 24 SAR per student, 6,000 SAR minimum.")
   pass_("CDN link", "See https://cdn.databayt.org/catalog/grade-1/book.pdf for the file.")
   pass_("UUID", "Record 3f2b8c1e-9d4a-4b6e-8a1f-5c7d2e9b0a14 is the school.")

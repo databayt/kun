@@ -608,11 +608,12 @@ export function subIssue(sp, kind, item, parent = null) {
 }
 const rankP = (p) => PRIORITIES.indexOf(p)
 // The args scripts/issues/ensure.mjs takes for one sub-sprint issue.
-export function ensureArgs(sp, it, { repo, parent = null, who, priority = "P2", type = "feature", rate = null, dryRun = false }) {
+export function ensureArgs(sp, it, { repo, parent = null, who, priority = "P2", type = "feature", rate = null, human = false, dryRun = false }) {
   const [, sub] = /^[^.]+\.(.+)$/.exec(sp.sub) ?? []
-  const a = ["--repo", repo, "--title", it.title, "--type", type, "--dept", sub, "--priority", priority, "--for", who, "--key", it.key, "--body-file", "-", "--label", "sprint:" + sp.number, "--label", "auto"]
-  if (it.kind === "task") a.push("--rate", String(rate ?? 1), "--label", "queue")
-  else a.push("--standing")
+  const a = ["--repo", repo, "--title", it.title, "--type", type, "--dept", sub, "--priority", priority, "--for", who, "--key", it.key, "--body-file", "-", "--label", "sprint:" + sp.number]
+  // a task with gate "human" is a person's step: needs:human, and never queue or auto, so no door can run it
+  if (it.kind === "task") a.push("--rate", String(rate ?? 1), ...(human ? ["--label", "needs:human"] : ["--label", "auto", "--label", "queue"]))
+  else a.push("--label", "auto", "--standing")
   if (parent) a.push("--parent", "databayt/" + parent)
   a.push("--json")
   if (dryRun) a.push("--dry-run")
@@ -655,7 +656,7 @@ export function runSubMirror({ doc, sprint, ensure, ctx, create = false, onChang
         return null
       }
     }
-    const args = ensureArgs(sprint, it, { repo, parent: par, who: extra.who, priority: extra.priority, type: extra.type, rate: extra.rate, dryRun: !create })
+    const args = ensureArgs(sprint, it, { repo, parent: par, who: extra.who, priority: extra.priority, type: extra.type, rate: extra.rate, human: kind === "task" && item.gate === "human", dryRun: !create })
     try {
       const out = ensure(args, it.body)
       const ref = create ? out.repo + "#" + out.number : null
@@ -1266,6 +1267,16 @@ function runTests() {
     const r2 = runSubMirror({ doc: d, sprint: sp, ensure: ens, ctx: mctx, create: true })
     eq(r2.counts.create, 0)
     eq(r2.counts.existing, 4)
+  })
+  t("sub mirror: a human gate is filed as needs:human, never queue or auto", () => {
+    const d = withSub()
+    const sp = d.sprints[1]
+    sp.tasks[1].gate = "human"
+    const ens = fakeEnsure()
+    eq(runSubMirror({ doc: d, sprint: sp, ensure: ens, ctx: mctx, create: true }).errors, [])
+    const [, , agent, person] = ens.calls.map((c) => c.args)
+    ok(person.includes("needs:human") && !person.includes("queue") && !person.includes("auto"), "person: " + person.join(" "))
+    ok(agent.includes("queue") && agent.includes("auto") && !agent.includes("needs:human"), "agent: " + agent.join(" "))
   })
   t("sub mirror: a dry run files nothing and writes no pointer", () => {
     const d = withSub()

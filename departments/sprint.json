@@ -8174,7 +8174,9 @@
           "id": "s5-finance-plan-file",
           "dept": "business",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Define the private monthly cost plan file and its check",
           "owner": null,
           "points": 2,
@@ -8201,7 +8203,9 @@
           "id": "s5-finance-plan-reader",
           "dept": "business",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read cost against plan this month in the scorecard",
           "owner": null,
           "points": 2,
@@ -8231,8 +8235,8 @@
           "dept": "business",
           "repo": "kun",
           "needs": [],
-          "title": "Move the runway file out of the repo and keep only its shape there",
-          "owner": null,
+          "title": "Owner: say yes, then move the runway file out of the repo",
+          "owner": "abdout",
           "points": 2,
           "priority": "P1",
           "due": null,
@@ -8252,13 +8256,16 @@
             "node .claude/scripts/scorecard.mjs --test passes, and with no private file the runway prints unmeasured",
             "The repo file holds sample rows only"
           ],
-          "evidence": "The commit and the finance line of the scorecard"
+          "evidence": "The commit and the finance line of the scorecard",
+          "gate": "human"
         },
         {
           "id": "s5-finance-runway-sheet",
           "dept": "business",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Prepare the runway confirmation sheet for the founder",
           "owner": null,
           "points": 1,
@@ -8317,7 +8324,9 @@
           "id": "s5-finance-cover-students",
           "dept": "business",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Work out how many students cover the monthly costs at the approved rate",
           "owner": null,
           "points": 2,
@@ -8394,7 +8403,9 @@
           "id": "s5-rhythm-accepted-reader",
           "dept": "business",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read sprint tasks accepted over planned in the scorecard",
           "owner": null,
           "points": 2,
@@ -8421,7 +8432,9 @@
           "id": "s5-rhythm-ready-snapshot",
           "dept": "business",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Write a script that snapshots the team's machine readiness",
           "owner": null,
           "points": 3,
@@ -8449,7 +8462,9 @@
           "id": "s5-rhythm-ready-reader",
           "dept": "business",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read teammates with a ready machine in the scorecard",
           "owner": null,
           "points": 2,
@@ -8509,7 +8524,9 @@
           "id": "s5-rhythm-stall-line",
           "dept": "business",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Print the biggest stall in the Thursday sprint check",
           "owner": null,
           "points": 2,
@@ -8586,7 +8603,9 @@
           "id": "s5-vision-verdicts-a",
           "dept": "business",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Draft verdicts for the first eight past-due decisions",
           "owner": null,
           "points": 3,
@@ -8614,7 +8633,9 @@
           "id": "s5-vision-verdicts-b",
           "dept": "business",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Draft verdicts for the other past-due decisions",
           "owner": null,
           "points": 3,
@@ -8643,7 +8664,9 @@
           "id": "s5-vision-dates-draft",
           "dept": "business",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Propose a review date for the three decisions with none",
           "owner": null,
           "points": 1,
@@ -8779,7 +8802,9 @@
           "id": "s5-graphics-waiting",
           "dept": "image",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Snapshot the drafts waiting for slides per brand",
           "owner": null,
           "points": 2,
@@ -8807,7 +8832,9 @@
           "id": "s5-graphics-packs",
           "dept": "image",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Start the pack approval record and its check",
           "owner": null,
           "points": 3,
@@ -8835,7 +8862,9 @@
           "id": "s5-graphics-reader",
           "dept": "image",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read both graphics numbers in the scorecard",
           "owner": null,
           "points": 2,
@@ -8866,7 +8895,9 @@
           "id": "s5-graphics-render-hogwarts",
           "dept": "image",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Render the three balqalam decks that wait for slides",
           "owner": null,
           "points": 3,
@@ -8974,7 +9005,9 @@
           "id": "s5-screenshots-pages",
           "dept": "image",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "List the pages that matter and read how many have a current still",
           "owner": null,
           "points": 3,
@@ -9002,7 +9035,9 @@
           "id": "s5-screenshots-reshoot-a",
           "dept": "image",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Re-shoot the people flows: add-student, add-teacher, bulk-student, bulk-teacher",
           "owner": null,
           "points": 3,
@@ -9030,7 +9065,9 @@
           "id": "s5-screenshots-reshoot-b",
           "dept": "image",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Re-shoot the daily flows: login, attendance, exams, grades, admission, roles, install",
           "owner": null,
           "points": 3,
@@ -9058,7 +9095,9 @@
           "id": "s5-screenshots-reshoot-kun",
           "dept": "image",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Re-shoot the two Kun app flows that went stale",
           "owner": null,
           "points": 2,
@@ -9167,7 +9206,9 @@
           "id": "s5-brand-wiring-map",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Write the wiring map: the channels each brand must have, against what is wired",
           "owner": null,
           "points": 3,
@@ -9195,7 +9236,9 @@
           "id": "s5-brand-canary-quiet",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Add a quiet mode to the token canary route",
           "owner": null,
           "points": 2,
@@ -9253,7 +9296,9 @@
           "id": "s5-brand-snapshot",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Write the brand snapshot script",
           "owner": null,
           "points": 2,
@@ -9284,7 +9329,9 @@
           "id": "s5-brand-reader",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read both brand numbers from the snapshot in the scorecard",
           "owner": null,
           "points": 2,
@@ -9364,7 +9411,9 @@
           "id": "s5-campaigns-ledger",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Define the campaign ledger and its check",
           "owner": null,
           "points": 2,
@@ -9392,7 +9441,9 @@
           "id": "s5-campaigns-reader",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read leads traced and campaigns live from the ledger in the scorecard",
           "owner": null,
           "points": 2,
@@ -9422,7 +9473,9 @@
           "id": "s5-campaigns-kit-hogwarts",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Stage this week's hogwarts share kit",
           "owner": null,
           "points": 2,
@@ -9452,7 +9505,9 @@
           "id": "s5-campaigns-kit-mkan",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Stage a mkan share kit for hosts",
           "owner": null,
           "points": 2,
@@ -9563,7 +9618,9 @@
           "id": "s5-content-stats",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Write the draft stats script and its snapshot file",
           "owner": null,
           "points": 3,
@@ -9591,7 +9648,9 @@
           "id": "s5-content-reader",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read the two content numbers from the snapshot in the scorecard",
           "owner": null,
           "points": 2,
@@ -9621,7 +9680,9 @@
           "id": "s5-content-lessons",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Turn 60 days of dismissals into proposed craft rules",
           "owner": null,
           "points": 2,
@@ -9649,7 +9710,9 @@
           "id": "s5-content-feature-kunapp",
           "dept": "marketing",
           "repo": "machine",
-          "needs": [],
+          "needs": [
+            "machine"
+          ],
           "title": "Draft a post about the newest Kun app feature, from its code",
           "owner": null,
           "points": 2,
@@ -9677,7 +9740,9 @@
           "id": "s5-content-mkan-draft",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Draft two mkan posts from the content pillars",
           "owner": null,
           "points": 2,
@@ -9755,7 +9820,9 @@
           "id": "s5-social-snapshot",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Write a stock snapshot script: weeks of stock per brand into a state file",
           "owner": null,
           "points": 3,
@@ -9783,7 +9850,9 @@
           "id": "s5-social-reader",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read approved posts in stock from the snapshot in the scorecard",
           "owner": null,
           "points": 2,
@@ -9813,7 +9882,9 @@
           "id": "s5-social-inbound-record",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Define the weekly tally of messages that start from a post, and read it",
           "owner": null,
           "points": 3,
@@ -9871,7 +9942,9 @@
           "id": "s5-social-friday-line",
           "dept": "marketing",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Print both numbers in the Friday digest",
           "owner": null,
           "points": 2,
@@ -9964,7 +10037,9 @@
           "id": "s5-benchmark-sweep-fast",
           "dept": "rnd",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Sweep the anthropic and self tiers and write proposals",
           "owner": null,
           "points": 3,
@@ -9992,7 +10067,9 @@
           "id": "s5-benchmark-sweep-stack",
           "dept": "rnd",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Sweep the stack and services tiers and write proposals",
           "owner": null,
           "points": 3,
@@ -10020,7 +10097,9 @@
           "id": "s5-benchmark-sweep-practice",
           "dept": "rnd",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Sweep the practice tier and write proposals",
           "owner": null,
           "points": 2,
@@ -10047,7 +10126,9 @@
           "id": "s5-benchmark-trend-reader",
           "dept": "rnd",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read the exam trend from the saved scorecard history, with bench beside it",
           "owner": null,
           "points": 3,
@@ -10075,7 +10156,9 @@
           "id": "s5-benchmark-golden-drift",
           "dept": "rnd",
           "repo": "machine",
-          "needs": [],
+          "needs": [
+            "machine"
+          ],
           "title": "Check the Kun app's routing goldens against kun's current packs",
           "owner": null,
           "points": 2,
@@ -10191,7 +10274,9 @@
           "id": "s5-curriculum-waiting-reader",
           "dept": "rnd",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read pages waiting for adjudication in the scorecard",
           "owner": null,
           "points": 3,
@@ -10219,7 +10304,9 @@
           "id": "s5-curriculum-geography",
           "dept": "rnd",
           "repo": "catalog",
-          "needs": [],
+          "needs": [
+            "catalog"
+          ],
           "title": "Adjudicate the 10 unsettled pages of the Grade 12 geography book",
           "owner": null,
           "points": 3,
@@ -10247,7 +10334,9 @@
           "id": "s5-curriculum-pe-first",
           "dept": "rnd",
           "repo": "catalog",
-          "needs": [],
+          "needs": [
+            "catalog"
+          ],
           "title": "Read Grade 12 physical education pages 1 to 15 blind, with vision",
           "owner": null,
           "points": 3,
@@ -10366,7 +10455,9 @@
           "id": "s5-product-triage-propose",
           "dept": "rnd",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Propose a priority, type and sub-department for the 10 unlabelled issues",
           "owner": null,
           "points": 2,
@@ -10424,7 +10515,9 @@
           "id": "s5-product-readers",
           "dept": "rnd",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read triaged requests and specs shipped as specified from issues",
           "owner": null,
           "points": 3,
@@ -10452,7 +10545,9 @@
           "id": "s5-product-asked-hogwarts",
           "dept": "rnd",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Compare what hogwarts shipped in two weeks with what was asked",
           "owner": null,
           "points": 2,
@@ -10480,7 +10575,9 @@
           "id": "s5-product-asked-mkan",
           "dept": "rnd",
           "repo": "mkan",
-          "needs": [],
+          "needs": [
+            "mkan"
+          ],
           "title": "Compare what mkan shipped in two weeks with what was asked",
           "owner": null,
           "points": 2,
@@ -10508,7 +10605,9 @@
           "id": "s5-product-roadmap-app",
           "dept": "rnd",
           "repo": "machine",
-          "needs": [],
+          "needs": [
+            "machine"
+          ],
           "title": "Rank the open P1 Kun app issues into a proposed next ten",
           "owner": null,
           "points": 2,
@@ -10590,7 +10689,9 @@
           "id": "s5-research-cite-reader",
           "dept": "rnd",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Add a Finding field to decisions and read how many cite one",
           "owner": null,
           "points": 2,
@@ -10618,7 +10719,10 @@
           "id": "s5-research-conversations",
           "dept": "rnd",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun",
+            "hogwarts"
+          ],
           "title": "Count customer conversations a week from the sales funnel file",
           "owner": null,
           "points": 2,
@@ -10646,7 +10750,9 @@
           "id": "s5-research-scan-hogwarts",
           "dept": "rnd",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Scan public prices of school-management products in Sudan, Egypt and the Gulf",
           "owner": null,
           "points": 3,
@@ -10674,7 +10780,9 @@
           "id": "s5-research-scan-mkan",
           "dept": "rnd",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Scan the public fee pages of rental platforms in Rwanda and Sudan",
           "owner": null,
           "points": 3,
@@ -10780,7 +10888,9 @@
           "id": "s5-chat-first-response",
           "dept": "sales",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Compute the median minutes to our first answer to a school's reply",
           "owner": null,
           "points": 3,
@@ -10808,7 +10918,9 @@
           "id": "s5-chat-reader",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read first-response time in the scorecard",
           "owner": null,
           "points": 1,
@@ -10837,7 +10949,9 @@
           "id": "s5-chat-handoff-packet",
           "dept": "sales",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Build the hand-off packet from a qualified chat",
           "owner": null,
           "points": 2,
@@ -10925,7 +11039,9 @@
           "id": "s5-deals-signed",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Define the private signed-deal file and read SAR signed from it",
           "owner": null,
           "points": 2,
@@ -10983,7 +11099,9 @@
           "id": "s5-deals-quote-drafts",
           "dept": "sales",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Draft a quote for each school at the trial or pilot gate",
           "owner": null,
           "points": 2,
@@ -11041,7 +11159,9 @@
           "id": "s5-deals-pipeline-line",
           "dept": "sales",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Print the Tuesday pipeline line: open deals and what each needs",
           "owner": null,
           "points": 2,
@@ -11068,7 +11188,9 @@
           "id": "s5-deals-mkan-line",
           "dept": "sales",
           "repo": "mkan",
-          "needs": [],
+          "needs": [
+            "mkan"
+          ],
           "title": "Write the weekly Mkan deals line from the deal status code",
           "owner": null,
           "points": 2,
@@ -11095,7 +11217,9 @@
           "id": "s5-deals-databayt-scope",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Draft a scoping sheet for a client request, price lines empty",
           "owner": null,
           "points": 2,
@@ -11170,7 +11294,9 @@
           "id": "s5-jobs-readers",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read applications sent and replies received from the queue",
           "owner": null,
           "points": 2,
@@ -11198,7 +11324,9 @@
           "id": "s5-jobs-reply-test",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Test that one reply moves one card to RESPONSE and is counted once",
           "owner": null,
           "points": 2,
@@ -11225,7 +11353,9 @@
           "id": "s5-jobs-followup-drafts",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "List the cards due a follow-up and keep their drafts",
           "owner": null,
           "points": 2,
@@ -11344,7 +11474,9 @@
           "id": "s5-leads-census",
           "dept": "sales",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Keep a dated copy of every contact-gap run",
           "owner": null,
           "points": 2,
@@ -11371,7 +11503,9 @@
           "id": "s5-leads-shortlist-draw",
           "dept": "sales",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Propose a shortlist of 20 reachable schools",
           "owner": null,
           "points": 3,
@@ -11429,7 +11563,9 @@
           "id": "s5-leads-readers",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read both leads numbers in the scorecard",
           "owner": null,
           "points": 2,
@@ -11459,7 +11595,9 @@
           "id": "s5-leads-mkan-brokers",
           "dept": "sales",
           "repo": "mkan",
-          "needs": [],
+          "needs": [
+            "mkan"
+          ],
           "title": "Count broker leads with and without a way to reach them",
           "owner": null,
           "points": 2,
@@ -11486,7 +11624,9 @@
           "id": "s5-leads-databayt-sites",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Count website leads with and without an email or phone",
           "owner": null,
           "points": 2,
@@ -11561,7 +11701,9 @@
           "id": "s5-payments-schedule",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Define the private instalment schedule file and its check",
           "owner": null,
           "points": 2,
@@ -11588,7 +11730,9 @@
           "id": "s5-payments-reader",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read collected against due and days overdue in the scorecard",
           "owner": null,
           "points": 2,
@@ -11647,7 +11791,9 @@
           "id": "s5-payments-reminder",
           "dept": "sales",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Draft a reminder for each late or due instalment",
           "owner": null,
           "points": 2,
@@ -11676,7 +11822,9 @@
           "id": "s5-payments-mkan-overdue",
           "dept": "sales",
           "repo": "mkan",
-          "needs": [],
+          "needs": [
+            "mkan"
+          ],
           "title": "Count the days a signed mkan deal has waited for payment",
           "owner": null,
           "points": 2,
@@ -11751,7 +11899,9 @@
           "id": "s5-desk-scorecard-fresh",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Refresh the desk scorecard every week and flag it when old",
           "owner": null,
           "points": 2,
@@ -11779,7 +11929,9 @@
           "id": "s5-desk-waiting",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Count replies waiting for a person and read them in the scorecard",
           "owner": null,
           "points": 2,
@@ -11807,7 +11959,9 @@
           "id": "s5-desk-door-digest",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Make the daily digest name each door's state and since when",
           "owner": null,
           "points": 2,
@@ -11834,7 +11988,9 @@
           "id": "s5-desk-mkan-reports",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Let the desk read Mkan's report issues as a door",
           "owner": null,
           "points": 3,
@@ -11916,7 +12072,9 @@
           "id": "s5-incidents-log",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Log when an incident opens and when it is restored",
           "owner": null,
           "points": 2,
@@ -11944,7 +12102,9 @@
           "id": "s5-incidents-domain-state",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Save the last domain check as a file",
           "owner": null,
           "points": 2,
@@ -11971,7 +12131,9 @@
           "id": "s5-incidents-readers",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read time to restore and red checks in the scorecard",
           "owner": null,
           "points": 2,
@@ -12001,7 +12163,9 @@
           "id": "s5-incidents-school-notice",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Draft the school notice for each severity, Arabic first",
           "owner": null,
           "points": 2,
@@ -12028,7 +12192,9 @@
           "id": "s5-incidents-mkan-postmortem",
           "dept": "support",
           "repo": "mkan",
-          "needs": [],
+          "needs": [
+            "mkan"
+          ],
           "title": "Draft the postmortem for the Mkan outage in mkan#159",
           "owner": null,
           "points": 2,
@@ -12103,7 +12269,9 @@
           "id": "s5-knowledge-kbhit",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Record kbHit on every classified case",
           "owner": null,
           "points": 2,
@@ -12130,7 +12298,9 @@
           "id": "s5-knowledge-gaps",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Build the ranked gap list from cases with no answer",
           "owner": null,
           "points": 2,
@@ -12159,7 +12329,9 @@
           "id": "s5-knowledge-readers",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read both knowledge numbers in the scorecard",
           "owner": null,
           "points": 2,
@@ -12189,7 +12361,9 @@
           "id": "s5-knowledge-clip-briefs",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Write a clip brief for each of the top three gaps",
           "owner": null,
           "points": 2,
@@ -12271,7 +12445,9 @@
           "id": "s5-success-steps-file",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Define the private go-live checklist file and its check",
           "owner": null,
           "points": 2,
@@ -12298,7 +12474,9 @@
           "id": "s5-success-reader",
           "dept": "support",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read onboarding steps done per school in the scorecard",
           "owner": null,
           "points": 1,
@@ -12357,7 +12535,9 @@
           "id": "s5-success-first-week",
           "dept": "support",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Draft the first-week check-in message, Arabic first",
           "owner": null,
           "points": 2,
@@ -12384,7 +12564,9 @@
           "id": "s5-success-usage-query",
           "dept": "support",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Write the read-only usage report and test it on fixtures",
           "owner": null,
           "points": 3,
@@ -12503,7 +12685,9 @@
           "id": "s5-desktop-machine-record",
           "dept": "tech",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Add app version and readiness percent to each computer's machine file",
           "owner": null,
           "points": 3,
@@ -12531,7 +12715,9 @@
           "id": "s5-desktop-readers",
           "dept": "tech",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read both desktop numbers from the machine files",
           "owner": null,
           "points": 2,
@@ -12561,7 +12747,9 @@
           "id": "s5-desktop-review-a",
           "dept": "tech",
           "repo": "machine",
-          "needs": [],
+          "needs": [
+            "machine"
+          ],
           "title": "Read machine status:review issues #169 to #222 against their acceptance",
           "owner": null,
           "points": 3,
@@ -12589,7 +12777,9 @@
           "id": "s5-desktop-review-b",
           "dept": "tech",
           "repo": "machine",
-          "needs": [],
+          "needs": [
+            "machine"
+          ],
           "title": "Read machine status:review issues #236 to #298 against their acceptance",
           "owner": null,
           "points": 3,
@@ -12617,7 +12807,9 @@
           "id": "s5-desktop-readiness-why",
           "dept": "tech",
           "repo": "machine",
-          "needs": [],
+          "needs": [
+            "machine"
+          ],
           "title": "Explain the 8 failing readiness steps that are not marked human",
           "owner": null,
           "points": 2,
@@ -12731,7 +12923,9 @@
           "id": "s5-infra-uptime",
           "dept": "tech",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Probe the live sites and read uptime in the scorecard",
           "owner": null,
           "points": 3,
@@ -12759,7 +12953,9 @@
           "id": "s5-infra-red-diagnose",
           "dept": "tech",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Diagnose the red items that have no issue and name the first fix",
           "owner": null,
           "points": 3,
@@ -12787,7 +12983,9 @@
           "id": "s5-infra-review-a",
           "dept": "tech",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read kun status:review issues #424 to #428 and #438 against their acceptance",
           "owner": null,
           "points": 3,
@@ -12815,7 +13013,9 @@
           "id": "s5-infra-review-b",
           "dept": "tech",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read kun status:review issues #444, #461, #471, #490, #502 and #505 against their acceptance",
           "owner": null,
           "points": 3,
@@ -12843,7 +13043,9 @@
           "id": "s5-infra-machine-ci",
           "dept": "tech",
           "repo": "machine",
-          "needs": [],
+          "needs": [
+            "machine"
+          ],
           "title": "Measure the Kun app's CI: pass rate and time of the last 10 runs per workflow",
           "owner": null,
           "points": 2,
@@ -12920,7 +13122,9 @@
           "id": "s5-mobile-defects-reader",
           "dept": "tech",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read open app defects in the scorecard",
           "owner": null,
           "points": 2,
@@ -12948,7 +13152,9 @@
           "id": "s5-mobile-store-record",
           "dept": "tech",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Start the store-release record and its reader",
           "owner": null,
           "points": 2,
@@ -13006,7 +13212,9 @@
           "id": "s5-mobile-unit-tests",
           "dept": "tech",
           "repo": "android-app",
-          "needs": [],
+          "needs": [
+            "android-app"
+          ],
           "title": "Run the Android unit tests and lint on a clean copy of HEAD",
           "owner": null,
           "points": 3,
@@ -13034,7 +13242,9 @@
           "id": "s5-mobile-parity-drift",
           "dept": "tech",
           "repo": "android-app",
-          "needs": [],
+          "needs": [
+            "android-app"
+          ],
           "title": "Count web drift behind each row of docs/web-parity.md",
           "owner": null,
           "points": 2,
@@ -13124,7 +13334,9 @@
           "id": "s5-quality-signed-reader",
           "dept": "tech",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Count blocks with a signed QA in the scorecard",
           "owner": null,
           "points": 2,
@@ -13152,7 +13364,9 @@
           "id": "s5-quality-caught-reader",
           "dept": "tech",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Define and read defects caught before release over all defects",
           "owner": null,
           "points": 3,
@@ -13182,7 +13396,9 @@
           "id": "s5-quality-qa-exams",
           "dept": "tech",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Run the QA pass on the exams block",
           "owner": null,
           "points": 3,
@@ -13240,7 +13456,9 @@
           "id": "s5-quality-security-hogwarts",
           "dept": "tech",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Run the security pass on hogwarts and keep the findings private",
           "owner": null,
           "points": 3,
@@ -13268,7 +13486,9 @@
           "id": "s5-quality-security-mkan",
           "dept": "tech",
           "repo": "mkan",
-          "needs": [],
+          "needs": [
+            "mkan"
+          ],
           "title": "Run the security pass on mkan and keep the findings private",
           "owner": null,
           "points": 3,
@@ -13352,7 +13572,9 @@
           "id": "s5-web-review-mkan",
           "dept": "tech",
           "repo": "mkan",
-          "needs": [],
+          "needs": [
+            "mkan"
+          ],
           "title": "Read 7 mkan status:review issues against their acceptance",
           "owner": null,
           "points": 3,
@@ -13380,7 +13602,9 @@
           "id": "s5-web-review-hogwarts",
           "dept": "tech",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Read the 3 hogwarts exam issues in review against their acceptance",
           "owner": null,
           "points": 2,
@@ -13408,7 +13632,9 @@
           "id": "s5-web-snapshot",
           "dept": "tech",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Snapshot closed-by-accept issues weekly and read both web numbers from it",
           "owner": null,
           "points": 3,
@@ -13436,7 +13662,9 @@
           "id": "s5-web-release-list",
           "dept": "tech",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "List the finished hogwarts work that waits behind the release step",
           "owner": null,
           "points": 2,
@@ -13542,7 +13770,9 @@
           "id": "s5-capture-usable-reader",
           "dept": "video",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read usable captures per film in the scorecard",
           "owner": null,
           "points": 3,
@@ -13569,7 +13799,9 @@
           "id": "s5-capture-hogwarts-onboarding",
           "dept": "video",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Re-record add-student, add-teacher and admin-login",
           "owner": null,
           "points": 3,
@@ -13596,7 +13828,9 @@
           "id": "s5-capture-hogwarts-bulk-credentials",
           "dept": "video",
           "repo": "hogwarts",
-          "needs": [],
+          "needs": [
+            "hogwarts"
+          ],
           "title": "Re-record bulk-student, bulk-teacher, student-credentials and teacher-credentials",
           "owner": null,
           "points": 3,
@@ -13623,7 +13857,9 @@
           "id": "s5-capture-mkan-ask-agent",
           "dept": "video",
           "repo": "mkan",
-          "needs": [],
+          "needs": [
+            "mkan"
+          ],
           "title": "Re-record the Mkan ask-agent flow",
           "owner": null,
           "points": 2,
@@ -13726,7 +13962,9 @@
           "id": "s5-edit-renders-reader",
           "dept": "video",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read renders waiting in the scorecard",
           "owner": null,
           "points": 2,
@@ -13753,7 +13991,9 @@
           "id": "s5-edit-qa-log",
           "dept": "video",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Keep every QA verdict as a log line",
           "owner": null,
           "points": 2,
@@ -13780,7 +14020,9 @@
           "id": "s5-edit-first-time-reader",
           "dept": "video",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read masters passing media QA first time in the scorecard",
           "owner": null,
           "points": 2,
@@ -13810,7 +14052,9 @@
           "id": "s5-edit-reel-stages",
           "dept": "video",
           "repo": "mkan",
-          "needs": [],
+          "needs": [
+            "mkan"
+          ],
           "title": "Record a reel's edit and render as film stages",
           "owner": null,
           "points": 3,
@@ -13899,7 +14143,9 @@
           "id": "s5-production-published-reader",
           "dept": "video",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read films approved and published from the film ledger in the scorecard",
           "owner": null,
           "points": 2,
@@ -13926,7 +14172,9 @@
           "id": "s5-production-look-sheet",
           "dept": "video",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Write the look-gate review sheet for the finance tutorial film",
           "owner": null,
           "points": 1,
@@ -13974,6 +14222,7 @@
           "outcome": "The look gate has a yes, or a written reason it was rejected",
           "scope": "hogwarts: the look gate has waited 17 days. Only a person signs it.",
           "acceptance": [
+            "! cd ~/kun && node .claude/skills/produce/scripts/produce.mjs approve hogwarts-tutorial-finance-v001 --gate look --version V001 --by <login>",
             "produce stalled no longer lists this look gate",
             "A rejection names what to change on the film's issue"
           ],
@@ -14002,6 +14251,7 @@
           "outcome": "The version gate has a yes or a written reason",
           "scope": "hogwarts: the testimonial film passed QA on 20 Dec and waits for its version approval. Before a yes, check the consent line and the music rights line of its asset list.",
           "acceptance": [
+            "! cd ~/kun && node .claude/skills/produce/scripts/produce.mjs approve hogwarts-testimonial-al-ibda-v001 --gate version --version V001 --by <login>",
             "Every asset with a rights note that says not recorded or not licensed is fixed or removed before a yes",
             "The status gates line shows the version approved or the issue says why not"
           ],
@@ -14012,7 +14262,9 @@
           "id": "s5-production-reels-ledger",
           "dept": "video",
           "repo": "mkan",
-          "needs": [],
+          "needs": [
+            "mkan"
+          ],
           "title": "Record each TikTok reel in the film ledger as a listing film",
           "owner": null,
           "points": 3,
@@ -14040,7 +14292,9 @@
           "id": "s5-production-day-row",
           "dept": "video",
           "repo": "machine",
-          "needs": [],
+          "needs": [
+            "machine"
+          ],
           "title": "Films shows a day of reels as one row",
           "owner": null,
           "points": 2,
@@ -14118,7 +14372,9 @@
           "id": "s5-script-waiting-reader",
           "dept": "video",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read films waiting for a script in the scorecard",
           "owner": null,
           "points": 2,
@@ -14145,7 +14401,9 @@
           "id": "s5-script-first-time-reader",
           "dept": "video",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read scripts approved first time in the scorecard",
           "owner": null,
           "points": 2,
@@ -14174,7 +14432,9 @@
           "id": "s5-script-long-intro-sheet",
           "dept": "video",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Write the script-gate review page for the long Sudan intro film",
           "owner": null,
           "points": 1,
@@ -14221,6 +14481,7 @@
           "outcome": "The script gate has a yes, or a written reason it was rejected",
           "scope": "hogwarts: the script gate has waited 28 days. No visual, audio or edit stage runs until a person signs it.",
           "acceptance": [
+            "! cd ~/kun && node .claude/skills/produce/scripts/produce.mjs approve hogwarts-intro-long-sd-v001 --gate script --version V001 --by <login>",
             "produce stalled no longer lists this script gate",
             "A rejection names what to change on kun#188"
           ],
@@ -14231,7 +14492,9 @@
           "id": "s5-script-spotlight",
           "dept": "video",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Write the finance spotlight script and shot list up to the gate",
           "owner": null,
           "points": 3,
@@ -14307,7 +14570,9 @@
           "id": "s5-voiceover-waiting-reader",
           "dept": "video",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read films waiting for voice in the scorecard",
           "owner": null,
           "points": 2,
@@ -14334,7 +14599,9 @@
           "id": "s5-voiceover-qa-reader",
           "dept": "video",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Read audio stages passing QA in the scorecard",
           "owner": null,
           "points": 2,
@@ -14363,7 +14630,9 @@
           "id": "s5-voiceover-voice-state",
           "dept": "video",
           "repo": "kun",
-          "needs": [],
+          "needs": [
+            "kun"
+          ],
           "title": "Write the voice state of each film that needs narration",
           "owner": null,
           "points": 1,
