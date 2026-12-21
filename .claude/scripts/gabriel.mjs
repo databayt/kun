@@ -975,9 +975,9 @@ export function deptRules(dept, root = KUN) {
 }
 
 // A finished step is judged at once, by the accept loop's own rules, so the step after it can start: dependants wait for
-// `closed`, and nothing schedules the whole loop for a plan. CI on the commit may still be running, so a verdict whose only
+// `closed`, and nothing schedules the whole loop for a plan. CI on the commit may still be running, or was cancelled by a later push whose own CI will speak for it: a verdict whose only
 // gap is that is asked for again; the real (posting) judgement is made once. judge(dry) -> accept.mjs's row, or null.
-export const CI_PENDING = /^CI is pending/;
+export const CI_PENDING = /^CI is (pending|cancelled)/;
 export function settle(judge, { wait, tries = 40 } = {}) {
   for (let n = 0; ; n++) {
     const probe = judge(true);

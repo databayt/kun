@@ -405,6 +405,8 @@ test("settle: waits while CI runs, posts one verdict, and names what is missing"
   const box = { result: "HOLD", missing: ["CI is pending on it", "acceptance checklist 0/1 done"] };
   assert.deepEqual(settle(() => box, { wait: () => assert.fail("a box nobody ticked is not worth waiting for") }), { accepted: false, missing: box.missing });
   assert.equal(settle(() => ({ result: "HOLD", missing: ["CI is pending on it"] }), { wait: () => {}, tries: 3 }).accepted, false);
+  const cut = [{ result: "HOLD", missing: ["CI is cancelled on the latest referencing commit"] }, { result: "PASS", missing: [] }, { result: "PASS", missing: [] }];
+  assert.equal(settle(() => cut.shift(), { wait: () => {} }).accepted, true);
   assert.deepEqual(settle(() => ({ result: "skipped", why: "open challenge label" }), { wait: () => {} }).missing, ["open challenge label"]);
   assert.equal(settle(() => null, { wait: () => {} }).accepted, false);
 });
