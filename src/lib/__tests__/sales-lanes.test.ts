@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-// @ts-expect-error plain .mjs, no types
 import { refusePublic } from "../../../.claude/scripts/lib/public-guard.mjs";
 
 // kun#548 / kun#512: every sales outreach lane has a ready first message, and departments/sales/lanes.json
