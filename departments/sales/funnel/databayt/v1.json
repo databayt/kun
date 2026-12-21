@@ -1,0 +1,548 @@
+{
+  "$comment": "Databayt chat funnel v1 (kun#393): websites and software built for a business. There is no public price list, so a person prices every job and no message carries a figure. The one-page review of the client's own site is the thing we give first. A changed body is a new version: copy to v2.json, never edit a body that has been sent.",
+  "brand": "databayt",
+  "version": 1,
+  "product": {
+    "ar": "داتابايت",
+    "en": "Databayt"
+  },
+  "pitch": {
+    "ar": "داتابايت شركة برمجيات صغيرة. بنينا وندير منصة مدرسية وموقعًا لتأجير المنازل، ونبني للأعمال مواقع وأنظمة طلب وحجز.",
+    "en": "Databayt is a small software company. We built and run a school platform and a home rental site, and we build websites and ordering or booking systems for businesses."
+  },
+  "price": {
+    "decision": null,
+    "note": "No approved price list. A person prices each job after the need is written down."
+  },
+  "rules": [
+    "Answer in the language they write in.",
+    "One question per message.",
+    "A fact counts only when they said it.",
+    "Promise no date, discount, clause or feature that is not in this file.",
+    "The first message is an email, or a reply to someone who wrote to us first. Never send a cold first message on WhatsApp.",
+    "Stop is permanent, in any words and any language.",
+    "Every message and stage change is logged on the CRM record.",
+    "While a person has the chat, the agent writes nothing in it.",
+    "Say only what the check of their site really found, in plain words.",
+    "Show only live work from the approved showcase list.",
+    "Fixed price and dates are written by a person, never in a chat reply."
+  ],
+  "targets": [
+    "handoff",
+    "stop",
+    "wrongNumber",
+    "dormant",
+    "won"
+  ],
+  "placeholders": {
+    "name": "business name from the CRM record",
+    "finding": "the plain-words finding from the site check",
+    "link": "one live site from the showcase list",
+    "review": "link to the one-page review",
+    "need": "what they asked for, in their own words",
+    "day": "the day both sides accepted"
+  },
+  "handoffReasons": [
+    {
+      "key": "contract",
+      "en": "A contract or legal question",
+      "ar": "سؤال عن العقد أو الجانب القانوني"
+    },
+    {
+      "key": "payment",
+      "en": "How, when or where to pay, a receipt or an invoice",
+      "ar": "كيف ومتى وأين يكون الدفع، أو الإيصال أو الفاتورة"
+    },
+    {
+      "key": "anger",
+      "en": "Anger or a complaint",
+      "ar": "غضب أو شكوى"
+    },
+    {
+      "key": "human",
+      "en": "A request for a call, a visit or a person, or the question whether they are talking to a bot",
+      "ar": "طلب مكالمة أو زيارة أو التحدث إلى شخص، أو السؤال إن كان المتحدث آليًا"
+    },
+    {
+      "key": "unknown",
+      "en": "A question this file does not answer, or a message that cannot be read",
+      "ar": "سؤال لا يجيب عنه هذا الملف، أو رسالة لا يُقرأ نصها"
+    },
+    {
+      "key": "price",
+      "en": "Any price, discount or payment plan",
+      "ar": "أي سؤال عن السعر أو الخصم أو التقسيط"
+    },
+    {
+      "key": "tender",
+      "en": "A tender, a form to fill or a deadline",
+      "ar": "مناقصة أو نموذج يُعبأ أو موعد نهائي"
+    }
+  ],
+  "sources": {
+    "words": "scripts/sales/outreach.md and departments/sales/openers/databayt/{contracts,partners}.json",
+    "showcase": "scripts/sales/leads.ts SHOWCASE"
+  },
+  "anyStage": {
+    "stop": {
+      "owner": "agent",
+      "when": "They ask to stop, in any words. Add them to the stop list; this is permanent.",
+      "ar": [
+        "تم، لن نراسلكم مرة أخرى. بالتوفيق."
+      ],
+      "en": [
+        "Done, we will not message you again. All the best."
+      ]
+    },
+    "wrongNumber": {
+      "owner": "agent",
+      "when": "They say this is not the right person. Stop the clock and flag the contact on the CRM record.",
+      "ar": [
+        "نعتذر عن الإزعاج، وسنصحح بياناتنا."
+      ],
+      "en": [
+        "Sorry to bother you. We will correct our records."
+      ]
+    },
+    "handoff": {
+      "owner": "agent",
+      "when": "Any handoffReasons case.",
+      "ar": [
+        "شكرًا لكم. سيجيبكم أحد زملائنا على هذا."
+      ],
+      "en": [
+        "Thank you. One of our team will answer you on this."
+      ]
+    }
+  },
+  "stages": [
+    {
+      "id": "opener",
+      "goal": {
+        "ar": "الحصول على أي رد",
+        "en": "Get any reply"
+      },
+      "owner": "agent",
+      "gate": "CONTACTED",
+      "ar": [
+        "السلام عليكم {name}،",
+        "",
+        "{finding}",
+        "",
+        "نحن داتابايت، شركة برمجيات صغيرة. وهذا موقع بنيناه: {link}",
+        "",
+        "هل أرسل لكم مراجعة مجانية من صفحة واحدة فيها ثلاثة أشياء تستحق الإصلاح؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ],
+      "en": [
+        "Hello {name},",
+        "",
+        "{finding}",
+        "",
+        "We are Databayt, a small software company. This is a site we built: {link}",
+        "",
+        "May I send you a free one-page review with three things to fix?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ],
+      "branches": [
+        {
+          "when": "Yes, or any interest",
+          "to": "reply"
+        },
+        {
+          "when": "They already have someone",
+          "to": "dormant",
+          "ar": [
+            "يسعدنا ذلك. نترك لكم المراجعة لعلها تفيد."
+          ],
+          "en": [
+            "Good to hear. We will leave the review with you in case it helps."
+          ]
+        },
+        {
+          "when": "They ask to stop, in any words",
+          "to": "stop"
+        },
+        {
+          "when": "They say we have the wrong person",
+          "to": "wrongNumber"
+        }
+      ],
+      "exit": "Any reply stops the clock.",
+      "silence": {
+        "steps": [
+          {
+            "afterDays": 3,
+            "owner": "agent",
+            "ar": [
+              "السلام عليكم {name}،",
+              "",
+              "المراجعة جاهزة: {review}",
+              "",
+              "أي الأشياء الثلاثة أهم لكم؟"
+            ],
+            "en": [
+              "Hello {name},",
+              "",
+              "The one-page review is ready: {review}",
+              "",
+              "Which of the three matters most to you?"
+            ]
+          },
+          {
+            "afterDays": 7,
+            "owner": "person",
+            "ar": [
+              "السلام عليكم {name}،",
+              "",
+              "هذه آخر رسالة مني. وتبقى المراجعة لكم. بالتوفيق."
+            ],
+            "en": [
+              "Hello {name},",
+              "",
+              "This is my last note. The review stays yours. All the best."
+            ]
+          }
+        ],
+        "then": "dormant"
+      },
+      "channels": [
+        "email",
+        "reply-to-inbound"
+      ],
+      "dormancy": {
+        "dormantDays": 7,
+        "reopenDays": 90
+      }
+    },
+    {
+      "id": "reply",
+      "goal": {
+        "ar": "تقديم المراجعة ومعرفة ما يريدون",
+        "en": "Give the review and learn what they want"
+      },
+      "owner": "agent",
+      "gate": "WARM",
+      "ar": [
+        "شكرًا لردكم. هذه المراجعة: {review}",
+        "",
+        "ما الذي تريدونه من الموقع: اتصالات أم طلبات أم حجوزات؟"
+      ],
+      "en": [
+        "Thank you for replying. Here is the review: {review}",
+        "",
+        "What should the site do for you: bring calls, take orders or take bookings?"
+      ],
+      "branches": [
+        {
+          "when": "They say what they want",
+          "to": "qualify"
+        },
+        {
+          "when": "They ask the price",
+          "to": "qualify",
+          "ar": [
+            "يعتمد السعر على ما تحتاجونه، ونثبته كتابة قبل البدء. ما أول شيء يجب أن يفعله؟"
+          ],
+          "en": [
+            "The price depends on what you need, and we fix it in writing before we start. What should it do first?"
+          ]
+        },
+        {
+          "when": "Not now",
+          "to": "dormant",
+          "ar": [
+            "لا بأس. متى يناسبكم أن نعود إليكم؟"
+          ],
+          "en": [
+            "No problem. When would suit you for us to come back?"
+          ]
+        }
+      ],
+      "exit": "The main job of the site is known.",
+      "silence": {
+        "steps": [
+          {
+            "afterDays": 2,
+            "owner": "agent",
+            "ar": [
+              "هل كانت المراجعة مفيدة؟"
+            ],
+            "en": [
+              "Was the review useful?"
+            ]
+          }
+        ],
+        "then": "dormant"
+      }
+    },
+    {
+      "id": "qualify",
+      "goal": {
+        "ar": "الحاجة والموعد ومن يقرر",
+        "en": "The need, the date and who decides"
+      },
+      "owner": "agent",
+      "gate": "DISCOVERY",
+      "ar": [
+        "متى تحتاجونه جاهزًا؟"
+      ],
+      "en": [
+        "When do you need it ready?"
+      ],
+      "branches": [
+        {
+          "when": "Need, date and decision maker are known",
+          "to": "proposal"
+        },
+        {
+          "when": "They answer one of them",
+          "to": "qualify",
+          "ar": [
+            "من يقرر معكم؟"
+          ],
+          "en": [
+            "Who else decides with you?"
+          ]
+        },
+        {
+          "when": "It is a tender or a form",
+          "to": "handoff"
+        }
+      ],
+      "exit": "The need, the date and the person who decides are on the record.",
+      "silence": {
+        "steps": [
+          {
+            "afterDays": 3,
+            "owner": "agent",
+            "ar": [
+              "هل نقترح جزءًا أول صغيرًا بدل العمل كله؟"
+            ],
+            "en": [
+              "Shall we suggest a small first piece instead of the whole thing?"
+            ]
+          }
+        ],
+        "then": "dormant"
+      }
+    },
+    {
+      "id": "proposal",
+      "goal": {
+        "ar": "صفحة واحدة: ماذا ومتى وبكم",
+        "en": "One page: what, when and how much"
+      },
+      "owner": "person",
+      "gate": "DEMO",
+      "ar": [
+        "هذا ما فهمناه: {need}. نرسل لكم صفحة واحدة فيها العمل والمواعيد والسعر. هل ينقص شيء؟"
+      ],
+      "en": [
+        "Here is what we understood: {need}. We will send one page with the work, the dates and the price. Is anything missing?"
+      ],
+      "branches": [
+        {
+          "when": "They accept",
+          "to": "close"
+        },
+        {
+          "when": "They hesitate",
+          "to": "objection"
+        },
+        {
+          "when": "They want a call",
+          "to": "handoff",
+          "key": "demoBooking",
+          "ar": [
+            "شكرًا. سيؤكد لكم أحد زملائنا موعد {day}."
+          ],
+          "en": [
+            "Thank you. One of us will confirm {day} with you."
+          ]
+        }
+      ],
+      "exit": "They answered the proposal.",
+      "silence": {
+        "steps": [
+          {
+            "afterDays": 3,
+            "owner": "person",
+            "ar": [
+              "هل تسنى لكم الاطلاع على الصفحة؟"
+            ],
+            "en": [
+              "Did you have time to read the page?"
+            ]
+          },
+          {
+            "afterDays": 7,
+            "owner": "person",
+            "ar": [
+              "هل يكون جزء أول أصغر أسهل في القرار؟"
+            ],
+            "en": [
+              "Would a smaller first piece be easier to decide on?"
+            ]
+          }
+        ],
+        "then": "dormant"
+      }
+    },
+    {
+      "id": "objection",
+      "goal": {
+        "ar": "الإجابة عن التردد دون وعود جديدة",
+        "en": "Answer the doubt without new promises"
+      },
+      "owner": "agent",
+      "gate": null,
+      "ar": [
+        "ما أكثر ما يجعلكم تترددون؟"
+      ],
+      "en": [
+        "What holds you back most?"
+      ],
+      "branches": [
+        {
+          "when": "The doubt is answered",
+          "to": "proposal"
+        },
+        {
+          "when": "Price",
+          "to": "handoff"
+        },
+        {
+          "when": "Not now",
+          "to": "dormant"
+        },
+        {
+          "when": "They fear being left alone after launch",
+          "to": "proposal",
+          "key": "afterLaunch",
+          "ar": [
+            "ما زلنا ندير المواقع التي بنيناها، ونكتب في العرض ما نفعله بعد الإطلاق. ما الذي تودون أن يشمله؟"
+          ],
+          "en": [
+            "We still run the sites we built, and what we do after launch is written in the proposal. What would you want covered?"
+          ]
+        },
+        {
+          "when": "They want to see other work",
+          "to": "proposal",
+          "key": "proof",
+          "ar": [
+            "هذا أحد أعمالنا المنشورة: {link}"
+          ],
+          "en": [
+            "This is one that is live now: {link}"
+          ]
+        }
+      ],
+      "exit": "The doubt is answered, or a date to come back is written.",
+      "silence": {
+        "steps": [
+          {
+            "afterDays": 5,
+            "owner": "person",
+            "ar": [
+              "نحن هنا إن ظهر لديكم سؤال."
+            ],
+            "en": [
+              "We are here if a question comes up."
+            ]
+          }
+        ],
+        "then": "dormant"
+      }
+    },
+    {
+      "id": "close",
+      "goal": {
+        "ar": "موافقة موقعة على جزء أول",
+        "en": "A signed yes to a first piece"
+      },
+      "owner": "person",
+      "gate": null,
+      "ar": [
+        "هل نبدأ؟"
+      ],
+      "en": [
+        "Shall we start?"
+      ],
+      "branches": [
+        {
+          "when": "Signed",
+          "to": "payments"
+        },
+        {
+          "when": "Any change to the terms",
+          "to": "handoff"
+        },
+        {
+          "when": "They hesitate",
+          "to": "objection"
+        }
+      ],
+      "exit": "Signed by the person who decides.",
+      "silence": {
+        "steps": [
+          {
+            "afterDays": 3,
+            "owner": "person",
+            "ar": [
+              "هل ينقصكم شيء لتقرروا؟"
+            ],
+            "en": [
+              "Is there anything you still need in order to decide?"
+            ]
+          }
+        ],
+        "then": "handoff"
+      }
+    },
+    {
+      "id": "payments",
+      "goal": {
+        "ar": "وصول الدفعة الأولى وبدء العمل",
+        "en": "The first payment arrives and the work starts"
+      },
+      "owner": "person",
+      "gate": "PAID",
+      "ar": [
+        "شكرًا لكم. الفاتورة في الطريق إليكم، ويبدأ العمل عند سدادها."
+      ],
+      "en": [
+        "Thank you. The invoice is on its way, and the work starts when it is paid."
+      ],
+      "branches": [
+        {
+          "when": "The owner confirms the money arrived",
+          "to": "won"
+        },
+        {
+          "when": "Any question about the invoice",
+          "to": "handoff"
+        }
+      ],
+      "exit": "The owner confirms the money arrived.",
+      "silence": {
+        "steps": [
+          {
+            "afterDays": 3,
+            "owner": "person",
+            "ar": [
+              "هل وصلتكم الفاتورة؟"
+            ],
+            "en": [
+              "Did the invoice reach you?"
+            ]
+          }
+        ],
+        "then": "handoff"
+      }
+    }
+  ]
+}

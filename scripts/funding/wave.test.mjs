@@ -57,6 +57,15 @@ test("hashing: sha256 of the body; proposal records it; an edit makes it stale",
   assert.equal(approveProposal(prop, "abdout").approved.by, "abdout");
 });
 
+test("a batch rotates through the active angles of each audience, and skips the inactive ones", () => {
+  const v = (angle, active = true) => ({ id: `fund-grant-${angle}-en@1`, audience: "grant", lang: "en", active, body: angle });
+  const vs = [v("proof"), v("question"), v("offer", false)];
+  const p = (id) => ({ id, programType: "GRANT", country: "RWANDA" });
+  const prop = buildProposal("f9", [p("a"), p("b"), p("c")], vs, new Date("2026-12-21T00:00:00Z"));
+  assert.deepEqual(prop.rows.map((r) => r.variantId), ["fund-grant-proof-en@1", "fund-grant-question-en@1", "fund-grant-proof-en@1"]);
+  assert.equal(variantFor(p("a"), []), null);
+});
+
 const TPL = new URL("../../jobs/funding/templates.json", import.meta.url); // jobs/ is gitignored: absent on a clean clone
 test("shipped templates: hashes current, <= 90 words, placeholders present", { skip: !existsSync(TPL) }, () => {
   const { variants } = JSON.parse(readFileSync(TPL, "utf8"));

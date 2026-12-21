@@ -43,19 +43,28 @@ export function audienceOf(type) {
   return "grant";
 }
 
-/** The active variant for a program: its audience, Arabic for Sudan and the Gulf, else English (falls back to the other language). */
-export function variantFor(program, variants) {
+/** The active variant for a program: its audience, Arabic for Sudan and the Gulf, else English (falls back to the other language). `turn` rotates through the active angles, so a batch can compare them. */
+export function variantFor(program, variants, turn = 0) {
   const audience = audienceOf(program.programType);
   const want = ARABIC_COUNTRIES.has(program.country) ? "ar" : "en";
   const pool = variants.filter((v) => v.active !== false && v.audience === audience);
-  return (pool.find((v) => v.lang === want) ?? pool[0])?.id ?? null;
+  const inLang = pool.filter((v) => v.lang === want);
+  const from = inLang.length ? inLang : pool.filter((v) => v.lang === pool[0].lang);
+  return from.length ? from[turn % from.length].id : null;
 }
 
 /** Variants whose stored bodyHash no longer matches their body (an edit not yet re-hashed). */
 export const brokenHashes = (variants) => variants.filter((v) => v.bodyHash !== sha256(v.body)).map((v) => v.id);
 
 export function buildProposal(wave, picks, variants, now = new Date()) {
-  const rows = picks.map((p) => ({ programId: p.id, type: p.programType, variantId: variantFor(p, variants) }));
+  // One turn count per audience and language: a shared one could give an audience the same angle every time.
+  const turns = {};
+  const rows = picks.map((p) => {
+    const key = `${audienceOf(p.programType)}:${ARABIC_COUNTRIES.has(p.country)}`;
+    const turn = (turns[key] ??= 0);
+    turns[key]++;
+    return { programId: p.id, type: p.programType, variantId: variantFor(p, variants, turn) };
+  });
   const used = [...new Set(rows.map((r) => r.variantId).filter(Boolean))].sort();
   return {
     wave,

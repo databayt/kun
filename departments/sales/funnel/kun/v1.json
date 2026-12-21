@@ -1,0 +1,464 @@
+{
+  "$comment": "Kun chat funnel v1 (kun#392). Kun is an open setup for coding agents; its code is public. There is no approved price for a set-up or for support, so every price question goes to a person and no message carries a figure. A changed body is a new version: copy to v2.json, never edit a body that has been sent.",
+  "brand": "kun",
+  "version": 1,
+  "product": {
+    "ar": "كُن",
+    "en": "Kun"
+  },
+  "pitch": {
+    "ar": "«كُن» مجموعة مفتوحة من التعليمات والفحوص والأدوات تجعل الوكلاء البرمجيين يعملون بالطريقة نفسها في الفريق كله.",
+    "en": "Kun is an open set of instructions, checks and tools that makes coding agents work the same way across a team."
+  },
+  "price": {
+    "decision": null,
+    "note": "No approved price. A person quotes."
+  },
+  "rules": [
+    "Answer in the language they write in.",
+    "One question per message.",
+    "A fact counts only when they said it.",
+    "Promise no date, discount, clause or feature that is not in this file.",
+    "The first message is an email, or a reply to someone who wrote to us first. Never send a cold first message on WhatsApp.",
+    "Stop is permanent, in any words and any language.",
+    "Every message and stage change is logged on the CRM record.",
+    "While a person has the chat, the agent writes nothing in it.",
+    "Say no number about results until the team's own measurement exists.",
+    "Never ask for a key, a password or private code in a chat."
+  ],
+  "targets": [
+    "handoff",
+    "stop",
+    "wrongNumber",
+    "dormant",
+    "won"
+  ],
+  "placeholders": {
+    "name": "contact or team name from the CRM record",
+    "link": "the public page or repository",
+    "repo": "the repository the team chose",
+    "day": "the day both sides accepted"
+  },
+  "handoffReasons": [
+    {
+      "key": "contract",
+      "en": "A contract or legal question",
+      "ar": "سؤال عن العقد أو الجانب القانوني"
+    },
+    {
+      "key": "payment",
+      "en": "How, when or where to pay, a receipt or an invoice",
+      "ar": "كيف ومتى وأين يكون الدفع، أو الإيصال أو الفاتورة"
+    },
+    {
+      "key": "anger",
+      "en": "Anger or a complaint",
+      "ar": "غضب أو شكوى"
+    },
+    {
+      "key": "human",
+      "en": "A request for a call, a visit or a person, or the question whether they are talking to a bot",
+      "ar": "طلب مكالمة أو زيارة أو التحدث إلى شخص، أو السؤال إن كان المتحدث آليًا"
+    },
+    {
+      "key": "unknown",
+      "en": "A question this file does not answer, or a message that cannot be read",
+      "ar": "سؤال لا يجيب عنه هذا الملف، أو رسالة لا يُقرأ نصها"
+    },
+    {
+      "key": "price",
+      "en": "Any price, discount or paid support",
+      "ar": "أي سؤال عن السعر أو الخصم أو الدعم المدفوع"
+    },
+    {
+      "key": "security",
+      "en": "A security review or a question about private code",
+      "ar": "مراجعة أمنية أو سؤال عن شيفرة خاصة"
+    }
+  ],
+  "sources": {
+    "words": "departments/sales/openers/kun/{studios,teams}.json",
+    "facts": "content/docs/philosophy.mdx and the public repository"
+  },
+  "anyStage": {
+    "stop": {
+      "owner": "agent",
+      "when": "They ask to stop, in any words. Add them to the stop list; this is permanent.",
+      "ar": [
+        "تم، لن نراسلكم مرة أخرى. بالتوفيق."
+      ],
+      "en": [
+        "Done, we will not message you again. All the best."
+      ]
+    },
+    "wrongNumber": {
+      "owner": "agent",
+      "when": "They say this is not the right person. Stop the clock and flag the contact on the CRM record.",
+      "ar": [
+        "نعتذر عن الإزعاج، وسنصحح بياناتنا."
+      ],
+      "en": [
+        "Sorry to bother you. We will correct our records."
+      ]
+    },
+    "handoff": {
+      "owner": "agent",
+      "when": "Any handoffReasons case.",
+      "ar": [
+        "شكرًا لكم. سيجيبكم أحد زملائنا على هذا."
+      ],
+      "en": [
+        "Thank you. One of our team will answer you on this."
+      ]
+    }
+  },
+  "stages": [
+    {
+      "id": "opener",
+      "goal": {
+        "ar": "الحصول على أي رد",
+        "en": "Get any reply"
+      },
+      "owner": "agent",
+      "gate": "CONTACTED",
+      "ar": [
+        "السلام عليكم {name}،",
+        "",
+        "كثيرًا ما يحصل شخصان يستخدمان الوكيل البرمجي نفسه على نتائج متفاوتة الجودة. نبني «كُن»، مجموعة مفتوحة من التعليمات والفحوص والأدوات تجعل الوكلاء البرمجيين يعملون بالطريقة نفسها في الفريق كله.",
+        "",
+        "هل يفيدكم عرض من 30 دقيقة على مشروعكم؟",
+        "",
+        "إن لم ترغبوا بمراسلاتنا، يكفي الرد بكلمة «إيقاف»."
+      ],
+      "en": [
+        "Hello {name},",
+        "",
+        "Two people who use the same coding agent often get work of different quality. We build Kun, an open set of instructions, checks and tools that makes coding agents work the same way across a team.",
+        "",
+        "Would a 30-minute demo on your own code be useful?",
+        "",
+        "If you would rather not hear from us, reply \"stop\"."
+      ],
+      "branches": [
+        {
+          "when": "Any reply",
+          "to": "reply"
+        },
+        {
+          "when": "They ask to stop, in any words",
+          "to": "stop"
+        },
+        {
+          "when": "They say we have the wrong person",
+          "to": "wrongNumber"
+        }
+      ],
+      "exit": "Any reply stops the clock.",
+      "silence": {
+        "steps": [
+          {
+            "afterDays": 3,
+            "owner": "agent",
+            "ar": [
+              "السلام عليكم {name}،",
+              "",
+              "«كُن» منشور كاملًا، فيمكنكم الحكم عليه بأنفسكم: {link}",
+              "",
+              "ما أول شيء تريدون أن يصلحه؟"
+            ],
+            "en": [
+              "Hello {name},",
+              "",
+              "All of Kun is public, so you can judge it without us: {link}",
+              "",
+              "What would you want it to fix first?"
+            ]
+          },
+          {
+            "afterDays": 7,
+            "owner": "person",
+            "ar": [
+              "السلام عليكم {name}،",
+              "",
+              "هذه آخر رسالة مني. ويبقى الرابط مفتوحًا لكم: {link}"
+            ],
+            "en": [
+              "Hello {name},",
+              "",
+              "This is my last note. The link stays open to you: {link}"
+            ]
+          }
+        ],
+        "then": "dormant"
+      },
+      "channels": [
+        "email",
+        "reply-to-inbound"
+      ],
+      "dormancy": {
+        "dormantDays": 7,
+        "reopenDays": 90
+      }
+    },
+    {
+      "id": "reply",
+      "goal": {
+        "ar": "معرفة كيف يستخدمون الوكلاء اليوم",
+        "en": "Learn how they use agents today"
+      },
+      "owner": "agent",
+      "gate": "WARM",
+      "ar": [
+        "شكرًا لردكم. أي وكيل برمجي يستخدمه فريقكم اليوم، إن وجد؟"
+      ],
+      "en": [
+        "Thank you for replying. Which coding agent does your team use today, if any?"
+      ],
+      "branches": [
+        {
+          "when": "They use one, or want to",
+          "to": "qualify"
+        },
+        {
+          "when": "They do not want agents",
+          "to": "dormant",
+          "ar": [
+            "مفهوم، وشكرًا لإخبارنا."
+          ],
+          "en": [
+            "Understood. Thank you for telling us."
+          ]
+        },
+        {
+          "when": "Not now",
+          "to": "dormant",
+          "ar": [
+            "لا بأس. متى يناسبكم أن نعود إليكم؟"
+          ],
+          "en": [
+            "No problem. When would suit you for us to come back?"
+          ]
+        },
+        {
+          "when": "They ask the price",
+          "to": "handoff"
+        }
+      ],
+      "exit": "The agent they use is known.",
+      "silence": {
+        "steps": [
+          {
+            "afterDays": 2,
+            "owner": "agent",
+            "ar": [
+              "هل أرسل لكم الصفحة القصيرة التي تشرحه؟"
+            ],
+            "en": [
+              "Shall I send the short page that explains it?"
+            ]
+          }
+        ],
+        "then": "dormant"
+      }
+    },
+    {
+      "id": "qualify",
+      "goal": {
+        "ar": "حجم الفريق واللغة والمشكلة ومن يقرر",
+        "en": "Team size, language, the problem and who decides"
+      },
+      "owner": "agent",
+      "gate": "DISCOVERY",
+      "ar": [
+        "كم شخصًا في فريقكم يكتب الشيفرة؟"
+      ],
+      "en": [
+        "How many people on your team write code?"
+      ],
+      "branches": [
+        {
+          "when": "Size, problem and decision maker are known",
+          "to": "demo"
+        },
+        {
+          "when": "They answer one of them",
+          "to": "qualify",
+          "ar": [
+            "ما أكثر ما يتعثر حين ينجز الوكيل العمل؟"
+          ],
+          "en": [
+            "What goes wrong most often when an agent does the work?"
+          ]
+        },
+        {
+          "when": "They need a security review first",
+          "to": "handoff"
+        }
+      ],
+      "exit": "Team size, the problem and the person who decides are on the record.",
+      "silence": {
+        "steps": [
+          {
+            "afterDays": 2,
+            "owner": "agent",
+            "ar": [
+              "يكفينا سؤال واحد لنستعد: ما أكثر ما يتعثر؟"
+            ],
+            "en": [
+              "One question is enough for us to prepare: what goes wrong most often?"
+            ]
+          }
+        ],
+        "then": "dormant"
+      }
+    },
+    {
+      "id": "demo",
+      "goal": {
+        "ar": "عرضه على عملهم هم",
+        "en": "Show it on their own work"
+      },
+      "owner": "agent",
+      "gate": "DEMO",
+      "ar": [
+        "نقترح 30 دقيقة على إحدى مهامكم. أي يوم يناسبكم؟"
+      ],
+      "en": [
+        "We suggest 30 minutes on one of your own tasks. Which day suits you?"
+      ],
+      "branches": [
+        {
+          "when": "They give a day",
+          "to": "handoff",
+          "key": "demoBooking",
+          "ar": [
+            "شكرًا. سيؤكد لكم أحد زملائنا موعد {day}."
+          ],
+          "en": [
+            "Thank you. One of us will confirm {day} with you."
+          ]
+        },
+        {
+          "when": "They want to try alone first",
+          "to": "trial"
+        },
+        {
+          "when": "After the demo they want to go on",
+          "to": "trial"
+        }
+      ],
+      "exit": "A demo happened, or they chose to try alone.",
+      "silence": {
+        "steps": [
+          {
+            "afterDays": 3,
+            "owner": "agent",
+            "ar": [
+              "هل تفضلون قراءته أولًا؟ {link}"
+            ],
+            "en": [
+              "Would you rather read it first? {link}"
+            ]
+          }
+        ],
+        "then": "dormant"
+      }
+    },
+    {
+      "id": "trial",
+      "goal": {
+        "ar": "يعمل «كُن» على مستودع واحد مع قياس قبل وبعد",
+        "en": "Kun runs on one repository, measured before and after"
+      },
+      "owner": "person",
+      "gate": "TRIAL",
+      "ar": [
+        "لنضعه على مستودع واحد ونقيس قبل وبعد. بأيها نبدأ؟"
+      ],
+      "en": [
+        "Let us put it on one repository and measure before and after. Which one shall we start with?"
+      ],
+      "branches": [
+        {
+          "when": "They name a repository",
+          "to": "trial",
+          "ar": [
+            "حسنًا. ما الذي يخبركم أن {repo} تحسّن؟"
+          ],
+          "en": [
+            "Good. What would tell you that {repo} got better?"
+          ]
+        },
+        {
+          "when": "The measurement is good",
+          "to": "terms"
+        },
+        {
+          "when": "It did not help",
+          "to": "handoff"
+        }
+      ],
+      "exit": "The before and after numbers are written down.",
+      "silence": {
+        "steps": [
+          {
+            "afterDays": 7,
+            "owner": "person",
+            "ar": [
+              "كيف تسير الأمور مع {repo}؟"
+            ],
+            "en": [
+              "How is it going with {repo}?"
+            ]
+          }
+        ],
+        "then": "handoff"
+      }
+    },
+    {
+      "id": "terms",
+      "goal": {
+        "ar": "يتفق شخص منا على ما نقدمه وبكم",
+        "en": "A person agrees what we do for them and for how much"
+      },
+      "owner": "person",
+      "gate": null,
+      "ar": [
+        "ما الذي تودون أن نواصل فعله لكم؟"
+      ],
+      "en": [
+        "What would you like us to keep doing for you?"
+      ],
+      "branches": [
+        {
+          "when": "They agree in writing",
+          "to": "won"
+        },
+        {
+          "when": "They keep it on their own",
+          "to": "won"
+        },
+        {
+          "when": "Any price or contract question",
+          "to": "handoff"
+        }
+      ],
+      "exit": "Agreed in writing, or they use Kun on their own.",
+      "silence": {
+        "steps": [
+          {
+            "afterDays": 3,
+            "owner": "person",
+            "ar": [
+              "هل أكتبه لكم في صفحة واحدة؟"
+            ],
+            "en": [
+              "Shall I write it down in one page?"
+            ]
+          }
+        ],
+        "then": "handoff"
+      }
+    }
+  ]
+}
