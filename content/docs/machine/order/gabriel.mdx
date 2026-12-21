@@ -89,6 +89,14 @@ A one-department ask is never split. It goes to that department's lead as one pr
 7. **Run.** `gabriel plan next <parent>` picks the first ready step by number. A step is not ready if it is closed, `needs-owner`, already running, in review, or waiting on an open dependency. No more than 2 run at once on this Mac. The step is labelled `in-progress`, run headless on its lane (job `plan:<ref>`), commented with the lane, models, turns, cost and evidence, and labelled `status:review` if it finished, then judged at once so the next step unlocks. `plan stop <step>` frees a step whose run was killed. In the Kun app, **Accept and run** calls it until the plan is done, a step fails or is held, or only the owner can go on.
 8. **Close.** A parent closes when all its steps are closed. `gabriel plan status <parent>` closes it on request, and since kun db2a44d **`gabriel plan sweep` closes every finished plan on each maintain tick**.
 
+## Stop a step
+
+`gabriel plan stop <step>` (for example `gabriel plan stop kun#257`) removes the `in-progress` label from one step's issue. It does not stop a process, cancel a run or touch the code the run left behind. It only tells `gabriel plan next` that the step is free to run again.
+
+Use it when a step's run was killed (the Mac slept, the app quit or the process died) and the step still reads as running. Without it, that step blocks the plan, because `plan next` never picks a step that is marked in progress. Once the label is gone, `plan next <parent>` can pick the step again.
+
+Do not use it while a run is still working on the step: the second run would start alongside the first. The step's comments show the lane, models and cost of each run, which helps tell a dead run from a live one.
+
 ## The approval rule
 
 | Where | What holds |
