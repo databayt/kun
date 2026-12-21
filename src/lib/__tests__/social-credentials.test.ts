@@ -37,9 +37,9 @@ describe("social credentials", () => {
   });
 
   it("stores tokens sealed, never in the clear", async () => {
-    await saveCredential({ brand: "mkan", channel: "x", accessToken: "AT", refreshToken: "RT", accountId: "1" });
+    await saveCredential({ brand: "mkan", channel: "x", accessToken: "the access token", refreshToken: "RT", accountId: "1" });
     const row = store.get("mkan:x")!;
-    expect(String(row.accessToken)).not.toContain("AT");
+    expect(String(row.accessToken)).not.toContain("the access token");
     expect((await getCredential("mkan", "x"))?.refreshToken).toBe("RT");
   });
 
