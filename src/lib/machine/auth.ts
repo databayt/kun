@@ -55,7 +55,10 @@ async function findMachine(tokenHash: string): Promise<MachineRow | null> {
 
 export interface MachineAuth {
   machineId: string;
+  /** The person's login: the profile's, so a second computer of the same GitHub account shares messages and tasks. */
   login: string;
+  /** The login the machine registered under. */
+  rowLogin?: string;
   profile: Profile;
 }
 
@@ -79,7 +82,8 @@ export async function authenticate(request: Request): Promise<MachineAuth | Resp
       });
   }
   const profile = resolveProfile(machine);
-  return { machineId: machine.id, login: machine.login, profile };
+  // `login` is the person (an aliased second computer answers as the static profile), `rowLogin` the registered machine.
+  return { machineId: machine.id, login: profile.login, rowLogin: machine.login, profile };
 }
 
 export function isResponse(x: unknown): x is Response {

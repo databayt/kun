@@ -218,3 +218,42 @@ describe("approvals and state in the store", () => {
     expect(st).toMatchObject({ pushedBy: "abdout", pushedAt: "2026-12-03T10:00:00.000Z" });
   });
 });
+
+describe("out and the concurrent store", () => {
+  it("accepts the Mac's `out` document, or none, and refuses an array", () => {
+    const base = { today: null, wave: null, metrics: null, variants: null };
+    expect(stateSchema.safeParse(base).success).toBe(true);
+    expect(stateSchema.safeParse({ ...base, out: null }).success).toBe(true);
+    expect(stateSchema.safeParse({ ...base, out: { asOf: "t", lanes: [] } }).success).toBe(true);
+    expect(stateSchema.safeParse({ ...base, out: [] }).success).toBe(false);
+  });
+  it("the stored state keeps `out` for GET", async () => {
+    const s = memoryStore();
+    const st = makeState({ today: null, wave: null, metrics: null, variants: null, out: { lanes: [{ lane: "schools" }] } }, "abdout", at());
+    await putState(s, st);
+    expect((await getState(s))?.out).toEqual({ lanes: [{ lane: "schools" }] });
+  });
+  it("a read-modify-write that lost a race runs again on what the other writer wrote", async () => {
+    const data = new Map<string, unknown>();
+    let raced = false;
+    const racy: Store = {
+      get: async (k) => data.get(k) ?? null,
+      set: async (k, v) => void data.set(k, v),
+      mutate: async (k, fn, by) => {
+        for (let i = 0; i < 3; i++) {
+          const next = fn(data.get(k) ?? null);
+          if (!raced) {
+            raced = true;
+            data.set(k, [{ wave: "w9", by: "other", at: "2026-12-03T08:00:00Z" }]); // someone wrote after our read
+            continue;
+          }
+          if (next !== undefined) data.set(k, next);
+          void by;
+          return;
+        }
+      },
+    };
+    await addApproval(racy, { wave: "w1", by: "ali", at: "2026-12-03T09:00:00Z" });
+    expect((await pendingApprovals(racy)).map((a) => a.wave)).toEqual(["w9", "w1"]);
+  });
+});

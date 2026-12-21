@@ -9,7 +9,8 @@ const ROOT = path.resolve(__dirname, "../../..");
 const SALES = path.join(ROOT, "departments/sales");
 const read = (p: string) => JSON.parse(fs.readFileSync(p, "utf8"));
 const doc = read(path.join(SALES, "lanes.json"));
-type Lane = { brand: string; id: string; sender: string; list: { state: string }; openers: { path: string; repo?: string }; followUps: number[]; dailyCap: number; state: string; why: string; title: { en: string; ar: string } };
+type Lane = { brand: string; id: string; sender: string; list: { state: string }; openers: { path: string; repo?: string }; followUps: number[]; dailyCap: number; state: string; control?: Control; why: string; title: { en: string; ar: string } };
+type Control = { kind: "loop"; brand: string; network: string } | { kind: "job"; key: string } | null;
 const lanes: Lane[] = doc.lanes;
 
 // The app's queue (machine sales-outreach-queue.ts), by brand: the lanes it lists.
@@ -62,6 +63,53 @@ describe("lanes.json", () => {
       if (l.openers.path.startsWith("jobs/")) continue; // private to the Mac (git-ignored): CI has no copy
       expect(fs.existsSync(path.join(ROOT, l.openers.path)), k).toBe(true);
     }
+  });
+});
+
+describe("lane switches", () => {
+  const control = (b: string, id: string) => lanes.find((l) => l.brand === b && l.id === id)?.control;
+  const jobKeys = (): Set<string> => new Set((read(path.join(SALES, "settings.json")).jobs as { key: string }[]).map((j) => j.key));
+  it("every lane says what its switch is: a loop, a job or null", () => {
+    for (const l of lanes) {
+      expect(l.control === null || typeof l.control === "object", `${l.brand}/${l.id}`).toBe(true);
+      expect(l.control === undefined, `${l.brand}/${l.id}`).toBe(false);
+    }
+  });
+  it("schools is the outreach loop's email switch", () => {
+    expect(control("hogwarts", "schools")).toEqual({ kind: "loop", brand: "hogwarts", network: "email" });
+    expect(lanes.filter((l) => l.control?.kind === "loop").map((l) => `${l.brand}/${l.id}`)).toEqual(["hogwarts/schools"]);
+  });
+  it("sponsors and funding lanes that wait for a person with a ready list run the funding job", () => {
+    for (const l of lanes.filter((x) => ["sponsors", "funding"].includes(x.id))) {
+      const ready = l.state === "waiting-for-person" && l.list.state === "ready";
+      expect(l.control, `${l.brand}/${l.id}`).toEqual(ready ? { kind: "job", key: "sales-funding" } : null);
+    }
+  });
+  it("the other switches are the jobs the issue names, and every job key is one the app may run", () => {
+    expect(control("databayt", "businesses")).toEqual({ kind: "job", key: "sales-businesses" });
+    expect(control("mkan", "hosts")).toEqual({ kind: "job", key: "sales-hosts" });
+    expect(control("mkan", "brokers")).toEqual({ kind: "job", key: "hermes:mkan-price-ask" });
+    expect(control("mkan", "tenants")).toEqual({ kind: "job", key: "hermes:mkan-demand-match" });
+    const named = new Set(["hogwarts/schools", "hogwarts/sponsors", "hogwarts/funding", "databayt/sponsors", "databayt/funding", "databayt/businesses", "mkan/hosts", "mkan/brokers", "mkan/tenants"]);
+    for (const l of lanes) if (!named.has(`${l.brand}/${l.id}`)) expect(l.control, `${l.brand}/${l.id}`).toBeNull();
+    const keys = jobKeys();
+    for (const l of lanes) if (l.control?.kind === "job") expect(keys.has(l.control.key), l.control.key).toBe(true);
+  });
+});
+
+describe("settings.json tabs", () => {
+  const tabs = read(path.join(SALES, "settings.json")).tabs as { id: string; source?: string; when?: { subs?: string[]; repos?: string[] } }[];
+  it("Going out is first, New today and Messages follow their subs, in all three repos", () => {
+    expect(tabs[0]).toMatchObject({ id: "out", source: "sales-out", when: { subs: ["outreach"], repos: ["hogwarts", "mkan", "kun"] } });
+    expect(tabs.find((t) => t.id === "new")).toMatchObject({ source: "sales-new", when: { subs: ["outreach", "leads"], repos: ["hogwarts", "mkan", "kun"] } });
+    expect(tabs.find((t) => t.id === "words")).toMatchObject({ source: "sales-words", when: { subs: ["outreach", "chat"], repos: ["hogwarts", "mkan", "kun"] } });
+  });
+  it("the Queue shows for every repo; Funnel, Line and Doors keep Hogwarts", () => {
+    expect(tabs.find((t) => t.id === "wave")?.when?.repos).toEqual(["hogwarts", "mkan", "kun"]);
+    for (const id of ["funnel", "line", "doors"]) expect(tabs.find((t) => t.id === id)?.when?.repos, id).toEqual(["hogwarts"]);
+  });
+  it("opens where it did: the Queue", () => {
+    expect(read(path.join(SALES, "settings.json")).open).toBe("wave");
   });
 });
 

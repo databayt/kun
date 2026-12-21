@@ -170,3 +170,24 @@ export function enabledNetworks(config: LoopConfigData, brand: string): string[]
     .filter(([, n]) => n.on)
     .map(([c]) => c);
 }
+
+/** The most the outreach loop may send a day while the domain's mail is young (kun: three a day for the whole company). */
+export const OUTREACH_MAX_DAILY_CAP = 10;
+
+export type ConfigRefusal =
+  | { status: 403; error: "whatsapp_closed" }
+  | { status: 400; error: "daily_cap_too_high"; max: number };
+
+/**
+ * What no PUT may do to the outreach config, whoever sends it: turn ON the Hogwarts WhatsApp network (first WhatsApp messages to
+ * schools are closed), or set numbers.dailyCap above 10. Only a change is refused: a value already stored, or the default, may be
+ * sent back as it is. `current` is the config in force now (readLoopConfig); null for a loop that has no such rules.
+ */
+export function guardConfig(loop: LoopId, next: LoopConfigData, current: LoopConfigData): ConfigRefusal | null {
+  if (loop !== "outreach") return null;
+  const was = current.brands.hogwarts?.networks.whatsapp?.on === true;
+  if (next.brands.hogwarts?.networks.whatsapp?.on === true && !was) return { status: 403, error: "whatsapp_closed" };
+  if (next.numbers.dailyCap > OUTREACH_MAX_DAILY_CAP && next.numbers.dailyCap !== current.numbers.dailyCap)
+    return { status: 400, error: "daily_cap_too_high", max: OUTREACH_MAX_DAILY_CAP };
+  return null;
+}

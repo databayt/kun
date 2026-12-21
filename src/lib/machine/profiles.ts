@@ -109,7 +109,45 @@ export function profileFromRow(row: MachineRowProfile): Profile {
   };
 }
 
-/** The static profile (machines/<login>.json) if there is one, else one built from the row. */
-export function resolveProfile(row: MachineRowProfile): Profile {
-  return getProfile(row.login) ?? profileFromRow(row);
+/**
+ * Who a Machine row is. In order:
+ *  a) the static profile with the row's login;
+ *  b) the static profile whose `github` equals the row's `github` (case-insensitive, only when the row's github is
+ *     non-empty: registration proved it with a GitHub token): one person on a second computer, e.g. a Windows machine;
+ *  c) a profile built from the row.
+ * An aliased profile keeps the person's login (so messages, tasks, approvals and the roster all key on one name), but it
+ * is a self-registered computer: never `engine`, and a catalog of "all" comes down to "profile".
+ * `statics` is injectable for tests.
+ */
+export function resolveProfile(row: MachineRowProfile, statics: Profile[] = allProfiles()): Profile {
+  const own = statics.find((p) => p.login === row.login);
+  if (own) return own;
+  const g = (row.github ?? "").trim().toLowerCase();
+  const person = g ? statics.find((p) => p.github !== "" && p.github.toLowerCase() === g) : undefined;
+  if (!person) return profileFromRow(row);
+  const { engine: _engine, ...rest } = person;
+  return { ...rest, catalog: person.catalog === "all" ? "profile" : person.catalog };
+}
+
+/**
+ * The roster: every static profile, then the machines that registered themselves without one, each person once.
+ * A row that resolves to a person (its own login or an aliased github) gives that person its live status; when a person has
+ * several rows, the most recently seen one speaks.
+ */
+export function buildRoster<R extends MachineRowProfile & { lastSeenAt?: Date | null }>(
+  rows: R[],
+  statics: Profile[] = allProfiles(),
+): { profile: Profile; row: R | undefined }[] {
+  const byPerson = new Map<string, { profile: Profile; row: R }>();
+  for (const row of rows) {
+    const profile = resolveProfile(row, statics);
+    const seen = byPerson.get(profile.login);
+    const t = (r: R) => r.lastSeenAt?.getTime() ?? 0;
+    if (!seen || t(row) > t(seen.row)) byPerson.set(profile.login, { profile, row });
+  }
+  const staticLogins = new Set(statics.map((p) => p.login));
+  return [
+    ...statics.map((profile) => ({ profile, row: byPerson.get(profile.login)?.row })),
+    ...[...byPerson.values()].filter((x) => !staticLogins.has(x.profile.login)),
+  ];
 }

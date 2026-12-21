@@ -9,6 +9,8 @@
 //    proposal file already shows as approved is cleared.
 // 2. POST /api/machine/sales/state    → ~/.claude/state/sales/today.json, the newest <hogwarts>/scripts/crm/.data/waves/*.proposal.json,
 //    .data/sales-metrics.json, scripts/funnel/templates/variants.json, and the jobs/funding/waves/*.proposal.json that waits for a yes (else the newest) as `funding` (a missing or broken file is sent as null).
+//    `out` (what goes out today: the output of `tsx scripts/funnel/out-today.ts --json` in hogwarts, ids and counts only) rides in the same
+//    push; it runs with a 60 s timeout, and a failure, a timeout or output that is not one JSON object sends `out: null` and never fails the push.
 //    Approvals run first, so the state pushed already shows them.
 // 3. Team jobs (kun#299), after the approvals: GET /api/machine/sales/jobs?pending=1 → requests {id, key, verb, by, at}. Each is
 //    re-checked here (key in any department's settings.json `jobs`, verb run|pause|resume, younger than 1 hour; the rest are dropped),
@@ -37,6 +39,7 @@ const home = homedir();
 const hogwarts = (process.env.HOGWARTS_DIR || "").trim() || join(home, "hogwarts");
 const data = join(hogwarts, "scripts/crm/.data");
 const MAX_FILE = 8 * 1024 * 1024;
+const OUT_TIMEOUT_MS = 60_000;
 const validWave = (s) => typeof s === "string" && /^[A-Za-z0-9._-]{1,64}$/.test(s) && !s.startsWith(".") && !s.includes("..");
 const kunDir = join(import.meta.dirname, "../..");
 const jobsMjs = join(kunDir, ".claude/scripts/jobs.mjs");
@@ -121,6 +124,33 @@ export function fundingWaveToShow(dir = process.env.FUNDING_WAVES_DIR || join(im
   return all.find((p) => !p.approved) ?? all.at(-1) ?? null;
 }
 
+/** `out` from the text of out-today.ts --json: one JSON object, else null (a log line before it, an array, an error: all null). */
+export function parseOut(stdout) {
+  try {
+    const v = JSON.parse(String(stdout ?? "").trim());
+    return v && typeof v === "object" && !Array.isArray(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** What goes out today, from hogwarts (reads only; sends and writes nothing). `run` is injectable for a test. Null on any failure. */
+export function readOut(run = spawnSync, dir = hogwarts) {
+  try {
+    const path = [join(home, ".cache/cf-build/pnpm10"), ...(process.env.PATH || "").split(":"), "/opt/homebrew/bin", "/usr/local/bin"].join(":");
+    const r = run("pnpm", ["--dir", dir, "exec", "tsx", "scripts/funnel/out-today.ts", "--json"], {
+      env: { ...process.env, PATH: path },
+      encoding: "utf8",
+      timeout: OUT_TIMEOUT_MS,
+      maxBuffer: 8 * 1024 * 1024,
+    });
+    if (r.error || r.status !== 0) return null;
+    return parseOut(r.stdout);
+  } catch {
+    return null;
+  }
+}
+
 function readState() {
   const waves = allWaves();
   return {
@@ -131,11 +161,14 @@ function readState() {
     metrics: readObject(join(data, "sales-metrics.json")),
     variants: readObject(join(hogwarts, "scripts/funnel/templates/variants.json")),
     funding: fundingWaveToShow(),
+    out: readOut(),
   };
 }
 
-const tok = token();
-if (!tok) {
+// Imported by a test, this file must do nothing: no token lookup, no exit.
+const isMain = !!process.argv[1] && import.meta.filename === realpathSync(process.argv[1]);
+const tok = isMain ? token() : "";
+if (isMain && !tok) {
   console.error(`sales-sync: no machine token (set KUN_MACHINE_TOKEN or store it in the keychain: org.databayt.kun.machine / ${login}/KUN_MACHINE_TOKEN)`);
   process.exit(2);
 }
@@ -284,7 +317,7 @@ async function main() {
   }
   await teamJobs();
   const state = readState();
-  const summary = `today ${state.today?.rows?.length ?? "-"} rows, wave ${state.wave?.wave ?? "-"}, metrics ${state.metrics ? "yes" : "no"}, variants ${state.variants ? "yes" : "no"}, funding wave ${state.funding?.wave ?? "-"}, ${JSON.stringify(state).length} bytes`;
+  const summary = `today ${state.today?.rows?.length ?? "-"} rows, wave ${state.wave?.wave ?? "-"}, metrics ${state.metrics ? "yes" : "no"}, variants ${state.variants ? "yes" : "no"}, funding wave ${state.funding?.wave ?? "-"}, out ${state.out ? `${state.out.lanes?.length ?? 0} lanes` : "no"}, ${JSON.stringify(state).length} bytes`;
   if (DRY) {
     console.log(`dry-run: would push ${summary} to ${api}`);
     return;
@@ -294,8 +327,7 @@ async function main() {
   if (failed) process.exitCode = 1;
 }
 
-// Imported by a test, this file must do nothing.
-if (process.argv[1] && import.meta.filename === realpathSync(process.argv[1]))
+if (isMain)
   main().catch((e) => {
     console.error(`sales-sync: ${e instanceof Error ? e.message : e}`);
     process.exit(1);

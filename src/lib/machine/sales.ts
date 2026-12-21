@@ -67,6 +67,8 @@ export const stateSchema = z.object({
   variants: doc,
   /** The newest funding wave proposal (kun#280); optional so a Mac that does not push it yet still validates. */
   funding: doc.optional(),
+  /** What goes out today (hogwarts scripts/funnel/out-today.ts --json: ids and counts, never a name, phone or email); optional so a Mac that does not push it yet still validates. */
+  out: doc.optional(),
 });
 export type PushedState = z.infer<typeof stateSchema>;
 
@@ -450,6 +452,26 @@ export async function openPipeline(
 export interface Store {
   get(key: string): Promise<unknown>;
   set(key: string, value: unknown, by: string): Promise<void>;
+  /**
+   * A read-modify-write that cannot lose another caller's write: `fn` gets the current value and returns the next one (or
+   * undefined for no write), and runs again when someone else wrote in between. Throws StoreBusy after a few lost races.
+   * A store without it (a test's map) falls back to get then set, see updateKey.
+   */
+  mutate?(key: string, fn: (current: unknown) => unknown, by: string): Promise<void>;
+}
+
+/** Too many concurrent writers to one key: the caller answers 503 and the person tries again. */
+export class StoreBusy extends Error {
+  constructor() {
+    super("store_busy");
+  }
+}
+
+/** Read-modify-write one key. `fn` must be pure: it may run more than once. Returning undefined leaves the key alone. */
+export async function updateKey(store: Store, key: string, by: string, fn: (current: unknown) => unknown): Promise<void> {
+  if (store.mutate) return store.mutate(key, fn, by);
+  const next = fn(await store.get(key));
+  if (next !== undefined) await store.set(key, next, by);
 }
 
 export function makeState(body: PushedState, by: string, now: Date = new Date()): SalesState {
@@ -466,23 +488,30 @@ export async function getState(store: Store): Promise<SalesState | null> {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as SalesState) : null;
 }
 
-export async function pendingApprovals(store: Store): Promise<Approval[]> {
-  const v = await store.get(APPROVALS_KEY);
+function approvalsOf(v: unknown): Approval[] {
   return (Array.isArray(v) ? v : [])
     .map((x) => x as Partial<Approval> | null)
     .filter((a): a is Approval => !!a && typeof a.wave === "string" && validWave(a.wave) && typeof a.by === "string" && typeof a.at === "string")
     .sort((a, b) => a.at.localeCompare(b.at));
 }
+export async function pendingApprovals(store: Store): Promise<Approval[]> {
+  return approvalsOf(await store.get(APPROVALS_KEY));
+}
 
-/** Records an approval; approving the same wave twice keeps the first. */
+/** Records an approval; approving the same wave twice keeps the first. Safe against two people approving at once. */
 export async function addApproval(store: Store, a: Approval): Promise<Approval> {
-  const all = await pendingApprovals(store);
-  const have = all.find((x) => x.wave === a.wave);
-  if (have) return have;
-  await store.set(APPROVALS_KEY, [...all, a], a.by);
-  return a;
+  let result = a;
+  await updateKey(store, APPROVALS_KEY, a.by, (cur) => {
+    const all = approvalsOf(cur);
+    const have = all.find((x) => x.wave === a.wave);
+    result = have ?? a;
+    return have ? undefined : [...all, a];
+  });
+  return result;
 }
 export async function clearApproval(store: Store, waveId: string, by: string): Promise<void> {
-  const all = await pendingApprovals(store);
-  if (all.some((x) => x.wave === waveId)) await store.set(APPROVALS_KEY, all.filter((x) => x.wave !== waveId), by);
+  await updateKey(store, APPROVALS_KEY, by, (cur) => {
+    const all = approvalsOf(cur);
+    return all.some((x) => x.wave === waveId) ? all.filter((x) => x.wave !== waveId) : undefined;
+  });
 }

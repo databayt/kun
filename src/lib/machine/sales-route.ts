@@ -2,7 +2,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { authenticate, isResponse, json, type MachineAuth } from "./auth";
-import { CrmError, canPush, canUseSales, type Store } from "./sales";
+import { CrmError, StoreBusy, canPush, canUseSales, type Store } from "./sales";
 import { LineError } from "./sales-line";
 
 /** The caller, or the Response to return: 401/429 from authenticate, 403 when sales (or engine rights) are missing; `any` lets every signed-in profile through (the jobs route filters by department itself). */
@@ -14,13 +14,35 @@ export async function salesAuth(request: Request, opts: { engine?: boolean; any?
   return auth;
 }
 
-/** The MachineKv-backed store. */
+const isUnique = (e: unknown): boolean => typeof e === "object" && e !== null && (e as { code?: unknown }).code === "P2002";
+
+/** The MachineKv-backed store. `mutate` is an optimistic lock on the row's updatedAt: a write that lost a race reads again and re-applies. */
 export function salesStore(): Store {
   return {
     get: async (key) => (await db.machineKv.findUnique({ where: { key }, select: { value: true } }))?.value ?? null,
     set: async (key, value, by) => {
       const v = value as Prisma.InputJsonValue;
       await db.machineKv.upsert({ where: { key }, create: { key, value: v, updatedBy: by }, update: { value: v, updatedBy: by } });
+    },
+    mutate: async (key, fn, by) => {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const row = await db.machineKv.findUnique({ where: { key }, select: { value: true, updatedAt: true } });
+        const next = fn(row?.value ?? null);
+        if (next === undefined) return;
+        const v = next as Prisma.InputJsonValue;
+        if (!row) {
+          try {
+            await db.machineKv.create({ data: { key, value: v, updatedBy: by } });
+            return;
+          } catch (e) {
+            if (isUnique(e)) continue; // someone created it first: read again
+            throw e;
+          }
+        }
+        const { count } = await db.machineKv.updateMany({ where: { key, updatedAt: row.updatedAt }, data: { value: v, updatedBy: by } });
+        if (count === 1) return;
+      }
+      throw new StoreBusy();
     },
   };
 }

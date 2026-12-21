@@ -3,6 +3,7 @@ import { withDefaultChannels } from "@/lib/social-channels";
 import {
   defaultConfig,
   enabledNetworks,
+  guardConfig,
   isLoopId,
   mergeConfig,
   putLoopConfigSchema,
@@ -115,5 +116,43 @@ describe("misc", () => {
     expect(withDefaultChannels("mkan", ["facebook"], ["https://c/a.jpg"], on)).toEqual(["facebook", "linkedin"]);
     expect(withDefaultChannels("mkan", ["facebook"], ["https://c/a.jpg"])).toEqual(["facebook", "instagram"]);
     expect(enabledNetworks(c, "nobody")).toBeNull();
+  });
+});
+
+describe("guardConfig: what no PUT may do to outreach", () => {
+  const stored = (f: (c: ReturnType<typeof defaultConfig>) => void) => {
+    const c = clone(defaultConfig("outreach"));
+    f(c);
+    return c;
+  };
+  const wa = (c: ReturnType<typeof defaultConfig>, on: boolean) => {
+    c.brands.hogwarts.networks.whatsapp.on = on;
+  };
+
+  it("refuses turning ON the Hogwarts WhatsApp network, for everybody (403 whatsapp_closed)", () => {
+    const current = stored((c) => wa(c, false));
+    expect(guardConfig("outreach", stored((c) => wa(c, true)), current)).toEqual({ status: 403, error: "whatsapp_closed" });
+  });
+  it("lets a PUT keep a value that is already on, and turn it off", () => {
+    const on = stored((c) => wa(c, true));
+    expect(guardConfig("outreach", clone(on), on)).toBeNull();
+    expect(guardConfig("outreach", stored((c) => wa(c, false)), on)).toBeNull();
+    const off = stored((c) => wa(c, false));
+    expect(guardConfig("outreach", clone(off), off)).toBeNull();
+  });
+  it("only Hogwarts' WhatsApp is closed: email, other brands and other loops are free", () => {
+    const current = stored((c) => (c.brands.mkan.networks.whatsapp.on = false));
+    expect(guardConfig("outreach", stored((c) => { wa(c, true); c.brands.mkan.networks.whatsapp.on = true; c.brands.hogwarts.networks.email.on = true; }), current)).toBeNull();
+    const social = defaultConfig("social");
+    expect(guardConfig("social", { ...social, numbers: { ...social.numbers, dailyCap: 500 } }, social)).toBeNull();
+  });
+  it("refuses a daily cap above ten for outreach (400), unless it is the value already in force", () => {
+    const current = defaultConfig("outreach");
+    expect(guardConfig("outreach", stored((c) => (c.numbers.dailyCap = 11)), current)).toEqual({ status: 400, error: "daily_cap_too_high", max: 10 });
+    expect(guardConfig("outreach", stored((c) => (c.numbers.dailyCap = 10)), current)).toBeNull();
+    expect(guardConfig("outreach", stored((c) => (c.numbers.dailyCap = 0)), current)).toBeNull();
+    const old = stored((c) => (c.numbers.dailyCap = 50));
+    expect(guardConfig("outreach", clone(old), old)).toBeNull();
+    expect(guardConfig("outreach", stored((c) => (c.numbers.dailyCap = 30)), old)).toMatchObject({ status: 400 });
   });
 });

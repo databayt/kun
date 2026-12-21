@@ -5,7 +5,7 @@ import type { MachineAuth } from "./auth";
 import { DEPARTMENTS, ONLINE_WINDOW_MS, readinessSchema, resourcesSchema, shareSchema } from "./contract";
 import type { Department, MachineStatus, TasksResponse, TeamResponse } from "./contract";
 import { departmentBoard, holdings, ordersFor } from "./github";
-import { allProfiles, resolveProfile } from "./profiles";
+import { buildRoster } from "./profiles";
 import { healthOk } from "./tasks";
 import { countActiveDays, lastDays, setsFromRows } from "./activity";
 
@@ -63,15 +63,11 @@ export async function loadTeam(dept: string | null): Promise<TeamResponse> {
   const rows = await db.machine.findMany({
     select: { login: true, name: true, github: true, department: true, departments: true, os: true, lastSeenAt: true, health: true, currentTask: true, resources: true, share: true, readiness: true },
   });
-  const byLogin = new Map(rows.map((r) => [r.login, r]));
-  const statics = allProfiles();
-  const staticLogins = new Set(statics.map((p) => p.login));
-  // Static profiles first, then machines that registered themselves without one.
-  const roster = [...statics, ...rows.filter((r) => !staticLogins.has(r.login)).map(resolveProfile)];
+  // One entry per person: static profiles first, then machines that registered themselves without one.
+  const roster = buildRoster(rows);
   const machines: MachineStatus[] = roster
-    .filter((p) => !dept || p.departments.includes(dept as never))
-    .map((p) => {
-      const r = byLogin.get(p.login);
+    .filter(({ profile: p }) => !dept || p.departments.includes(dept as never))
+    .map(({ profile: p, row: r }) => {
       const resources = resourcesSchema.safeParse(r?.resources);
       const share = shareSchema.safeParse(r?.share);
       const readiness = readinessSchema.safeParse(r?.readiness);

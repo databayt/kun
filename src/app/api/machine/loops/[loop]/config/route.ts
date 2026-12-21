@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { authenticate, isResponse, json } from "@/lib/machine/auth";
 import { readLoopConfig } from "@/lib/machine/loop-config-store";
 import {
+  guardConfig,
   isLoopId,
   putLoopConfigSchema,
   validateConfig,
@@ -52,6 +53,10 @@ export async function PUT(
     );
   const v = validateConfig(loop, shape.data.config);
   if (!v.ok) return json({ error: "bad_request", details: v.errors }, 400);
+
+  // The rules nobody may break from the app (outreach: no first WhatsApp to schools, a daily cap of ten at most).
+  const refused = guardConfig(loop, v.config, (await readLoopConfig(loop)).config);
+  if (refused) return json(refused.error === "daily_cap_too_high" ? { error: refused.error, max: refused.max } : { error: refused.error }, refused.status);
 
   const { baseVersion } = shape.data;
   const conflict = async () => json({ error: "version_conflict", current: await readLoopConfig(loop) }, 409);

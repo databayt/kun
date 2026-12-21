@@ -4,6 +4,24 @@
   "open": "wave",
   "tabs": [
     {
+      "id": "out",
+      "label": {
+        "en": "Going out",
+        "ar": "الصادر اليوم"
+      },
+      "source": "sales-out",
+      "when": {
+        "subs": [
+          "outreach"
+        ],
+        "repos": [
+          "hogwarts",
+          "mkan",
+          "kun"
+        ]
+      }
+    },
+    {
       "id": "wave",
       "label": {
         "en": "Queue",
@@ -15,7 +33,9 @@
           "outreach"
         ],
         "repos": [
-          "hogwarts"
+          "hogwarts",
+          "mkan",
+          "kun"
         ]
       }
     },
@@ -195,6 +215,44 @@
           "leads"
         ],
         "repos": [
+          "kun"
+        ]
+      }
+    },
+    {
+      "id": "new",
+      "label": {
+        "en": "New today",
+        "ar": "الجديد اليوم"
+      },
+      "source": "sales-new",
+      "when": {
+        "subs": [
+          "outreach",
+          "leads"
+        ],
+        "repos": [
+          "hogwarts",
+          "mkan",
+          "kun"
+        ]
+      }
+    },
+    {
+      "id": "words",
+      "label": {
+        "en": "Messages",
+        "ar": "الرسائل"
+      },
+      "source": "sales-words",
+      "when": {
+        "subs": [
+          "outreach",
+          "chat"
+        ],
+        "repos": [
+          "hogwarts",
+          "mkan",
           "kun"
         ]
       }
