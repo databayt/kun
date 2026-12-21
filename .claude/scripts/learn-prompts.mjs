@@ -241,7 +241,20 @@ function realWord(w) {
       WORDS = new Set();
     }
   }
-  return WORDS.has(w);
+  // The macOS list holds base forms only: "reads", "lanes" and "recorded" are not in it, and each was learned as a typo.
+  return WORDS.has(w) || stems(w).some((x) => x.length >= 3 && WORDS.has(x));
+}
+function stems(w) {
+  const out = [];
+  if (/s$/.test(w)) out.push(w.slice(0, -1));
+  if (/ies$/.test(w)) out.push(`${w.slice(0, -3)}y`);
+  for (const end of ["es", "ed", "ing", "er", "ers", "ly"]) {
+    if (!w.endsWith(end)) continue;
+    const base = w.slice(0, -end.length);
+    out.push(base, `${base}e`);
+    if (/([a-z])\1$/.test(base)) out.push(base.slice(0, -1));
+  }
+  return out;
 }
 const STEM = /(?:ing|ed|es|ly|s|d)$/;
 const SUFFIX = ["s", "es", "d", "ed", "ing", "ly", "er"];

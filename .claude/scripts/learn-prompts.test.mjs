@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { fold, tokenize, buildVocab, hasSecret, sanitize } from "./learn-prompts.mjs";
+import { buildDictionary, fold, tokenize, buildVocab, hasSecret, sanitize } from "./learn-prompts.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const packs = {
@@ -185,4 +185,9 @@ test("corrections: edit pairs seen twice teach the dictionary and hotwords; a re
   // a rejected pair is never learned from edits; the legacy `kind` tag works too
   const blocked = buildVocab([{ kind: "reject", from: "hog warts", to: "hogwarts" }, edit("hog warts", "hogwarts"), edit("hog warts", "hogwarts")], packs);
   assert.equal(blocked.dictionary["hog warts"], undefined);
+});
+
+test("an inflected word is a real word, never a typo of a commoner one", { skip: !fs.existsSync("/usr/share/dict/words") }, () => {
+  const freq = new Map([["ready", 90], ["reported", 90], ["lines", 90], ["starting", 90], ["deployment", 90], ["reads", 2], ["recorded", 2], ["lanes", 2], ["stating", 2], ["deployent", 2]]);
+  assert.deepEqual(buildDictionary(freq), { deployent: "deployment" });
 });
