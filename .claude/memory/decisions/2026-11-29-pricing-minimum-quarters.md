@@ -1,5 +1,7 @@
 # Pricing: 6,000 SAR yearly minimum, paid in four equal quarters
 
+**Superseded in part** (2026-12-21): the 6,000 SAR yearly minimum is gone, see 2026-12-21-pricing-no-minimum.md. The four instalments stay.
+
 **ID**: D-20261129-pricing-minimum-quarters
 **Date**: 2026-11-29
 **Decided by**: founder (Abdout)

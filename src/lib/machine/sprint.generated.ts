@@ -136,7 +136,7 @@ export const SPRINT_FILE: unknown = {
           "dept": "sales",
           "repo": "ops",
           "needs": [],
-          "title": "Send Nashwa the price correction (outbox 07): 24 SAR per student, 6,000 SAR minimum, 30%",
+          "title": "Send Nashwa the price correction (outbox 07): 24 SAR per student from the first one, 30%",
           "owner": "aseel",
           "points": 1,
           "priority": "P0",
