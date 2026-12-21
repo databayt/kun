@@ -86,7 +86,7 @@ A one-department ask is never split. It goes to that department's lead as one pr
    - The parent is opened with key `plan-<sha10 of repo + ask>`, so the same ask never opens twice.
    - Each step becomes a sub-issue in its own repo, in dependency order, linked natively to the parent, with a kun block: `<!-- kun: parent=kun#256; step=2; depends=kun#301; lane=build; formula=x; repo=kun -->`.
    - The parent's body gets the step table with the real issue numbers.
-7. **Run.** `gabriel plan next <parent>` picks the first ready step by number. A step is not ready if it is closed, `needs-owner`, already running, in review, or waiting on an open dependency. No more than 2 run at once on this Mac. The step is labelled `in-progress`, run headless on its lane (job `plan:<ref>`), commented with the lane, models, turns, cost and evidence, and labelled `status:review` if it finished.
+7. **Run.** `gabriel plan next <parent>` picks the first ready step by number. A step is not ready if it is closed, `needs-owner`, already running, in review, or waiting on an open dependency. No more than 2 run at once on this Mac. The step is labelled `in-progress`, run headless on its lane (job `plan:<ref>`), commented with the lane, models, turns, cost and evidence, and labelled `status:review` if it finished, then judged at once so the next step unlocks. `plan stop <step>` frees a step whose run was killed. In the Kun app, **Accept and run** calls it until the plan is done, a step fails or is held, or only the owner can go on.
 8. **Close.** A parent closes when all its steps are closed. `gabriel plan status <parent>` closes it on request, and since kun db2a44d **`gabriel plan sweep` closes every finished plan on each maintain tick**.
 
 ## The approval rule
@@ -110,7 +110,7 @@ From `gabriel score --days 30` on 2026-12-05: 1 plan made (`gabriel:plan`, 1 run
 | --- | --- | --- |
 | 1 | A finished plan stayed open until someone ran `plan status` on it | **Fixed** (kun db2a44d, #252): `plan sweep` on the maintain tick |
 | 2 | "Every plan costs an opus call, even a one-step one" | Not a real cost. The app offers a split only for asks spanning several departments, so one-step asks don't reach it. With a repository chosen the steps now come from Haiku (once the app is released), and the Opus call is the fallback |
-| 3 | `plan next` runs one step per call, and nothing calls it on a schedule | By design. Running steps unattended is the owner's choice: a `night-ok` node or `kun-dispatch` does it. The sweep only closes |
+| 3 | `plan next` runs one step per call, and nothing calls it on a schedule | By design. The Kun app calls it step after step, but only after a person's Accept. Running steps unattended is the owner's choice: a `night-ok` node or `kun-dispatch` does it. The sweep only closes |
 | 4 | What closes a step after `status:review` | See [Steps](/docs/machine/order/steps) |
 
 ## Check it

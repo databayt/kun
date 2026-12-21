@@ -103,7 +103,8 @@ Nothing is scheduled for you: each owner arms the tick on their own machine, and
 
 ```
 gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f]   --dry prints the plan and opens nothing; --steps-file skips the model
-gabriel plan next <parent>      run the first open, unblocked child on its lane (at most 2 labelled in-progress at once)
+gabriel plan next <parent>      run the first open, unblocked child on its lane, then judge it (at most 2 labelled in-progress at once; --json for the Kun app)
+gabriel plan stop <step>        free a step whose run was killed, so it can run again
 gabriel plan status <parent>    each child: state, dept, lane, blocked-by, evidence; closes the parent when every child is closed
 ```
 
