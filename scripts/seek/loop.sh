@@ -232,10 +232,12 @@ case "$MODE" in
             run facts pnpm -s jobs:facts
             run wave pnpm -s jobs:wave && stamp wave
         fi
-        # Contracts mode: one bid run a day after discovery — triage open
+        # One bid run a day after discovery — triage open
         # tenders against the company's registered activities, write a packet
         # (one claude -p per in-scope tender), card → HOLD "bid ready". Never sends.
-        if contracts && [ "$HOUR" -ge 7 ] && done_today discover && ! done_today bid; then
+        # Both modes (2026-12-21): the switch back to jobs on 2 December had
+        # stopped it, and three weeks of tenders were found but never prepared.
+        if [ "$HOUR" -ge 7 ] && done_today discover && ! done_today bid; then
             run bid pnpm -s jobs:bid --limit 3 && stamp bid
         fi
         # The digest follows the wave so it shows what will actually go out;
