@@ -127,7 +127,7 @@ export const MACHINE_PROFILES = [
   },
   {
     "login": "moed",
-    "github": "",
+    "github": "moedck",
     "name": "معد",
     "os": "windows",
     "department": "sales",

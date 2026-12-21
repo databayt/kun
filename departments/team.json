@@ -50,7 +50,7 @@
       "login": "moed",
       "name": "Moed",
       "departments": ["sales", "marketing", "video", "image"],
-      "github": null,
+      "github": "moedck",
       "lead_of": ["marketing", "video", "content", "voiceover", "script"]
     },
     {
