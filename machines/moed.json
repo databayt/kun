@@ -13,7 +13,8 @@
   "repos": [
     "kun",
     "hogwarts",
-    "mkan"
+    "mkan",
+    "bizra"
   ],
   "access": {
     "code": "read",

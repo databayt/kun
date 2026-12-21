@@ -140,7 +140,8 @@ export const MACHINE_PROFILES = [
     "repos": [
       "kun",
       "hogwarts",
-      "mkan"
+      "mkan",
+      "bizra"
     ],
     "catalog": "profile",
     "engine": false,
