@@ -9,7 +9,7 @@
   "sources": {
     "cadence": "scripts/sales/outreach.md touches 1-4 give the shape (one concrete thing and one ask; asset, offer, last note) on days 0, 4, 10 and 21; its words are the website-studio pitch and are not reused. The days used here follow hogwarts src/lib/funnel/followup.ts, which the send loop runs: afterDays counts from the previous touch (3, 7, 14), so days 0, 3, 10 and 24.",
     "openerText": "hogwarts scripts/funnel/templates/variants.json: wa-ar@6 (touch 1) and wa-ar-f2@1 (touch 2) verbatim in Arabic. English touch 1 is email-en@2 (it does not claim Sudanese schools); English touch 2 mirrors the Arabic.",
-    "price": "content/media/markets.json and hogwarts src/components/saas-marketing/pricing/rates.ts (D-20261129-pricing-minimum-quarters)",
+    "price": "content/media/markets.json and hogwarts src/components/saas-marketing/pricing/rates.ts (D-20261221-pricing-no-minimum)",
     "handoff": "D-20261212-loops-on-the-clock"
   },
   "placeholders": {
@@ -19,14 +19,11 @@
     "students": "student count the school stated",
     "price": "price.markets.<market>.perStudentYear",
     "currency": "price.markets.<market>.currency in the message language",
-    "minimum": "price.markets.<market>.minimumYear",
-    "students_covered": "price.studentsCovered",
-    "total": "the larger of minimum and students x price",
+    "total": "students x price",
     "instalment": "total x price.instalmentShare"
   },
   "price": {
-    "decision": "D-20261129-pricing-minimum-quarters",
-    "studentsCovered": 250,
+    "decision": "D-20261221-pricing-no-minimum",
     "instalments": 4,
     "instalmentShare": 0.25,
     "trialMonths": 1,
@@ -34,7 +31,6 @@
     "markets": {
       "sa": {
         "perStudentYear": 24,
-        "minimumYear": 6000,
         "currency": {
           "ar": "ريال سعودي",
           "en": "SAR"
@@ -42,7 +38,6 @@
       },
       "ae": {
         "perStudentYear": 24,
-        "minimumYear": 6000,
         "currency": {
           "ar": "درهم إماراتي",
           "en": "AED"
@@ -50,7 +45,6 @@
       },
       "eg": {
         "perStudentYear": 6.4,
-        "minimumYear": 1600,
         "currency": {
           "ar": "دولار",
           "en": "USD"
@@ -58,7 +52,6 @@
       },
       "sd": {
         "perStudentYear": 6.4,
-        "minimumYear": 1600,
         "currency": {
           "ar": "دولار",
           "en": "USD"
@@ -66,7 +59,6 @@
       },
       "rw": {
         "perStudentYear": 6.4,
-        "minimumYear": 1600,
         "currency": {
           "ar": "دولار",
           "en": "USD"
@@ -422,14 +414,14 @@
       "owner": "agent",
       "gate": "DEMO",
       "ar": [
-        "الشهر الأول مجاني. بعده السعر {price} {currency} للطالب في السنة، بحد أدنى {minimum} {currency} سنوياً يشمل حتى {students_covered} طالباً.",
+        "الشهر الأول مجاني. بعده السعر {price} {currency} للطالب في السنة، من الطالب الأول وبلا حد أدنى.",
         "",
         "لعدد {students} طالباً يكون الإجمالي {total} {currency} في السنة، على أربعة أقساط متساوية، كل قسط {instalment} {currency}، يُستحق في آخر يوم من أربعة أشهر متتالية تبدأ بشهر بدء الفوترة.",
         "",
         "هل هذا واضح، أم لديكم سؤال؟"
       ],
       "en": [
-        "The first month is free. After it the price is {price} {currency} per student a year, with a yearly minimum of {minimum} {currency} that covers up to {students_covered} students.",
+        "The first month is free. After it the price is {price} {currency} per student a year, from the first student, with no minimum.",
         "",
         "For {students} students the total is {total} {currency} a year, in four equal instalments of {instalment} {currency}, each due on the last day of four consecutive months, starting with the month billing starts.",
         "",
@@ -437,7 +429,7 @@
       ],
       "exit": "The school accepts the price (move to close) or pushes back (move to objection). Log the quoted total on the CRM record.",
       "handoff": [
-        "Any request for a different price, minimum or schedule.",
+        "Any request for a different price or schedule.",
         "More than 1000 students.",
         "A written quotation or proposal is asked for.",
         "A question about tax or the payment method."

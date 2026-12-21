@@ -52,7 +52,7 @@ describe("hogwarts funnel v1", () => {
     }
   });
 
-  it("takes its prices from markets.json and the 250-student minimum", () => {
+  it("takes its prices from markets.json, with no minimum", () => {
     const table = markets as unknown as Record<string, { price?: number }>;
     const ids = Object.keys(table).filter(
       (k) => typeof table[k]?.price === "number",
@@ -60,9 +60,7 @@ describe("hogwarts funnel v1", () => {
     expect(Object.keys(funnel.price.markets).sort()).toEqual(ids.sort());
     for (const [id, m] of Object.entries(funnel.price.markets)) {
       expect(m.perStudentYear, id).toBe(table[id].price);
-      expect(m.minimumYear, id).toBeCloseTo(
-        m.perStudentYear * funnel.price.studentsCovered,
-      );
+      expect(m, id).not.toHaveProperty("minimumYear");
     }
     expect(funnel.price.instalments * funnel.price.instalmentShare).toBe(1);
   });

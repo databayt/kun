@@ -11,7 +11,7 @@ effort: high
 
 Arguments: $ARGUMENTS (the CRM record id, the student count, optional market; default `sa`)
 
-1. Fill the proposal formula; it carries the price, the minimum and the 4 × 25% schedule:
+1. Fill the proposal formula; it carries the price and the 4 × 25% schedule:
    ```bash
    node ~/kun/.claude/scripts/station.mjs fill sales.proposal.write --dept sales \
      --set record_id=<id> --set students=<n> --set market=<m> --json

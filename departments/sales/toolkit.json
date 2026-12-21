@@ -141,7 +141,7 @@
       "kind": "talk",
       "title": "YC: Startup pricing 101",
       "url": "https://www.ycombinator.com/library/6h-startup-pricing-101",
-      "why": "Frames the price conversation so the 6,000 SAR minimum is argued from value, not apology.",
+      "why": "Frames the price conversation so the yearly price is argued from value, not apology.",
       "repos": [
         "hogwarts"
       ],
@@ -274,7 +274,7 @@
       "title": "pricing",
       "title_ar": "عرض سعر",
       "keyword": "pricing",
-      "why": "Quote a school from the approved price, minimum and instalments without inventing tiers.",
+      "why": "Quote a school from the approved price and instalments without inventing tiers.",
       "repos": [
         "hogwarts"
       ],
@@ -331,7 +331,7 @@
       "kind": "formula",
       "title": "Quote a school",
       "formula": "sales.quote.school",
-      "why": "The one path from student count to total, minimum and instalments.",
+      "why": "The one path from student count to total and instalments.",
       "repos": [
         "hogwarts"
       ],

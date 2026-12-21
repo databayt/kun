@@ -2,7 +2,7 @@
 
 > **Internal · Confidential.** Contains commission terms. Do **not** publish to the public docs site (`content/docs/`) or share with prospects. The prospect-facing material lives in [`docs/sales/`](./sales) and carries no commission figures.
 
-> Last updated 2026-12-02. Terms: decision D-20261129-pricing-minimum-quarters (source: hogwarts `src/components/saas-marketing/pricing/rates.ts`).
+> Last updated 2026-12-21. Terms: decision D-20261221-pricing-no-minimum (source: hogwarts `src/components/saas-marketing/pricing/rates.ts`).
 
 > **Related:** social-media marketing build plan lives in [`docs/SOCIAL-AUTOMATION.md`](./SOCIAL-AUTOMATION.md) (channel-feasibility matrix, credential plan, phasing). Public social docs: `content/docs/social/`.
 
@@ -10,7 +10,7 @@
 
 Databayt is a 7-person team with a built, production-ready school platform (school-facing brand: **Balqalam / بالقلم**). **Client #1 is مدارس الإبداع أونلاين (Al-Ibda)** — an online school in Khartoum, 48 students, live since 2026-11-09, contract 1 Nov 2026 → 30 Jun 2027, 6,000 SAR = 4 × 1,500 (first instalment due 30 Nov). It is now the case study. King Fahad Schools was a dormant Apr–Oct pilot (14 students) and is back in discovery; it is no longer the proof of concept.
 
-The offer: **1-month free trial → yearly contract at 24 SAR per student per year** (yearly minimum 6,000 SAR, covers up to 250 students). Commission-based sales run in parallel through a small bench of external salespeople with school relationships in **Sudan and Saudi Arabia**. Target: **5 signed schools** before we decide whether to build a salaried sales team.
+The offer: **1-month free trial → yearly contract at 24 SAR per student per year** (from the first student, no minimum). Commission-based sales run in parallel through a small bench of external salespeople with school relationships in **Sudan and Saudi Arabia**. Target: **5 signed schools** before we decide whether to build a salaried sales team.
 
 **Status (2026-12-02):** one external rep, Nashwa (Egypt), is working at 30% with her agreement not yet signed; no commission is owed. Pipeline (funnel-gates 2026-11-20):
 
@@ -98,7 +98,7 @@ Close the pipeline to **5 schools**, then decide: hire a salaried sales team or 
 | ------------ | ----------------------------------------------------------------------------------------------- |
 | Trial        | **1 month free** for every new school (the 3-month pilot / MENA-10 cohort ended 2026-11-08)     |
 | Price        | **24 SAR per student per year** ($6.40), all-in, no VAT added                                   |
-| Minimum      | **6,000 SAR per year**, covers up to 250 students; **+24 SAR** per student above 250            |
+| Minimum      | **None** (since 2026-12-21): a school of 1 pays 24 SAR, 48 pay 1,152, 250 pay 6,000            |
 | Instalments  | **4 equal 25%**, due the last day of 4 consecutive months from the month billing starts         |
 | Currency     | Sudan: price fixed in USD, paid in SDG at the day's rate via Bankak. Saudi: SAR bank            |
 
@@ -118,7 +118,7 @@ Screen every deal before closing:
 
 ## Competitive context
 
-Most school-management SaaS bill **annually**, some with 1–3 month free trials. Databayt follows the same shape — 1-month free trial, then a yearly contract — with a flat per-student price and a low minimum, so the offer reads as familiar to school buyers, with our open-source / sharing-economy positioning as the differentiator.
+Most school-management SaaS bill **annually**, some with 1–3 month free trials. Databayt follows the same shape — 1-month free trial, then a yearly contract — with a flat per-student price and no minimum, so the offer reads as familiar to school buyers, with our open-source / sharing-economy positioning as the differentiator.
 
 ## Success metrics (next 6 months)
 

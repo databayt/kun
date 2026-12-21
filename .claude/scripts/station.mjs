@@ -3074,8 +3074,8 @@ function runTests() {
     const r = fill(mk("sales-none"), "sales", "sales.quote.school", { login: "abdout", set: { students: "48", market: "sa" } })
     const heads = [...r.prompt.matchAll(/^## (.+)$/gm)].map((m) => m[1])
     eq(heads, HEADINGS)
-    const total = Math.max(sa.price * 250, Math.round(sa.price * 48 * 100) / 100)
-    ok(r.prompt.includes(`Total for the year: ${total} ${sa.currency}`), "total = max(minimum, price x students)")
+    const total = Math.round(sa.price * 48 * 100) / 100
+    ok(r.prompt.includes(`Total for the year: ${total} ${sa.currency}`), "total = price x students, no minimum")
     ok(r.prompt.includes(`${sa.price} ${sa.currency} per student`), "unit price")
     ok(r.prompt.includes(`instalments of ${total * 0.25} ${sa.currency}`), "four 25% instalments")
     eq(r.missing, ["record_id"])

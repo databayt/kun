@@ -44,8 +44,8 @@
         "ar": "عرض سعر لمدرسة"
       },
       "hint": {
-        "en": "A price from the approved table: minimum, total, instalments.",
-        "ar": "سعر من الجدول المعتمد: الحد الأدنى والإجمالي والأقساط."
+        "en": "A price from the approved table: total, instalments.",
+        "ar": "سعر من الجدول المعتمد: الإجمالي والأقساط."
       },
       "subject": {
         "default": "school",

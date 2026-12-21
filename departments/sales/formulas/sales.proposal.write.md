@@ -40,25 +40,10 @@
       "json": "content/media/markets.json",
       "path": "{{market}}.price"
     },
-    "minimum_students": {
-      "value": "250"
-    },
-    "minimum": {
-      "mul": [
-        "price",
-        "minimum_students"
-      ]
-    },
-    "subtotal": {
+    "total": {
       "mul": [
         "price",
         "students"
-      ]
-    },
-    "total": {
-      "max": [
-        "minimum",
-        "subtotal"
       ]
     },
     "instalment": {
@@ -103,7 +88,7 @@
       "context": "today"
     },
     "terms": {
-      "value": "a free first month, then the price per student per year with a yearly minimum (the minimum covers up to 250 students; every student above 250 adds the per-student price); paid in four equal instalments of 25% on the last day of four consecutive months from the month billing starts; quoted all-in with no VAT added; no discount (decision D-20261129-pricing-minimum-quarters)"
+      "value": "a free first month, then the price per student per year from the first student, with no minimum charge; paid in four equal instalments of 25% on the last day of four consecutive months from the month billing starts; quoted all-in with no VAT added; no discount (decision D-20261221-pricing-no-minimum)"
     },
     "markets_url": {
       "value": "https://github.com/databayt/kun/blob/main/content/media/markets.json"
@@ -171,8 +156,7 @@ Write the proposal for one school ({{students}} students, {{market_name}}): the 
 - School: CRM record {{record_id}}. Read its name, contact, stage and any notes from the CRM; never copy them elsewhere.
 - Brand: {{brand}} (the name the school sees) · repo {{repo}}
 - Language: {{language}}
-- Price: {{price}} {{currency}} per student per year · total for the year {{total}} {{currency}} for {{students}} students (never below the yearly minimum)
-- Yearly minimum: {{minimum}} {{currency}} (covers up to {{minimum_students}} students) · students × price: {{subtotal}} {{currency}}
+- Price: {{price}} {{currency}} per student per year · total for the year {{total}} {{currency}} for {{students}} students (students × price, no minimum)
 - Payment: four equal instalments of {{instalment}} {{currency}} on the last day of four consecutive months, starting the month billing starts (after the free month)
 - Terms: {{terms}}
 - Today: {{today}}

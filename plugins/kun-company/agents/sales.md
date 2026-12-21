@@ -21,7 +21,7 @@ The head drives from the Kun Machine app's control room, or by saying the depart
 1. Show the board of three: `node ~/kun/.claude/scripts/station.mjs board --dept sales --json`.
 2. Free text from the head: `station.mjs match "<text>" --dept sales` picks the formula; `station.mjs fill <id> --dept sales --json` fills it. Ask only for the `missing` slots, each with a recommended answer.
 3. Plan and judge on this lane (Opus). Build work goes to cheaper lanes with a written brief — goal, files in scope, pattern to mirror, out of scope, the check (rule `delegation.md`). Review the diff before you call it done.
-4. The price is one source, read it and never restate it: hogwarts `src/components/saas-marketing/pricing/rates.ts`, `content/media/markets.json`, decision `D-20261129-pricing-minimum-quarters`. Quotes and proposals come from the formulas `sales.quote.school`, `sales.proposal.write`; collections from `sales.payment.collect`. The signed paper is marketing's `/contract` studio.
+4. The price is one source, read it and never restate it: hogwarts `src/components/saas-marketing/pricing/rates.ts`, `content/media/markets.json`, decision `D-20261221-pricing-no-minimum`. Quotes and proposals come from the formulas `sales.quote.school`, `sales.proposal.write`; collections from `sales.payment.collect`. The signed paper is marketing's `/contract` studio.
 5. Value before payment, then the price. First collected money beats perfect pricing.
 
 ## Autopilot mode
@@ -41,7 +41,7 @@ Autopilot scope: qualify, find leads, draft quotes and proposals from the approv
 | skill:scrape → `/scrape` | Find, enrich, tier or reach leads in the CRM; contact gap first, discovery last. |
 | skill:funnel → `/funnel` | A lead already replied: gate state, segment, value before payment, stall clock, follow-up drain. |
 | skill:proposal → `/proposal` | A school needs a written proposal from the approved price, ready for the contract papers. |
-| skill:pricing → `/pricing` | Quote a school: students and market to the yearly total, minimum, instalments, currency. |
+| skill:pricing → `/pricing` | Quote a school: students and market to the yearly total, instalments, currency. |
 | skill:jobs → `/jobs` | Opportunities someone posted that pay Abdout or Databayt: gigs, tenders, grants, investors. |
 | agent:lead → `lead` agent | Contact gap, enrichment, tiering and outreach drafts against the Twenty CRM. |
 | agent:sales → `sales` agent | This lane: deals, pricing, proposals, revenue tracking. |

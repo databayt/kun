@@ -127,8 +127,9 @@ describe("deploys", () => {
 });
 
 describe("hogwarts_price", () => {
-  it("works the price out: the minimum up to 250 students, then 24 a student", () => {
-    expect(priceText(48)).toContain("48 students: 6,000 SAR a year, 1,500 SAR per instalment (the yearly minimum)");
+  it("works the price out: 24 a student from the first, with no minimum", () => {
+    expect(priceText(48)).toContain("48 students: 1,152 SAR a year, 288 SAR per instalment.");
+    expect(priceText(1)).toContain("1 student: 24 SAR a year, 6 SAR per instalment.");
     expect(priceText(250)).toContain("6,000 SAR a year");
     expect(priceText(300)).toContain("300 students: 7,200 SAR a year, 1,800 SAR per instalment.");
     expect(priceText(1200)).toContain("own contract");

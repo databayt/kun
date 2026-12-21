@@ -165,8 +165,8 @@
         "ar": "سعّر مدرسة"
       },
       "hint": {
-        "en": "A quote from the approved price: minimum, total and instalments.",
-        "ar": "عرض من السعر المعتمد: الحد الأدنى والإجمالي والأقساط."
+        "en": "A quote from the approved price: total and instalments.",
+        "ar": "عرض من السعر المعتمد: الإجمالي والأقساط."
       },
       "subject": {
         "default": "main",

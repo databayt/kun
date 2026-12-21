@@ -31,7 +31,7 @@
       "default": "7"
     },
     "terms": {
-      "value": "four equal instalments of 25% of the yearly total, each due on the last day of four consecutive months from the month billing starts; KSA pays SAR to the SAR bank account, Sudan pays the USD price in SDG at the day's rate by Bankak (decision D-20261129-pricing-minimum-quarters)"
+      "value": "four equal instalments of 25% of the yearly total, each due on the last day of four consecutive months from the month billing starts; KSA pays SAR to the SAR bank account, Sudan pays the USD price in SDG at the day's rate by Bankak (decision D-20261129-pricing-minimum-quarters, price D-20261221-pricing-no-minimum)"
     },
     "rates_url": {
       "value": "https://github.com/databayt/hogwarts/blob/main/src/components/saas-marketing/pricing/rates.ts"
