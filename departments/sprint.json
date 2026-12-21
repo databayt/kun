@@ -4094,7 +4094,8 @@
           "id": "sales-e1",
           "title": "Hogwarts: the outreach loop, first message to closed deal",
           "goal": "The hogwarts line sends, answers and learns by itself",
-          "issue": "hogwarts#609"
+          "issue": "hogwarts#609",
+          "repo": "hogwarts"
         },
         {
           "id": "sales-e2",
@@ -4197,6 +4198,15 @@
             "The provider and the outreach domain are decided"
           ],
           "issue": "kun#497"
+        },
+        {
+          "id": "sales-s8",
+          "epic": "sales-e1",
+          "title": "WhatsApp is safe",
+          "dod": [
+            "Nothing can link or send through the unofficial bridge, and the channel is protected"
+          ],
+          "issue": "kun#557"
         }
       ],
       "tasks": [
@@ -4399,7 +4409,7 @@
           "after": [],
           "private": false,
           "issue": "kun#381",
-          "state": "open",
+          "state": "closed",
           "story": "sales-s3",
           "outcome": "The stock floor holds without batches.",
           "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
@@ -4457,7 +4467,7 @@
           "after": [],
           "private": false,
           "issue": "kun#385",
-          "state": "open",
+          "state": "closed",
           "story": "sales-s4",
           "outcome": "kun has its own CRM; معلمي is gone.",
           "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
@@ -4515,7 +4525,7 @@
           "after": [],
           "private": false,
           "issue": "machine#178",
-          "state": "open",
+          "state": "closed",
           "story": "sales-s4",
           "outcome": "mkan's mature CRM is visible and editable from the app.",
           "evidence": "Commits on main referencing this issue, and the docs chart card turned live",
@@ -4757,7 +4767,7 @@
             "s4o-mail-unblock"
           ],
           "private": false,
-          "state": "open",
+          "state": "closed",
           "story": "sales-s7",
           "outcome": "We know which official addresses work, and the broken ones are fixed or retired.",
           "evidence": "The table in content/docs/email.mdx with test dates",
@@ -4798,6 +4808,130 @@
           ],
           "gate": "human",
           "issue": "kun#500"
+        },
+        {
+          "id": "s4o-wa-lock",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [
+            "hogwarts"
+          ],
+          "title": "Lock the sales WhatsApp line: no pairing, no sending through the unofficial bridge",
+          "owner": "abdout",
+          "points": 3,
+          "priority": "P0",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#643",
+          "state": "open",
+          "story": "sales-s8",
+          "outcome": "No code can link or send through the unofficial bridge",
+          "evidence": "Commits on main that name this issue, and the check output",
+          "acceptance": [
+            "Pairing, resume and send are refused on the server",
+            "The WhatsApp opener is retired",
+            "The app offers no linking",
+            "Tests prove each refusal",
+            "After deploy the live line still reads paused"
+          ],
+          "type": "bug"
+        },
+        {
+          "id": "s4o-wa-channel",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Secure the WhatsApp channel and check the phone for linked devices",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P0",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#558",
+          "state": "open",
+          "story": "sales-s8",
+          "outcome": "A ban on the sales number can no longer delete the channel",
+          "evidence": "A comment on this issue saying what was done",
+          "acceptance": [
+            "Linked devices on the phone is empty",
+            "The channel has a second admin",
+            "Ownership has moved to a number never used for outreach"
+          ],
+          "gate": "human"
+        },
+        {
+          "id": "s4o-wa-rules",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Write the WhatsApp rulebook and its stop rules",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P0",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#559",
+          "state": "open",
+          "story": "sales-s8",
+          "outcome": "Everyone who touches a company number follows one page",
+          "evidence": "Commits on main that name this issue, and the check output",
+          "acceptance": [
+            "Only people who wrote first are answered, by hand, for 14 quiet days",
+            "No WhatsApp Web, no broadcast lists, no cold first message",
+            "Any warning, or two blocks or reports, stops the number for 30 days",
+            "The rules cover the Databayt drafts and are linked from kun#474"
+          ],
+          "type": "docs"
+        },
+        {
+          "id": "s4o-wa-meta",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Get a new SIM and verify the company with Meta",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P0",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#560",
+          "state": "open",
+          "story": "sales-s8",
+          "outcome": "The second number can use Meta's official connection",
+          "evidence": "A comment on this issue saying what was done",
+          "acceptance": [
+            "A new SIM that never held WhatsApp",
+            "The company is verified in Meta Business",
+            "Starting costs nothing, or the fallback is chosen",
+            "Meta's current rule for AI agents is written here"
+          ],
+          "gate": "human"
         }
       ]
     },
@@ -6162,6 +6296,1831 @@
             "No contact detail leaves the CRM"
           ],
           "evidence": "station settings for sales shows the choice, and a filled request"
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Sprint 5",
+      "start": "2026-12-27",
+      "end": "2027-01-09",
+      "goal": {
+        "en": "Four lanes that run by themselves.",
+        "ar": "أربعة مسارات تعمل وحدها."
+      },
+      "goals": [
+        {
+          "id": "social",
+          "en": "Social: every brand posts on its dates, seen by the public (engineering in sub-sprint marketing.social).",
+          "ar": "التواصل: كل علامة تنشر في مواعيدها ويراها الناس.",
+          "metric": null
+        },
+        {
+          "id": "outreach",
+          "en": "Outreach: every lane has an opener and a next step, and every reply is answered (sub-sprint sales.outreach).",
+          "ar": "الوصول: لكل مسار رسالة افتتاح وخطوة تالية، وكل رد يُجاب.",
+          "metric": null
+        },
+        {
+          "id": "support",
+          "en": "Support: every case is read, answered and recorded.",
+          "ar": "الدعم: كل حالة تُقرأ وتُجاب وتُسجَّل.",
+          "metric": null
+        },
+        {
+          "id": "video",
+          "en": "Video: the line posts daily and finishes what is held.",
+          "ar": "الفيديو: النشر يومي وما توقف يكتمل.",
+          "metric": null
+        }
+      ],
+      "tasks": []
+    },
+    {
+      "number": 5,
+      "sub": "sales.outreach",
+      "title": "Sprint 5 · sales.outreach",
+      "start": "2026-12-27",
+      "end": "2027-01-09",
+      "owner": "abdout",
+      "goal": {
+        "en": "Every sales queue moves safely: mail is answered from the app, every lane has an opener, and every lead has a known door.",
+        "ar": "كل طوابير المبيعات تتحرك بأمان: البريد يُجاب من التطبيق، ولكل مسار رسالة افتتاح، ولكل عميل باب معروف."
+      },
+      "goals": [],
+      "dod": [
+        "WhatsApp only answers people who wrote first, through Meta's official connection",
+        "sales@ and hi@ are sorted every 15 minutes with a suggested answer in Drafts, and a person sends it",
+        "Every lane shows its list, opener, last progress and next step",
+        "Every lane has an opening message in English and Arabic",
+        "One funnel file runs from opener to payment and the agents read it",
+        "Every new lead shows the door it came through and whether it was answered"
+      ],
+      "metrics": [
+        "WhatsApp warnings: 0",
+        "Email bounces at or below 3%",
+        "Replies answered within one working day: all",
+        "New leads with a known door: all",
+        "Schools ready to email: 20 or more",
+        "Funding applications ready to submit: 10"
+      ],
+      "epics": [
+        {
+          "id": "s5-e1",
+          "title": "WhatsApp: the official connection",
+          "goal": "WhatsApp is where people reply, with no risk to the number",
+          "issue": "hogwarts#647"
+        },
+        {
+          "id": "s5-e2",
+          "title": "Mail: sales@ and hi@ run from the app",
+          "goal": "No message waits unread",
+          "issue": "hogwarts#650"
+        },
+        {
+          "id": "s5-e3",
+          "title": "Lanes: every queue has a list and a next step",
+          "goal": "Every queue moves or says why it does not",
+          "issue": "kun#546"
+        },
+        {
+          "id": "s5-e4",
+          "title": "Openers: every lane has its first message",
+          "goal": "No lane waits for words",
+          "issue": "kun#553"
+        },
+        {
+          "id": "s5-e5",
+          "title": "Funnel: one conversation from opener to payment",
+          "goal": "Every agent tells the same story at the approved price",
+          "issue": "hogwarts#655"
+        },
+        {
+          "id": "s5-e6",
+          "title": "Doors: where each lead came from, and whether we answered",
+          "goal": "Marketing is judged by the leads it brings",
+          "issue": "hogwarts#658"
+        }
+      ],
+      "stories": [
+        {
+          "id": "s5-s1",
+          "epic": "s5-e1",
+          "title": "The line answers through Meta",
+          "dod": [
+            "A chat started from our own phone is answered on the new number"
+          ],
+          "issue": "hogwarts#648"
+        },
+        {
+          "id": "s5-s2",
+          "epic": "s5-e2",
+          "title": "Both mailboxes are worked every day",
+          "dod": [
+            "A test email to each address is labelled, linked and drafted within 15 minutes"
+          ],
+          "issue": "hogwarts#651"
+        },
+        {
+          "id": "s5-s3",
+          "epic": "s5-e3",
+          "title": "The queues are full and moving",
+          "dod": [
+            "The app shows list size, last progress and next step for every lane"
+          ],
+          "issue": "kun#547"
+        },
+        {
+          "id": "s5-s4",
+          "epic": "s5-e4",
+          "title": "Every missing opener is written",
+          "dod": [
+            "A test fails when a lane has no opening message"
+          ],
+          "issue": "kun#512"
+        },
+        {
+          "id": "s5-s5",
+          "epic": "s5-e5",
+          "title": "One funnel file, read by every agent",
+          "dod": [
+            "A scripted conversation walks all 8 stages in both languages"
+          ],
+          "issue": "hogwarts#656"
+        },
+        {
+          "id": "s5-s6",
+          "epic": "s5-e6",
+          "title": "Every lead has a door and an answer time",
+          "dod": [
+            "A click, a form and a sign-up each appear under the right door"
+          ],
+          "issue": "hogwarts#659"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "s5o-wa-cloud",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [
+            "hogwarts"
+          ],
+          "title": "Connect the sales line to Meta's official WhatsApp API",
+          "owner": "abdout",
+          "points": 5,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#649",
+          "state": "open",
+          "story": "s5-s1",
+          "outcome": "The line answers through Meta and cannot message anyone who did not write",
+          "acceptance": [
+            "The webhook checks Meta's signature",
+            "A message to someone silent for 24 hours is refused, with a test",
+            "One message per reply, and a count against the free 1,000 a month",
+            "The agent answers live only after Meta's rule for AI agents is confirmed"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-mkan-bridge",
+          "dept": "sales",
+          "repo": "mkan",
+          "needs": [
+            "mkan"
+          ],
+          "title": "Decide what to do about Mkan's WhatsApp bridge",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "mkan#172",
+          "state": "open",
+          "story": "s5-s1",
+          "outcome": "The same risk on the Mkan number is known and decided",
+          "acceptance": [
+            "The risk is written with its sources",
+            "Abdout chooses: move to the official API, answer by hand, or accept it"
+          ],
+          "evidence": "A comment on this issue saying what was done",
+          "gate": "human"
+        },
+        {
+          "id": "s5o-mail-triage",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [
+            "hogwarts"
+          ],
+          "title": "Sort sales@ and hi@ every 15 minutes and draft an answer",
+          "owner": "abdout",
+          "points": 5,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#652",
+          "state": "open",
+          "story": "s5-s2",
+          "outcome": "Every message has a label, a CRM link and a suggested answer",
+          "acceptance": [
+            "Reading leaves messages unread",
+            "Labels: school reply, lead, support, funding, opportunity, admin, junk",
+            "The suggested answer lands in that mailbox's Drafts and nothing is sent",
+            "A failed login stops the job instead of trying again"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-mail-drafts",
+          "dept": "sales",
+          "repo": "machine",
+          "needs": [
+            "machine"
+          ],
+          "title": "Open, edit and send a draft in Messages, with what needs an answer on top",
+          "owner": "abdout",
+          "points": 3,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "machine#290",
+          "state": "open",
+          "story": "s5-s2",
+          "outcome": "A suggested answer goes out from the app in a few taps",
+          "acceptance": [
+            "A message in Drafts opens in the composer and can be sent",
+            "Sending removes the draft",
+            "Needs an answer is a filter, and each message shows its label and CRM link"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-mail-backlog",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Clear the messages already waiting in both mailboxes",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#545",
+          "state": "open",
+          "story": "s5-s2",
+          "outcome": "Everyone who wrote to us has an answer",
+          "acceptance": [
+            "The two support messages in hi@ have a draft",
+            "The four CRM schools waiting for a person have a draft",
+            "Abdout has sent or dropped each one"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-mail-limit",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [
+            "hogwarts"
+          ],
+          "title": "One daily limit for every cold email from the company domain",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#653",
+          "state": "open",
+          "story": "s5-s2",
+          "outcome": "No lane can push the domain past its safe volume",
+          "acceptance": [
+            "All lanes share 3 a day",
+            "It rises to 10 after 30 sends with at most 1 bounce",
+            "Any refusal or complaint stops it"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-lanes-file",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "One file that says what every sales lane is and how it moves",
+          "owner": "abdout",
+          "points": 3,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#548",
+          "state": "open",
+          "story": "s5-s3",
+          "outcome": "The app, the jobs and the docs agree on every lane",
+          "acceptance": [
+            "Each lane has list, sender, openers, follow-ups, daily limit and state",
+            "A test fails when a lane in the app is missing here"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-lanes-app",
+          "dept": "sales",
+          "repo": "machine",
+          "needs": [
+            "machine"
+          ],
+          "title": "The Queue tab shows each lane's list, last progress and next step",
+          "owner": "abdout",
+          "points": 3,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "s5o-lanes-file"
+          ],
+          "private": false,
+          "issue": "machine#291",
+          "state": "open",
+          "story": "s5-s3",
+          "outcome": "A stalled lane is visible at a glance",
+          "acceptance": [
+            "No progress for 7 days shows as stalled",
+            "A lane with no list says it waits for a list"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-schools-ready",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [
+            "hogwarts"
+          ],
+          "title": "Check school emails until 20 are ready, and keep it there",
+          "owner": "abdout",
+          "points": 3,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#654",
+          "state": "open",
+          "story": "s5-s3",
+          "outcome": "The daily school emails never run dry",
+          "acceptance": [
+            "Each row is a real school in the right country with a live mailbox",
+            "The unchecked rows with an email are worked first",
+            "The list stays at 20 or more"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-fund-ten",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Prepare the ten funding applications as ready drafts",
+          "owner": "abdout",
+          "points": 5,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#549",
+          "state": "open",
+          "story": "s5-s3",
+          "outcome": "Abdout can check and submit each one",
+          "acceptance": [
+            "Every deadline is read again first, and passed ones are replaced",
+            "Each form is filled from proven facts, with gaps listed",
+            "Nothing is submitted by a job"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-fund-list",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Build an email list of investors and sponsors",
+          "owner": "abdout",
+          "points": 3,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#550",
+          "state": "open",
+          "story": "s5-s3",
+          "outcome": "Funding has people to write to",
+          "acceptance": [
+            "Real addresses with their source",
+            "Each one matches what we do",
+            "Kept in the CRM, not in a public place"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-bids",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Close or submit the two waiting bids and restart the weekly tender list",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#551",
+          "state": "open",
+          "story": "s5-s3",
+          "outcome": "Opportunities move again",
+          "acceptance": [
+            "Each bid has a yes or a no with its deadline",
+            "New tenders arrive weekly"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-runners",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "The funding job keeps working while a batch waits",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#552",
+          "state": "open",
+          "story": "s5-s3",
+          "outcome": "A waiting yes no longer stops the lane",
+          "acceptance": [
+            "The job reports the waiting batch and carries on",
+            "The Mac's battery stop is visible in the app"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-opener-versions",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Three versions of the sponsor, investor, accelerator and grant messages",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#554",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "Funding messages can be compared",
+          "acceptance": [
+            "Question first, proof first and offer first, in both languages",
+            "Nothing is sent while the traction numbers are empty"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-databayt-press",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Databayt press",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#544",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for journalists, podcasts and awards",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-databayt-partners",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Databayt partners",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#543",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for firms that could sell or deliver alongside us",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-databayt-marketers",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Databayt marketers",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#542",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for people who could bring clients",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-databayt-talent",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Databayt talent",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#541",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for people who could join the team",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-databayt-contracts",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Databayt contracts",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#540",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for people who posted work we can do",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-databayt-tenders",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Databayt tenders",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#539",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for buyers with a public or private bid for software",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-kun-press",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Kun press",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#538",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for journalists, podcasts and awards",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-kun-funding",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Kun funding",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#537",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for investors, accelerators and grants",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-kun-sponsors",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Kun sponsors",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#536",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for those who could pay to stand behind it",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-kun-partners",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Kun partners",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#535",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for firms that could sell or deliver alongside it",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-kun-marketers",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Kun marketers",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#534",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for people who could market it",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-kun-universities",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Kun universities",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#533",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for computing departments that could teach with it",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-kun-teams",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Kun teams",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#532",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for tech teams inside companies",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-kun-developers",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Kun developers",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#531",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for developers who would use it or contribute",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-kun-studios",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Kun studios",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#530",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for software houses that would build with it",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-mkan-press",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Mkan press",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#529",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for journalists, podcasts and awards",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-mkan-funding",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Mkan funding",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#528",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for investors, accelerators and grants",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-mkan-sponsors",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Mkan sponsors",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#527",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for those who could pay to stand behind it",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-mkan-partners",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Mkan partners",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#526",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for firms that could sell or deliver alongside it",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-mkan-marketers",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Mkan marketers",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P3",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#525",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for people who could market it",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-mkan-employers",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Mkan employers",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#524",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for organisations that house their staff",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-mkan-developers",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Mkan developers",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#523",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for firms that build homes and hold empty units",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-mkan-hotels",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Mkan hotels",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#522",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for hotels and furnished apartments",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-hogwarts-press",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Hogwarts press",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#521",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for journalists, podcasts and awards",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-hogwarts-partners",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Hogwarts partners",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#520",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for firms that could sell or deliver alongside it",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-hogwarts-marketers",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Hogwarts marketers",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#519",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for people who can bring schools",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-hogwarts-charities",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Hogwarts charities",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#518",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for organisations that run or fund schools",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-hogwarts-ministries",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Hogwarts ministries",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#517",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for education ministries and authorities",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-hogwarts-universities",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Hogwarts universities",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#516",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for universities and colleges",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-hogwarts-institutes",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Hogwarts institutes",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#515",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for training and language centres",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-hogwarts-nurseries",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Hogwarts nurseries",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#514",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for nurseries and kindergartens",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-hogwarts-groups",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Opener: Hogwarts school groups",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#513",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for owners who run several schools",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-hogwarts-schools-en",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [
+            "hogwarts"
+          ],
+          "title": "Opener: Hogwarts schools, English email",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#644",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for private schools that work in English",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-hogwarts-schools-egypt-ar",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [
+            "hogwarts"
+          ],
+          "title": "Opener: Hogwarts schools in Egypt, Arabic email",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#646",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for private schools in Egypt",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-hogwarts-schools-gulf-ar",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [
+            "hogwarts"
+          ],
+          "title": "Opener: Hogwarts schools in the Gulf, Arabic email",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#645",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for private schools in the Gulf",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "opener-mkan-brokers-ar",
+          "dept": "sales",
+          "repo": "mkan",
+          "needs": [
+            "mkan"
+          ],
+          "title": "Opener: Mkan brokers, Arabic",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "mkan#171",
+          "state": "open",
+          "story": "s5-s4",
+          "outcome": "A ready opening message for brokers and agencies who work in Arabic",
+          "acceptance": [
+            "Three versions, 90 words or fewer, one ask, an easy way to say stop",
+            "Two follow-ups, for day 3 and day 10",
+            "Every claim is one we can prove",
+            "Abdout has read it before the first one goes out"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-funnel-v2",
+          "dept": "sales",
+          "repo": "kun",
+          "needs": [
+            "kun"
+          ],
+          "title": "Funnel v2 for Hogwarts: every branch, priced per country",
+          "owner": "abdout",
+          "points": 3,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "kun#555",
+          "state": "open",
+          "story": "s5-s5",
+          "outcome": "One file covers the whole conversation",
+          "acceptance": [
+            "8 stages in English and Arabic",
+            "Objections, demo booking and silence each have a branch",
+            "Prices match the approved price per country",
+            "Discounts, contracts, payments and anger go to a person"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-funnel-sync",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [
+            "hogwarts"
+          ],
+          "title": "The sales agent and the site chat read the funnel file",
+          "owner": "abdout",
+          "points": 3,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "s5o-funnel-v2"
+          ],
+          "private": false,
+          "issue": "hogwarts#657",
+          "state": "open",
+          "story": "s5-s5",
+          "outcome": "No agent keeps its own copy of the pitch",
+          "acceptance": [
+            "A test fails when the copy differs from kun's file",
+            "A scripted conversation passes all 8 stages in both languages"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-door-links",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [
+            "hogwarts"
+          ],
+          "title": "Tagged links: every button, post and email has a door name",
+          "owner": "abdout",
+          "points": 3,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#660",
+          "state": "open",
+          "story": "s5-s6",
+          "outcome": "A click says where it came from",
+          "acceptance": [
+            "balqalam.com/wa/<door> counts the click and opens the chat with a short code",
+            "The number lives in one setting",
+            "Campaign tags survive to the form and the sign-up"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-door-table",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [
+            "hogwarts"
+          ],
+          "title": "Record each lead's door and when it was first answered",
+          "owner": "abdout",
+          "points": 3,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "hogwarts#661",
+          "state": "open",
+          "story": "s5-s6",
+          "outcome": "Every lead has a source and an answer time",
+          "acceptance": [
+            "Contact form, chat, sign-up and email replies all write to it",
+            "Added with plain SQL after a restore point",
+            "No message text is stored in it"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-door-screen",
+          "dept": "sales",
+          "repo": "machine",
+          "needs": [
+            "machine"
+          ],
+          "title": "Sales > Doors: clicks, leads, answered and not answered per door",
+          "owner": "abdout",
+          "points": 3,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "s5o-door-table"
+          ],
+          "private": false,
+          "issue": "machine#292",
+          "state": "open",
+          "story": "s5-s6",
+          "outcome": "Abdout sees which marketing brings leads, and which wait",
+          "acceptance": [
+            "Per door and per week, up to trials and paid",
+            "Not answered is shown first"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
+        },
+        {
+          "id": "s5o-door-alert",
+          "dept": "sales",
+          "repo": "hogwarts",
+          "needs": [
+            "hogwarts"
+          ],
+          "title": "Say so when a lead waits over one working hour",
+          "owner": "abdout",
+          "points": 2,
+          "priority": "P1",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [
+            "s5o-door-table"
+          ],
+          "private": false,
+          "issue": "hogwarts#662",
+          "state": "open",
+          "story": "s5-s6",
+          "outcome": "No lead is forgotten",
+          "acceptance": [
+            "One alert per lead, inside working hours",
+            "It names the door and the CRM id only"
+          ],
+          "evidence": "Commits on main that name this issue, and the check output"
         }
       ]
     }
