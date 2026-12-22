@@ -377,7 +377,8 @@ p_compile_fcc() { compile_probe fcc "$HOME/.claude-free"; }
 # --only seats writes ~/.kun/seats/<id>/marker. A seat probe never exits 2: a missing cache is a failure, not "n/a".
 seat_name() {
     case "$1" in chatgpt) echo ChatGPT ;; claude) echo Claude ;; deepseek) echo DeepSeek ;; gemini) echo Gemini ;;
-        glm) echo GLM ;; grok) echo Grok ;; perplexity) echo Perplexity ;; *) echo "$1" ;; esac
+        glm) echo GLM ;; grok) echo Grok ;; perplexity) echo Perplexity ;; nanobanana) echo "Nano Banana" ;;
+        veo) echo Veo ;; seedance) echo Seedance ;; minimax) echo MiniMax ;; pinterest) echo Pinterest ;; *) echo "$1" ;; esac
 }
 seat_probe() {
     local id="$1" field="$2" name f via at stale now ts marker want miss="" k a
@@ -412,7 +413,7 @@ seat_probe() {
             [ -z "$miss" ] && ok "brief applied ($marker)" || bad "not applied:$miss" ;;
     esac
 }
-SEAT_IDS="chatgpt claude deepseek gemini glm grok perplexity"
+SEAT_IDS="chatgpt claude deepseek gemini glm grok perplexity nanobanana veo seedance minimax pinterest" # the last five are media: signin only
 for _sid in $SEAT_IDS; do
     eval "p_seat_${_sid}_signin() { seat_probe $_sid signin; }; p_seat_${_sid}_plan() { seat_probe $_sid plan; }; p_seat_${_sid}_config() { seat_probe $_sid config; }"
 done

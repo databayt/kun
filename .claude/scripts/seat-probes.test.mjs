@@ -81,7 +81,7 @@ test("every launcher ready id is a catalog step", () => {
 // Seat steps never gate the computer's level (the Terminal card dot shows them); a config step ships only with its task.
 test("seat.* steps are ungated, and every config step has its <id>-config task", () => {
   const seats = readiness.steps.filter((s) => s.id.startsWith("seat."));
-  assert.equal(seats.filter((s) => s.id.endsWith(".signin")).length, 7);
+  assert.equal(seats.filter((s) => s.id.endsWith(".signin")).length, 12); // seven chats, five media sites
   const tasks = new Set(JSON.parse(readFileSync(join(root, "scripts/web/tasks/index.json"), "utf8")).map((t) => t.id));
   for (const s of seats) {
     const id = s.id.split(".")[1];
