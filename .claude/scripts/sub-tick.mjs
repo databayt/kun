@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // sub-tick.mjs — the morning cron of the sub-department sprints (databayt/kun#376).
 //
-//   node .claude/scripts/sub-tick.mjs tick [--dry-run] [--json]
+//   node .claude/scripts/sub-tick.mjs tick [--dry-run] [--json] [--now [--sub <dept.sub>] [--day <YYYY-MM-DD>]]
+//       --now is the start by hand: no gate, one sub, and a sprint that has not begun yet when --day names a day in it.
 //       For every enrolled sub (engine.json -> jobs.sub-tick.subs; default sales.outreach, marketing.social):
 //       find its sub-sprint for today (departments/sprint.json), pick the next open task issue, compile its
 //       prompt onto the issue (prompt.mjs compile --post) and add the labels `queue` + `auto` if missing.
@@ -359,10 +360,13 @@ async function main() {
   const argv = process.argv.slice(2)
   if (argv.includes("--test")) process.exit(runTests() ? 0 : 1)
   if (argv[0] !== "tick") {
-    console.error("usage: sub-tick.mjs tick [--dry-run] [--json]  |  --test")
+    console.error("usage: sub-tick.mjs tick [--dry-run] [--json] [--now [--sub <dept.sub>] [--day <YYYY-MM-DD>]]  |  --test")
     process.exit(2)
   }
   const dry = argv.includes("--dry-run")
+  // By hand: --now skips the gate (somebody is here to watch), --sub takes one sub, --day looks at a sprint that has not begun.
+  const arg = (n) => (argv.includes("--" + n) ? argv[argv.indexOf("--" + n) + 1] : null)
+  const byHand = argv.includes("--now")
   const doc = loadSprints()
   if (!doc) {
     console.error("sub-tick: departments/sprint.json is missing or not valid JSON")
@@ -381,8 +385,8 @@ async function main() {
   const sf = statusFile("sub-tick")
   const prev = readJson(sf, {}) ?? {}
   const now = Date.now()
-  const facts = schedule.mode === "auto" ? await gatherFacts() : {}
-  const gate = decide({ schedule, now, last: prev.lastRun ?? null, facts })
+  const facts = schedule.mode === "auto" && !byHand ? await gatherFacts() : {}
+  const gate = byHand ? { go: true, why: "started by hand" } : decide({ schedule, now, last: prev.lastRun ?? null, facts })
   const save = (extra) => {
     if (dry) return
     fs.mkdirSync(path.dirname(sf), { recursive: true })
@@ -398,7 +402,7 @@ async function main() {
   const file = stateFile()
   const blocked = (readJson(path.join(ROOT, ".claude", "engine.json"), {})?.mandate?.blocked_commands ?? []).map((p) => ({ rule: p.rule, re: new RegExp(p.pattern, "i") }))
   const io = {
-    today: todayStr,
+    today: () => (byHand && arg("day")) || todayStr(),
     gh: {
       view: (r) => {
         const i = gh.issue(r)
@@ -432,7 +436,7 @@ async function main() {
       },
     },
   }
-  const { rows, errors } = tick({ doc, subs: enrolledSubs(), io, dry, every: 0, cutoff: readJson(path.join(ROOT, ".claude", "engine.json"), {})?.issues?.cutoff ?? null }) // the gate owns the pacing
+  const { rows, errors } = tick({ doc, subs: byHand && arg("sub") ? [arg("sub")] : enrolledSubs(), io, dry, every: 0, cutoff: readJson(path.join(ROOT, ".claude", "engine.json"), {})?.issues?.cutoff ?? null }) // the gate owns the pacing
   save({ lastRun: new Date(now).toISOString() })
   console.log(argv.includes("--json") ? JSON.stringify({ rows, errors }, null, 2) : render(rows, dry))
   for (const e of errors) console.error("sub-tick: " + e)
