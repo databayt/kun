@@ -4,7 +4,7 @@
 //   pnpm sales:leads audit    [--city …] [--limit n]     fetch each site, score the need
 //   pnpm sales:leads push     [--city …] [--tier A|B|C] [--apply]   → Twenty "Website Leads"
 //   pnpm sales:leads gap                                  what the board holds, by tier/finding
-//   pnpm sales:leads draft    [--city …] [--tier A]       first-touch WhatsApp packet → jobs/packets/sales/
+//   pnpm sales:leads draft    [--city …] [--tier A]       first-touch emails + call list → jobs/packets/sales/
 //   pnpm sales:leads mark     --packet <file.md> [--stage CONTACTED]   after Abdout sends a wave
 //   pnpm sales:leads prune    [--city …] [--apply]         cards that now tier C → stage LOST (never deleted)
 //
@@ -671,12 +671,16 @@ async function prune(
   );
 }
 
-// ── draft: first-touch WhatsApp packet ───────────────────────────────────────
+// ── draft: first-touch emails and a call list ────────────────────────────────
 //
-// Writes a packet Abdout sends by hand — one wa.me click-to-chat link per lead,
-// message prefilled. Nothing is sent from here (the /funnel rule: a human
-// approves every first touch). WhatsApp only to mobiles; Arabic for Sudan,
-// English elsewhere. Copy mirrors scripts/sales/outreach.md.
+// Writes a packet a person works through by hand: an email draft per lead with
+// an address, and a short call list. Nothing is sent from here (the /funnel
+// rule: a human approves every first touch), and no WhatsApp link: a cold first
+// message got the number restricted twice (content/docs/sales/whatsapp-rules).
+// Arabic for Sudan, English elsewhere. Copy mirrors scripts/sales/outreach.md.
+
+/// What one person can call in a week; the rest are counted, not listed.
+const CALLS_A_WEEK = 20;
 
 const DIAL: Record<string, string> = {
   SUDAN: "249",
@@ -909,8 +913,8 @@ function draft(
   const leads = Object.values(load(city)).filter(
     (l) => l.audit && tiers.has(tierOf(l)) && fresh(l),
   );
-  const wa: string[] = [];
-  const other: string[] = [];
+  const mails: string[] = [];
+  const calls: string[] = [];
   const order = [
     "BROKEN",
     "NOT_MOBILE",
@@ -958,31 +962,27 @@ function draft(
     if (m) sent.add(m);
     const text = messageFor(l);
     const head = `### ${l.name} — ${l.sector.toLowerCase()} · ${l.audit!.finding}`;
-    if (m)
-      wa.push(
-        `${head}\n\n[Send on WhatsApp → +${m}](https://wa.me/${m}?text=${encodeURIComponent(text)})\n\n> ${text}\n`,
-      );
-    else
-      other.push(
-        `- **${l.name}** (${l.audit!.finding}) — ${l.phone ?? ""} ${l.email ?? ""} ${l.website ?? ""}`.trim(),
+    if (l.email) mails.push(`${head}\n\nTo: ${l.email}\n\n> ${text}\n`);
+    else if (l.phone)
+      calls.push(
+        `- **${l.name}** (${l.audit!.finding}) · ${l.phone} ${l.website ?? ""}`.trim(),
       );
   }
   const date = new Date().toISOString().slice(0, 10);
-  const out = `jobs/packets/sales/${date}-${city}-whatsapp.md`;
+  const out = `jobs/packets/sales/${date}-${city}.md`;
+  const more = calls.length - CALLS_A_WEEK;
   mkdirSync("jobs/packets/sales", { recursive: true });
   writeFileSync(
     out,
-    `# ${c.label} — first WhatsApp touch (${date})\n\n` +
-      `${wa.length} drafts to send by hand: open each link on the phone that holds Databayt's WhatsApp, read, send.\n` +
-      `Then move the card on sales.databayt.org → Website Leads to **Contacted** (touch 1). Nothing here was sent.\n` +
-      `Broken/old sites first (the pitch shows the problem), then no-website leads.\n\n` +
-      wa.join("\n") +
-      (other.length
-        ? `\n## No WhatsApp number — call or email (${other.length})\n\n${other.join("\n")}\n`
-        : ""),
+    `# ${c.label} — first touch (${date})\n\n` +
+      `Nothing here was sent. Read an email, change what is wrong, send it from hi@databayt.org, then move the card to **Contacted**.\n` +
+      `No first message on WhatsApp: a cold one got our number restricted twice.\n\n` +
+      `## Email (${mails.length})\n\n${mails.join("\n")}\n` +
+      `## Call (${Math.min(calls.length, CALLS_A_WEEK)})\n\n${calls.slice(0, CALLS_A_WEEK).join("\n")}\n` +
+      (more > 0 ? `\n${more} more have a phone and no email.\n` : ""),
   );
   console.log(
-    `${c.label.padEnd(11)} ${wa.length} WhatsApp drafts · ${other.length} without a mobile → ${out}`,
+    `${c.label.padEnd(11)} ${mails.length} email drafts · ${Math.min(calls.length, CALLS_A_WEEK)} to call of ${calls.length} → ${out}`,
   );
 }
 

@@ -3,11 +3,11 @@
 #
 #   loop.sh daily    07:00  hogwarts crm:funnel-today → ~/.claude/state/sales/today.json;
 #                           one push to `me` only when a reply or a payment needs a person
-#   loop.sh weekly   Thu    hogwarts crm:funnel-weekly → gates, metrics, learn, next-wave
-#                           --propose, one "Wave N proposal — approve?" issue; one push
+#   loop.sh weekly   Thu    hogwarts crm:funnel-weekly → gates, metrics, learn; one push.
+#                           The clock draws its own schools, so there is no batch to approve
 #   loop.sh funding    Mon  funding:wave --propose (sponsors + funding, every beneficiary);
 #                           says which batch waits for a yes and draws the next; stops at two
-#   loop.sh businesses Tue  sales:leads discover → audit → draft (Databayt); no board write
+#   loop.sh businesses Tue  sales:leads discover → audit → email drafts + 20 calls (Databayt); no board write
 #   loop.sh hosts      Wed  mkan crm:outreach first-touch drafts into its own file; no --apply
 #
 # Run by launchd through job-run.sh (engine.json → jobs.sales-*),
@@ -43,7 +43,7 @@ PY
     ;;
   weekly)
     pnpm --dir "$HOGWARTS" --silent crm:funnel-weekly
-    kun_notify me "Sales — wave proposal" "This week's numbers and the next wave proposal are ready. Approve in Machine → Sales → Wave."
+    kun_notify me "Sales — this week" "This week's sales numbers are ready in Machine → Sales. The email clock draws its own schools: nothing to approve."
     ;;
   funding)
     waiting=$(node -e '
@@ -72,7 +72,7 @@ PY
     pnpm --dir "$KUN" --silent sales:leads discover --city all || echo "businesses: discovery refused, using the leads already held"
     pnpm --dir "$KUN" --silent sales:leads audit --city all
     pnpm --dir "$KUN" --silent sales:leads draft --city all --carded
-    kun_notify me "Sales — businesses" "Databayt's first-touch drafts are in kun jobs/packets/sales. Nothing was sent."
+    kun_notify me "Sales — businesses" "Databayt's email drafts and this week's 20 calls are in kun jobs/packets/sales. Nothing was sent."
     ;;
   hosts)
     # The drafts name hosts and their numbers: keep them out of the job log, print the count line only.
