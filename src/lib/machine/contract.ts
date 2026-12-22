@@ -480,6 +480,15 @@ export interface Reference {
   group?: ReferenceGroup;
 }
 
+/** An outside product or model we keep an eye on: no GitHub repo, only its own page. */
+export interface ReferenceProduct {
+  name: string;
+  /** Its official page, https only. */
+  url: string;
+  note: { en: string; ar: string };
+  group: ReferenceGroup;
+}
+
 /** The shelves of the references, in the order they are shown. */
 export type ReferenceGroup = "computer" | "agents" | "stack" | "media" | "growth" | "support";
 
@@ -488,6 +497,8 @@ export interface ReposResponse {
   repos: OrgRepo[];
   /** Outside repos we reference; the same for every login. */
   references: Reference[];
+  /** Kept apart from `references`: released apps split every row there as "owner/name". An older app ignores this. */
+  products?: ReferenceProduct[];
 }
 
 // ---- messages ------------------------------------------------------------------------------------

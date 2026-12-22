@@ -1,7 +1,7 @@
 import { authenticate, isResponse, json } from "@/lib/machine/auth";
 import type { OrgRepo, ReposResponse } from "@/lib/machine/contract";
 import { orgRepos } from "@/lib/machine/github";
-import { REFERENCES } from "@/lib/machine/references";
+import { PRODUCTS, REFERENCES } from "@/lib/machine/references";
 import { allowedRepos, departmentsOfRepo } from "@/lib/machine/profiles";
 
 export const runtime = "nodejs";
@@ -22,7 +22,11 @@ export async function GET(request: Request): Promise<Response> {
         url: r.html_url,
         departments: departmentsOfRepo(r.name),
       }));
-    return json({ repos, references: REFERENCES } satisfies ReposResponse);
+    return json({
+      repos,
+      references: REFERENCES,
+      products: PRODUCTS,
+    } satisfies ReposResponse);
   } catch {
     return json({ error: "upstream" }, 502);
   }

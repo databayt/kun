@@ -1,4 +1,4 @@
-import type { Reference, ReferenceGroup } from "./contract";
+import type { Reference, ReferenceGroup, ReferenceProduct } from "./contract";
 
 /**
  * Outside GitHub repos the engine leans on, by shelf. Served as-is by GET /api/machine/repos, which the Repos tab of
@@ -21,6 +21,21 @@ export const REFERENCES: Reference[] = [
     ["resemble-ai/chatterbox", "Narration made on our own machine, in one consented voice", "تعليق صوتي يُولَّد على أجهزتنا بصوت واحد بموافقة صاحبه"],
     ["RustAudio/cpal", "The microphone in Rust, so the talk key works while Kun is hidden", "الميكروفون بلغة Rust، ليعمل مفتاح التحدث وكُن مخفي"],
     ["madsmtm/objc2", "Apple's own screen, window and accessibility calls from Rust", "استدعاء واجهات Apple للشاشة والنوافذ وإمكانية الوصول من Rust"],
+    ["simular-ai/Agent-S", "An open agent that works a computer through its screen; we study how it plans", "وكيل مفتوح يشغّل الحاسوب من خلال شاشته، ندرس طريقته في التخطيط"],
+    ["xlang-ai/OpenCUA", "Open computer-use models and the data they learned from", "نماذج مفتوحة لاستخدام الحاسوب مع البيانات التي تعلّمت منها"],
+    ["bytedance/UI-TARS-desktop", "A desktop agent driven by a model that reads the screen", "وكيل لسطح المكتب يقوده نموذج يقرأ الشاشة"],
+    ["trycua/cua", "Sandboxes and tests where computer-use agents can act safely", "بيئات معزولة واختبارات يعمل فيها وكلاء الحاسوب بأمان"],
+    ["xlang-ai/OSWorld", "The standard test of computer use, for measuring ours", "الاختبار المعتمد لاستخدام الحاسوب، لنقيس به ما لدينا"],
+    ["microsoft/UFO", "A Windows desktop agent; a guide for our Windows computers", "وكيل لسطح مكتب Windows، دليل لنا في أجهزة Windows"],
+    ["pipecat-ai/pipecat", "A voice agent pipeline that shows how the parts of live talk connect", "مسار لبناء وكلاء الصوت يبيّن كيف تتصل أجزاء المحادثة المباشرة"],
+    ["pipecat-ai/smart-turn", "Tells when a speaker has finished; Kun already runs this model", "يعرف متى انتهى المتحدث من كلامه، وكُن يشغّل هذا النموذج بالفعل"],
+    ["livekit/agents", "A framework for realtime voice agents, to compare with our live voice", "إطار لوكلاء الصوت الفوريين، نقارن به المحادثة الصوتية لدينا"],
+    ["kyutai-labs/unmute", "Gives a text model ears and a voice; an open way to do live talk", "يمنح النموذج النصي أذنًا وصوتًا، طريقة مفتوحة للمحادثة المباشرة"],
+    ["cjpais/Handy", "Push-to-talk dictation that stays on the computer; a model for ours", "إملاء بمفتاح التحدث يبقى على الجهاز، نموذج لما نبنيه"],
+    ["k2-fsa/sherpa-onnx", "Speech recognition and voices that run on the device", "التعرّف على الكلام وتوليد الصوت على الجهاز نفسه"],
+    ["FluidInference/FluidAudio", "Fast speech models on Apple chips, for our Mac app", "نماذج كلام سريعة على شرائح Apple، لتطبيقنا على Mac"],
+    ["snakers4/silero-vad", "Detects when someone is speaking; Kun already uses it", "يكتشف متى يتكلم أحد، وكُن يستخدمه بالفعل"],
+    ["anthropics/claude-quickstarts", "Claude's starter projects, including the computer-use demo", "مشاريع Claude التمهيدية، ومنها العرض التجريبي لاستخدام الحاسوب"],
   ]),
   // methods, agents and tools
   ...shelf("agents", [
@@ -99,4 +114,30 @@ export const REFERENCES: Reference[] = [
     ["louislam/uptime-kuma", "Tells us a school's site is down before the school does", "يخبرنا بتوقف موقع المدرسة قبل أن تخبرنا"],
     ["getsentry/sentry", "Turns “the page does not open” into an error we can fix", "يحوّل «الصفحة لا تفتح» إلى خطأ يمكن إصلاحه"],
   ]),
+];
+
+const product = (group: ReferenceGroup, name: string, url: string, en: string, ar: string): ReferenceProduct => ({
+  name,
+  url,
+  note: { en, ar },
+  group,
+});
+
+/** Products and models with no repo to point at; each links to its official page. */
+export const PRODUCTS: ReferenceProduct[] = [
+  product("computer", "ChatGPT voice", "https://help.openai.com/en/articles/20001274-chatgpt-voice",
+    "Talks speech to speech and controls the desktop; the bar for our live voice",
+    "يحادثك صوتًا بصوت ويتحكم في سطح المكتب، وهو المستوى الذي نقيس به صوتنا المباشر"),
+  product("computer", "Claude voice", "https://support.claude.com/en/articles/11101966-use-voice-mode",
+    "Talks turn by turn on Opus or Sonnet; we compare our voice with it",
+    "يحادثك بالتناوب على Opus أو Sonnet، ونقارن به صوتنا"),
+  product("computer", "Jais-ASR", "https://ifm.ai/blog/jais-asr/",
+    "Open Arabic speech model that covers Sudanese; about 12 GB, too big for our laptops",
+    "نموذج مفتوح للكلام العربي يشمل السودانية، حجمه نحو 12 غيغابايت وهو كبير على حواسيبنا المحمولة"),
+  product("computer", "Cohere Transcribe Arabic", "https://huggingface.co/blog/CohereLabs/cohere-transcribe-arabic-07-2026-release",
+    "Open Arabic speech model; a candidate for our dictation",
+    "نموذج مفتوح للكلام العربي، مرشّح للإملاء لدينا"),
+  product("computer", "DeepSeek V4.1 Flash", "https://api-docs.deepseek.com/news/news261214/",
+    "Open weights with computer use; we watch it, as it needs a large server",
+    "أوزان مفتوحة تستخدم الحاسوب، نتابعه لأنه يحتاج إلى خادم كبير"),
 ];
