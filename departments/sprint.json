@@ -13304,12 +13304,14 @@
         {
           "id": "s5-quality-e1",
           "title": "Count the quality pass",
-          "goal": "Signed blocks and caught defects are read from issues"
+          "goal": "Signed blocks and caught defects are read from issues",
+          "issue": "kun#584"
         },
         {
           "id": "s5-quality-e2",
           "title": "Run the pass",
-          "goal": "One block and two repos get a real pass, ending in a person's yes"
+          "goal": "One block and two repos get a real pass, ending in a person's yes",
+          "issue": "hogwarts#671"
         }
       ],
       "stories": [
@@ -13319,7 +13321,8 @@
           "title": "Both numbers can be read",
           "dod": [
             "One snapshot of labelled issues feeds both readers"
-          ]
+          ],
+          "issue": "kun#585"
         },
         {
           "id": "s5-quality-s2",
@@ -13327,7 +13330,8 @@
           "title": "The exams block is signed or blocked",
           "dod": [
             "A qa run and a human signoff exist"
-          ]
+          ],
+          "issue": "hogwarts#672"
         },
         {
           "id": "s5-quality-s3",
@@ -13335,7 +13339,8 @@
           "title": "Security passes stay private",
           "dod": [
             "Findings are in private files; public text holds counts only"
-          ]
+          ],
+          "issue": "hogwarts#675"
         }
       ],
       "tasks": [
@@ -13357,8 +13362,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "kun#587",
+          "state": "open",
           "story": "s5-quality-s1",
           "outcome": "The scorecard shows the number of blocks with a signed QA for tech.quality",
           "scope": "hogwarts: a snapshot job lists issues labelled qa-signoff and qa-blocked in hogwarts and mkan (counts per block and state, no text) into ~/.claude/state/tech/qa.json; a reader counts blocks whose latest issue is a closed signoff. Read the WHY map in readers.mjs first. Read .claude/skills/qa/SKILL.md for the label names and correct them if they differ.",
@@ -13389,8 +13394,8 @@
             "s5-quality-signed-reader"
           ],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "kun#588",
+          "state": "open",
           "story": "s5-quality-s1",
           "outcome": "The scorecard prints caught/all with its interval, or unmeasured with the reason",
           "scope": "hogwarts: write the definition in one paragraph in the card's docs: caught = type:bug issues opened by a QA run or the release gate; all = caught + type:bug issues that carry the report label. Add the counts to the same qa.json and read k/n.",
@@ -13419,8 +13424,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "hogwarts#673",
+          "state": "open",
           "story": "s5-quality-s2",
           "outcome": "One signoff or blocked issue lists each route with pass or fail and a screenshot or log line",
           "scope": "hogwarts: the exams block (src/components/school-dashboard/exams), every route, on a demo school only. It does not fix what it finds and does not approve itself. It ends by opening one qa-signoff or qa-blocked issue. hogwarts#626, #627 and #620 are read in the web sub's task, not here.",
@@ -13450,8 +13455,8 @@
             "s5-quality-qa-exams"
           ],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "hogwarts#674",
+          "state": "open",
           "story": "s5-quality-s2",
           "outcome": "The signoff issue is closed as signed, or kept as blocked with the fixes named",
           "scope": "hogwarts: the signoff is a person's. The pass never approves its own result.",
@@ -13480,8 +13485,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "hogwarts#676",
+          "state": "open",
           "story": "s5-quality-s3",
           "outcome": "A private file lists each finding with severity and file; a public comment says only how many by severity",
           "scope": "hogwarts: dependency audit and the OWASP checks of the security skill. Findings go to ~/.claude/state/security/hogwarts-<date>.md, never to an issue or a commit. Fix nothing. Public text may hold only a count.",
@@ -13510,8 +13515,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "mkan#185",
+          "state": "open",
           "story": "s5-quality-s3",
           "outcome": "A private file lists each finding; a public comment says only how many by severity",
           "scope": "mkan: the same pass on the mkan repo. Findings go to ~/.claude/state/security/mkan-<date>.md only. Fix nothing.",
@@ -13548,7 +13553,8 @@
         {
           "id": "s5-web-e1",
           "title": "Prove the finished work",
-          "goal": "Finished issues are read against their acceptance and counted"
+          "goal": "Finished issues are read against their acceptance and counted",
+          "issue": "hogwarts#677"
         }
       ],
       "stories": [
@@ -13558,7 +13564,8 @@
           "title": "The review queue is cleared by evidence",
           "dod": [
             "10 named issues have a verdict comment: pass or fail, with what was seen"
-          ]
+          ],
+          "issue": "hogwarts#678"
         },
         {
           "id": "s5-web-s2",
@@ -13566,7 +13573,8 @@
           "title": "Accepted and live can be counted",
           "dod": [
             "One snapshot file feeds both numbers"
-          ]
+          ],
+          "issue": "kun#589"
         },
         {
           "id": "s5-web-s3",
@@ -13574,7 +13582,8 @@
           "title": "The owner sees what waits for release",
           "dod": [
             "A plain list of finished hogwarts work not yet in the release object"
-          ]
+          ],
+          "issue": "hogwarts#680"
         }
       ],
       "tasks": [
@@ -13596,8 +13605,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "mkan#186",
+          "state": "open",
           "story": "s5-web-s1",
           "outcome": "Each of the 7 issues has one comment: pass or fail, per acceptance line, with the URL or log that shows it",
           "scope": "mkan: issues #165, #166, #167, #168, #158, #145 and #136. Read only on the live site. Change no code and no label.",
@@ -13627,8 +13636,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "hogwarts#679",
+          "state": "open",
           "story": "s5-web-s1",
           "outcome": "Each of the 3 issues has a pass or fail comment with what a teacher and a student see",
           "scope": "hogwarts: issues #626, #627 and #620 (exam paper and exam not visible, how to create an exam). Use a demo school only. Read only.",
@@ -13658,8 +13667,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "kun#590",
+          "state": "open",
           "story": "s5-web-s2",
           "outcome": "The scorecard prints accepted issues live (count) and days from issue to live (median) for tech.web",
           "scope": "hogwarts: a small job writes ~/.claude/state/tech-live.json (issue, repo, opened, closed, accept verdict seen) for dept:tech web issues of hogwarts, mkan and codebase; two readers in readers.mjs read it with no network. Check what readers.mjs says in its WHY map first.",
@@ -13688,8 +13697,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "hogwarts#681",
+          "state": "open",
           "story": "s5-web-s3",
           "outcome": "One list: commit, issue, what a school sees differently, and whether the issue passed its acceptance",
           "scope": "hogwarts: compare the live release object with main (see hogwarts#565) and list each commit with its issue, in plain words. Read only. Deploy nothing.",
@@ -13719,8 +13728,8 @@
             "s5-web-release-list"
           ],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "hogwarts#682",
+          "state": "open",
           "story": "s5-web-s3",
           "outcome": "The owner has said yes or no to each group of commits",
           "scope": "hogwarts: the production step waits for the owner's yes, and the billing and support SQL in hogwarts#565 is his to approve.",
