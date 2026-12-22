@@ -69,7 +69,10 @@
       ]
     },
     { "text": "شكرا جزيلا", "next": ["chat"], "dept": null },
-    { "text": "لماذا لا يظهر الامتحان للطالب", "next": ["run"], "dept": null }
+    { "text": "لماذا لا يظهر الامتحان للطالب", "next": ["run"], "dept": null },
+    { "text": "use your question tool to ask me tea or coffee, then say which one I picked", "next": ["run", "ask"], "dept": null },
+    { "text": "run node --version and tell me what it prints", "next": ["run"], "dept": null },
+    { "text": "افتح ملف README وأخبرني بساعات العمل", "next": ["run"], "dept": null }
   ],
   "holdout": [
     {

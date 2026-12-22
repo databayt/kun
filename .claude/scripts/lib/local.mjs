@@ -313,7 +313,7 @@ export function talkRequest({ turns, depts, asked = 0 }) {
     [
       "next, one of:",
       "- chat: only a greeting, thanks or small talk.",
-      "- run: one clear, small request, any question about facts, code, numbers or people, or a report that something is broken or missing (the worker looks into it). It needs no question from you and no plan.",
+      "- run: one clear, small request, any question about facts, code, numbers or people, or a report that something is broken or missing (the worker looks into it). It needs no question from you and no plan. A request that names a tool, a file or a command is run too, never chat: the worker has them, so never say that you cannot.",
       ...(left ? [`- ask: a bigger piece of work, and one missing detail would change the result. You may ask ${left} more.`] : []),
       "- ready: a bigger piece of work, and you know enough to plan it, or the person says to start.",
     ].join("\n"),
