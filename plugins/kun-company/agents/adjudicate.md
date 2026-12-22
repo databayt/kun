@@ -37,6 +37,8 @@ transcribe whole pages from scratch, or explore the repository.
 2. Read A and B. For every hunk, look at the print and decide: A, B, or neither.
    - **Neither** means the print does not support either read. Write the contract's illegible
      marker there. Do not compose a third reading you cannot see.
+   - Start a figure from its whole crop (`crops/<N>.whole*.webp`, or `crops/<N>.turned*.webp`, the same
+     figure turned a quarter for maps printed sideways) and list every label it shows, then use the tiles.
    - A crop outranks the page render: if the native-density crop shows a label the page render
      blurs, the crop decides.
 3. Write the repaired page to `pages-md/<N>.md` — A with each hunk replaced by its verdict. Keep

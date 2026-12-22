@@ -140,10 +140,22 @@ def main():
             out = out_dir / f'{n}.img{k}.webp'
             save_webp(pix, out)
             files.append({'file': str(out.relative_to(book)), 'px': [pix.width, pix.height], 'zoom': round(z, 2), 'gain': im['gain']})
+            # A figure that fills much of the page also gets one whole, large crop, and a turned one when it
+            # stands tall: maps are often printed sideways, and small sideways labels read far better upright.
+            if clip.width * clip.height >= 0.15 * page.rect.width * page.rect.height:
+                z = 1900 / max(clip.width, clip.height)
+                turned = clip.height > clip.width
+                m = fitz.Matrix(z, z).prerotate(90) if turned else fitz.Matrix(z, z)
+                pix = page.get_pixmap(matrix=m, clip=clip, alpha=False)
+                out = out_dir / f"{n}.{'turned' if turned else 'whole'}{k}.webp"
+                save_webp(pix, out)
+                files.append({'file': str(out.relative_to(book)), 'px': [pix.width, pix.height], 'zoom': round(z, 2)})
         z = a.tile_width / page.rect.width
         band = page.rect.height / a.tiles
         for k in range(a.tiles):
-            clip = fitz.Rect(page.rect.x0, page.rect.y0 + k * band, page.rect.x1, page.rect.y0 + (k + 1) * band)
+            # Bands overlap, so a label on a seam is whole in one of them (geography p190 and p196 lost names there)
+            lap = band * 0.12
+            clip = fitz.Rect(page.rect.x0, page.rect.y0 + k * band - lap, page.rect.x1, page.rect.y0 + (k + 1) * band + lap) & page.rect
             pix = page.get_pixmap(matrix=fitz.Matrix(z, z), clip=clip, alpha=False)
             out = out_dir / f'{n}.tile{k}.webp'
             save_webp(pix, out)
