@@ -56,8 +56,9 @@ while [ $# -gt 0 ]; do
     shift
 done
 
+ENGINE="${TEXTBOOK_ENGINE:-$REPO/.claude/engine.json}"
 # engine.json → textbook.loop, one value per call
-cfg() { python3 -c "import json,sys;c=json.load(open('$REPO/.claude/engine.json'))['textbook']['loop'];v=c$1;print(' '.join(v) if isinstance(v,list) else v)"; }
+cfg() { python3 -c "import json,sys;c=json.load(open('$ENGINE'))['textbook']['loop'];v=c$1;print(' '.join(v) if isinstance(v,list) else v)"; }
 CUR="$(cfg "['curriculum']")"
 GRADES="$(cfg "['grades']")"
 PAGES_PER_TICK="${PAGES_OVERRIDE:-$(cfg "['pages_per_tick']")}"
@@ -76,7 +77,7 @@ pick() {
         local f="$CATALOG/.work/twins/$CUR-$g.json"
         [ -f "$f" ] || continue
         local p
-        p=$(SUBJ="$SUBJECT_OVERRIDE" LEDGER="$REPO/scripts/textbook/ledger.py" python3 - "$f" "$REPO/.claude/engine.json" "$CATALOG/.work/$CUR/$g" <<'PY'
+        p=$(SUBJ="$SUBJECT_OVERRIDE" LEDGER="$REPO/scripts/textbook/ledger.py" python3 - "$f" "$ENGINE" "$CATALOG/.work/$CUR/$g" <<'PY'
 import json, os, subprocess, sys
 twins = json.load(open(sys.argv[1]))["twins"]
 loop = json.load(open(sys.argv[2]))["textbook"]["loop"]
@@ -90,6 +91,13 @@ def blocked(t):
     twin = os.path.join(work, t["subject"], "textbook.md")
     return subprocess.run([sys.executable, os.environ["LEDGER"], "blocked", t["id"], twin],
                           stdout=subprocess.DEVNULL).returncode == 0
+# engine.json textbook.loop.first: books a person put ahead of the order below, until they land in full.
+for t in twins if not only else []:
+    if t["id"] in loop.get("first", []) and t["pdf"]["locked"] and not blocked(t) \
+            and "blocked by" not in (t.get("twinReason") or "") and not (t["twinGate"] and t.get("coverage") == "full"):
+        why = f"reverify ({t.get('coverage') or 'sample'} → full, {t['pages']} pages)" if t["twinGate"] else f"first ({t['pages']} pages)"
+        print(t["grade"], t["subject"], why)
+        sys.exit(0)
 # A twin of a book whose structure gate fails can never land (catalog gate order book → structure →
 # twin) — transcribing it only spends tokens. Fix the structure first.
 open_ = [t for t in twins if not t["twinGate"] and t["pdf"]["locked"]

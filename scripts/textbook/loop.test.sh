@@ -17,6 +17,10 @@ git config --file "$GIT_CONFIG_GLOBAL" user.name test
 git config --file "$GIT_CONFIG_GLOBAL" user.email test@example.com
 git config --file "$GIT_CONFIG_GLOBAL" init.defaultBranch main
 
+# The real policy, with the "first" list under the test's control.
+engine() { python3 -c "import json,sys;d=json.load(open('$HERE/../../.claude/engine.json'));d['textbook']['loop']['first']=sys.argv[1:];json.dump({'textbook':d['textbook']},open('$T/engine.json','w'))" "$@"; }
+export TEXTBOOK_ENGINE="$T/engine.json"; engine
+
 pass=0; fail=0; OUT=""
 ok() { if eval "$2"; then pass=$((pass + 1)); OUT="$OUT  ✓ $1"$'\n'; else fail=$((fail + 1)); OUT="$OUT  ✗ $1   [$2]"$'\n'; fi; }
 title() { OUT="$OUT$1"$'\n'; }
@@ -141,6 +145,13 @@ ok "it is picked as a re-verify" 'loop --next | grep -q "^g12 alpha reverify"'
 loop --tick --force >/dev/null
 ok "the workflow runs instead of landing the old twin again" '[ -f "$FAKE/claude.log" ] && ! grep -q publish:cdn "$FAKE/pnpm.log"'
 
+title "a book put first"
+new_catalog; engine sd-g12-beta
+ok "it goes ahead of the order" 'loop --next | grep -q "^g12 beta first"'
+staged beta 0; twin "$CATALOG/sd/g12/beta" 0 'coverage: "sample"'
+ok "a sampled twin is still not done" 'loop --next | grep -q "^g12 beta reverify"'
+twin "$CATALOG/sd/g12/beta" 0
+ok "a full twin gives its place back" 'loop --next | grep -q "^g12 alpha "'
 }
 
 stall() {
