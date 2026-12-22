@@ -1,0 +1,176 @@
+{
+  "$comment": "Openings for the chat door's talk operation (kun#570), written 2026-12-22 before any run. `next` lists the turns that are right; `dept` null = any. Tune against dev only; holdout is read, never tuned against.",
+  "dev": [
+    { "text": "I want to generate a video", "next": ["ask"], "dept": "video" },
+    {
+      "text": "make a promo film for the school app aimed at parents in Riyadh, 30 seconds, Arabic, vertical",
+      "next": ["ready", "ask"],
+      "dept": "video"
+    },
+    { "text": "hey", "next": ["chat"], "dept": null },
+    { "text": "thanks, that was great", "next": ["chat"], "dept": null },
+    {
+      "text": "how many schools are in the crm",
+      "next": ["run"],
+      "dept": "sales"
+    },
+    {
+      "text": "fix the typo on the login button, it says Logn",
+      "next": ["run"],
+      "dept": "tech"
+    },
+    { "text": "build a parent portal", "next": ["ask"], "dept": "tech" },
+    {
+      "text": "we need a marketing campaign for the new term",
+      "next": ["ask"],
+      "dept": "marketing"
+    },
+    {
+      "text": "why does the attendance page load slowly",
+      "next": ["run"],
+      "dept": "tech"
+    },
+    {
+      "text": "just start",
+      "next": ["ready"],
+      "dept": "video",
+      "asked": 1,
+      "turns": [
+        {
+          "who": "person",
+          "text": "I want a video about our attendance feature"
+        },
+        { "who": "kun", "text": "A video about attendance. Who is it for?" }
+      ]
+    },
+    { "text": "أريد فيديو", "next": ["ask"], "dept": "video" },
+    { "text": "مرحبا", "next": ["chat"], "dept": null },
+    { "text": "كم مدرسة عندنا في السودان", "next": ["run"], "dept": "sales" },
+    { "text": "ابن لي نظام حجز كامل لمكان", "next": ["ask"], "dept": "tech" },
+    {
+      "text": "صحح كلمة الدخول في زر الصفحة الرئيسية",
+      "next": ["run"],
+      "dept": "tech"
+    },
+    {
+      "text": "نحتاج حملة تسويقية للمدارس في الخليج",
+      "next": ["ask"],
+      "dept": "marketing"
+    },
+    { "text": "صمم بوستر لليوم المفتوح", "next": ["ask"], "dept": "image" },
+    {
+      "text": "ابدأ الآن",
+      "next": ["ready"],
+      "dept": "video",
+      "asked": 1,
+      "turns": [
+        { "who": "person", "text": "أريد فيديو عن الفواتير لأولياء الأمور" },
+        { "who": "kun", "text": "فيديو عن الفواتير. كم مدته؟" }
+      ]
+    },
+    { "text": "شكرا جزيلا", "next": ["chat"], "dept": null },
+    { "text": "لماذا لا يظهر الامتحان للطالب", "next": ["run"], "dept": null }
+  ],
+  "holdout": [
+    {
+      "text": "could you put together a short film on our finance module",
+      "next": ["ask"],
+      "dept": "video"
+    },
+    { "text": "good morning", "next": ["chat"], "dept": null },
+    {
+      "text": "which query on the invoices table is slowest",
+      "next": ["run"],
+      "dept": "tech"
+    },
+    {
+      "text": "rename the button Save to Save changes on the profile page",
+      "next": ["run"],
+      "dept": "tech"
+    },
+    {
+      "text": "research our three biggest competitors in Egypt and turn it into a pricing plan",
+      "next": ["ask", "ready"],
+      "dept": null
+    },
+    { "text": "redesign the whole mobile app", "next": ["ask"], "dept": null },
+    {
+      "text": "one minute",
+      "next": ["ask", "ready"],
+      "dept": "video",
+      "asked": 1,
+      "turns": [
+        { "who": "person", "text": "make a video about the exams block" },
+        { "who": "kun", "text": "A video about exams. How long should it be?" }
+      ]
+    },
+    {
+      "text": "enough questions, go",
+      "next": ["ready"],
+      "dept": null,
+      "asked": 2,
+      "turns": [
+        { "who": "person", "text": "launch a newsletter for school owners" },
+        { "who": "kun", "text": "A newsletter for owners. How often?" },
+        { "who": "person", "text": "monthly" },
+        { "who": "kun", "text": "Which language?" }
+      ]
+    },
+    {
+      "text": "what did we decide about the price for small schools",
+      "next": ["run"],
+      "dept": null
+    },
+    {
+      "text": "write a proposal for a school with 450 students",
+      "next": ["run", "ask"],
+      "dept": "sales"
+    },
+    { "text": "عايز فيلم قصير عن المكتبة", "next": ["ask"], "dept": "video" },
+    { "text": "صباح الخير", "next": ["chat"], "dept": null },
+    { "text": "مين مسؤول عن الدعم الفني اليوم", "next": ["run"], "dept": null },
+    {
+      "text": "غير لون الشعار في صفحة الدخول إلى الأزرق",
+      "next": ["run"],
+      "dept": null
+    },
+    {
+      "text": "نريد تطبيق جديد لأولياء الأمور",
+      "next": ["ask"],
+      "dept": "tech"
+    },
+    {
+      "text": "دقيقة واحدة",
+      "next": ["ask", "ready"],
+      "dept": "video",
+      "asked": 1,
+      "turns": [
+        { "who": "person", "text": "أريد فيديو عن الحضور" },
+        { "who": "kun", "text": "فيديو عن الحضور. كم مدته؟" }
+      ]
+    },
+    {
+      "text": "خلاص ابدأ",
+      "next": ["ready"],
+      "dept": null,
+      "asked": 2,
+      "turns": [
+        { "who": "person", "text": "جهز حملة لبداية العام" },
+        { "who": "kun", "text": "حملة لبداية العام. لأي بلد؟" },
+        { "who": "person", "text": "السعودية" },
+        { "who": "kun", "text": "ما الميزانية؟" }
+      ]
+    },
+    {
+      "text": "كم سعر النظام لمدرسة فيها 300 طالب",
+      "next": ["run"],
+      "dept": "sales"
+    },
+    {
+      "text": "اعمل كاروسيل عن مزايا النظام",
+      "next": ["ask", "ready", "run"],
+      "dept": null
+    },
+    { "text": "الفاتورة لا تفتح في الجوال", "next": ["run"], "dept": "tech" }
+  ]
+}

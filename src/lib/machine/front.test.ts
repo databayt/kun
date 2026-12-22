@@ -364,6 +364,19 @@ describe("talk (kun#570)", () => {
     expect(await setup(reply(talk({ next: "chat" }))).run(said)).toMatchObject({ talk: { next: "chat", question: "", options: [] } });
   });
 
+  it("after a question, start means the plan", async () => {
+    expect(await setup(reply(talk({ next: "run" }))).run({ ...said, asked: 1 })).toMatchObject({ talk: { next: "ready" } });
+    expect(await setup(reply(talk({ next: "run" }))).run(said)).toMatchObject({ talk: { next: "run" } });
+  });
+
+  it("the reply is asked for in the language of the last message", async () => {
+    const { run, calls } = setup(reply(talk()));
+    await run({ op: "talk", text: "أريد فيديو" });
+    await run(said);
+    expect(String(calls[0].system)).toContain("options in Arabic");
+    expect(String(calls[1].system)).toContain("options in English");
+  });
+
   it("a fact with a number nobody said is dropped, a goal with one is refused", async () => {
     expect(await setup(reply(talk({ facts: ["for parents", "lasts 45 seconds"] }))).run(said)).toMatchObject({ talk: { facts: ["for parents"] } });
     expect(await setup(reply(talk({ goal: "A 45 second video" }))).run(said)).toEqual({ ok: false, reason: "bad_reply" });
