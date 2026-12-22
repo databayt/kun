@@ -1,7 +1,7 @@
 /**
  * The chat's front layer on Claude Haiku 5.5 (D-20261207-chat-front-layer-haiku, kun#298).
  *
- * One call places a first message (decide), splits it into steps (split), rewrites it (brief), names its intent lane (intent) or classifies a user report (report). The prompts, schemas and
+ * One call places a first message (decide), splits it into steps (split), rewrites it (brief), names its intent lane (intent), talks it over (talk) or classifies a user report (report). The prompts, schemas and
  * checks are the ones in .claude/scripts/lib/local.mjs: they are what the bench scored, so they are imported, never copied.
  * The client sends words and a choice of job; the department list, the prompts, the schema and the model live here.
  *
@@ -19,11 +19,13 @@ import {
   checkIntent,
   checkReport,
   checkSplit,
+  checkTalk,
   decideMessages,
   decideSchema,
   intentRequest,
   reportRequest,
   splitRequest,
+  talkRequest,
 } from "../../../.claude/scripts/lib/local.mjs";
 import intents from "../../../departments/_shared/intents.json";
 import business from "../../../departments/business/pack.json";
@@ -44,6 +46,7 @@ import {
   type FrontRequest,
   type FrontResponse,
   type FrontStep,
+  type FrontTalk,
 } from "./contract";
 import { findSecrets, redact } from "./redact";
 
@@ -180,7 +183,13 @@ interface Job {
   accept: (value: unknown) => Record<string, unknown> | null;
 }
 
-export function buildJob(op: FrontOp, text: string, dept: string | null, repo: string): Job {
+/** `talk` only: what was said before the text, and how many questions the door has asked. */
+export interface Talked {
+  turns: { who: "person" | "kun"; text: string }[];
+  asked: number;
+}
+
+export function buildJob(op: FrontOp, text: string, dept: string | null, repo: string, talked: Talked = { turns: [], asked: 0 }): Job {
   // local.mjs defaults `dept = null`, which TypeScript reads as the type `null`: the value is a department name or null.
   const known = dept as null;
   if (op === "decide") {
@@ -191,6 +200,18 @@ export function buildJob(op: FrontOp, text: string, dept: string | null, repo: s
       accept: (v) => {
         const decision = checkDecision(v, input) as FrontDecision | null;
         return decision ? { decision, why: String((v as { why?: unknown }).why ?? "") } : null;
+      },
+    };
+  }
+  if (op === "talk") {
+    const input = { turns: [...talked.turns, { who: "person", text }], depts: FRONT_DEPTS, asked: talked.asked };
+    const { messages, schema } = talkRequest(input);
+    return {
+      messages,
+      schema: schema as Schema,
+      accept: (v) => {
+        const talk = checkTalk(v, input) as FrontTalk | null;
+        return talk ? { talk } : null;
       },
     };
   }
@@ -306,12 +327,20 @@ export async function runFront(deps: FrontDeps, login: string, input: FrontReque
 
   if (!frontEnabled(deps.env)) return fail("off");
   if (input.op === "split" && input.text.length > FRONT_SPLIT_TEXT_MAX) return stop("too_long");
-  const text = (deps.scrub ?? defaultScrub)(input.text);
+  const scrub = deps.scrub ?? defaultScrub;
+  const text = scrub(input.text);
   if (text === null) return stop("secret");
+  // The earlier turns go to the model too, so they pass the same check.
+  const turns: Talked["turns"] = [];
+  for (const t of (input.op === "talk" && input.turns) || []) {
+    const clean = scrub(t.text);
+    if (clean === null) return stop("secret");
+    turns.push({ who: t.who, text: clean });
+  }
   const create = deps.create();
   if (!create) return fail("off");
 
-  const job = buildJob(input.op, text, input.dept ?? null, input.repo ?? "kun");
+  const job = buildJob(input.op, text, input.dept ?? null, input.repo ?? "kun", { turns, asked: input.asked ?? 0 });
   const params = buildParams(job);
   const estimate = estimateMicro(bytes(JSON.stringify(params)));
   const now = deps.now().toISOString();

@@ -324,3 +324,55 @@ describe("money", () => {
     expect(fits({ enum: ["a"] }, "A")).toBe(false);
   });
 });
+
+describe("talk (kun#570)", () => {
+  const talk = (o: object = {}) => ({ goal: "A video about the school app", sure: 7, dept: "video", facts: ["for parents"], next: "ask", say: "A video for parents, good.", question: "How long?", options: ["30 seconds", "One minute"], ...o });
+  const said = { op: "talk", text: "I want a video for parents" } as const;
+
+  it("asks one question with its options", async () => {
+    const { run } = setup(reply(talk()));
+    expect(await run(said)).toMatchObject({ ok: true, op: "talk", talk: { next: "ask", dept: "video", question: "How long?", options: ["30 seconds", "One minute"] } });
+  });
+
+  it("the earlier turns reach the model in order, and only for talk", async () => {
+    const { run, calls } = setup(reply(talk()));
+    const turns = [{ who: "person" as const, text: "first words" }, { who: "kun" as const, text: "second words" }];
+    await run({ ...said, turns });
+    const sent = JSON.stringify(calls[0].messages);
+    expect(sent.indexOf("first words")).toBeLessThan(sent.indexOf("second words"));
+    expect(sent.indexOf("second words")).toBeLessThan(sent.indexOf("video for parents"));
+    await run({ op: "decide", turns });
+    expect(JSON.stringify(calls[1])).not.toContain("first words");
+  });
+
+  it("a secret in an earlier turn stops the call", async () => {
+    const { deps, calls } = setup(reply(talk()));
+    const scrub = (t: string) => (t.includes("KEY") ? null : t);
+    const out = await runFront({ ...deps, scrub }, "ali", { ...said, turns: [{ who: "person", text: "KEY" }] });
+    expect(out).toEqual({ ok: false, reason: "secret" });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("after three questions it can only go on", async () => {
+    const { run, calls } = setup(reply(talk({ next: "ready", question: "", options: [] })));
+    expect(await run({ ...said, asked: 3 })).toMatchObject({ ok: true, talk: { next: "ready", question: "" } });
+    expect(JSON.stringify(calls[0].output_config)).not.toContain('"ask"');
+  });
+
+  it("an ask with no question becomes ready, and a chat turn carries no question", async () => {
+    expect(await setup(reply(talk({ question: " " }))).run(said)).toMatchObject({ talk: { next: "ready", options: [] } });
+    expect(await setup(reply(talk({ next: "chat" }))).run(said)).toMatchObject({ talk: { next: "chat", question: "", options: [] } });
+  });
+
+  it("a fact with a number nobody said is dropped, a goal with one is refused", async () => {
+    expect(await setup(reply(talk({ facts: ["for parents", "lasts 45 seconds"] }))).run(said)).toMatchObject({ talk: { facts: ["for parents"] } });
+    expect(await setup(reply(talk({ goal: "A 45 second video" }))).run(said)).toEqual({ ok: false, reason: "bad_reply" });
+  });
+
+  it("the request takes twelve earlier turns at most", () => {
+    const turns = (n: number) => Array.from({ length: n }, () => ({ who: "person", text: "x" }));
+    expect(frontRequestSchema.safeParse({ ...said, turns: turns(12) }).success).toBe(true);
+    expect(frontRequestSchema.safeParse({ ...said, turns: turns(13) }).success).toBe(false);
+    expect(frontRequestSchema.safeParse({ ...said, turns: [{ who: "system", text: "x" }] }).success).toBe(false);
+  });
+});
