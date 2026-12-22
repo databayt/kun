@@ -89,7 +89,7 @@ const SETTLED = {
 phase("Prep");
 const prep = await agent(
   `${HOUSE}Run \`pnpm -s study prep ${BOOK}${ONLY ? ` --only ${ONLY.join(",")}` : ""}\` and return its JSON output exactly. If it fails, return lessons: 0 and no batches.`,
-  { label: "prep", model: "haiku", schema: BATCHES },
+  { label: "prep", model: "haiku", effort: "low", schema: BATCHES },
 );
 if (!prep) return { degraded: true, reason: "prep did not run" };
 const relayed = prep.batches.reduce((n, b) => n + b.lessons.length, 0);
@@ -119,10 +119,10 @@ const checkPrompt = (b, w) =>
 
 const done = await pipeline(
   batches,
-  (b, _x, i) => agent(writePrompt(b), { label: `write ${b.lessons.map((l) => l.key).join(" ")}`, phase: "Write", model: WRITER, schema: WRITTEN, agentType: "general-purpose" }),
+  (b, _x, i) => agent(writePrompt(b), { label: `write ${b.lessons.map((l) => l.key).join(" ")}`, phase: "Write", model: WRITER, effort: "medium", schema: WRITTEN, agentType: "general-purpose" }),
   (w, b) => {
     if (!w || !w.lessons.length) return null;
-    return agent(checkPrompt(b, w), { label: `check ${b.lessons.map((l) => l.key).join(" ")}`, phase: "Check", model: CHECKER, schema: SETTLED, agentType: "general-purpose" }).then((c) => ({ w, c }));
+    return agent(checkPrompt(b, w), { label: `check ${b.lessons.map((l) => l.key).join(" ")}`, phase: "Check", model: CHECKER, effort: "medium", schema: SETTLED, agentType: "general-purpose" }).then((c) => ({ w, c }));
   },
 );
 
@@ -146,7 +146,7 @@ if (!out.partial && !out.degraded) {
   phase("Exams");
   out.exams = await agent(
     `${HOUSE}Run \`pnpm -s study exams ${BOOK}\` and return its last line. If it fails, return FAILED and the message.`,
-    { label: "exams", phase: "Exams", model: "haiku" },
+    { label: "exams", phase: "Exams", model: "haiku", effort: "low" },
   );
   if (!out.exams || /FAILED/.test(out.exams)) out.degraded = true;
 }
