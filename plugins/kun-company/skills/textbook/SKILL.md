@@ -355,6 +355,19 @@ until this runs.** Then record: the book's `structure.json` history if it change
 | `scripts/textbook/land.sh` (kun)                | land + gate + publish one finished twin, 0 tokens                           |
 | `pnpm twins` (catalog)                          | the URL contract, checked; the loop's sensor                                |
 
+## After the twin: lessons, study packs, free links
+
+`pnpm books` (catalog) derives nine stages per book from its files. Once every page is checked (`coverage: full`):
+
+- `pnpm lessons <book> --apply` cuts `lesson.md` files, no AI. Lessons it cannot place wait for a person.
+- **`/textbook study <book>`** = `Workflow({ name: "textbook-study", args: { book: "sd/g12/biology" } })`, then
+  `bash ~/kun/scripts/textbook/land-study.sh sd/g12/biology`. Contract: `catalog/docs/study.md`.
+- **`/textbook materials <book>`** = `Workflow({ name: "textbook-materials", args: { book: "sd/g12/biology" } })`. It ends in
+  `.work/materials/`; only a person approves (`pnpm materials approve <book> <c1>`, or the Kun app). Contract:
+  `catalog/docs/materials.md`. No YouTube key is needed: search is WebSearch on youtube.com, the check is oEmbed.
+- The loop does both for books in `engine.json → textbook.study.books`. A new subject joins on Abdout's word.
+- Measured on biology's first five lessons: a pack ~108k subagent tokens a lesson, links ~72k (cached reads included).
+
 ## Exit gate
 
 A run is reportable only when every page is on disk, the random sample was fully re-read blind,

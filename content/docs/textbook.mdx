@@ -53,9 +53,37 @@ The harness is `.claude/workflows/textbook.js` (Prepare → Transcribe → Assem
 Adjudicate → Persist); the benchmark runner is `.claude/workflows/textbook-bench.js`. Both are
 Workflow-tool scripts: deterministic control flow, agents only where a page has to be read.
 
+## From the PDF to the student
+
+The transcription above is the middle of a longer line. A book moves through nine stages, and each one is
+**read from the files**, never from a status somebody typed (`pnpm books` in the catalog):
+
+| Stage | Proved by | Who can move it |
+| --- | --- | --- |
+| `source` | the PDF is locked by hash | a person finds the book |
+| `edition` | the printed edition, and for grade 12 the edition the ministry's exam guide names | a person, when they disagree |
+| `outline` | `structure.json` matches the book | a person |
+| `transcribe` | every page has its text | the nightly loop |
+| `verify` | every page was read twice and every disagreement settled | the nightly loop |
+| `lessons` | each lesson's text is cut out as `lesson.md`, with no gap or overlap | a script |
+| `study` | every lesson has a checked summary, questions, homework; chapters and the book have summaries and exams | the loop (`textbook-study`) |
+| `materials` | every lesson has its free links, or a person said none is good enough | the loop finds, **a person approves** |
+| `live` | the CDN holds this text | the loop |
+
+**A question is kept only when** its quote is on the page it names and a second model, which saw the lesson but not
+the key, reached the same answer. The contract is `catalog/docs/study.md`.
+
+**A free link is offered only when** it answers today, a second reader says it teaches this lesson at this level, and a
+person approved its chapter. Links only, never copies. Religious subjects are never searched. The rules are in
+`catalog/docs/materials.md`.
+
+**Run it from the Kun app:** R&D → Curriculum. *Books* shows every book's nine stages and starts its next step, puts it
+first, or pauses the loop. *Waiting* holds what needs a person: editions, pages set aside, lessons that could not be
+placed, links to approve. The same from a terminal: `node .claude/scripts/textbook.mjs list`.
+
 ## Predictable URLs
 
-Every subject serves exactly two textbook files, and both are derived from the subject's id — no
+Every subject serves two textbook files, and both are derived from the subject's id — no
 URL fields, no override table, no per-book exception:
 
 ```
@@ -71,6 +99,10 @@ them with `catalogKey` + `catalogUrl`; hogwarts stores only `Subject.pdf` and de
 cd ~/catalog && pnpm twins sd --grade g12 --cdn
 # 25 subjects — pdf 25 · md 25 · vision 8 · twin gate 8 · live 25/25 · md drift 0   (2026-10-10)
 ```
+
+A lesson adds its own files under the book, by its number and nothing else: `…/biology/c3/l4/summary.md`, and beside it
+`lesson.md`, `qbank.json`, `exams.json`, `assignments.json`, `materials.json`. Balqalam's lesson page reads the summary,
+homework and links from there, and shows them only when the summary's title is that lesson's title.
 
 It exits non-zero when a subject lacks either file, or when the CDN disagrees with the repo — on its
 first run it caught biology's adjudicated twin (0.952) sitting unpublished behind the 0.948 copy.
@@ -230,7 +262,10 @@ being asked. One tick:
    verified and adjudicated in the same call
 5. **land** — `scripts/textbook/land.sh` copies, locks, validates and **publishes only when the twin gate
    passes**, reverting otherwise
-6. **tell** — one comment on `databayt/catalog` "textbook loop: sd twins"
+6. **study** — a listed book (`engine.json → textbook.study.books`) whose every page is checked gets its lesson packs,
+   then its free links are searched, before another book opens. A run that adds nothing sets the book aside
+   (`--unblock <id>` tries again)
+7. **tell** — one comment on `databayt/catalog` "textbook loop: sd twins"
 
 It never compares a new agreement with the live one: two random 12-page samples of the same chemistry
 twin scored 0.946 and 0.893 — a coin flip, not a regression. That is also why loop books sample 24.
@@ -313,6 +348,10 @@ a blind baseline. Hence the split: sonnet transcribes, opus re-reads blind and a
 | `skills/textbook/scripts/presets.json`           | cross-book contract clauses by subject kind, evidence-cited       |
 | `scripts/textbook/loop.sh`                       | the nightly loop — sense, pick, stage, run, land, tell            |
 | `scripts/textbook/land.sh`                       | land + twin gate + publish one finished twin, zero tokens         |
+| `.claude/workflows/textbook-study.js`            | lesson packs, exams, chapter summaries                            |
+| `.claude/workflows/textbook-materials.js`        | searches free links; publishes nothing                            |
+| `scripts/textbook/land-study.sh`                 | validate, commit and publish a book's packs and approved links    |
+| `.claude/scripts/textbook.mjs`                   | what the Kun app reads and runs                                   |
 | `pnpm twins` (catalog `scripts/twins.ts`)        | the URL contract, checked — the loop's sensor                     |
 
 Runbook: `.claude/skills/textbook/SKILL.md`. The standard both converters are held to:
