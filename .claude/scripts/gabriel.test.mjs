@@ -10,7 +10,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bodyFp } from "./lib/fingerprint.mjs";
 import { PROMPT_MARK } from "./prompt.mjs";
-import { deadRun, publicText, stoppedWhy, judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { changedBody, deadRun, publicText, stoppedWhy, judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { content: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -487,4 +487,16 @@ test("cli: plan next --json ends with one object, for a step that is ready, a pl
   assert.equal(last({ ...kid1, state: "closed" }).result, "done");
   assert.equal(last({ ...kid1, labels: ["needs-owner"] }).result, "needs-owner");
   assert.deepEqual(JSON.parse(cli(["plan", "stop", "--json", "--", "kun#1"], {}).out), { ok: true, ref: "kun#1" });
+});
+
+test("plan change: a step that has not started gets the change in its issue; one that runs or is done does not", () => {
+  const body = "Do it\n\n## Acceptance\n- [ ] proof\n\n<!-- kun: step=2; repo=kun -->";
+  assert.equal(changedBody(body, "make it short"), "Do it\n\n## Acceptance\n- [ ] proof\n\n## Change from the person\nmake it short\n\n<!-- kun: step=2; repo=kun -->");
+  assert.equal(changedBody("Do it", "x"), "Do it\n\n## Change from the person\nx\n");
+  const child = (number, labels = [], state = "open") => ({ number, repo: "kun", title: "t", state, labels, step: number, body });
+  const change = (n) => JSON.parse(cli(["plan", "change", "--json", "--", "kun#9", String(n), "make", "it", "short"], { children: { "kun#9": [child(1, [], "closed"), child(2), child(3, ["in-progress"])] } }).out);
+  assert.deepEqual(change(2), { ok: true, ref: "kun#2", reason: null });
+  assert.deepEqual(change(1), { ok: false, ref: "kun#1", reason: "closed" });
+  assert.deepEqual(change(3), { ok: false, ref: "kun#3", reason: "running" });
+  assert.deepEqual(change(8), { ok: false, ref: null, reason: "missing" });
 });

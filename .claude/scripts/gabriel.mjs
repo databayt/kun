@@ -30,6 +30,7 @@
 //                                        validated, mandate hits labelled needs-owner)
 //   gabriel plan next <parent> [--json]  run the next unblocked step (max 2 running at once) and judge it at once
 //   gabriel plan stop <step>             a step whose run was killed may run again
+//   gabriel plan change <parent> <n> <text>   a change to a step that has not started, written into its issue
 //   gabriel plan status <parent> [--json] each step: state, dept, lane, blocked-by, evidence
 //   gabriel plan sweep [--dry]          close every plan whose steps are all closed (the maintain tick)
 //   gabriel score [--days N] [--json]    one scorecard for the order chain: gate, runs, steps vs targets
@@ -1260,6 +1261,32 @@ function planStop(flags, ref) {
   console.log(flags.json ? JSON.stringify({ ok, ref: `${p.repo}#${p.n}` }) : `${p.repo}#${p.n} is free to run again`);
 }
 
+// The step's issue with the change in it, above the kun block: the run reads the body, so it sees the change. Pure.
+export function changedBody(body, text) {
+  const add = `## Change from the person\n${text}`;
+  const at = body.search(/<!--\s*kun:/i);
+  return at < 0 ? `${body.trimEnd()}\n\n${add}\n` : `${body.slice(0, at).trimEnd()}\n\n${add}\n\n${body.slice(at)}`;
+}
+
+// "Change step 3 to …" from the chat. Only a step that has not started: a running one has read its issue already.
+function planChange(flags, parentArg, n, text) {
+  const pol = policy();
+  const p = parseRef(parentArg, pol.repo);
+  if (!p || !/^\d+$/.test(String(n)) || !text?.trim()) die('plan change needs the parent, the step and the change: gabriel plan change kun#256 3 "use the short version"');
+  const be = backend(pol, !!flags.dry || !!process.env.GABRIEL_FIXTURE);
+  const end = (o) => console.log(flags.json ? JSON.stringify({ ok: false, ref: null, reason: null, ...o }) : o.ok ? `${o.ref} is changed` : `not changed: ${o.reason}`);
+  const raw = be.children(`${p.repo}#${p.n}`);
+  const kids = raw.map(childMeta);
+  const i = kids.findIndex((c) => c.step === Number(n));
+  if (i < 0) return end({ reason: "missing" });
+  const ref = kids[i].ref;
+  const st = childState(kids[i], new Map(kids.map((c) => [c.ref, c])));
+  if (st === "closed" || st === "running" || st === "review") return end({ ref, reason: st });
+  if (refusePublic({ title: "", body: text })) return end({ ref, reason: "private" });
+  const ok = be.act("edit-body", Number(ref.split("#")[1]), changedBody(raw[i].body || "", text.replaceAll("<!--", "").trim()), kids[i].repo || p.repo);
+  end({ ok, ref, reason: ok ? null : "github" });
+}
+
 // Every plan whose steps are all closed gets the same close `plan status` gives one parent. Run by the
 // maintain tick, so a finished plan closes without anyone asking. It reads issues and closes parents; it
 // never runs a step.
@@ -1564,6 +1591,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       const sub = dash === 0 ? null : rest[0];
       if (sub === "next") planNext(flags, rest[1]);
       else if (sub === "stop") planStop(flags, rest[1]);
+      else if (sub === "change") planChange(flags, rest[1], rest[2], rest.slice(3).join(" "));
       else if (sub === "status") planStatus(flags, rest[1]);
       else if (sub === "sweep") planSweep(flags);
       else planNew(flags, rest.join(" "));
