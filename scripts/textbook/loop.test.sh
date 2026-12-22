@@ -207,7 +207,10 @@ books true false; loop --tick --force >/dev/null
 ok "the pack and the exams are committed" 'git -C "$T/remote.git" ls-tree -r --name-only main | grep -q "$B/c1/l1/summary.md" && git -C "$T/remote.git" ls-tree -r --name-only main | grep -q "$B/exams.json"'
 ok "nothing else in the folder is" '! git -C "$T/remote.git" ls-tree -r --name-only main | grep -q notes.txt'
 ok "it is published and reported" 'grep -q "publish:cdn $B --apply" "$FAKE/pnpm.log" && grep -q "1 of 1 lessons have a checked pack, 9 questions; published" "$FAKE/comments"'
-books true true; rm "$FAKE/claude.log"; loop --study >/dev/null
+echo true > "$FAKE/claude-does"; books true false; loop --study >/dev/null; rm -f "$FAKE/claude.log"; loop --study >/dev/null
+ok "a pack run that adds nothing is not repeated every night" '[ ! -f "$FAKE/claude.log" ]'
+loop --unblock sd-g12-alpha >/dev/null
+books true true; rm -f "$FAKE/claude.log"; loop --study >/dev/null
 ok "a finished book is left alone" '[ ! -f "$FAKE/claude.log" ]'
 facts() { sed -i '' "s/\"stages\"/\"facts\":{\"lessons\":2,\"materials\":$1,\"materialsWaiting\":$2},\"stages\"/" "$FAKE/books.json"; }
 echo 'mkdir -p "$CATALOG/.work/materials/sd/g12/alpha/c1-l2"; echo "[]" > "$CATALOG/.work/materials/sd/g12/alpha/c1-l2/pending.json"' > "$FAKE/claude-does"

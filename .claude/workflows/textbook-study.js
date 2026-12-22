@@ -9,6 +9,7 @@ export const meta = {
     { title: "Write", detail: "sonnet writes from lesson.md only, then repairs what the script drops" },
     { title: "Check", detail: "opus answers blind, compares with the key, corrects the summary; the script settles" },
     { title: "Exams", detail: "pnpm study exams: assembled from the banks by the exam guide's weights" },
+    { title: "Summaries", detail: "chapter and book summaries from the lessons' checked summaries, read by a second model" },
   ],
 };
 
@@ -149,5 +150,32 @@ if (!out.partial && !out.degraded) {
     { label: "exams", phase: "Exams", model: "haiku", effort: "low" },
   );
   if (!out.exams || /FAILED/.test(out.exams)) out.degraded = true;
+
+  phase("Summaries");
+  const KEYS = { type: "object", properties: { dir: { type: "string" }, keys: { type: "array", items: { type: "string" } } }, required: ["dir", "keys"] };
+  const d = await agent(`${HOUSE}Run \`pnpm -s study digest ${BOOK}\` and return its JSON output exactly.`, { label: "digest", phase: "Summaries", model: "haiku", effort: "low", schema: KEYS });
+  if (!d) out.degraded = true;
+  else if (d.keys.length) {
+    const groups = [];
+    for (let i = 0; i < d.keys.length; i += 7) groups.push(d.keys.slice(i, i + 7));
+    const read = await pipeline(
+      groups,
+      (g) =>
+        agent(
+          `${HOUSE}Read docs/study.md, "Chapter and book summaries" and "Rules for whoever writes". In ${d.dir}, for each of ${g.join(", ")}: read <key>.source.md in full and write the summary to <key>.md. Use nothing but the source. Return DONE.`,
+          { label: `write ${g[0]}–${g.at(-1)}`, phase: "Summaries", model: WRITER, effort: "medium", agentType: "general-purpose" },
+        ),
+      (w, g) =>
+        w &&
+        agent(
+          `${HOUSE}You are the second reader. Read docs/study.md, "Chapter and book summaries". In ${d.dir}, for each of ${g.join(", ")}: compare <key>.md with <key>.source.md. Correct <key>.md in place: remove any claim the source does not make, restore a main point that is missing. Return what you changed, one line each, or NOTHING.`,
+          { label: `check ${g[0]}–${g.at(-1)}`, phase: "Summaries", model: CHECKER, effort: "medium", agentType: "general-purpose" },
+        ),
+    );
+    if (read.every(Boolean)) {
+      out.summaries = await agent(`${HOUSE}Run \`pnpm -s study digest ${BOOK} --settle\` and return its last line exactly.`, { label: "save", phase: "Summaries", model: "haiku", effort: "low" });
+      if (!out.summaries || !/"refused":\[\]/.test(out.summaries)) out.degraded = true;
+    } else out.degraded = true; // an unread summary is not saved
+  }
 }
 return out;

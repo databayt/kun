@@ -179,7 +179,8 @@ materials() {  # materials <id> <path>: search free links; nothing is published 
         --model "$MODEL" --dangerously-skip-permissions --max-turns 40 ) >> "$LOG_FILE" 2>&1 || rc=$?
     log "◀ $1: materials, claude exit $rc"
     # A run that finds nothing would take every night's turn: a person looks before it is tried again.
-    [ "$(seen "$@")" -gt "$before" ] || { rc="$rc, nothing found"; ledger block "$1-study" "$CATALOG/$2/textbook.md" "the search for free materials found nothing"; }
+    # One the usage limit cut short (exit not 0) is simply tried again.
+    [ "$rc" != 0 ] || [ "$(seen "$@")" -gt "$before" ] || { rc="$rc, nothing found"; ledger block "$1-study" "$CATALOG/$2/textbook.md" "the search for free materials found nothing"; }
     runs_record textbook "$([ "$rc" = 0 ] && echo ok || echo fail)" "$1 materials"
     report "**$1** · $(date +%F) · searched free materials for the next lessons (exit $rc); they wait in the Kun app, R&D → Curriculum → Waiting"
 }
@@ -193,13 +194,17 @@ study() {  # study <id> <path> <stage>
         return
     fi
     n=$(python3 -c "import json;print(json.load(open('$ENGINE'))['textbook']['study']['max_batches'])")
+    landed() { git -C "$CATALOG" log -1 --format=%H -- "$path"; }; local before; before=$(landed)
     log "▶ $id — lesson pack (up to $n batches)"
     ( cd "$REPO" && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 KUN_JOB=textbook:study "$KUN_CLAUDE" -p "Run the textbook-study workflow now: Workflow({ name: \"textbook-study\", args: { book: \"$path\", maxBatches: $n } }). This is the nightly textbook loop. Wait for the workflow's completion notification, then reply with ONE line: the result's wanted/settled/questions/refused/failed fields. Do not commit, upload or publish — the loop script does that." \
         --model "$MODEL" --dangerously-skip-permissions --max-turns 40 ) >> "$LOG_FILE" 2>&1 || rc=$?
     local out land; out=$(bash "$REPO/scripts/textbook/land-study.sh" "$path" 2>&1); land=$?
     printf '%s\n' "$out" >> "$LOG_FILE"; out=$(printf '%s\n' "$out" | tail -1)
     log "◀ $id: claude exit $rc — $out"
-    if [ "$rc" = 0 ] && [ "$land" = 0 ]; then runs_record textbook ok "$id $out"; else runs_record textbook fail "$id claude exit $rc: $out"; fi
+    if [ "$rc" = 0 ] && [ "$land" = 0 ] && [ "$(landed)" = "$before" ]; then
+        ledger block "$id-study" "$CATALOG/$path/textbook.md" "a lesson pack run added nothing: $out"; out="$out; nothing new, set aside until a person looks"
+        runs_record textbook fail "$id $out"
+    elif [ "$rc" = 0 ] && [ "$land" = 0 ]; then runs_record textbook ok "$id $out"; else runs_record textbook fail "$id claude exit $rc: $out"; fi
     report "**$id** · $(date +%F) · lesson pack
 - $out (claude exit $rc)"
 }
@@ -256,6 +261,10 @@ weekly() {
     # Outside .claude/: a headless session may not write there (protected config path) — the
     # first Sunday run, 2026-10-11, did all the work and could not save it.
     local cand="$STATE/promote-candidates-$week.json" prop="$STATE/promote-proposals-$week.md"
+    # Links die: the ones that are gone leave the lessons before a student finds them.
+    local gone b; gone=$(cd "$CATALOG" && pnpm -s materials recheck --apply 2>&1); log "weekly links: $(printf '%s\n' "$gone" | tail -1)"
+    while IFS= read -r b; do [ -n "$b" ] && bash "$REPO/scripts/textbook/land-study.sh" "$b" >> "$LOG_FILE" 2>&1
+    done < <(git -C "$CATALOG" status --porcelain -- '*/materials.json' | cut -c4- | cut -d/ -f1-3 | sort -u)
     log "▶ weekly promote"
     python3 "$SCRIPTS/textbook-contract.py" --promote "$CATALOG" --presets "$SCRIPTS/presets.json" --out "$cand" >> "$LOG_FILE" 2>&1
     # The same cases as last time would get the same proposals: from W43 to W51 an opus run every Sunday
