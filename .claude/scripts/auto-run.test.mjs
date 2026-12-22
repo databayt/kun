@@ -70,6 +70,11 @@ test("the fence: guards, CI, secrets and big changes go to a person", async () =
   const f = fake({ numstat: "1\t0\t.claude/hooks/x.sh" })
   assert.equal((await go(f)).state, "person")
   assert.ok(!f.log.includes("land"))
+  assert.equal(f.log.filter((x) => x === "again").length, 1)
+  const g = fake()
+  let n = 0
+  g.io.diff = () => ({ diff: "+x", files: ["a"], numstat: n++ ? "1\t0\tsrc/a.ts" : "1\t0\t.github/workflows/ci.yml" })
+  assert.equal((await go(g)).state, "proved") // it undid the fenced change and kept the rest
 })
 test("no room in the plan puts the task back; a broken step still removes the copy", async () => {
   assert.equal((await go(fake({ work: { ok: false, later: true } }))).state, "later")

@@ -56,7 +56,7 @@ export function onlyStamps(diff) {
 export function fenceProblem(numstat, diff = "") {
   const rows = String(numstat ?? "").split("\n").filter(Boolean).map((l) => { const [a, d, ...f] = l.split("\t"); return { file: f.join("\t"), lines: a === "-" ? 0 : Number(a) + Number(d) } })
   const hit = rows.find((r) => /(^|\/)\.env/.test(r.file) || (FENCE.some((p) => r.file.startsWith(p)) && !(r.file === ".claude/engine.json" && onlyStamps(diff))))
-  if (hit) return `only a person may change ${hit.file}`
+  if (hit) return `only a person may change ${hit.file}${hit.file === ".claude/engine.json" ? " (apart from the sync dates)" : ""}`
   if (rows.length > MAX_FILES) return `it changes ${rows.length} files, more than ${MAX_FILES}`
   const n = rows.reduce((s, r) => s + r.lines, 0)
   return n > MAX_LINES ? `it changes ${n} lines, more than ${MAX_LINES}` : null
@@ -125,6 +125,7 @@ export async function finishAuto({ issue, repo, text, blocked = [], io }) {
       if (cmd && !check.ok) { why = "the check failed: " + oneLine(String(check.out).slice(-900), 900); continue }
       const d = io.diff(copy)
       const wall = d.files.length ? fenceProblem(d.numstat, d.diff) : null
+      if (wall && n < TRIES) { why = `${wall}. Undo that change if the task can be finished without it; if it cannot, leave it and say why`; continue }
       if (wall) return { state: "person", attempts: n, why: wall, patch: io.keep(copy), work: w }
       const a = io.review(reviewPrompt({ issue, boxes, result: w.result, comments: io.comments(), diff: d.diff, files: d.files, check }), copy.dir)
       if (a.later) return { state: "later", attempts: n, why: "the reviewer could not run now" }
