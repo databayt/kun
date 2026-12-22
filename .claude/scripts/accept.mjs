@@ -4,6 +4,8 @@
 //
 //   node .claude/scripts/accept.mjs [--repo <r>] [--issue <repo>#<n>] [--dry-run] [--json] [--test]
 //   --auto judges only the finished tasks of the automatic queue (queue + auto + queue:done); sub-tick runs it
+//   --passes closes what passes and leaves every HOLD alone: no comment, no reopening; it lists them for a summary
+//   --skip <repo>,<repo>#<n> leaves those out (a repo, or one issue)
 //   (--issue judges exactly that issue, whatever its labels; with --dry-run it is a read-only probe)
 //
 // Candidates
@@ -158,6 +160,9 @@ export function sameAsLast(comments, body, marker) {
   return !!last && String(last.body).trim() === body.trim();
 }
 
+// Is this issue left out by --skip? An entry is a whole repo or one issue.
+export const isSkipped = (c, list) => String(list || "").split(",").map((x) => x.trim().replace(/^databayt\//, "")).some((x) => x && (x === c.repo || x === `${c.repo}#${c.number}`));
+
 // ── GitHub (read) ───────────────────────────────────────────────────────────
 function gh(args, input) {
   const r = spawnSync("gh", args, { encoding: "utf8", input, timeout: 60000, maxBuffer: 1 << 26 });
@@ -263,6 +268,7 @@ function run(opts) {
   let passes = 0;
   for (const c of candidates(opts.repo, tx.accept?.score_from, opts.only, opts.auto)) {
     const id = `${c.repo}#${c.number}`;
+    if (isSkipped(c, opts.skip)) continue;
     try {
       const f = gather(c);
       if (c.state === "closed") {
@@ -276,7 +282,7 @@ function run(opts) {
       }
       const body = buildVerdict(res, f, tx, t);
       const row = { issue: id, state: c.state, result: res.pass ? "PASS" : "HOLD", missing: res.missing, evidence: res.evidence.map((e) => e.text), posted: false };
-      if (!opts.dryRun) {
+      if (!opts.dryRun && !(opts.passesOnly && !res.pass)) {
         if (c.state === "closed" && !res.pass) {
           tryGh(["issue", "reopen", ...issueArgs(c)]);
           tryGh(["issue", "edit", ...issueArgs(c), "--add-label", "status:review"]);
@@ -356,6 +362,7 @@ function test() {
   ok("HOLD verdict lists what is missing and mentions by name when no account", /\*\*HOLD\*\*/.test(hold) && /- \[ \] no commit/.test(hold) && /Abobaker/.test(hold) && !/@Abobaker/.test(hold));
   ok("verdict_of reads what the ledger reads", verdictOfComments([{ body: pass }], tx.accept.verdict_marker) === "PASS" && verdictOfComments([{ body: hold }], tx.accept.verdict_marker) === "HOLD");
   ok("a HOLD is not posted twice", sameAsLast([{ body: hold }], hold, tx.accept.verdict_marker) && !sameAsLast([{ body: hold }], hold + "x", tx.accept.verdict_marker) && !sameAsLast([], hold, tx.accept.verdict_marker));
+  ok("--skip leaves out a repo or one issue, and nothing that only looks like it", isSkipped({ repo: "bizra", number: 4 }, "bizra,mkan#165") && isSkipped({ repo: "mkan", number: 165 }, "bizra, databayt/mkan#165") && !isSkipped({ repo: "mkan", number: 16 }, "bizra,mkan#165") && !isSkipped({ repo: "mkan", number: 165 }, null));
   ok("a changed HOLD is posted after a PASS-free history", !sameAsLast([{ body: "hello" }], hold, tx.accept.verdict_marker));
   return fails.length === 0;
 }
@@ -366,7 +373,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (argv.includes("--test")) process.exit(test() ? 0 : 1);
   const flag = (n) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : null);
   try {
-    const out = run({ repo: flag("repo"), only: flag("issue"), auto: argv.includes("--auto"), dryRun: argv.includes("--dry-run") });
+    const out = run({ repo: flag("repo"), only: flag("issue"), auto: argv.includes("--auto"), passesOnly: argv.includes("--passes"), skip: flag("skip"), dryRun: argv.includes("--dry-run") });
     if (argv.includes("--json")) console.log(JSON.stringify(out, null, 1));
     else {
       console.log(`accept${out.dryRun ? " (dry run: nothing posted, closed or reopened)" : ""} — ${out.results.length} candidate(s), ${out.results.filter((r) => r.result === "PASS").length} PASS, ${out.results.filter((r) => r.result === "HOLD").length} HOLD, ${out.results.filter((r) => r.result === "skipped").length} skipped`);
