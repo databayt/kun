@@ -173,41 +173,31 @@ archived and never overwritten. The commands are on the [Line](/docs/video/line#
 
 ## Catalog key scheme
 
-Catalog is the one tier whose keys are **persisted in the database** (the
-`thumbnail` / `url` columns; the reader appends `-{size}.webp` to the stored key).
-The scheme must therefore be deterministic, and any change requires a DB backfill.
-Current keys are slug-based and inconsistent:
-`catalog/concepts/g{grade}-{concept}/banner-{size}.webp`,
-`catalog/lessons/{slug}/video/{id}.mp4`,
-`catalog/textbooks/{slug}/textbook.pdf`.
-
-Three candidate schemes:
-
-| Option | Shape | Pros | Cons |
-|--------|-------|------|------|
-| **A. Flat by asset-type** | `catalog/thumbnail/{slug}.webp`, `catalog/textbook/{slug}.pdf` | simple | opaque slug; can't browse by grade/subject; no curriculum dimension |
-| **B. Current slug-based** | `catalog/concepts/{slug}/banner-{size}.webp` | already deployed | inconsistent prefixes; grade+concept encoded ad-hoc; not queryable |
-| **C. Hierarchical by attribute** _(recommended)_ | `catalog/{curriculum}/{grade}/{subject}/{asset}[-{size}].{ext}` | URL reconstructable from DB attributes; browsable; localizes by curriculum; scales to new curricula | requires a one-time DB backfill |
-
-### Recommended — Option C
+Decided and live since 2026-09-27: the repo `databayt/catalog` mirrors the CDN, so a path in the repo **is** the address.
 
 ```
-catalog/{curriculum}/{grade}/{subject}/thumbnail-{sm|md|lg}.webp
-catalog/{curriculum}/{grade}/{subject}/banner-{sm|md|lg}.webp
-catalog/{curriculum}/{grade}/{subject}/textbook.pdf
-catalog/{curriculum}/{grade}/{subject}/lessons/{lesson-slug}/video.mp4
+catalog/<curriculum>/<grade>/<subject>/<file>                 textbook.pdf · textbook.md · structure.json · exams.json · summary.md
+catalog/<curriculum>/<grade>/<subject>/c<N>/<file>            exams.json · summary.md
+catalog/<curriculum>/<grade>/<subject>/c<N>/l<N>/<file>       lesson.md · summary.md · qbank.json · exams.json · assignments.json · materials.json
+catalog/<curriculum>/<grade>/<subject>/pages/<N>.webp         the page images
 ```
 
-Examples: `catalog/sd/g1/math/thumbnail-md.webp` ·
-`catalog/us/g5/science/textbook.pdf` ·
-`catalog/sd/g3/arabic/lessons/intro-letters/video.mp4`.
+Example: `cdn.databayt.org/catalog/sd/g12/biology/c3/l4/summary.md` is chapter 3, lesson 4. The database stores only the
+PDF's key; every other file is its sibling. No address has changed since, and none may.
 
-`curriculum` is the natural top partition (Sudan `sd`, US `us`, … — also the
-Arabic / English split), then grade, then subject. A CDN URL becomes a pure
-function of `(curriculum, grade, subject, assetType, size)` — no opaque slug, the
-helper builds it deterministically, and the catalog can be listed by walking the
-tree. **This is an open decision** (see below) — adopting it means a gated DB
-backfill, so it is the last thing to move.
+**Caching and size** (since 2026-12-22):
+
+| Files | Browser | CloudFront | Stored as |
+|-------|---------|------------|-----------|
+| text (`.md`, `.json`) | 5 minutes | a week, cleared on publish | gzip, with the original md5 as metadata |
+| PDFs and images | a day | a week, cleared on publish | the exact bytes in `assets.lock.json` |
+
+A replaced book therefore reaches everyone within a day; before, a browser kept the old one for a year. Text is gzipped at
+upload because CloudFront does not compress `text/markdown`: biology's text went from 440 KB to 110 KB. Read these files over
+the web address. A direct S3 read returns gzip bytes.
+
+119 text files are older than the repo and still have their first shape, because live apps may read them. `pnpm publish:cdn`
+leaves them alone unless given `--overwrite`.
 
 ## Infrastructure
 
@@ -345,7 +335,6 @@ These are deliberately unresolved until we decide where to build what:
    per-repo copy. The helper is env-driven, so all three yield an identical file.
 2. **Where the crawler lives** and whether to generalize it to airbnb / apple now
    or keep it anthropic-only.
-3. **Catalog key scheme** — confirm Option C
-   (`catalog/{curriculum}/{grade}/{subject}/…`) before the gated DB backfill.
+3. **Catalog key scheme** — decided 2026-09-27, see [above](#catalog-key-scheme)
 4. **Showroom** — whether to ship a gallery page that browses the CDN (vendors /
    shared / catalog) and, if so, in which repo.
