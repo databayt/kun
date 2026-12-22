@@ -4,6 +4,7 @@
 //   { value, asOf, brands? }            a count or an amount
 //   { k, n, asOf, brands? }             a ratio: the scorecard prints k/n with its Wilson interval
 //   { why }                             the source is missing or does not hold the number
+// A reader may also carry `beside(ctx)`: a second, separately dated score printed next to the number, never added to it.
 // `max_h` is how old the data may be before it is shown as stale instead of as a value. `source` is what the card
 // should say. A reader never uses the network and never writes. WHY names the numbers that cannot be read yet, and why.
 import { spawnSync } from "node:child_process"
@@ -92,6 +93,36 @@ const overdueTiers = (c) => {
   return { value, asOf: c.now }
 }
 
+// ── rnd: the exam trend between the last two saved runs, per layer. Layers are never summed or averaged. ─────────────
+const HISTORY = ".claude/state/scorecard-history.jsonl"
+function examTrend(c) {
+  let runs
+  try {
+    runs = fs.readFileSync(path.join(c.home, HISTORY), "utf8").trim().split("\n").slice(-2).map(parse)
+  } catch {
+    return missing("scorecard-history.jsonl")
+  }
+  const [before, now] = runs
+  if (!before?.exam?.layers || !now?.exam?.layers) return { why: "the last two saved runs do not both hold an exam (--save keeps one)" }
+  const moved = []
+  const apart = []
+  for (const [layer, b] of Object.entries(now.exam.layers)) {
+    const a = before.exam.layers[layer]
+    if (!a) continue
+    // a grown bank is no comparison, the same rule as examDrops in scorecard.mjs
+    if (a.total !== b.total) apart.push(`${layer} not comparable (${a.total} -> ${b.total} questions)`)
+    else moved.push(`${layer} ${b.pass > a.pass ? "+" : ""}${b.pass - a.pass} (${a.pass}/${a.total} -> ${b.pass}/${b.total})`)
+  }
+  if (!moved.length) return { why: apart.join(", ") || "the two saved runs share no exam layer" }
+  return { value: `${[...moved, ...apart].join(", ")}, baseline ${before.exam.baseline} -> ${now.exam.baseline}`, asOf: now.at }
+}
+
+// textbook-scores.json, not skill-scores.json: only the textbook bench records a dated assertRate
+function textbookBench(c) {
+  const b = readJson(path.join(c.root, ".claude/memory/textbook-scores.json"))?.benchmark?.current
+  return Number.isFinite(b?.assertRate) && b.date ? `textbook bench ${b.label} assertRate ${(100 * b.assertRate).toFixed(1)}% on ${b.date}` : null
+}
+
 const runway = (c) => {
   const r = readJson(path.join(c.root, ".claude/memory/runway.json"))
   const cash = r?.capital?.amount_usd
@@ -149,6 +180,7 @@ export const READERS = {
   "video/capture.leading": { source: STALE, max_h: DAY, read: staleMedia("video") },
   "rnd.leading": { source: SYNC, max_h: DAY, read: overdueTiers },
   "rnd/benchmark.leading": { source: SYNC, max_h: DAY, read: overdueTiers },
+  "rnd/benchmark.result": { source: `~/${HISTORY} (exam), .claude/memory/textbook-scores.json (bench)`, max_h: 8 * DAY, read: examTrend, beside: textbookBench },
   // the catalog's own twin gate is the definition of "verified"; the scores file only holds the runs behind it
   "rnd/curriculum.result": {
     source: "~/catalog: pnpm gate sd --json (Sudan books with a verified edition, and how many twins pass)",
@@ -204,7 +236,6 @@ export const WHY = {
   "marketing/brand.result": DB,
   "marketing/brand.leading": DB,
   "rnd.result": "no record joins a spec to what shipped",
-  "rnd/benchmark.result": "exam and bench are two scores with no agreed way to add them; the exam has its own column",
   "rnd/curriculum.leading": "the file records unsettled pages after adjudication, not pages waiting for it",
   "sales.leading": "the file holds qualified schools in total, not per week",
   "sales/leads.result": "the only shortlist on file is what is left of two retired waves",

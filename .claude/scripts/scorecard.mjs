@@ -45,6 +45,11 @@ const today = () => {
 // ── one number: measured, stale or unmeasured ────────────────────────────────
 const round = (x) => Math.round(x * 1000) / 1000
 export function metricOf(card, which, unit, ctx, readers = READERS) {
+  const beside = readers[`${unit}.${which}`]?.beside?.(ctx)
+  const metric = readingOf(card, which, unit, ctx, readers)
+  return beside ? { ...metric, beside } : metric
+}
+function readingOf(card, which, unit, ctx, readers) {
   const name = typeof card?.metric?.[which] === "string" ? card.metric[which] : null
   if (!name) return { name: null, value: null, status: "unmeasured", source: null, why: "the card names no such metric" }
   const key = `${unit}.${which}`
@@ -203,7 +208,9 @@ export function build(root, { dept, baseline, aware, date = today(), issues = nu
     ceo.metric.leading = { name: ceo.metric.leading.name, status: "measured", value: totals.green, as_of: now, source: "scorecard.mjs (this table)" }
   }
   const out = units.map(({ drops, jobs, ...u }) => ({ ...u, jobs: { total: jobs.total, red: jobs.red, stale: jobs.stale, keys: jobs.keys, ...(jobs.health === "unknown" ? { health: "unknown" } : {}) } }))
-  return { date, baseline: cur, previous: prev, aware: aware.ok ? "read" : aware.why, coverage: coverageOf(out), units: out, totals }
+  // the whole exam tree's holdout, kept apart by layer, so --save records what the trend is later read from
+  const exam = { baseline: cur, layers: B ? examOf(B, "company") : {} }
+  return { date, baseline: cur, previous: prev, exam, aware: aware.ok ? "read" : aware.why, coverage: coverageOf(out), units: out, totals }
 }
 
 // ── issues: one gh call per repo, counted locally ────────────────────────────
@@ -237,7 +244,7 @@ const short = (s) => String(s).replace(/\s*\(.*$/, "")
 const pc = (x) => `${Math.round(100 * x)}%`
 const valueText = (m) => (m.n === undefined ? String(m.value) : `${m.k}/${m.n} (${pc(m.lo)}-${pc(m.hi)})`)
 const brandText = (m) => (m.brands ? ` [${Object.entries(m.brands).map(([b, v]) => `${b} ${v}`).join(", ")}]` : "")
-const metricText = (m) => `${short(m.name ?? "-")} = ${m.status === "measured" ? valueText(m) + brandText(m) : m.status === "stale" ? `stale (${m.why.split(",")[0]})` : "unmeasured"}`
+const metricText = (m) => `${short(m.name ?? "-")} = ${m.status === "measured" ? valueText(m) + brandText(m) : m.status === "stale" ? `stale (${m.why.split(",")[0]})` : "unmeasured"}${m.beside ? `, beside it: ${m.beside}` : ""}`
 const coverageText = (c) => `numbers: ${c.measured} of ${c.total} measured, ${c.stale} stale, ${c.unmeasured} unmeasured`
 const examText = (e) => {
   const keys = Object.keys(e)
@@ -262,7 +269,7 @@ export function render(r) {
 export function snapshot(r, at) {
   const numbers = {}
   for (const u of r.units) for (const w of ["result", "leading"]) if (u.metric[w].status === "measured") numbers[`${u.id}.${w}`] = valueText(u.metric[w])
-  return { at, coverage: r.coverage, totals: r.totals, numbers }
+  return { at, coverage: r.coverage, totals: r.totals, numbers, exam: r.exam }
 }
 export function compare(now, before) {
   if (!before) return "compare: no saved run yet (--save keeps one)"
@@ -472,6 +479,35 @@ function test() {
     eq(get(r, "alpha").issues, { open: 2 })
     eq(get(r, "ceo").issues, null)
     eq(run().units.every((u) => u.issues === null), true)
+  })
+  const history = (...runs) => {
+    fs.mkdirSync(path.join(root, ".claude/state"), { recursive: true })
+    fs.writeFileSync(path.join(root, ".claude/state/scorecard-history.jsonl"), runs.map((x) => `${JSON.stringify(x)}\n`).join(""))
+  }
+  const saved = (baseline, layers) => ({ at: NOW, exam: { baseline, layers } })
+  const trend = () => metricOf({ metric: { result: "exam and bench score trend" } }, "result", "rnd/benchmark", { root, home: root, now: NOW })
+  t("exam trend: 3/10 then 5/10 reads +2, layers stay apart, the bench sits beside it and is never added", () => {
+    put(".claude/memory/textbook-scores.json", { benchmark: { current: { label: "v1", date: "2026-10-25", assertRate: 0.95 } } })
+    history(saved("A", { match: { pass: 3, total: 10 }, board: { pass: 6, total: 10 } }), saved("B", { match: { pass: 5, total: 10 }, board: { pass: 5, total: 10 } }))
+    const m = trend()
+    eq(m.value, "match +2 (3/10 -> 5/10), board -1 (6/10 -> 5/10), baseline A -> B")
+    eq(m.beside, "textbook bench v1 assertRate 95.0% on 2026-10-25")
+  })
+  t("exam trend: a run saved without an exam or a grown bank gives no number, and the bench still shows", () => {
+    history({ at: NOW }, saved("B", { match: { pass: 5, total: 10 } }))
+    eq([trend().status, trend().value], ["unmeasured", null])
+    ok(trend().beside.includes("95.0%"))
+    history(saved("A", { match: { pass: 3, total: 10 } }), saved("B", { match: { pass: 5, total: 20 } }))
+    eq(trend().status, "unmeasured")
+    ok(trend().why.includes("not comparable"))
+  })
+  t("exam trend: what --save keeps is what the trend reads", () => {
+    const r = run()
+    history(snapshot(run({ baseline: "A" }), NOW), snapshot(r, NOW))
+    eq(snapshot(r, NOW).exam, { baseline: "B", layers: {} })
+    put(".claude/memory/unit-scores.json", { baselines: { A: { date: "2026-12-01", units: { company: { layers: lay({ pass: 3, total: 10 }) } } }, B: { date: "2026-12-02", units: { company: { layers: lay({ pass: 5, total: 10 }) } } } } })
+    history(snapshot(run({ baseline: "A" }), NOW), snapshot(run(), NOW))
+    ok(trend().value.startsWith("department +2 "), trend().value)
   })
   t("read only: the fixture tree is unchanged after a run", () => {
     const snap = () => JSON.stringify(fs.readdirSync(root, { recursive: true }).sort())
