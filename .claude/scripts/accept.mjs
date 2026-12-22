@@ -289,7 +289,8 @@ function run(opts) {
           if (c.state === "open") gh(["issue", "close", ...issueArgs(c), "--reason", "completed"]);
           row.posted = true;
           passes++;
-        } else if (!sameAsLast(f.comments, body, marker)) {
+        } else if (opts.auto && f.ci === "pending") row.why = "CI is still running: judged on a later pass"; // every 15 minutes, so no comment
+        else if (!sameAsLast(f.comments, body, marker)) {
           comment(c, body);
           row.posted = true;
         }
@@ -301,7 +302,7 @@ function run(opts) {
   }
   let proof = null;
   const proofArgs = [path.join(HERE, "ledger.mjs"), "proof", "--write", "--month", new Date().toISOString().slice(0, 7)];
-  if (!opts.dryRun && passes > 0 && opts.only) {
+  if (!opts.dryRun && passes > 0 && (opts.only || opts.auto)) {
     // The proof reads the whole month and takes minutes. Whoever judged one issue (a plan's next step) waits for the verdict only.
     spawn("node", proofArgs, { detached: true, stdio: "ignore" }).unref();
     proof = "started in the background";

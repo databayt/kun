@@ -87,6 +87,9 @@ test("the review counts only boxes that hold with evidence", () => {
   assert.deepEqual(boxesOf(tickAll(body())), ["one", "two"])
   assert.equal((tickAll(body()).match(/\[x\]/g) ?? []).length, 2)
 })
+test("a long title is cut where the phrase can end", () => {
+  assert.equal(landMessage(issue({ title: "R&D: Read the exam trend from the saved scorecard history, with bench beside it", labels: [] }), "kun").split("\n")[0], "chore: read the exam trend from the saved scorecard history")
+})
 test("git for real: the copy starts from GitHub's main, cannot push, and lands as one commit", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "auto-run-"))
   const git = (dir, ...a) => execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim()

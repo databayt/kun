@@ -132,11 +132,13 @@ export async function finishAuto({ issue, repo, text, blocked = [], io }) {
     copy.remove()
   }
 }
+// Cut at a word, and never on a word that leaves the phrase open ("… history, with").
+const shorten = (t) => { let s = t.slice(0, 63).replace(/\s+\S*$/, ""); while (/\s(?:a|an|the|and|or|of|to|in|on|for|from|with|by|at|its|is)$/i.test(s)) s = s.replace(/\s+\S+$/, ""); return s.replace(/[\s,;:–—-]+$/, "") }
 export const landMessage = (issue, repo) => {
   const type = { bug: "fix", docs: "docs", refactor: "refactor", feature: "feat" }[(issue.labels ?? []).find((l) => l.startsWith("type:"))?.slice(5)] ?? "chore"
   const what = oneLine(issue.title.replace(/^[A-Za-z&]+:\s+/, ""), 200)
   const t = what.charAt(0).toLowerCase() + what.slice(1)
-  return `${type}: ${t.length > 64 ? t.slice(0, 63).replace(/\s+\S*$/, "") : t}\n\n${what}\n\nA sprint task done by the automatic queue in its own copy: its check passed\nand a separate reviewer agreed before this landed.\n\nRefs databayt/${repo}#${issue.number}\n\nCo-Authored-By: Claude <noreply@anthropic.com>`
+  return `${type}: ${t.length > 64 ? shorten(t) : t}\n\n${what}\n\nA sprint task done by the automatic queue in its own copy: its check passed\nand a separate reviewer agreed before this landed.\n\nRefs databayt/${repo}#${issue.number}\n\nCo-Authored-By: Claude <noreply@anthropic.com>`
 }
 
 // ── the real side effects ──────────────────────────────────────────────────
