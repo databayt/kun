@@ -1,31 +1,34 @@
 {
   "login": "samia",
+  "github": "samyaway6-code",
   "name": "Samia",
   "os": "windows",
   "driver": "claude",
   "department": "rnd",
   "departments": [
     "rnd",
+    "tech",
+    "business",
+    "sales",
+    "marketing",
     "video",
-    "image"
+    "image",
+    "support"
   ],
   "repos": [
     "kun",
     "hogwarts",
+    "mkan",
+    "codebase",
+    "catalog",
+    "bizra",
     "machine"
   ],
   "access": {
     "code": "write",
     "workspace": "write",
-    "catalog": "profile",
-    "engine": false
+    "catalog": "all",
+    "engine": true
   },
-  "secrets": [],
-  "hidden": [
-    "skill:funnel",
-    "skill:social",
-    "skill:measure",
-    "skill:record",
-    "skill:edit"
-  ]
+  "secrets": []
 }

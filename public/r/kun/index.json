@@ -6381,21 +6381,26 @@
       "name": "samia",
       "type": "kun:machine",
       "title": "Samia",
-      "description": "windows machine · rnd, video, image · code read",
+      "description": "windows machine · rnd, tech, business, sales, marketing, video, image, support · code write",
       "keywords": [],
       "dependencies": [
         "pack:rnd",
+        "pack:tech",
+        "pack:business",
+        "pack:sales",
+        "pack:marketing",
         "pack:video",
-        "pack:image"
+        "pack:image",
+        "pack:support"
       ],
       "files": [
         {
           "path": "machines/samia.json",
           "target": "machines/samia.json",
-          "sha256": "deac27e887c4c16bdeb510e7aaf5201fbbb1f9f16b97459a4be0072ddf329d19"
+          "sha256": "d6ff0a0247ea1ea40f70df56cee20a1577aad404b331958f12446a1f27eaef19"
         }
       ],
-      "version": "74e10974ba5b03c3fcbcff6e3950a2ce5aed3288883073923888951453ebf161"
+      "version": "b02915a2f975ef334196368c0a088eaa87b5352d5e3d73e5fb3a6465bf0c5f88"
     },
     {
       "id": "machine:sedon",

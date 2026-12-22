@@ -56,8 +56,8 @@
     {
       "login": "samia",
       "name": "Samia",
-      "departments": ["rnd", "video", "image"],
-      "github": null,
+      "departments": ["rnd", "tech", "business", "sales", "marketing", "video", "image", "support"],
+      "github": "samyaway6-code",
       "lead_of": ["rnd", "content", "voiceover", "curriculum"]
     },
     {

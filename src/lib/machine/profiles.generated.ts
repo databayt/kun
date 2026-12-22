@@ -183,21 +183,30 @@ export const MACHINE_PROFILES = [
   },
   {
     "login": "samia",
-    "github": "",
+    "github": "samyaway6-code",
     "name": "Samia",
     "os": "windows",
     "department": "rnd",
     "departments": [
       "rnd",
+      "tech",
+      "business",
+      "sales",
+      "marketing",
       "video",
-      "image"
+      "image",
+      "support"
     ],
     "repos": [
       "kun",
       "hogwarts",
+      "mkan",
+      "codebase",
+      "catalog",
+      "bizra",
       "machine"
     ],
-    "catalog": "profile",
+    "catalog": "all",
     "engine": false,
     "salesRun": false,
     "leadOf": [
