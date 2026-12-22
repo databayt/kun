@@ -295,6 +295,88 @@ routine can't edit fleet surfaces without an approved row, so every material ite
 | API version `2026-10-21` + TypeScript SDK 1.0.0 (breaking, now Apache-2.0) | DECIDE | kun/hogwarts pin `^0.68.0`, mkan `^0.137.0`. Caret ranges keep them on 0.x, so there's no forced move. Any bump goes through `/package` |
 | Usage and Cost Analytics API (beta); Claude Tag API (Enterprise) | TRACK | Console/Enterprise only — kun is subscription-only |
 
+## Re-benchmark 2026-12-22 — anthropic and self tiers (CHANGELOG 2.1.317 → 2.1.355)
+
+Proposals only (kun#576, D = behaviour change, M = mechanical). Nothing here is applied. "Adopt now" is a
+recommendation. `CL x` = [Claude Code CHANGELOG](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
+version x; `API d` = [API release notes](https://platform.claude.com/docs/en/release-notes/api) dated d.
+Self items cite `~/.claude/state/findings.json` (finding id), `~/.claude/logs/` and the run ledger.
+
+Coverage: of the changelog, the Added, Changed, Removed and Deprecated lines were read, not every Fixed line.
+The blog listing was read to page 1. [What's new](https://code.claude.com/docs/en/whats-new) has nothing after Sep 11.
+[News](https://www.anthropic.com/news) and the [blog](https://claude.com/blog) show no plan, limit or billing change in range.
+
+### anthropic — adopt now
+
+| Item | Source | Would change | Kind |
+| --- | --- | --- | --- |
+| The `opus` and `sonnet` aliases now mean Opus 5.6 and Sonnet 5.6, and headless runs on 12-22 already answered on them | CL 2.1.354 · API 2026-12-21 · [launch](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6) | `engine.json` `model`, `model_label`, the "2x Sonnet 5" note; the model line in `.claude/CLAUDE.md`, which is now false | M |
+
+### anthropic — propose
+
+| Item | Source | Would change | Kind |
+| --- | --- | --- | --- |
+| Fallback chain still `claude-opus-5 → claude-sonnet-5-5` | CL 2.1.354 | `settings.json`, `settings-windows.json`, `engine.json` `fallback_models` | D |
+| Saved effort for 5.5 does not carry to 5.6, which starts at medium. This Mac has no per-model entry for 5.6; it has a top-level `effortLevel: high`; effective effort not verified | CL 2.1.354 | Set the main-loop effort on purpose (`/effort`) | D |
+| New models, so the harness audit is due (also still owed from 11-01) | CL 2.1.335 (`/claude-api harness-audit`) · sync skill §3.5 | One attended run of it and `/doctor prompt-audit`; retire scaffolds | D |
+| Some multi-value `--allowedTools` lists now stop the launch. No failure from this seen here | CL 2.1.333 | One joined string in `scripts/seek/*.ts`, `drain-drafts.sh`, `refill-queue.sh` | M |
+| `MEMORY.md` is no longer presented as instructions to follow exactly | CL 2.1.348 | Move the strict rules held only in memory into CLAUDE.md or rules | D |
+| Auto-compact default is near 400K on most 1M models; context averages 218K a turn against a 150K target | CL 2.1.334 · self (aware) | Set `/autocompact` lower | D |
+| Accept-edits mode asks before every `mv`. `scripts/reports/fix.mjs` runs in that mode; not tested | CL 2.1.340 | An allow rule for `mv` if its fix runs need it | D |
+| Opus 5.6 needs 30-day data retention unless the organisation is eligible for zero retention, and sessions can read client data | CL 2.1.354 · API 2026-12-21 | Owner decides: stay on the `opus` alias or pin 5.5 | D |
+| A hook's `"decision": "block"` now holds in more cases; `block-guard.sh` prints it | CL 2.1.326 | Check that it blocks no more than meant | D |
+| Minimum version is 2.1.299; the 5.6 models arrived in 2.1.354 | CL 2.1.354 | `min_claude_code_version` | D |
+
+### anthropic — ignore (no action)
+
+| Item | Source | Why |
+| --- | --- | --- |
+| Sonnet 4.5 retired, Opus 4.5 retires 2027-01-22, Opus 4.8 fast mode removed | API 2026-11-30, 11-23 | No such ID found in `src/` or `scripts/` of the seven repos searched |
+| `CLAUDE_CONFIG_DIR` set stops `~/.claude` instructions loading | CL 2.1.347 | The free and `d` lanes already link `CLAUDE.md` and rules into their config dir |
+| Fable 5.2 | CL 2.1.321 · API 2026-11-09 | `escalate` uses the `fable` alias |
+| `subagentStatusLine` removed; plugin `agent` setting deprecated | CL 2.1.323 | Not set in kun settings |
+| Self-paced `/loop` ends if a turn does not reschedule; scheduled tasks ask before a skill with `allowed-tools` | CL 2.1.319, 2.1.325 | No `/loop` run found in kun's scripts; kun loops run on launchd |
+| Code Mode, mods, self-hosted runner, gateway and cloud-provider changes | CL 2.1.317–355 | Not used |
+| Subagent concurrency 20 → 64 | CL 2.1.352 | No load problem measured |
+| Auto mode's built-in safety check is being replaced by a server-side one; `-p` exits 1 when an action cannot be checked | CL 2.1.337, 2.1.339 | Watch the run ledger |
+
+### self — adopt now
+
+| Item | Source | Would change | Kind |
+| --- | --- | --- | --- |
+| **The Monday routine has not run a model since at least 11-30.** `<title>` sits in unescaped quotes inside the prompt in `scripts/captain/weekly.sh`, so bash reads it as a redirect and the prompt is empty. Reproduced here: 0 bytes, and non-empty with the quotes escaped | `captain-weekly-launchd.err` ("title: No such file"), logs 11-30 → 12-21, finding `5c532bc5`, commit 2073bdd | Escape the four quotes. This restarts a weekly Opus run that commits and pushes | D |
+| Engine counts drifted: skills 106→109, mcp 31→33, user-agents 86→94, user-skills 109→114 | findings `a16b23f7` `11738c36` `86b74425` `4ddffe56` | `engine.json` `counts` | M |
+| The kun auto-memory index is 24.2K of a 25KB load limit, past which it is cut | CL 2.1.354 (warning) · file size | Shorten `MEMORY.md` lines | M |
+
+### self — propose
+
+| Item | Source | Would change | Kind |
+| --- | --- | --- | --- |
+| `support:ingest` cannot open the WhatsApp database ("authorization denied"), 85 failed runs since 12-15 | run ledger | A person grants macOS access, or the job is paused | D, needs a person |
+| TikTok jobs fail repeatedly (`tt:inbox failed`, `0/1 posted`, day slot): 328 runs since 11-09, 40 since 12-15. Cause not diagnosed | run ledger | Diagnose in the owning repo, or pause the jobs | D |
+| 32 skills never invoked, 12.5K listing chars; approved in chat 11-02 and still `proposed` | finding `f1290111` | Retire or merge them | D |
+| Session prefix 105K tokens against a 60K target | finding `acea1a1a` | Trim skill listing and instructions | D |
+| Dispatch bench 50 days old, baseline stale | findings `511a3479` `1d1562d2` | One run, about 2.8M tokens, on the owner's word | D (spend) |
+| 18 skills or agents have no `when_to_use` (baseline 4) | finding `5a4ee56f` | Add frontmatter | M |
+
+### self — ignore (no action)
+
+| Item | Source | Why |
+| --- | --- | --- |
+| 52 headless runs answered on Fable | run ledger, 12-01 → 12-12 | Stopped after the advisor was pinned (caad78c); none since 12-12 |
+| 26 runs refused for a payment past due | run ledger, 12-05 → 12-07 | Not recurred |
+| 182 `seek:ats` failures | run ledger, finding `a9806efd` | All 12-01 → 12-04 |
+
+### stack — headline check only (`sync.stack` not stamped)
+
+| Item | Source | Call |
+| --- | --- | --- |
+| Next.js security releases: two critical on 10-14, two high on 12-15, patched in 16.5.2 and 15.5.31 | [10-14](https://nextjs.org/blog/nextjs-security-update-october-14-2026) · [12-15](https://nextjs.org/blog/december-2026-security-release) | Adopt now: check every product against the patched versions, via `/package` (D) |
+| Hogwarts admission classify and receipt extraction pin `claude-3-5-sonnet-20241022`, retired 2025-10-28 | [model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations) | Adopt now (D); live use not verified |
+| Next.js 16.5; webpack support ends in 17 | [16.5](https://nextjs.org/blog/next-16-5) · [webpack](https://nextjs.org/blog/deprecating-webpack-support-as-nextjs-moves-to-turbopack) | Propose 16.5 (D); no `webpack` dependency in the product manifests checked |
+| TypeScript 7.1 | [announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/) | Propose for the next stack sweep; notes not read |
+| Prisma 8 release candidates; AI Elements to be deprecated | [rc.29](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.29) · [shadcn](https://ui.shadcn.com/docs/changelog/2026-10-ai-elements) | Ignore until stable |
+
 ## Adoption log
 
 - **2026-11-01** — Abdout approved three Engine-decisions rows in chat (`yes b25ab2ca eaccc380 14f29841`):
