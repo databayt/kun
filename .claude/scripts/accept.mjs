@@ -2,7 +2,7 @@
 // accept.mjs — the accept loop (databayt/kun#214). Closes an issue as completed only when the
 // evidence holds, leaves a verdict comment naming each piece, and lets the ledger score it.
 //
-//   node .claude/scripts/accept.mjs [--repo <r>] [--issue <repo>#<n>] [--dry-run] [--json] [--test]
+//   node .claude/scripts/accept.mjs [--repo <r>] [--issue <repo>#<n>[,…]] [--dry-run] [--json] [--test]
 //   --auto judges only the finished tasks of the automatic queue (queue + auto + queue:done); sub-tick runs it
 //   --passes closes what passes and leaves every HOLD alone: no comment, no reopening; it lists them for a summary
 //   --skip <repo>,<repo>#<n> leaves those out (a repo, or one issue)
@@ -31,10 +31,11 @@
 // exactly what is missing, posted only when it differs from the last verdict (no spam); the issue
 // stays open. Points mint only after the challenge window, or at once when a lead who is not
 // the contributor labels accepted-by:<lead> (ledger.mjs scoreIssues).
-import { spawn, spawnSync } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { parentRefOf, verdictOfComments } from "./ledger.mjs";
 import { isProvedReceipt } from "./lib/auto-run.mjs";
 
@@ -170,27 +171,53 @@ function gh(args, input) {
   return r.stdout;
 }
 const api = (p, ...more) => JSON.parse(gh(["api", "-X", "GET", p, "-F", "per_page=100", ...more]) || "null");
+// The same read without blocking: judging an issue is mostly waiting for GitHub, so a few are read at once.
+const execFileP = promisify(execFile);
+async function read(p) {
+  try {
+    const { stdout } = await execFileP("gh", ["api", "-X", "GET", p, "-F", "per_page=100"], { encoding: "utf8", timeout: 60000, maxBuffer: 1 << 26 });
+    return JSON.parse(stdout || "null");
+  } catch (e) {
+    throw new Error(`gh api: ${String(e.stderr || e.message || "failed").trim().split("\n")[0]}`);
+  }
+}
 const defaults = new Map();
 function defaultBranch(repo) {
-  if (!defaults.has(repo)) defaults.set(repo, api(`repos/${ORG}/${repo}`).default_branch);
+  if (!defaults.has(repo)) defaults.set(repo, read(`repos/${ORG}/${repo}`).then((r) => r.default_branch));
   return defaults.get(repo);
 }
+// At most `n` at a time, results in the order asked. A failure is returned as { error }, never thrown.
+export async function pooled(list, n, fn) {
+  const out = new Array(list.length);
+  let next = 0;
+  const lane = async () => {
+    while (next < list.length) {
+      const i = next++;
+      try {
+        out[i] = await fn(list[i]);
+      } catch (error) {
+        out[i] = { error };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(n, list.length) }, lane));
+  return out;
+}
 // Is the commit part of the default branch's history?
-function onDefault(repo, sha) {
+async function onDefault(repo, sha) {
   try {
-    const c = api(`repos/${ORG}/${repo}/compare/${sha}...${defaultBranch(repo)}`);
+    const c = await read(`repos/${ORG}/${repo}/compare/${sha}...${await defaultBranch(repo)}`);
     return c.status === "ahead" || c.status === "identical";
   } catch {
     return false;
   }
 }
 
-function gather(c) {
+async function gather(c) {
   const t = tax();
   const machine = t.ledger?.machine || ["dispatch", "long", "queue", "standing"];
   const base = `repos/${ORG}/${c.repo}/issues/${c.number}`;
-  const comments = api(`${base}/comments`);
-  const timeline = api(`${base}/timeline`);
+  const [comments, timeline] = await Promise.all([read(`${base}/comments`), read(`${base}/timeline`)]);
   const seen = new Set();
   const commits = [];
   const children = [];
@@ -208,16 +235,18 @@ function gather(c) {
       if (pr === `${c.repo}#${c.number}`) children.push(`${(src.repository_url || "").split("/").pop()}#${src.number}`);
     }
   }
-  const good = commits.filter((k) => onDefault(k.repo, k.sha)).slice(-10);
+  const landed = [];
+  for (const k of commits) landed.push(await onDefault(k.repo, k.sha));
+  const good = commits.filter((_, i) => landed[i]).slice(-10);
   let ci = "none";
   if (good.length) {
     const last = good[good.length - 1];
     try {
-      const stateOf = (sha) => ciState(api(`repos/${ORG}/${last.repo}/commits/${sha}/status`), api(`repos/${ORG}/${last.repo}/commits/${sha}/check-runs`));
-      ci = stateOf(last.sha);
+      const stateOf = async (sha) => ciState(...(await Promise.all([read(`repos/${ORG}/${last.repo}/commits/${sha}/status`), read(`repos/${ORG}/${last.repo}/commits/${sha}/check-runs`)])));
+      ci = await stateOf(last.sha);
       if (ci === "cancelled") {
-        const newest = api(`repos/${ORG}/${last.repo}/commits?per_page=50`).map((x) => x.sha);
-        ci = supersededCi(ci, newest.slice(0, Math.max(0, newest.indexOf(last.sha))).reverse().slice(0, 8).map(stateOf));
+        const newest = (await read(`repos/${ORG}/${last.repo}/commits`)).map((x) => x.sha);
+        ci = supersededCi(ci, await Promise.all(newest.slice(0, Math.max(0, newest.indexOf(last.sha))).reverse().slice(0, 8).map(stateOf)));
       }
     } catch {
       ci = "none";
@@ -228,9 +257,11 @@ function gather(c) {
 
 function candidates(onlyRepo, from, only = null, autoOnly = false) {
   if (only) {
-    const [repo, n] = only.replace(/^databayt\//, "").split("#");
-    const i = api(`repos/${ORG}/${repo}/issues/${n}`);
-    return [{ repo, number: Number(n), title: i.title, labels: names(i), body: i.body || "", assignees: i.assignees || [], state: i.state, url: i.html_url, closedAt: i.closed_at }];
+    return only.split(",").map((ref) => {
+      const [repo, n] = ref.trim().replace(/^databayt\//, "").split("#");
+      const i = api(`repos/${ORG}/${repo}/issues/${n}`);
+      return { repo, number: Number(n), title: i.title, labels: names(i), body: i.body || "", assignees: i.assignees || [], state: i.state, url: i.html_url, closedAt: i.closed_at };
+    });
   }
   const out = [];
   const raw = JSON.parse(gh(["search", "issues", "--owner", ORG, "--state", "open", "--label", "status:review", ...(autoOnly ? ["--label", "queue", "--label", "auto", "--label", "queue:done"] : []), "--limit", "200", "--json", "repository,number,title,labels,body,assignees,state,url"]) || "[]");
@@ -260,17 +291,20 @@ const tryGh = (args) => {
   }
 };
 
-function run(opts) {
+async function run(opts) {
   const tx = tax();
   const t = team();
   const marker = tx.accept?.verdict_marker || "<!-- kun:accept-verdict -->";
   const results = [];
   let passes = 0;
-  for (const c of candidates(opts.repo, tx.accept?.score_from, opts.only, opts.auto)) {
+  // Reads run five at a time; judging and every write stay one by one, in order.
+  const list = candidates(opts.repo, tx.accept?.score_from, opts.only, opts.auto).filter((c) => !isSkipped(c, opts.skip));
+  const facts = await pooled(list, 5, gather);
+  for (const [n, c] of list.entries()) {
     const id = `${c.repo}#${c.number}`;
-    if (isSkipped(c, opts.skip)) continue;
     try {
-      const f = gather(c);
+      const f = facts[n];
+      if (f.error) throw f.error;
       if (c.state === "closed") {
         // judged already (a verdict exists) or not closed by a commit: leave it alone
         if (verdictOfComments(f.comments, marker, tx.accept?.verdict_authors) || !f.closedByCommit) continue;
@@ -320,7 +354,7 @@ function run(opts) {
 }
 
 // ── tests ───────────────────────────────────────────────────────────────────
-function test() {
+async function test() {
   const fails = [];
   const ok = (name, c) => {
     console.log(`${c ? "ok  " : "FAIL"} ${name}`);
@@ -363,6 +397,16 @@ function test() {
   ok("verdict_of reads what the ledger reads", verdictOfComments([{ body: pass }], tx.accept.verdict_marker) === "PASS" && verdictOfComments([{ body: hold }], tx.accept.verdict_marker) === "HOLD");
   ok("a HOLD is not posted twice", sameAsLast([{ body: hold }], hold, tx.accept.verdict_marker) && !sameAsLast([{ body: hold }], hold + "x", tx.accept.verdict_marker) && !sameAsLast([], hold, tx.accept.verdict_marker));
   ok("--skip leaves out a repo or one issue, and nothing that only looks like it", isSkipped({ repo: "bizra", number: 4 }, "bizra,mkan#165") && isSkipped({ repo: "mkan", number: 165 }, "bizra, databayt/mkan#165") && !isSkipped({ repo: "mkan", number: 16 }, "bizra,mkan#165") && !isSkipped({ repo: "mkan", number: 165 }, null));
+  let most = 0;
+  let busy = 0;
+  const got = await pooled([30, 5, 1, 10], 2, async (ms) => {
+    most = Math.max(most, ++busy);
+    await new Promise((done) => setTimeout(done, ms));
+    busy--;
+    if (ms === 1) throw new Error("no");
+    return ms;
+  });
+  ok("reads are pooled: in order, never more than asked, a failure stays with its own issue", most === 2 && got[0] === 30 && got[1] === 5 && got[2].error.message === "no" && got[3] === 10);
   ok("a changed HOLD is posted after a PASS-free history", !sameAsLast([{ body: "hello" }], hold, tx.accept.verdict_marker));
   return fails.length === 0;
 }
@@ -370,10 +414,10 @@ function test() {
 // ── main ────────────────────────────────────────────────────────────────────
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
-  if (argv.includes("--test")) process.exit(test() ? 0 : 1);
+  if (argv.includes("--test")) process.exit((await test()) ? 0 : 1);
   const flag = (n) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : null);
   try {
-    const out = run({ repo: flag("repo"), only: flag("issue"), auto: argv.includes("--auto"), passesOnly: argv.includes("--passes"), skip: flag("skip"), dryRun: argv.includes("--dry-run") });
+    const out = await run({ repo: flag("repo"), only: flag("issue"), auto: argv.includes("--auto"), passesOnly: argv.includes("--passes"), skip: flag("skip"), dryRun: argv.includes("--dry-run") });
     if (argv.includes("--json")) console.log(JSON.stringify(out, null, 1));
     else {
       console.log(`accept${out.dryRun ? " (dry run: nothing posted, closed or reopened)" : ""} — ${out.results.length} candidate(s), ${out.results.filter((r) => r.result === "PASS").length} PASS, ${out.results.filter((r) => r.result === "HOLD").length} HOLD, ${out.results.filter((r) => r.result === "skipped").length} skipped`);
