@@ -20,7 +20,8 @@
     "code": "read",
     "workspace": "write",
     "catalog": "profile",
-    "engine": false
+    "engine": false,
+    "sales": "run"
   },
   "secrets": [
     "TWENTY_API_KEY",
@@ -28,7 +29,6 @@
     "OPENROUTER_API_KEY"
   ],
   "hidden": [
-    "skill:funnel",
     "skill:social",
     "skill:measure",
     "skill:record",

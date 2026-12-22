@@ -79,7 +79,7 @@ export const MACHINE_PROFILES = [
     ],
     "catalog": "profile",
     "engine": false,
-    "salesRun": false,
+    "salesRun": true,
     "leadOf": [
       "sales",
       "support",
