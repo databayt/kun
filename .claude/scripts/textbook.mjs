@@ -95,6 +95,7 @@ async function list() {
   const books = d.books.map((b) => ({
     ...b,
     first: first.includes(b.id),
+    fixed: (engine().loop?.first ?? []).includes(b.id),
     step: stepOf(b, study),
     person: readJson(work("ledger", `${b.id}.json`))?.moalimee ?? null,
   }))
