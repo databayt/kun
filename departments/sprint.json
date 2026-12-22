@@ -9998,12 +9998,14 @@
         {
           "id": "s5-benchmark-e1",
           "title": "Sweep the five tiers",
-          "goal": "Each tier is read against its sources and stamped"
+          "goal": "Each tier is read against its sources and stamped",
+          "issue": "kun#574"
         },
         {
           "id": "s5-benchmark-e2",
           "title": "Read the trend",
-          "goal": "Exam and bench are read apart and the Kun app's goldens are checked"
+          "goal": "Exam and bench are read apart and the Kun app's goldens are checked",
+          "issue": "kun#579"
         }
       ],
       "stories": [
@@ -10013,7 +10015,8 @@
           "title": "The overdue tiers are swept",
           "dod": [
             "anthropic, self, stack, services and practice each have a proposal list"
-          ]
+          ],
+          "issue": "kun#575"
         },
         {
           "id": "s5-benchmark-s2",
@@ -10021,7 +10024,8 @@
           "title": "The trend is a number",
           "dod": [
             "The reader prints the exam trend; bench is printed beside it"
-          ]
+          ],
+          "issue": "kun#580"
         },
         {
           "id": "s5-benchmark-s3",
@@ -10029,7 +10033,8 @@
           "title": "The owner decides what is adopted",
           "dod": [
             "Each behaviour-changing proposal has a decision"
-          ]
+          ],
+          "issue": "kun#582"
         }
       ],
       "tasks": [
@@ -10051,8 +10056,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "kun#576",
+          "state": "open",
           "story": "s5-benchmark-s1",
           "outcome": "A proposal list per tier: item, source, what it would change, mechanical or behaviour change",
           "scope": "databayt: read the anthropic sources listed in engine.json sync.sources and kun's own run evidence since the stamps of 2026-11-01. Write proposals only. Adopt nothing that changes behaviour. Stamp the two dates when done. These two tiers run on a 7 day cadence.",
@@ -10081,8 +10086,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "kun#577",
+          "state": "open",
           "story": "s5-benchmark-s1",
           "outcome": "A proposal list for each of the two tiers",
           "scope": "databayt: the stack and services sources in engine.json (last stamp 2026-09-26). Read releases of the framework and service versions kun uses. Proposals only; the security floor in docs/STACK.md is read, not changed.",
@@ -10111,8 +10116,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "kun#578",
+          "state": "open",
           "story": "s5-benchmark-s1",
           "outcome": "A proposal list for the practice tier",
           "scope": "databayt: the practice sources in engine.json (last stamp 2026-09-26, 30 day cadence). Proposals only.",
@@ -10140,8 +10145,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "kun#581",
+          "state": "open",
           "story": "s5-benchmark-s2",
           "outcome": "The scorecard prints the exam trend and, next to it, the latest bench score with its date",
           "scope": "databayt: readers.mjs says the exam and bench cannot be added. So the reader returns the exam holdout change between the last two lines of ~/.claude/state/scorecard-history.jsonl and prints the bench assertRate from .claude/memory/textbook-scores.json or skill-scores.json beside it, never as a sum. Check which bench file holds a dated series first. Update the WHY line.",
@@ -10170,8 +10175,8 @@
           "items": [],
           "after": [],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "machine#315",
+          "state": "open",
           "story": "s5-benchmark-s2",
           "outcome": "A list of goldens that differ, with the old and new route for each",
           "scope": "kun app: in a copy of machine main, run pnpm test and the gate golden checks against the packs in kun main. Report each golden that differs. Do not run pnpm kun:sync and do not accept a golden: that is the owner's read.",
@@ -10201,8 +10206,8 @@
             "s5-benchmark-sweep-stack"
           ],
           "private": false,
-          "issue": null,
-          "state": null,
+          "issue": "kun#583",
+          "state": "open",
           "story": "s5-benchmark-s3",
           "outcome": "Each behaviour-changing proposal is adopted, held or dropped, with a decision record when adopted",
           "scope": "databayt: adopting goes through a decision, never a silent edit.",
