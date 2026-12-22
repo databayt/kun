@@ -89,8 +89,9 @@ Answer with one JSON object only: {"verdict":"approve"|"reject","why":"one sente
 }
 export const againPrompt = (text, why) => `${text}\n\n---\nA first try is in this folder already. It was not accepted. Fix this and keep what is right:\n${oneLine(why, 1500)}`
 
-export function receipt({ boxes, check, commit, repo, attempts, tokens }) {
-  return [RECEIPT, reviewLine({ check: check.cmd ? (check.ok ? "pass" : "fail") : "none", review: "approve" }), "**Checked by the engine and read by a separate reviewer.**", "", ...boxes.map((b) => `- [x] ${b.text} — ${b.evidence}`), "", `Artifacts: ${commit ? `https://github.com/databayt/${repo}/commit/${commit}` : "the comments above"}`, check.cmd ? `Check: \`${check.cmd}\` ${check.ok ? "passed" : "failed"}` : "Check: none given, so a person closes this one.", `Tries: ${attempts}${tokens ? ` · ${tokens}` : ""}`].join("\n")
+// The receipt quotes the reviewer. plain leaves the quotes out, for a text the public guard refuses.
+export function receipt({ boxes, check, commit, repo, attempts, plain = false }) {
+  return [RECEIPT, reviewLine({ check: check.cmd ? (check.ok ? "pass" : "fail") : "none", review: "approve" }), "**Checked by the engine and read by a separate reviewer.**", "", ...boxes.map((b) => `- [x] ${b.text}${plain ? "" : ` — ${b.evidence}`}`), "", `Artifacts: ${commit ? `https://github.com/databayt/${repo}/commit/${commit}` : "the comments above"}`, check.cmd ? `Check: \`${check.cmd}\` ${check.ok ? "passed" : "failed"}` : "Check: none given, so a person closes this one.", `Tries: ${attempts}`].join("\n")
 }
 
 /**
@@ -124,7 +125,7 @@ export async function finishAuto({ issue, repo, text, blocked = [], io }) {
       if (!r.ok) { why = "the reviewer: " + r.why; continue }
       if (!cmd && d.files.length) return { state: "person", attempts: n, why: "the reviewer agrees, but the task has no check to prove the code", patch: io.keep(copy), work: w }
       const commit = d.files.length ? io.land(copy, landMessage(issue, repo)) : null
-      return { state: cmd ? "proved" : "person", attempts: n, why: cmd ? "" : "the reviewer agrees; the task has no check, so a person closes it", commit, work: w, receipt: receipt({ boxes: r.boxes, check, commit, repo, attempts: n }) }
+      return { state: cmd ? "proved" : "person", attempts: n, why: cmd ? "" : "the reviewer agrees; the task has no check, so a person closes it", commit, work: w, receipt: receipt({ boxes: r.boxes, check, commit, repo, attempts: n }), plainReceipt: receipt({ boxes: r.boxes, check, commit, repo, attempts: n, plain: true }) }
     }
     return { state: "failed", attempts: TRIES, why, patch: io.keep(copy), work: last }
   } finally {

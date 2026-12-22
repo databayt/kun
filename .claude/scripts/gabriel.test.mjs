@@ -10,7 +10,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bodyFp } from "./lib/fingerprint.mjs";
 import { PROMPT_MARK } from "./prompt.mjs";
-import { stoppedWhy, judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { deadRun, publicText, stoppedWhy, judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { content: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -29,6 +29,17 @@ test("unknown dept, formula and lane are refused; judge needs the owner", () => 
   assert.match(e, /unknown formula "x.y"/);
   assert.match(e, /lane "fable"/);
   assert.match(e, /judge needs the owner/);
+});
+test("a step's tool comes from its department's table; the planner's steps keep it", () => {
+  const ctx = { depts: ["video", "tech"], subs: {}, formulas: [], repo: "kun", tools: { video: { shoot: { label: "stills", order: "o" }, fal: { label: "fal", order: "o", paid: true } } }, ready: () => false };
+  const step = (o) => ({ title: "take the pictures", acceptance: "six files", dept: "video", ...o });
+  const v = validateSteps([step({ tool: "shoot" }), step({ tool: "fal" }), step({})], ctx);
+  assert.deepEqual(v.errors, []);
+  assert.deepEqual(v.steps.map((s) => s.tool), ["shoot", "shoot", null]);
+  assert.match(v.steps[1].toolNote, /fal is not set up here, shoot is used/);
+  assert.match(validateSteps([step({ tool: "photoshop" })], ctx).errors[0], /unknown tool "photoshop"/);
+  assert.match(validateSteps([step({ dept: "tech", tool: "shoot" })], ctx).errors[0], /no tool table/);
+  assert.equal(childMeta({ number: 1, repo: "kun", body: "<!-- kun: step=1; tool=shoot; repo=kun -->" }).tool, "shoot");
 });
 test("more than 8 steps is refused", () => {
   const e = validateSteps(Array.from({ length: 9 }, () => step()), ctx).errors;
@@ -69,7 +80,9 @@ test("pickNext: first unblocked in step order; skips needs-owner, running, revie
   const r1 = kid({ number: 5, step: 5, title: "r1", labels: ["in-progress"] });
   const r2 = kid({ number: 6, step: 6, title: "r2", labels: ["in-progress"] });
   assert.match(pickNext([a, c, r1, r2]).reason, /2 children already running/);
-  assert.equal(pickNext([a, c, r1]).pick.ref, "kun#3");
+  assert.equal(pickNext([a, c, r1]).pick, null); // a build runs in kun: nothing shares its tree
+  assert.equal(pickNext([a, c, { ...r1, lane: "lookup" }]).pick.ref, "kun#3"); // both only read
+  assert.equal(pickNext([a, c, { ...r1, repo: "mkan" }]).pick.ref, "kun#3");
   assert.equal(pickNext([kid({ number: 7, title: "x", labels: ["status:review"] })]).pick, null);
 });
 test("pickNext: all closed is done", () => {
@@ -400,6 +413,14 @@ test("auto: a mandate word waits its turn, asks once, runs on yes and is held on
   assert.equal(yes.auto, true);
   assert.equal(go([prompt, asked, { login: "abdout", body: "no" }]).action, "hold");
   assert.equal(go([prompt, asked, { login: "eve", body: "yes" }]).action, "wait");
+});
+test("auto: a cut-off run is found, and private text stays off the issue", () => {
+  const s = { running: { repo: "kun", n: 7, pid: 42 } };
+  assert.equal(deadRun(s, () => true), null);
+  assert.equal(deadRun(s, () => false).n, 7);
+  assert.equal(deadRun({}, () => false), null);
+  assert.equal(publicText("the check failed: 1 test", "plain"), "the check failed: 1 test");
+  assert.equal(publicText("API_KEY=abcdefghijklmnop1234", "plain"), "plain");
 });
 test("auto: a stopped door waits, and a task that needs a person is skipped", () => {
   const cs = [{ login: "abdout", body: `${PROMPT_MARK}\n## Task\nx` }];

@@ -23,6 +23,7 @@
 //   gabriel queue add [--for <repo>] [--lane <lane>] "<ask>"
 //   gabriel queue approve <n> [lane]     the owner's yes (the same as commenting "yes")
 //   gabriel queue tick [--dry]           one pass: refuse, ask, wait or run — owner Mac only
+//   gabriel queue clear                  free a task whose run was cut off (sub-tick calls it)
 //   gabriel queue resume                 open the automatic door again after it stopped itself
 //   gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f] [--json]
 //                                        an ask → a parent issue + one sub-issue per step (≤8,
@@ -85,6 +86,7 @@ import { createHash } from "node:crypto";
 import { subdepartments } from "../../scripts/issues/depts.mjs";
 import { bodyFp, fpOf } from "./lib/fingerprint.mjs";
 import { latestPrompt, promptText } from "./prompt.mjs";
+import { loadTools, paidReady, pickTool, together, toolRule, toolsLine } from "./lib/plan-tools.mjs";
 import { diffOf, finishAuto, makeCopy, patchOf, runCheck, tickAll } from "./lib/auto-run.mjs";
 
 const HOME = os.homedir();
@@ -474,18 +476,39 @@ async function runAuto(be, issue, d) {
     },
   });
 }
+// A run whose process is gone (sleep, a kill) leaves queue:running behind, and one such label holds the whole door. This
+// takes it off and counts it as unfinished, so a task that dies each time stops the door instead of looping.
+export const deadRun = (s, alive) => (s?.running?.pid && !alive(s.running.pid) ? s.running : null);
+function clearDead() {
+  const s = readJSON(autoFile(), {});
+  const dead = deadRun(s, (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } });
+  if (!dead) return;
+  const be = backend(policy(), false);
+  if (!be.act("unlabel", dead.n, "queue:running", dead.repo)) return console.log(`gabriel: could not free ${dead.repo}#${dead.n}, next pass tries again`);
+  be.act("comment", dead.n, "Gabriel: the run was cut off before it ended. It goes back to the queue.", dead.repo);
+  fs.rmSync(path.join(STATE, "tick.lock"), { recursive: true, force: true });
+  saveAuto({ ...s, running: undefined, fails: (s.fails ?? 0) + 1 });
+  console.log(`gabriel: freed ${dead.repo}#${dead.n}, its run was cut off`);
+}
+/** What a public issue may say: the text, or `plain` when the guard finds a secret, a phone number or a person's words in it. */
+export const publicText = (text, plain) => (refusePublic({ body: text }) ? plain : text);
 function reportAuto(be, issue, rp, r) {
   const n = issue.number;
   const lab = (l) => be.act("label", n, l, rp);
   const w = r.work;
   const run = w ? `\n— ${w.lane} · ${(w.models || []).join(", ") || "model unknown"} · ${w.turns ?? "?"} turns · $${w.cost?.toFixed?.(2) ?? "?"} · tries ${r.attempts}` : "";
-  const state = readJSON(autoFile(), {});
+  const { running, ...state } = readJSON(autoFile(), {});
   be.act("unlabel", n, "queue:running", rp);
+  saveAuto(state);
   if (r.state === "later") return be.act("comment", n, `Gabriel: put back, ${r.why}. It runs on a later pass.`, rp);
   if (r.receipt) {
     if (r.state === "proved") be.act("edit-body", n, tickAll(issue.body), rp);
-    be.act("comment", n, r.receipt + run, rp);
-  } else be.act("comment", n, `Gabriel: ${r.state === "person" ? "a person is needed" : "not finished"} — ${r.why}.${r.patch ? `\nThe work is kept on this Mac: \`${tilde(r.patch)}\`` : ""}${run}`, rp);
+    be.act("comment", n, publicText(r.receipt, r.plainReceipt) + run, rp);
+  } else {
+    const head = `Gabriel: ${r.state === "person" ? "a person is needed" : "not finished"}`;
+    const kept = r.patch ? `\nThe work is kept on this Mac: \`${tilde(r.patch)}\`` : "";
+    be.act("comment", n, publicText(`${head} — ${r.why}.`, `${head}. The reason holds private text, so it is only in this Mac's log.`) + kept + run, rp);
+  }
   if (r.state === "failed") lab("queue:failed");
   else { lab("queue:done"); lab("status:review"); }
   if (r.state !== "proved") { lab("needs:human"); be.act("notify", n, `${issue.repo}#${n} needs you: ${r.why}`.slice(0, 180)); }
@@ -553,11 +576,14 @@ async function tick(dry) {
       } else if (d.action === "run" && d.auto && !process.env.GABRIEL_FIXTURE && !dry) {
         be.act("label", n, `${pol.label}:running`, rp);
         be.act("unlabel", n, `${pol.label}:asked`, rp);
+        saveAuto({ ...readJSON(autoFile(), {}), running: { repo: issue.repo, n, pid: process.pid } });
         let r;
         try {
           r = await runAuto(be, issue, d);
         } catch (err) {
           r = { state: "failed", attempts: 0, why: `the queue broke: ${err.message.slice(0, 200)}` };
+          const kept = path.join(STATE, "patches", `${d.repo}-${n}.patch`);
+          if (fs.existsSync(kept)) r.patch = kept; // the work passed and could not land: it is not lost
         }
         if (r.state !== "later") (countRun(true), autoRan++);
         reportAuto(be, issue, rp, r);
@@ -874,7 +900,9 @@ export function validateSteps(raw, ctx) {
       else if (d === i + 1) errors.push(`${at}: depends on itself`);
     }
     const hit = (ctx.patterns || []).find((p) => p.re.test(`${title}\n${acceptance}`));
-    return { n: i + 1, title, acceptance, dept: where?.dept ?? null, sub: where?.sub ?? null, formula, lane, repo, deps: dep.filter((d) => Number.isInteger(d) && d >= 1 && d <= raw.length && d !== i + 1), needsOwner: hit ? hit.rule : null };
+    const t = pickTool(s?.tool ? String(s.tool) : null, where?.dept ?? null, ctx.tools || {}, ctx.ready || (() => false));
+    if (t.error) errors.push(`${at}: ${t.error}`);
+    return { n: i + 1, title, acceptance, dept: where?.dept ?? null, sub: where?.sub ?? null, formula, tool: t.tool ?? null, toolNote: t.note ?? null, lane, repo, deps: dep.filter((d) => Number.isInteger(d) && d >= 1 && d <= raw.length && d !== i + 1), needsOwner: hit ? hit.rule : (t.owner ?? null) };
   });
   const order = topoOrder(steps.map((s) => s.deps.map((d) => d - 1)));
   if (!order) errors.push("the dependencies form a cycle");
@@ -897,6 +925,7 @@ export function childMeta(c) {
     depends: c.depends || (f("depends") || "").split(",").filter(Boolean),
     lane: c.lane || f("lane") || lab("lane:") || "build",
     formula: c.formula || f("formula"),
+    tool: c.tool || f("tool"),
     dept: c.dept || lab("dept:"),
     sub: c.sub || lab("sub:"),
   };
@@ -916,33 +945,36 @@ export function pickNext(children, max = MAX_RUNNING) {
   const rows = [...children].sort((a, b) => a.step - b.step || a.ref.localeCompare(b.ref)).map((c) => ({ c, st: childState(c, byRef) }));
   const running = rows.filter((r) => r.st === "running").length;
   if (running >= max) return { pick: null, reason: `${running} children already running (limit ${max} on this Mac)` };
-  const hit = rows.find((r) => r.st === "ready");
+  // Beside a running step only one that may share the Mac with it: both only read, or another repo.
+  const going = rows.filter((r) => r.st === "running").map((r) => r.c);
+  const hit = rows.find((r) => r.st === "ready" && going.every((g) => together(g, r.c)));
   if (hit) return { pick: hit.c };
   if (rows.length && rows.every((r) => r.st === "closed")) return { pick: null, reason: "every step is closed", done: true };
   const waiting = rows.filter((r) => r.st === "needs-owner");
   return { pick: null, reason: waiting.length ? `nothing ready; ${waiting.map((r) => r.c.ref).join(", ")} wait for the owner's yes` : "nothing ready — the rest is running, in review or blocked" };
 }
 
-function decomposePrompt(ask, repo, depts, subs, formulas) {
+function decomposePrompt(ask, repo, depts, subs, formulas, tools = {}) {
   const fs_ = [...formulas].map(([id, v]) => `${id} (${v.dept})`).join(", ");
   return [
     "You split one ask into a short ordered plan for a team of agents. Reply with JSON only: no prose, no code fence.",
     `Ask: ${ask}`,
     `Default repo: ${repo}`,
-    `Shape: {"steps":[{"title":"<imperative, short>","dept":"<${depts.join("|")}>","sub":"<optional sub-department>","formula":"<optional formula id>","repo":"<repo name>","lane":"<${PLAN_LANES.join("|")}>","depends_on":[<1-based step numbers>],"acceptance":"<the one piece of evidence that proves it done>"}]}`,
+    `Shape: {"steps":[{"title":"<imperative, short>","dept":"<${depts.join("|")}>","sub":"<optional sub-department>","formula":"<optional formula id>","tool":"<optional tool name>","repo":"<repo name>","lane":"<${PLAN_LANES.join("|")}>","depends_on":[<1-based step numbers>],"acceptance":"<the one piece of evidence that proves it done>"}]}`,
     `Rules: at most ${MAX_STEPS} steps. Each step is one lane, 30 minutes or less, with one piece of evidence. Steps that can run in parallel carry no depends_on. Never plan a publish, a production deploy, spending, a message to a person, or deleting data as a step unless the ask names it; the owner decides those.`,
     `Sub-departments: ${Object.keys(subs).join(", ") || "none"}.`,
     `Formulas: ${fs_ || "none"}.`,
-  ].join("\n");
+    toolsLine(tools),
+  ].filter(Boolean).join("\n");
 }
 
-function decompose(ask, repo, depts, subs, formulas) {
+function decompose(ask, repo, depts, subs, formulas, tools) {
   const e = engine();
   const row = (e.lanes || {}).judge;
   if (!row?.model) return { error: "no judge lane in engine.json → lanes" };
   if (/fable|mythos/i.test(row.model)) return { error: `the judge lane runs on ${row.model} — attended only, never through Gabriel` };
   if (!fs.existsSync(WRAPPER)) return { error: `${tilde(WRAPPER)} is not installed — run kun's setup.sh` };
-  const r = sh(WRAPPER, ["-p", decomposePrompt(ask, repo, depts, subs, formulas), "--output-format", "json", "--max-turns", "3"], {
+  const r = sh(WRAPPER, ["-p", decomposePrompt(ask, repo, depts, subs, formulas, tools), "--output-format", "json", "--max-turns", "3"], {
     env: { ...process.env, KUN_JOB: "gabriel:plan", KUN_LANE: "judge", KUN_MANDATE: "1" },
     timeout: 300000,
   });
@@ -959,6 +991,8 @@ const planCtx = (repo) => ({
   depts: (readJSON(path.join(KUN, ".claude/issues.json"), {}).dept || {}).values || [],
   subs: subdepartments(),
   formulas: loadFormulas(),
+  tools: loadTools(KUN),
+  ready: paidReady(KUN),
   patterns: policy().ask_patterns,
   repo,
 });
@@ -993,7 +1027,8 @@ function renderPlan(ask, v, repo) {
   const L = [`plan: ${ask}`, `repo ${repo} · ${v.steps.length} steps`];
   for (const i of v.order) {
     const s = v.steps[i];
-    L.push(`  ${s.n}  ${(s.sub ? `${s.dept}/${s.sub}` : s.dept || "?").padEnd(16)} ${s.lane.padEnd(10)} ${s.title}${s.deps.length ? `  (after ${s.deps.join(", ")})` : ""}${s.needsOwner ? `  [needs-owner: ${s.needsOwner}]` : ""}${s.formula ? `  {${s.formula}}` : ""}`);
+    L.push(`  ${s.n}  ${(s.sub ? `${s.dept}/${s.sub}` : s.dept || "?").padEnd(16)} ${s.lane.padEnd(10)} ${s.title}${s.deps.length ? `  (after ${s.deps.join(", ")})` : ""}${s.needsOwner ? `  [needs-owner: ${s.needsOwner}]` : ""}${s.formula ? `  {${s.formula}}` : ""}${s.tool ? `  <${s.tool}>` : ""}`);
+    if (s.toolNote) L.push(`       ! ${s.toolNote}`);
     L.push(`       ✓ ${s.acceptance}`);
   }
   return L.join("\n");
@@ -1022,7 +1057,7 @@ function planNew(flags, ask) {
     raw = parseSteps(fs.readFileSync(flags["steps-file"], "utf8"));
     if (!raw) fail([`${flags["steps-file"]} holds no steps array`]);
   } else {
-    const d = decompose(ask, repo, ctx.depts, ctx.subs, ctx.formulas);
+    const d = decompose(ask, repo, ctx.depts, ctx.subs, ctx.formulas, ctx.tools);
     if (d.error) fail([d.error]);
     raw = d.steps;
   }
@@ -1053,7 +1088,7 @@ function planNew(flags, ask) {
   for (const i of v.order) {
     const s = v.steps[i];
     const dep = s.deps.map((d) => made[d]);
-    const block = `<!-- kun: parent=${pref}; step=${s.n}; ${dep.length ? `depends=${dep.join(",")}; ` : ""}lane=${s.lane}; ${s.formula ? `formula=${s.formula}; ` : ""}repo=${s.repo} -->`;
+    const block = `<!-- kun: parent=${pref}; step=${s.n}; ${dep.length ? `depends=${dep.join(",")}; ` : ""}lane=${s.lane}; ${s.formula ? `formula=${s.formula}; ` : ""}${s.tool ? `tool=${s.tool}; ` : ""}repo=${s.repo} -->`;
     const body = `${s.title}\n\nStep ${s.n} of ${v.steps.length} in ${pref}: ${ask}\n\n## Acceptance\n- [ ] ${s.acceptance}\n\n${block}`;
     const child = ensure(["--repo", s.repo, "--title", s.title, "--type", "feature", "--dept", s.sub || s.dept, "--key", `${key}-s${s.n}`, "--parent", `databayt/${pref}`, "--label", "order-step", ...(s.needsOwner ? ["--label", "needs-owner"] : []), ...who], body);
     made[s.n] = `${s.repo}#${child.number}`;
@@ -1184,11 +1219,15 @@ function planNext(flags, parentArg) {
     say(`${R} is not cloned on this machine`);
     return end({ result: "failed", step, reason: `${R} is not cloned on this machine` });
   }
-  line({ event: "step", step });
   const f = pick.formula && loadFormulas().get(pick.formula);
-  const task = `${pick.title}\n\nThis is ${pick.ref} (step ${pick.step} of ${pref}).${f ? ` Follow the formula ${pick.formula}: ${f.file}.` : ""} ${stepAcceptance(pick.ref.split("#")[1], R)}${deptRules(pick.dept)}`;
+  const task = `${pick.title}\n\nThis is ${pick.ref} (step ${pick.step} of ${pref}).${f ? ` Follow the formula ${pick.formula}: ${f.file}.` : ""}${pick.tool ? toolRule(pick.tool, pick.dept, loadTools(KUN)) : ""} ${stepAcceptance(pick.ref.split("#")[1], R)}${deptRules(pick.dept)}`;
   const n = Number(pick.ref.split("#")[1]);
-  be.act("label", n, "in-progress", R);
+  // The claim is on GitHub before the step is announced: the next pick, here or on another computer, already sees it.
+  if (!be.act("label", n, "in-progress", R)) {
+    say(`${pick.ref} could not be claimed`);
+    return end({ result: "failed", step, reason: `could not mark ${pick.ref} as running on GitHub, so it was not started` });
+  }
+  line({ event: "step", step });
   let r;
   try {
     r = runTask({ repo: R, lane: pick.lane, job: `plan:${pick.ref}` }, task);
@@ -1507,6 +1546,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       if (!sub || sub === "list") queueList();
       else if (sub === "add") queueAdd(flags, rest.join(" "));
       else if (sub === "tick") await tick(!!flags.dry);
+      else if (sub === "clear") clearDead();
       else if (sub === "resume") {
         saveAuto({ fails: 0 });
         console.log("gabriel: the automatic door is open again");
