@@ -211,7 +211,7 @@ export function openersFor(
 // Suggestions
 // ---------------------------------------------------------------------------------------------
 
-const OPENER_BLANKS = ["school", "video", "deck"];
+const OPENER_BLANKS = ["school", "video", "deck", "price", "line"];
 // eslint-disable-next-line no-control-regex
 const badChar = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/;
 const blanksIn = (s: string): string[] => [
@@ -332,7 +332,7 @@ export type Refusal = {
 };
 
 /**
- * Does this suggestion fit its target? An opener: only {school} {video} {deck} (or a blank the opener already has). A funnel text:
+ * Does this suggestion fit its target? An opener: only {school} {video} {deck} {price} {line} (or a blank the opener already has). A funnel text:
  * a blank of the file's own `placeholders` (or one the text already has), and `before` is what the file says now.
  * `variants` is the pushed state's variants document, where the hogwarts school openers live.
  */

@@ -25,6 +25,8 @@ const machines = readdirSync(join(root, "machines"))
     // The server's engine rights go with one computer, the engine Mac (`access.host`), not with the Engine screens
     // (`access.engine`): two computers pushing the sales files would overwrite each other.
     engine: m.access?.host === true,
+    // May run school outreach from this computer (claims, lease, shared documents). The engine Mac always may.
+    salesRun: m.access?.sales === "run",
     leadOf: leadOf(m.login),
   }));
 // Every lead in team.json, registered statically or not: self-registered machines resolve leadOf from this map.

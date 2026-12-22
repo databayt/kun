@@ -119,6 +119,13 @@ describe("the funnel", () => {
   });
 });
 
+describe("the message blanks", () => {
+  it("lets an opener use {price} and {line}", async () => {
+    const r = await addSuggestion(mapStore(), opener("مرحبًا {school}\n{price} {deck}\n{line}"), "mate", VARIANTS);
+    expect(r.ok).toBe(true);
+  });
+});
+
 describe("the openers", () => {
   it("the hogwarts schools are the pushed variants, active first, lane = channel", () => {
     const items = openersFor("hogwarts", VARIANTS);

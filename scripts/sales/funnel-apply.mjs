@@ -85,7 +85,7 @@ export function applyChanges(doc, changes) {
   return { doc: next, skipped };
 }
 
-const OPENER_BLANKS = ["school", "video", "deck"];
+const OPENER_BLANKS = ["school", "video", "deck", "price", "line"];
 
 /** The accepted suggestions of a stdin document, oldest first. */
 function acceptedOf(input, kind) {

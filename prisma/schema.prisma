@@ -722,6 +722,28 @@ model MachineKv {
   updatedBy String?
 }
 
+/// One outreach touch to one school: the claim two computers race for (the unique key decides). Ids only, never a name, address, phone or message.
+model SalesSend {
+  id        String    @id @default(cuid())
+  companyId String
+  /// "email" | "whatsapp"
+  lane      String
+  touch     Int
+  wave      String
+  variant   String
+  /// "claimed" | "sent" | "failed"
+  status    String
+  machineId String
+  by        String
+  claimedAt DateTime  @default(now())
+  settledAt DateTime?
+  note      String?
+
+  @@unique([companyId, lane, touch])
+  @@index([status, claimedAt])
+  @@index([claimedAt])
+}
+
 /// The tunable config of an unattended loop (kun#376): which networks each brand posts to, the model per step, the numbers. One row per loop ("social" | "outreach"); no row = the defaults in src/lib/machine/loops.ts. `version` is the optimistic-lock counter the PUT checks.
 model LoopConfig {
   loop      String   @id

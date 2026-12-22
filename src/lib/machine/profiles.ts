@@ -17,6 +17,8 @@ export interface Profile {
   catalog: string;
   /** The engine Mac (machines/<login>.json access.host): may push the Mac's state, e.g. the sales files. */
   engine?: boolean;
+  /** May run outreach (machines/<login>.json access.sales: "run"). */
+  salesRun?: boolean;
   /** Departments this login leads (departments/team.json lead_of): may accept or reject their brain proposals. */
   leadOf?: string[];
 }
@@ -39,6 +41,7 @@ export function allProfiles(): Profile[] {
     repos: [...p.repos],
     catalog: p.catalog,
     engine: p.engine,
+    salesRun: p.salesRun,
     leadOf: [...p.leadOf],
   }));
 }

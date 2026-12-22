@@ -91,6 +91,8 @@ export const canUseSales = (p: Profile): boolean =>
   p.departments.includes("sales");
 /** Only the engine Mac (machines/<login>.json access.host) may push the Mac's state or collect approvals. */
 export const canPush = (p: Profile): boolean => p.engine === true;
+/** May send outreach: the engine Mac, or a machine its registry file says may run it. */
+export const canRunSales = (p: Profile): boolean => canPush(p) || p.salesRun === true;
 
 // ---------------------------------------------------------------------------------------------
 // Twenty
