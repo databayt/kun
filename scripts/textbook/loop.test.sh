@@ -34,6 +34,8 @@ case "$1" in
     twins) python3 "$FAKE/twins.py" "$CATALOG" "$2" "$4" ;;
     validate) [ ! -f "$FAKE/validate-fails" ] ;;
     index) echo "{\"n\": \"$(cat "$CATALOG"/sd/*/*/textbook.md 2>/dev/null | md5 -q)\"}" > "$CATALOG/index.json" ;;
+    lessons) [ ! -f "$FAKE/lessons-fail" ] || { echo "✗ c1/l1 has no heading"; exit 1; }
+             tail -1 "$CATALOG/$2/textbook.md" > "$CATALOG/$2/c1/l1/lesson.md"; echo "1/1 lessons placed" ;;
     publish:cdn) echo uploading; [ ! -f "$FAKE/publish-fails" ] ;;
 esac
 SH
@@ -71,7 +73,7 @@ twin() {  # twin <dir> <unsettled> [coverage line]
         "$(md5 -q "$CATALOG/sd/g12/$(basename "$1")/textbook.pdf")" "${3-coverage: \"full\"}" "$2" > "$1/textbook.md"
 }
 new_catalog() {
-    rm -rf "$CATALOG" "$T/remote.git" "$FAKE"/{comments,claude.log,claude-does,pnpm.log,publish-fails,validate-fails} "$T/runs"/* "$HOME/.claude/logs"
+    rm -rf "$CATALOG" "$T/remote.git" "$FAKE"/{comments,claude.log,claude-does,pnpm.log,publish-fails,validate-fails,lessons-fail} "$T/runs"/* "$HOME/.claude/logs"
     git init -q --bare "$T/remote.git"; git init -q "$CATALOG"
     for s in alpha beta; do
         mkdir -p "$CATALOG/sd/g12/$s/pages"
@@ -119,6 +121,16 @@ ok "no claude run was spent" '[ ! -f "$FAKE/claude.log" ]'
 }
 
 upload() {
+title "a book that has lessons"
+for f in 0 1; do
+    new_catalog; mkdir -p "$CATALOG/sd/g12/alpha/c1/l1"; echo old > "$CATALOG/sd/g12/alpha/c1/l1/lesson.md"
+    git -C "$CATALOG" add -A; git -C "$CATALOG" commit -qm lessons; staged alpha 0
+    [ $f = 1 ] && touch "$FAKE/lessons-fail"; loop --tick --force >/dev/null
+    want=$([ $f = 0 ] && echo text || echo old)
+    ok "$([ $f = 0 ] && echo 'they are cut again and committed' || echo 'a cut that fails keeps the old lessons and still lands')" \
+        'clean && [ "$(git -C "$CATALOG" show HEAD:sd/g12/alpha/c1/l1/lesson.md)" = "$want" ] && grep -q "landed: yes" "$FAKE/comments"'
+done
+
 title "an upload that fails"
 new_catalog; staged alpha 0; touch "$FAKE/publish-fails"; loop --tick --force >/dev/null
 ok "it is reported and recorded as failed" 'grep -q "landed: no — publish failed" "$FAKE/comments" && [ "$(status)" = fail ]'

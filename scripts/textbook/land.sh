@@ -91,6 +91,13 @@ if [ "$GATE" != "pass" ]; then
 fi
 say "twin gate passes"
 
+# lesson.md files are cuts of this text. A book that has them gets a fresh cut. If the new headings
+# cannot be placed the text still lands: the old cut stays, catalog CI says so, a person looks.
+if [ -n "$(find "$C" -path '*/c[0-9]*/l[0-9]*/lesson.md' -print -quit 2>/dev/null)" ]; then
+    if CUT=$(pnpm -s lessons "$CUR/$GRADE/$SUBJ" --apply); then say "$(printf '%s' "$CUT" | tail -1)"
+    else say "lessons NOT re-cut: $(printf '%s' "$CUT" | grep '✗' | head -1)"; fi
+fi
+
 # ── publish + commit ──────────────────────────────────────────────────────────
 # Pre-catalog keys are never overwritten here (no --overwrite): the loop only replaces what
 # the catalog itself published. A failed upload is reverted: a twin left landed but unpublished
