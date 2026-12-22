@@ -164,10 +164,27 @@ try: books={b['id']:b for b in json.load(sys.stdin)['books']}
 except Exception: sys.exit(0)
 for i in s.get('books',[]):
     b=books.get(i)
-    if b and (not want or i==want) and b['stages']['verify'] and not (b['stages']['lessons'] and b['stages']['study']):
-        print(i,b['path'],'study' if b['stages']['lessons'] else 'lessons'); break"
+    if not b or (want and i!=want) or not b['stages']['verify']: continue
+    st,f=b['stages'],b.get('facts',{})
+    # Links are searched once every lesson has its pack; found ones wait for a person, not for the loop.
+    todo=f.get('lessons',0)-f.get('materials',0)-f.get('materialsWaiting',0)
+    step='lessons' if not st['lessons'] else 'study' if not st['study'] else 'materials' if todo>0 else None
+    if step: print(i,b['path'],step); break"
+}
+materials() {  # materials <id> <path>: search free links; nothing is published before a person approves
+    local rc=0 n; n=$(python3 -c "import json;print(json.load(open('$ENGINE'))['textbook']['study'].get('materials_batches',3))")
+    seen() { find "$CATALOG/.work/materials/$2" -name pending.json 2>/dev/null | wc -l | tr -d " "; }; local before; before=$(seen "$@")
+    log "▶ $1 — free materials (up to $n batches)"
+    ( cd "$REPO" && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 KUN_JOB=textbook:materials "$KUN_CLAUDE" -p "Run the textbook-materials workflow now: Workflow({ name: \"textbook-materials\", args: { book: \"$2\", maxBatches: $n } }). This is the nightly textbook loop. Wait for the workflow's completion notification, then reply with ONE line: the result's wanted/pending/empty/missing fields. Do not commit, upload, approve or publish." \
+        --model "$MODEL" --dangerously-skip-permissions --max-turns 40 ) >> "$LOG_FILE" 2>&1 || rc=$?
+    log "◀ $1: materials, claude exit $rc"
+    # A run that finds nothing would take every night's turn: a person looks before it is tried again.
+    [ "$(seen "$@")" -gt "$before" ] || { rc="$rc, nothing found"; ledger block "$1-study" "$CATALOG/$2/textbook.md" "the search for free materials found nothing"; }
+    runs_record textbook "$([ "$rc" = 0 ] && echo ok || echo fail)" "$1 materials"
+    report "**$1** · $(date +%F) · searched free materials for the next lessons (exit $rc); they wait in the Kun app, R&D → Curriculum → Waiting"
 }
 study() {  # study <id> <path> <stage>
+    [ "$3" = materials ] && { materials "$1" "$2"; return; }
     local id="$1" path="$2" cut rc=0 n=0
     if [ "$3" = lessons ] && ! cut=$(cd "$CATALOG" && pnpm -s lessons "$path" --apply 2>&1); then
         ledger block "$id-study" "$CATALOG/$path/textbook.md" "lessons cannot be cut: $(printf '%s' "$cut" | grep '✗' | head -1)"

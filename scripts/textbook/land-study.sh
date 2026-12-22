@@ -3,7 +3,7 @@
 #
 #   bash scripts/textbook/land-study.sh <cur>/<grade>/<subject>
 #
-# Zero tokens. It commits only lesson.md, summary.md, qbank.json, assignments.json and exams.json of that
+# Zero tokens. It commits only lesson.md, summary.md, qbank.json, assignments.json, exams.json and approved materials.json of that
 # book, plus index.json. When the last lesson lands it assembles the chapter tests and exams first.
 # Exit 0 landed or nothing new · 2 usage · 5 upload failed (committed; the next run sends it) · 6 does not validate
 set -uo pipefail
@@ -19,13 +19,15 @@ if [ "$PACKS" = "$LESSONS" ]; then pnpm -s study exams "$P" || { echo "$ID: the 
 pnpm -s validate >/dev/null && pnpm -s index >/dev/null || { echo "$ID: the catalog does not validate, nothing committed"; exit 6; }
 say="$PACKS of $LESSONS lessons have a checked pack, $Q questions"
 
+what="lesson study packs, $PACKS of $LESSONS"
 FILES=(); while IFS= read -r f; do FILES+=("$f"); done < <(git status --porcelain -uall -- "$P" index.json | cut -c4- \
-    | grep -E "^index\.json$|^$P/(c[0-9]+/)?(l[0-9]+/)?(lesson\.md|summary\.md|qbank\.json|assignments\.json|exams\.json)$")
+    | grep -E "^index\.json$|^$P/(c[0-9]+/)?(l[0-9]+/)?(lesson\.md|summary\.md|qbank\.json|assignments\.json|exams\.json|materials\.json)$")
+case " ${FILES[*]-} " in *qbank.json*) ;; *materials.json*) what="free materials a person approved" ;; esac
 if [ "${#FILES[@]}" -gt 0 ]; then
-    git add -- "${FILES[@]}" && git commit -q -m "feat($ID): lesson study packs, $PACKS of $LESSONS
+    git add -- "${FILES[@]}" && git commit -q -m "feat($ID): $what
 
-Written from each lesson.md, and kept only where a second model that did not
-see the key reached the same answer.
+Packs are written from each lesson.md and kept only where a second model that did
+not see the key reached the same answer. Links are here only after a person said yes.
 
 Refs databayt/catalog#$ISSUE
 

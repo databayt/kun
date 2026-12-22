@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { fromIndex, parseId, stepOf, withFirst } from "./textbook.mjs"
+import { approveArgs, fromIndex, parseId, stepOf, withFirst } from "./textbook.mjs"
 
 test("only a real book id passes", () => {
   assert.deepEqual(parseId("sd-g12-arabic-grammar"), { cur: "sd", grade: "g12", subject: "arabic-grammar" })
@@ -13,6 +13,9 @@ test("a step starts only where no person is needed", () => {
   assert.equal(step("study").why, "study-not-open", "a new subject's lesson packs need a person's word")
   assert.equal(step("study", ["sd-g12-biology"]).mode, "study")
   assert.equal(step(null).why, "finished")
+  const found = (materials, materialsWaiting) => stepOf({ id: "sd-g12-biology", next: "materials", facts: { lessons: 5, materials, materialsWaiting } }, ["sd-g12-biology"])
+  assert.equal(found(1, 2).mode, "study", "two lessons still have to be searched")
+  assert.equal(found(2, 3).why, "approve", "all searched: only a person is missing")
 })
 test("the published index gives gates as stages", () => {
   const s = { id: "sd-g12-biology", subject: "biology", title: {}, assets: { textbook: true }, gates: { book: true, structure: true, twin: false, assessment: false } }
@@ -21,3 +24,8 @@ test("the published index gives gates as stages", () => {
   assert.deepEqual(fromIndex({ curricula: [] }, "sd"), [])
 })
 test("first is a queue without repeats", () => assert.deepEqual(withFirst(["a", "b"], "a"), ["b", "a"]))
+test("an approval names one chapter and real link ids", () => {
+  assert.deepEqual(approveArgs("c3", undefined), ["c3"])
+  assert.deepEqual(approveArgs("c3", "sd-g12-biology-c3-l4-m1"), ["c3", "--drop", "sd-g12-biology-c3-l4-m1"])
+  for (const [c, d] of [["", undefined], ["3"], ["c3/../x"], ["c3", "a b"], ["c3", "--apply;"], ["c3", "a,"]]) assert.throws(() => approveArgs(c, d), `${c} ${d}`)
+})

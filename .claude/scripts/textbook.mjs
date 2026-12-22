@@ -8,6 +8,8 @@
 //   node .claude/scripts/textbook.mjs pause | resume         the loop's kill switch
 //   node .claude/scripts/textbook.mjs decide <id> retry|same|different
 //        retry: try a set-aside book again · same/different: what a person saw on moalimee.com (robots.txt bars Claude)
+//   node .claude/scripts/textbook.mjs materials <id> [--json]        the links found for its lessons, by chapter
+//   node .claude/scripts/textbook.mjs approve <id> <c1> [m-id,…]     publish a chapter's links, without the ones named
 //
 // A computer without ~/catalog reads the published index instead: books and gates, no actions.
 
@@ -44,11 +46,14 @@ export function stepOf(book, study) {
       return { can: true, mode: "tick" }
     case "lessons":
     case "study":
+    case "materials":
+      if (book.next === "materials" && book.facts && book.facts.materials + book.facts.materialsWaiting >= book.facts.lessons)
+        return { can: false, why: "approve" }
       return study.includes(book.id) ? { can: true, mode: "study" } : { can: false, why: "study-not-open" }
     case "live":
       return { can: false, why: "next-tick" }
-    default: // source, edition, outline need a person; materials has no job yet
-      return { can: false, why: book.next === "materials" ? "not-built" : "person" }
+    default: // source, edition, outline
+      return { can: false, why: "person" }
   }
 }
 /** The published index as the same rows, for a computer that has no catalog. It knows gates, not stages. */
@@ -61,6 +66,12 @@ export function fromIndex(index, cur) {
       return { id: s.id, grade: g.id, subject: s.subject, title: s.title, stages, next: STAGES.find((k) => !stages[k]) ?? null }
     }),
   )
+}
+/** `approve` takes one chapter and the ids of links to leave out, nothing else. */
+export function approveArgs(chapter, drop) {
+  if (!/^c\d{1,3}$/.test(chapter ?? "")) throw new Error(`not a chapter: ${chapter}`)
+  if (drop && !/^[a-z0-9-]+(,[a-z0-9-]+)*$/.test(drop)) throw new Error("not a list of link ids")
+  return [chapter, ...(drop ? ["--drop", drop] : [])]
 }
 export const withFirst = (ids, id) => [...ids.filter((x) => x !== id), id]
 
@@ -118,11 +129,29 @@ function start(id, book) {
 }
 
 const loopSh = (...a) => run("bash", [LOOP, ...a])
-async function main([cmd, id, verdict]) {
+async function materials(id, ...args) {
+  const { cur, grade, subject } = parseId(id)
+  const [cmd, ...rest] = args
+  const tsx = path.join(CATALOG, "node_modules", ".bin", "tsx")
+  return (await run(tsx, ["scripts/materials.ts", cmd, `${cur}/${grade}/${subject}`, ...rest], { cwd: CATALOG, maxBuffer: 16e6 })).stdout
+}
+async function main([cmd, id, verdict, drop]) {
   if (cmd === "list") return list()
   if (cmd === "pause" || cmd === "resume") return void (await loopSh(`--${cmd}`))
-  if (!["run", "first", "later", "decide"].includes(cmd)) throw new Error("usage: list | run <id> | first <id> | later <id> | pause | resume | decide <id> retry|same|different")
+  if (!["run", "first", "later", "decide", "materials", "approve"].includes(cmd)) throw new Error("usage: list | materials <id> | approve <id> <chapter> [ids] | run <id> | first <id> | later <id> | pause | resume | decide <id> retry|same|different")
   if (!parseId(id)) throw new Error(`not a book id: ${id}`)
+  if (cmd === "materials") return JSON.parse(await materials(id, "pending", "--json"))
+  if (cmd === "approve") {
+    const args = approveArgs(verdict, drop)
+    if (fs.existsSync(LOCK)) throw new Error("the loop is working on a book: approve when it is done")
+    await materials(id, "approve", ...args)
+    const { cur, grade, subject } = parseId(id)
+    // Checks, commit and upload take a minute; the approval itself is already on disk, and the next landing retries.
+    fs.mkdirSync(work(".textbook-loop"), { recursive: true })
+    const log = fs.openSync(work(".textbook-loop", "approve.log"), "a")
+    spawn("bash", [path.join(REPO, "scripts", "textbook", "land-study.sh"), `${cur}/${grade}/${subject}`], { detached: true, stdio: ["ignore", log, log], cwd: REPO }).unref()
+    return
+  }
   const d = await list()
   if (d.remote) throw new Error("this computer has no catalog: books can be read here, not run")
   const book = d.books.find((b) => b.id === id)
@@ -148,7 +177,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process
   const json = process.argv.includes("--json")
   main(process.argv.slice(2).filter((a) => a !== "--json")).then(
     (d) => {
-      if (json || !d) return console.log(JSON.stringify(d ?? { ok: true }))
+      if (json || !d?.books) return console.log(JSON.stringify(d ?? { ok: true }))
       for (const b of d.books) console.log(`${b.id.padEnd(34)} ${d.stages.map((s) => (b.stages[s] ? "●" : "○")).join("")} ${b.next ?? "finished"}`)
       console.log(`${d.waiting.length} waiting · loop: ${JSON.stringify(d.loop)}`)
     },

@@ -64,7 +64,7 @@ case "$2" in list) echo 2 ;; comment) printf '%s\n' "$*" >> "$FAKE/comments" ;; 
 SH
 cat > "$T/bin/claude" <<'SH'
 #!/usr/bin/env bash
-echo run >> "$FAKE/claude.log"
+echo "run $*" >> "$FAKE/claude.log"
 [ ! -f "$FAKE/claude-does" ] || bash "$FAKE/claude-does"
 SH
 chmod +x "$T/bin/"*
@@ -209,6 +209,15 @@ ok "nothing else in the folder is" '! git -C "$T/remote.git" ls-tree -r --name-o
 ok "it is published and reported" 'grep -q "publish:cdn $B --apply" "$FAKE/pnpm.log" && grep -q "1 of 1 lessons have a checked pack, 9 questions; published" "$FAKE/comments"'
 books true true; rm "$FAKE/claude.log"; loop --study >/dev/null
 ok "a finished book is left alone" '[ ! -f "$FAKE/claude.log" ]'
+facts() { sed -i '' "s/\"stages\"/\"facts\":{\"lessons\":2,\"materials\":$1,\"materialsWaiting\":$2},\"stages\"/" "$FAKE/books.json"; }
+echo 'mkdir -p "$CATALOG/.work/materials/sd/g12/alpha/c1-l2"; echo "[]" > "$CATALOG/.work/materials/sd/g12/alpha/c1-l2/pending.json"' > "$FAKE/claude-does"
+books true true; facts 1 0; : > "$FAKE/pnpm.log"; loop --study >/dev/null
+ok "then its free materials are searched" 'grep -q textbook-materials "$FAKE/claude.log"'
+ok "and nothing found is published" '! grep -q publish:cdn "$FAKE/pnpm.log"'
+rm "$FAKE/claude.log"; books true true; facts 1 1; loop --study >/dev/null
+ok "links that wait for a person start nothing" '[ ! -f "$FAKE/claude.log" ]'
+echo true > "$FAKE/claude-does"; books true true; facts 1 0; loop --study >/dev/null; rm -f "$FAKE/claude.log"; loop --study >/dev/null
+ok "a search that finds nothing is not repeated every night" '[ ! -f "$FAKE/claude.log" ]'
 }
 
 "$1"
