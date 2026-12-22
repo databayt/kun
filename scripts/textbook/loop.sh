@@ -2,9 +2,10 @@
 # The textbook loop: every night, move the next curriculum textbook one step closer to a
 # verified Markdown twin, and publish it the moment it passes the twin gate.
 #
-#   bash scripts/textbook/loop.sh --tick [--force] [--pages N] [--subject S]   one step (what launchd calls)
+#   bash scripts/textbook/loop.sh --tick [--force] [--pages N] [--grade G] [--subject S]   one step (what launchd calls)
 #   bash scripts/textbook/loop.sh --next          print the subject the next tick would work on
 #   bash scripts/textbook/loop.sh --weekly        run the Sunday presets-proposal step now
+#   bash scripts/textbook/loop.sh --study [ID]    the lesson-pack step now (a book in textbook.study.books)
 #   bash scripts/textbook/loop.sh --install       arm launchd com.databayt.textbook-loop (daily 01:30)
 #   bash scripts/textbook/loop.sh --uninstall
 #   bash scripts/textbook/loop.sh --status        armed? the grade's twin table, the last log lines
@@ -46,12 +47,14 @@ KUN_CLAUDE="$HOME/.claude/bin/kun-claude.sh"; [ -x "$KUN_CLAUDE" ] || KUN_CLAUDE
 
 MODE="${1:---tick}"; shift || true
 UNBLOCK=""; [ "$MODE" = "--unblock" ] && UNBLOCK="${1:-}"
-FORCE=0; PAGES_OVERRIDE=""; SUBJECT_OVERRIDE=""
+STUDY_ID=""; [ "$MODE" = "--study" ] && case "${1:-}" in ""|--*) ;; *) STUDY_ID="$1" ;; esac
+FORCE=0; PAGES_OVERRIDE=""; SUBJECT_OVERRIDE=""; GRADE_OVERRIDE=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --force) FORCE=1 ;;
         --pages) PAGES_OVERRIDE="$2"; shift ;;
         --subject) SUBJECT_OVERRIDE="$2"; shift ;;
+        --grade) GRADE_OVERRIDE="$2"; shift ;;
     esac
     shift
 done
@@ -60,7 +63,9 @@ ENGINE="${TEXTBOOK_ENGINE:-$REPO/.claude/engine.json}"
 # engine.json → textbook.loop, one value per call
 cfg() { python3 -c "import json,sys;c=json.load(open('$ENGINE'))['textbook']['loop'];v=c$1;print(' '.join(v) if isinstance(v,list) else v)"; }
 CUR="$(cfg "['curriculum']")"
-GRADES="$(cfg "['grades']")"
+GRADES="${GRADE_OVERRIDE:-$(cfg "['grades']")}"
+# Books a person put first: engine.json textbook.loop.first, then the app's own list (one id a line).
+FIRST="$(cfg ".get('first',[])") $(grep -E '^[a-z0-9-]+$' "$STATE/first" 2>/dev/null | tr '\n' ' ')"
 PAGES_PER_TICK="${PAGES_OVERRIDE:-$(cfg "['pages_per_tick']")}"
 SAMPLE="$(cfg "['sample_pages']")"
 MODEL="$(cfg "['model']")"; AUDIT_MODEL="$(cfg "['audit_model']")"; ADJ_MODEL="$(cfg "['adjudicate_model']")"
@@ -70,14 +75,26 @@ TICKS="$(cfg ".get('ticks',['01:30'])")"   # launchd start times inside the wind
 ISSUE_REPO="$(cfg "['issue']['repo']")"; ISSUE_TITLE="$(cfg "['issue']['title']")"
 
 # ── pick ──────────────────────────────────────────────────────────────────────
-# Prints "<grade> <subject> <reason>" or nothing when every configured grade is done.
+# Prints "<grade> <subject> <reason>" or nothing when every configured grade is done. The books a person
+# put first are looked for in their own grades before any grade's normal order.
 pick() {
-    for g in $GRADES; do
+    local g id fg=""
+    if [ -z "$SUBJECT_OVERRIDE$GRADE_OVERRIDE" ]; then
+        for g in $GRADES; do for id in $FIRST; do
+            case "$id" in "$CUR-$g-"*) fg="$fg $g"; break ;; esac
+        done; done
+        pick_in first $fg && return
+    fi
+    pick_in all $GRADES
+}
+pick_in() {  # pick_in first|all <grade>… — 0 when it printed a book
+    local only="$1" g; shift
+    for g in "$@"; do
         ( cd "$CATALOG" && pnpm -s twins "$CUR" --grade "$g" --json --cdn >/dev/null 2>&1 ) || true
         local f="$CATALOG/.work/twins/$CUR-$g.json"
         [ -f "$f" ] || continue
         local p
-        p=$(SUBJ="$SUBJECT_OVERRIDE" LEDGER="$REPO/scripts/textbook/ledger.py" python3 - "$f" "$ENGINE" "$CATALOG/.work/$CUR/$g" <<'PY'
+        p=$(SUBJ="$SUBJECT_OVERRIDE" FIRST="$FIRST" ONLY_FIRST="$only" LEDGER="$REPO/scripts/textbook/ledger.py" python3 - "$f" "$ENGINE" "$CATALOG/.work/$CUR/$g" <<'PY'
 import json, os, subprocess, sys
 twins = json.load(open(sys.argv[1]))["twins"]
 loop = json.load(open(sys.argv[2]))["textbook"]["loop"]
@@ -93,11 +110,13 @@ def blocked(t):
                           stdout=subprocess.DEVNULL).returncode == 0
 # engine.json textbook.loop.first: books a person put ahead of the order below, until they land in full.
 for t in twins if not only else []:
-    if t["id"] in loop.get("first", []) and t["pdf"]["locked"] and not blocked(t) \
+    if t["id"] in os.environ["FIRST"].split() and t["pdf"]["locked"] and not blocked(t) \
             and "blocked by" not in (t.get("twinReason") or "") and not (t["twinGate"] and t.get("coverage") == "full"):
         why = f"reverify ({t.get('coverage') or 'sample'} → full, {t['pages']} pages)" if t["twinGate"] else f"first ({t['pages']} pages)"
         print(t["grade"], t["subject"], why)
         sys.exit(0)
+if os.environ["ONLY_FIRST"] == "first":
+    sys.exit(0)
 # A twin of a book whose structure gate fails can never land (catalog gate order book → structure →
 # twin) — transcribing it only spends tokens. Fix the structure first.
 open_ = [t for t in twins if not t["twinGate"] and t["pdf"]["locked"]
@@ -129,8 +148,43 @@ t = open_[0]
 print(t["grade"], t["subject"], f"next ({t['extraction']}, {t['pages']} pages)")
 PY
 )
-        [ -n "$p" ] && { echo "$p"; return; }
+        [ -n "$p" ] && { echo "$p"; return 0; }
     done
+    return 1
+}
+
+# ── study ─────────────────────────────────────────────────────────────────────
+# The lesson pack of a book whose text is fully checked: cut the lessons, write and check a few batches,
+# land them. Only books named in engine.json textbook.study.books, so a new subject starts on a person's word.
+study_next() {  # prints "<id> <cur/grade/subject> <next stage>" or nothing
+    ( cd "$CATALOG" && pnpm -s books "$CUR" --json 2>/dev/null ) | WANT="$STUDY_ID" python3 -c "
+import json,os,sys
+s=json.load(open('$ENGINE'))['textbook'].get('study',{}); want=os.environ['WANT']
+try: books={b['id']:b for b in json.load(sys.stdin)['books']}
+except Exception: sys.exit(0)
+for i in s.get('books',[]):
+    b=books.get(i)
+    if b and (not want or i==want) and b['stages']['verify'] and not (b['stages']['lessons'] and b['stages']['study']):
+        print(i,b['path'],'study' if b['stages']['lessons'] else 'lessons'); break"
+}
+study() {  # study <id> <path> <stage>
+    local id="$1" path="$2" cut rc=0 n=0
+    if [ "$3" = lessons ] && ! cut=$(cd "$CATALOG" && pnpm -s lessons "$path" --apply 2>&1); then
+        ledger block "$id-study" "$CATALOG/$path/textbook.md" "lessons cannot be cut: $(printf '%s' "$cut" | grep '✗' | head -1)"
+        log "◀ $id: lessons not cut"; runs_record textbook fail "$id lessons not cut"
+        report "**$id** · $(date +%F) · lessons not cut, a person has to look: $(printf '%s' "$cut" | grep -c '✗') lessons could not be placed"
+        return
+    fi
+    n=$(python3 -c "import json;print(json.load(open('$ENGINE'))['textbook']['study']['max_batches'])")
+    log "▶ $id — lesson pack (up to $n batches)"
+    ( cd "$REPO" && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 KUN_JOB=textbook:study "$KUN_CLAUDE" -p "Run the textbook-study workflow now: Workflow({ name: \"textbook-study\", args: { book: \"$path\", maxBatches: $n } }). This is the nightly textbook loop. Wait for the workflow's completion notification, then reply with ONE line: the result's wanted/settled/questions/refused/failed fields. Do not commit, upload or publish — the loop script does that." \
+        --model "$MODEL" --dangerously-skip-permissions --max-turns 40 ) >> "$LOG_FILE" 2>&1 || rc=$?
+    local out land; out=$(bash "$REPO/scripts/textbook/land-study.sh" "$path" 2>&1); land=$?
+    printf '%s\n' "$out" >> "$LOG_FILE"; out=$(printf '%s\n' "$out" | tail -1)
+    log "◀ $id: claude exit $rc — $out"
+    if [ "$rc" = 0 ] && [ "$land" = 0 ]; then runs_record textbook ok "$id $out"; else runs_record textbook fail "$id claude exit $rc: $out"; fi
+    report "**$id** · $(date +%F) · lesson pack
+- $out (claude exit $rc)"
 }
 
 # ── stage ─────────────────────────────────────────────────────────────────────
@@ -215,6 +269,16 @@ tick() {
     fi
     if ! mkdir "$LOCK" 2>/dev/null; then log "another tick holds $LOCK"; return 0; fi
     trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+
+    # A checked book gets its lesson pack before another book opens; naming a subject skips this.
+    if [ "$MODE" = "--study" ] || [ -z "$SUBJECT_OVERRIDE" ]; then
+        local sn; sn="$(study_next)"
+        if [ -n "$sn" ] && ! ledger blocked "${sn%% *}-study" "$CATALOG/$(echo "$sn" | cut -d' ' -f2)/textbook.md" >/dev/null; then
+            # shellcheck disable=SC2086
+            study $sn; weekly; return 0
+        fi
+        [ "$MODE" = "--study" ] && { log "no lesson pack to write${STUDY_ID:+ for $STUDY_ID}"; return 0; }
+    fi
 
     local pk; pk="$(pick)"
     if [ -z "$pk" ]; then log "nothing to do — every subject in [$GRADES] passes the twin gate"; weekly; return 0; fi
@@ -320,6 +384,7 @@ PLIST
 
 case "$MODE" in
     --tick) tick ;;
+    --study) FORCE=1; tick ;;
     --next) pick || true ;;
     --weekly) FORCE=1; rm -f "$STATE/weekly"; weekly ;;
     --install)
@@ -336,7 +401,7 @@ case "$MODE" in
     --pause) touch "$KILL"; echo "paused ($KILL)" ;;
     --resume) rm -f "$KILL"; echo "resumed" ;;
     --blocked) ledger list ;;
-    --unblock) [ -n "$UNBLOCK" ] || { echo "usage: loop.sh --unblock <id>" >&2; exit 1; }; ledger unblock "$UNBLOCK"; echo "unblocked $UNBLOCK" ;;
+    --unblock) [ -n "$UNBLOCK" ] || { echo "usage: loop.sh --unblock <id>" >&2; exit 1; }; ledger unblock "$UNBLOCK"; ledger unblock "$UNBLOCK-study"; echo "unblocked $UNBLOCK" ;;
     --status)
         if launchctl print "gui/$(id -u)/$PLIST_LABEL" >/dev/null 2>&1; then echo "armed ($PLIST_LABEL, daily $TICKS)"; else echo "not armed"; fi
         [ -f "$KILL" ] && echo "⛔ paused ($KILL)"
@@ -345,5 +410,5 @@ case "$MODE" in
         ledger list | sed 's/^/set aside: /'
         tail -5 "$LOG_FILE" 2>/dev/null
         ;;
-    *) echo "Unknown flag: $MODE (use --tick|--next|--weekly|--install|--uninstall|--status|--pause|--resume|--blocked|--unblock)" >&2; exit 1 ;;
+    *) echo "Unknown flag: $MODE (use --tick|--next|--study|--weekly|--install|--uninstall|--status|--pause|--resume|--blocked|--unblock)" >&2; exit 1 ;;
 esac

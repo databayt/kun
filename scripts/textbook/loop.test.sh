@@ -3,10 +3,10 @@
 # claude; a temp HOME. Nothing here reaches the CDN, GitHub or the real catalog.
 #
 #   bash scripts/textbook/loop.test.sh            every group, three at a time
-#   bash scripts/textbook/loop.test.sh <group>    one of: gate upload blame reverify stall
+#   bash scripts/textbook/loop.test.sh <group>    one of: gate upload blame reverify stall study
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-if [ $# = 0 ]; then printf '%s\n' gate upload blame reverify stall | xargs -P 3 -n 1 bash "$0"; exit; fi
+if [ $# = 0 ]; then printf '%s\n' gate upload blame reverify stall study | xargs -P 3 -n 1 bash "$0"; exit; fi
 T="$(mktemp -d -t textbook-loop)"
 trap 'rm -rf "$T"' EXIT
 export HOME="$T/home" CATALOG="$T/catalog" PATH="$T/bin:$PATH" FAKE="$T/fake"
@@ -36,6 +36,8 @@ case "$1" in
     index) echo "{\"n\": \"$(cat "$CATALOG"/sd/*/*/textbook.md 2>/dev/null | md5 -q)\"}" > "$CATALOG/index.json" ;;
     lessons) [ ! -f "$FAKE/lessons-fail" ] || { echo "✗ c1/l1 has no heading"; exit 1; }
              tail -1 "$CATALOG/$2/textbook.md" > "$CATALOG/$2/c1/l1/lesson.md"; echo "1/1 lessons placed" ;;
+    books) cat "$FAKE/books.json" 2>/dev/null || echo '{"books":[]}' ;;
+    study) case "$2" in status) cat "$FAKE/study.json" ;; exams) echo made > "$CATALOG/$3/exams.json" ;; esac ;;
     publish:cdn) echo uploading; [ ! -f "$FAKE/publish-fails" ] ;;
 esac
 SH
@@ -164,6 +166,11 @@ staged beta 0; twin "$CATALOG/sd/g12/beta" 0 'coverage: "sample"'
 ok "a sampled twin is still not done" 'loop --next | grep -q "^g12 beta reverify"'
 twin "$CATALOG/sd/g12/beta" 0
 ok "a full twin gives its place back" 'loop --next | grep -q "^g12 alpha "'
+engine; mkdir -p "$CATALOG/.work/.textbook-loop"
+mkdir -p "$CATALOG/sd/g11" && cp -R "$CATALOG/sd/g12/alpha" "$CATALOG/sd/g11/gamma"
+echo sd-g11-gamma > "$CATALOG/.work/.textbook-loop/first"
+ok "a book put first in the app goes ahead of a higher grade" 'loop --next | grep -q "^g11 gamma first"'
+ok "naming a grade and subject wins over it" 'loop --next --grade g12 --subject alpha | grep -q "^g12 alpha "'
 }
 
 stall() {
@@ -182,6 +189,26 @@ echo 'date +%s%N >> "$CATALOG/.work/sd/g12/alpha/pages-md/1.md"' > "$FAKE/claude
 loop --tick --force >/dev/null
 ok "a run that only repairs pages counts as progress" '[ "$(status)" = ok ]'
 
+}
+
+study() {
+title "a checked book gets its lesson pack"
+new_catalog
+B=sd/g12/alpha; mkdir -p "$CATALOG/$B/c1/l1"
+python3 - "$T/engine.json" <<'PY'
+import json,sys;d=json.load(open(sys.argv[1]));d['textbook']['study']={'books':['sd-g12-alpha'],'max_batches':2};json.dump(d,open(sys.argv[1],'w'))
+PY
+books() { echo "{\"books\":[{\"id\":\"sd-g12-alpha\",\"path\":\"$B\",\"stages\":{\"verify\":$1,\"lessons\":true,\"study\":$2}}]}" > "$FAKE/books.json"; }
+echo '[{"packs":1,"lessons":1,"questions":9}]' > "$FAKE/study.json"
+echo 'echo pack > "$CATALOG/sd/g12/alpha/c1/l1/summary.md"; echo mine > "$CATALOG/sd/g12/alpha/notes.txt"' > "$FAKE/claude-does"
+books false false; staged alpha 0; loop --study >/dev/null
+ok "not before its text is fully checked" '[ ! -f "$FAKE/claude.log" ]'
+books true false; loop --tick --force >/dev/null
+ok "the pack and the exams are committed" 'git -C "$T/remote.git" ls-tree -r --name-only main | grep -q "$B/c1/l1/summary.md" && git -C "$T/remote.git" ls-tree -r --name-only main | grep -q "$B/exams.json"'
+ok "nothing else in the folder is" '! git -C "$T/remote.git" ls-tree -r --name-only main | grep -q notes.txt'
+ok "it is published and reported" 'grep -q "publish:cdn $B --apply" "$FAKE/pnpm.log" && grep -q "1 of 1 lessons have a checked pack, 9 questions; published" "$FAKE/comments"'
+books true true; rm "$FAKE/claude.log"; loop --study >/dev/null
+ok "a finished book is left alone" '[ ! -f "$FAKE/claude.log" ]'
 }
 
 "$1"

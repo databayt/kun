@@ -513,6 +513,11 @@
    "free_tools": "PyMuPDF triage + text-layer skeleton witness, md-structure grid lint, md-table-direction crops, pdftoppm/imagehash for edition matching (catalog verify sources). tesseract measured weak on these scans (2026-09-09) — not a witness."
   },
   "exit_gate": "a run is reportable only when agents_error == 0 AND the book appears in textbook-scores.json. A window death during Adjudicate still returns degraded:false, repaired:0 and a letter grade - that is NOT a finished book. Recovery is mode:repair, which reuses the surviving queue.json.",
+  "study": {
+    "$comment": "Lesson packs (workflow textbook-study, landed by scripts/textbook/land-study.sh). A tick writes them for a listed book once its text has full coverage, before it opens another book. A new subject is added here on Abdout's word, after his review of biology (plan of 2026-12-22, databayt/kun#594).",
+    "books": ["sd-g12-biology"],
+    "max_batches": 6
+  },
   "loop": {
    "$comment": "The nightly textbook loop (scripts/textbook/loop.sh, launchd com.databayt.textbook-loop). Each tick: sense (catalog `pnpm twins --cdn`) -> pick (in-progress book first, then priority) -> stage into catalog/.work -> claude -p runs the textbook workflow capped at pages_per_tick NEW pages (resumable; a complete book is verified + adjudicated + persisted in the same call) -> scripts/textbook/land.sh publishes when the twin gate passes -> one comment on the tracking issue. Sundays: textbook-contract.py --promote -> presets proposals.",
    "curriculum": "sd",
