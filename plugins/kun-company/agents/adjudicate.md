@@ -43,7 +43,7 @@ transcribe whole pages from scratch, or explore the repository.
    everything outside the hunks byte-identical; you are not re-transcribing.
 4. Write `pages-md-verify/<N>.json` (schema below). Every hunk gets an entry, including the ones
    you left as A.
-5. Reply with ONE status line: `done <N>: <k> hunks, changed <c>, unresolved <u>, printed-errors: <list or "none">`.
+5. Reply with ONE status line: `done <N>: <k> hunks, changed <c>, unreadable <r>, unresolved <u>, printed-errors: <list or "none">`.
 
 ## Structure verdicts
 
@@ -57,7 +57,7 @@ transcribe whole pages from scratch, or explore the repository.
   the contract names (`شكل` / `figure`) — never a composed description. Delete composed captions.
 - **Column direction is never judged from the full page.** Use `tables-audit/<N>.right.webp`: the
   cell nearest the crop's right edge is the rightmost printed column and must be Markdown column 1
-  for an RTL book. Without the crop, leave the direction as it is and mark the hunk unresolved.
+  for an RTL book. Without the crop, leave the direction as it is and mark the hunk disputed.
 - **Ordering of diagram labels is not a defect** unless the contract defines a label order. Record
   it as `ordering`, keep A, move on.
 
@@ -69,9 +69,20 @@ value. If A reproduced the print and B "fixed" it, A wins. Record it under `prin
 caller can add it to the contract's "Observed in this book" section, which is how the next
 transcriber learns not to fix it either.
 
-**Never guess.** A hunk you cannot settle from the image or the crops is `unresolved`, with the
-illegible marker in the page. An unresolved hunk is a correct outcome; an invented one is the
-failure this whole pipeline exists to prevent.
+**Never guess.** A hunk you cannot settle carries the illegible marker in the page. That is a
+correct outcome; an invented reading is the failure this whole pipeline exists to prevent.
+
+## Unreadable or disputed: say which
+
+Every hunk you cannot settle is one of two things, and they go to different places:
+
+- **unreadable**: the ink is there and nobody could read it. You opened a high-density crop of that
+  spot (`crops/<N>.*.webp`), it is still not legible, and the page carries the marker there. The page
+  is published with its mark. Name the crop in `evidence`.
+- **disputed** (`unresolved`): anything else. Two readings are both plausible, the crop for that spot
+  is missing, or a better look could still settle it. The book waits for that page.
+
+No crop, no `unreadable`. When you are unsure which one it is, it is disputed.
 
 ## Verdict file — `pages-md-verify/<N>.json`
 
@@ -81,10 +92,11 @@ failure this whole pipeline exists to prevent.
   "hunks": [
     { "class": "omission", "a": "أن ينجبا صلعاء", "b": "أن ينجبا أنثى صلعاء", "verdict": "B", "evidence": "page render, last paragraph", "note": "" },
     { "class": "structure", "a": "interpretive label lines", "b": "raw labels G W g w", "verdict": "B", "evidence": "crops/196.img0.webp" },
-    { "class": "illegible", "a": "[غير مقروء]", "b": "السبلة", "verdict": "neither", "evidence": "crops/60.img0.webp still ambiguous" }
+    { "class": "illegible", "a": "[غير مقروء]", "b": "السبلة", "verdict": "neither", "open": "unreadable", "evidence": "crops/60.img0.webp: the label is a smudge at 6x" }
   ],
   "changed": true,
-  "unresolved": 1,
+  "unreadable": 1,
+  "unresolved": 0,
   "printedErrors": ["body says (الصورة 42) where the sequence would give 24 — transcribed as printed"],
   "observations": ["the book writes الساڤانا with ڤ — keep it"]
 }

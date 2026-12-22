@@ -14,8 +14,10 @@
 # random 12-page samples of the SAME chemistry twin scored 0.946 and 0.893 (2026-10-09), so
 # "new ≥ live" would be a coin flip. A twin that fails the gate is reverted, never published.
 #
-# Exit 0 landed (or would land) · 2 usage · 3 not ready · 4 gate failed (reverted) · 5 publish failed
-set -u
+# Exit 0 landed (or would land) · 2 usage · 3 not ready · 4 this twin fails its gate (reverted)
+#      5 upload failed (reverted; the next run tries again) · 6 the catalog is dirty or does not validate
+#      7 published, but the commit did not reach GitHub
+set -uo pipefail
 CATALOG="${CATALOG:-$HOME/catalog}"
 CUR="${1:-}"; GRADE="${2:-}"; SUBJ="${3:-}"; DRY=0
 [ "${4:-}" = "--dry-run" ] && DRY=1
@@ -25,6 +27,7 @@ fi
 W="$CATALOG/.work/$CUR/$GRADE/$SUBJ"
 C="$CATALOG/$CUR/$GRADE/$SUBJ"
 ID="$CUR-$GRADE-$SUBJ"
+ISSUE="${TEXTBOOK_ISSUE:-2}"   # databayt/catalog "textbook loop: sd twins"; a commit must name an open issue
 say() { echo "[land $ID] $*"; }
 
 # ── ready? ────────────────────────────────────────────────────────────────────
@@ -45,6 +48,10 @@ if [ "$DRY" = 1 ]; then say "dry run — nothing changed"; exit 0; fi
 
 cd "$CATALOG" || exit 2
 [ "$(git branch --show-current)" = "main" ] || { say "catalog is not on main"; exit 2; }
+# A revert restores these paths from git, so another session's unsaved work must not be in them.
+if [ -n "$(git status --porcelain -- "$CUR/$GRADE/$SUBJ" index.json assets.lock.json)" ]; then
+    say "the book's folder, index.json or the lockfile has uncommitted changes — not touching them"; exit 6
+fi
 
 # ── land ──────────────────────────────────────────────────────────────────────
 mkdir -p "$C/pages-md"
@@ -59,37 +66,52 @@ if [ "$HAVE_C" != "$PAGES" ]; then
     mkdir -p "$C/pages" && rsync -a --include='[0-9]*.webp' --exclude='*' "$W/pages/" "$C/pages/"; NEW_PAGES=1
     say "renders: landing $HAVE_W new pages/*.webp"
 fi
-undo_pages() { [ "$NEW_PAGES" = 1 ] && rm -rf "$C/pages"; git checkout -q -- assets.lock.json 2>/dev/null; return 0; }
+# The book's folder was clean when we started, so every untracked text file in it is a copy this run
+# made (the originals are in staging). A first twin has no tracked textbook.md: checkout alone leaves it.
+revert() {
+    git checkout -q -- "$CUR/$GRADE/$SUBJ" index.json assets.lock.json
+    git ls-files -z --others --exclude-standard -- "$C/pages-md" "$C/textbook.md" | xargs -0 rm -f
+    [ "$NEW_PAGES" = 1 ] && find "$C/pages" -maxdepth 1 -name '[0-9]*.webp' -delete
+    return 0
+}
 rsync -a --delete --include='[0-9]*.md' --include='_CONTRACT.md' --exclude='*' "$W/pages-md/" "$C/pages-md/"
 cp "$W/textbook.md" "$C/textbook.md"
 pnpm -s assets lock >/dev/null && pnpm -s validate >/dev/null && pnpm -s index >/dev/null || {
-    say "validate/index failed — reverting"
-    git checkout -q -- "$CUR/$GRADE/$SUBJ" index.json; git clean -qfd -- "$C/pages-md"; undo_pages; exit 4; }
+    say "validate/index failed — reverting"; revert; exit 6; }
 
 GATE=$(pnpm -s twins "$CUR" --grade "$GRADE" --json | python3 -c "
 import json,sys;d=json.load(sys.stdin)
 t=[x for x in d['twins'] if x['id']=='$ID'][0]
-print('pass' if t['twinGate'] else 'fail: '+t['twinReason'])")
+print('pass' if t['twinGate'] else 'fail: '+t['twinReason'])") || true
 if [ "$GATE" != "pass" ]; then
-    say "twin gate $GATE — reverting, nothing published"
-    git checkout -q -- "$CUR/$GRADE/$SUBJ" index.json; git clean -qfd -- "$C/pages-md"; undo_pages; exit 4
+    say "twin gate ${GATE:-gave no verdict} — reverting, nothing published"
+    revert
+    [ -n "$GATE" ] || exit 6   # the sensor failed, not the twin
+    exit 4
 fi
 say "twin gate passes"
 
 # ── publish + commit ──────────────────────────────────────────────────────────
 # Pre-catalog keys are never overwritten here (no --overwrite): the loop only replaces what
-# the catalog itself published.
+# the catalog itself published. A failed upload is reverted: a twin left landed but unpublished
+# passes the gate, so the loop would never pick it again.
 if [ "$NEW_PAGES" = 1 ]; then
-    pnpm -s assets push "$CUR/$GRADE/$SUBJ" --apply | tail -2 || { say "render upload failed — landed locally, not on the CDN"; exit 5; }
+    pnpm -s assets push "$CUR/$GRADE/$SUBJ" --apply | tail -2 || { say "render upload failed — reverting"; revert; exit 5; }
 fi
-pnpm -s publish:cdn "$CUR" --apply | tail -2 || { say "publish failed — landed locally, not on the CDN"; exit 5; }
-git add -- "$C/pages-md"
+pnpm -s publish:cdn "$CUR" --apply | tail -2 || { say "publish failed — reverting"; revert; exit 5; }
+git add -- "$C/pages-md" "$C/textbook.md"
+if git diff --quiet HEAD -- "$CUR/$GRADE/$SUBJ" index.json assets.lock.json; then
+    say "published; the catalog already holds this exact twin, nothing to commit"; exit 0
+fi
 git commit -q -m "feat($ID): vision twin, agreement $AGR (textbook loop)
 
-Transcribed by vision, verified by a blind re-read sample and adjudicated
+Transcribed by vision, verified by an independent second read and adjudicated
 against the scan; landed and published by kun scripts/textbook/land.sh
 because the twin gate passes.
 
-Co-Authored-By: Claude <noreply@anthropic.com>" -- "$CUR/$GRADE/$SUBJ" index.json assets.lock.json
-git pull -q --rebase origin main && git push -q origin main || say "push failed — commit is local"
+Refs #$ISSUE
+
+Co-Authored-By: Claude <noreply@anthropic.com>" -- "$CUR/$GRADE/$SUBJ" index.json assets.lock.json \
+    || { say "published, but the commit was refused"; exit 7; }
+git pull -q --rebase origin main && git push -q origin main || { say "published and committed; the push failed"; exit 7; }
 say "landed + published: $(git log --oneline -1)"

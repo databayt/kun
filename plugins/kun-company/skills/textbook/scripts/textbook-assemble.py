@@ -24,6 +24,8 @@ def main():
     ap.add_argument('--coverage', choices=['sample', 'full'], help='full = every page had an independent witness')
     ap.add_argument('--verified-pages', type=int, help='pages with a witness (model read, text layer or blank)')
     ap.add_argument('--unsettled', type=int, help='pages left unresolved or still suspect after adjudication')
+    ap.add_argument('--unreadable-pages', help='comma list: pages whose print nobody can read, marked in the text')
+    ap.add_argument('--unreadable-reviewed', help='date a person accepted more unreadable pages than the gate allows')
     a = ap.parse_args()
 
     book = Path(a.book).resolve()
@@ -100,6 +102,10 @@ def main():
             fm['verifiedPages'] = a.verified_pages
         if a.unsettled is not None:
             fm['unsettled'] = a.unsettled
+    if a.unreadable_pages:
+        fm['unreadablePages'] = sorted({int(p) for p in a.unreadable_pages.split(',')})
+    if a.unreadable_reviewed:
+        fm['unreadableReviewed'] = a.unreadable_reviewed
     lines = ['---']
     for k, v in fm.items():
         lines.append(f'{k}: {json.dumps(v, ensure_ascii=False) if isinstance(v, str) else v}')

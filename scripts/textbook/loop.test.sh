@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+# The textbook loop against a throwaway catalog: real loop.sh, land.sh and ledger.py; fake pnpm, gh and
+# claude; a temp HOME. Nothing here reaches the CDN, GitHub or the real catalog.
+#
+#   bash scripts/textbook/loop.test.sh            every group, three at a time
+#   bash scripts/textbook/loop.test.sh <group>    one of: gate upload blame reverify stall
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+if [ $# = 0 ]; then printf '%s\n' gate upload blame reverify stall | xargs -P 3 -n 1 bash "$0"; exit; fi
+T="$(mktemp -d -t textbook-loop)"
+trap 'rm -rf "$T"' EXIT
+export HOME="$T/home" CATALOG="$T/catalog" PATH="$T/bin:$PATH" FAKE="$T/fake"
+export GIT_CONFIG_GLOBAL="$T/gitconfig" GIT_CONFIG_NOSYSTEM=1
+export RUNS_STATE_DIR="$T/runs" RUNS_LEDGER="$T/runs.jsonl" RUNS_LOCK_DIR="$T/locks"
+mkdir -p "$HOME/.claude" "$T/bin" "$FAKE" "$T/runs" "$T/locks"
+git config --file "$GIT_CONFIG_GLOBAL" user.name test
+git config --file "$GIT_CONFIG_GLOBAL" user.email test@example.com
+git config --file "$GIT_CONFIG_GLOBAL" init.defaultBranch main
+
+pass=0; fail=0; OUT=""
+ok() { if eval "$2"; then pass=$((pass + 1)); OUT="$OUT  ✓ $1"$'\n'; else fail=$((fail + 1)); OUT="$OUT  ✗ $1   [$2]"$'\n'; fi; }
+title() { OUT="$OUT$1"$'\n'; }
+
+# ── fakes ─────────────────────────────────────────────────────────────────────
+cat > "$T/bin/pnpm" <<'SH'
+#!/usr/bin/env bash
+[ "$1" = "-s" ] && shift
+echo "$*" >> "$FAKE/pnpm.log"
+case "$1" in
+    twins) python3 "$FAKE/twins.py" "$CATALOG" "$2" "$4" ;;
+    validate) [ ! -f "$FAKE/validate-fails" ] ;;
+    index) echo "{\"n\": \"$(cat "$CATALOG"/sd/*/*/textbook.md 2>/dev/null | md5 -q)\"}" > "$CATALOG/index.json" ;;
+    publish:cdn) echo uploading; [ ! -f "$FAKE/publish-fails" ] ;;
+esac
+SH
+cat > "$FAKE/twins.py" <<'PY'
+import json, pathlib, re, sys
+root, cur, grade = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+twins = []
+for d in sorted((root / cur / grade).glob('*')):
+    md = d / 'textbook.md'
+    fm = dict(re.findall(r'^(\w+): *"?([^"\n]*)"?$', md.read_text(), re.M)) if md.exists() else {}
+    bad = fm.get('coverage') == 'full' and fm.get('unsettled') != '0'
+    twins.append({'id': f'{cur}-{grade}-{d.name}', 'grade': grade, 'subject': d.name, 'pages': 2,
+                  'pdf': {'locked': True}, 'extraction': fm.get('extraction', 'ocr'), 'coverage': fm.get('coverage', ''),
+                  'twinGate': fm.get('extraction') == 'vision' and not bad,
+                  'twinReason': f"twin: coverage full but {fm.get('unsettled')} pages unsettled" if bad else 'twin: not vision'})
+out = json.dumps({'twins': twins})
+(root / '.work' / 'twins').mkdir(parents=True, exist_ok=True)
+(root / '.work' / 'twins' / f'{cur}-{grade}.json').write_text(out)
+print(out)
+PY
+cat > "$T/bin/gh" <<'SH'
+#!/usr/bin/env bash
+case "$2" in list) echo 2 ;; comment) printf '%s\n' "$*" >> "$FAKE/comments" ;; esac
+SH
+cat > "$T/bin/claude" <<'SH'
+#!/usr/bin/env bash
+echo run >> "$FAKE/claude.log"
+[ ! -f "$FAKE/claude-does" ] || bash "$FAKE/claude-does"
+SH
+chmod +x "$T/bin/"*
+
+# ── a catalog with one grade ──────────────────────────────────────────────────
+twin() {  # twin <dir> <unsettled> [coverage line]
+    printf -- '---\nsourceMd5: "%s"\nextraction: "vision"\nagreement: 0.98\n%s\nunsettled: %s\n---\ntext\n' \
+        "$(md5 -q "$CATALOG/sd/g12/$(basename "$1")/textbook.pdf")" "${3-coverage: \"full\"}" "$2" > "$1/textbook.md"
+}
+new_catalog() {
+    rm -rf "$CATALOG" "$T/remote.git" "$FAKE"/{comments,claude.log,claude-does,pnpm.log,publish-fails,validate-fails} "$T/runs"/* "$HOME/.claude/logs"
+    git init -q --bare "$T/remote.git"; git init -q "$CATALOG"
+    for s in alpha beta; do
+        mkdir -p "$CATALOG/sd/g12/$s/pages"
+        echo "$s" > "$CATALOG/sd/g12/$s/textbook.pdf"
+        echo '{"verification": {"pages": 2}}' > "$CATALOG/sd/g12/$s/structure.json"
+        touch "$CATALOG/sd/g12/$s/pages/"{1,2}.webp
+    done
+    printf '*.pdf\n*.webp\n.work/\n' > "$CATALOG/.gitignore"
+    echo '{}' > "$CATALOG/index.json"; echo '{}' > "$CATALOG/assets.lock.json"
+    git -C "$CATALOG" add -A; git -C "$CATALOG" commit -qm init
+    git -C "$CATALOG" remote add origin "$T/remote.git"; git -C "$CATALOG" push -qu origin main
+    # A forced tick also runs the weekly step; it has its own model call, so mark this week as done.
+    mkdir -p "$CATALOG/.work/.textbook-loop"; date +%G-W%V > "$CATALOG/.work/.textbook-loop/weekly"
+}
+staged() {  # staged <subject> <unsettled> — complete, persisted, waiting to land
+    local w="$CATALOG/.work/sd/g12/$1"
+    mkdir -p "$w/pages-md" "$w/pages-md-verify"; echo one > "$w/pages-md/1.md"; echo two > "$w/pages-md/2.md"
+    echo '{"agreement": 0.98}' > "$w/pages-md-verify/run.json"; twin "$w" "$2"
+}
+loop() { bash "$HERE/loop.sh" "$@" 2>&1; }
+status() { python3 -c "import json;print(json.load(open('$T/runs/textbook.json')).get('status'))" 2>/dev/null; }
+clean() { [ -z "$(git -C "$CATALOG" status --porcelain)" ]; }
+
+gate() {
+title "a twin that fails its gate"
+new_catalog; staged alpha 10; loop --tick --force >/dev/null
+ok "the comment says it was not published" 'grep -q "landed: no — twin gate fail" "$FAKE/comments" && ! grep -q "yes — published" "$FAKE/comments"'
+ok "nothing was uploaded" '! grep -q publish:cdn "$FAKE/pnpm.log"'
+ok "a first twin leaves nothing behind" 'clean && [ ! -f "$CATALOG/sd/g12/alpha/textbook.md" ]'
+ok "the run is recorded as failed" '[ "$(status)" = fail ]'
+ok "the book is set aside with its reason" 'loop --blocked | grep -q "sd-g12-alpha.*10 pages unsettled"'
+ok "the next pick is another book" 'loop --next | grep -q "^g12 beta "'
+ok "naming the book still works on it" 'loop --next --subject alpha | grep -q "^g12 alpha "'
+twin "$CATALOG/.work/sd/g12/alpha" 0
+ok "a changed twin unblocks itself" 'loop --next | grep -q "^g12 alpha "'
+
+title "a twin that passes"
+loop --tick --force >/dev/null
+ok "the comment says published" 'tail -4 "$FAKE/comments" | grep -q "landed: yes — published"'
+ok "a first textbook.md is committed and pushed" 'clean && git -C "$T/remote.git" ls-tree -r --name-only main | grep -q "g12/alpha/textbook.md"'
+ok "the commit names the tracking issue" 'git -C "$CATALOG" log -1 --format=%b | grep -q "Refs #2"'
+ok "the run is recorded as ok" '[ "$(status)" = ok ]'
+ok "no claude run was spent" '[ ! -f "$FAKE/claude.log" ]'
+
+}
+
+upload() {
+title "an upload that fails"
+new_catalog; staged alpha 0; touch "$FAKE/publish-fails"; loop --tick --force >/dev/null
+ok "it is reported and recorded as failed" 'grep -q "landed: no — publish failed" "$FAKE/comments" && [ "$(status)" = fail ]'
+ok "the catalog is back as it was" 'clean && [ ! -f "$CATALOG/sd/g12/alpha/textbook.md" ]'
+ok "the book is tried again, not set aside" 'loop --next | grep -q "^g12 alpha "'
+
+}
+
+blame() {
+title "trouble that is not the book's fault"
+new_catalog; staged alpha 0; touch "$FAKE/validate-fails"; loop --tick --force >/dev/null
+ok "a catalog that does not validate blocks nobody" '[ -z "$(loop --blocked)" ] && clean'
+rm "$FAKE/validate-fails"; echo mine > "$CATALOG/sd/g12/alpha/notes.txt"; loop --tick --force >/dev/null
+ok "another session's unsaved file survives" '[ "$(cat "$CATALOG/sd/g12/alpha/notes.txt")" = mine ] && [ -z "$(loop --blocked)" ]'
+
+}
+
+reverify() {
+title "a landed twin that still needs full coverage"
+new_catalog
+for s in alpha beta; do staged $s 0; twin "$CATALOG/.work/sd/g12/$s" 0 'coverage: "sample"'; cp "$CATALOG/.work/sd/g12/$s/textbook.md" "$CATALOG/sd/g12/$s/"; done
+git -C "$CATALOG" add -A; git -C "$CATALOG" commit -qm landed
+ok "it is picked as a re-verify" 'loop --next | grep -q "^g12 alpha reverify"'
+loop --tick --force >/dev/null
+ok "the workflow runs instead of landing the old twin again" '[ -f "$FAKE/claude.log" ] && ! grep -q publish:cdn "$FAKE/pnpm.log"'
+
+}
+
+stall() {
+title "a book that never moves"
+new_catalog; staged alpha 0; rm "$CATALOG/.work/sd/g12/alpha/pages-md-verify/run.json"
+for _ in 1 2 3; do loop --tick --force >/dev/null; done
+ok "three idle runs are not enough" '[ -z "$(loop --blocked)" ] && [ "$(status)" = fail ]'
+loop --tick --force >/dev/null
+ok "the next one sets it aside" 'loop --blocked | grep -q "sd-g12-alpha.*changed nothing"'
+loop --unblock sd-g12-alpha >/dev/null
+ok "a person can unblock it" 'loop --next | grep -q "^g12 alpha "'
+echo 'exit 1' > "$FAKE/claude-does"
+for _ in 1 2 3 4 5; do loop --tick --force >/dev/null; done
+ok "a claude that dies never blocks the book" '[ -z "$(loop --blocked)" ]'
+echo 'date +%s%N >> "$CATALOG/.work/sd/g12/alpha/pages-md/1.md"' > "$FAKE/claude-does"
+loop --tick --force >/dev/null
+ok "a run that only repairs pages counts as progress" '[ "$(status)" = ok ]'
+
+}
+
+"$1"
+printf '%s  %s passed, %s failed\n' "$OUT" "$pass" "$fail"; [ "$fail" = 0 ]

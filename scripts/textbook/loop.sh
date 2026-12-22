@@ -10,6 +10,8 @@
 #   bash scripts/textbook/loop.sh --status        armed? the grade's twin table, the last log lines
 #   bash scripts/textbook/loop.sh --pause         kill switch on  (touch ~/catalog/.work/.textbook-off)
 #   bash scripts/textbook/loop.sh --resume        kill switch off
+#   bash scripts/textbook/loop.sh --blocked       books the loop has set aside, and why
+#   bash scripts/textbook/loop.sh --unblock ID    try a book again (it also unblocks when its twin changes)
 #
 # Policy lives in .claude/engine.json → textbook.loop (curriculum, grade order, priority,
 # pages per tick, window, model, tracking issue). A tick:
@@ -31,6 +33,9 @@ LOG_DIR="$HOME/.claude/logs"
 LOCK="$HOME/.claude/.textbook-loop.lock"
 KILL="$CATALOG/.work/.textbook-off"
 STATE="$CATALOG/.work/.textbook-loop"
+export CATALOG
+ledger() { python3 "$REPO/scripts/textbook/ledger.py" "$@"; }
+STALL_LIMIT=3   # clean runs in a row that changed nothing before a book is set aside
 PLIST_LABEL="com.databayt.textbook-loop"
 PLIST_PATH="$HOME/Library/LaunchAgents/$PLIST_LABEL.plist"
 mkdir -p "$LOG_DIR" "$STATE"
@@ -40,6 +45,7 @@ KUN_CLAUDE="$HOME/.claude/bin/kun-claude.sh"; [ -x "$KUN_CLAUDE" ] || KUN_CLAUDE
 . "$HOME/.claude/scripts/lib/runs.sh" 2>/dev/null || . "$REPO/.claude/scripts/lib/runs.sh" 2>/dev/null || runs_record() { :; }
 
 MODE="${1:---tick}"; shift || true
+UNBLOCK=""; [ "$MODE" = "--unblock" ] && UNBLOCK="${1:-}"
 FORCE=0; PAGES_OVERRIDE=""; SUBJECT_OVERRIDE=""
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -70,22 +76,30 @@ pick() {
         local f="$CATALOG/.work/twins/$CUR-$g.json"
         [ -f "$f" ] || continue
         local p
-        p=$(SUBJ="$SUBJECT_OVERRIDE" python3 - "$f" "$REPO/.claude/engine.json" "$CATALOG/.work/$CUR/$g" <<'PY'
-import json, os, sys
+        p=$(SUBJ="$SUBJECT_OVERRIDE" LEDGER="$REPO/scripts/textbook/ledger.py" python3 - "$f" "$REPO/.claude/engine.json" "$CATALOG/.work/$CUR/$g" <<'PY'
+import json, os, subprocess, sys
 twins = json.load(open(sys.argv[1]))["twins"]
 loop = json.load(open(sys.argv[2]))["textbook"]["loop"]
 work = sys.argv[3]
 only = os.environ.get("SUBJ") or ""
+# A book set aside in the ledger is skipped, so one bad book cannot hold the whole line (geography did,
+# every night from 2026-10-25 to 2026-12-22). Naming it with --subject works on it anyway.
+def blocked(t):
+    if only:
+        return False
+    twin = os.path.join(work, t["subject"], "textbook.md")
+    return subprocess.run([sys.executable, os.environ["LEDGER"], "blocked", t["id"], twin],
+                          stdout=subprocess.DEVNULL).returncode == 0
 # A twin of a book whose structure gate fails can never land (catalog gate order book → structure →
 # twin) — transcribing it only spends tokens. Fix the structure first.
 open_ = [t for t in twins if not t["twinGate"] and t["pdf"]["locked"]
          and "blocked by" not in (t.get("twinReason") or "")
-         and (not only or t["subject"] == only)]
+         and (not only or t["subject"] == only) and not blocked(t)]
 # Re-verify: a twin that passes on the old sampled grade is re-witnessed page by page once the
 # grade's unfinished books are done (loop.coverage "full"); it leaves the queue when it lands full.
 if not open_ and loop.get("coverage") == "full":
     open_ = [t for t in twins if t["twinGate"] and t.get("coverage") != "full"
-             and (not only or t["subject"] == only)]
+             and (not only or t["subject"] == only) and not blocked(t)]
     for t in open_:
         print(t["grade"], t["subject"], f"reverify ({t.get('coverage') or 'sample'} → full, {t['pages']} pages)")
         sys.exit(0)
@@ -133,6 +147,28 @@ report() {  # report <markdown body> — one comment on the tracking issue (crea
     [ -n "$n" ] && gh issue comment "$n" --repo "$ISSUE_REPO" --body "$1" >/dev/null 2>&1 && log "reported on $ISSUE_REPO#$n"
 }
 
+# ── land ──────────────────────────────────────────────────────────────────────
+# land_book <grade> <subject> — sets LANDED (what to say) and LAND_RC. Only a twin that fails its own
+# gate blocks the book; an upload or a dirty catalog is not the book's fault and is tried again.
+land_book() {
+    local out reason
+    out=$(bash "$REPO/scripts/textbook/land.sh" "$CUR" "$1" "$2" 2>&1); LAND_RC=$?
+    printf '%s\n' "$out" >> "$LOG_FILE"
+    reason=$(printf '%s\n' "$out" | tail -1 | sed 's/^\[land [^]]*\] //')
+    case $LAND_RC in
+        0) LANDED="yes — published"; ledger unblock "$CUR-$1-$2" ;;
+        4) LANDED="no — $reason"
+           ledger block "$CUR-$1-$2" "$CATALOG/.work/$CUR/$1/$2/textbook.md" "$reason" ;;
+        7) LANDED="yes — $reason" ;;
+        *) LANDED="no — $reason" ;;
+    esac
+}
+
+# progress <work dir> — a token that changes whenever any page, second read or verdict does
+progress() {
+    find "$1/pages-md" "$1/pages-md-audit" "$1/pages-md-verify" -type f -name '[0-9]*' -exec stat -f '%N %m %z' {} + 2>/dev/null | sort | md5 -q
+}
+
 # ── weekly: contracts teach the presets ───────────────────────────────────────
 weekly() {
     local week; week="$(date +%G-W%V)"
@@ -143,10 +179,17 @@ weekly() {
     local cand="$STATE/promote-candidates-$week.json" prop="$STATE/promote-proposals-$week.md"
     log "▶ weekly promote"
     python3 "$SCRIPTS/textbook-contract.py" --promote "$CATALOG" --presets "$SCRIPTS/presets.json" --out "$cand" >> "$LOG_FILE" 2>&1
+    # The same cases as last time would get the same proposals: from W43 to W51 an opus run every Sunday
+    # answered one unchanged file.
+    local sum; sum=$(md5 -q "$cand" 2>/dev/null)
+    if [ -n "$sum" ] && [ "$sum" = "$(cat "$STATE/weekly-seen" 2>/dev/null)" ]; then
+        log "weekly: no new observed cases since the last proposals"; echo "$week" > "$STATE/weekly"; return
+    fi
     KUN_JOB=textbook:presets "$KUN_CLAUDE" -p "You maintain kun's textbook transcription presets. Read $cand (observed cases from every catalog book's contract that no preset clause cites yet, grouped by book with its subject kinds) and $SCRIPTS/presets.json, and the generic clauses every contract already carries in $SCRIPTS/textbook-contract.py — never propose a rule the template already states. Write $prop in Markdown: a table of proposed NEW clauses (id, kind, rule <= 60 words, evidence book:page refs from >= 2 DIFFERENT books) — a case seen in one book stays per-book and is not proposed; then 'Contested across books' (books disagree — needs a decision) and 'Contradictions inside one contract'. Do not edit presets.json. Reply DONE." \
         --model opus --allowedTools Read Write Glob --add-dir "$SCRIPTS" --add-dir "$STATE" --max-turns 30 >> "$LOG_FILE" 2>&1
     echo "$week" > "$STATE/weekly"
     if [ -s "$prop" ]; then
+        echo "$sum" > "$STATE/weekly-seen"
         report "**Weekly presets proposals ($week)** — adopt a clause into \`skills/textbook/scripts/presets.json\` only after a \`textbook bench\` run shows no drop.
 
 $(head -c 60000 "$prop")"
@@ -176,19 +219,25 @@ tick() {
 
     # A book that is complete and already graded only needs landing. Re-running the workflow on it
     # re-stitches textbook.md without its grade and re-adjudicates pages (2026-10-12, literary-studies).
-    if bash "$REPO/scripts/textbook/land.sh" "$CUR" "$G" "$S" --dry-run >/dev/null 2>&1 \
+    # A re-verify is the exception until its twin claims full coverage: landing the old sampled twin
+    # again would pass the gate and pick the same book every night.
+    local fresh=1
+    case "$REASON" in reverify*) grep -q '^coverage: *"\{0,1\}full' "$W/textbook.md" 2>/dev/null || fresh=0 ;; esac
+    if [ "$fresh" = 1 ] && bash "$REPO/scripts/textbook/land.sh" "$CUR" "$G" "$S" --dry-run >/dev/null 2>&1 \
         && grep -q '^agreement: *[0-9]' "$W/textbook.md" 2>/dev/null; then
         local agr0; agr0=$(sed -n 's/^agreement: *//p' "$W/textbook.md" | head -1)
-        bash "$REPO/scripts/textbook/land.sh" "$CUR" "$G" "$S" >> "$LOG_FILE" 2>&1
-        local landed0; case $? in 0) landed0="yes — published";; 4) landed0="no — twin gate failed, reverted";; *) landed0="no — see log";; esac
-        log "◀ $CUR-$G-$S: complete + graded, land only — agreement $agr0, landed: $landed0"
+        land_book "$G" "$S"
+        log "◀ $CUR-$G-$S: complete + graded, land only — agreement $agr0, landed: $LANDED"
+        if [ "$LAND_RC" = 0 ]; then runs_record textbook ok "$CUR-$G-$S landed"
+        else runs_record textbook fail "$CUR-$G-$S not landed: $LANDED"; fi
         report "**$CUR-$G-$S** · $(date +%F) · complete + graded — land only (0 tokens)
-- agreement: $agr0 · landed: $landed0
+- agreement: $agr0 · landed: $LANDED
 - URLs: https://cdn.databayt.org/catalog/$CUR/$G/$S/textbook.pdf · …/textbook.md"
         weekly
         return 0
     fi
 
+    local token; token=$(progress "$W")
     # The prompt names the workflow explicitly: that is the multi-agent opt-in for a headless run.
     # claude -p stops background work 10 min after its last turn, killing a verify mid-phase
     # (2026-10-12) — the ceiling is lifted so the workflow runs to its own end.
@@ -198,22 +247,29 @@ tick() {
     local after; after=$(find "$W/pages-md" -maxdepth 1 -name '[0-9]*.md' 2>/dev/null | wc -l | tr -d ' ')
     log "◀ claude exit $rc — pages on disk $before → $after"
 
-    local landed="no" agr="—"
+    local agr="—"; LANDED="not yet"; LAND_RC=""
     if [ -f "$W/pages-md-verify/run.json" ] && [ "$W/pages-md-verify/run.json" -nt "$LOCK" ]; then
         agr=$(python3 -c "import json;print(json.load(open('$W/pages-md-verify/run.json')).get('agreement'))")
-        bash "$REPO/scripts/textbook/land.sh" "$CUR" "$G" "$S" >> "$LOG_FILE" 2>&1
-        case $? in 0) landed="yes — published";; 4) landed="no — twin gate failed, reverted";; *) landed="no — see log";; esac
+        land_book "$G" "$S"
     fi
-    log "◀ $CUR-$G-$S: pages $after, agreement $agr, landed: $landed"
-    # Run ledger: a dead claude run, or a run that added no pages, is a fail runs.sh surfaces.
-    if [ "$rc" -ne 0 ] || [ "$after" = "$before" ]; then
-        runs_record textbook fail "$CUR-$G-$S claude exit $rc, pages $before→$after"
+    log "◀ $CUR-$G-$S: pages $after, agreement $agr, landed: $LANDED"
+    # Run ledger: a dead claude run, a run that changed nothing on disk, or a twin that could not land
+    # is a fail runs.sh surfaces. Checking pages adds none, so the page count alone is not the measure.
+    local now; now=$(progress "$W")
+    if [ "$rc" -ne 0 ] || [ "$now" = "$token" ] || { [ -n "$LAND_RC" ] && [ "$LAND_RC" != 0 ]; }; then
+        runs_record textbook fail "$CUR-$G-$S claude exit $rc, pages ${before}→$after, landed: $LANDED"
     else
-        runs_record textbook ok "$CUR-$G-$S pages $before→$after, landed: $landed"
+        runs_record textbook ok "$CUR-$G-$S pages ${before}→$after, landed: $LANDED"
+    fi
+    # A claude that died (usage window, network) says nothing about the book, so only clean runs count.
+    if [ "$rc" = 0 ] && [ "$LAND_RC" != 0 ] && ledger stall "$CUR-$G-$S" "$now" "$STALL_LIMIT"; then
+        ledger block "$CUR-$G-$S" "$W/textbook.md" "$STALL_LIMIT runs in a row changed nothing"
+        LANDED="$LANDED; set aside, $STALL_LIMIT runs in a row changed nothing"
+        log "⛔ $CUR-$G-$S set aside"
     fi
     report "**$CUR-$G-$S** · $(date +%F) · $REASON
 - pages on disk: $before → $after (cap $PAGES_PER_TICK/tick, model $MODEL, claude exit $rc)
-- agreement: $agr · landed: $landed
+- agreement: $agr · landed: $LANDED
 - URLs: https://cdn.databayt.org/catalog/$CUR/$G/$S/textbook.pdf · …/textbook.md"
     weekly
 }
@@ -271,12 +327,15 @@ case "$MODE" in
         ;;
     --pause) touch "$KILL"; echo "paused ($KILL)" ;;
     --resume) rm -f "$KILL"; echo "resumed" ;;
+    --blocked) ledger list ;;
+    --unblock) [ -n "$UNBLOCK" ] || { echo "usage: loop.sh --unblock <id>" >&2; exit 1; }; ledger unblock "$UNBLOCK"; echo "unblocked $UNBLOCK" ;;
     --status)
         if launchctl print "gui/$(id -u)/$PLIST_LABEL" >/dev/null 2>&1; then echo "armed ($PLIST_LABEL, daily $TICKS)"; else echo "not armed"; fi
         [ -f "$KILL" ] && echo "⛔ paused ($KILL)"
         for g in $GRADES; do ( cd "$CATALOG" && pnpm -s twins "$CUR" --grade "$g" | tail -4 | head -1 ); done
         echo "next: $(pick)"
+        ledger list | sed 's/^/set aside: /'
         tail -5 "$LOG_FILE" 2>/dev/null
         ;;
-    *) echo "Unknown flag: $MODE (use --tick|--next|--weekly|--install|--uninstall|--status|--pause|--resume)" >&2; exit 1 ;;
+    *) echo "Unknown flag: $MODE (use --tick|--next|--weekly|--install|--uninstall|--status|--pause|--resume|--blocked|--unblock)" >&2; exit 1 ;;
 esac

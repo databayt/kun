@@ -117,6 +117,15 @@ Front matter gains `coverage: full`, `verifiedPages`, `unsettled`; the catalog t
 that claims `full` with fewer witnessed pages than the book or any unsettled page. Pages already
 re-read (`pages-md-audit/<N>.md`) are not read again, so an interrupted full verify resumes from disk.
 
+**Unreadable is not disputed** (2026-12-22). A page the adjudicator cannot settle is one of two things.
+`unreadable`: the ink is there and a high-density crop still does not resolve it; the page is published with
+`[غير مقروء]` and listed in front matter as `unreadablePages`. `disputed` (`unresolved`): two readings and no
+decision, or no crop to decide on; it counts in `unsettled` and the book waits. `textbook-settle.py <book>`
+sorts them from the verdict files, demands the mark and the crop, and re-stamps `textbook.md`; it is the only
+writer of those fields, so settling one page later is: adjudicate it, then
+`textbook-settle.py <book> --judged <N>`. The catalog gate checks the marks again and, above 5 % of a book's
+pages, waits for a person (`--reviewed <date>`).
+
 **Routing** (`engine.json → textbook.routing`): every cheaper model swap — haiku transcribing prose
 pages, haiku or Gemini Flash (`agy -p`, off the Claude pool) as the witness, sonnet adjudicating
 wording-only hunks — is wired as `bench` and adopted only when a blind `textbook bench` run scores
@@ -201,6 +210,11 @@ bash ~/kun/scripts/textbook/loop.sh --pause | --resume     # kill switch ~/catal
 bash ~/kun/scripts/textbook/loop.sh --weekly      # the Sunday presets proposals, now (posted on the tracking issue)
 bash ~/kun/scripts/textbook/loop.sh --install     # launchd com.databayt.textbook-loop, daily 01:30
 ```
+
+A book that fails its twin gate, or that three clean runs in a row leave unchanged, is **set aside** in
+`~/catalog/.work/ledger/<id>.json` with the reason and the loop takes the next one: `loop.sh --blocked` lists
+them, `--unblock <id>` or any change to the staged twin brings one back. A failed upload or a dirty catalog is
+not the book's fault: it is reverted and tried again. Tests: `bash scripts/textbook/loop.test.sh`.
 
 A tick senses (`pnpm twins --cdn`), picks (a book in progress first, then OCR before text-layer, fewer
 pages first), stages into `.work`, runs this workflow through `claude -p` capped at
@@ -330,12 +344,14 @@ until this runs.** Then record: the book's `structure.json` history if it change
 | `skills/textbook/scripts/textbook-crop.py`      | right-edge crops, native-density figure crops, native-size report           |
 | `skills/textbook/scripts/md-table-direction.py` | report / `--fix` mirrored tables from crop truth                            |
 | `skills/textbook/scripts/textbook-assemble.py`  | stitch + provenance front matter                                            |
+| `skills/textbook/scripts/textbook-settle.py`    | open pages → disputed or unreadable, from the verdict files; stamps the twin |
 | `skills/textbook/scripts/textbook-bench.py`     | propose / score / freeze / persist / report                                 |
 | `.claude/scripts/audit-textbook-run.mjs`        | post-run contamination check on blind reads                                 |
 | `.claude/evals/textbook/`                       | manifest + per-book gold                                                    |
 | `.claude/memory/textbook-scores.json`           | measured state — books and benchmark history                                |
 | `skills/textbook/scripts/presets.json`          | cross-book contract clauses by subject kind (evidence-cited)                |
 | `scripts/textbook/loop.sh` (kun)                | the nightly loop — sense, pick, stage, run, land, report                    |
+| `scripts/textbook/ledger.py` (kun)              | books set aside, and why                                                    |
 | `scripts/textbook/land.sh` (kun)                | land + gate + publish one finished twin, 0 tokens                           |
 | `pnpm twins` (catalog)                          | the URL contract, checked; the loop's sensor                                |
 

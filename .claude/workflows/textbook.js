@@ -208,13 +208,14 @@ const VERDICT = {
     page: { type: "number" },
     changed: { type: "boolean" },
     hunks: { type: "number" },
-    unresolved: { type: "number" },
+    unresolved: { type: "number", description: "hunks still disputed: a better look could settle them" },
+    unreadable: { type: "number", description: "hunks nobody can read even in a high-density crop; marked in the page" },
     classes: { type: "array", items: { type: "string" } },
     printedErrors: { type: "array", items: { type: "string" } },
     observations: { type: "array", items: { type: "string" }, description: "sentences to append verbatim to the contract's observed section" },
     status: { type: "string" },
   },
-  required: ["page", "changed", "unresolved", "status"],
+  required: ["page", "changed", "unresolved", "unreadable", "status"],
 };
 
 // ── Helpers (pure; the sandbox has no filesystem) ───────────────────────────
@@ -485,10 +486,12 @@ if (MODE !== "repair") {
   if (!scored || !scored.scorePath) throw new Error("repair mode needs a saved pages-md-verify/score.json from a verify run");
 }
 
+const pagesWhere = (test) => [...lastVerdict].filter(([, v]) => test(v)).map(([p]) => p);
+
 // ── Adjudicate ──────────────────────────────────────────────────────────────
 phase("Adjudicate");
 const repaired = [];
-const unresolvedPages = [];
+const lastVerdict = new Map(); // page → its latest verdict; null = the adjudicator never answered
 const observations = [];
 let queue = scored.queue.map((q) => ({ page: q.page, classes: q.classes || [q.primary], primary: q.primary }));
 // pages where the PDF's own text holds markedly more words than the twin: a second model read can
@@ -504,7 +507,7 @@ if (AUDIT) {
 }
 for (let round = 1; round <= ROUNDS && queue.length; round++) {
   const cropPages = queue
-    .filter((q) => q.classes.some((c) => ["illegible", "structure", "omission", "numeric", "latin"].includes(c)))
+    .filter((q) => q.classes.some((c) => ["illegible", "structure", "omission", "numeric", "latin", "wording"].includes(c)))
     .map((q) => q.page);
   if (cropPages.length)
     await agent(
@@ -519,8 +522,9 @@ for (let round = 1; round <= ROUNDS && queue.length; round++) {
         `Read A = ${book}/pages-md/${q.page}.md and B = ${book}/pages-md-audit/${q.page}.md, and this page's entry in ${book}/pages-md-verify/queue.json ` +
         `(its classes, structMismatches and spans). Disagreement classes: ${q.classes.join(", ")}.\n` +
         `Settle every hunk against the print. Write the repaired page to ${book}/pages-md/${q.page}.md and the verdict file ` +
-        `${book}/pages-md-verify/${q.page}.json exactly as the adjudicate agent specifies. A hunk the print cannot settle is unresolved ` +
-        `and carries the illegible marker — never a third reading. Return page, changed, hunks, unresolved, classes, printedErrors, observations, status.`,
+        `${book}/pages-md-verify/${q.page}.json exactly as the adjudicate agent specifies. A hunk the print cannot settle ` +
+        `carries the illegible marker — never a third reading — and is counted as unreadable (ink is there, a crop of that spot was opened, still ` +
+        `not legible) or unresolved (anything else). Return page, changed, hunks, unreadable, unresolved, classes, printedErrors, observations, status.`,
       { label: `adjudicate:${q.page}`, phase: "Adjudicate", schema: VERDICT, ...adjOpt },
       ADJUDICATOR,
     ),
@@ -529,11 +533,11 @@ for (let round = 1; round <= ROUNDS && queue.length; round++) {
     const v = verdicts[i];
     if (!v) {
       // a dead adjudicator leaves the page AS IS and flags it — never "verified"
-      unresolvedPages.push(queue[i].page);
+      lastVerdict.set(queue[i].page, null);
       continue;
     }
+    lastVerdict.set(queue[i].page, v);
     if (v.changed) repaired.push(v.page);
-    if (v.unresolved) unresolvedPages.push(v.page);
     observations.push(...(v.observations || []));
     printedErrors.push(...(v.printedErrors || []));
   }
@@ -553,7 +557,7 @@ for (let round = 1; round <= ROUNDS && queue.length; round++) {
   const relint = await lintRun(`relint:r${round}`);
   const stillSuspect = relint ? relint.suspectPages.filter((p) => repaired.includes(p)) : [];
   queue = stillSuspect.map((p) => ({ page: p, classes: ["structure"], primary: "structure" }));
-  log(`round ${round}: repaired ${repaired.length}, unresolved ${unresolvedPages.length}, still suspect after repair ${stillSuspect.length}`);
+  log(`round ${round}: repaired ${repaired.length}, unresolved ${pagesWhere((v) => !v || v.unresolved).length}, unreadable ${pagesWhere((v) => v && v.unreadable && !v.unresolved).length}, still suspect after repair ${stillSuspect.length}`);
   if (relint) lint = relint;
 }
 if (queue.length) log(`${queue.length} pages remain structurally suspect after ${ROUNDS} rounds — listed in the result, not hidden`);
@@ -579,9 +583,12 @@ const result = {
   meanStruct: scored.meanStruct ?? null,
   classes: scored.classes || {},
   queued: scored.queue.length,
-  repaired: repaired.length,
-  repairedPages: repaired,
-  unresolved: [...new Set(unresolvedPages)],
+  repaired: new Set(repaired).size,
+  repairedPages: [...new Set(repaired)],
+  unjudged: pagesWhere((v) => !v),
+  // textbook-settle.py recomputes these two from the verdict files on disk; they are the run's own view
+  unresolved: pagesWhere((v) => !v || v.unresolved),
+  unreadable: pagesWhere((v) => v && v.unreadable && !v.unresolved),
   stillSuspect: queue.map((q) => q.page),
   mirrored: scored.mirrored || [],
   observations: [...new Set(observations)],
@@ -609,14 +616,8 @@ if (AUDIT) {
 await agent(
   `${NOTE_PATHS}Persist the run for the book at ${book}. This is the only phase allowed to write the score.\n` +
     `1. Write this JSON verbatim to ${book}/pages-md-verify/run.json:\n${JSON.stringify(result, null, 1)}\n` +
-    `2. Re-assemble with the grade: python3 ${SCRIPTS}/textbook-assemble.py ${book} --agreement ${result.agreement} --agreement-n ${result.agreementN} ` +
-    `--note "Headline agreement is the RANDOM sample only (${result.agreementN} pages, seed ${SEED}); the risk-weighted tail scored ${result.riskAgreement ?? "n/a"} over ${result.riskN} suspect pages and is not part of the grade." ` +
-    `--note "Failure classes on the sample: ${JSON.stringify(result.classes).replace(/"/g, "'")}. ${result.repaired} pages repaired by adjudication against the scan; post-repair text is NOT independently re-scored." ` +
-    (result.unresolved.length ? `--note "Unresolved after adjudication (illegible marker kept): pages ${result.unresolved.join(", ")}." ` : "") +
-    (result.mirrored.length ? `--note "Table direction verified by right-edge crops; mirrored tables reversed on pages ${result.mirrored.join(", ")}." ` : "") +
-    (MODEL ? `--model ${MODEL} ` : "") +
-    (COVERAGE === "full" ? `--coverage full --verified-pages ${result.verifiedPages} --unsettled ${result.unsettled} ` : "") +
-    `\n3. python3 ${SCRIPTS}/textbook-bench.py persist --scores ${SCORES} --run-result ${book}/pages-md-verify/run.json --book-id ${prep.bookId}${DATE ? ` --date ${DATE}` : ""}\n` +
+    `2. python3 ${SCRIPTS}/textbook-settle.py ${book}   (sorts open pages into disputed and unreadable from the verdict files, updates run.json, re-assembles textbook.md with the grade)\n` +
+    `3. python3 ${SCRIPTS}/textbook-bench.py persist --scores ${SCORES} --run-result ${book}/pages-md-verify/run.json --book-id ${prep.bookId}${DATE ? ` --date ${DATE}` : ""}\n` +
     `4. Verify: python3 -c "import json;json.load(open('${SCORES.replace("~", "$HOME")}'))" and return "ok" plus the scores path.`,
   { label: "persist", phase: "Persist", model: "sonnet", effort: "low" },
 );
