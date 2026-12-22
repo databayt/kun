@@ -73,7 +73,11 @@ export function leadsFor(dept, t = team(), sub = null) {
 // Combine a commit's combined status and check-runs: success | failure | pending | cancelled | none.
 export function ciState(status, checks) {
   const states = [];
-  if (status && status.total_count > 0) states.push(status.state === "success" ? "success" : status.state === "pending" ? "pending" : "failure");
+  // A host that answers "Account is blocked" never built the commit: that is about the account, not the code.
+  const said = status?.statuses || [];
+  const real = said.filter((x) => !/^account is blocked\b/i.test(x.description || ""));
+  if (real.length < said.length) for (const x of real) states.push(x.state === "success" || x.state === "pending" ? x.state : "failure");
+  else if (status && status.total_count > 0) states.push(status.state === "success" ? "success" : status.state === "pending" ? "pending" : "failure");
   const runs = checks?.check_runs || [];
   for (const r of runs) {
     if (r.status !== "completed") states.push("pending");
@@ -387,6 +391,10 @@ async function test() {
   ok("a standing issue is skipped even with a rate label", /standing/.test(evaluate({ ...good, labels: [...good.labels, "standing"] }, tx).skip || ""));
   ok("a challenge label is skipped", /challenge/.test(evaluate({ ...good, labels: [...good.labels, "challenge"] }, tx).skip));
   ok("ci: status and checks combine", ciState({ total_count: 1, state: "success" }, { check_runs: [{ status: "completed", conclusion: "success" }] }) === "success" && ciState({ total_count: 0 }, { check_runs: [] }) === "none" && ciState({ total_count: 1, state: "success" }, { check_runs: [{ status: "completed", conclusion: "failure" }] }) === "failure" && ciState(null, { check_runs: [{ status: "in_progress" }] }) === "pending" && ciState({ total_count: 1, state: "pending" }, null) === "pending");
+  const vercel = (description, state = "failure") => ({ context: "Vercel", state, description });
+  const said = (...statuses) => ({ total_count: statuses.length, state: "failure", statuses });
+  const run1 = (conclusion) => ({ check_runs: [{ status: "completed", conclusion }] });
+  ok("ci: a blocked host account is no verdict; a failed build and a failed test still are", ciState(said(vercel("Account is blocked.")), run1("success")) === "success" && ciState(said(vercel("Account is blocked.")), { check_runs: [] }) === "none" && ciState(said(vercel("Account is blocked.")), run1("failure")) === "failure" && ciState(said(vercel("Deployment has failed")), run1("success")) === "failure" && ciState(said(vercel("Account is blocked."), vercel("Deployment has failed")), run1("success")) === "failure");
   ok("leads: @github when set, else the name", leadsFor("tech", t).join() === "@abdout" && leadsFor("business", t).join() === "Abobaker" && leadsFor("video", t).length === 0);
   const ts = { people: [...t.people, { login: "huwaida", name: "Huwaida", github: null, lead_of: ["coordination"] }] };
   ok("leads: a sub's leads first, then the department's", leadsFor("business", ts, "coordination").join() === "Huwaida,Abobaker" && leadsFor("business", ts).join() === "Abobaker");
