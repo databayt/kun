@@ -118,7 +118,7 @@ export function compile(issue, formula = null, opts = {}) {
   const fill = (name) => (f?.sections?.[name] ? fillSlots(f.sections[name], f.header, known, missing) : "")
   const pack = opts.pack ?? null
 
-  const task = [issue.title.replace(/\s+$/, "") + ".", goal && goal !== issue.title ? goal : null, fill("Task") || null].filter(Boolean).join("\n")
+  const task = [issue.title.replace(/\s+$/, "") + ".", goal && goal !== issue.title ? goal : null, sec["Scope"] ? "Scope: " + sec["Scope"] : null, fill("Task") || null].filter(Boolean).join("\n")
   const context = [
     "- Issue: " + ref + (issue.url ? " (" + issue.url + ")" : ""),
     "- Department: " + (dept ?? "?") + (sub ? " · sub " + sub : "") + (sprint ? " · Sprint " + sprint : "") + (prio ? " · " + prio : ""),
@@ -141,8 +141,10 @@ export function compile(issue, formula = null, opts = {}) {
   ]
   const deliverable = [
     ...(dod.length ? ["Done when every box holds:", ...dod] : []),
+    ...(sec["Check"] ? ["- This command must pass: " + sec["Check"].trim()] : []),
+    ...(sec["Evidence"] ? ["- Evidence to leave: " + sec["Evidence"].trim()] : []),
     ...(fill("Deliverable") ? [fill("Deliverable")] : []),
-    "- Comment the evidence (a link, a number, a screenshot, a commit) on " + ref + ", then move it to status:review. Do not close it.",
+    "- Comment the evidence (a link, a number, a screenshot) on " + ref + ". Tick no box, change no status label and do not close it: a separate reviewer reads the work and does that.",
     ...(f?.done ? [fillSlots(f.done, f.header, known, missing)] : []),
   ]
   if (missing.size) context.push("- Not given: " + [...missing].join(", ") + " — ask if it matters, never guess")
@@ -232,6 +234,11 @@ function runTests() {
     ok(p.includes("Prices only from the approved source."), "pack constraint")
     ok(p.includes("- Three schools called") && p.includes("Book three demos."), "goal and dod")
     ok(p.includes("Part of: hogwarts#5") && p.includes("Sprint 3") && p.includes("sub outreach") && p.includes("P1"), "context")
+  })
+  t("compile: scope, check and evidence reach the prompt", () => {
+    const p = compile({ ...issue, body: issue.body.replace("## Metric", "## Scope\nIssues #165 and #166\n\n## Evidence\nThe two comments\n\n## Check\n`node x.mjs --test`\n\n## Metric") })
+    ok(p.includes("Scope: Issues #165 and #166") && p.includes("must pass: `node x.mjs --test`") && p.includes("Evidence to leave: The two comments"), p)
+    ok(hasFiveHeadings(p), "headings")
   })
   t("compile: a formula's sections are filled and merged", () => {
     ok(formula?.id === "sales.followup.today", "parsed")

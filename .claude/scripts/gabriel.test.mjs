@@ -10,7 +10,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bodyFp } from "./lib/fingerprint.mjs";
 import { PROMPT_MARK } from "./prompt.mjs";
-import { judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { stoppedWhy, judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { content: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -370,7 +370,7 @@ test("auto: its own cap, apart from the yes cap", () => {
 test("auto: the mandate still refuses, and a closed-out issue is skipped", () => {
   assert.equal(decide(autoIssue({ labels: ["queue", "auto", "queue:done"] }), [], "admin", pol, 0, { engine: "abdout" }).action, "skip");
   const d = decide(autoIssue({ title: "Deploy to production" }), [], "admin", pol, 0, { engine: "abdout" });
-  assert.ok(["refuse", "ask"].includes(d.action));
+  assert.equal(d.action, "ask");
 });
 test("auto: a metric that names publishing is not an ask to publish", () => {
   const title = "Call the top three schools";
@@ -379,9 +379,35 @@ test("auto: a metric that names publishing is not an ask to publish", () => {
   const ok = decide(autoIssue({ body: `${text}\n\n<!-- kun: task=s3-x; sub=marketing.social; fp=${bodyFp(title, text)} -->` }), cs, "admin", pol, 0, { engine: "abdout", autoRan: 0 });
   assert.equal(ok.action, "run");
   const bad = decide(autoIssue({ title: "Publish the post to the page" }), cs, "admin", pol, 0, { engine: "abdout", autoRan: 0 });
-  assert.equal(bad.action, "refuse");
+  assert.equal(bad.action, "ask"); // our own task is never closed for a word
+  assert.equal(decide({ ...autoIssue({ title: "Publish the post to the page" }), labels: ["queue"] }, cs, "admin", pol, 0, { engine: "abdout" }).action, "refuse"); // a teammate's ask still is
   assert.equal(mandateText("## Goal\nA\n\n## Metric\n- publish\n\n## Parent\nB").includes("publish"), false);
   assert.ok(mandateText("## Goal\nA\n\n## Metric\n- publish\n\n## Parent\nB").includes("## Parent"));
+});
+test("auto: a mandate word waits its turn, asks once, runs on yes and is held on no", () => {
+  const title = "Publish success is counted";
+  const text = "## Goal\nPublish success is counted\n\n## Definition of done\n- [ ] done";
+  const issue = autoIssue({ title, body: `${text}\n\n<!-- kun: task=s3-x; fp=${bodyFp(title, text)} -->` });
+  const go = (cs, o = {}) => decide(issue, cs, "admin", pol, 0, { engine: "abdout", autoRan: 0, ...o });
+  const prompt = { login: "abdout", body: `${PROMPT_MARK}\n## Task\nx` };
+  assert.equal(go([]).action, "wait"); // not its turn: no prompt yet, so 13 tasks do not ask at once
+  const a = go([prompt]);
+  assert.equal(a.action, "ask");
+  const asked = { login: "abdout", body: `Gabriel: asked the owner. Ask fingerprint \`${a.fp}\`.` };
+  assert.equal(go([prompt, asked]).action, "wait");
+  const yes = go([prompt, asked, { login: "abdout", body: "yes" }]);
+  assert.equal(yes.action, "run");
+  assert.equal(yes.auto, true);
+  assert.equal(go([prompt, asked, { login: "abdout", body: "no" }]).action, "hold");
+  assert.equal(go([prompt, asked, { login: "eve", body: "yes" }]).action, "wait");
+});
+test("auto: a stopped door waits, and a task that needs a person is skipped", () => {
+  const cs = [{ login: "abdout", body: `${PROMPT_MARK}\n## Task\nx` }];
+  assert.equal(decide(autoIssue(), cs, "admin", pol, 0, { engine: "abdout", stopped: "stopped" }).action, "wait");
+  assert.equal(decide(autoIssue({ labels: ["queue", "auto", "needs:human"] }), cs, "admin", pol, 0, { engine: "abdout" }).action, "skip");
+  assert.equal(stoppedWhy({ fails: 2 }), null);
+  assert.match(stoppedWhy({ fails: 3 }), /3 tasks in a row/);
+  assert.match(stoppedWhy({ red: "kun@abc" }), /CI is red/);
 });
 test("cli: queue tick against a fixture runs an auto issue and asks for a stranger's", () => {
   const stateDir = mkdtempSync(join(tmpdir(), "gabriel-state-"));

@@ -177,7 +177,7 @@ function lintRich(t, tt, e) {
   if (t.outcome == null && t.acceptance == null && t.why == null && t.scope == null && t.evidence == null) return
   if (typeof t.outcome !== "string" || !t.outcome.trim()) e(tt + ": outcome must be a non-empty string")
   if (!Array.isArray(t.acceptance) || t.acceptance.length < 2 || t.acceptance.length > 5 || !t.acceptance.every((a) => typeof a === "string" && a.trim())) e(tt + ": acceptance must be 2 to 5 non-empty strings")
-  for (const k of ["why", "scope", "evidence"]) if (t[k] != null && typeof t[k] !== "string") e(tt + ": " + k + " must be a string")
+  for (const k of ["why", "scope", "evidence", "check"]) if (t[k] != null && typeof t[k] !== "string") e(tt + ": " + k + " must be a string")
   if (t.line != null && typeof t.line !== "string") e(tt + ": line must be a string")
 }
 
@@ -564,15 +564,19 @@ export const epicKey = (sp, e) => slugKey(subPrefix(sp) + "-" + e.id)
 export const storyKey = (sp, st) => slugKey(subPrefix(sp) + "-" + st.id)
 const list = (a) => (Array.isArray(a) && a.length ? a : [])
 // The standard body of every sub-sprint issue, marker not included: Goal, Definition of done, Metric, Formula, Parent.
-export function subIssueText({ goal, dod = [], metrics = [], formula = null, parent = null, title = "" }) {
+// A task also carries its Scope, Evidence and Check when it has them: without the scope, "read 7 issues" never says which 7.
+export function subIssueText({ goal, dod = [], metrics = [], formula = null, parent = null, title = "", scope = "", evidence = "", check = "" }) {
   const checks = list(dod).length ? dod : [title || "Done"]
   return [
     "## Goal",
     String(goal || title || "").trim(),
     "",
+    ...(scope ? ["## Scope", String(scope).trim(), ""] : []),
     "## Definition of done",
     ...checks.map((d) => "- [ ] " + d),
     "",
+    ...(evidence ? ["## Evidence", String(evidence).trim(), ""] : []),
+    ...(check ? ["## Check", "`" + String(check).trim() + "`", ""] : []),
     "## Metric",
     list(metrics).length ? list(metrics).map((m) => "- " + m).join("\n") : "—",
     "",
@@ -584,6 +588,15 @@ export function subIssueText({ goal, dod = [], metrics = [], formula = null, par
   ].join("\n")
 }
 const subMarker = (head, fp) => "<!-- kun: " + head + "; fp=" + fp + " -->"
+// The one command that proves a task: its own `check`, else an acceptance line that is only "<command> passes".
+export function checkOfTask(t) {
+  if (typeof t.check === "string" && t.check.trim()) return t.check.trim()
+  for (const a of t.acceptance ?? []) {
+    const m = /^`?((?:node|npx|pnpm|cargo) [^`<>;|]+?)`?\s+(?:passes|pass|exits 0|is green)\.?$/i.exec(String(a).trim())
+    if (m) return m[1]
+  }
+  return null
+}
 // Epic, story or task -> { title, body, key, kind } for the sprint. parent is "<repo>#<n>" or null.
 export function subIssue(sp, kind, item, parent = null) {
   const sub = sp.sub
@@ -602,7 +615,7 @@ export function subIssue(sp, kind, item, parent = null) {
   }
   const story = (sp.stories ?? []).find((x) => x.id === item.story)
   const title = isRich(item) ? issueTitle(item) : item.title
-  const text = subIssueText({ goal: item.outcome || item.title, dod: item.dod?.length ? item.dod : isRich(item) ? item.acceptance : story?.dod?.length ? story.dod : [item.title], metrics: sp.metrics, formula: item.formula, parent, title })
+  const text = subIssueText({ goal: item.outcome || item.title, dod: item.dod?.length ? item.dod : isRich(item) ? item.acceptance : story?.dod?.length ? story.dod : [item.title], metrics: sp.metrics, formula: item.formula, parent, title, scope: item.scope, evidence: item.evidence, check: checkOfTask(item) })
   const fp = bodyFp(title, text)
   return { kind: "task", key: item.id, title, body: text + "\n\n" + kunBlock(item, parent, { sub, story: item.story, fp }) }
 }
@@ -1267,6 +1280,15 @@ function runTests() {
     const r2 = runSubMirror({ doc: d, sprint: sp, ensure: ens, ctx: mctx, create: true })
     eq(r2.counts.create, 0)
     eq(r2.counts.existing, 4)
+  })
+  t("sub issue: scope, evidence and the check reach the body; a task without them keeps the old shape", () => {
+    const sp = withSub().sprints[1]
+    const base = sp.tasks[0]
+    const b = subIssue(sp, "task", { ...base, outcome: "7 verdicts", acceptance: ["7 of 7 have a comment", "node x.mjs --test passes"], scope: "mkan: issues #1 and #2", evidence: "The comments" }).body
+    ok(b.includes("## Scope\nmkan: issues #1 and #2") && b.includes("## Evidence\nThe comments") && b.includes("## Check\n`node x.mjs --test`"), b)
+    ok(!/## (Scope|Evidence|Check)/.test(subIssue(sp, "task", { ...base, scope: undefined, evidence: undefined, acceptance: undefined }).body), "old shape")
+    eq(checkOfTask({ acceptance: ["node accept.mjs --issue mkan#<n> passes", "tests pass"] }), null)
+    eq(checkOfTask({ check: "pnpm test", acceptance: ["node a.mjs passes"] }), "pnpm test")
   })
   t("sub mirror: a human gate is filed as needs:human, never queue or auto", () => {
     const d = withSub()

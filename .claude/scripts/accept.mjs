@@ -3,6 +3,7 @@
 // evidence holds, leaves a verdict comment naming each piece, and lets the ledger score it.
 //
 //   node .claude/scripts/accept.mjs [--repo <r>] [--issue <repo>#<n>] [--dry-run] [--json] [--test]
+//   --auto judges only the finished tasks of the automatic queue (queue + auto + queue:done); sub-tick runs it
 //   (--issue judges exactly that issue, whatever its labels; with --dry-run it is a read-only probe)
 //
 // Candidates
@@ -10,7 +11,7 @@
 //   - issues closed as completed on/after accept.score_from (.claude/issues.json) that carry no
 //     verdict comment and were closed by a commit (`Closes #N`): they are REOPENED (never in
 //     --dry-run) and judged like the rest
-// Never judged: dispatch / long / queue / standing (machine runs credit their PARENT, they never score) and
+// Never judged: dispatch / long / queue without auto / standing (machine runs credit their PARENT, they never score) and
 // anything with an open `challenge` label — both are listed.
 //
 // Evidence, per issue
@@ -33,6 +34,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parentRefOf, verdictOfComments } from "./ledger.mjs";
+import { isProvedReceipt } from "./lib/auto-run.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const KUN = path.resolve(HERE, "..", "..");
@@ -99,7 +101,10 @@ export function evaluate(f, tx = tax()) {
   const labels = f.labels;
   const lg = tx.ledger || {};
   const machine = lg.machine || ["dispatch", "long", "queue", "standing"];
-  const m = labels.find((l) => machine.includes(l));
+  // A sprint task of the automatic queue (queue + auto) is judged like a person's, and on top of that needs the engine's
+  // own receipt: its check passed and a separate reviewer agreed. Anyone can type a receipt; only ours counts.
+  const auto = labels.includes("queue") && labels.includes("auto");
+  const m = labels.find((l) => machine.includes(l) && !(auto && l === "queue"));
   if (m) return { skip: `labelled ${m}: machine runs never score and are never accepted (they credit their parent)` };
   if (labels.includes(lg.challenge || "challenge")) return { skip: "open challenge label" };
   const evidence = [];
@@ -117,6 +122,10 @@ export function evaluate(f, tx = tax()) {
   if (commits.length) {
     const ci = f.ci || "none";
     add("ci", ci === "success" || ci === "none", ci === "success" ? "CI is green on the latest referencing commit" : ci === "none" ? "no CI is configured for the latest referencing commit (passes, noted)" : `CI is ${ci} on the latest referencing commit`);
+  }
+  if (auto) {
+    const proved = (f.comments || []).some((c) => (tx.accept?.verdict_authors || []).includes(c.user?.login) && isProvedReceipt(c.body));
+    add("review", proved, proved ? "the task's check passed and a separate reviewer agreed" : "no engine receipt says that the check passed and a separate reviewer agreed: a person closes this one");
   }
   const rate = labels.find((l) => l.startsWith(lg.rate_prefix || "rate:") || l.startsWith("cu:"));
   const who = labels.find((l) => l.startsWith(lg.holder_prefix || "holder:") || l.startsWith(lg.for_prefix || "for:")) || ((f.assignees || []).length ? "assignee" : null);
@@ -212,16 +221,16 @@ function gather(c) {
   return { ...c, comments, commits: good, ci, children, closedByCommit: (timeline || []).filter((e) => e.event === "closed").pop()?.commit_id || null };
 }
 
-function candidates(onlyRepo, from, only = null) {
+function candidates(onlyRepo, from, only = null, autoOnly = false) {
   if (only) {
     const [repo, n] = only.replace(/^databayt\//, "").split("#");
     const i = api(`repos/${ORG}/${repo}/issues/${n}`);
     return [{ repo, number: Number(n), title: i.title, labels: names(i), body: i.body || "", assignees: i.assignees || [], state: i.state, url: i.html_url, closedAt: i.closed_at }];
   }
   const out = [];
-  const raw = JSON.parse(gh(["search", "issues", "--owner", ORG, "--state", "open", "--label", "status:review", "--limit", "200", "--json", "repository,number,title,labels,body,assignees,state,url"]) || "[]");
+  const raw = JSON.parse(gh(["search", "issues", "--owner", ORG, "--state", "open", "--label", "status:review", ...(autoOnly ? ["--label", "queue", "--label", "auto", "--label", "queue:done"] : []), "--limit", "200", "--json", "repository,number,title,labels,body,assignees,state,url"]) || "[]");
   for (const i of raw) out.push({ repo: i.repository.name, number: i.number, title: i.title, labels: names(i), body: i.body || "", assignees: i.assignees || [], state: "open", url: i.url });
-  if (from && from <= new Date().toISOString().slice(0, 10)) {
+  if (!autoOnly && from && from <= new Date().toISOString().slice(0, 10)) {
     const q = `org:${ORG} is:issue is:closed reason:completed closed:>=${from}`;
     const items = api("search/issues", "-f", `q=${q}`).items || [];
     for (const i of items) {
@@ -252,7 +261,7 @@ function run(opts) {
   const marker = tx.accept?.verdict_marker || "<!-- kun:accept-verdict -->";
   const results = [];
   let passes = 0;
-  for (const c of candidates(opts.repo, tx.accept?.score_from, opts.only)) {
+  for (const c of candidates(opts.repo, tx.accept?.score_from, opts.only, opts.auto)) {
     const id = `${c.repo}#${c.number}`;
     try {
       const f = gather(c);
@@ -328,6 +337,12 @@ function test() {
   ok("no rate holds", /no rate/.test(evaluate({ ...good, labels: ["for:x"] }, tx).missing[0]));
   ok("no contributor holds; an assignee is enough", !evaluate({ ...good, labels: ["rate:2"] }, tx).pass && evaluate({ ...good, labels: ["rate:2"], assignees: [{ login: "x" }] }, tx).pass);
   ok("machine labels are skipped", !!evaluate({ ...good, labels: [...good.labels, "long"] }, tx).skip && !!evaluate({ ...good, labels: [...good.labels, "dispatch"] }, tx).skip);
+  const tq = { ...tx, accept: { ...tx.accept, verdict_authors: ["abdout"] } };
+  const proof = "<!-- kun:receipt -->\n<!-- kun:auto-review check=pass; review=approve -->\nArtifacts: https://x/y";
+  const autoIssue = (login, body) => ({ ...good, labels: [...good.labels, "queue", "auto"], comments: [{ body, user: { login } }] });
+  ok("an automatic task passes on the engine's receipt", evaluate(autoIssue("abdout", proof), tq).pass);
+  ok("and holds on nothing, on a stranger's receipt, on one with no check", !evaluate(autoIssue("abdout", "done"), tq).pass && !evaluate(autoIssue("eve", proof), tq).pass && !evaluate(autoIssue("abdout", proof.replace("check=pass", "check=none")), tq).pass);
+  ok("a queue issue without auto, or an automatic container, is still skipped", !!evaluate({ ...good, labels: [...good.labels, "queue"] }, tq).skip && !!evaluate({ ...good, labels: [...good.labels, "auto", "standing"] }, tq).skip);
   ok("a standing issue is skipped even with a rate label", /standing/.test(evaluate({ ...good, labels: [...good.labels, "standing"] }, tx).skip || ""));
   ok("a challenge label is skipped", /challenge/.test(evaluate({ ...good, labels: [...good.labels, "challenge"] }, tx).skip));
   ok("ci: status and checks combine", ciState({ total_count: 1, state: "success" }, { check_runs: [{ status: "completed", conclusion: "success" }] }) === "success" && ciState({ total_count: 0 }, { check_runs: [] }) === "none" && ciState({ total_count: 1, state: "success" }, { check_runs: [{ status: "completed", conclusion: "failure" }] }) === "failure" && ciState(null, { check_runs: [{ status: "in_progress" }] }) === "pending" && ciState({ total_count: 1, state: "pending" }, null) === "pending");
@@ -350,7 +365,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (argv.includes("--test")) process.exit(test() ? 0 : 1);
   const flag = (n) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1] : null);
   try {
-    const out = run({ repo: flag("repo"), only: flag("issue"), dryRun: argv.includes("--dry-run") });
+    const out = run({ repo: flag("repo"), only: flag("issue"), auto: argv.includes("--auto"), dryRun: argv.includes("--dry-run") });
     if (argv.includes("--json")) console.log(JSON.stringify(out, null, 1));
     else {
       console.log(`accept${out.dryRun ? " (dry run: nothing posted, closed or reopened)" : ""} — ${out.results.length} candidate(s), ${out.results.filter((r) => r.result === "PASS").length} PASS, ${out.results.filter((r) => r.result === "HOLD").length} HOLD, ${out.results.filter((r) => r.result === "skipped").length} skipped`);

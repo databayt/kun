@@ -20,6 +20,7 @@
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { loadSprints, currentSubSprints, today as todayStr } from "./sprint.mjs"
 import { compileIssue, makeGh } from "./prompt.mjs"
@@ -329,6 +330,12 @@ async function main() {
   if (!doc) {
     console.error("sub-tick: departments/sprint.json is missing or not valid JSON")
     process.exit(1)
+  }
+  // Judge what the last runs finished, whatever the gate says: a closed task is what lets the next one start. One search when
+  // there is nothing to judge; a failure here is printed and never stops the pick.
+  if (!dry) {
+    const a = spawnSync(process.execPath, [path.join(path.dirname(SELF), "accept.mjs"), "--auto"], { encoding: "utf8", timeout: 300000 })
+    if (a.status !== 0 || !/ 0 candidate/.test(a.stdout ?? "")) console.log(String(a.stdout || a.stderr || "accept did not run").trim())
   }
   // The gate: is now the moment? Not now -> say why, record it, exit 75 (deferred, not failed).
   const schedule = loadSchedule("sub-tick", ROOT)

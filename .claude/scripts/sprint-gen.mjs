@@ -293,7 +293,7 @@ export function gatherState(ctx, doc, sprint) {
 }
 
 // ── prompts ────────────────────────────────────────────────────────────────
-const TASK_SHAPE = `{"dept":"sales","repo":"hogwarts","title":"imperative outcome, no department prefix","outcome":"one sentence: what is true when it is done","why":"which sprint goal or metric it moves","scope":"In: ... Out: ...","acceptance":["2 to 5 checks anyone can verify"],"evidence":"the proof that closes it: a receipt, link, number or screenshot","owner":"<login or null>","points":2,"priority":"P1","due":"YYYY-MM-DD or null","goal":"<goal id>","formula":"<formula id or null>","toolkit":["<catalog id>", "..."],"line":"short-slug-of-the-line-of-work"}`
+const TASK_SHAPE = `{"dept":"sales","repo":"hogwarts","title":"imperative outcome, no department prefix","outcome":"one sentence: what is true when it is done","why":"which sprint goal or metric it moves","scope":"In: ... Out: ...","acceptance":["2 to 5 checks anyone can verify"],"evidence":"the proof that closes it: a receipt, link, number or screenshot","check":"the one command that passes only when it is done (node, npx, pnpm or cargo), or null when no command can show it","owner":"<login or null>","points":2,"priority":"P1","due":"YYYY-MM-DD or null","goal":"<goal id>","formula":"<formula id or null>","toolkit":["<catalog id>", "..."],"line":"short-slug-of-the-line-of-work"}`
 const RULES = `Rules for every task:
 - A best-practice, closable issue: one outcome a person can finish inside the sprint, a title that starts with a verb, 2 to 5 acceptance checks anyone can verify, and the evidence that proves it.
 - The department comes first. Lean hard on sales, support, marketing and video for hogwarts and mkan; the other repos and departments are the small remainder.
@@ -411,6 +411,7 @@ export function toTask(raw, id, packs = null) {
     scope: str(raw.scope),
     acceptance: Array.isArray(raw.acceptance) ? raw.acceptance.map((a) => str(a)).filter(Boolean) : [],
     evidence: str(raw.evidence),
+    ...(str(raw.check) ? { check: str(raw.check) } : {}),
     toolkit: Array.isArray(raw.toolkit) ? raw.toolkit : [],
     line: str(raw.line) || null,
   }
@@ -628,6 +629,7 @@ export function toSubSprint(raw, base, taken = new Set(), { keepIds = false } = 
       ...(str(x?.scope) ? { scope: str(x.scope) } : {}),
       ...(strs(x?.acceptance).length ? { acceptance: strs(x.acceptance) } : {}),
       ...(str(x?.evidence) ? { evidence: str(x.evidence) } : {}),
+      ...(str(x?.check) ? { check: str(x.check) } : {}),
       ...(x?.gate === "human" ? { gate: "human" } : {}),
     }
   })

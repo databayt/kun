@@ -23,6 +23,7 @@
 //   gabriel queue add [--for <repo>] [--lane <lane>] "<ask>"
 //   gabriel queue approve <n> [lane]     the owner's yes (the same as commenting "yes")
 //   gabriel queue tick [--dry]           one pass: refuse, ask, wait or run — owner Mac only
+//   gabriel queue resume                 open the automatic door again after it stopped itself
 //   gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f] [--json]
 //                                        an ask → a parent issue + one sub-issue per step (≤8,
 //                                        validated, mandate hits labelled needs-owner)
@@ -58,7 +59,9 @@
 // on this Mac) and (2) the `fp=` in its kun marker still equals sha256(title + body without the
 // marker): the engine wrote it and nobody has edited it since. Anything else falls back to the
 // yes path above. Auto runs have their own cap, queue.daily_cap_auto (default 4). The run prompt is
-// the latest `<!-- kun-prompt -->` comment the engine posted (prompt.mjs compile --post). Because the
+// lib/auto-run.mjs does the task (databayt/kun#571): an own copy, the task's check, a separate reviewer, one more try, then the
+// engine lands it and accept.mjs --auto closes it. A word the mandate keeps for the owner makes the task ask, never close.
+// The prompt is the latest `<!-- kun-prompt -->` comment the engine posted (prompt.mjs compile --post). Because the
 // sprint mirror files every task of a sub-sprint at once, an auto issue with no such comment yet waits
 // (sub-tick.mjs compiles one a day); queue.auto_require_prompt: false lets it run on the ask itself.
 //
@@ -82,6 +85,7 @@ import { createHash } from "node:crypto";
 import { subdepartments } from "../../scripts/issues/depts.mjs";
 import { bodyFp, fpOf } from "./lib/fingerprint.mjs";
 import { latestPrompt, promptText } from "./prompt.mjs";
+import { diffOf, finishAuto, makeCopy, patchOf, runCheck, tickAll } from "./lib/auto-run.mjs";
 
 const HOME = os.homedir();
 const KUN = process.env.KUN_DIR || path.join(HOME, "kun");
@@ -169,7 +173,7 @@ function route(text) {
 }
 
 // ── run ────────────────────────────────────────────────────────────────────
-export function contract(note, mandate) {
+export function contract(note, mandate, copy = false) {
   const may = (mandate?.unattended || ["read", "build", "test", "commit and push to main after green", "draft"]).join(", ");
   const not = (mandate?.needs_owner || ["publish", "deploy to production", "spend money", "message a person", "delete data", "change model or billing settings"]).join(", ");
   return [
@@ -177,8 +181,10 @@ export function contract(note, mandate) {
     "---",
     "Run contract (Gabriel). This is one bounded piece of work, run unattended.",
     `1. Before you start, read the progress note if it exists (${note}) and \`git log -5 --oneline\`: resume, do not restart.`,
-    "2. Do the one task above. Stay on `main`; commit only what is green, by explicit path, and push.",
-    `3. You may: ${may}.`,
+    copy
+      ? "2. Do the one task above, in this folder only: it is your own copy of the repo. Do not touch ~/kun or any other checkout, and do not commit or push. When you end, the engine runs the task's check, a separate reviewer reads your work, and the engine lands it."
+      : "2. Do the one task above. Stay on `main`; commit only what is green, by explicit path, and push.",
+    `3. You may: ${copy ? "read, build, test, edit files here, draft, comment on the task's issue" : may}.`,
     `4. You must not: ${not}. If the task needs one of these, stop and say exactly what is needed — the owner does it himself.`,
     `5. Before you end (done, blocked, or out of budget), write the progress note at ${note}: what is done, what is next, and the evidence (commit hashes, test output, URLs). Report only what the evidence shows; say plainly what you did not verify.`,
   ].join("\n");
@@ -202,7 +208,7 @@ export function runTask(opts, task) {
   const job = opts.job || `gabriel:${opts.repo || path.basename(dir)}`;
   const note = path.join(STATE, "notes", `${job.replace(/[^A-Za-z0-9_.-]+/g, "-")}.md`);
   fs.mkdirSync(path.dirname(note), { recursive: true });
-  const prompt = `${task}\n${contract(note, e.mandate)}`;
+  const prompt = `${task}\n${contract(note, e.mandate, !!opts.copy)}`;
   const turns = String(opts.turns || pol.turns);
   const minutes = Number(opts.minutes || pol.minutes);
   // auto: ordinary build work goes through unprompted and the classifier stops the risky
@@ -344,7 +350,7 @@ export function askOf(issue) {
 
 // The mandate judges what an issue asks to DO. A standard issue's "## Metric" section only names what is measured
 // ("Publish success rate"), not an action, so it is left out of the check (databayt/kun#376).
-export const mandateText = (text) => String(text || "").replace(/^##[ \t]*Metrics?[ \t]*$[\s\S]*?(?=^##[ \t]|(?![\s\S]))/gim, "");
+export const mandateText = (text) => String(text || "").replace(/^##[ \t]*(?:Metrics?|Check)[ \t]*$[\s\S]*?(?=^##[ \t]|(?![\s\S]))/gim, "");
 
 export const fingerprint = (issue) => createHash("sha256").update(`${issue.title}\n${issue.body || ""}`).digest("hex").slice(0, 10);
 const FP = /^Gabriel: asked the owner\. Ask fingerprint `([0-9a-f]{10})`/;
@@ -361,12 +367,16 @@ export const tooOld = (issue, cutoff) => !!cutoff && !!issue.createdAt && Date.p
 export function decide(issue, comments, permission, pol, ranToday, opts = {}) {
   const labels = issue.labels || [];
   const has = (l) => labels.includes(`${pol.label}:${l}`);
-  if (has("done") || has("failed") || has("refused") || has("running")) return { action: "skip" };
+  if (has("done") || has("failed") || has("refused") || has("running") || (labels.includes("auto") && labels.includes("needs:human"))) return { action: "skip" };
   if (!["admin", "maintain", "write"].includes(permission)) return { action: "refuse", reason: `@${issue.author} has no write access to ${pol.repo}; the queue is for the team` };
   const ask = askOf(issue);
   const kept = pol.ask_patterns.find((p) => p.re.test(mandateText(ask.text)));
-  if (kept) return { action: "refuse", reason: `the mandate keeps this for the owner — ${kept.rule}. It is his to do himself, in his own session` };
-  if (isAutoAsk(issue, pol, opts.engine)) {
+  // The engine's own sprint task is never closed for a word in it (that killed 12 marketing tasks): it asks for a yes, below.
+  const own = labels.includes("auto") && !!opts.engine && issue.author === opts.engine;
+  const isAuto = isAutoAsk(issue, pol, opts.engine);
+  if (kept && !own) return { action: "refuse", reason: `the mandate keeps this for the owner — ${kept.rule}. It is his to do himself, in his own session` };
+  if (isAuto && opts.stopped) return { action: "wait", reason: opts.stopped, auto: true };
+  if (isAuto) {
     const autoCap = pol.daily_cap_auto ?? 4;
     if ((opts.autoRan ?? 0) >= autoCap) return { action: "wait", reason: `today's auto cap of ${autoCap} runs is used`, auto: true };
     const want = LANE_ORDER.includes(ask.lane) ? ask.lane : pol.lane_default;
@@ -375,10 +385,27 @@ export function decide(issue, comments, permission, pol, ranToday, opts = {}) {
     // The sprint mirror files every task with queue + auto at once; sub-tick.mjs paces them by compiling a prompt
     // for one a day. An auto issue with no compiled prompt yet is not its turn.
     if (!prompt && pol.auto_require_prompt !== false) return { action: "wait", reason: "waiting for its compiled prompt (prompt.mjs compile --post)", auto: true };
-    return { action: "run", auto: true, lane, repo: ask.repo, text: prompt ? promptText(prompt) : ask.text, clamped: lane !== want ? want : null, prompted: !!prompt };
+    const go = { action: "run", auto: true, lane, repo: ask.repo, text: prompt ? promptText(prompt) : ask.text, clamped: lane !== want ? want : null, prompted: !!prompt };
+    if (!kept) return go;
+    const v = verdictOf(issue, comments, pol);
+    if (v.verdict === "yes") return go;
+    if (v.verdict === "no") return { action: "hold", reason: "the owner declined" };
+    return v.asked ? { action: "wait", reason: "waiting for the owner's yes", auto: true } : { action: "ask", fp: v.fp, reason: kept.rule };
   }
-  // A verdict counts only after the latest fingerprint Gabriel posted: each time the ask is
-  // (re)asked, earlier answers stop counting.
+  const { fp, verdict, granted, asked, edited } = verdictOf(issue, comments, pol);
+  if (!asked) return { action: "ask", fp, ...(edited ? { reason: "the ask was edited after Gabriel asked — any earlier yes no longer counts" } : {}) };
+  if (verdict === "no") return own ? { action: "hold", reason: "the owner declined" } : { action: "refuse", reason: "the owner declined" };
+  if (verdict !== "yes") return { action: "wait", reason: "waiting for the owner's yes" };
+  if (ranToday >= pol.daily_cap) return { action: "wait", reason: `today's cap of ${pol.daily_cap} runs is used` };
+  const want = LANE_ORDER.includes(ask.lane) ? ask.lane : pol.lane_default;
+  const ceiling = LANE_ORDER.indexOf(pol.lane_ceiling);
+  const lane = granted || (LANE_ORDER.indexOf(want) > ceiling ? pol.lane_ceiling : want);
+  return { action: "run", lane, repo: ask.repo, text: ask.text, clamped: !granted && lane !== want ? want : null };
+}
+
+// The owner's answer to an ask. A verdict counts only after the latest fingerprint Gabriel posted: each time the ask is
+// (re)asked, earlier answers stop counting. asked is false when it was never asked or was edited since.
+function verdictOf(issue, comments, pol) {
   const fp = fingerprint(issue);
   let verdict = null;
   let granted = null;
@@ -397,15 +424,72 @@ export function decide(issue, comments, permission, pol, ranToday, opts = {}) {
     verdict = /^(yes|نعم)$/iu.test(m[1]) ? "yes" : "no";
     granted = verdict === "yes" && LANE_ORDER.includes(m[2]) ? m[2] : null;
   }
-  if (!asked) return { action: "ask", fp };
-  if (asked !== fp) return { action: "ask", fp, reason: "the ask was edited after Gabriel asked — any earlier yes no longer counts" };
-  if (verdict === "no") return { action: "refuse", reason: "the owner declined" };
-  if (verdict !== "yes") return { action: "wait", reason: "waiting for the owner's yes" };
-  if (ranToday >= pol.daily_cap) return { action: "wait", reason: `today's cap of ${pol.daily_cap} runs is used` };
-  const want = LANE_ORDER.includes(ask.lane) ? ask.lane : pol.lane_default;
-  const ceiling = LANE_ORDER.indexOf(pol.lane_ceiling);
-  const lane = granted || (LANE_ORDER.indexOf(want) > ceiling ? pol.lane_ceiling : want);
-  return { action: "run", lane, repo: ask.repo, text: ask.text, clamped: !granted && lane !== want ? want : null };
+  if (asked !== fp) return { fp, verdict: null, granted: null, asked: false, edited: !!asked };
+  return { fp, verdict, granted, asked: true, edited: false };
+}
+
+// ── an automatic task, start to finish (lib/auto-run.mjs) ──────────────────
+// Three automatic tasks in a row that did not finish stop the door until `gabriel queue resume`; so does red CI on a
+// commit the door itself landed.
+export const MAX_FAILS = 3;
+const autoFile = () => path.join(STATE, "auto.json");
+export const stoppedWhy = (s) => ((s?.fails ?? 0) >= MAX_FAILS ? `stopped after ${s.fails} tasks in a row that did not finish (gabriel queue resume)` : s?.red ? `stopped: CI is red on ${s.red}, which this queue landed (gabriel queue resume)` : null);
+function autoStop() {
+  const s = readJSON(autoFile(), {});
+  const why = stoppedWhy(s);
+  if (why || !s.landed?.sha) return why;
+  const r = sh("gh", ["api", `repos/databayt/${s.landed.repo}/commits/${s.landed.sha}/check-runs`, "-q", '[.check_runs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | .name] | join(", ")']);
+  if (!r.ok || !r.out) return null;
+  saveAuto({ ...s, red: `${s.landed.repo}@${s.landed.sha.slice(0, 7)} (${r.out.slice(0, 80)})` });
+  return stoppedWhy(readJSON(autoFile(), {}));
+}
+function saveAuto(s) {
+  fs.mkdirSync(STATE, { recursive: true });
+  fs.writeFileSync(autoFile(), JSON.stringify(s, null, 1) + "\n");
+}
+async function runAuto(be, issue, d) {
+  const e = engine();
+  const { land, lastJson } = await import("../../scripts/reports/fix.mjs");
+  const src = repoDir(d.repo);
+  if (!src || !fs.existsSync(src)) return { state: "failed", attempts: 0, why: `no local clone for "${d.repo}"` };
+  const id = `${d.repo}-${issue.number}`;
+  const from = new Date().toISOString();
+  const patch = path.join(STATE, "patches", `${id}.patch`);
+  const later = (r) => r.code === 75;
+  const blocked = (e.mandate?.blocked_commands || []).map((p) => ({ rule: p.rule, re: new RegExp(p.pattern, "i") }));
+  return finishAuto({
+    issue, repo: issue.repo || d.repo, text: d.text, blocked,
+    io: {
+      copy: () => makeCopy(src, id),
+      work: (text, dir) => { const r = runTask({ repo: d.repo, dir, copy: true, lane: d.lane, job: `queue:${d.repo}#${issue.number}` }, text); return { ...r, later: later(r) }; },
+      check: runCheck,
+      diff: diffOf,
+      comments: () => be.comments(issue.number, issue.repo).filter((c) => (c.at || "") >= from).map((c) => c.body).join("\n---\n"),
+      review: (prompt, dir) => {
+        const r = sh(WRAPPER, ["-p", prompt, "--model", "opus", "--tools", "Read,Grep,Glob", "--strict-mcp-config", "--max-turns", "25"], { cwd: dir, timeout: 15 * 60000, env: { ...process.env, KUN_JOB: `review:${d.repo}#${issue.number}`, KUN_LANE: "judge", KUN_MANDATE: "1" } });
+        return { later: later(r), answer: r.ok ? lastJson(r.out) : null };
+      },
+      land: (c, message) => { patchOf(c, patch); const sha = land(src, patch, message); fs.rmSync(patch, { force: true }); return sha; },
+      keep: (c) => patchOf(c, patch),
+    },
+  });
+}
+function reportAuto(be, issue, rp, r) {
+  const n = issue.number;
+  const lab = (l) => be.act("label", n, l, rp);
+  const w = r.work;
+  const run = w ? `\n— ${w.lane} · ${(w.models || []).join(", ") || "model unknown"} · ${w.turns ?? "?"} turns · $${w.cost?.toFixed?.(2) ?? "?"} · tries ${r.attempts}` : "";
+  const state = readJSON(autoFile(), {});
+  be.act("unlabel", n, "queue:running", rp);
+  if (r.state === "later") return be.act("comment", n, `Gabriel: put back, ${r.why}. It runs on a later pass.`, rp);
+  if (r.receipt) {
+    if (r.state === "proved") be.act("edit-body", n, tickAll(issue.body), rp);
+    be.act("comment", n, r.receipt + run, rp);
+  } else be.act("comment", n, `Gabriel: ${r.state === "person" ? "a person is needed" : "not finished"} — ${r.why}.${r.patch ? `\nThe work is kept on this Mac: \`${tilde(r.patch)}\`` : ""}${run}`, rp);
+  if (r.state === "failed") lab("queue:failed");
+  else { lab("queue:done"); lab("status:review"); }
+  if (r.state !== "proved") { lab("needs:human"); be.act("notify", n, `${issue.repo}#${n} needs you: ${r.why}`.slice(0, 180)); }
+  saveAuto({ ...state, fails: r.state === "failed" ? (state.fails ?? 0) + 1 : 0, ...(r.commit ? { landed: { repo: issue.repo, sha: r.commit } } : {}) });
 }
 
 function ranToday(auto = false) {
@@ -419,7 +503,7 @@ function countRun(auto = false) {
   fs.writeFileSync(path.join(STATE, "queue.json"), JSON.stringify({ day, runs: ranToday() + (auto ? 0 : 1), auto_runs: ranToday(true) + (auto ? 1 : 0) }));
 }
 
-function tick(dry) {
+async function tick(dry) {
   const pol = policy();
   const be = backend(pol, dry);
   const lock = path.join(STATE, "tick.lock");
@@ -446,8 +530,10 @@ function tick(dry) {
     let autoRan = ranToday(true);
     const engine = process.env.GABRIEL_FIXTURE ? be.engine?.() ?? pol.approver : me;
     const home = pol.repo.split("/")[1];
+    let stopped = process.env.GABRIEL_FIXTURE ? stoppedWhy(readJSON(autoFile(), {})) : autoStop();
+    if (stopped) console.log(`gabriel: the automatic door is ${stopped}`);
     for (const issue of be.issues().filter((i) => !tooOld(i, pol.cutoff))) {
-      const d = decide(issue, be.comments(issue.number, issue.repo), be.permission(issue.author), pol, ran, { engine, autoRan });
+      const d = decide(issue, be.comments(issue.number, issue.repo), be.permission(issue.author), pol, ran, { engine, autoRan, stopped });
       const n = issue.number;
       const rp = issue.repo && issue.repo !== home ? issue.repo : null; // an auto issue may live in any databayt repo
       if (d.action === "skip") continue;
@@ -459,6 +545,25 @@ function tick(dry) {
         be.act("comment", n, `Gabriel: asked the owner. Ask fingerprint \`${d.fp}\`${d.reason ? ` — ${d.reason}` : ""}. It runs only after @${pol.approver} answers "yes" below.`, rp);
         be.act("label", n, `${pol.label}:asked`, rp);
         be.act("notify", n, `#${n} from ${issue.author}: ${issue.title} — reply "yes" on the issue to run it (${issue.url || pol.repo})`);
+      } else if (d.action === "hold") {
+        be.act("comment", n, `Gabriel: held — ${d.reason}.`, rp);
+        be.act("label", n, "needs:human", rp);
+        be.act("unlabel", n, "auto", rp);
+        be.act("unlabel", n, pol.label, rp);
+      } else if (d.action === "run" && d.auto && !process.env.GABRIEL_FIXTURE && !dry) {
+        be.act("label", n, `${pol.label}:running`, rp);
+        be.act("unlabel", n, `${pol.label}:asked`, rp);
+        let r;
+        try {
+          r = await runAuto(be, issue, d);
+        } catch (err) {
+          r = { state: "failed", attempts: 0, why: `the queue broke: ${err.message.slice(0, 200)}` };
+        }
+        if (r.state !== "later") (countRun(true), autoRan++);
+        reportAuto(be, issue, rp, r);
+        console.log(`${issue.repo}#${n} ${r.state}${r.why ? `: ${r.why}` : ""}${r.commit ? ` ${r.commit.slice(0, 7)}` : ""}`);
+        if (r.state === "later") stopped = r.why;
+        else stopped = stoppedWhy(readJSON(autoFile(), {}));
       } else if (d.action === "run") {
         be.act("label", n, `${pol.label}:running`, rp);
         const r = process.env.GABRIEL_FIXTURE || dry ? { ok: true, dry: true, result: "(dry run)", lane: d.lane } : runTask({ repo: d.repo, lane: d.lane, job: rp ? `queue:${rp}#${n}` : `queue:${n}` }, d.text);
@@ -1401,7 +1506,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       const { flags, rest } = parse(qa, ["for", "lane"]);
       if (!sub || sub === "list") queueList();
       else if (sub === "add") queueAdd(flags, rest.join(" "));
-      else if (sub === "tick") tick(!!flags.dry);
+      else if (sub === "tick") await tick(!!flags.dry);
+      else if (sub === "resume") {
+        saveAuto({ fails: 0 });
+        console.log("gabriel: the automatic door is open again");
+      }
       else if (sub === "approve") {
         const pol = policy();
         if (!/^\d+$/.test(rest[0] || "")) die("queue approve needs the issue number");
