@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { approveArgs, fromIndex, parseId, stepOf, withFirst } from "./textbook.mjs"
+import { approveArgs, fromIndex, parseId, stepOf, toolPath, withFirst } from "./textbook.mjs"
 
 test("only a real book id passes", () => {
   assert.deepEqual(parseId("sd-g12-arabic-grammar"), { cur: "sd", grade: "g12", subject: "arabic-grammar" })
@@ -28,4 +28,7 @@ test("an approval names one chapter and real link ids", () => {
   assert.deepEqual(approveArgs("c3", undefined), ["c3"])
   assert.deepEqual(approveArgs("c3", "sd-g12-biology-c3-l4-m1"), ["c3", "--drop", "sd-g12-biology-c3-l4-m1"])
   for (const [c, d] of [["", undefined], ["3"], ["c3/../x"], ["c3", "a b"], ["c3", "--apply;"], ["c3", "a,"]]) assert.throws(() => approveArgs(c, d), `${c} ${d}`)
+})
+test("the scripts it starts can find their tools from the app", () => {
+  assert.equal(toolPath("/usr/bin:/bin", "/Users/x"), "/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin:/Users/x/.local/bin")
 })

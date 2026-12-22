@@ -29,6 +29,10 @@ const work = (...p) => path.join(CATALOG, ".work", ...p)
 const FIRST = () => work(".textbook-loop", "first")
 const LOCK = path.join(os.homedir(), ".claude", ".textbook-loop.lock")
 const run = promisify(execFile)
+/** The app starts this with the PATH of a Finder window; the shell scripts need pnpm, node, gh and claude (the loop's plist has the same list). */
+export const toolPath = (now = process.env.PATH ?? "", home = os.homedir()) =>
+  [...new Set([...now.split(":").filter(Boolean), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", path.join(home, ".local", "bin")])].join(":")
+const env = { ...process.env, PATH: toolPath() }
 
 // ---- pure parts ------------------------------------------------------------------------------------
 /** sd-g12-arabic-grammar → { cur, grade, subject }, or null. */
@@ -99,7 +103,7 @@ async function list() {
   }
   // tsx directly, not pnpm: the app's PATH may not have it.
   const tsx = path.join(CATALOG, "node_modules", ".bin", "tsx")
-  const { stdout } = await run(tsx, ["scripts/books.ts", cur, "--json"], { cwd: CATALOG, maxBuffer: 64e6 })
+  const { stdout } = await run(tsx, ["scripts/books.ts", cur, "--json"], { cwd: CATALOG, env, maxBuffer: 64e6 })
   const d = JSON.parse(stdout)
   const first = [...new Set([...(engine().loop?.first ?? []), ...readFirst()])]
   const study = engine().study?.books ?? []
@@ -125,15 +129,15 @@ function start(id, book) {
   const { grade, subject } = parseId(id)
   const args = book.step.mode === "study" ? ["--study", id] : ["--tick", "--force", "--grade", grade, "--subject", subject]
   // Detached, so it outlives the app; it writes its own log, ledger and issue comment.
-  spawn("bash", [LOOP, ...args], { detached: true, stdio: "ignore", cwd: REPO }).unref()
+  spawn("bash", [LOOP, ...args], { detached: true, stdio: "ignore", cwd: REPO, env }).unref()
 }
 
-const loopSh = (...a) => run("bash", [LOOP, ...a])
+const loopSh = (...a) => run("bash", [LOOP, ...a], { env })
 async function materials(id, ...args) {
   const { cur, grade, subject } = parseId(id)
   const [cmd, ...rest] = args
   const tsx = path.join(CATALOG, "node_modules", ".bin", "tsx")
-  return (await run(tsx, ["scripts/materials.ts", cmd, `${cur}/${grade}/${subject}`, ...rest], { cwd: CATALOG, maxBuffer: 16e6 })).stdout
+  return (await run(tsx, ["scripts/materials.ts", cmd, `${cur}/${grade}/${subject}`, ...rest], { cwd: CATALOG, env, maxBuffer: 16e6 })).stdout
 }
 async function main([cmd, id, verdict, drop]) {
   if (cmd === "list") return list()
@@ -149,7 +153,7 @@ async function main([cmd, id, verdict, drop]) {
     // Checks, commit and upload take a minute; the approval itself is already on disk, and the next landing retries.
     fs.mkdirSync(work(".textbook-loop"), { recursive: true })
     const log = fs.openSync(work(".textbook-loop", "approve.log"), "a")
-    spawn("bash", [path.join(REPO, "scripts", "textbook", "land-study.sh"), `${cur}/${grade}/${subject}`], { detached: true, stdio: ["ignore", log, log], cwd: REPO }).unref()
+    spawn("bash", [path.join(REPO, "scripts", "textbook", "land-study.sh"), `${cur}/${grade}/${subject}`], { detached: true, stdio: ["ignore", log, log], cwd: REPO, env }).unref()
     return
   }
   const d = await list()
