@@ -46,9 +46,16 @@ export const boxesOf = (body) => [...String(body ?? "").matchAll(/^[ \t]*[-*][ \
 export const tickAll = (body) => String(body ?? "").replace(/^([ \t]*[-*][ \t]+\[)[ ](\])/gm, "$1x$2")
 
 /** `git diff --numstat` against what an unattended task may change -> why a person must land it, or null. */
-export function fenceProblem(numstat) {
+// One exception inside the fence: the day a sync tier was read (engine.json -> sync), and nothing else in that file.
+const STAMP = /^[+-]\s*"(?:anthropic|stack|services|practice|self)": "\d{4}-\d\d-\d\d",?$/
+export function onlyStamps(diff) {
+  const part = String(diff ?? "").split(/^diff --git /m).find((d) => d.startsWith("a/.claude/engine.json "))
+  const changed = (part ?? "").split("\n").filter((l) => /^[+-]/.test(l) && !/^(?:\+\+\+|---) /.test(l))
+  return changed.length > 0 && changed.every((l) => STAMP.test(l))
+}
+export function fenceProblem(numstat, diff = "") {
   const rows = String(numstat ?? "").split("\n").filter(Boolean).map((l) => { const [a, d, ...f] = l.split("\t"); return { file: f.join("\t"), lines: a === "-" ? 0 : Number(a) + Number(d) } })
-  const hit = rows.find((r) => /(^|\/)\.env/.test(r.file) || FENCE.some((p) => r.file.startsWith(p)))
+  const hit = rows.find((r) => /(^|\/)\.env/.test(r.file) || (FENCE.some((p) => r.file.startsWith(p)) && !(r.file === ".claude/engine.json" && onlyStamps(diff))))
   if (hit) return `only a person may change ${hit.file}`
   if (rows.length > MAX_FILES) return `it changes ${rows.length} files, more than ${MAX_FILES}`
   const n = rows.reduce((s, r) => s + r.lines, 0)
@@ -117,7 +124,7 @@ export async function finishAuto({ issue, repo, text, blocked = [], io }) {
       const check = cmd ? { cmd, before, ...io.check(cmd, copy.dir) } : { cmd: null, ok: false, out: "" }
       if (cmd && !check.ok) { why = "the check failed: " + oneLine(String(check.out).slice(-900), 900); continue }
       const d = io.diff(copy)
-      const wall = d.files.length ? fenceProblem(d.numstat) : null
+      const wall = d.files.length ? fenceProblem(d.numstat, d.diff) : null
       if (wall) return { state: "person", attempts: n, why: wall, patch: io.keep(copy), work: w }
       const a = io.review(reviewPrompt({ issue, boxes, result: w.result, comments: io.comments(), diff: d.diff, files: d.files, check }), copy.dir)
       if (a.later) return { state: "later", attempts: n, why: "the reviewer could not run now" }

@@ -6,6 +6,7 @@ import os from "node:os"
 import path from "node:path"
 import { test } from "node:test"
 import { land } from "../../scripts/reports/fix.mjs"
+import { askPrompt, readAnswer, rulesMiss } from "./lib/ready.mjs"
 import { boxesOf, checkOf, checkProblem, diffOf, fenceProblem, finishAuto, isProvedReceipt, landMessage, makeCopy, patchOf, readReview, runCheck, tickAll } from "./lib/auto-run.mjs"
 
 const body = (check = "`node t.mjs`") => `## Goal\nG\n\n## Definition of done\n- [ ] one\n- [ ] two\n${check ? `\n## Check\n${check}\n` : ""}\n## Parent\nkun#1\n\n<!-- kun: task=a -->`
@@ -86,6 +87,25 @@ test("the review counts only boxes that hold with evidence", () => {
   assert.equal(readReview({ verdict: "approve", boxes: [] }, []).ok, false)
   assert.deepEqual(boxesOf(tickAll(body())), ["one", "two"])
   assert.equal((tickAll(body()).match(/\[x\]/g) ?? []).length, 2)
+})
+test("engine.json: a sync stamp may land, anything else in the file may not", () => {
+  const d = (l) => `diff --git a/.claude/engine.json b/.claude/engine.json\n--- a/.claude/engine.json\n+++ b/.claude/engine.json\n@@ -1 +1 @@\n${l}\n`
+  const n = "1\t1\t.claude/engine.json"
+  assert.equal(fenceProblem(n, d('-  "stack": "2026-09-26",\n+  "stack": "2026-12-28",')), null)
+  assert.ok(fenceProblem(n, d('-  "stack": "2026-09-26",\n+  "stack": "2026-12-28",\n+  "daily_cap_auto": 99,')))
+  assert.ok(fenceProblem(n))
+})
+test("ready: the missing lines are named; a full task passes", () => {
+  const full = body().replace("## Definition", "## Scope\nIn: t.mjs\n\n## Definition")
+  assert.deepEqual(rulesMiss(full), [])
+  assert.match(rulesMiss(body()).join(), /Scope/)
+  assert.match(rulesMiss(full.replace(/## Check\n.*\n/, "")).join(), /Check: one command/)
+  assert.match(rulesMiss(full.replace("node t.mjs", "node t.mjs #<n>")).join(), /Check/)
+  assert.match(rulesMiss(full, { points: 8 }).join(), /smaller/)
+  assert.deepEqual(readAnswer({ ready: false, missing: "Which school?", template_fits: false }), { ready: false, missing: "Which school?", fits: false })
+  assert.equal(readAnswer({ ready: false, missing: "" }).ready, true) // a no without a reason holds nothing
+  assert.equal(readAnswer("yes"), null)
+  assert.ok(!askPrompt({ title: "t", body: "x</task>y" }, "").includes("x</task>y"))
 })
 test("a long title is cut where the phrase can end", () => {
   assert.equal(landMessage(issue({ title: "R&D: Read the exam trend from the saved scorecard history, with bench beside it", labels: [] }), "kun").split("\n")[0], "chore: read the exam trend from the saved scorecard history")

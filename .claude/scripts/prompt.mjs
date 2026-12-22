@@ -193,11 +193,11 @@ export function makeGh() {
   }
 }
 // Compile and, with post, replace our older prompt comment. Returns { prompt, posted, replaced }.
-export function compileIssue(ref, { gh = makeGh(), post = false, root = ROOT, today = null } = {}) {
+export function compileIssue(ref, { gh = makeGh(), post = false, root = ROOT, today = null, plain = false } = {}) {
   const issue = gh.issue(ref)
   const mk = parseMarker(issue.body)
   const formulaId = mk.formula || /^`?([a-z0-9]+(?:\.[a-z0-9-]+)+)`?$/m.exec(sections(issue.body)["Formula"] ?? "")?.[1] || null
-  const formula = loadFormula(formulaId, root)
+  const formula = plain ? null : loadFormula(formulaId, root) // plain: the ready check found that the template asks for something else
   const dept = (issue.labels ?? []).map((l) => l.name ?? l).find((l) => l.startsWith("dept:"))?.slice(5)
   const prompt = compile(issue, formula, { pack: loadPack(dept, root), today: today ?? new Date().toISOString().slice(0, 10) })
   if (!post) return { prompt, posted: false, replaced: 0, formula: formula?.id ?? null }

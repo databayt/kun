@@ -10066,7 +10066,8 @@
             "Each proposal names its source link",
             "No proposal is applied; the diff holds the stamps and the list only"
           ],
-          "evidence": "The proposal lists and the engine.json diff"
+          "evidence": "The proposal lists and the engine.json diff",
+          "check": "node .claude/scripts/proof.mjs stamps anthropic,self --since 2026-12-22 && node .claude/scripts/proof.mjs comments kun 576 --since 2026-12-22 --has proposal"
         },
         {
           "id": "s5-benchmark-sweep-stack",
@@ -10096,7 +10097,8 @@
             "Each proposal names its source link",
             "docs/STACK.md is unchanged"
           ],
-          "evidence": "The proposal lists and the engine.json diff"
+          "evidence": "The proposal lists and the engine.json diff",
+          "check": "node .claude/scripts/proof.mjs stamps stack,services --since 2026-12-22 && node .claude/scripts/proof.mjs comments kun 577 --since 2026-12-22 --has proposal"
         },
         {
           "id": "s5-benchmark-sweep-practice",
@@ -10125,7 +10127,8 @@
             "engine.json sync.practice carries today's date",
             "Each proposal names its source link"
           ],
-          "evidence": "The proposal list and the engine.json diff"
+          "evidence": "The proposal list and the engine.json diff",
+          "check": "node .claude/scripts/proof.mjs stamps practice --since 2026-12-22 && node .claude/scripts/proof.mjs comments kun 578 --since 2026-12-22 --has proposal"
         },
         {
           "id": "s5-benchmark-trend-reader",
@@ -10185,7 +10188,8 @@
             "Each differing golden has a row with its old and new route",
             "No fixture file is changed"
           ],
-          "evidence": "The test output and the list"
+          "evidence": "The test output and the list",
+          "check": "node ~/kun/.claude/scripts/proof.mjs comments machine 315 --since 2026-12-22 --has golden"
         },
         {
           "id": "s5-benchmark-adopt",
@@ -13425,7 +13429,8 @@
             "Each FAIL names the page and the console or network line",
             "The issue says a person must sign it"
           ],
-          "evidence": "The signoff issue number"
+          "evidence": "The signoff issue number",
+          "check": "node ~/kun/.claude/scripts/proof.mjs issue hogwarts --label qa-signoff,qa-blocked --since 2026-12-22 --has exams"
         },
         {
           "id": "s5-quality-sign-exams",
@@ -13601,7 +13606,8 @@
             "Each failed line names the page and what was seen",
             "node .claude/scripts/accept.mjs --issue mkan#<n> --dry-run was run for each and its answer is quoted"
           ],
-          "evidence": "The 7 comments and the dry-run answers"
+          "evidence": "The 7 comments and the dry-run answers",
+          "check": "node ~/kun/.claude/scripts/proof.mjs comments mkan 165,166,167,168,158,145,136 --since 2026-12-22 --has verdict"
         },
         {
           "id": "s5-web-review-hogwarts",
@@ -13631,7 +13637,8 @@
             "The teacher view and the student view are both named in each comment",
             "A failing case lists the route and the console or network line"
           ],
-          "evidence": "The 3 comments"
+          "evidence": "The 3 comments",
+          "check": "node ~/kun/.claude/scripts/proof.mjs comments hogwarts 626,627,620 --since 2026-12-22 --has verdict"
         },
         {
           "id": "s5-web-snapshot",
@@ -13691,7 +13698,8 @@
             "A row names its issue or says it has none",
             "The list is a private file or an issue comment, not a deploy"
           ],
-          "evidence": "The list and the two commit ids it compares"
+          "evidence": "The list as a comment on hogwarts#565, with the two commit ids it compares",
+          "check": "node ~/kun/.claude/scripts/proof.mjs comments hogwarts 565 --since 2026-12-22 --has release"
         },
         {
           "id": "s5-web-release-approve",

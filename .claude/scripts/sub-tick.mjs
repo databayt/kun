@@ -21,9 +21,10 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { spawnSync } from "node:child_process"
+import { askPrompt, backText, readAnswer, rulesMiss } from "./lib/ready.mjs"
 import { fileURLToPath } from "node:url"
 import { loadSprints, currentSubSprints, today as todayStr } from "./sprint.mjs"
-import { compileIssue, makeGh } from "./prompt.mjs"
+import { compileIssue, loadFormula, makeGh, parseMarker } from "./prompt.mjs"
 import { tooOld } from "./gabriel.mjs"
 import { decide, gatherFacts, loadSchedule, mergeSchedule, parseDf, parseIdle, parsePower, statusFile } from "./job-schedule.mjs"
 
@@ -34,7 +35,7 @@ const ROOT = path.resolve(path.dirname(SELF), "../..")
 export const DEFAULT_SUBS = ["sales.outreach", "marketing.social"]
 const PRIORITIES = ["P0", "P1", "P2", "P3"]
 // `needs:human` is a durable human gate (a QR scan, a delete, a deploy): the cron never picks it and never re-adds `auto`.
-const TERMINAL = ["queue:done", "queue:failed", "queue:refused", "queue:running", "queue:asked", "status:review", "in-progress", "needs:human"]
+const TERMINAL = ["queue:done", "queue:failed", "queue:refused", "queue:running", "queue:asked", "status:review", "in-progress", "needs:human", "not-ready"]
 const WANT = ["queue", "auto"]
 
 const readJson = (p, d = null) => {
@@ -127,7 +128,23 @@ export function tick({ doc, subs, io, dry = false, every = 24, cutoff = null }) 
       continue
     }
     try {
-      const { pick, reason } = pickNext(sp, (r) => io.gh.view(r), mine.ticked ?? [], cutoff)
+      // The ready check stands between the sprint and the queue: a task that is not ready goes back with the missing line named,
+      // and the next one gets the turn. At most five go back in one tick.
+      const back = []
+      let pick, reason, ready
+      for (let i = 0; i < 6; i++) {
+        ;({ pick, reason } = pickNext(sp, (r) => io.gh.view(r), [...(mine.ticked ?? []), ...back], cutoff))
+        if (!pick || !io.ready) break
+        ready = io.ready(refOf(pick), pick)
+        if (ready.later) { pick = null; reason = "the ready check had no answer, next pass tries again"; break }
+        if (!ready.missing.length) break
+        const k = refStr(refOf(pick))
+        back.push(k)
+        rows.push({ sub, action: "not-ready", issue: k, title: pick.title, reason: ready.missing.join("; ") })
+        if (!dry) io.sendBack(refOf(pick), ready.missing)
+        pick = null
+        reason = "five tasks were not ready"
+      }
       if (!pick) {
         rows.push({ sub, action: "skip", reason })
         continue
@@ -137,7 +154,7 @@ export function tick({ doc, subs, io, dry = false, every = 24, cutoff = null }) 
       const missing = WANT.filter((l) => !live.labels.includes(l))
       const row = { sub, action: dry ? "would-pick" : "picked", issue: refStr(ref), task: pick.id, title: pick.title, priority: pick.priority, labels: missing, reason }
       if (!dry) {
-        io.compile(ref) // the prompt first, then the labels
+        io.compile(ref, ready?.fits === false) // the prompt first, then the labels
         if (missing.length) io.gh.addLabels(ref, missing)
         st[sub] = { day, at: new Date(now).toISOString(), issue: refStr(ref), ticked: [...(mine.ticked ?? []), refStr(ref)] }
         io.state.write(st)
@@ -187,6 +204,26 @@ function runTests() {
     return { io, calls, st }
   }
   const open = (labels = []) => ({ state: "open", labels })
+  t("ready check: a task that is not ready goes back and the next one gets the turn", () => {
+    const d = doc([task("t1", { priority: "P0" }), task("t2")])
+    const live = Object.fromEntries(d.sprints[0].tasks.map((x) => [x.issue, open()]))
+    const run = (ready, dry = false) => {
+      const { io, calls } = mkIo(live)
+      const sent = []
+      const plain = []
+      io.ready = ready
+      io.sendBack = (r, m) => sent.push([refStr(r), m[0]])
+      io.compile = (r, p) => (calls.compile.push(refStr(r)), plain.push(p))
+      return { ...tick({ doc: d, subs: ["sales.outreach"], io, dry, every: 0 }), calls, sent, plain }
+    }
+    const a = run((r) => (r.n === 101 ? { missing: ["a Scope"] } : { missing: [], fits: false }))
+    ok(JSON.stringify(a.sent) === '[["hogwarts#101","a Scope"]]' && a.calls.compile.join() === "hogwarts#102" && a.plain[0] === true, JSON.stringify(a))
+    const b = run(() => ({ missing: ["a Check"] }))
+    ok(b.sent.length === 2 && b.calls.compile.length === 0, "both back, none run")
+    ok(run(() => ({ missing: ["a Check"] }), true).sent.length === 0, "a dry run sends nothing back")
+    const c = run(() => ({ later: true, missing: [] }))
+    ok(!c.sent.length && !c.calls.compile.length && /next pass/.test(c.rows[0].reason), "no answer: nothing moves")
+  })
   t("pickNext: priority first, then file order; an unmet `after` blocks", () => {
     const d = sp([task("t1", { priority: "P2" }), task("t2", { priority: "P0", after: ["t3"] }), task("t3", { priority: "P1" }), task("t4", { priority: "P0" })])
     const live = Object.fromEntries(d.tasks.map((x) => [x.issue, open()]))
@@ -359,6 +396,7 @@ async function main() {
   }
   const gh = makeGh()
   const file = stateFile()
+  const blocked = (readJson(path.join(ROOT, ".claude", "engine.json"), {})?.mandate?.blocked_commands ?? []).map((p) => ({ rule: p.rule, re: new RegExp(p.pattern, "i") }))
   const io = {
     today: todayStr,
     gh: {
@@ -368,7 +406,24 @@ async function main() {
       },
       addLabels: (r, l) => gh.addLabels(r, l),
     },
-    compile: (r) => compileIssue(r, { gh, post: true }),
+    ready: (r, t) => {
+      const issue = gh.issue(r)
+      const missing = rulesMiss(issue.body, { blocked, points: t.points })
+      if (missing.length || dry) return { missing }
+      const id = parseMarker(issue.body).formula
+      const f = id ? loadFormula(id) : null
+      const p = spawnSync(path.join(os.homedir(), ".claude/bin/kun-claude.sh"), ["-p", askPrompt(issue, f ? Object.values(f.sections ?? {}).join("\n\n") : ""), "--model", "haiku", "--tools", "", "--strict-mcp-config", "--max-turns", "1"], { cwd: os.tmpdir(), encoding: "utf8", timeout: 120000, env: { ...process.env, KUN_JOB: "ready:" + refStr(r), KUN_LANE: "mechanical", KUN_MANDATE: "1" } })
+      const m = /\{[\s\S]*\}/.exec(p.stdout ?? "")
+      let a = null
+      try { a = readAnswer(JSON.parse(m?.[0])) } catch {}
+      return a ? { missing: a.ready ? [] : [a.missing], fits: a.fits } : { later: true, missing: [] }
+    },
+    sendBack: (r, lines) => {
+      spawnSync("gh", ["label", "create", "not-ready", "--repo", "databayt/" + r.repo, "--force", "--color", "fbca04"], { timeout: 30000 })
+      gh.addLabels(r, ["not-ready"])
+      gh.comment(r, backText(lines))
+    },
+    compile: (r, plain) => compileIssue(r, { gh, post: true, plain }),
     state: {
       read: () => readJson(file, {}) ?? {},
       write: (o) => {
