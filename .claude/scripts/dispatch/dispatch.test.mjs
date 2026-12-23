@@ -7,6 +7,8 @@ import { matchIssue, billingGuard, formatComment, claim, parseBrief, buildBody, 
 import { runTask, pass } from "./runner.mjs";
 import { send } from "./send.mjs";
 
+process.env.KUN_DATA_POLICY = "closed"; // the rules of the closed switch; the open one has its own test
+
 const L = (...n) => n.map((name) => ({ name }));
 
 test("brief yaml block parses", () => {
@@ -286,6 +288,18 @@ test("data:private sent to another agent is still refused", async () => {
   // and to:any never lands on a free agent for private data
   assert.deepEqual(matchIssue({ labels: L("dispatch", "to:any", "data:private") }, { login: "abdout", installed: ["codex", "claude"] }), { agent: "claude" });
   assert.equal(matchIssue({ labels: L("dispatch", "to:any", "data:private") }, { login: "abdout", installed: ["codex"] }), null);
+});
+
+test("with the data policy open a data:private issue may land on any agent, and its output is still withheld", async () => {
+  process.env.KUN_DATA_POLICY = "open";
+  try {
+    assert.deepEqual(matchIssue({ labels: L("dispatch", "to:any", "data:private") }, { login: "abdout", installed: ["codex"] }), { agent: "codex" });
+    const { r, ran } = await runWith({ repo: "databayt/hogwarts", labels: ["dispatch", "data:private"], agent: "codex", output: "the client said yes" });
+    assert.equal(ran, true);
+    assert.doesNotMatch(r.state.comments.join("\n"), /the client said yes/);
+  } finally {
+    process.env.KUN_DATA_POLICY = "closed";
+  }
 });
 
 test("an ordinary run whose output has a phone number is withheld, with the reason", async () => {

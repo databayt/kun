@@ -10,7 +10,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bodyFp } from "./lib/fingerprint.mjs";
 import { PROMPT_MARK } from "./prompt.mjs";
-import { changedBody, deadRun, publicText, stoppedWhy, judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { changedBody, deadRun, publicPlan, publicText, stoppedWhy, judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { content: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -499,4 +499,12 @@ test("plan change: a step that has not started gets the change in its issue; one
   assert.deepEqual(change(1), { ok: false, ref: "kun#1", reason: "closed" });
   assert.deepEqual(change(3), { ok: false, ref: "kun#3", reason: "running" });
   assert.deepEqual(change(8), { ok: false, ref: null, reason: "missing" });
+});
+
+test("publicPlan: a client-facing plan never shows the person's words, and phones and emails are masked everywhere", () => {
+  const steps = [{ n: 1, dept: "support", title: "Call the parent on +249 91 234 5678", acceptance: "a reply from ahmed@gmail.com" }, { n: 2, dept: "tech", title: "Fix the login", acceptance: "a green test" }];
+  const p = publicPlan("Ahmed's mother cannot log in", steps);
+  assert.equal(p.ask, "A support request in 2 steps");
+  assert.deepEqual(p.steps.map((s) => [s.title, s.acceptance]), [["Call the parent on [phone]", "a reply from [email]"], ["Fix the login", "a green test"]]);
+  assert.equal(publicPlan("move the footer, ask 0912345678", [steps[1]]).ask, "move the footer, ask [phone]");
 });

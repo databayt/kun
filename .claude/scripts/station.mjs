@@ -75,6 +75,7 @@ import { fileURLToPath } from "node:url"
 import { loadSprints, currentSprint } from "./sprint.mjs"
 import { PURPOSES } from "./job-purposes.mjs"
 import { compile as compileCompany } from "./company-brief.mjs"
+import { classOf } from "./lib/data-policy.mjs"
 
 const SELF = fileURLToPath(import.meta.url)
 const ROOT = path.resolve(path.dirname(SELF), "../..")
@@ -1048,7 +1049,8 @@ export const ATTACH_IDS = ["image", "video", "audio", "document", "whatsapp", "l
 export const PLUS_KINDS = ["attach", "action", "source"]
 export const DATA_CLASSES = ["private", "own"]
 const DEFAULT_PLUS = ["image", "video", "audio", "document", "whatsapp"].map((id) => ({ kind: "attach", id }))
-export const dataOf = (pack, header) => header?.data ?? pack?.data ?? "own"
+// Held to the data policy (departments/_shared/data-policy.json): while it is open, private reads as own.
+export const dataOf = (pack, header) => classOf(header?.data ?? pack?.data ?? "own", DEPT_DIR)
 // Pure: the rows the app draws, from a pack and its formulas ([{id, header}]).
 export function plusRows(pack, formulas) {
   if (!Array.isArray(pack?.plus)) return DEFAULT_PLUS.map((r) => ({ ...r }))

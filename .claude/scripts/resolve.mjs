@@ -56,6 +56,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { classOf } from "./lib/data-policy.mjs";
 
 const T0 = process.hrtime.bigint();
 const HOME = os.homedir();
@@ -691,7 +692,7 @@ export function routeJson(idx, text, { dept = null, repo = null, project = null,
     blocks: [...res.local, ...res.named, ...res.global].map((b) => `${b.repo}/${b.key}`),
     dept: here || res.depts[0] || null,
     sub: res.subs[0]?.sub || null,
-    data: (pack || packOf(res.depts[0]))?.data === "private" ? "private" : "own",
+    data: classOf((pack || packOf(res.depts[0]))?.data, path.join(KUN, "departments")),
     words: words.filter((w) => said.toLowerCase().includes(String(w).toLowerCase())),
     preface: idx ? render(idx, res, route, lanes) : "",
     index: !!idx,
@@ -966,11 +967,11 @@ function test(idx) {
   }
   // the route as JSON: [text, options, what must hold]
   const JSON_CASES = [
-    ["follow up the school that replied", { dept: "sales" }, (r) => r.lane === "crm" && r.skill === "funnel" && r.agent === "funnel" && r.data === "private" && r.dept === "sales" && r.preface.includes("<kun-route>") && r.words.includes("follow up")],
+    ["follow up the school that replied", { dept: "sales" }, (r) => r.lane === "crm" && r.skill === "funnel" && r.agent === "funnel" && r.data === classOf("private", path.join(KUN, "departments")) && r.dept === "sales" && r.preface.includes("<kun-route>") && r.words.includes("follow up")],
     ["add a table to mkan listings", { dept: "tech" }, (r) => r.lane === "build" && r.repo === "mkan" && r.data === "own"],
     ["the pipeline page needs a title", { dept: "video" }, (r) => r.lane !== "crm" && r.dept === "video" && r.data === "own"],
     ["the pipeline page needs a title", { dept: "sales" }, (r) => r.lane === "crm"],
-    ["hello", { dept: "support" }, (r) => r.lane === null && r.skill === null && r.agent === null && r.mcp.length === 0 && r.preface === "" && r.data === "private"],
+    ["hello", { dept: "support" }, (r) => r.lane === null && r.skill === null && r.agent === null && r.mcp.length === 0 && r.preface === "" && r.data === classOf("private", path.join(KUN, "departments"))],
     ["fix the footer", { dept: "no such dept", repo: "hogwarts" }, (r) => r.dept === null && r.repo === "hogwarts" && r.data === "own"],
   ];
   for (const [text, opts, holds] of JSON_CASES) {
@@ -980,7 +981,7 @@ function test(idx) {
   }
   // no index on this computer: the lane and the data class still answer, nothing else, and nothing is built
   const bare = routeJson(null, "how many leads in the crm", { dept: "sales", lanes });
-  if (bare.lane === "crm" && bare.data === "private" && bare.preface === "" && bare.index === false && bare.repo === null) pass++;
+  if (bare.lane === "crm" && bare.data === classOf("private", path.join(KUN, "departments")) && bare.preface === "" && bare.index === false && bare.repo === null) pass++;
   else fails.push(`✗ json without an index: ${JSON.stringify(bare)}`);
   // learned vocabulary: a lane word inside a learned phrase of another department is not a lane signal
   const fx = path.join(os.tmpdir(), `kun-gate-vocab-${process.pid}.json`);

@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { refusePublic } from "../lib/public-guard.mjs";
+import { dataOpen } from "../lib/data-policy.mjs";
 import { findWindows, killTree } from "./windows.mjs";
 
 export const REPO = "databayt/kun";
@@ -189,7 +190,7 @@ export function matchIssue(issue, { login: me, installed, busy = new Set(), plat
   const n = names(issue);
   if (!n.includes("dispatch") || n.includes("done") || n.includes("failed") || n.includes("paused")) return null;
   if (n.some((x) => x.startsWith("claimed:"))) return null;
-  const isPrivate = n.includes("data:private");
+  const isPrivate = n.includes("data:private") && !dataOpen();
   const machine = val(issue, "machine:");
   if (machine && machine !== "any" && machine.toLowerCase() !== String(me).toLowerCase()) return null;
   // A Windows computer is a teammate's laptop: it takes only what names it.

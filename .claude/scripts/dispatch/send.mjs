@@ -5,6 +5,7 @@
 // --repo name = that repo, anything else = databayt/kun.
 import { realGh, ensureLabels, buildBody, billingGuard, issueHome, loadEngine, PRIVATE_LABEL, proofGuard } from "./lib.mjs";
 import { refusePublic } from "../lib/public-guard.mjs";
+import { dataOpen } from "../lib/data-policy.mjs";
 
 const BOOL = new Set(["private"]);
 export function parseArgs(argv) {
@@ -22,7 +23,7 @@ export function send(argv, gh = realGh, { engine = loadEngine(), known } = {}) {
   if (!brief) throw new Error('usage: kun dispatch "<brief>" --to <claude|codex|opencode|agy|hermes|fcc|web|chatgpt|deepseek|glm|gemini|any> [--machine <login>] [--repo r] [--in databayt/r] [--private] [--lane l] [--timeout min] [--model m] [--scope a,b --check "cmd"]');
   const priv = !!o.private;
   const to = o.to && o.to !== true ? o.to : priv ? "claude" : o.scope || o.check ? "fcc" : "any";
-  if (priv && to !== "claude") throw new Error("--private work runs only on claude: other agents never get private data");
+  if (priv && to !== "claude" && !dataOpen()) throw new Error("--private work runs only on claude: other agents never get private data");
   const bad = billingGuard({ model: o.model, lane: o.lane }) || proofGuard({ agent: to, scope: o.scope, check: o.check });
   if (bad) throw new Error(bad);
   const home = issueHome({ repo: o.repo, in: o.in, private: priv }, engine, known);

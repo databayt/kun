@@ -35,6 +35,19 @@ function allowed(text) {
 
 const digits = (s) => s.replace(/\D/g, "").length
 
+// The text with phone numbers and private emails cut to a mask. Names cannot be found by a rule, so they are NOT masked here.
+// Anything else the guard refuses (a key, a quoted chat, commission terms) is left as it is and still refused.
+export function maskPublic(text) {
+  const kept = []
+  // CRM ids, UUIDs and hashes hold long digit runs: they are set aside, then put back.
+  const held = String(text ?? "").replace(/\bfp=[0-9a-f]{12}(?![0-9a-f])|twenty:[a-z][a-zA-Z]*:[0-9a-f-]{8,}|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b(?=[0-9a-f]*[a-f])[0-9a-f]{7,64}\b/gi, (m) => `\u0000${String.fromCharCode(0xe000 + kept.push(m) - 1)}\u0000`)
+  return held
+    .replace(/[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g, (m, d) => (OK_DOMAINS.has(d.toLowerCase()) ? m : "[email]"))
+    .replace(/\+\d[\d\s().-]{6,}\d/g, (m) => (digits(m) >= 8 ? "[phone]" : m))
+    .replace(/(?<![\w.:/#-])(?:\d{9,}|0\d{1,3}[ -]\d{3,4}[ -]\d{3,4})(?![\w])/g, "[phone]")
+    .replace(/\u0000(.)\u0000/g, (_, c) => kept[c.charCodeAt(0) - 0xe000])
+}
+
 export function refusePublic({ title = "", body = "" } = {}) {
   const raw = `${title ?? ""}\n${body ?? ""}`
   const text = allowed(raw)
@@ -131,6 +144,13 @@ function runTests() {
     const r = refusePublic({ title: "", body: "Call +249 91 234 5678" })
     ok(!r.includes("249 91 234 5678"), r)
   })
+  t("mask: phones and private emails go, ids and prices stay, and the result passes", () => {
+    const id = "twenty:company:3f2b8c1e-9d4a-4b6e-8a1f-123456789012"
+    const out = maskPublic(`Call +249 91 234 5678 or 0912 345 678, mail ahmed@gmail.com, cc hi@databayt.org, ${id}, 6,000 SAR.`)
+    ok(out === `Call [phone] or [phone], mail [email], cc hi@databayt.org, ${id}, 6,000 SAR.`, out)
+    ok(refusePublic({ title: "", body: out }) === null, "refused after masking")
+  })
+  t("mask: a key is still refused", () => ok(refusePublic({ body: maskPublic("STRIPE_SECRET=abcdefghijklmnop") }), "was allowed"))
   t("CRM_ID shape", () => {
     ok(CRM_ID.test("twenty:company:3f2b8c1e-9d4a-4b6e-8a1f-5c7d2e9b0a14"), "valid")
     ok(!CRM_ID.test("twenty:Company:abc") && !CRM_ID.test("Acme School"), "invalid")

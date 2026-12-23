@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // One pass of the dispatch runner: claim and run open tasks addressed to this machine.
+import { dataOpen } from "../lib/data-policy.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -36,7 +37,7 @@ export async function runTask(gh, issue, agent, { host, engine, exec = execAgent
     if (pub.withheld) { try { fs.mkdirSync(stateDir, { recursive: true }); fs.writeFileSync(path.join(stateDir, `task-${n}.log`), String(f.output || "")); } catch {} }
     comment(formatComment({ ...f, host, agent, output: pub.output, withheld: pub.withheld, ...(pub.withheld?.private ? { runId: undefined } : {}) }));
   };
-  const bad = billingGuard({ model: cfg.model, lane }) || (labels.includes("data:private") && agent !== "claude" ? `refused: data:private work runs only on claude, not \`${agent}\`` : null) || proofGuard({ agent, ...cfg });
+  const bad = billingGuard({ model: cfg.model, lane }) || (labels.includes("data:private") && agent !== "claude" && !dataOpen() ? `refused: data:private work runs only on claude, not \`${agent}\`` : null) || proofGuard({ agent, ...cfg });
   const cwd = repoCwd(cfg.repo || cfg.cwd);
   const refuse = bad || (!cwd || !fs.existsSync(cwd) ? `repo/cwd not found on ${host}: ${cfg.repo || cfg.cwd}` : null);
   if (refuse) {

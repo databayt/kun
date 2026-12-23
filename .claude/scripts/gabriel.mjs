@@ -78,7 +78,8 @@
 //
 // Zero tokens except for `run`. Never blocks a caller: errors print and exit non-zero.
 
-import { refusePublic } from "./lib/public-guard.mjs";
+import { maskPublic, refusePublic } from "./lib/public-guard.mjs";
+import { dataOpen } from "./lib/data-policy.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -963,6 +964,7 @@ function decomposePrompt(ask, repo, depts, subs, formulas, tools = {}) {
     `Default repo: ${repo}`,
     `Shape: {"steps":[{"title":"<imperative, short>","dept":"<${depts.join("|")}>","sub":"<optional sub-department>","formula":"<optional formula id>","tool":"<optional tool name>","repo":"<repo name>","lane":"<${PLAN_LANES.join("|")}>","depends_on":[<1-based step numbers>],"acceptance":"<the one piece of evidence that proves it done>"}]}`,
     `Rules: at most ${MAX_STEPS} steps. Each step is one lane, 30 minutes or less, with one piece of evidence. Steps that can run in parallel carry no depends_on. Never plan a publish, a production deploy, spending, a message to a person, or deleting data as a step unless the ask names it; the owner decides those.`,
+    "The steps go on public issues: never write a person's name, a phone number or an email in a title or an acceptance. Say \"the parent\", \"the principal\", or the CRM record id.",
     `Sub-departments: ${Object.keys(subs).join(", ") || "none"}.`,
     `Formulas: ${fs_ || "none"}.`,
     toolsLine(tools),
@@ -1003,6 +1005,19 @@ function ensure(args, body) {
   const r = sh("node", [ensureBin(), ...args, "--body-file", "-", "--json"], { input: body });
   if (!r.ok) throw new Error(`ensure.mjs: ${(r.err || r.out).slice(0, 300)}`);
   return JSON.parse(r.out.split("\n").pop());
+}
+
+// Where parents, students and leads are talked about: the person's own words of such a plan never go on an issue.
+const CLIENT_DEPTS = new Set(["sales", "support"]);
+/** The plan as its public issues may show it, while the data policy lets private departments plan: phone numbers and private
+ *  emails are masked, and a plan with a client-facing step says how many steps it has in place of the person's words (a name
+ *  cannot be found by a rule). Pure. */
+export function publicPlan(ask, steps) {
+  const client = steps.find((s) => CLIENT_DEPTS.has(s.dept));
+  return {
+    ask: client ? `A ${client.dept} request in ${steps.length} step${steps.length === 1 ? "" : "s"}` : maskPublic(ask),
+    steps: steps.map((s) => ({ ...s, title: maskPublic(s.title), acceptance: maskPublic(s.acceptance) })),
+  };
 }
 
 // The dry plan for the Machine app: the validated steps, their order, and the input as given, so an
@@ -1069,13 +1084,18 @@ function planNew(flags, ask) {
     console.log(renderPlan(ask, v, repo));
     return console.log("\n(dry: nothing opened)");
   }
+  const key = `plan-${createHash("sha256").update(`${repo}\n${ask}`).digest("hex").slice(0, 10)}`;
+  if (dataOpen()) {
+    const pub = publicPlan(ask, v.steps);
+    ask = pub.ask;
+    v.steps = pub.steps;
+  }
   // The parent and every step become issues, most of them in public repos: the same guard as kun-dispatch and sprint.
   const leak = [{ title: ask, body: ask }, ...v.steps.map((s) => ({ title: s.title, body: s.acceptance }))].map(refusePublic).find(Boolean);
   if (leak) fail([`not opened: ${leak}`]);
   if (!json) console.log(renderPlan(ask, v, repo));
 
   const pol = policy();
-  const key = `plan-${createHash("sha256").update(`${repo}\n${ask}`).digest("hex").slice(0, 10)}`;
   const counts = {};
   for (const s of v.steps) counts[s.dept] = (counts[s.dept] || 0) + 1;
   const pdept = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];

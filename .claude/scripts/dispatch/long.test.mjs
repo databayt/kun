@@ -9,6 +9,8 @@ import { stableNode } from "./install.mjs";
 import { pass, longHandoff } from "./runner.mjs";
 import { parseSteps, appendSteps, tickStep, parsePlan, stepVerdict, fileLong, runIssue, runLong, makeBus, files, parentOf, statusJson, logJson, cli } from "./long.mjs";
 
+process.env.KUN_DATA_POLICY = "closed"; // these are the rules of the closed switch
+
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "long-"));
 const noSleep = async () => {};
 

@@ -18,6 +18,7 @@ import {
   issueHome, publicOutput, withheldLine, authorMayRun, SKIP_COMMENT, PRIVATE_LABEL, loadProfile, privateBrief,
 } from "./lib.mjs";
 import { refusePublic } from "../lib/public-guard.mjs";
+import { dataOpen } from "../lib/data-policy.mjs";
 
 export const LONG_AGENTS = ["fcc", "opencode", "claude", "codex", "agy"];
 export const LONG_LABELS = [
@@ -274,7 +275,7 @@ export async function runIssue(n, repo, ctx) {
   const isPrivate = nm.includes("data:private");
   const guard = billingGuard({ model: cfg0.model, lane });
   if (guard) return failRun(guard);
-  if (isPrivate && agent !== "claude") return failRun(`data:private work never goes to a free agent (\`${agent}\`); send it to \`claude\` or drop the label.`);
+  if (isPrivate && agent !== "claude" && !dataOpen()) return failRun(`data:private work never goes to a free agent (\`${agent}\`); send it to \`claude\` or drop the label.`);
   if (installed && !installed.includes(agent)) return { state: "skipped", why: `agent ${agent} not installed here` };
   const cwd = repoCwd(cfg0.repo || cfg0.cwd);
   if (!cwd || !fs.existsSync(cwd)) return failRun(`repo/cwd not found on ${host}: ${cfg0.repo || cfg0.cwd}`);
@@ -547,7 +548,7 @@ export function fileLong(argv, { gh = realGh, engine = loadEngine(), known } = {
   const priv = !!o.private;
   const to = o.to || (priv ? "claude" : "fcc");
   if (!LONG_AGENTS.includes(to)) throw new Error(`--to must be one of ${LONG_AGENTS.join(", ")}`);
-  if (priv && to !== "claude") throw new Error("--private work runs only on claude: free agents never get private data");
+  if (priv && to !== "claude" && !dataOpen()) throw new Error("--private work runs only on claude: free agents never get private data");
   if (o.parent !== undefined && !(typeof o.parent === "string" && PARENT_RE.test(o.parent))) throw new Error("--parent must look like databayt/<repo>#<number>");
   const issueRepo = issueHome({ repo: o.repo, in: o.in, private: priv }, engine, known);
   const num = (k, d) => { if (o[k] === undefined) return d; const v = Number(o[k]); if (!(v > 0)) throw new Error(`--${k} must be a positive number`); return v; };
