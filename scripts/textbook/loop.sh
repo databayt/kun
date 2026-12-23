@@ -27,6 +27,7 @@
 # Sundays it also distils the contracts' observed cases into presets proposals (textbook-contract.py
 # --promote), so what one book taught the adjudicator reaches the next book's contract.
 set -u
+export PATH="$PATH:/sbin:/usr/sbin"   # launchd starts without them, and md5 lives in /sbin
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 CATALOG="${CATALOG:-$HOME/catalog}"
 SCRIPTS="$HOME/.claude/skills/textbook/scripts"

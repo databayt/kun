@@ -221,6 +221,9 @@ rm "$FAKE/claude.log"; books true true; facts 1 1; loop --study >/dev/null
 ok "links that wait for a person start nothing" '[ ! -f "$FAKE/claude.log" ]'
 echo true > "$FAKE/claude-does"; books true true; facts 1 0; loop --study >/dev/null; rm -f "$FAKE/claude.log"; loop --study >/dev/null
 ok "a search that finds nothing is not repeated every night" '[ ! -f "$FAKE/claude.log" ]'
+for f in loop land; do
+ok "$f.sh finds md5 with the scheduler's short path" 'PATH=/usr/bin:/bin /bin/bash -c "$(grep "^export PATH" "$HERE/$f.sh" | cut -d"#" -f1); command -v md5" | grep -q md5'
+done
 }
 
 "$1"

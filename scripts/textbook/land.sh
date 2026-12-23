@@ -18,6 +18,7 @@
 #      5 upload failed (reverted; the next run tries again) · 6 the catalog is dirty or does not validate
 #      7 published, but the commit did not reach GitHub
 set -uo pipefail
+export PATH="$PATH:/sbin:/usr/sbin"   # launchd starts without them, and md5 lives in /sbin
 CATALOG="${CATALOG:-$HOME/catalog}"
 CUR="${1:-}"; GRADE="${2:-}"; SUBJ="${3:-}"; DRY=0
 [ "${4:-}" = "--dry-run" ] && DRY=1

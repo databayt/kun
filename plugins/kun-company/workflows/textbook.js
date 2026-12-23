@@ -160,11 +160,12 @@ const WITNESSED = {
   properties: {
     cleared: { type: "array", items: { type: "number" }, description: "pages the text-layer witness cleared" },
     omissionSuspects: { type: "array", items: { type: "number" } },
+    wordSuspects: { type: "array", items: { type: "number" }, description: "pages listed in wordcheck.json" },
     blank: { type: "array", items: { type: "number" }, description: "triage blank pages" },
     audited: { type: "array", items: { type: "number" }, description: "pages that already have pages-md-audit/<N>.md" },
     layerHealth: { type: "number" },
   },
-  required: ["cleared", "omissionSuspects", "blank", "audited"],
+  required: ["cleared", "omissionSuspects", "wordSuspects", "blank", "audited"],
 };
 const CROPPED = {
   type: "object",
@@ -419,6 +420,7 @@ if (MODE !== "repair") {
         `1. python3 ${SCRIPTS}/textbook-triage.py ${book} --json   → blank\n` +
         `2. python3 ${SCRIPTS}/md-agreement.py ${book} --witness textlayer --threshold ${WITNESS_THRESHOLD} --out ${book}/pages-md-verify/witness.json --json   → cleared, omissionSuspects, layerHealth\n` +
         `3. ls ${book}/pages-md-audit/ 2>/dev/null   → audited = the N of every non-empty N.md\n` +
+        `4. python3 ${SCRIPTS}/textbook-wordcheck.py ${book} --json > ${book}/pages-md-verify/wordcheck.json   → wordSuspects = the keys of "pages", as numbers\n` +
         `Copy the numbers; do not read page content.`,
       { label: "witness", phase: "Verify", model: "sonnet", effort: "low", schema: WITNESSED },
     );
@@ -431,7 +433,7 @@ if (MODE !== "repair") {
     log(
       `full coverage: ${all.length} pages — text layer cleared ${witnessed.cleared.length} (health ${witnessed.layerHealth ?? "n/a"}), ` +
         `blank ${witnessed.blank.length}, already read ${witnessed.audited.length}, blind re-read now ${auditPages.length}; ` +
-        `omission suspects ${witnessed.omissionSuspects.length}`,
+        `omission suspects ${witnessed.omissionSuspects.length}, word suspects ${witnessed.wordSuspects.length}`,
     );
   } else log(`blind re-read: ${sampled.random.length} random + ${sampled.risk.length} risk pages`);
 
@@ -501,6 +503,12 @@ for (const p of (witnessed && witnessed.omissionSuspects) || []) {
   if (q) q.classes.includes("omission") || q.classes.push("omission");
   else queue.push({ page: p, classes: ["omission"], primary: "omission" });
 }
+// single words both reads got wrong together (biology, 2026-12-23: 24 pages, "تنقب" for the printed "تثقب")
+for (const p of (witnessed && witnessed.wordSuspects) || []) {
+  const q = queue.find((x) => x.page === p);
+  if (q) q.classes.includes("wording") || q.classes.push("wording");
+  else queue.push({ page: p, classes: ["wording"], primary: "wording" });
+}
 if (AUDIT) {
   log(`audit mode — ${queue.length} pages queued, nothing repaired`);
   queue = [];
@@ -521,6 +529,10 @@ for (let round = 1; round <= ROUNDS && queue.length; round++) {
         `${book}/pages/${q.page}.webp, then every crop that exists: ${book}/crops/${q.page}.*.webp and ${book}/tables-audit/${q.page}.right.webp. ` +
         `Read A = ${book}/pages-md/${q.page}.md and B = ${book}/pages-md-audit/${q.page}.md, and this page's entry in ${book}/pages-md-verify/queue.json ` +
         `(its classes, structMismatches and spans). Disagreement classes: ${q.classes.join(", ")}.\n` +
+        (witnessed && witnessed.wordSuspects.includes(q.page)
+          ? `Also open ${book}/pages-md-verify/wordcheck.json, key "${q.page}": each row is [kind, the PDF's own word, our word]. Both reads may share a slip there, so look ` +
+            `each one up in the print, even where A and B agree. The PDF's letters are scrambled and it splits words: a row is a place to look, never the answer.\n`
+          : "") +
         `Settle every hunk against the print. Write the repaired page to ${book}/pages-md/${q.page}.md and the verdict file ` +
         `${book}/pages-md-verify/${q.page}.json exactly as the adjudicate agent specifies. A hunk the print cannot settle ` +
         `carries the illegible marker — never a third reading — and is counted as unreadable (ink is there, a crop of that spot was opened, still ` +

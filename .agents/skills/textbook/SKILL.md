@@ -117,6 +117,12 @@ Front matter gains `coverage: full`, `verifiedPages`, `unsettled`; the catalog t
 that claims `full` with fewer witnessed pages than the book or any unsettled page. Pages already
 re-read (`pages-md-audit/<N>.md`) are not read again, so an interrupted full verify resumes from disk.
 
+**Two reads can share a slip** (2026-12-23). `textbook-wordcheck.py <book>` compares every word with the PDF's
+own text, 0 tokens, a few seconds a book. On biology it found 24 pages both reads had wrong after a full check
+(«تنقب» for the printed «تثقب», two dropped words on page 107), and 91 words in five books already live. A full run
+queues its pages for the adjudicator with the words to look up. It works only where the PDF has usable text (6 of the
+g12 books); a row is a place to look in the print, never a correction, because the layer splits words.
+
 **Unreadable is not disputed** (2026-12-22). A page the adjudicator cannot settle is one of two things.
 `unreadable`: the ink is there and a high-density crop still does not resolve it; the page is published with
 `[غير مقروء]` and listed in front matter as `unreadablePages`. `disputed` (`unresolved`): two readings and no
@@ -344,6 +350,7 @@ until this runs.** Then record: the book's `structure.json` history if it change
 | `skills/textbook/scripts/textbook-crop.py`      | right-edge crops, native-density figure crops, native-size report           |
 | `skills/textbook/scripts/md-table-direction.py` | report / `--fix` mirrored tables from crop truth                            |
 | `skills/textbook/scripts/textbook-assemble.py`  | stitch + provenance front matter                                            |
+| `skills/textbook/scripts/textbook-wordcheck.py` | words both reads got wrong together, found with the PDF's own text            |
 | `skills/textbook/scripts/textbook-settle.py`    | open pages → disputed or unreadable, from the verdict files; stamps the twin |
 | `skills/textbook/scripts/textbook-bench.py`     | propose / score / freeze / persist / report                                 |
 | `.claude/scripts/audit-textbook-run.mjs`        | post-run contamination check on blind reads                                 |

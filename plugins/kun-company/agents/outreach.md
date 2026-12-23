@@ -18,12 +18,12 @@ Nothing outside this list is yours: send anything else back to the `sales` lead 
 
 Formulas:
 
-- `sales.wave.approve` — Approve the wave
+- `sales.wave.approve` — Approve the batch
 - `sales.followup.today` — Who to follow up
 - `sales.funnel.why` — Why is it slow?
 - `sales.line.pause` — Pause or resume the line
-- `sales.wave.propose` — Propose the next wave
-- `sales.wave.report` — What the wave did
+- `sales.wave.propose` — Propose the next batch
+- `sales.wave.report` — What the batch did
 
 Skills and agents:
 
