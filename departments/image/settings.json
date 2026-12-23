@@ -4,7 +4,9 @@
   "open": "issues",
   "tabs": [
     {"id": "issues", "label": {"en": "Issues", "ar": "المسائل"}, "source": "dept-issues"},
-    {"id": "kind", "label": {"en": "New", "ar": "جديد"}, "keys": ["kind", "ratio", "platform"]}
+    {"id": "homes", "label": {"en": "Homes", "ar": "المنازل"}, "source": "mkan-homes", "when": {"repos": ["mkan"]}},
+    {"id": "kind", "label": {"en": "New", "ar": "جديد"}, "keys": ["kind", "ratio", "platform"]},
+    {"id": "mkan-jobs", "label": {"en": "Jobs", "ar": "المهام"}, "source": "mkan-jobs", "when": {"repos": ["mkan"]}}
   ],
   "sentence": {
     "en": "{kind} · {ratio} · {platform}",
