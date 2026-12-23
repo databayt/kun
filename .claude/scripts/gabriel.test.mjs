@@ -10,7 +10,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bodyFp } from "./lib/fingerprint.mjs";
 import { PROMPT_MARK } from "./prompt.mjs";
-import { changedBody, deadRun, publicPlan, publicText, stoppedWhy, judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { changedBody, deadRun, publicAnswer, publicPlan, publicText, stoppedWhy, judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { content: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -507,4 +507,10 @@ test("publicPlan: a client-facing plan never shows the person's words, and phone
   assert.equal(p.ask, "A support request in 2 steps");
   assert.deepEqual(p.steps.map((s) => [s.title, s.acceptance]), [["Call the parent on [phone]", "a reply from [email]"], ["Fix the login", "a green test"]]);
   assert.equal(publicPlan("move the footer, ask 0912345678", [steps[1]]).ask, "move the footer, ask [phone]");
+});
+
+test("publicAnswer: a client's answer never reaches the issue, a phone is masked, and a key withholds the whole answer", () => {
+  assert.doesNotMatch(publicAnswer("Ahmed's mother pays on Sunday", "support"), /Ahmed/);
+  assert.equal(publicAnswer("the cause is line 12; ask +249 91 234 5678", "tech"), "the cause is line 12; ask [phone]");
+  assert.doesNotMatch(publicAnswer("API_KEY=abcdefghijklmnop1234", "tech"), /abcdefgh/);
 });

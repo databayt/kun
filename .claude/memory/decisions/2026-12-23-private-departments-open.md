@@ -4,7 +4,7 @@
 **Date**: 2026-12-23
 **Decided by**: founder (Abdout)
 **Type**: 2 (one switch turns it back)
-**Status**: executing
+**Status**: decided; the switch is still closed, waiting for a rehearsal in the real app
 **Amends**: the rule that work of sales, support, tech, business and ceo runs only on the person's own Claude
 **Reviewed-by**: 2027-01-31
 **Tags**: #privacy #agents #machine
@@ -23,9 +23,12 @@ the note that school leads' phone numbers and parents' support cases can then re
 
 - Keys and passwords are removed from every prompt.
 - Publishing, payments and releases still need a person's yes.
-- **Public GitHub issues are narrower than the decision**, because an issue is copied within minutes and holds other people's details: phone
-  numbers and private emails are masked, a plan with a sales or support step never shows the person's own words, and the output of a
-  `data:private` issue is still withheld. A name in another department's plan cannot be found by a rule and is not masked.
+- **The switch answers who may read, never where a record may be written.** The first version (open for some minutes on 23 Dec 2026)
+  mixed the two and was closed; no issue was filed from private work in that time. A chat with a client record still files no
+  public issue, a long run of a private department still files in the private repo, and a meeting transcript is still not saved.
+- **Public GitHub issues are narrower than the decision**, because an issue is copied within minutes and holds other people's
+  details: phone numbers and private emails are masked, and a plan's sales or support step shows neither the person's words nor its answer.
+- **Not covered:** a person's name in the plan of another department. No rule finds a name, so it is not masked.
 
 ## Where it lives
 

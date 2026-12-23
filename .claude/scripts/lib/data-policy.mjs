@@ -7,7 +7,8 @@
 // One switch: departments/_shared/data-policy.json. { "private": "open" } holds private departments, formulas and
 // `data:private` issues to the rules of own work. Anything else, a missing file or one that cannot be read leaves private
 // work on Claude. The Kun app reads the same file (machine `pack/policy.rs`).
-// Outside the switch: keys are always removed, and public-guard.mjs still decides what a PUBLIC issue may say.
+// It answers who may READ private work, never where a record may be WRITTEN: `--private` still files in the private repo, a
+// `data:private` run's output is still withheld, and public-guard.mjs still decides what a PUBLIC issue may say.
 // Zero dependencies.
 
 import fs from "node:fs"
@@ -18,8 +19,12 @@ import { fileURLToPath } from "node:url"
 const SELF = fileURLToPath(import.meta.url)
 const DEPARTMENTS = path.resolve(path.dirname(SELF), "../../../departments")
 
+let pinned = null
+/** For tests only: hold the switch open (true), closed (false), or read the file again (null). */
+export const pinDataPolicy = (open) => void (pinned = open)
+
 export function dataOpen(departments = DEPARTMENTS) {
-  if (process.env.KUN_DATA_POLICY) return process.env.KUN_DATA_POLICY === "open" // the tests of either side
+  if (pinned !== null) return pinned
   try {
     return JSON.parse(fs.readFileSync(path.join(departments, "_shared", "data-policy.json"), "utf8"))?.private === "open"
   } catch {

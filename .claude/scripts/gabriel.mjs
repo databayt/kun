@@ -492,8 +492,16 @@ function clearDead() {
   saveAuto({ ...s, running: undefined, fails: (s.fails ?? 0) + 1 });
   console.log(`gabriel: freed ${dead.repo}#${dead.n}, its run was cut off`);
 }
+// Where parents, students and leads are talked about: neither the person's own words nor an answer goes on a public issue.
+const CLIENT_DEPTS = new Set(["sales", "support"]);
 /** What a public issue may say: the text, or `plain` when the guard finds a secret, a phone number or a person's words in it. */
 export const publicText = (text, plain) => (refusePublic({ body: text }) ? plain : text);
+/** What a step's or a task's answer may say on its public issue: phones and emails masked, and nothing at all when it is about a
+ *  client (sales, support) or still holds what the guard refuses. The full answer stays on the computer that ran it. */
+export function publicAnswer(text, dept = null) {
+  if (CLIENT_DEPTS.has(dept)) return "The answer is about a client, so it is only on the computer that ran it.";
+  return publicText(maskPublic(String(text ?? "")).slice(0, 3000), "The answer holds private text, so it is only on the computer that ran it.");
+}
 function reportAuto(be, issue, rp, r) {
   const n = issue.number;
   const lab = (l) => be.act("label", n, l, rp);
@@ -599,7 +607,7 @@ async function tick(dry) {
         if (d.auto) autoRan++;
         else ran++;
         const tail = r.dry ? "" : `\n\n— ${d.auto ? "auto (engine-written, fingerprint matched) · " : ""}lane ${d.lane}${d.clamped ? ` (asked for ${d.clamped}; the queue's ceiling is ${pol.lane_ceiling})` : ""} · ${(r.models || []).join(", ") || "model unknown"} · ${r.turns ?? "?"} turns · $${r.cost?.toFixed?.(3) ?? "?"}\n— evidence: ${r.noteWritten ? "progress note on the owner's Mac" : "no progress note was written — treat this as unverified"}; ledger job \`queue:${rp ? `${rp}#${n}` : n}\``;
-        be.act("comment", n, `Gabriel${r.ok ? "" : " (the run did not finish)"}:\n\n${String(r.error || r.result).slice(0, 3000)}${tail}`, rp);
+        be.act("comment", n, `Gabriel${r.ok ? "" : " (the run did not finish)"}:\n\n${publicAnswer(r.error || r.result)}${tail}`, rp);
         be.act("unlabel", n, `${pol.label}:running`, rp);
         be.act("label", n, `${pol.label}:${r.ok ? "done" : "failed"}`, rp);
         if (r.ok) be.act(d.auto ? "label" : "close", n, d.auto ? "status:review" : "completed", rp); // an auto sprint task waits for its verdict, never closes itself
@@ -1007,8 +1015,6 @@ function ensure(args, body) {
   return JSON.parse(r.out.split("\n").pop());
 }
 
-// Where parents, students and leads are talked about: the person's own words of such a plan never go on an issue.
-const CLIENT_DEPTS = new Set(["sales", "support"]);
 /** The plan as its public issues may show it, while the data policy lets private departments plan: phone numbers and private
  *  emails are masked, and a plan with a client-facing step says how many steps it has in place of the person's words (a name
  *  cannot be found by a rule). Pure. */
@@ -1258,7 +1264,7 @@ function planNext(flags, parentArg) {
   const tail = `\n\n— lane ${pick.lane} · ${(r.models || []).join(", ") || "model unknown"} · ${r.turns ?? "?"} turns · $${r.cost?.toFixed?.(3) ?? "?"}\n— evidence: ${r.noteWritten ? "progress note on the owner's Mac" : "no progress note was written — treat this as unverified"}; ledger job \`plan:${pick.ref}\``;
   // A step that only reads leaves no commit: its written answer is what it made, and the accept loop takes a receipt for that.
   const receipt = r.ok && READ_LANES.includes(pick.lane) ? "<!-- kun:receipt -->\nArtifacts: the answer below.\n\n" : "";
-  be.act("comment", n, `${receipt}Gabriel${r.ok ? "" : " (the run did not finish)"}:\n\n${String(r.error || r.result).slice(0, 3000)}${tail}`, R);
+  be.act("comment", n, `${receipt}Gabriel${r.ok ? "" : " (the run did not finish)"}:\n\n${publicAnswer(r.error || r.result, pick.dept)}${tail}`, R);
   if (!r.ok) {
     say(`${pick.ref} did not finish`);
     end({ result: "failed", step, reason: String(r.error || r.result || "the run did not finish").slice(0, 600) });

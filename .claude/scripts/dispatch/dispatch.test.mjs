@@ -6,8 +6,9 @@ import path from "node:path";
 import { matchIssue, billingGuard, formatComment, claim, parseBrief, buildBody, takeLock, buildCommand, issueHome, busRepos, loadProfile, loadKnownRepos, authorMayRun, clearAuthorCache, privateBrief, PRIVATE_NOTE } from "./lib.mjs";
 import { runTask, pass } from "./runner.mjs";
 import { send } from "./send.mjs";
+import { pinDataPolicy } from "../lib/data-policy.mjs";
 
-process.env.KUN_DATA_POLICY = "closed"; // the rules of the closed switch; the open one has its own test
+pinDataPolicy(false); // the rules of the closed switch; the open one has its own test
 
 const L = (...n) => n.map((name) => ({ name }));
 
@@ -291,14 +292,14 @@ test("data:private sent to another agent is still refused", async () => {
 });
 
 test("with the data policy open a data:private issue may land on any agent, and its output is still withheld", async () => {
-  process.env.KUN_DATA_POLICY = "open";
+  pinDataPolicy(true);
   try {
     assert.deepEqual(matchIssue({ labels: L("dispatch", "to:any", "data:private") }, { login: "abdout", installed: ["codex"] }), { agent: "codex" });
     const { r, ran } = await runWith({ repo: "databayt/hogwarts", labels: ["dispatch", "data:private"], agent: "codex", output: "the client said yes" });
     assert.equal(ran, true);
     assert.doesNotMatch(r.state.comments.join("\n"), /the client said yes/);
   } finally {
-    process.env.KUN_DATA_POLICY = "closed";
+    pinDataPolicy(false);
   }
 });
 

@@ -6,10 +6,11 @@ import path from "node:path";
 import { EventEmitter } from "node:events";
 import { parseBrief, buildBody, clearAuthorCache } from "./lib.mjs";
 import { stableNode } from "./install.mjs";
+import { pinDataPolicy } from "../lib/data-policy.mjs";
 import { pass, longHandoff } from "./runner.mjs";
 import { parseSteps, appendSteps, tickStep, parsePlan, stepVerdict, fileLong, runIssue, runLong, makeBus, files, parentOf, statusJson, logJson, cli } from "./long.mjs";
 
-process.env.KUN_DATA_POLICY = "closed"; // these are the rules of the closed switch
+pinDataPolicy(false); // these are the rules of the closed switch
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "long-"));
 const noSleep = async () => {};
@@ -565,4 +566,18 @@ test("sub-issues: resume ensures the same keys again, so no duplicates", async (
   assert.deepEqual([...subs.byKey.keys()], ["long-kun-5-s1", "long-kun-5-s2"], "still two issues");
   assert.deepEqual(subs.opened.map((o) => o.key), ["long-kun-5-s1", "long-kun-5-s2", "long-kun-5-s2"], "the resume asked only for the open step, by its old key");
   assert.equal(f.st.issues[101].state, "CLOSED");
+});
+
+test("with the data policy open --private still files in the private repo, for any agent", () => {
+  pinDataPolicy(true);
+  try {
+    const calls = [];
+    const gh = (a) => (calls.push(a), a[0] === "api" ? "abdout" : "https://github.com/databayt/ops/issues/9\n");
+    fileLong(["x", "--private", "--to", "fcc"], { gh, engine: { dispatch: { private_repo: "databayt/ops" } } });
+    const c = calls.find((a) => a[0] === "issue" && a[1] === "create");
+    assert.equal(c[c.indexOf("--repo") + 1], "databayt/ops");
+    assert.ok(c.includes("data:private") && c.includes("to:fcc"));
+  } finally {
+    pinDataPolicy(false);
+  }
 });
