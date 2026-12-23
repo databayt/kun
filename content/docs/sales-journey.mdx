@@ -18,14 +18,14 @@ student, no minimum, four instalments of 25%).
 | **Lead** | A school enters the CRM with a verified channel. | loop | `/scrape`, contact-gap census | reachable, unmessaged count | a verified mobile or email |
 | **Draw** | The clock draws the next school from the fit ranking, bottom first. Each send pulls one scraped substitute in. | loop | `draw.ts`, `fit.ts`; stock floor planned | ready schools per brand (at least 20) | a school is drawn |
 | **Touch 1–2** | Delivered automatically, inside the daily cap, quiet hours (09–20 Khartoum), jitter and the stop list, with the current template version. No yes. | loop | `tick.ts`, `send.ts` | reached → delivered | delivered |
-| **Reply** | Any reply stops the clock and goes to a person. | person | inbox sync, Follow up list | delivered → replied, reply time | a human answers |
+| **Reply** | Any reply stops the clock and goes to a person. | person | inbox sync, Today list | delivered → replied, reply time | a human answers |
 | **Qualify** | Student count, market, decision maker, segment. | person | `/funnel`, `gates.ts` | replied → qualified | the gate state in the CRM |
 | **Tenant / trial** | The school gets a tenant and a one-month trial. | person | hogwarts provisioning | qualified → tenant → trial | a tenant exists, then a live trial |
 | **Quote** | A quote from the approved price, then the proposal. | person | `/pricing`, `/proposal` | trial → quoted, quoted SAR | a sent quote |
 | **Paid** | First instalment collected. | person | `sales.payment.collect` | quoted → paid, collected SAR | money received |
 | **Dormant / re-entry** | Four touches with no reply: DORMANT for 90 days, then eligible to be drawn again. Touches 3+ are drafted for a person, never sent by the loop. | loop (clock) · person (touch 3+) | `gates.ts`, `queue.ts` | dormant count, re-entries | the 90 days elapse |
 
-Warm schools are worked by people and tracked on Follow up. The loop never messages them, and the clock starts from the cold queue.
+Warm schools are worked by people and tracked on Today. The loop never messages them, and the clock starts from the cold queue.
 
 ## The rhythm
 
@@ -76,8 +76,8 @@ the standard template set; until then it is a counted experiment. Each digest ca
 ## Sales in Machine
 
 On the home page, with **Sales** as the selected department, the gear beside the chat box opens the sales
-views: **Funnel** (the six steps with true counts and the math to one paying school), **Queue** (the schools waiting to be drawn and the touches sent, per brand; replaces the old Waves tab, **planned**), **Follow up** (who needs a person),
-**Board** (the CRM by stage) and **Jobs**. Tracked in [machine#20](https://github.com/databayt/machine/issues/20). The same
+views: **Queue** (the schools waiting, per lane), **Sending** (what goes out today, each lane's switch, the WhatsApp line), **Today** (who needs a person, the doors, new leads),
+**Funnel** (the six steps with true counts and the math to one paying school), **Messages** and **Jobs**; **Board** (the CRM by stage) is under Deals. Tracked in [machine#20](https://github.com/databayt/machine/issues/20). The same
 actions are words: _"pause the hogwarts line"_, _"why is it slow"_, _"who to follow up"_.
 
 ## Funding

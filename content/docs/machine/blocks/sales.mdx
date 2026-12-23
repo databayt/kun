@@ -27,7 +27,7 @@ The hogwarts checkout is `$HOGWARTS_DIR`, else `~/hogwarts`.
 
 ## The first interaction
 
-1. The person picks the Sales department on the home page. For hogwarts the gear opens on **Waves**: every wave still to approve or to finish sending, with Approve, the video beside the message the school gets, and the shortlist below (three schools, then **Read more**). A wave reaches Sudanese schools only, in Sudan and abroad. **Funnel** has six steps (Ready, Shortlist, Messaged, Talking, On trial, Paying) with a true count each, the schools of a step one tap away, **Review** on the step that waits, then the math to one paying school. **Follow up** lists the schools a person works, with how late their next step is. Funding is in the Business department. The tab row is the navigation; the panel has no title.
+1. The person picks the Sales department on the home page. For hogwarts the gear opens on **Queue**: the lanes that matter most in one row (the rest under **More**), then the picked lane's batches and schools, with Approve and the message each school gets. **Sending** shows what goes out today; each lane has its facts and its switch under "Switch and details", and the WhatsApp line is folded below. **Today** lists the schools a person works, with how late their next step is, then the doors and the new leads. **Funnel** has six steps (Ready, Shortlist, Messaged, Talking, On trial, Paying) with a true count each, the schools of a step one tap away, then the math to one paying school. **Messages** and **Jobs** close the row. Funding is in the Business department. The tabs share one line with the sub-department and block selects; the panel has no title.
 2. The panel reads the loop's files once, then again every 60 seconds and after each action. While it loads it says so; if the read failed, it says that.
 3. School names are not in the files, only ids. The panel asks the CRM for the names of the ids on screen, in memory only. If the CRM cannot answer, one line above the list says why, and rows show "unnamed", never a record id. The lookup is tried again on the next reload.
 4. Each row is a school with what to do next and why. The person presses the WhatsApp icon: the app renders the school's wave message, reads its phone from the CRM at that click, and opens `https://wa.me/<digits>` with the text filled in. The number is never shown or kept.
@@ -40,7 +40,7 @@ flowchart TD
     A(["Gear tab sales-view"]):::you
     A --> B["sales_state<br/>reads four local files"]
     A --> C["sales_names / sales_pipeline<br/>Twenty, live"]:::model
-    B --> D["Waves, Funnel, Follow up"]
+    B --> D["Queue, Today, Funnel"]
     C --> D
     D --> E["WhatsApp icon"]
     E --> F["render.ts: the school's next text"]:::model
@@ -68,7 +68,7 @@ flowchart TD
 
 The ladder order is PROSPECT, SHORTLISTED, CONTACTED, WARM, DISCOVERY, DEMO, TRIAL, PILOT, NEGOTIATION, PAID, DORMANT; a stage not listed sorts after, by name.
 
-### Follow up: order and kinds
+### Today: order and kinds
 
 A row has one of five kinds: `reply`, `stall`, `payment`, `warm`, `draft`. A row of another kind, or without a valid company id, is dropped. Rows sort by priority (highest first), then by kind in the order reply, payment, stall, draft, warm, then by company id, so the list never jumps.
 
