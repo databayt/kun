@@ -359,10 +359,16 @@ export function claim(gh, number, host, me, repo = REPO) {
 }
 
 // ---- lock -----------------------------------------------------------------------------
+// A lock from before the last start is nobody's: after a power cut its process number may belong to another program. Windows
+// keeps its uptime over a shutdown, so there a lock also ends after two hours.
+export function staleLock(at, { now = Date.now(), uptime = os.uptime(), platform = process.platform } = {}) {
+  return at < now - uptime * 1000 - 5000 || (platform === "win32" && now - at > 2 * 3600_000);
+}
 export function takeLock(agent, dir = STATE_DIR) {
   fs.mkdirSync(dir, { recursive: true });
   const f = path.join(dir, `${agent}.lock`);
   try {
+    if (staleLock(fs.statSync(f).mtimeMs)) fs.rmSync(f, { force: true });
     const pid = Number(fs.readFileSync(f, "utf8"));
     try { process.kill(pid, 0); return null; } catch { fs.rmSync(f, { force: true }); }
   } catch {}
@@ -373,7 +379,8 @@ export function takeLock(agent, dir = STATE_DIR) {
 export function busyAgents(dir = STATE_DIR) {
   const s = new Set();
   for (const a of [...AGENTS, ...WEB_AGENTS]) {
-    try { process.kill(Number(fs.readFileSync(path.join(dir, `${a}.lock`), "utf8")), 0); s.add(a); } catch {}
+    const f = path.join(dir, `${a}.lock`);
+    try { if (staleLock(fs.statSync(f).mtimeMs)) continue; process.kill(Number(fs.readFileSync(f, "utf8")), 0); s.add(a); } catch {}
   }
   return s;
 }

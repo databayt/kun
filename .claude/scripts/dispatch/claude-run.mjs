@@ -49,11 +49,11 @@ export async function main({ env = process.env, stdin = process.stdin, platform 
   const mcp = path.join(home, ".claude", ".kun-empty-mcp.json");
   fs.mkdirSync(path.dirname(mcp), { recursive: true });
   if (!fs.existsSync(mcp)) fs.writeFileSync(mcp, '{"mcpServers":{}}\n');
+  Object.assign(env, o.vars); // public settings from auto-issues.json; before the lines below, so they cannot undo them
   // On env itself, not a copy: a copied Windows environment can hold both `Path` and `PATH`.
   Object.assign(env, { KUN_JOB: o.job || "dispatch:claude", KUN_HEADLESS: "1", KUN_MANDATE: "1" });
   delete env.KUN_RUN;
   for (const k of ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"]) delete env[k]; // the person's own plan, never a paid key
-  Object.assign(env, o.vars); // public settings only, from auto-issues.json
   for (const s of o.secrets || []) if (!env[s]) { const v = windowsSecret(s, { platform }); if (v) env[s] = v; }
   const brief = await readAll(stdin);
   const t0 = now();

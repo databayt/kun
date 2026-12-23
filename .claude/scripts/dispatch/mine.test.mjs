@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
-import { KUN_DIR, buildCommand, claudeRun, execAgent, installedAgents, loadEngine, matchIssue, which } from "./lib.mjs";
+import { staleLock, takeLock, KUN_DIR, buildCommand, claudeRun, execAgent, installedAgents, loadEngine, matchIssue, which } from "./lib.mjs";
 import { briefOf, choose, closed, loadConf, mine, today } from "./mine.mjs";
 import { claudeArgs, parkedUntil, readResult } from "./claude-run.mjs";
 import { findWindows, isMain, killTree, startOf, windowsSecret } from "./windows.mjs";
@@ -199,4 +199,18 @@ test("windows: the scripts do something when started, and the key store answers"
   assert.equal(w.status, 0, w.stderr);
   assert.equal(windowsSecret("KUN_CI_PROBE"), "probe-value");
   assert.equal(windowsSecret("KUN_CI_NONE"), null);
+});
+
+test("a lock left by a power cut never blocks the next run, a live one does", () => {
+  const now = 1e12, h = 3600_000;
+  assert.equal(staleLock(now - 10 * 60_000, { now, uptime: 5 * 60, platform: "win32" }), true, "from before the start");
+  assert.equal(staleLock(now - 10 * 60_000, { now, uptime: 9 * 3600, platform: "win32" }), false, "this run");
+  assert.equal(staleLock(now - 3 * h, { now, uptime: 90 * 3600, platform: "win32" }), true, "fast startup keeps the uptime");
+  assert.equal(staleLock(now - 3 * h, { now, uptime: 90 * 3600, platform: "darwin" }), false, "a long run on the Mac");
+  const dir = tmp();
+  const free = takeLock("claude", dir);
+  assert.equal(takeLock("claude", dir), null);
+  fs.utimesSync(path.join(dir, "claude.lock"), 1, 1); // the same live process number, but an old file
+  assert.ok(takeLock("claude", dir));
+  free();
 });
