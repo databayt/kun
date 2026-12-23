@@ -79,7 +79,8 @@
 //
 // Zero tokens except for `run`. Never blocks a caller: errors print and exit non-zero.
 
-import { maskPublic, refusePublic } from "./lib/public-guard.mjs";
+import { maskKeys, maskPublic, refusePublic } from "./lib/public-guard.mjs";
+import { STEP_AGENTS, acceptanceOf, agentTask, pickAgent, runAgent } from "./lib/step-agent.mjs";
 import { dataOpen } from "./lib/data-policy.mjs";
 import fs from "node:fs";
 import os from "node:os";
@@ -923,7 +924,9 @@ export function validateSteps(raw, ctx) {
     const hit = (ctx.patterns || []).find((p) => p.re.test(`${title}\n${acceptance}`));
     const t = pickTool(s?.tool ? String(s.tool) : null, where?.dept ?? null, ctx.tools || {}, ctx.ready || (() => false));
     if (t.error) errors.push(`${at}: ${t.error}`);
-    return { n: i + 1, title, acceptance, dept: where?.dept ?? null, sub: where?.sub ?? null, formula, tool: t.tool ?? null, toolNote: t.note ?? null, lane, repo, deps: dep.filter((d) => Number.isInteger(d) && d >= 1 && d <= raw.length && d !== i + 1), needsOwner: hit ? hit.rule : (t.owner ?? null) };
+    const who = pickAgent(s?.agent, lane);
+    if (who.error) errors.push(`${at}: ${who.error}`);
+    return { n: i + 1, title, acceptance, dept: where?.dept ?? null, sub: where?.sub ?? null, formula, tool: t.tool ?? null, toolNote: t.note ?? null, agent: who.agent ?? null, lane, repo, deps: dep.filter((d) => Number.isInteger(d) && d >= 1 && d <= raw.length && d !== i + 1), needsOwner: hit ? hit.rule : (t.owner ?? null) };
   });
   const order = topoOrder(steps.map((s) => s.deps.map((d) => d - 1)));
   if (!order) errors.push("the dependencies form a cycle");
@@ -947,6 +950,7 @@ export function childMeta(c) {
     lane: c.lane || f("lane") || lab("lane:") || "build",
     formula: c.formula || f("formula"),
     tool: c.tool || f("tool"),
+    agent: c.agent || f("agent"),
     dept: c.dept || lab("dept:"),
     sub: c.sub || lab("sub:"),
   };
@@ -981,11 +985,12 @@ function decomposePrompt(ask, repo, depts, subs, formulas, tools = {}) {
     "You split one ask into a short ordered plan for a team of agents. Reply with JSON only: no prose, no code fence.",
     `Ask: ${ask}`,
     `Default repo: ${repo}`,
-    `Shape: {"steps":[{"title":"<imperative, short>","dept":"<${depts.join("|")}>","sub":"<optional sub-department>","formula":"<optional formula id>","tool":"<optional tool name>","repo":"<repo name>","lane":"<${PLAN_LANES.join("|")}>","depends_on":[<1-based step numbers>],"acceptance":"<the one piece of evidence that proves it done>"}]}`,
+    `Shape: {"steps":[{"title":"<imperative, short>","dept":"<${depts.join("|")}>","sub":"<optional sub-department>","formula":"<optional formula id>","tool":"<optional tool name>","repo":"<repo name>","lane":"<${PLAN_LANES.join("|")}>","agent":"<optional: ${Object.keys(STEP_AGENTS).join("|")}>","depends_on":[<1-based step numbers>],"acceptance":"<the one piece of evidence that proves it done>"}]}`,
     `Rules: at most ${MAX_STEPS} steps. Each step is one lane, 30 minutes or less, with one piece of evidence. Steps that can run in parallel carry no depends_on. Never plan a publish, a production deploy, spending, a message to a person, or deleting data as a step unless the ask names it; the owner decides those.`,
     "The steps go on public issues: never write a person's name, a phone number or an email in a title or an acceptance. Say \"the parent\", \"the principal\", or the CRM record id.",
     `Sub-departments: ${Object.keys(subs).join(", ") || "none"}.`,
     `Formulas: ${fs_ || "none"}.`,
+    `Agents: Claude does a step unless it names another. Name one only when the ask does, or for a second opinion on another step's answer, and only on lane ${READ_LANES.join(" or ")}: these agents read and change nothing.`,
     toolsLine(tools),
   ].filter(Boolean).join("\n");
 }
@@ -1126,7 +1131,7 @@ function planNew(flags, ask) {
   for (const i of v.order) {
     const s = v.steps[i];
     const dep = s.deps.map((d) => made[d]);
-    const block = `<!-- kun: parent=${pref}; step=${s.n}; ${dep.length ? `depends=${dep.join(",")}; ` : ""}lane=${s.lane}; ${s.formula ? `formula=${s.formula}; ` : ""}${s.tool ? `tool=${s.tool}; ` : ""}repo=${s.repo} -->`;
+    const block = `<!-- kun: parent=${pref}; step=${s.n}; ${dep.length ? `depends=${dep.join(",")}; ` : ""}lane=${s.lane}; ${s.formula ? `formula=${s.formula}; ` : ""}${s.tool ? `tool=${s.tool}; ` : ""}${s.agent ? `agent=${s.agent}; ` : ""}repo=${s.repo} -->`;
     const body = `${s.title}\n\nStep ${s.n} of ${v.steps.length} in ${pref}: ${ask}\n\n## Acceptance\n- [ ] ${s.acceptance}\n\n${block}`;
     const child = ensure(["--repo", s.repo, "--title", s.title, "--type", "feature", "--dept", s.sub || s.dept, "--key", `${key}-s${s.n}`, "--parent", `databayt/${pref}`, "--label", "order-step", ...(s.needsOwner ? ["--label", "needs-owner"] : []), ...who], body);
     made[s.n] = `${s.repo}#${child.number}`;
@@ -1212,6 +1217,40 @@ function closePlan(be, p) {
 
 // --json (the Machine app): a line {"event":"step",...} when a step starts, then one object on the last line:
 // result ran (accepted), held (missing), failed, done, needs-owner, busy, blocked. It exits 0 whatever the step did.
+/** Whether private work must stay on Claude for this step: the switch is closed, and the department, the formula or the issue is private. */
+function heldPrivate(step) {
+  if (dataOpen()) return false;
+  const f = step.formula && loadFormulas().get(step.formula);
+  const pack = readJSON(path.join(KUN, "departments", step.dept || "-", "pack.json"), null);
+  let head = "";
+  try {
+    if (f) head = fs.readFileSync(path.resolve(KUN, f.file), "utf8").slice(0, 4000);
+  } catch {
+    return true;
+  }
+  return !pack || pack.data === "private" || (step.labels || []).includes("data:private") || /["']?data["']?\s*:\s*["']?private/.test(head);
+}
+/** A step that names another agent, done by it: null when it names none; `{ instead }` in place of a run it could not do is Claude's run. */
+function agentStep(step, repo, be) {
+  if (!step.agent) return null;
+  const { agent, error } = pickAgent(step.agent, step.lane);
+  const claude = (why) => ({ ...runTask({ repo, lane: step.lane, job: `plan:${step.ref}` }, step.task), instead: why });
+  if (!agent) return claude(error || "no agent is named");
+  if (heldPrivate(step)) return claude("this is private work and stays on Claude");
+  const n = step.ref.split("#")[1];
+  const at = ["--repo", repo.includes("/") ? repo : `databayt/${repo}`];
+  const read = () => sh("gh", ["issue", "view", n, ...at, "--json", "body", "-q", ".body"]);
+  const body = read();
+  if (!body.ok) return claude("its issue could not be read");
+  const r = runAgent(agent, maskKeys(agentTask(body.out, acceptanceOf(body.out), deptRules(step.dept))), repoDir(repo));
+  if (!r.ok) return claude(r.why);
+  // It cannot reach GitHub: its own word on the proof ticks the one box of its issue, as a Claude step ticks its own.
+  if (r.met) {
+    const now = read();
+    if (now.ok) be.act("edit-body", n, now.out.replace(/^- \[ \] /m, "- [x] "), repo);
+  }
+  return { ...r, agent };
+}
 function planNext(flags, parentArg) {
   const pol = policy();
   const p = parseRef(parentArg, pol.repo);
@@ -1247,7 +1286,7 @@ function planNext(flags, parentArg) {
     return end({ ...idle, missing, reason });
   }
   const R = pick.repo || p.repo;
-  const step = { ref: pick.ref, title: pick.title, n: pick.step, lane: pick.lane };
+  const step = { ref: pick.ref, title: pick.title, n: pick.step, lane: pick.lane, ...(pick.agent ? { agent: pick.agent } : {}) };
   say(`plan ${pref}: next is ${pick.ref} (lane ${pick.lane}) — ${pick.title}`);
   if (dry) {
     say("(dry: nothing run)");
@@ -1268,11 +1307,13 @@ function planNext(flags, parentArg) {
   line({ event: "step", step });
   let r;
   try {
-    r = runTask({ repo: R, lane: pick.lane, job: `plan:${pick.ref}` }, task);
+    r = agentStep({ ...pick, task }, R, be) ?? runTask({ repo: R, lane: pick.lane, job: `plan:${pick.ref}` }, task);
   } finally {
     be.act("unlabel", n, "in-progress", R);
   }
-  const tail = `\n\n— lane ${pick.lane} · ${(r.models || []).join(", ") || "model unknown"} · ${r.turns ?? "?"} turns · $${r.cost?.toFixed?.(3) ?? "?"}\n— evidence: ${r.noteWritten ? "progress note on the owner's Mac" : "no progress note was written — treat this as unverified"}; ledger job \`plan:${pick.ref}\``;
+  const swap = r.instead ? `\n\n(${r.instead}, so Claude did this step.)` : "";
+  if (swap && r.result) r.result += swap;
+  const tail = r.agent ? `\n\n— lane ${pick.lane} · ${r.models.join(", ")}, read only` : `\n\n— lane ${pick.lane} · ${(r.models || []).join(", ") || "model unknown"} · ${r.turns ?? "?"} turns · $${r.cost?.toFixed?.(3) ?? "?"}\n— evidence: ${r.noteWritten ? "progress note on the owner's Mac" : "no progress note was written — treat this as unverified"}; ledger job \`plan:${pick.ref}\``;
   // A step that only reads leaves no commit: its written answer is what it made, and the accept loop takes a receipt for that.
   const receipt = r.ok && READ_LANES.includes(pick.lane) ? "<!-- kun:receipt -->\nArtifacts: the answer below.\n\n" : "";
   keepAnswer(R, n, r);

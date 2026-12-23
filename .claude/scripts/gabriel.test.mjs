@@ -549,3 +549,10 @@ test("cli: an answer kept by a run is read back whole, not as its public issue s
     assert.deepEqual([step.here, step.ok, step.dept, step.text], [true, true, "sales", `whole, from ${repo}`]);
   }
 });
+
+test("a step's agent is checked, shown, and read back from its issue", () => {
+  const v = validateSteps([step({ lane: "research", agent: "codex" }), step()], ctx);
+  assert.deepEqual([v.errors, v.steps[0].agent, v.steps[1].agent], [[], "codex", null]);
+  assert.match(validateSteps([step({ lane: "build", agent: "codex" })], ctx).errors.join(), /may only read/);
+  assert.equal(childMeta({ repo: "kun", number: 1, title: "x", body: "<!-- kun: parent=kun#9; step=1; lane=research; agent=codex; repo=kun -->" }).agent, "codex");
+});
