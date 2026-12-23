@@ -86,7 +86,7 @@ test("windows: install --load is one schtasks /Create, with a path that has a sp
   assert.equal(cmd, "schtasks");
   assert.deepEqual(args.slice(0, 3), ["/Create", "/TN", TASK_NAME]);
   assert.equal(args[3], "/TR");
-  assert.match(args[4], /^".*runner\.cmd"$/);
+  assert.match(args[4], /^conhost\.exe --headless ".*runner\.cmd"$/);
   assert.deepEqual(args.slice(5), ["/SC", "MINUTE", "/MO", "2", "/IT", "/RL", "LIMITED", "/F"]);
   assert.ok(!args.includes("/RP") && !args.includes("/RU"), "no stored password");
   const cmdFile = fs.readFileSync(path.join(home, ".kun", "dispatch", "runner.cmd"), "utf8");
@@ -132,7 +132,7 @@ test("rendered units keep their shape for plain paths", () => {
   assert.match(plist(o), /<key>StartInterval<\/key><integer>120<\/integer>/);
   assert.equal(systemdService(o), "[Unit]\nDescription=kun dispatch runner\n[Service]\nType=oneshot\nEnvironment=KUN_DIR=/k\nExecStart=/n /k/r.mjs\nStandardOutput=append:/l\nStandardError=append:/l\n");
   assert.equal(systemdTimer({ interval: 120 }), "[Unit]\nDescription=kun dispatch every 120s\n[Timer]\nOnBootSec=60\nOnUnitActiveSec=120\n[Install]\nWantedBy=timers.target\n");
-  assert.equal(schtasksCreateArgs({ wrapper: "C:\\a b\\r.cmd", interval: 120 })[4], '"C:\\a b\\r.cmd"');
+  assert.equal(schtasksCreateArgs({ wrapper: "C:\\a b\\r.cmd", interval: 120 })[4], 'conhost.exe --headless "C:\\a b\\r.cmd"');
   assert.match(windowsWrapper({ node: "n", runner: "r", log: "l", kunDir: "k" }), /^@echo off/);
 });
 

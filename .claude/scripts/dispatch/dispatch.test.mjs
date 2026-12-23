@@ -94,13 +94,13 @@ test("result comment formatting truncates and carries run id", () => {
 test("success closes the issue, failure leaves it open with failed", async () => {
   let r = fakeGh();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dsp-"));
-  let res = await pass({ gh: r.gh, installed: ["codex"], stateDir: dir, repos: ["databayt/kun"], log() {}, exec: async () => ({ code: 0, output: "PONG", timedOut: false }) });
+  let res = await pass({ picker: null, own: null, gh: r.gh, installed: ["codex"], stateDir: dir, repos: ["databayt/kun"], log() {}, exec: async () => ({ code: 0, output: "PONG", timedOut: false }) });
   assert.equal(res[0].ok, true);
   assert.ok(r.state.closed && r.state.labels.includes("done"));
   assert.match(r.state.comments[0], /PONG/);
 
   r = fakeGh();
-  res = await pass({ gh: r.gh, installed: ["codex"], stateDir: dir, repos: ["databayt/kun"], log() {}, exec: async () => ({ code: 3, output: "bad", timedOut: false }) });
+  res = await pass({ picker: null, own: null, gh: r.gh, installed: ["codex"], stateDir: dir, repos: ["databayt/kun"], log() {}, exec: async () => ({ code: 3, output: "bad", timedOut: false }) });
   assert.equal(res[0].ok, false);
   assert.ok(!r.state.closed && r.state.labels.includes("failed"));
 });
@@ -237,7 +237,7 @@ test("an author without write access: failed label, one comment, never claimed",
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dsp-"));
   clearAuthorCache();
   let ran = false;
-  const res = await pass({ gh: r.gh, installed: ["codex"], stateDir: dir, repos: ["databayt/kun"], profile: [], log() {}, exec: async () => { ran = true; return { code: 0, output: "x" }; } });
+  const res = await pass({ picker: null, own: null, gh: r.gh, installed: ["codex"], stateDir: dir, repos: ["databayt/kun"], profile: [], log() {}, exec: async () => { ran = true; return { code: 0, output: "x" }; } });
   assert.equal(ran, false);
   assert.deepEqual(res, [{ n: 7, skipped: true }]);
   assert.ok(r.state.labels.includes("failed"));
@@ -247,13 +247,13 @@ test("an author without write access: failed label, one comment, never claimed",
   // the same author on a second pass is not asked again
   const asked = r.state.perm.length;
   r.state.labels = ["dispatch", "to:codex"];
-  await pass({ gh: r.gh, installed: ["codex"], stateDir: dir, repos: ["databayt/kun"], profile: [], log() {}, exec: async () => ({ code: 0, output: "x" }) });
+  await pass({ picker: null, own: null, gh: r.gh, installed: ["codex"], stateDir: dir, repos: ["databayt/kun"], profile: [], log() {}, exec: async () => ({ code: 0, output: "x" }) });
   assert.equal(r.state.perm.length, asked);
   // an issue with no readable author is treated the same
   clearAuthorCache();
   const r2 = fakeGh();
   const gh2 = (a, o) => (a.join(" ").startsWith("issue list") ? JSON.stringify(JSON.parse(r2.gh(a, o)).map(({ author, ...i }) => i)) : r2.gh(a, o));
-  await pass({ gh: gh2, installed: ["codex"], stateDir: dir, repos: ["databayt/kun"], profile: [], log() {}, exec: async () => ({ code: 0, output: "x" }) });
+  await pass({ picker: null, own: null, gh: gh2, installed: ["codex"], stateDir: dir, repos: ["databayt/kun"], profile: [], log() {}, exec: async () => ({ code: 0, output: "x" }) });
   assert.equal(r2.state.comments.length, 1);
   assert.ok(r2.state.labels.includes("failed"));
 });

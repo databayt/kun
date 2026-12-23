@@ -242,7 +242,7 @@ test("an author without write access is skipped: failed, one comment, not claime
   const h = fakeGh({ body: STEP });
   h.st.permission = "read";
   const spawned = [];
-  const out = await pass({ gh: h.gh, installed: ["fcc"], stateDir: tmp(), repos: ["databayt/kun"], log() {}, spawnLong: (i) => spawned.push(i.number) });
+  const out = await pass({ picker: null, own: null, gh: h.gh, installed: ["fcc"], stateDir: tmp(), repos: ["databayt/kun"], log() {}, spawnLong: (i) => spawned.push(i.number) });
   assert.deepEqual(spawned, []);
   assert.deepEqual(out, []);
   assert.ok(h.st.issues[5].labels.includes("failed"));
@@ -291,13 +291,13 @@ test("runner hands a long issue to the long loop, not runTask", async () => {
   const { gh } = fakeGh();
   const spawned = [];
   const dir = tmp();
-  const res = await pass({ gh, installed: ["fcc"], stateDir: dir, repos: ["databayt/kun"], log() {}, spawnLong: (i) => spawned.push(i.number), exec: async () => { throw new Error("runTask must not run"); } });
+  const res = await pass({ picker: null, own: null, gh, installed: ["fcc"], stateDir: dir, repos: ["databayt/kun"], log() {}, spawnLong: (i) => spawned.push(i.number), exec: async () => { throw new Error("runTask must not run"); } });
   assert.deepEqual(spawned, [5]);
   assert.equal(res[0].long, true);
   // lock held by a live pid: no second spawn
   fs.writeFileSync(path.join(dir, "long.lock"), String(process.pid));
   spawned.length = 0;
-  await pass({ gh, installed: ["fcc"], stateDir: dir, repos: ["databayt/kun"], log() {}, spawnLong: (i) => spawned.push(i.number) });
+  await pass({ picker: null, own: null, gh, installed: ["fcc"], stateDir: dir, repos: ["databayt/kun"], log() {}, spawnLong: (i) => spawned.push(i.number) });
   assert.deepEqual(spawned, []);
   // paused / other machine / claimed elsewhere are not ours
   const ctx = { me: "abdout", host: "h1", installed: ["fcc"], busy: new Set(), stateDir: tmp(), spawnLong: (i) => spawned.push(i.number) };

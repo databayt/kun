@@ -19,6 +19,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { KUN_DIR } from "./lib.mjs";
+import { isMain } from "./windows.mjs";
 
 export const LABEL = "com.databayt.dispatch-runner";
 export const TASK_NAME = "Kun dispatch runner";
@@ -66,9 +67,10 @@ export function windowsWrapper({ node, runner, log, kunDir }) {
 }
 
 // No /ru and no /rp: the task belongs to the current user and stores no password, and /it makes it run
-// only while that user is logged on. The quotes inside /tr are the ones schtasks needs for a path with spaces.
+// only while that user is logged on. conhost --headless: without it a black window opens on their screen
+// at every pass. The quotes inside /tr are the ones schtasks needs for a path with spaces.
 export function schtasksCreateArgs({ wrapper, interval = 120 }) {
-  return ["/Create", "/TN", TASK_NAME, "/TR", `"${wrapper}"`, "/SC", "MINUTE", "/MO", String(Math.max(1, Math.ceil(interval / 60))), "/IT", "/RL", "LIMITED", "/F"];
+  return ["/Create", "/TN", TASK_NAME, "/TR", `conhost.exe --headless "${wrapper}"`, "/SC", "MINUTE", "/MO", String(Math.max(1, Math.ceil(interval / 60))), "/IT", "/RL", "LIMITED", "/F"];
 }
 
 // A Homebrew Cellar path carries the version (node@24/24.22.3_1) and dies on the next bump, so the
@@ -150,7 +152,7 @@ function writeAll(p, fsx) {
 
 const fmt = (c) => [c.cmd, ...c.args.map((a) => (/[\s"]/.test(a) ? JSON.stringify(a) : a))].join(" ");
 
-export const LOAD_NOTICE = (p) => `This switches on the dispatch runner: every ${p.interval} seconds it takes tasks labelled for this machine from GitHub and runs them unattended, with permissions bypassed. Switch it off with: node install.mjs uninstall (${p.stop}).`;
+export const LOAD_NOTICE = (p) => `This switches on the dispatch runner: every ${p.interval} seconds it takes tasks labelled for this machine from GitHub and runs them unattended${p.os === "windows" ? "" : ", with permissions bypassed"}. Switch it off with: node install.mjs uninstall (${p.stop}).`;
 
 // install({load, dryRun}): write the files; with load, also start it. Returns the plan plus what happened.
 export function install({ load = false, dryRun = false, run = defaultRun, fsx = fs, log = () => {}, ...opts } = {}) {
@@ -191,7 +193,7 @@ export function uninstall({ dryRun = false, run = defaultRun, fsx = fs, log = ()
   return { ...p, ran };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   const [verb, ...flags] = process.argv.slice(2);
   const has = (f) => flags.includes(f);
   const say = (s) => console.log(s);

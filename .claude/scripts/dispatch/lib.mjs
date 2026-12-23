@@ -4,14 +4,16 @@ import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { refusePublic } from "../lib/public-guard.mjs";
+import { findWindows, killTree } from "./windows.mjs";
 
 export const REPO = "databayt/kun";
 export const AGENTS = ["claude", "codex", "opencode", "agy", "hermes", "fcc"];
 // Web seats (scripts/web/web.mjs): text only, on the free quota of a chat site in the vault Chrome. `web` = auto (first seat
 // that is free); the others name one seat. Never picked by `to:any`: a person asks for them.
 export const WEB_AGENTS = ["web", "chatgpt", "deepseek", "glm", "gemini"];
-export const KUN_DIR = process.env.KUN_DIR || path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../..");
+export const KUN_DIR = process.env.KUN_DIR || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 export const STATE_DIR = process.env.KUN_DISPATCH_DIR || path.join(os.homedir(), ".kun", "dispatch");
 export const MAX_OUTPUT = 3500;
 export const PRIVATE_LABEL = ["data:private", "b60205", "Private data: only the claude agent; its output is never posted in a work repo"];
@@ -183,13 +185,15 @@ const val = (issue, prefix) => names(issue).find((n) => n.startsWith(prefix))?.s
 
 // Is this issue ours to run? `installed` = agents present on this machine.
 // Returns {agent} or null. `any` takes the first installed agent that is not busy.
-export function matchIssue(issue, { login: me, installed, busy = new Set() }) {
+export function matchIssue(issue, { login: me, installed, busy = new Set(), platform = process.platform }) {
   const n = names(issue);
   if (!n.includes("dispatch") || n.includes("done") || n.includes("failed") || n.includes("paused")) return null;
   if (n.some((x) => x.startsWith("claimed:"))) return null;
   const isPrivate = n.includes("data:private");
   const machine = val(issue, "machine:");
   if (machine && machine !== "any" && machine.toLowerCase() !== String(me).toLowerCase()) return null;
+  // A Windows computer is a teammate's laptop: it takes only what names it.
+  if (platform === "win32" && (!machine || machine === "any")) return null;
   const to = val(issue, "to:") || "any";
   if (to === "any") {
     const pick = AGENTS.find((a) => installed.includes(a) && !busy.has(a) && (!isPrivate || a === "claude"));
@@ -218,7 +222,8 @@ export function loadEngine() {
 }
 
 // ---- installed agents -----------------------------------------------------------------
-export function which(bin, env = process.env) {
+export function which(bin, env = process.env, platform = process.platform) {
+  if (platform === "win32") return findWindows(bin, env);
   for (const d of (env.PATH || "").split(path.delimiter)) {
     const p = path.join(d, bin);
     try { fs.accessSync(p, fs.constants.X_OK); return p; } catch {}
@@ -227,7 +232,8 @@ export function which(bin, env = process.env) {
 }
 
 // launchers.json is the single source of agent CLIs; map its ids/bins to dispatch agent names.
-export function installedAgents(whichFn = which) {
+export function installedAgents(whichFn = which, platform = process.platform) {
+  if (platform === "win32") return whichFn("claude") ? ["claude"] : []; // the other launchers are Unix scripts
   let launchers = [];
   try { launchers = JSON.parse(fs.readFileSync(path.join(KUN_DIR, ".claude/machine/launchers.json"), "utf8")).launchers; } catch {}
   const binOf = Object.fromEntries(launchers.map((l) => [l.bin, l]));
@@ -251,13 +257,19 @@ export function proofGuard({ agent, scope, check } = {}) {
   return agent === "fcc" ? null : `refused: scope and check run on fcc, not \`${agent}\``;
 }
 
-export function buildCommand(agent, { brief, cwd, model, lane, engine, scope, check, seed, patch }) {
+/** One Claude run through claude-run.mjs: the brief on stdin, permission mode auto, the mandate guard on. */
+export function claudeRun(brief, { cwd, ...o }) {
+  return { cmd: process.execPath, args: [path.join(path.dirname(fileURLToPath(import.meta.url)), "claude-run.mjs")], env: { KUN_RUN: JSON.stringify(o) }, cwd, input: brief };
+}
+
+export function buildCommand(agent, { brief, cwd, model, lane, engine, scope, check, seed, patch, platform = process.platform }) {
   const lm = laneModel(lane, engine);
   const m = model || lm.model;
   const kunClaude = path.join(KUN_DIR, ".claude/bin/kun-claude.sh");
   const env = { KUN_JOB: `dispatch:${agent}`, KUN_HEADLESS: "1", ...(lane ? { KUN_LANE: lane } : {}) };
   switch (agent) {
     case "claude": {
+      if (platform === "win32") return claudeRun(brief, { cwd, model: m, effort: model ? undefined : lm.effort });
       const a = ["-p", brief, "--dangerously-skip-permissions"];
       if (m) a.push("--model", m);
       if (lm.effort && !model) a.push("--effort", lm.effort);
@@ -285,9 +297,11 @@ export function buildCommand(agent, { brief, cwd, model, lane, engine, scope, ch
 export function execAgent(spec, timeoutMs) {
   return new Promise((resolve) => {
     let out = "", timedOut = false;
-    const child = spawn(spec.cmd, spec.args, { cwd: spec.cwd, env: { ...process.env, ...spec.env }, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(spec.cmd, spec.args, { cwd: spec.cwd, env: { ...process.env, ...spec.env }, stdio: [spec.input === undefined ? "ignore" : "pipe", "pipe", "pipe"], windowsHide: true });
+    if (spec.input !== undefined) { child.stdin.on("error", () => {}); child.stdin.end(spec.input); }
     spec.onSpawn?.(child);
-    const t = setTimeout(() => { timedOut = true; child.kill("SIGTERM"); setTimeout(() => child.kill("SIGKILL"), 5000).unref(); }, timeoutMs);
+    const t = setTimeout(() => { timedOut = true; killTree(child); }, timeoutMs);
+    child.stdout.setEncoding("utf8"); child.stderr.setEncoding("utf8"); // Arabic letters may be cut between two chunks
     child.stdout.on("data", (d) => { out += d; if (out.length > 2e6) out = out.slice(-1e6); });
     child.stderr.on("data", (d) => { out += d; if (out.length > 2e6) out = out.slice(-1e6); });
     child.on("error", (e) => { clearTimeout(t); resolve({ code: 127, output: String(e), timedOut: false }); });
@@ -374,6 +388,7 @@ export function repoCwd(repo) {
   if (!repo) return KUN_DIR;
   if (path.isAbsolute(repo)) return repo;
   const home = os.homedir();
-  for (const p of [path.join(home, repo), path.join(home, "oss", repo), path.join(home, "Documents", repo)]) if (fs.existsSync(p)) return p;
+  // Beside kun's own checkout too: that is where Kun clones a teammate's repos when they chose another folder.
+  for (const p of [path.join(home, repo), path.join(path.dirname(KUN_DIR), repo), path.join(home, "oss", repo), path.join(home, "Documents", repo)]) if (fs.existsSync(p)) return p;
   return null;
 }

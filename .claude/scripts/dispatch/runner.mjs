@@ -4,11 +4,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
   REPO, busRepos, STATE_DIR, WEB_AGENTS, realGh, hostId, login, parseBrief, matchIssue, installedAgents, busyAgents, takeLock,
   claim, billingGuard, buildCommand, execAgent, formatComment, lastLedgerRun, loadEngine, repoCwd, publicOutput, authorMayRun, vetAuthor, loadProfile, privateBrief, proofGuard, parseTests, patchFile, ensureLabels,
 } from "./lib.mjs";
 import { pick } from "./pool.mjs";
+import { mine } from "./mine.mjs";
+import { isMain, widenPath } from "./windows.mjs";
 
 const labelNames = (i) => (i.labels || []).map((l) => l.name || l);
 
@@ -86,11 +89,11 @@ export function longRunning(stateDir = STATE_DIR) {
 function defaultSpawnLong(issue, stateDir) {
   fs.mkdirSync(stateDir, { recursive: true });
   const fd = fs.openSync(path.join(stateDir, `long-${issue.number}.log`), "a");
-  const script = path.join(path.dirname(new URL(import.meta.url).pathname), "long.mjs");
+  const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "long.mjs");
   spawn(process.execPath, [script, "run", String(issue.number), "--in", issue.repo || REPO], { detached: true, windowsHide: true, stdio: ["ignore", fd, fd], env: process.env }).unref();
 }
 
-export async function pass({ gh = realGh, exec = execAgent, installed, stateDir = STATE_DIR, log = console.log, spawnLong, repos, profile, mayRun = authorMayRun, picker = pick } = {}) {
+export async function pass({ gh = realGh, exec = execAgent, installed, stateDir = STATE_DIR, log = console.log, spawnLong, repos, profile, mayRun = authorMayRun, picker = pick, own = mine } = {}) {
   const host = hostId();
   const me = login(gh);
   installed ||= installedAgents();
@@ -128,11 +131,17 @@ export async function pass({ gh = realGh, exec = execAgent, installed, stateDir 
     } catch (e) { log(`#${issue.number}: ${e.message.split("\n")[0]}`); results.push({ n: issue.number, error: true });
     } finally { release(); claimedThisPass.add(m.agent); }
   }
+  // Then the person's own automatic issues (auto-issues.json), at most one a pass.
+  try {
+    const r = await own?.({ gh, me, host, exec, engine, installed, stateDir, mayRun, log });
+    if (r) results.push(r);
+  } catch (e) { log(`own issues: ${e.message.split("\n")[0]}`); }
   fs.mkdirSync(stateDir, { recursive: true });
   fs.writeFileSync(path.join(stateDir, "last-pass.json"), JSON.stringify({ at: new Date().toISOString(), host, login: me, installed, seen: issues.length, results }));
   return results;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
+  widenPath();
   pass().then((r) => { if (!r.length) console.log("dispatch: nothing for this machine"); }).catch((e) => { console.error("dispatch runner:", e.message); process.exit(1); });
 }

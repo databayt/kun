@@ -1,0 +1,89 @@
+name: Dispatch on Windows
+
+# Automatic issues on a teammate's Windows 11 laptop (databayt/kun#596): Git Bash, a user folder that may hold a
+# space, no python3. Nothing here can run on the owner's Mac, so it runs here. gh stays signed out, no secret is read.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".claude/scripts/dispatch/**"
+      - ".claude/scripts/lib/credstore.ps1"
+      - ".claude/auto-issues.json"
+      - ".github/workflows/dispatch-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dispatch-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Test User/kun
+    steps:
+      - name: Git for Windows defaults
+        working-directory: .
+        run: git config --global core.autocrlf true
+
+      - uses: actions/checkout@v4
+        with:
+          path: Test User/kun
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Automatic issues, with a stand-in Claude
+        run: node --test .claude/scripts/dispatch/mine.test.mjs
+
+      - name: Installer tests
+        if: ${{ !cancelled() }}
+        run: node --test .claude/scripts/dispatch/install.test.mjs
+
+      # The home folder has a space, as on a laptop whose user name has one.
+      - name: The switch in Kun installs a hidden task that really runs
+        if: ${{ !cancelled() }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $home2 = Join-Path $env:RUNNER_TEMP "Test Home"
+          New-Item -ItemType Directory -Force $home2 | Out-Null
+          $env:USERPROFILE = $home2
+          $log = Join-Path $home2 ".kun\dispatch\runner.log"
+          function Wait-Log($what) {
+            foreach ($i in 1..30) { if ((Test-Path $log) -and (Get-Item $log).Length -gt 0) { Write-Host "ok   $what"; Get-Content $log; return $true }; Start-Sleep 1 }
+            Write-Host "NO LOG $what"; return $false
+          }
+          $s = node .claude/scripts/dispatch/install.mjs status --json | ConvertFrom-Json
+          if ($s.os -ne "windows" -or $s.installed) { throw "status before the install is wrong" }
+          node .claude/scripts/dispatch/install.mjs install --load
+          if ($LASTEXITCODE) { throw "install failed" }
+          $s = node .claude/scripts/dispatch/install.mjs status --json | ConvertFrom-Json
+          if (-not $s.loaded) { throw "the task is not there after the install" }
+          $task = Get-ScheduledTask -TaskName "Kun dispatch runner"
+          $task.Actions | Format-List Execute, Arguments
+          $task.Settings | Format-List DisallowStartIfOnBatteries, StopIfGoingOnBatteries, ExecutionTimeLimit, MultipleInstances
+          $task.Principal | Format-List LogonType, RunLevel
+
+          # The exact command the task holds, by hand.
+          Start-Process -FilePath $task.Actions[0].Execute -ArgumentList $task.Actions[0].Arguments
+          $byhand = Wait-Log "the task's command, started by hand"
+          Remove-Item $log -ErrorAction SilentlyContinue
+
+          # And through the scheduler. /IT needs a signed-in desktop, which this computer may not have.
+          schtasks /Run /TN "Kun dispatch runner"
+          $bytask = Wait-Log "the scheduler started it"
+          Get-ScheduledTaskInfo -TaskName "Kun dispatch runner" | Format-List LastRunTime, LastTaskResult
+          if (-not $bytask) { Write-Host "::warning::the scheduler did not start the task here (no signed-in desktop?)" }
+
+          node .claude/scripts/dispatch/install.mjs uninstall
+          $s = node .claude/scripts/dispatch/install.mjs status --json | ConvertFrom-Json
+          if ($s.installed) { throw "the task is still there after the uninstall" }
+          if (-not $byhand) { throw "the task's own command did not run" }
