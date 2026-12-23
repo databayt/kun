@@ -32,6 +32,7 @@
 //   gabriel plan stop <step>             a step whose run was killed may run again
 //   gabriel plan change <parent> <n> <text>   a change to a step that has not started, written into its issue
 //   gabriel plan status <parent> [--json] each step: state, dept, lane, blocked-by, evidence
+//   gabriel plan results <parent> [--json] each step's answer: whole when it ran here, else as its issue says
 //   gabriel plan sweep [--dry]          close every plan whose steps are all closed (the maintain tick)
 //   gabriel score [--days N] [--json]    one scorecard for the order chain: gate, runs, steps vs targets
 //   gabriel node init [--runner c|d] [--window 22:00-06:00] [--repos a,b] [--runs 3]
@@ -502,10 +503,11 @@ export function publicAnswer(text, dept = null) {
   if (CLIENT_DEPTS.has(dept)) return "The answer is about a client, so it is only on the computer that ran it.";
   return publicText(maskPublic(String(text ?? "")).slice(0, 3000), "The answer holds private text, so it is only on the computer that ran it.");
 }
+const answerFile = (repo, n, dir = path.join(STATE, "answers")) => path.join(dir, `${String(repo).replace(/^databayt\//, "").replace(/[^A-Za-z0-9_.-]+/g, "-")}-${Number(n)}.json`);
 /** The whole answer, on this computer only: what the issue does not say, and what the chat joins into one answer. */
 export function keepAnswer(repo, n, r, dir = path.join(STATE, "answers")) {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const file = path.join(dir, `${String(repo).replace(/[^A-Za-z0-9_.-]+/g, "-")}-${Number(n)}.json`);
+  const file = answerFile(repo, n, dir);
   fs.writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), ok: !!r.ok, text: String(r.error || r.result || "") }), { mode: 0o600 });
   return file;
 }
@@ -1342,6 +1344,49 @@ function planSweep(flags) {
   }
 }
 
+/** What each step came to, for one joined answer: the whole answer when it is on this computer, else what its issue says, else
+ *  that there is none. A step without an answer is named, never left out. `here(ref)` and `said(ref)` return { ok, text } or null. */
+export function resultsJSON(pref, kids, here, said) {
+  const byRef = new Map(kids.map((c) => [c.ref, c]));
+  return {
+    ok: true,
+    parent: pref,
+    steps: kids.map((c) => {
+      const own = here(c.ref);
+      const got = own?.text ? own : said(c.ref);
+      return { ref: c.ref, title: c.title, state: childState(c, byRef), dept: c.dept || null, answered: !!got?.text, ok: !!got?.ok && !!got?.text, here: !!own?.text, text: got?.text || "" };
+    }),
+  };
+}
+/** A step's answer as its issue holds it: the last one Gabriel wrote, without the receipt and the line of facts under it. */
+export function answerIn(comments) {
+  const c = (comments || []).findLast((b) => /^(?:<!-- kun:receipt -->[\s\S]*?\n\n)?Gabriel(?: \([^)]*\))?:\n/.test(b));
+  if (!c) return null;
+  const head = /Gabriel( \([^)]*\))?:\n+/.exec(c);
+  return { ok: !head[1], text: c.slice(head.index + head[0].length).split(/\n\n— (?:lane|auto|node) /)[0].trim() };
+}
+function planResults(flags, parentArg) {
+  const pol = policy();
+  const p = parseRef(parentArg, pol.repo);
+  if (!p) die("plan results needs the parent: gabriel plan results kun#256");
+  const pref = `${p.repo}#${p.n}`;
+  const fx = process.env.GABRIEL_FIXTURE ? readJSON(process.env.GABRIEL_FIXTURE) : null;
+  const kids = backend(pol, true).children(pref).map(childMeta).sort((a, b) => a.step - b.step || a.ref.localeCompare(b.ref));
+  const here = (ref) => readJSON(answerFile(...ref.split("#")));
+  const said = (ref) => {
+    if (fx) return answerIn(fx.answers?.[ref]);
+    const [repo, n] = ref.split("#");
+    const r = sh("gh", ["issue", "view", n, "--repo", repo.includes("/") ? repo : `databayt/${repo}`, "--json", "comments", "-q", "[.comments[].body]"]);
+    try {
+      return r.ok ? answerIn(JSON.parse(r.out)) : null;
+    } catch {
+      return null;
+    }
+  };
+  const out = resultsJSON(pref, kids, here, said);
+  if (flags.json) return console.log(JSON.stringify(out));
+  for (const s of out.steps) console.log(`${s.ref}  ${s.title}\n${s.answered ? s.text : "(no answer)"}\n`);
+}
 function planStatus(flags, parentArg) {
   const pol = policy();
   const p = parseRef(parentArg, pol.repo);
@@ -1629,6 +1674,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       else if (sub === "stop") planStop(flags, rest[1]);
       else if (sub === "change") planChange(flags, rest[1], rest[2], rest.slice(3).join(" "));
       else if (sub === "status") planStatus(flags, rest[1]);
+      else if (sub === "results") planResults(flags, rest[1]);
       else if (sub === "sweep") planSweep(flags);
       else planNew(flags, rest.join(" "));
     } else if (cmd === "score") {

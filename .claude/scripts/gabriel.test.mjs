@@ -10,7 +10,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bodyFp } from "./lib/fingerprint.mjs";
 import { PROMPT_MARK } from "./prompt.mjs";
-import { changedBody, deadRun, keepAnswer, publicAnswer, publicPlan, publicText, stoppedWhy, judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { changedBody, deadRun, answerIn, keepAnswer, publicAnswer, publicPlan, publicText, resultsJSON, stoppedWhy, judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { content: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -520,4 +520,19 @@ test("keepAnswer: what the issue does not say is on this computer, whole and for
   const file = keepAnswer("databayt/kun", 12, { ok: true, result: "Ahmed's mother pays on Sunday" }, dir);
   assert.equal(JSON.parse(readFileSync(file, "utf8")).text, "Ahmed's mother pays on Sunday");
   assert.equal(statSync(file).mode & 0o077, 0);
+});
+
+test("answerIn: the last answer Gabriel wrote, without its receipt and its line of facts", () => {
+  const body = "<!-- kun:receipt -->\nArtifacts: the answer below.\n\nGabriel:\n\nThe login\n\nis safe.\n\n— lane research · opus · 4 turns\n— evidence: note";
+  assert.deepEqual(answerIn(["yes", "Gabriel (the run did not finish):\n\nran out\n\n— lane build · x", body, "thanks"]), { ok: true, text: "The login\n\nis safe." });
+  assert.deepEqual(answerIn(["Gabriel (the run did not finish):\n\nran out\n\n— lane build · x"]), { ok: false, text: "ran out" });
+  assert.equal(answerIn(["yes"]), null);
+});
+
+test("resultsJSON: the whole answer here comes first, and a step with none is still named", () => {
+  const kids = ["kun#1", "kun#2", "kun#3"].map((ref, i) => ({ ref, title: `step ${i + 1}`, state: "closed", labels: [], depends: [] }));
+  const here = (ref) => (ref === "kun#1" ? { ok: true, text: "whole" } : null);
+  const said = (ref) => (ref === "kun#3" ? null : { ok: false, text: "cut" });
+  const out = resultsJSON("kun#9", kids, here, said);
+  assert.deepEqual(out.steps.map((s) => [s.text, s.ok, s.here, s.answered]), [["whole", true, true, true], ["cut", false, false, true], ["", false, false, false]]);
 });
