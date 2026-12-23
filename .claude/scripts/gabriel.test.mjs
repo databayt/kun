@@ -536,3 +536,16 @@ test("resultsJSON: the whole answer here comes first, and a step with none is st
   const out = resultsJSON("kun#9", kids, here, said);
   assert.deepEqual(out.steps.map((s) => [s.text, s.ok, s.here, s.answered]), [["whole", true, true, true], ["cut", false, false, true], ["", false, false, false]]);
 });
+
+test("cli: an answer kept by a run is read back whole, not as its public issue says it", () => {
+  const state = mkdtempSync(join(tmpdir(), "state-"));
+  for (const repo of ["databayt/kun", "kun"]) {
+    keepAnswer(repo, 1, { ok: true, result: `whole, from ${repo}` }, join(state, "answers"));
+    const fx = { children: { "kun#9": [{ number: 1, repo: "kun", title: "one", state: "closed", step: 1, labels: ["dept:sales"] }] }, answers: { "kun#1": ["Gabriel:\n\ncut\n\n— lane research"] } };
+    const file = join(state, "fx.json");
+    writeFileSync(file, JSON.stringify(fx));
+    const out = spawnSync(process.execPath, [GABRIEL, "plan", "results", "--json", "--", "kun#9"], { encoding: "utf8", env: { ...process.env, GABRIEL_FIXTURE: file, GABRIEL_STATE: state } });
+    const [step] = JSON.parse(out.stdout.trim().split("\n").pop()).steps;
+    assert.deepEqual([step.here, step.ok, step.dept, step.text], [true, true, "sales", `whole, from ${repo}`]);
+  }
+});
