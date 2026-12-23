@@ -99,8 +99,18 @@ describe("lane switches", () => {
 
 describe("settings.json tabs", () => {
   const tabs = read(path.join(SALES, "settings.json")).tabs as { id: string; source?: string; when?: { subs?: string[]; repos?: string[] } }[];
-  it("Going out is first, New today and Messages follow their subs, in all three repos", () => {
-    expect(tabs[0]).toMatchObject({ id: "out", source: "sales-out", when: { subs: ["outreach"], repos: ["hogwarts", "mkan", "kun"] } });
+  type Tab = { id: string; source?: string; within?: string[]; when?: { subs?: string[]; repos?: string[] } };
+  /** The app's row: the tabs that fit, minus those held by another one on screen. */
+  const row = (sub: string, repo: string) => {
+    const fit = (tabs as Tab[]).filter((t) => (!t.when?.subs || t.when.subs.includes(sub)) && (!t.when?.repos || t.when.repos.includes(repo)) && !(t.when as { blocks?: string } | undefined)?.blocks);
+    return fit.filter((t) => !t.within?.some((h) => fit.some((x) => x.id === h))).map((t) => t.id);
+  };
+  it("Outreach is six tabs, in the order of the work, and no sub has more", () => {
+    expect(row("outreach", "hogwarts")).toEqual(["wave", "out", "today", "funnel", "words", "jobs"]);
+    for (const sub of ["outreach", "chat", "leads", "deals", "payments"]) for (const repo of ["hogwarts", "mkan", "kun"]) expect(row(sub, repo).length, `${sub}/${repo}`).toBeLessThanOrEqual(6);
+  });
+  it("Sending, New leads and Messages follow their subs, in all three repos", () => {
+    expect(tabs.find((t) => t.id === "out")).toMatchObject({ source: "sales-out", when: { subs: ["outreach"], repos: ["hogwarts", "mkan", "kun"] } });
     expect(tabs.find((t) => t.id === "new")).toMatchObject({ source: "sales-new", when: { subs: ["outreach", "leads"], repos: ["hogwarts", "mkan", "kun"] } });
     expect(tabs.find((t) => t.id === "words")).toMatchObject({ source: "sales-words", when: { subs: ["outreach", "chat"], repos: ["hogwarts", "mkan", "kun"] } });
   });

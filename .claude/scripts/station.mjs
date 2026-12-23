@@ -1139,7 +1139,7 @@ export function settings(ctx, dept, input = {}) {
   // `opt: true`: a tab the installed app may not know how to draw: only for a caller that names its source in --sources
   const wanted = new Set(asList(input.sources))
   const tabs = shown.filter((t) => t.opt !== true || wanted.has(t.source)).map((t) => {
-    const base = { id: t.id, label: L(t.label), ...(all ? { when: whenOf(t) } : {}) }
+    const base = { id: t.id, label: L(t.label), ...(all ? { when: whenOf(t), ...(Array.isArray(t.within) ? { within: [...t.within] } : {}) } : {}) }
     if (!t.keys) return { ...base, source: t.source ?? null }
     // A choice tab may also draw a source (Sales' Task tab: the chips, then the school's CRM record field).
     return {
@@ -1456,6 +1456,17 @@ export function lintSettings(doc, ctxInfo = {}) {
     for (const k of asList(t.keys)) if (!choices[k]) e(`tab ${t.id}: key "${k}" is not a choice`)
     if (t.legacy !== undefined && t.legacy !== true) e(`tab ${t.id}: legacy must be true`)
     if (t.legacy === true && (t.when || t.keys || t.plain)) e(`tab ${t.id}: a legacy tab has no when, keys or plain`)
+    // `within`: the app draws this tab inside the first of these that is on screen; one level deep
+    if (t.within !== undefined) {
+      const hosts = asList(t.within)
+      if (!Array.isArray(t.within) || !hosts.length) e(`tab ${t.id}: within must be a list of tab ids`)
+      if (!t.source || t.keys) e(`tab ${t.id}: only a source tab may sit within another`)
+      for (const h of hosts) {
+        const host = asList(doc.tabs).find((x) => x.id === h)
+        if (!host || host === t) e(`tab ${t.id}: within "${h}" is no other tab`)
+        else if (host.within !== undefined) e(`tab ${t.id}: within "${h}", which sits within another tab itself`)
+      }
+    }
     if (t.when !== undefined && t.when !== null) lintWhen(t.when, ctxInfo, (m) => e(`tab ${t.id}: when ${m}`))
     // a department that lists its sources (info.sources) may name no other: the app draws only the ones it knows
     if (ctxInfo.sources && t.source && !ctxInfo.sources.has(t.source)) e(`tab ${t.id}: source "${t.source}" is not one of ${[...ctxInfo.sources].join(", ")}`)
@@ -3992,11 +4003,11 @@ function runTests() {
   const sh = (repo, extra = {}) => settings(mk("none"), "sales", { repo, ...extra })
   const tabIds = (r) => r.tabs.map((x) => x.id)
   t("settings (sales): the default sub is outreach, so each repo gets only the tabs that fit it, bare of `when` and `jobs`", () => {
-    eq(tabIds(sh("hogwarts")), ["out", "wave", "funnel", "today", "line", "doors", "new", "words", "jobs"])
-    eq(tabIds(sh("mkan")), ["out", "wave", "mkan-funnel", "viewings", "new", "words", "jobs"])
-    eq(tabIds(sh("kun")), ["out", "wave", "new", "words", "jobs"])
-    eq(tabIds(sh("hogwarts", { sub: "deals" })), ["funnel", "today", "board", "jobs"])
-    eq(tabIds(sh("mkan", { sub: "deals" })), ["mkan-funnel", "viewings", "board", "jobs"])
+    eq(tabIds(sh("hogwarts")), ["wave", "out", "today", "funnel", "doors", "new", "line", "words", "jobs"])
+    eq(tabIds(sh("mkan")), ["wave", "out", "mkan-funnel", "viewings", "new", "words", "jobs"])
+    eq(tabIds(sh("kun")), ["wave", "out", "new", "words", "jobs"])
+    eq(tabIds(sh("hogwarts", { sub: "deals" })), ["board", "today", "funnel", "jobs"])
+    eq(tabIds(sh("mkan", { sub: "deals" })), ["board", "mkan-funnel", "viewings", "jobs"])
     eq(tabIds(sh("kun", { sub: "deals" })), ["board", "jobs"])
     eq(tabIds(sh("hogwarts", { sub: "chat" })), ["chats", "words", "jobs"])
     eq(tabIds(sh("hogwarts", { sub: "leads" })), ["schools", "new", "jobs"])
@@ -4012,17 +4023,17 @@ function runTests() {
     eq(sh("hogwarts").open, "wave")
     eq(sh("hogwarts", { sub: "leads" }).open, "schools")
     eq(sh("hogwarts", { sub: "chat" }).open, "chats")
-    eq(sh("hogwarts", { sub: "deals" }).open, "funnel")
+    eq(sh("hogwarts", { sub: "deals" }).open, "board")
     eq(sh("mkan").open, "wave", "the Queue shows for every repo, so Mkan opens on it too")
     eq(sh("hogwarts", { sub: "payments" }).open, "due")
   })
   t("settings (sales): blocks any shows Pitch only when a block is picked, and only for leads, outreach and deals", () => {
     ok(!tabIds(sh("hogwarts")).includes("pitch"), "no block, no pitch")
-    eq(tabIds(sh("hogwarts", { block: "attendance" })), ["out", "wave", "funnel", "today", "line", "doors", "new", "words", "pitch", "jobs"])
-    eq(tabIds(sh("hogwarts", { sub: "deals", block: "attendance" })), ["funnel", "today", "board", "pitch", "jobs"])
+    eq(tabIds(sh("hogwarts", { block: "attendance" })), ["wave", "out", "today", "funnel", "doors", "new", "line", "words", "pitch", "jobs"])
+    eq(tabIds(sh("hogwarts", { sub: "deals", block: "attendance" })), ["board", "today", "funnel", "pitch", "jobs"])
     eq(tabIds(sh("hogwarts", { sub: "leads", block: "attendance" })), ["schools", "new", "pitch", "jobs"])
     ok(!tabIds(sh("hogwarts", { sub: "chat", block: "attendance" })).includes("pitch"), "chat has no pitch")
-    eq(tabIds(sh("mkan", { block: "listing" })), ["out", "wave", "mkan-funnel", "viewings", "new", "words", "pitch", "jobs"])
+    eq(tabIds(sh("mkan", { block: "listing" })), ["wave", "out", "mkan-funnel", "viewings", "new", "words", "pitch", "jobs"])
     ok(!tabIds(sh("hogwarts", { sub: "payments", block: "attendance" })).includes("pitch"), "payments has no pitch")
     const g = sh("hogwarts", { block: "attendance" }).tabs.find((x) => x.id === "pitch").groups[0]
     eq([g.key, g.default, g.options.map((o) => o.value)], ["pitch", "message", ["message", "demo"]])
@@ -4076,18 +4087,28 @@ function runTests() {
       }
     }
   })
+  t("lintSettings: `within` names another tab, one level deep, and only a source tab has it", () => {
+    const L = { en: "x", ar: "س" }
+    const lint = (tabs) => lintSettings({ tabs: tabs.map((x) => ({ label: L, source: "crm", ...x })), choices: {} }, {}).filter((m) => m.includes("within"))
+    eq(lint([{ id: "a" }, { id: "b", within: ["a"] }]), [])
+    eq(lint([{ id: "a", within: ["a"] }]).length, 1, "itself")
+    eq(lint([{ id: "a", within: ["z"] }]).length, 1, "no such tab")
+    eq(lint([{ id: "a", within: [] }]).length, 1, "empty")
+    eq(lint([{ id: "a" }, { id: "b", within: ["a"] }, { id: "c", within: ["b"] }]).length, 1, "two deep")
+  })
   t("settings --all (sales): every tab with its `when`, and the jobs with label, subs, repos and confirm", () => {
     const r = sh("mkan", { all: true })
-    eq(tabIds(r), ["out", "wave", "funnel", "today", "line", "doors", "chats", "mkan-funnel", "viewings", "schools", "tenants", "brokers", "businesses", "new", "words", "board", "due", "money", "pitch", "jobs"])
+    eq(tabIds(r), ["wave", "out", "board", "today", "funnel", "mkan-funnel", "viewings", "chats", "schools", "tenants", "brokers", "businesses", "doors", "new", "line", "words", "due", "money", "pitch", "jobs"])
     eq(r.tabs.find((x) => x.id === "pitch").when, { subs: ["leads", "outreach", "deals"], blocks: "any" })
     eq(r.tabs.find((x) => x.id === "line").when, { subs: ["outreach"], repos: ["hogwarts"] })
+    eq(["line", "doors", "new", "wave"].map((id) => r.tabs.find((x) => x.id === id).within), [["out"], ["today"], ["today", "viewings"], undefined], "a held tab names its hosts")
     eq(r.tabs.find((x) => x.id === "chats").when, { subs: ["chat"], repos: ["hogwarts"] })
     eq(r.tabs.find((x) => x.id === "money").when, { subs: ["payments"], repos: ["mkan", "kun"] })
     eq(r.tabs.find((x) => x.id === "jobs").when, { repos: ["hogwarts", "mkan", "kun"] })
     eq(r.open, "wave")
-    eq(r.jobs.length, 16)
+    eq(r.jobs.length, 18)
     const w = r.jobs.find((j) => j.key === "sales-weekly")
-    eq([w.subs, w.repos, Object.keys(w.label), w.confirm !== null], [["outreach"], ["hogwarts"], ["en", "ar"], true])
+    eq([w.subs, w.repos, Object.keys(w.label), w.confirm], [["outreach"], ["hogwarts"], ["en", "ar"], null])
     eq(r.jobs.find((j) => j.key === "funnel").confirm, null)
     ok(r.jobs.every((j) => j.label.en && j.label.ar), "labels in both languages")
   })

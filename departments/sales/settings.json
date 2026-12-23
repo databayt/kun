@@ -1,26 +1,8 @@
 {
-  "$comment": "The Sales department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one. Each tab carries a `when` (subs, repos, blocks) and the Machine app shows only the tabs that fit the picked sub, repo and block: Five subs: Outreach (the default) opens on the Waves, then the Funnel, Follow up and the Line controls for Hogwarts; Chat shows the live Chats; Leads shows Schools/Tenants/Businesses per repo; Deals adds the Funnel, Follow up and the Board, Payments (Due, or the Board for Mkan and Kun), a Pitch tab once a block is picked, and Jobs everywhere. `station.mjs settings --all` returns every tab with its `when` and the `jobs` list; without it only the tabs that fit the default sub, the repo and no block. `open` is the tab shown first; when it is hidden the first visible tab opens. `jobs` lists the team jobs the Machine app may run, pause or resume (the key is a job of engine.json or a hermes: job; `confirm` makes the app ask first). The old Task tab is gone; its choices (kind, product, market, stage, channel) stay below because the lanes in types.json read them (lanes, compose --set kind=...), but no tab draws them, so a default compose never counts them. Funding lives in the Business department.",
+  "$comment": "The Sales department's settings menu as data (see departments/video/settings.json and content/docs/station.mdx). No stages, so no choice names one. Each tab carries a `when` (subs, repos, blocks) and the Machine app shows only the tabs that fit the picked sub, repo and block: Five subs: Outreach (the default) opens on the Queue, then Sending (each lane's switch and limit, what goes out, the WhatsApp line), Today (follow-ups, doors, new leads), Funnel, Messages and Jobs; a tab with `within` is drawn inside the first of those tabs that is on screen, and stands alone when none is (an app that does not know `within` shows it as a tab of its own); Chat shows the live Chats; Leads shows Schools/Tenants/Businesses per repo; Deals has the Board, Today and the Funnel, Payments (Due, or the Board for Mkan and Kun), a Pitch tab once a block is picked, and Jobs everywhere. `station.mjs settings --all` returns every tab with its `when` and the `jobs` list; without it only the tabs that fit the default sub, the repo and no block. `open` is the tab shown first; when it is hidden the first visible tab opens. `jobs` lists the team jobs the Machine app may run, pause or resume (the key is a job of engine.json or a hermes: job; `confirm` makes the app ask first). The old Task tab is gone; its choices (kind, product, market, stage, channel) stay below because the lanes in types.json read them (lanes, compose --set kind=...), but no tab draws them, so a default compose never counts them. Funding lives in the Business department.",
   "dept": "sales",
   "open": "wave",
   "tabs": [
-    {
-      "id": "out",
-      "label": {
-        "en": "Going out",
-        "ar": "الصادر اليوم"
-      },
-      "source": "sales-out",
-      "when": {
-        "subs": [
-          "outreach"
-        ],
-        "repos": [
-          "hogwarts",
-          "mkan",
-          "kun"
-        ]
-      }
-    },
     {
       "id": "wave",
       "label": {
@@ -40,27 +22,46 @@
       }
     },
     {
-      "id": "funnel",
+      "id": "out",
       "label": {
-        "en": "Funnel",
-        "ar": "القمع"
+        "en": "Sending",
+        "ar": "الإرسال"
       },
-      "source": "sales-funnel",
+      "source": "sales-out",
       "when": {
         "subs": [
-          "outreach",
+          "outreach"
+        ],
+        "repos": [
+          "hogwarts",
+          "mkan",
+          "kun"
+        ]
+      }
+    },
+    {
+      "id": "board",
+      "label": {
+        "en": "Board",
+        "ar": "اللوحة"
+      },
+      "source": "crm-board",
+      "when": {
+        "subs": [
           "deals"
         ],
         "repos": [
-          "hogwarts"
+          "hogwarts",
+          "mkan",
+          "kun"
         ]
       }
     },
     {
       "id": "today",
       "label": {
-        "en": "Follow up",
-        "ar": "المتابعة"
+        "en": "Today",
+        "ar": "اليوم"
       },
       "source": "sales-today",
       "when": {
@@ -74,47 +75,16 @@
       }
     },
     {
-      "id": "line",
+      "id": "funnel",
       "label": {
-        "en": "Line",
-        "ar": "الخط"
+        "en": "Funnel",
+        "ar": "القمع"
       },
-      "source": "sales-line",
+      "source": "sales-funnel",
       "when": {
         "subs": [
-          "outreach"
-        ],
-        "repos": [
-          "hogwarts"
-        ]
-      }
-    },
-    {
-      "id": "doors",
-      "label": {
-        "en": "Doors",
-        "ar": "الأبواب"
-      },
-      "source": "sales-doors",
-      "when": {
-        "subs": [
-          "outreach"
-        ],
-        "repos": [
-          "hogwarts"
-        ]
-      }
-    },
-    {
-      "id": "chats",
-      "label": {
-        "en": "Chats",
-        "ar": "المحادثات"
-      },
-      "source": "sales-chats",
-      "when": {
-        "subs": [
-          "chat"
+          "outreach",
+          "deals"
         ],
         "repos": [
           "hogwarts"
@@ -152,6 +122,22 @@
         ],
         "repos": [
           "mkan"
+        ]
+      }
+    },
+    {
+      "id": "chats",
+      "label": {
+        "en": "Chats",
+        "ar": "المحادثات"
+      },
+      "source": "sales-chats",
+      "when": {
+        "subs": [
+          "chat"
+        ],
+        "repos": [
+          "hogwarts"
         ]
       }
     },
@@ -220,10 +206,29 @@
       }
     },
     {
+      "id": "doors",
+      "label": {
+        "en": "Doors",
+        "ar": "الأبواب"
+      },
+      "source": "sales-doors",
+      "when": {
+        "subs": [
+          "outreach"
+        ],
+        "repos": [
+          "hogwarts"
+        ]
+      },
+      "within": [
+        "today"
+      ]
+    },
+    {
       "id": "new",
       "label": {
-        "en": "New today",
-        "ar": "الجديد اليوم"
+        "en": "New leads",
+        "ar": "عملاء جدد"
       },
       "source": "sales-new",
       "when": {
@@ -236,7 +241,30 @@
           "mkan",
           "kun"
         ]
-      }
+      },
+      "within": [
+        "today",
+        "viewings"
+      ]
+    },
+    {
+      "id": "line",
+      "label": {
+        "en": "WhatsApp line",
+        "ar": "خط واتساب"
+      },
+      "source": "sales-line",
+      "when": {
+        "subs": [
+          "outreach"
+        ],
+        "repos": [
+          "hogwarts"
+        ]
+      },
+      "within": [
+        "out"
+      ]
     },
     {
       "id": "words",
@@ -249,24 +277,6 @@
         "subs": [
           "outreach",
           "chat"
-        ],
-        "repos": [
-          "hogwarts",
-          "mkan",
-          "kun"
-        ]
-      }
-    },
-    {
-      "id": "board",
-      "label": {
-        "en": "Board",
-        "ar": "اللوحة"
-      },
-      "source": "crm-board",
-      "when": {
-        "subs": [
-          "deals"
         ],
         "repos": [
           "hogwarts",
