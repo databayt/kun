@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { refusePublic } from "../lib/public-guard.mjs";
+import { maskKeys, refusePublic } from "../lib/public-guard.mjs";
 import { dataOpen } from "../lib/data-policy.mjs";
 import { findWindows, killTree } from "./windows.mjs";
 
@@ -123,6 +123,12 @@ export function privateBrief(brief, { repo, labels = [], engine } = {}) {
   const priv = privateRepoOf(engine);
   return nm.includes("data:private") && !(priv && repo === priv) ? `${PRIVATE_NOTE}\n\n${brief}` : brief;
 }
+/** What the agent is given: private work that another agent than Claude runs goes without its keys. */
+export const briefFor = (agent, brief, o = {}) => {
+  const text = privateBrief(brief, o);
+  const nm = (o.labels || []).map((l) => (typeof l === "string" ? l : l.name));
+  return nm.includes("data:private") && agent !== "claude" ? maskKeys(text) : text;
+};
 export const withheldLine = (w, host) => `Output withheld: ${w.reason} It is in the local journal on ${host}.`;
 
 export const LABELS = {

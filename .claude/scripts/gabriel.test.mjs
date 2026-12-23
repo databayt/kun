@@ -4,13 +4,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bodyFp } from "./lib/fingerprint.mjs";
 import { PROMPT_MARK } from "./prompt.mjs";
-import { changedBody, deadRun, publicAnswer, publicPlan, publicText, stoppedWhy, judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
+import { changedBody, deadRun, keepAnswer, publicAnswer, publicPlan, publicText, stoppedWhy, judged, decide, mandateText, isAutoAsk, isChainJob, stepAcceptance, deptRules, stuckParents, scoreDoors, scoreGate, scoreRuns, scoreSteps, verdicts, scoreAll, renderScore, validateSteps, topoOrder, pickNext, settle, idleResult, childMeta, parseSteps, parseRef, policy } from "./gabriel.mjs";
 
 const GABRIEL = join(dirname(fileURLToPath(import.meta.url)), "gabriel.mjs");
 const ctx = { depts: ["tech", "marketing"], subs: { content: { parent: "marketing" } }, formulas: ["tech.lane.plan"], patterns: policy().ask_patterns, repo: "kun" };
@@ -513,4 +513,11 @@ test("publicAnswer: a client's answer never reaches the issue, a phone is masked
   assert.doesNotMatch(publicAnswer("Ahmed's mother pays on Sunday", "support"), /Ahmed/);
   assert.equal(publicAnswer("the cause is line 12; ask +249 91 234 5678", "tech"), "the cause is line 12; ask [phone]");
   assert.doesNotMatch(publicAnswer("API_KEY=abcdefghijklmnop1234", "tech"), /abcdefgh/);
+});
+
+test("keepAnswer: what the issue does not say is on this computer, whole and for its owner only", () => {
+  const dir = mkdtempSync(join(tmpdir(), "answers-"));
+  const file = keepAnswer("databayt/kun", 12, { ok: true, result: "Ahmed's mother pays on Sunday" }, dir);
+  assert.equal(JSON.parse(readFileSync(file, "utf8")).text, "Ahmed's mother pays on Sunday");
+  assert.equal(statSync(file).mode & 0o077, 0);
 });

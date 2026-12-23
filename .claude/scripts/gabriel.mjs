@@ -502,6 +502,13 @@ export function publicAnswer(text, dept = null) {
   if (CLIENT_DEPTS.has(dept)) return "The answer is about a client, so it is only on the computer that ran it.";
   return publicText(maskPublic(String(text ?? "")).slice(0, 3000), "The answer holds private text, so it is only on the computer that ran it.");
 }
+/** The whole answer, on this computer only: what the issue does not say, and what the chat joins into one answer. */
+export function keepAnswer(repo, n, r, dir = path.join(STATE, "answers")) {
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const file = path.join(dir, `${String(repo).replace(/[^A-Za-z0-9_.-]+/g, "-")}-${Number(n)}.json`);
+  fs.writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), ok: !!r.ok, text: String(r.error || r.result || "") }), { mode: 0o600 });
+  return file;
+}
 function reportAuto(be, issue, rp, r) {
   const n = issue.number;
   const lab = (l) => be.act("label", n, l, rp);
@@ -607,6 +614,7 @@ async function tick(dry) {
         if (d.auto) autoRan++;
         else ran++;
         const tail = r.dry ? "" : `\n\n— ${d.auto ? "auto (engine-written, fingerprint matched) · " : ""}lane ${d.lane}${d.clamped ? ` (asked for ${d.clamped}; the queue's ceiling is ${pol.lane_ceiling})` : ""} · ${(r.models || []).join(", ") || "model unknown"} · ${r.turns ?? "?"} turns · $${r.cost?.toFixed?.(3) ?? "?"}\n— evidence: ${r.noteWritten ? "progress note on the owner's Mac" : "no progress note was written — treat this as unverified"}; ledger job \`queue:${rp ? `${rp}#${n}` : n}\``;
+        if (!r.dry) keepAnswer(rp || d.repo || "kun", n, r);
         be.act("comment", n, `Gabriel${r.ok ? "" : " (the run did not finish)"}:\n\n${publicAnswer(r.error || r.result)}${tail}`, rp);
         be.act("unlabel", n, `${pol.label}:running`, rp);
         be.act("label", n, `${pol.label}:${r.ok ? "done" : "failed"}`, rp);
@@ -788,8 +796,9 @@ function nodeTick(flags) {
   const r = runTask({ repo: w.repo, lane: w.lane, job: `node:${w.repo}#${w.number}`, runner: node.runner }, task);
   s.runs++;
   s.last = `${new Date().toISOString().slice(0, 16)} ${w.repo}#${w.number} ${r.ok ? "done" : "handed back"}`;
+  keepAnswer(w.repo, w.number, r);
   const tail = `\n\n— node ${node.node} · lane ${w.lane} · ${(r.models || []).join(", ") || "model unknown"} · ${r.turns ?? "?"} turns\n— evidence: ${r.noteWritten ? "a progress note on the node" : "no progress note — treat this as unverified"}`;
-  sh("gh", ["issue", "comment", String(w.number), ...R, "--body", `Gabriel (night run${r.ok ? "" : ", not finished — handed back"}):\n\n${String(r.error || r.result).slice(0, 3000)}${tail}`]);
+  sh("gh", ["issue", "comment", String(w.number), ...R, "--body", `Gabriel (night run${r.ok ? "" : ", not finished — handed back"}):\n\n${publicAnswer(r.error || r.result)}${tail}`]);
   if (r.ok) {
     sh("gh", ["label", "create", "night:done", ...R, "--force", "--color", "0e8a16"]);
     sh("gh", ["issue", "edit", String(w.number), ...R, "--add-label", "night:done"]);
@@ -1264,6 +1273,7 @@ function planNext(flags, parentArg) {
   const tail = `\n\n— lane ${pick.lane} · ${(r.models || []).join(", ") || "model unknown"} · ${r.turns ?? "?"} turns · $${r.cost?.toFixed?.(3) ?? "?"}\n— evidence: ${r.noteWritten ? "progress note on the owner's Mac" : "no progress note was written — treat this as unverified"}; ledger job \`plan:${pick.ref}\``;
   // A step that only reads leaves no commit: its written answer is what it made, and the accept loop takes a receipt for that.
   const receipt = r.ok && READ_LANES.includes(pick.lane) ? "<!-- kun:receipt -->\nArtifacts: the answer below.\n\n" : "";
+  keepAnswer(R, n, r);
   be.act("comment", n, `${receipt}Gabriel${r.ok ? "" : " (the run did not finish)"}:\n\n${publicAnswer(r.error || r.result, pick.dept)}${tail}`, R);
   if (!r.ok) {
     say(`${pick.ref} did not finish`);

@@ -15,7 +15,7 @@ import path from "node:path";
 import {
   REPO, STATE_DIR, MAX_OUTPUT, busRepos, realGh, hostId, login, parseBrief, buildBody, matchIssue, billingGuard,
   loadEngine, installedAgents, buildCommand, execAgent, takeLock, ensureLabels, repoCwd,
-  issueHome, publicOutput, withheldLine, authorMayRun, SKIP_COMMENT, PRIVATE_LABEL, loadProfile, privateBrief,
+  issueHome, publicOutput, withheldLine, authorMayRun, SKIP_COMMENT, PRIVATE_LABEL, loadProfile, briefFor,
 } from "./lib.mjs";
 import { refusePublic } from "../lib/public-guard.mjs";
 import { dataOpen } from "../lib/data-policy.mjs";
@@ -316,7 +316,7 @@ export async function runIssue(n, repo, ctx) {
   // `who` is another agent only on the ladder's one try on claude: the build lane's own model, never the free agent's.
   const runAgent = async (brief, killMs, who = agent) => {
     const up = who !== agent;
-    const spec = envFor(buildCommand(who, { brief: privateBrief(brief, { repo, labels: nm, engine }), cwd, model: who === "opencode" ? "omniroute/long" : up ? undefined : cfg0.model, lane: up ? (val(issue, "lane:") || "build") : lane, engine }), who);
+    const spec = envFor(buildCommand(who, { brief: briefFor(who, brief, { repo, labels: nm, engine }), cwd, model: who === "opencode" ? "omniroute/long" : up ? undefined : cfg0.model, lane: up ? (val(issue, "lane:") || "build") : lane, engine }), who);
     spec.onSpawn = (c) => { current.child = c; };
     const t0 = now();
     const res = await exec(spec, killMs);

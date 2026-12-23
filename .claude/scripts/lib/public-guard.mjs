@@ -35,6 +35,19 @@ function allowed(text) {
 
 const digits = (s) => s.replace(/\D/g, "").length
 
+// What a key or a password looks like: refused on a public issue, cut out of private work that another agent reads.
+const SECRETS = [
+  /\bgh[po]_[A-Za-z0-9]{20,}/,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  /\bsk-[A-Za-z0-9_-]{20,}/,
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /\b\w*(?:_KEY|_TOKEN|_SECRET|PASSWORD)\s*=\s*\S{12,}/i,
+]
+
+/** The text with every key and password cut out: private work that runs on another agent than Claude goes without them. */
+export const maskKeys = (text) => SECRETS.reduce((t, re) => t.replace(new RegExp(re.source.replace("PRIVATE KEY-----", "PRIVATE KEY-----[\\s\\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)"), re.flags.includes("i") ? "gi" : "g"), "[redacted]"), String(text ?? ""))
+
 // The text with phone numbers and private emails cut to a mask. Names cannot be found by a rule, so they are NOT masked here.
 // Anything else the guard refuses (a key, a quoted chat, commission terms) is left as it is and still refused.
 export function maskPublic(text) {
@@ -53,15 +66,7 @@ export function refusePublic({ title = "", body = "" } = {}) {
   const text = allowed(raw)
 
   // secrets first: the worst leak
-  const secretRes = [
-    /\bgh[po]_[A-Za-z0-9]{20,}/,
-    /\bgithub_pat_[A-Za-z0-9_]{20,}/,
-    /\bsk-[A-Za-z0-9_-]{20,}/,
-    /\bAKIA[0-9A-Z]{16}\b/,
-    /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-    /\b\w*(?:_KEY|_TOKEN|_SECRET|PASSWORD)\s*=\s*\S{12,}/i,
-  ]
-  for (const re of secretRes) {
+  for (const re of SECRETS) {
     const m = re.exec(text)
     if (m) return `It looks like a secret or key (${mask(m[0])}); keep it off a public issue.`
   }

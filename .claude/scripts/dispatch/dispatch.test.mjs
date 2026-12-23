@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { matchIssue, billingGuard, formatComment, claim, parseBrief, buildBody, takeLock, buildCommand, issueHome, busRepos, loadProfile, loadKnownRepos, authorMayRun, clearAuthorCache, privateBrief, PRIVATE_NOTE } from "./lib.mjs";
+import { matchIssue, billingGuard, formatComment, claim, parseBrief, buildBody, takeLock, buildCommand, issueHome, busRepos, loadProfile, loadKnownRepos, authorMayRun, clearAuthorCache, privateBrief, briefFor, PRIVATE_NOTE } from "./lib.mjs";
 import { runTask, pass } from "./runner.mjs";
 import { send } from "./send.mjs";
 import { pinDataPolicy } from "../lib/data-policy.mjs";
@@ -327,4 +327,14 @@ test("a private run outside the private repo is told not to write on the issue",
   assert.ok(b.startsWith(PRIVATE_NOTE) && b.endsWith("Follow up the record."));
   assert.equal(privateBrief("x", { repo: "databayt/ops", labels: ["data:private"], engine: eng }), "x", "the private repo needs no note");
   assert.equal(privateBrief("x", { repo: "databayt/hogwarts", labels: ["dispatch"], engine: eng }), "x", "an ordinary task is untouched");
+});
+
+test("private work another agent runs goes without its keys; Claude and own work get the words as they are", () => {
+  const brief = "win back the quiet schools with sk-ant-TESTFAKE0000111122223333, SMTP_PASSWORD=hunter2hunter2";
+  const priv = { repo: "databayt/ops", labels: ["data:private"], engine: { dispatch: { private_repo: "databayt/ops" } } };
+  const out = briefFor("fcc", brief, priv);
+  assert.match(out, /win back the quiet schools/);
+  assert.doesNotMatch(out, /TESTFAKE|hunter2/);
+  assert.equal(briefFor("claude", brief, priv), brief);
+  assert.equal(briefFor("fcc", brief, { ...priv, labels: ["dispatch"] }), brief);
 });

@@ -8,7 +8,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   REPO, busRepos, STATE_DIR, WEB_AGENTS, realGh, hostId, login, parseBrief, matchIssue, installedAgents, busyAgents, takeLock,
-  claim, billingGuard, buildCommand, execAgent, formatComment, lastLedgerRun, loadEngine, repoCwd, publicOutput, authorMayRun, vetAuthor, loadProfile, privateBrief, proofGuard, parseTests, patchFile, ensureLabels,
+  claim, billingGuard, buildCommand, execAgent, formatComment, lastLedgerRun, loadEngine, repoCwd, publicOutput, authorMayRun, vetAuthor, loadProfile, briefFor, proofGuard, parseTests, patchFile, ensureLabels,
 } from "./lib.mjs";
 import { pick } from "./pool.mjs";
 import { mine } from "./mine.mjs";
@@ -54,7 +54,7 @@ export async function runTask(gh, issue, agent, { host, engine, exec = execAgent
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.writeFileSync(to, t.text);
   }
-  const spec = buildCommand(agent, { brief: privateBrief(brief, { repo, labels, engine }), cwd, model: cfg.model, lane, engine, scope: cfg.scope, check: cfg.check, seed, patch: proved ? patchFile(repo, n) : undefined });
+  const spec = buildCommand(agent, { brief: briefFor(agent, brief, { repo, labels, engine }), cwd, model: cfg.model, lane, engine, scope: cfg.scope, check: cfg.check, seed, patch: proved ? patchFile(repo, n) : undefined });
   const started = now();
   const res = await exec(spec, (cfg.timeout_min || 30) * 60_000);
   if (seed) fs.rmSync(seed, { recursive: true, force: true });
