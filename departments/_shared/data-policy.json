@@ -1,4 +1,4 @@
 {
   "$comment": "One switch for the private departments (databayt/machine#323). \"open\": sales, support, tech, business and ceo work is held to the rules of own work, so any agent, web seat or free model may take it. Anything else keeps it on the person's own Claude. Keys are always removed, and what a public issue may say does not change. Readers: .claude/scripts/lib/data-policy.mjs and the Kun app (pack/policy.rs).",
-  "private": "open"
+  "private": "closed"
 }
