@@ -14,7 +14,7 @@ const win = process.platform === "win32";
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "kun own "));
 const L = (...n) => n.map((name) => ({ name }));
 const issue = (number, labels, o = {}) => ({ number, title: `t${number}`, body: 'A "quoted" line\nسطر عربي & %PATH%\n<!-- kun: task=x; repos=kun; -->', labels: L(...labels), author: { login: "boss" }, createdAt: `2026-12-0${number}T00:00:00Z`, repo: "databayt/kun", ...o });
-const conf = { enabled: true, people: { ann: { login: "ann", per_day: 2, from: "08:00", to: "20:00", timeout_min: 1, turns: 5, secrets: [] } } };
+const conf = { enabled: true, people: { ann: { login: "ann", per_day: 2, from: "08:00", to: "20:00", timeout_min: 1, turns: 5, secrets: [], vars: { CRM_PLACE: "https://crm.test" } } } };
 const noon = () => new Date(2026, 11, 23, 12, 0);
 
 function fakeGh(list, host) {
@@ -152,7 +152,7 @@ test("end to end: quotes, line breaks and Arabic arrive whole; the ledger has th
   const script = path.join(bin, "fake.js");
   fs.writeFileSync(script, `const fs=require("fs");let t="";process.stdin.setEncoding("utf8").on("data",d=>t+=d).on("end",()=>{
     const a=process.argv.slice(2);const dir=a[a.indexOf("--add-dir")+1];
-    fs.writeFileSync(require("path").join(dir,"kun-1.md"),t);fs.writeFileSync(require("path").join(dir,"seen.json"),JSON.stringify({a,mandate:process.env.KUN_MANDATE,key:process.env.ANTHROPIC_API_KEY||null}));
+    fs.writeFileSync(require("path").join(dir,"kun-1.md"),t);fs.writeFileSync(require("path").join(dir,"seen.json"),JSON.stringify({a,mandate:process.env.KUN_MANDATE,key:process.env.ANTHROPIC_API_KEY||null,place:process.env.CRM_PLACE}));
     console.log(JSON.stringify({type:"result",result:"جاهز",num_turns:3,total_cost_usd:0.01}))})`);
   if (win) fs.writeFileSync(path.join(bin, "claude.cmd"), '@ECHO off\r\nnode "%~dp0\\fake.js" %*\r\n');
   else fs.writeFileSync(path.join(bin, "claude"), `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`, { mode: 0o755 });
@@ -169,6 +169,7 @@ test("end to end: quotes, line breaks and Arabic arrive whole; the ledger has th
     const seen = JSON.parse(fs.readFileSync(path.join(stateDir, "out", "seen.json"), "utf8"));
     assert.equal(seen.mandate, "1");
     assert.equal(seen.key, null, "never a paid key");
+    assert.equal(seen.place, "https://crm.test", "the public settings arrive");
     assert.deepEqual(JSON.parse(seen.a[seen.a.indexOf("--settings") + 1]), { advisorModel: "sonnet" });
     assert.match(fs.readFileSync(path.join(home, ".claude", "logs", "runs.jsonl"), "utf8"), /"job":"own:kun#1","status":"ok"/);
   } finally { process.env.PATH = before; }

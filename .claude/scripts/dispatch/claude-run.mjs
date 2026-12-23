@@ -2,7 +2,7 @@
 // dispatch/claude-run.mjs — one headless Claude run where kun-claude.sh cannot be trusted: a Windows computer has no
 // python3, and without it that script loses its model, cap, park and ledger without saying so. Node only.
 //
-//   node claude-run.mjs < brief        settings come in KUN_RUN (JSON): { model, effort, turns, job, dirs: [folders], secrets: [names] }
+//   node claude-run.mjs < brief        settings come in KUN_RUN (JSON): { model, effort, turns, job, dirs: [folders], secrets: [names], vars: {name: value} }
 //
 // The brief comes on stdin: a Windows command line stops at 32,000 characters. Permission mode `auto` with the mandate guard on
 // (KUN_MANDATE=1), never bypass: this is somebody else's laptop. Exit 75 = the plan's limit; the task goes back.
@@ -53,6 +53,7 @@ export async function main({ env = process.env, stdin = process.stdin, platform 
   Object.assign(env, { KUN_JOB: o.job || "dispatch:claude", KUN_HEADLESS: "1", KUN_MANDATE: "1" });
   delete env.KUN_RUN;
   for (const k of ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"]) delete env[k]; // the person's own plan, never a paid key
+  Object.assign(env, o.vars); // public settings only, from auto-issues.json
   for (const s of o.secrets || []) if (!env[s]) { const v = windowsSecret(s, { platform }); if (v) env[s] = v; }
   const brief = await readAll(stdin);
   const t0 = now();

@@ -2,6 +2,6 @@
   "$comment": "Issues a teammate's own computer works on by itself, on that person's own Claude plan (databayt/kun#596). An issue opts in with the label `auto:<login>`; taking the label off stops it. The person's task runner (Kun: Settings, Server mode, 'Take tasks') takes one at a time, inside these hours of that computer's clock, at most per_day a day, and stops for the day after three failures. A run reads, checks and drafts. It never sends, publishes, deploys or changes code, and its result stays in a file on that computer: the person finishes the issue. enabled false stops everybody. The key is the GitHub login in lower case.",
   "enabled": true,
   "people": {
-    "ali-aseil": { "login": "aseel", "per_day": 3, "from": "08:00", "to": "20:00", "timeout_min": 30, "turns": 60, "secrets": ["TWENTY_API_KEY"] }
+    "ali-aseil": { "login": "aseel", "per_day": 3, "from": "08:00", "to": "20:00", "timeout_min": 30, "turns": 60, "secrets": ["TWENTY_API_KEY"], "vars": { "TWENTY_API_URL": "https://crm-api.databayt.org" } }
   }
 }

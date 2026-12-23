@@ -84,7 +84,7 @@ export async function mine({ gh = realGh, me = login(gh), host = hostId(), exec,
     const cwd = cwdOf(work) || KUN_DIR;
     log(`own issues: ${id} started`);
     const lane = laneModel("build", engine);
-    const r = await exec(claudeRun(briefOf(issue, { out, person: who.login }), { cwd, ...lane, turns: who.turns, job: `own:${id}`, dirs: [dir], secrets: who.secrets }), who.timeout_min * 60_000);
+    const r = await exec(claudeRun(briefOf(issue, { out, person: who.login }), { cwd, ...lane, turns: who.turns, job: `own:${id}`, dirs: [dir], secrets: who.secrets, vars: who.vars }), who.timeout_min * 60_000);
     fs.writeFileSync(path.join(dir, `${id.replace("#", "-")}.log`), String(r.output || ""));
     if (r.code === 75) {
       state.runs--; save();
