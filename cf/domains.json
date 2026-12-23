@@ -3,6 +3,18 @@
   "nameservers": ["jason.ns.cloudflare.com", "rita.ns.cloudflare.com"],
   "domains": [
     {
+      "name": "sajiyah.com",
+      "role": "product (sajiyah)",
+      "registrar": "Cloudflare",
+      "renewal": {
+        "autoRenew": "on",
+        "autoRenewVerifiedAt": "2026-12-23",
+        "where": "dash.cloudflare.com → Domains → Registrations → sajiyah.com"
+      },
+      "mail": null,
+      "web": true
+    },
+    {
       "name": "databayt.org",
       "role": "company",
       "registrar": "Namecheap",

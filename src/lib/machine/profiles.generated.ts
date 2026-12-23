@@ -22,6 +22,7 @@ export const MACHINE_PROFILES = [
       "mkan",
       "codebase",
       "catalog",
+      "sajiyah",
       "bizra"
     ],
     "catalog": "all",
@@ -75,6 +76,7 @@ export const MACHINE_PROFILES = [
       "kun",
       "hogwarts",
       "codebase",
+      "sajiyah",
       "bizra"
     ],
     "catalog": "profile",
@@ -146,6 +148,7 @@ export const MACHINE_PROFILES = [
       "kun",
       "hogwarts",
       "mkan",
+      "sajiyah",
       "bizra"
     ],
     "catalog": "profile",
@@ -203,6 +206,7 @@ export const MACHINE_PROFILES = [
       "mkan",
       "codebase",
       "catalog",
+      "sajiyah",
       "bizra",
       "machine"
     ],

@@ -690,14 +690,17 @@
         ]
       },
       {
-        "id": "bizra",
-        "name": "Bizra",
-        "url": "https://github.com/databayt/bizra",
-        "local": "/Users/abdout/bizra",
+        "id": "sajiyah",
+        "name": "Sajiyah",
+        "url": "https://github.com/databayt/sajiyah",
+        "local": "/Users/abdout/sajiyah",
         "description": "Bedtime stories for young children, in Arabic and English",
         "agent": null,
         "status": "pre-launch",
         "aliases": [
+          "sajiyah.com",
+          "سجيّة",
+          "bizra",
           "bizra.databayt.org"
         ],
         "visibility": "private"
