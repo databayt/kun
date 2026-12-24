@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/Users/abdout/.local/bin</string>
+	</dict>
+	<key>Label</key>
+	<string>com.databayt.studio-issues</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>/Users/abdout/.claude/bin/job-run.sh</string>
+		<string>studio-issues</string>
+		<string>--</string>
+		<string>/opt/homebrew/bin/node</string>
+		<string>/Users/abdout/sajiyah/scripts/doors.mjs</string>
+		<string>issues</string>
+	</array>
+	<key>StandardErrorPath</key>
+	<string>/Users/abdout/.claude/logs/studio-issues-launchd.err</string>
+	<key>StandardOutPath</key>
+	<string>/Users/abdout/.claude/logs/studio-issues-launchd.out</string>
+	<key>StartInterval</key>
+	<integer>600</integer>
+	<key>WorkingDirectory</key>
+	<string>/Users/abdout/sajiyah</string>
+</dict>
+</plist>

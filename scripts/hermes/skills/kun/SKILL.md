@@ -33,6 +33,9 @@ same script. A thread keeps its first lane; every run is ledgered as `hermes:bri
   jobs, seek, deploy, release, qa, handover, record, shoot, edit, health, captain, sync…
 - A question needs reading code, the database or several sources ("why did…", "how does…",
   "what went wrong with…", "check whether…").
+- He asks the Studio for something: سجية, Sajia or sajiyah, then a story, a tip, a character, a picture,
+  a magazine. Pass it on with `auto`; the repo's `intent` skill does the rest and answers in the thread.
+  Never say yes to a result for him: that is a click in the Kun app.
 - He attaches a screenshot or a file to be read.
 - It would take you more than two commands.
 

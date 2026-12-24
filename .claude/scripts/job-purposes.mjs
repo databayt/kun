@@ -40,6 +40,8 @@ export const PURPOSES = {
   omniroute: 'OmniRoute model router on :20128',
   'twenty-tunnel': 'SSH tunnel to the Twenty CRM on Hetzner (:3100)',
   'tiktok-chrome': 'Headless Chrome for the TikTok jobs on :9223',
+  'studio-issues': 'Studio: starts the requests labelled `studio` and answers in the issue',
+  'studio-night': 'Studio: leaves one missing piece a night for the Kun app, waits for a person',
   'video-gates': 'Video: films waiting on a human gate, oldest first',
   'video-ready': 'Video: readiness of the tools, browsers and disk',
   'video-cdn': 'Video: shipped films and tutorial clips answer on the CDN',

@@ -806,6 +806,9 @@ const CASES = [
   ["the catalog of books", "~/kun", { repos: [] }],
   ["sync the catalog repo", "~/kun", { repos: ["catalog"] }],
   ["databayt/space careers page", "~/kun", { repos: ["space"] }],
+  ["سجية اكتب قصة عن الخوف", "~/kun", { repos: ["sajiyah"] }],
+  ["Sajia, a tip about fear", "~/kun", { repos: ["sajiyah"] }],
+  ["sajiyah write a story about fear", "~/kun", { repos: ["sajiyah"] }],
   ["what's new in claude code", "~/kun", { skills: ["sync"], repos: [] }], // a trigger phrase of the sync skill
   ["admissions are open", "~/kun", { global: ["admission"] }],
   ["transportation routes for the buses", "~/kun", { global: ["transportation"] }],

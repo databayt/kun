@@ -695,11 +695,14 @@
         "url": "https://github.com/databayt/sajiyah",
         "local": "/Users/abdout/sajiyah",
         "description": "Bedtime stories for young children, in Arabic and English",
+        "bareMatch": true,
         "agent": null,
         "status": "pre-launch",
         "aliases": [
           "sajiyah.com",
           "سجيّة",
+          "سجية",
+          "sajia",
           "bizra",
           "bizra.databayt.org"
         ],
