@@ -15,9 +15,10 @@ a seat, and when a seat says its limit is reached it moves to the other seat, or
 | `gemini` | `scripts/media-seats/gemini.mjs` | Reference-driven house style: food, product shots that must match attached photos (Nano Banana) | up to many references, exact ratios from a menu (2K) |
 | `chatgpt` | `scripts/media-seats/chatgpt.mjs` | Text inside the scene, packaging, signs, labels, edits that must obey a long instruction (GPT Image) | references by upload; the ratio is asked for in words |
 
-> **Status (2026-12-08):** the ChatGPT seat is signed in to the vault Chrome and made its first full picture (1254 × 1254, 75 s).
-> Attaching references, the limit text and `fix` have not run against the real page yet. Google has restricted Gemini on the
-> vault account since 2026-12-04: that seat stops with the reason, and the appeal is the account owner's.
+> **Status (2026-12-24):** the ChatGPT seat draws with references attached, and its limit text is read with the time it
+> opens again. Its limit page now says "Rejoin Plus", so expect only a few pictures a day. `fix` has not run
+> against the real page yet. Google restricted Gemini on the vault account again on 2026-12-24, after one trial picture was
+> asked for: that seat stops with the reason, and the appeal is the account owner's.
 
 `scripts/gemini-web.mjs` is still the single-seat CLI (same flags, same exit codes) and is a thin wrapper over the
 Gemini adapter. Use it when you want exactly one seat; use `media-run` when the pack must finish.
