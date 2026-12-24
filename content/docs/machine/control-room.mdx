@@ -49,8 +49,12 @@ Every department's menu follows the Sales menu: the sub-department, the block an
 | `dept-issues` | The Issues tab |
 | `team-jobs` | The Jobs tab |
 | `crm`           | One field for a CRM record id. It accepts `twenty:<type>:<id>` and nothing else: never a name, a phone number or a message |
+| `repo-loop` | A loop that a repository runs with its own script: pick an output, run it, read the draft, say yes or send it back |
+| `repo-tools` | The tools that repository lists, and the state of the accounts the app works through |
 
 A source the app does not draw yet hides its tab. `open` in the settings file names the tab the menu shows first; Support opens on the waiting replies. The choices compose a request (`station.mjs compose`): its sentence shows above the box and the round button sends it. A department with no settings file has no gear.
+
+**A department a repository brings.** Its menu is `departments/<dept>/gear.json` in that repository, not in kun, and it shows only while that repository is chosen. For `repo-loop` the repository's script says what comes next (`model`, `pictures`, `render` or `person`). The app does it on the person's own Claude plan and picture seat and hands the result back. After two failed tries it stops. A yes keeps a team draft: it approves, publishes and sends nothing.
 
 **The plus menu.** The rows are `plus` in the department's `pack.json`. A row attaches something, fills a formula into the box, or opens the gear on a source. A row the app has no handler for is hidden. A pack with no `plus` key gets the five attach rows the app always had.
 
