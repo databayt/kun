@@ -106,6 +106,13 @@ print(m or "sonnet", e or "medium")
 PY
 }
 model_name() { case "$1" in opus*) echo "Opus 5.5" ;; sonnet*) echo "Sonnet 5.5" ;; haiku*) echo "Haiku 5.5" ;; *) echo "$1" ;; esac; }
+own_chat() {  # is this chat the linked account talking to itself?
+  WA_CHAT="$1" /usr/bin/python3 -c 'import json, os, re, sys
+me = json.load(open(os.path.expanduser("~/.hermes/whatsapp/session/creds.json"))).get("me") or {}
+bare = lambda v: re.split(r"[:@]", v or "")[0]
+c = bare(os.environ["WA_CHAT"])
+sys.exit(0 if c and c in {bare(me.get("id")), bare(me.get("lid"))} else 1)' 2>/dev/null
+}
 route() {  # the task text → a repo id
   local sticky; sticky="$(thread_field repo)"
   if [ -n "$sticky" ] && valid_repo "$sticky"; then echo "$sticky"; return; fi
@@ -139,10 +146,16 @@ for f in ${FILES[@]+"${FILES[@]}"}; do ARGS+=(--file "$f"); done
 # ── the parent: check, then hand over ──────────────────────────────────────────
 if [ -z "${KUN_BRIDGE_CHILD:-}" ]; then
   if [ -n "$PLATFORM" ]; then
-    [ "$PLATFORM" = "slack" ] || { echo "The Claude Code bridge answers on Slack only."; exit 0; }
-    case ",$ALLOWED," in
-      *",$USER_ID,"*) ;;
-      *) log "REFUSED user=$USER_ID chat=$CHAT"; echo "Only Abdout can start Claude Code from here."; exit 0 ;;
+    case "$PLATFORM" in
+      slack)
+        case ",$ALLOWED," in
+          *",$USER_ID,"*) ;;
+          *) log "REFUSED user=$USER_ID chat=$CHAT"; echo "Only Abdout can start Claude Code from here."; exit 0 ;;
+        esac ;;
+      whatsapp)  # his own "message yourself" chat, and the Studio only (databayt/kun#605)
+        own_chat "$CHAT" || { log "REFUSED whatsapp chat"; echo "Only Abdout's own chat can start work from here."; exit 0; }
+        [ "$REPO_NAME" = sajiyah ] || { echo "From WhatsApp I take Studio requests only. Use Slack for the rest."; exit 0; } ;;
+      *) echo "The Claude Code bridge answers on Slack, and on WhatsApp for the Studio."; exit 0 ;;
     esac
   fi
   # One run at a time: mkdir is atomic; a lock whose process is gone is stale.
@@ -184,7 +197,7 @@ trap 'rm -rf "$LOCK"; rm -f "${KUN_BRIDGE_TASK:-}"' EXIT
 TASK="$(cat "${KUN_BRIDGE_TASK:-/dev/null}")"
 
 TOKEN=""
-if [ -n "$PLATFORM" ]; then
+if [ "$PLATFORM" = slack ]; then
   TOKEN="$(security find-generic-password -s cf-mkan-SLACK_BOT_TOKEN -w 2>/dev/null ||
     sed -n 's/^SLACK_BOT_TOKEN=//p' "$HOME/.hermes/.env" 2>/dev/null | head -1)"
   TOKEN="$(printf '%s' "$TOKEN" | tr -d '\r\n')"
@@ -193,6 +206,12 @@ fi
 # Post to the thread, split under Slack's limit (a terminal run prints instead).
 say() {
   [ -z "$PLATFORM" ] && { printf '%s\n' "$1"; return 0; }
+  if [ "$PLATFORM" = whatsapp ]; then
+    SAY_TEXT="$1" SAY_CHAT="$CHAT" /usr/bin/python3 -c 'import json, os
+print(json.dumps({"chatId": os.environ["SAY_CHAT"], "message": os.environ["SAY_TEXT"]}))' |
+      curl -s -m 60 -o /dev/null -w 'whatsapp %{http_code}\n' -H 'Content-Type: application/json' --data-binary @- "http://127.0.0.1:${KUN_BRIDGE_WA_PORT:-3010}/send" >>"$LOG" 2>&1
+    return 0
+  fi
   SAY_TEXT="$1" SAY_TOKEN="$TOKEN" SAY_CHAT="$CHAT" SAY_THREAD="$THREAD" /usr/bin/python3 - >>"$LOG" 2>&1 <<'PY'
 import json, os, urllib.request
 text, token = os.environ["SAY_TEXT"], os.environ["SAY_TOKEN"]
@@ -234,10 +253,15 @@ for f in ${FILES[@]+"${FILES[@]}"}; do
 - $f"
 done
 
-PROMPT="This task comes from Abdout on Slack, relayed by Hermes (the kun Slack gateway). You are running headless: nobody can answer a question mid-run, and anything that would need a permission prompt is refused — choose the safe path and say what you could not do.
+# The Studio makes things in its own loop, judged and recorded. A session that writes one itself goes round it.
+DOOR=""
+[ "$REPO_NAME" = sajiyah ] && DOOR="
+If the task asks to make something (a story, a line, a tip, a character, a picture, a film, a magazine), do not write it yourself and use no writing skill. Follow this repo's \`intent\` skill to the letter: \`pnpm loop ask\` with his words, then start it with --door ${PLATFORM:-terminal}, then \`pnpm loop wait\`, and answer with the text it gives. If it asks a question, answer with that question and stop."
+
+PROMPT="This task comes from Abdout on ${PLATFORM:-a terminal}, relayed by Hermes (the kun chat gateway). You are running headless: nobody can answer a question mid-run, and anything that would need a permission prompt is refused — choose the safe path and say what you could not do.
 Skip the session-start rituals (bridge.md, issue queue, report list) unless the task needs them.
 Do the task completely, following this repo's CLAUDE.md (commit straight to main with pathspecs; never force-push; never touch production data unless the task says so).
-Your final message is posted to the Slack thread as is: lead with the outcome in one or two plain sentences, then at most 12 short lines of detail, links as plain URLs, no tables, no headings.
+Your final message is posted to him as is: lead with the outcome in one or two plain sentences, then at most 12 short lines of detail, links as plain URLs, no tables, no headings.$DOOR
 ${ATTACH:+
 Files Abdout attached (read them):$ATTACH
 }
