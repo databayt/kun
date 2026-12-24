@@ -1,0 +1,3 @@
+name: studio-door
+version: 1.0.0
+description: Hands a direct message that names the Studio's repository to Claude Code, before any chat model reads it.

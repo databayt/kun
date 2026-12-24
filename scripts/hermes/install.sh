@@ -19,3 +19,12 @@ for dir in "$HERE"/skills/*/; do
   cp "$dir/SKILL.md" "$DEST/$name/SKILL.md"
   echo "installed Hermes skill $name → $DEST/$name/SKILL.md"
 done
+
+# Plugins run inside the gateway, before any chat model. Restart it after a change: hermes gateway restart.
+PLUGINS="${HERMES_HOME:-$HOME/.hermes}/plugins"
+for dir in "$HERE"/plugins/*/; do
+  name="$(basename "$dir")"
+  mkdir -p "$PLUGINS/$name"
+  cp "$dir/plugin.yaml" "$dir/__init__.py" "$PLUGINS/$name/"
+  "$HOME/.hermes/hermes-agent/venv/bin/python" -m hermes_cli.main plugins enable "$name" </dev/null >/dev/null && echo "installed Hermes plugin $name"
+done
