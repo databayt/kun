@@ -50,6 +50,7 @@ describe("launch", () => {
     expect(adset.get("optimization_goal")).toBe("THRUPLAY");
     expect(adset.get("destination_type")).toBe("ON_VIDEO");
     expect(JSON.parse(adset.get("targeting")!).geo_locations.countries).toEqual(["SA"]);
+    expect(JSON.parse(adset.get("targeting")!).publisher_platforms).toEqual(["facebook", "instagram"]);
     const creative = calls.find((c) => c.url.includes("/adcreatives"))!.body!;
     expect(creative.get("object_story_id")).toBe("1218016808068580_122129014623422811");
     expect(creative.has("call_to_action")).toBe(false);

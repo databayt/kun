@@ -192,6 +192,9 @@ export async function launch(input: LaunchInput): Promise<Launched | Fail> {
       age_min: 25,
       age_max: 65,
       targeting_automation: { advantage_audience: 0 },
+      // No Audience Network: with automatic placements, 88% of the 12-23 boost's
+      // impressions went to rewarded-video slots in other apps, not Reels.
+      publisher_platforms: ["facebook", "instagram"],
     },
     status: "ACTIVE",
   });
