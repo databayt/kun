@@ -49,8 +49,8 @@ describe("lanes.json", () => {
       expect(l.title.en && l.title.ar && l.why, k).toBeTruthy();
     }
   });
-  it("is truthful: only the schools lane is active", () => {
-    expect(lanes.filter((l) => l.state === "active").map((l) => `${l.brand}/${l.id}`)).toEqual(["hogwarts/schools"]);
+  it("is truthful: only schools and Databayt businesses are active", () => {
+    expect(lanes.filter((l) => l.state === "active").map((l) => `${l.brand}/${l.id}`)).toEqual(["hogwarts/schools", "databayt/businesses"]);
     for (const l of lanes.filter((x) => x.state !== "active")) {
       if (l.state === "waiting-for-list") expect(l.list.state, `${l.brand}/${l.id}`).not.toBe("ready");
     }
