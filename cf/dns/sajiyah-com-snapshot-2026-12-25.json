@@ -1,0 +1,41 @@
+{
+  "zone": "sajiyah.com",
+  "records": [
+    {
+      "id": "b48c07991177f1bcb5adb95d30f61157",
+      "name": "sajiyah.com",
+      "type": "AAAA",
+      "content": "100::",
+      "proxiable": true,
+      "proxied": true,
+      "ttl": 1,
+      "settings": {},
+      "meta": {
+        "origin_worker_id": "135343fa4b53eaf155d9f0a64e11d00bbed372f5",
+        "read_only": true
+      },
+      "comment": null,
+      "tags": [],
+      "created_on": "2026-12-23T14:53:55.708519Z",
+      "modified_on": "2026-12-23T14:53:55.708519Z"
+    },
+    {
+      "id": "c6e3bb34404489814a50067acb16c26a",
+      "name": "www.sajiyah.com",
+      "type": "AAAA",
+      "content": "100::",
+      "proxiable": true,
+      "proxied": true,
+      "ttl": 1,
+      "settings": {},
+      "meta": {
+        "origin_worker_id": "bdcb5d10e54f788d546388da7ffe1a038eef0687",
+        "read_only": true
+      },
+      "comment": null,
+      "tags": [],
+      "created_on": "2026-12-23T14:53:55.743955Z",
+      "modified_on": "2026-12-23T14:53:55.743955Z"
+    }
+  ]
+}

@@ -11,7 +11,14 @@
         "autoRenewVerifiedAt": "2026-12-23",
         "where": "dash.cloudflare.com → Domains → Registrations → sajiyah.com"
       },
-      "mail": null,
+      "mail": {
+        "provider": "Namecheap Private Email",
+        "mx": ["mx1.privateemail.com", "mx2.privateemail.com"],
+        "spfIncludes": ["spf.privateemail.com"],
+        "dkimSelectors": ["privateemail"],
+        "dmarcMin": "none",
+        "rcpt": ["hi", "sales"]
+      },
       "web": true
     },
     {
