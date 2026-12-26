@@ -7,7 +7,8 @@
  * rows of FrontSpend, through the front layer's store. A ceiling is held before the call and replaced by `usage.cost`
  * after it. It is given back only when the provider answered with an error, which OpenRouter does not bill; on a timeout
  * or a reply we cannot read, it stays.
- * The prompt and the picture are never logged or stored, and neither is an upstream error message (it can echo the prompt).
+ * The prompt, the picture and the reference pictures are never logged or stored, and neither is an upstream error
+ * message (it can echo the prompt).
  *
  * Everything outside this file is injected (fetch, store, env, clock) so the tests run with no key and no database.
  */
@@ -29,6 +30,11 @@ export const IMAGE_FEE = 1.055;
 const PICTURE_CEILING_MICRO = 250_000;
 /** Text input, USD per million tokens = micro-dollars per token; a token is never shorter than a byte. */
 const INPUT_MICRO_PER_BYTE = 5;
+/**
+ * One reference picture is billed as input tokens ($8 a million on this model), and no page says how many a picture
+ * is. Ten cents holds 12,500 of them. Lower it once real costs are on record; the log line carries the count.
+ */
+const REFERENCE_CEILING_MICRO = 100_000;
 
 export const imageKey = (env: Env): string => env.OPENROUTER_IMAGE_API_KEY?.trim() ?? "";
 export const imageModel = (env: Env): string => env.OPENROUTER_IMAGE_MODEL?.trim() || IMAGE_MODEL;
@@ -42,8 +48,8 @@ export function imageCapMicro(env: Env): number {
 }
 
 /** Held before the call, card fee included. */
-export function imageEstimateMicro(prompt: string): number {
-  return Math.ceil((PICTURE_CEILING_MICRO + new TextEncoder().encode(prompt).length * INPUT_MICRO_PER_BYTE) * IMAGE_FEE);
+export function imageEstimateMicro(prompt: string, refs = 0): number {
+  return Math.ceil((PICTURE_CEILING_MICRO + refs * REFERENCE_CEILING_MICRO + new TextEncoder().encode(prompt).length * INPUT_MICRO_PER_BYTE) * IMAGE_FEE);
 }
 
 /** `usage.cost` (USD) as counted micro-dollars, or null when the reply does not say. */
@@ -51,7 +57,15 @@ export function imageCostMicro(cost: unknown): number | null {
   return typeof cost === "number" && Number.isFinite(cost) && cost >= 0 ? Math.ceil(cost * 1e6 * IMAGE_FEE) : null;
 }
 
+/** What each reference is, by its own first bytes, or null when one of them is not a picture we send on. */
+export function referenceTypes(refs: readonly string[] = []): ImageMediaType[] | null {
+  const types = refs.map((b64) => mediaTypeOf(b64, null));
+  return types.every((t): t is ImageMediaType => t !== null) ? types : null;
+}
+
 export function imageBody(model: string, input: ImageRequest): Record<string, unknown> {
+  const refs = input.refs ?? [];
+  const types = referenceTypes(refs) ?? [];
   return {
     model,
     prompt: input.prompt,
@@ -59,6 +73,10 @@ export function imageBody(model: string, input: ImageRequest): Record<string, un
     aspect_ratio: input.ratio ?? "1:1",
     // Left unset, OpenAI picks the quality and so the price. Other makers do not all take the word.
     ...(model.startsWith("openai/") ? { quality: IMAGE_QUALITY } : {}),
+    // No ground needs a format that can hold it; left unset, the format is the provider's choice.
+    ...(input.background === "transparent" ? { background: "transparent", output_format: "png" } : {}),
+    // The bytes themselves, as OpenRouter's data links: the server never fetches a link on a caller's word.
+    ...(types.length ? { input_references: refs.map((b64, i) => ({ type: "image_url", image_url: { url: `data:${types[i]};base64,${b64}` } })) } : {}),
     response_format: "b64_json",
     provider: { data_collection: "deny" },
   };
@@ -119,8 +137,11 @@ export async function runImage(deps: ImageDeps, login: string, input: ImageReque
 
   const key = imageKey(deps.env);
   if (!key) return stop("unavailable");
+  const refs = input.refs?.length ?? 0;
+  // Checked before any money is held: a reference that is no PNG, JPEG or WebP would only be refused upstream.
+  if (!referenceTypes(input.refs)) return stop("bad_request");
   const model = imageModel(deps.env);
-  const estimate = imageEstimateMicro(input.prompt);
+  const estimate = imageEstimateMicro(input.prompt, refs);
   const now = deps.now().toISOString();
   const monthKey = `img:${now.slice(0, 7)}`;
   const dayKey = `imgday:${now.slice(0, 10)}:${login}`;
@@ -174,6 +195,7 @@ export async function runImage(deps: ImageDeps, login: string, input: ImageReque
   const b64 = picture?.b64_json;
   const mediaType = typeof b64 === "string" && b64 ? mediaTypeOf(b64, picture?.media_type) : null;
   if (!mediaType) return stop("failed", { status: res.status, cost });
-  note("ok", { cost, model });
-  return { ok: true, b64: b64 as string, mediaType, model, costMicroUsd: cost };
+  note("ok", { cost, model, ...(refs ? { refs } : {}) });
+  // Said back, so a caller can tell this server from an older one that dropped the two fields without a word.
+  return { ok: true, b64: b64 as string, mediaType, model, costMicroUsd: cost, ...(refs ? { refs } : {}), ...(input.background === "transparent" ? { transparent: true as const } : {}) };
 }

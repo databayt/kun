@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { IMAGE_PROMPT_MAX, imageRequestSchema } from "./contract";
+import { IMAGE_PROMPT_MAX, IMAGE_REF_B64_MAX, IMAGE_REFS_MAX, imageRequestSchema } from "./contract";
+import type { ImageRequest } from "./contract";
 import type { FrontStore } from "./front";
 import { IMAGE_DAILY_CALLS, IMAGE_MODEL, IMAGE_URL, imageCapMicro, imageCostMicro, imageEstimateMicro, imageFailure, runImage } from "./image";
 import type { ImageDeps } from "./image";
@@ -9,6 +10,9 @@ const MONTH = "img:2026-12";
 const DAY = "imgday:2026-12-26:ali";
 const PROMPT = "a secret lighthouse at dawn";
 const PNG = "iVBORw0KGgoAAAANSUhEUg";
+/** Two pictures to follow: only their first bytes say what they are. */
+const REF_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABh6FO1AAAAABJRU5ErkJggg==";
+const REF_JPG = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8=";
 const ON = { OPENROUTER_IMAGE_API_KEY: "  sk-or-test \n" };
 const ESTIMATE = imageEstimateMicro(PROMPT);
 
@@ -47,7 +51,12 @@ function fakeStore(over: Partial<FrontStore> = {}) {
 
 const ok = (body: unknown = { data: [{ b64_json: PNG, media_type: "image/png" }], usage: { cost: 0.05 } }) => Response.json(body);
 
-function setup(answer: () => Response | Promise<Response> = () => ok(), env: Record<string, string | undefined> = ON, storeOver: Partial<FrontStore> = {}) {
+function setup(
+  answer: () => Response | Promise<Response> = () => ok(),
+  env: Record<string, string | undefined> = ON,
+  storeOver: Partial<FrontStore> = {},
+  input: ImageRequest = { prompt: PROMPT },
+) {
   const calls: { url: string; init: RequestInit }[] = [];
   const logs: Record<string, unknown>[] = [];
   const { store, rows, row } = fakeStore(storeOver);
@@ -61,7 +70,7 @@ function setup(answer: () => Response | Promise<Response> = () => ok(), env: Rec
     now: () => NOW,
     log: (l) => logs.push(l),
   };
-  return { calls, logs, rows, row, run: () => runImage(deps, "ali", { prompt: PROMPT }) };
+  return { calls, logs, rows, row, run: () => runImage(deps, "ali", input) };
 }
 const month = (t: ReturnType<typeof setup>) => t.rows.get(MONTH)?.micro ?? 0;
 const day = (t: ReturnType<typeof setup>) => t.rows.get(DAY)?.calls ?? 0;
@@ -99,6 +108,60 @@ describe("a picture", () => {
     const text = JSON.stringify([...good.logs, ...badOne.logs]);
     expect(text).not.toContain(PROMPT);
     expect(text).not.toContain(PNG);
+  });
+});
+
+describe("no ground, and pictures to follow", () => {
+  const sent = (t: ReturnType<typeof setup>) => JSON.parse(t.calls[0].init.body as string);
+
+  it("asks for no ground as a PNG, the format that can hold it", async () => {
+    const t = setup(() => ok(), ON, {}, { prompt: PROMPT, background: "transparent" });
+    const got = await t.run();
+    expect(got).toMatchObject({ ok: true, transparent: true });
+    expect(got).not.toHaveProperty("refs");
+    expect(sent(t)).toMatchObject({ background: "transparent", output_format: "png" });
+    expect(sent(t)).not.toHaveProperty("input_references");
+    expect(month(t)).toBe(52_750);
+  });
+
+  it("sends each reference as its own bytes, named by what they are", async () => {
+    const t = setup(() => ok(), ON, {}, { prompt: PROMPT, refs: [REF_PNG, REF_JPG] });
+    const got = await t.run();
+    expect(got).toMatchObject({ ok: true, refs: 2 });
+    expect(got).not.toHaveProperty("transparent");
+    expect(sent(t).input_references).toEqual([
+      { type: "image_url", image_url: { url: `data:image/png;base64,${REF_PNG}` } },
+      { type: "image_url", image_url: { url: `data:image/jpeg;base64,${REF_JPG}` } },
+    ]);
+    expect(sent(t)).not.toHaveProperty("background");
+    // the reply's cost is the whole call, references included
+    expect(month(t)).toBe(52_750);
+  });
+
+  it("holds ten cents and the fee for each reference, and keeps it when no answer comes", async () => {
+    expect(imageEstimateMicro(PROMPT, 0)).toBe(ESTIMATE);
+    expect(imageEstimateMicro(PROMPT, 2) - ESTIMATE).toBe(211_000);
+    const t = setup(() => Promise.reject(new DOMException("timed out", "TimeoutError")), ON, {}, { prompt: PROMPT, refs: [REF_PNG, REF_JPG] });
+    expect(await t.run()).toEqual({ ok: false, error: "failed" });
+    expect(month(t)).toBe(imageEstimateMicro(PROMPT, 2));
+  });
+
+  it("refuses a reference that is not a picture, before anything is held or sent", async () => {
+    const t = setup(() => ok(), ON, {}, { prompt: PROMPT, refs: [REF_PNG, "QUJDRA=="] });
+    expect(await t.run()).toEqual({ ok: false, error: "bad_request" });
+    expect(t.calls).toHaveLength(0);
+    expect(t.rows.size).toBe(0);
+  });
+
+  it("never logs a reference, only how many there were", async () => {
+    const good = setup(() => ok(), ON, {}, { prompt: PROMPT, refs: [REF_PNG, REF_JPG] });
+    await good.run();
+    const badOne = setup(() => Response.json({ error: { message: "no" } }, { status: 500 }), ON, {}, { prompt: PROMPT, refs: [REF_PNG] });
+    await badOne.run();
+    const text = JSON.stringify([...good.logs, ...badOne.logs]);
+    expect(text).not.toContain(REF_PNG.slice(0, 20));
+    expect(text).not.toContain(REF_JPG.slice(0, 20));
+    expect(good.logs.at(-1)).toMatchObject({ reason: "ok", refs: 2 });
   });
 });
 
@@ -211,5 +274,16 @@ describe("the words", () => {
     expect(good({ prompt: "   " })).toBe(false);
     expect(good({ prompt: "a".repeat(IMAGE_PROMPT_MAX + 1) })).toBe(false);
     expect(good({ prompt: "a", ratio: "5:4" })).toBe(false);
+  });
+
+  it("takes a ground and references, and says no to a link, a crowd and a ground it does not know", () => {
+    const good = (v: unknown) => imageRequestSchema.safeParse(v).success;
+    expect(good({ prompt: "a", background: "transparent", refs: [REF_PNG, REF_JPG] })).toBe(true);
+    expect(good({ prompt: "a", background: "opaque" })).toBe(false);
+    expect(good({ prompt: "a", refs: [] })).toBe(false);
+    expect(good({ prompt: "a", refs: ["https://example.com/a.png"] })).toBe(false);
+    expect(good({ prompt: "a", refs: [`data:image/png;base64,${REF_PNG}`] })).toBe(false);
+    expect(good({ prompt: "a", refs: Array.from({ length: IMAGE_REFS_MAX + 1 }, () => REF_PNG) })).toBe(false);
+    expect(good({ prompt: "a", refs: ["A".repeat(IMAGE_REF_B64_MAX + 1)] })).toBe(false);
   });
 });

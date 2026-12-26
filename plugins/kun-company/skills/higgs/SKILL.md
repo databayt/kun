@@ -62,6 +62,15 @@ Draw one, look, then decide on a second; never a loop or a pack. Exit 75 = the l
 A project's kit must name `openrouter` for this lane: `chatgpt` there is the web seat only, with its own terms.
 The free ChatGPT seat is `node ~/kun/scripts/bus/image.mjs --seat chatgpt --out <dir>`; it cannot choose the model.
 
+Two options, when the picture needs them:
+
+- `--background transparent`: a PNG with no ground behind the figure, so nothing has to be cut out afterwards.
+- `--ref <picture>` (up to 3): a picture the new one should follow, such as a character's sheet, so one face stays
+  the same across pictures. It must already sit in the `--out` folder and be under 2.25 MB. Its bytes go to the
+  provider: a drawing only, never a photograph of a person. Each reference is billed as input, on top of the picture.
+
+If the JSON has a `warning`, the Hub is older than these options and drew from the words alone.
+
 ## Renderer ladder — pick before you spend
 
 **Free first** (Abdout, 2026-10-07: no paid generation API). Walk down; stop at the first rung that

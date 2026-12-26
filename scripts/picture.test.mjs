@@ -72,3 +72,71 @@ test("a project's brand kit decides, before anything is read or sent", async () 
   assert.equal(yes.code, 0);
   assert.equal(yes.calls.length, 1);
 });
+
+const PNG_BYTES = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABh6FO1AAAAABJRU5ErkJggg==', 'base64');
+
+test('a transparent ground and references go to the Hub as asked', async () => {
+  const dir = out();
+  fs.writeFileSync(path.join(dir, 'hero.png'), PNG_BYTES);
+  fs.mkdirSync(path.join(dir, 'pages'));
+  fs.writeFileSync(path.join(dir, 'pages', 'one.png'), PNG_BYTES);
+  const answer = () => Response.json({ ok: true, b64: PNG_BYTES.toString('base64'), mediaType: 'image/png', model: 'm', costMicroUsd: 60_000, refs: 2, transparent: true });
+  const r = await go(answer, ['--out', dir, '--background', 'transparent', '--ref', path.join(dir, 'hero.png'), '--ref', path.join(dir, 'pages', 'one.png')]);
+  assert.equal(r.code, 0);
+  const sent = JSON.parse(r.calls[0].init.body);
+  assert.equal(sent.background, 'transparent');
+  assert.deepEqual(sent.refs, [PNG_BYTES.toString('base64'), PNG_BYTES.toString('base64')]);
+  assert.equal(r.last.refs, 2);
+  assert.equal(r.last.transparent, true);
+  assert.equal(r.last.warning, undefined);
+  // a plain request carries neither word
+  const plain = await go(ok);
+  assert.deepEqual(Object.keys(JSON.parse(plain.calls[0].init.body)), ['prompt']);
+  assert.deepEqual(Object.keys(plain.last), ['ok', 'file', 'model', 'costUsd']);
+});
+
+test('an older Hub that dropped them is named, and the paid picture is kept', async () => {
+  const dir = out();
+  fs.writeFileSync(path.join(dir, 'hero.png'), PNG_BYTES);
+  const r = await go(ok, ['--out', dir, '--background', 'transparent', '--ref', path.join(dir, 'hero.png')]);
+  assert.equal(r.code, 0);
+  assert.equal(fs.existsSync(r.last.file), true);
+  assert.equal(r.last.refs, 0);
+  assert.equal(r.last.transparent, false);
+  assert.match(r.last.warning, /without the reference pictures and the transparent ground/);
+});
+
+test('a reference is a picture already in the folder, and nothing is sent otherwise', async () => {
+  const dir = out();
+  const elsewhere = path.join(out(), 'photo.png');
+  fs.writeFileSync(elsewhere, PNG_BYTES);
+  fs.writeFileSync(path.join(dir, 'notes.png'), 'not a picture');
+  fs.writeFileSync(path.join(dir, 'big.png'), Buffer.concat([PNG_BYTES, Buffer.alloc(2_250_000)]));
+  fs.writeFileSync(path.join(dir, 'a.png'), PNG_BYTES);
+  const refuse = async (argv, why) => {
+    const r = await go(ok, ['--out', dir, ...argv]);
+    assert.equal(r.code, 1);
+    assert.match(r.last.error, why);
+    assert.equal(r.calls.length, 0);
+  };
+  await refuse(['--ref', elsewhere], /is not in .*already in the folder you draw into/);
+  await refuse(['--ref', path.join(dir, 'missing.png')], /is not a file/);
+  await refuse(['--ref', path.join(dir, 'notes.png')], /is not a PNG, a JPEG or a WebP/);
+  await refuse(['--ref', path.join(dir, 'big.png')], /is over 2.25 MB/);
+  await refuse(Array.from({ length: 4 }, () => ['--ref', path.join(dir, 'a.png')]).flat(), /at most 3/);
+  await refuse(['--background', 'white'], /is not transparent/);
+  // a link in the folder that points out of it is still outside
+  fs.symlinkSync(elsewhere, path.join(dir, 'link.png'));
+  await refuse(['--ref', path.join(dir, 'link.png')], /is not in /);
+});
+
+test("a project's no comes before a reference is read", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'picture-home-'));
+  fs.mkdirSync(path.join(home, 'closed', '.git'), { recursive: true });
+  fs.mkdirSync(path.join(home, 'closed', 'brand'), { recursive: true });
+  fs.writeFileSync(path.join(home, 'closed', 'brand', 'kit.json'), JSON.stringify({ renderers: { allow: ['chatgpt'], why: 'Its own rule.' } }));
+  // the reference does not exist: a script that read it first would say so, with exit 1
+  const r = await go(ok, ['--out', path.join(home, 'media', 'closed', 'x'), '--ref', path.join(home, 'media', 'closed', 'x', 'none.png')], 'a lighthouse', { home });
+  assert.equal(r.code, 75);
+  assert.match(r.last.error, /openrouter may not draw for this project/);
+});
