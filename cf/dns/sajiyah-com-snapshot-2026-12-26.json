@@ -1,0 +1,82 @@
+[
+  {
+    "type": "CNAME",
+    "name": "rsend.sajiyah.com",
+    "content": "rsend-euw1.forge.rmta.net",
+    "proxied": false,
+    "ttl": 300,
+    "priority": null
+  },
+  {
+    "type": "CNAME",
+    "name": "send.sajiyah.com",
+    "content": "send.forge.rmta.net",
+    "proxied": false,
+    "ttl": 300,
+    "priority": null
+  },
+  {
+    "type": "MX",
+    "name": "sajiyah.com",
+    "content": "mx2.privateemail.com",
+    "proxied": false,
+    "ttl": 300,
+    "priority": 10
+  },
+  {
+    "type": "MX",
+    "name": "sajiyah.com",
+    "content": "mx1.privateemail.com",
+    "proxied": false,
+    "ttl": 300,
+    "priority": 10
+  },
+  {
+    "type": "TXT",
+    "name": "_dmarc.sajiyah.com",
+    "content": "\"v=DMARC1; p=none; rua=mailto:hi@sajiyah.com\"",
+    "proxied": false,
+    "ttl": 300,
+    "priority": null
+  },
+  {
+    "type": "TXT",
+    "name": "privateemail._domainkey.sajiyah.com",
+    "content": "\"v=DKIM1;k=rsa;p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzRfAbaRTS2PECkPfi2YdOWOqVVTXRjnoyTg9+CUBrrjoK3Uazk+CWck3+UvjaZxRx0CEuPX5PQBVb7UikOqvcv9pEKc05+1paa/e9GQytycE6G87RowEpaW7Zh7gQimzCP3D/byrkVzbieQNajfI+wrvWBS48vvTquixvTAmmxCBeEYMOwzohW8f34z/u7\" \"0o/zIPLYPYMIPnmDuxVCLCXnyHs/mkxn4CEPU4Y7qJHRNLyzkasCKc8tJnlEilxQeoVDPPQQhk1vcUMiiLeZ5akIsULiHAprwOudqFIxceg3dayjuGZJB0NNHbHZ9MbzGA8LwyD4jmA8zPKOyTeg8B4wIDAQAB\"",
+    "proxied": false,
+    "ttl": 300,
+    "priority": null
+  },
+  {
+    "type": "TXT",
+    "name": "resend._domainkey.sajiyah.com",
+    "content": "\"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDZoCEIvh3TJPsp7ulm7A35YsrqW96Ypc62sLdGK4711Bvi4aUnMiiswkoDvU79c9LkNXVr3hM1wplEpK1kkvrqiiXC6VBh+/TVIqPx2N1WxvheHBThZDMXy2EJ2zPTGoiKnvCyfaNOumJE/dkbaxaexQdnbC58WYD0V9QZbv7l/wIDAQAB\"",
+    "proxied": false,
+    "ttl": 300,
+    "priority": null
+  },
+  {
+    "type": "TXT",
+    "name": "sajiyah.com",
+    "content": "\"v=spf1 include:spf.privateemail.com ~all\"",
+    "proxied": false,
+    "ttl": 300,
+    "priority": null
+  },
+  {
+    "type": "AAAA",
+    "name": "sajiyah.com",
+    "content": "100::",
+    "proxied": true,
+    "ttl": 1,
+    "priority": null
+  },
+  {
+    "type": "AAAA",
+    "name": "www.sajiyah.com",
+    "content": "100::",
+    "proxied": true,
+    "ttl": 1,
+    "priority": null
+  }
+]
