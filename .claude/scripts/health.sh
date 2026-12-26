@@ -324,6 +324,25 @@ if [ -f "$ENGINE_JSON" ] && command -v jq &> /dev/null; then
     fi
 fi
 
+# ── Repo skills hidden by a personal skill of the same name ──────
+# A personal skill (~/.claude/skills) wins over a repo's own, silently: the repo's steps never run.
+# An identical copy hides nothing. kun is skipped, because its skills are the source of the personal ones.
+SHADOWED=""
+for repo_skill in "$HOME"/*/.claude/skills/*/SKILL.md; do
+    [ -f "$repo_skill" ] || continue
+    shadow_repo="${repo_skill#"$HOME"/}"; shadow_repo="${shadow_repo%%/*}"
+    [ -L "$HOME/$shadow_repo" ] && continue
+    [ "$HOME/$shadow_repo" -ef "$KUN_ROOT" ] && continue
+    shadow_name=$(basename "$(dirname "$repo_skill")")
+    personal="$HOME/.claude/skills/$shadow_name/SKILL.md"
+    [ -f "$personal" ] && ! cmp -s "$repo_skill" "$personal" && SHADOWED="$SHADOWED $shadow_repo/$shadow_name"
+done
+if [ -n "$SHADOWED" ]; then
+    check warn "shadowed skills" "hidden by a personal skill of the same name, rename the repo's:$SHADOWED"
+else
+    check pass "shadowed skills" "none"
+fi
+
 # ── Build status line ────────────────────────────────────────────
 if [ $ERRORS -gt 0 ]; then
     STATUS="❌ $ERRORS errors"

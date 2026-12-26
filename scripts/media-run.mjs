@@ -32,6 +32,7 @@ import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { chromium } from 'playwright-core';
 import { quietPage } from './lib/vault-page.mjs';
+import { allowedSeats } from './lib/brand-guard.mjs';
 import { home, loadPack, log as packLog, print } from './lib/media-pack.mjs';
 import { saveAs } from './lib/media-pack.mjs';
 import seats from './media-seats/index.mjs';
@@ -149,6 +150,13 @@ try {
   process.exit(1);
 }
 const dir = path.resolve(home(a.dir));
+try {
+  // the project's brand kit may close a seat: it is left out here, so no job can fail over to it
+  a.seats = allowedSeats(a.seats, [dir, process.cwd()]);
+} catch (e) {
+  print({ status: 'refused', error: e.message });
+  process.exit(1);
+}
 const pack = loadPack(dir);
 const dest = (job) => path.resolve(dir, home(job.save));
 const parts = dir.split(path.sep).filter(Boolean);

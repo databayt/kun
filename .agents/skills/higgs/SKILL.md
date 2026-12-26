@@ -27,6 +27,9 @@ Read the renderer ladder before spending anything.
 
 ## Zero-question doctrine
 
+0. **The project's brand decides who may draw.** `brand/kit.json → renderers.allow` closes the other renderers, and the
+   scripts refuse them (`scripts/lib/brand-guard.mjs`). Work from the project's folder or `~/media/<repo>/`. For the Higgsfield
+   CLI, which has no guard, read the list yourself. A refusal is final: never move the job to another folder to pass it.
 1. **Never ask model/style/ratio/renderer** — the tables below decide. Only stop for: budget
    insufficient for the asked job, or a truly ambiguous deliverable.
 2. **No text inside generated visuals** (AI typography breaks, Arabic doubly so). Generate

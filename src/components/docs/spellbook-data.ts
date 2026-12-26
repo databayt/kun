@@ -3134,6 +3134,21 @@ export const schools: School[] = [
         depends: [],
       },
       {
+        name: "press",
+        effect:
+          "Print and e-book files — an HTML magazine or picture book becomes a press PDF with bleed, a printer's check and an EPUB",
+        order: [s("/press"), f("media-qa")],
+        steps: [
+          "Read the project's brand kit and whether its pictures may be printed",
+          "Plan the pages in fours, with the binding side",
+          "Make the PDF with bleed, then the check: size, fonts, sharpness, ink to the edge",
+          "Make the EPUB and run epubcheck",
+          "media-qa reads every page: same faces, clear fold, no writing in pictures",
+        ],
+        connects: ["carousel", "media"],
+        depends: [],
+      },
+      {
         name: "produce",
         effect:
           "The video factory — one engine, three lines (hogwarts, mkan, databayt); a request becomes a project, 14 stages chained over the existing skills, four human gates (script · look · version · publish), an approved master on the CDN video tier",

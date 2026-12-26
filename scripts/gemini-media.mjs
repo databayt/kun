@@ -35,6 +35,7 @@ import path from 'path';
 import os from 'os';
 import { fileURLToPath } from 'url';
 import { spawnSync } from 'child_process';
+import { guardRenderer } from './lib/brand-guard.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -569,4 +570,12 @@ if (!command || !commands[command]) {
   process.exit(command ? 1 : 0);
 }
 
+// cost and models only print a table; everything else sends to the API
+if (!['cost', 'models'].includes(command)) {
+  try {
+    guardRenderer('gemini-api', [args.out && path.dirname(path.resolve(String(first(args.out)))), process.cwd()]);
+  } catch (e) {
+    fail(e.message);
+  }
+}
 await commands[command](args);

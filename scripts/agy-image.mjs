@@ -34,6 +34,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { spawnSync } from 'child_process';
+import { guardRenderer } from './lib/brand-guard.mjs';
 import { home, loadPack as load, log, plan, print, saveAs } from './lib/media-pack.mjs';
 
 const BRAIN = path.join(os.homedir(), '.gemini', 'antigravity-cli', 'brain');
@@ -219,6 +220,7 @@ function render(job, { dir, note, model }) {
 let a;
 try {
   a = parseArgs(process.argv.slice(2));
+  guardRenderer('antigravity', [a.dir && home(a.dir), a.out && path.dirname(home(a.out)), process.cwd()]);
 } catch (e) {
   console.error(e.message);
   process.exit(1);

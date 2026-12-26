@@ -28,6 +28,7 @@ import fs from 'fs';
 import path from 'path';
 import { chromium } from 'playwright-core';
 import { quietPage } from './lib/vault-page.mjs';
+import { guardRenderer } from './lib/brand-guard.mjs';
 import { home, loadPack, log, lastChat, plan, print } from './lib/media-pack.mjs';
 import gemini from './media-seats/gemini.mjs';
 import { CDP } from './media-seats/common.mjs';
@@ -75,6 +76,12 @@ try {
   process.exit(1);
 }
 const dir = path.resolve(home(a.dir));
+try {
+  guardRenderer('gemini', [dir, process.cwd()]);
+} catch (e) {
+  print({ status: 'refused', error: e.message });
+  process.exit(1);
+}
 const pack = loadPack(dir);
 
 if (a.dry) {
