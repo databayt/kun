@@ -15,7 +15,7 @@ import type { ImageError, ImageMediaType, ImageRequest, ImageResponse } from "./
 import type { Env, FrontStore } from "./front";
 
 export const IMAGE_URL = "https://openrouter.ai/api/v1/images";
-export const IMAGE_MODEL = "openai/gpt-image-2.5-sunburst";
+export const IMAGE_MODEL = "openai/gpt-image-2.6-sunburst";
 /** OpenAI's table puts "high" at about $0.04 to $0.05 a picture on this model; "max" is four times that. */
 export const IMAGE_QUALITY = "high";
 export const IMAGE_TIMEOUT_MS = 150_000;

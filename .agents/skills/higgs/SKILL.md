@@ -1,7 +1,7 @@
 ---
 name: higgs
 description: Marketing photos and video — Google (Nano Banana, Veo, Omni) direct, or Higgsfield
-when_to_use: "Use when AI must GENERATE marketing images or video — ads, hero or product shots, avatar ads, a Nano Banana pack. Footage is /edit; text-bearing formats (og images, banners, cards) are /carousel. Triggers on: generate video, generate image, make an ad, promo video, hero image, product shot, mockup, lifestyle scene, moodboard, showroom asset, brand kit, nano banana, veo, omni, gemini image, run the pack, make the pictures, صورة تسويقية, وسائط."
+when_to_use: "Use when AI must GENERATE marketing images or video — ads, hero or product shots, avatar ads, a Nano Banana pack. Footage is /edit; text-bearing formats (og images, banners, cards) are /carousel. Triggers on: generate video, generate image, make an ad, promo video, hero image, product shot, mockup, lifestyle scene, moodboard, showroom asset, brand kit, nano banana, veo, omni, gemini image, gpt image, chatgpt image, run the pack, make the pictures, صورة تسويقية, وسائط."
 argument-hint: "[recipe|prompt] [--url <ref>] [--count N] [--premium] [--ratio 16:9]"
 lane: build
 effort: medium
@@ -46,6 +46,20 @@ Read the renderer ladder before spending anything.
 6. Video costs 8–40× an image on either renderer — iterate composition as a cheap image
    first, then animate the winning frame (`--start-image` on both).
 7. **Register every keeper** (below) so the showroom files it and the next job can reuse it.
+
+## GPT Image 2.6 — ask and get the file back
+
+For "have ChatGPT draw it" or "GPT Image 2.6", when the result is needed in this session (yours or a delegated agent's):
+
+```bash
+echo "<the whole prompt>" | node ~/kun/scripts/picture.mjs --ratio 16:9 --out <dir>
+```
+
+The last line is JSON with the `file`; read it, look at it, use it. It goes through the Hub to OpenRouter
+(`openai/gpt-image-2.6-sunburst`), takes about a minute, costs about $0.056, and counts against the team's
+$20 a month and the person's 10 a day (D-20261226-openrouter-image-cap). Public or own material only.
+Draw one, look, then decide on a second; never a loop or a pack. Exit 75 = the lane said no: say why, do not retry.
+The free ChatGPT seat is `node ~/kun/scripts/bus/image.mjs --seat chatgpt --out <dir>`; it cannot choose the model.
 
 ## Renderer ladder — pick before you spend
 

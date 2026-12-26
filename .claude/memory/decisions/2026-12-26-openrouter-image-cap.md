@@ -27,3 +27,10 @@ teammate has made a picture.
 
 **Alternatives rejected.** A key per person (accounts and money for each); ChatGPT Plus (one seat,
 hand use); higher caps before a month of data.
+
+## Amendment, 2026-12-26: agents may use it, on GPT Image 2.6
+
+Asked by the founder ("I can use it, or I can delegate to it"). Claude sessions and the agents they spawn may draw
+through `scripts/picture.mjs`, which calls the Hub route. The same $20 month and 10 a day per person bound it.
+Unchanged: the Kun app's agent bus, packs, `media-run` and unattended loops cannot pick the paid lane.
+The model is `openai/gpt-image-2.6-sunburst` (same token price as 2.5; one test picture $0.053).

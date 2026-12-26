@@ -84,7 +84,7 @@ A command starts the message. Type `/` for the list, and go on typing to filter 
 
 ### Pictures through the Hub
 
-The Hub also makes pictures, for any computer: `POST /api/machine/image` with the machine's token and `{ "prompt", "ratio"? }` returns one picture as base64. The OpenRouter key stays on the server, and the model is `openai/gpt-image-2.5-sunburst` unless `OPENROUTER_IMAGE_MODEL` says otherwise. The team shares $20 a month, card fee included (decision D-20261226-openrouter-image-cap), and each person has 10 pictures a day. Do not put client records or a private department's work in a prompt. The `/image` command above still uses the web seats.
+The Hub also makes pictures, for any computer: `POST /api/machine/image` with the machine's token and `{ "prompt", "ratio"? }` returns one picture as base64. The OpenRouter key stays on the server, and the model is `openai/gpt-image-2.6-sunburst` unless `OPENROUTER_IMAGE_MODEL` says otherwise. The team shares $20 a month, card fee included (decision D-20261226-openrouter-image-cap), and each person has 10 pictures a day. Do not put client records or a private department's work in a prompt. In the app, `/image openrouter` draws this way. From Claude Code (you, or an agent you delegate to): `echo "<prompt>" | node ~/kun/scripts/picture.mjs --ratio 16:9 --out <dir>`. Agent pictures count against your 10 a day.
 
 | Answer | Meaning |
 | --- | --- |
