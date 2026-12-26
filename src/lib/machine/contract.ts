@@ -1271,3 +1271,40 @@ export interface WordsResponse {
   words: { w: string; kind: WordKind; also?: string[] }[];
   at: string;
 }
+
+// ---- pictures through OpenRouter (kun#613) -------------------------------------------------------------
+// POST /api/machine/image: a prompt in, one picture out. The key, the model and the cap are the server's
+// (D-20261226-openrouter-image-cap). A picture can take minutes: the app's own timeout must be longer than
+// the server's (IMAGE_TIMEOUT_MS in image.ts, 150 s).
+
+export const IMAGE_PROMPT_MAX = 8000;
+export const IMAGE_RATIOS = ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9"] as const;
+export type ImageRatio = (typeof IMAGE_RATIOS)[number];
+
+export const imageRequestSchema = z.object({
+  prompt: z
+    .string()
+    .min(1)
+    .max(IMAGE_PROMPT_MAX)
+    .refine((t) => t.trim().length > 0),
+  ratio: z.enum(IMAGE_RATIOS).optional(),
+});
+export type ImageRequest = z.infer<typeof imageRequestSchema>;
+
+export type ImageMediaType = "image/png" | "image/jpeg" | "image/webp";
+
+/** 200. */
+export interface ImageResponse {
+  ok: true;
+  b64: string;
+  mediaType: ImageMediaType;
+  model: string;
+  /** Card fee included: what this picture counted against the month. */
+  costMicroUsd: number;
+}
+
+/** bad_request 400 · cap 429 (month spent) · daily 429 (person's limit) · refused 422 · unavailable 503 · failed 502. */
+export type ImageError = "bad_request" | "cap" | "daily" | "refused" | "unavailable" | "failed";
+export interface ImageFailure {
+  error: ImageError;
+}

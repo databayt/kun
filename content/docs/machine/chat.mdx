@@ -82,6 +82,18 @@ A command starts the message. Type `/` for the list, and go on typing to filter 
 | `/status` | What is ready, and why the rest is not |
 | `/new`, `/help` | A new chat; the list |
 
+### Pictures through the Hub
+
+The Hub also makes pictures, for any computer: `POST /api/machine/image` with the machine's token and `{ "prompt", "ratio"? }` returns one picture as base64. The OpenRouter key stays on the server, and the model is `openai/gpt-image-2.5-sunburst` unless `OPENROUTER_IMAGE_MODEL` says otherwise. The team shares $20 a month, card fee included (decision D-20261226-openrouter-image-cap), and each person has 10 pictures a day. Do not put client records or a private department's work in a prompt. The `/image` command above still uses the web seats.
+
+| Answer | Meaning |
+| --- | --- |
+| 400 `bad_request` | The prompt is empty or over 8,000 characters, or the ratio is not one of `1:1` `16:9` `9:16` `4:3` `3:4` `3:2` `2:3` `21:9` |
+| 422 `refused` | The provider rejected the prompt |
+| 429 `cap` / `daily` | The month is spent / your 10 for today are used |
+| 502 `failed` | No picture came back |
+| 503 `unavailable` | No key on the server, or the spend record cannot be reached |
+
 ### The model list
 
 `/model`, then **Enter**, opens a numbered list under the box, as in Claude Code. The tick marks the model in use.
