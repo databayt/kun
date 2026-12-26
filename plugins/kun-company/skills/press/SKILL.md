@@ -1,7 +1,7 @@
 ---
 name: press
 description: Print and e-book files — an HTML magazine or picture book becomes a press PDF with bleed, a printer's check and an EPUB
-when_to_use: "Use when pages must leave the screen — a magazine, picture book or booklet set for a printer (bleed, trim, binding side, pages in fours) or turned into a fixed-layout e-book. Not /carousel (social slides), /convert (files to Markdown) or /higgs (making the pictures). Triggers on: press, print-ready, bleed, trim size, saddle stitch, flatplan, send to the printer, magazine pdf, epub, ebook, مطبعة, ملف الطباعة, مجلة للطباعة, كتاب إلكتروني."
+when_to_use: "Use when a magazine or picture book goes to a printer or becomes an e-book. Not /carousel (social slides) or /convert. Triggers on: press, print-ready, bleed, magazine pdf, epub, ebook, مطبعة, ملف الطباعة, كتاب إلكتروني."
 argument-hint: "plan|pdf|check|epub <file> [--trim 200x275] [--bleed 3] [--binding rtl]"
 lane: build
 effort: medium

@@ -10,6 +10,9 @@ effort: high
 
 # Deploy — the production cycle
 
+**First: does this repo have its own?** When its `AGENTS.md` or `CLAUDE.md` names a skill for deploying, run that one and stop
+here. It holds checks this one does not know.
+
 "Deploy" means the **whole cycle**, and it ends with a real login on the live hostname, not with
 an exit code. Since 2026-09-07 the databayt products run on **Cloudflare Workers + Containers**;
 every Vercel hostname on the databayt accounts answers HTTP 402. Vercel's env storage still
