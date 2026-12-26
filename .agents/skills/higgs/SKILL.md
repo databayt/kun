@@ -59,6 +59,7 @@ The last line is JSON with the `file`; read it, look at it, use it. It goes thro
 (`openai/gpt-image-2.6-sunburst`), takes about a minute, costs about $0.056, and counts against the team's
 $20 a month and the person's 10 a day (D-20261226-openrouter-image-cap). Public or own material only.
 Draw one, look, then decide on a second; never a loop or a pack. Exit 75 = the lane said no: say why, do not retry.
+A project's kit must name `openrouter` for this lane: `chatgpt` there is the web seat only, with its own terms.
 The free ChatGPT seat is `node ~/kun/scripts/bus/image.mjs --seat chatgpt --out <dir>`; it cannot choose the model.
 
 ## Renderer ladder — pick before you spend
@@ -69,7 +70,7 @@ can do the job. Paid rungs stay documented below but are **off** until a funded 
 | #   | Rung                                                                                                                             | Use it for                                                                                               | Cost                                                                         |
 | --- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | 0   | **Library**: `node scripts/higgs-library.mjs lookup …`                                                                           | Anything we already own                                                                                  | 0                                                                            |
-| ½   | **Gemini app** in the session vault: `node scripts/gemini-web.mjs <pack>` | Nano Banana stills and photo remakes with up to 10 reference images; whole packs (see Pack mode) | 0 — his plan's image cap per window |
+| ½   | **Gemini app** in the session vault: `node scripts/gemini-web.mjs <pack>`                                                        | Nano Banana stills and photo remakes with up to 10 reference images; whole packs (see Pack mode)         | 0 — his plan's image cap per window                                          |
 | 1   | **Adobe for creativity** (plugin; enable per media session: `claude plugin enable adobe-for-creativity@claude-plugins-official`) | Retouching, background removal, Gen Expand, Firefly stills, resizing photos and video, Express templates | Free tier; free Adobe ID for Gen Expand and video                            |
 | 2   | **Canva** (plugin `canva`, on)                                                                                                   | Designs carrying copy, brand check, resizing to the 13 sizes in `taxonomy.ts`                            | Free account (bulk autofill needs Enterprise)                                |
 | 3   | **Claude Design** (`claude-design` MCP, after `/design-login`)                                                                   | One-pagers, decks, marketing collateral, prototypes                                                      | Included in Max                                                              |
@@ -124,13 +125,13 @@ and as his way to make one himself.
 
 Known failures and what the runner does about them (learned on the TCC menu, 2026-12-02):
 
-| Failure | Sign | What happens |
-| --- | --- | --- |
-| Chrome saves the render to ~/Downloads, Playwright's copy is gone | `download.saveAs: ENOENT` | runner takes `~/Downloads/<suggested name>` (kun#218); old runs: copy `Gemini_Generated_Image_*.jpeg` from ~/Downloads by hand |
-| Plan cap | `Limit reached. Resets 3:02 PM` | exit 2; resume after the printed time, not a guess |
-| Screen locked | jobs hang, nothing renders | wait for unlock (`ioreg -n Root -d1 \| grep IOConsoleLocked`) before a run |
-| Low memory / swap | the background loop dies silently | check swap before a long run; a dead task leaves no output |
-| Session ends | the scheduled wait dies with it | re-arm it at the next session |
+| Failure                                                           | Sign                              | What happens                                                                                                                   |
+| ----------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Chrome saves the render to ~/Downloads, Playwright's copy is gone | `download.saveAs: ENOENT`         | runner takes `~/Downloads/<suggested name>` (kun#218); old runs: copy `Gemini_Generated_Image_*.jpeg` from ~/Downloads by hand |
+| Plan cap                                                          | `Limit reached. Resets 3:02 PM`   | exit 2; resume after the printed time, not a guess                                                                             |
+| Screen locked                                                     | jobs hang, nothing renders        | wait for unlock (`ioreg -n Root -d1 \| grep IOConsoleLocked`) before a run                                                     |
+| Low memory / swap                                                 | the background loop dies silently | check swap before a long run; a dead task leaves no output                                                                     |
+| Session ends                                                      | the scheduled wait dies with it   | re-arm it at the next session                                                                                                  |
 
 Limits: his plan's image cap per window (~9 images on 2026-11-07, reset after ~75 min) · one picture at
 a time, at a person's pace · Mac-local, never behind a server or a public endpoint (it is a personal

@@ -7,7 +7,7 @@ import path from 'path';
 import { run } from './picture.mjs';
 
 const out = () => fs.mkdtempSync(path.join(os.tmpdir(), 'picture-'));
-async function go(answer, argv = ['--out', out()], prompt = 'a lighthouse') {
+async function go(answer, argv = ['--out', out()], prompt = 'a lighthouse', more = {}) {
   const said = [];
   const calls = [];
   const code = await run(argv, {
@@ -15,6 +15,9 @@ async function go(answer, argv = ['--out', out()], prompt = 'a lighthouse') {
     fetch: async (url, init) => (calls.push({ url, init }), answer()),
     stdin: () => prompt,
     print: (s) => said.push(JSON.parse(s)),
+    // a scratch folder has no brand kit, so the tests do not depend on where they are started
+    cwd: os.tmpdir(),
+    ...more,
   });
   return { code, calls, last: said.at(-1) };
 }
@@ -44,4 +47,28 @@ test('a secret never leaves the computer', async () => {
   const r = await go(ok, ['--out', out()], `draw sk-or-v1-${'a'.repeat(64)}`);
   assert.equal(r.code, 1);
   assert.equal(r.calls.length, 0);
+});
+
+test("a project's brand kit decides, before anything is read or sent", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'picture-home-'));
+  const repo = (name, allow) => {
+    fs.mkdirSync(path.join(home, name, '.git'), { recursive: true });
+    fs.mkdirSync(path.join(home, name, 'brand'), { recursive: true });
+    fs.writeFileSync(path.join(home, name, 'brand', 'kit.json'), JSON.stringify({ renderers: { allow, why: 'Its own rule.' } }));
+  };
+  repo('closed', ['chatgpt']);
+  repo('open', ['chatgpt', 'openrouter']);
+  // the web seat's yes is not the paid lane's: another door, other terms
+  const no = await go(ok, ['--out', path.join(home, 'media', 'closed', 'x')], 'a lighthouse', { home });
+  assert.equal(no.code, 75);
+  assert.match(no.last.error, /openrouter may not draw for this project.*Its own rule/);
+  assert.equal(no.calls.length, 0);
+  assert.equal(fs.existsSync(path.join(home, 'media', 'closed', 'x')), false);
+  // started inside the project, with a scratch folder to write to
+  const inside = await go(ok, ['--out', out()], 'a lighthouse', { home, cwd: path.join(home, 'closed') });
+  assert.equal(inside.code, 75);
+  assert.equal(inside.calls.length, 0);
+  const yes = await go(ok, ['--out', path.join(home, 'media', 'open', 'x')], 'a lighthouse', { home });
+  assert.equal(yes.code, 0);
+  assert.equal(yes.calls.length, 1);
 });

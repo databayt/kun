@@ -28,7 +28,7 @@ symlinkSync(path.join(home, 'bookhouse'), path.join(home, 'oldname'));
 const at = (...p) => path.join(home, ...p);
 
 test('a project with a rule refuses the others and says why', () => {
-  for (const r of ['gemini', 'gemini-api', 'antigravity', 'higgsfield']) assert.throws(() => guardRenderer(r, [at('bookhouse', 'src')], home), /may not draw.*allows chatgpt.*Its own rule/);
+  for (const r of ['gemini', 'gemini-api', 'antigravity', 'higgsfield', 'openrouter']) assert.throws(() => guardRenderer(r, [at('bookhouse', 'src')], home), /may not draw.*allows chatgpt.*Its own rule/);
   guardRenderer('chatgpt', [at('bookhouse', 'src')], home);
 });
 

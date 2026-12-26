@@ -9,6 +9,8 @@
  * The last line is one JSON: {"ok":true,"file":"/abs/picture.png","model":"…","costUsd":0.056}
  * or {"ok":false,"error":"…"}. Exit 0 a picture · 1 failed · 75 the lane said no (cap, daily, unavailable, sign-in).
  * The free seats are scripts/bus/image.mjs --seat chatgpt|gemini. Env: KUN_HUB_URL, KUN_MACHINE_TOKEN.
+ * A project whose brand/kit.json does not allow `openrouter` is refused (exit 75) before anything is sent:
+ * the project is the one --out sits in, then the folder the command began in (scripts/lib/brand-guard.mjs).
  */
 
 import fs from 'fs';
@@ -16,6 +18,7 @@ import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { pathToFileURL } from 'url';
+import { guardRenderer } from './lib/brand-guard.mjs';
 import { guardPrompt, Refused } from './web/ask-lib.mjs';
 
 const RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'];
@@ -41,7 +44,7 @@ function machineToken(env) {
   }
 }
 
-export async function run(argv, { env = process.env, fetch: send = fetch, stdin = () => fs.readFileSync(0, 'utf8'), print = (s) => console.log(s) } = {}) {
+export async function run(argv, { env = process.env, fetch: send = fetch, stdin = () => fs.readFileSync(0, 'utf8'), print = (s) => console.log(s), cwd = process.cwd(), home } = {}) {
   const done = (code, body) => (print(JSON.stringify(body)), code);
   const a = {};
   for (let i = 0; i < argv.length; i += 2) {
@@ -50,6 +53,12 @@ export async function run(argv, { env = process.env, fetch: send = fetch, stdin 
   }
   if (!a.out) return done(1, { ok: false, error: '--out is required' });
   if (a.ratio && !RATIOS.includes(a.ratio)) return done(1, { ok: false, error: `ratio "${a.ratio}" is not one of ${RATIOS.join(' ')}` });
+  // The project's own rule comes first: a no here is final, and nothing has been read or sent yet.
+  try {
+    guardRenderer('openrouter', [path.resolve(a.out), cwd], home);
+  } catch (e) {
+    return done(75, { ok: false, error: e.message });
+  }
   const prompt = String(stdin()).trim();
   if (!prompt) return done(1, { ok: false, error: 'empty prompt' });
   try {

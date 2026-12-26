@@ -15,8 +15,11 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-/** Every tool that can draw or film. A kit that names another word is refused, so a typing mistake never opens a door. */
-export const RENDERERS = ['chatgpt', 'gemini', 'antigravity', 'gemini-api', 'higgsfield'];
+/**
+ * Every tool that can draw or film. A kit that names another word is refused, so a typing mistake never opens a door.
+ * `chatgpt` is the signed-in web seat; `openrouter` is the Hub's paid lane (scripts/picture.mjs), an API and another set of terms.
+ */
+export const RENDERERS = ['chatgpt', 'gemini', 'antigravity', 'gemini-api', 'higgsfield', 'openrouter'];
 
 const real = (p) => {
   // the folder may not exist yet: resolve the part that does
