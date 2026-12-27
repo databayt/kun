@@ -3019,7 +3019,7 @@
         },
         {
           "name": "report",
-          "effect": "List the open user reports, let a human take or reject each, fix the accepted ones",
+          "effect": "List the open user reports, take or reject each, fix the accepted ones",
           "order": [
             {
               "type": "familiar",

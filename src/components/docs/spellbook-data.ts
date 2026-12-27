@@ -1459,7 +1459,7 @@ export const schools: School[] = [
       {
         name: "report",
         effect:
-          "List the open user reports, let a human take or reject each, fix the accepted ones",
+          "List the open user reports, take or reject each, fix the accepted ones",
         order: [
           f("report"),
           f("quality"),

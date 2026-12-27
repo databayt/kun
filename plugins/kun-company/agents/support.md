@@ -41,7 +41,7 @@ Autopilot scope: read the groups, diagnose read-only, draft the reply, record th
 
 | Item | Use it when |
 | --- | --- |
-| skill:report → `/report` | Open `report`-labeled issues: Abdout takes or rejects each; fix only accepted ones. |
+| skill:report → `/report` | Open `report`-labeled issues: Claude takes or rejects in the five product repos, Abdout in the rest; fix only accepted ones. |
 | skill:incident → `/incident` | Production is broken: classify P0-P3, diagnose, fix or roll back, verify, postmortem on the issue. |
 | skill:domains → `/domains` | A domain or company inbox: expiry, renewal, DNS, DMARC/SPF, bouncing mail. |
 | skill:monitor → `/monitor` | One sweep of deploys, uptime and spend across the products; red goes to `/incident`. |

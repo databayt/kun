@@ -294,12 +294,14 @@ of every release) finishes it or puts the old image back, but never over a deplo
 **To stop it:** the Pause button in the app. The loop also pauses itself after a rollback, and after
 a person overturns two of its decisions in seven days. Only a person resumes it.
 
-## The human gate
+## Who decides
 
-**Everything the loop does not own is listed, and Abdout chooses.**
+**In hogwarts, mkan, kun, machine (the Kun app) and sajiyah, Claude takes or rejects each report itself when
+someone says `report`, and fixes what it took** (since 2026-12-27, databayt/kun#614). It holds what needs a
+schema, access, money or a change of direction. In any other repo Abdout chooses from the table.
 
 ```
-report                # list the whole org queue, then take / reject
+report                # list the whole org queue, decide, fix
 report hogwarts       # one repo
 report hogwarts#382   # skip the list — treat as accepted and fix it
 report --status       # the table only
@@ -360,14 +362,14 @@ Every Claude Code session in a databayt repo runs `~/.claude/hooks/session-start
 (canonical copy `kun/.claude/hooks/`, wired in `.claude/settings.json`). One search call, one compact table:
 
 ```
-📋 Open reports: 5 (0 accepted, 0 from the team). Say "report" to take or reject them.
+📋 Open reports: 5 (0 accepted, 0 from the team). Say "report" to decide and fix them.
    kun#108        needs-human     111d  i got stuck in 4/8 step, also read whole terminal…
    hogwarts#382   low-confidence   59d  in the student drop down list not all the students appears
 ```
 
 The list never starts the agent. The policy lives in `~/.claude/rules/session-start.md`.
 
-**Why a human gate (since 2026-09-13).** The buckets used to be verdicts. But AI triage never ran in production — there is no API-key spend under the subscription-only billing posture — so every real report was scored on reporter and content signals alone, and the "auto-fix" bucket was unreachable. The pipeline still scores every submission and kills junk before an issue exists, but the score now only orders the list. The unattended loop does not bring the buckets back: it asks for a failing test.
+**Why the score does not decide (since 2026-09-13).** The buckets used to be verdicts. But AI triage never ran in production — there is no API-key spend under the subscription-only billing posture — so every real report was scored on reporter and content signals alone, and the "auto-fix" bucket was unreachable. The pipeline still scores every submission and kills junk before an issue exists, but the score now only orders the list. The unattended loop does not bring the buckets back: it asks for a failing test.
 
 ## Scheduled Trigger (Paused)
 
@@ -393,7 +395,7 @@ GitHub issue (report + lane label, `team` when a teammate filed it)
     ↓
 Next Claude Code session → hook lists the queue
     ↓
-Abdout says "report" → table → take / reject → `accepted` label / closed not planned
+Someone says "report" → table → take / reject → `accepted` label / closed not planned
     ↓
 Agent: READ → LOCATE → CONTEXT → VALIDATE → FIX → BUILD → PUSH
     ↓

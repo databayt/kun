@@ -2,9 +2,9 @@
 # SessionStart hook — surface the open report-an-issue queue across databayt repos.
 #
 # Policy (~/.claude/rules/session-start.md, canonical kun/.claude/rules-global/):
-#   the hook LISTS, the human CHOOSES. Nothing here is auto-processed. Only
-#   issues carrying `accepted` (Abdout took it) or a genuine `verified-report`
-#   are fair game for the report agent — and only when someone says `report`.
+#   the hook LISTS. Nothing here is auto-processed: work starts when someone says
+#   `report`. Then Claude decides in hogwarts, mkan, kun, machine and sajiyah
+#   (kun#614), and Abdout chooses in every other repo.
 #
 # One GitHub search call for the whole org (was 20 `gh issue list` calls per
 # session start, ~10s). Prints a compact table on stdout so it lands in the
@@ -57,7 +57,7 @@ total=$(printf '%s\n' "$rows" | wc -l | tr -d ' ')
 accepted=$(printf '%s\n' "$rows" | awk -F'\t' '$2=="accepted"' | wc -l | tr -d ' ')
 team=$(printf '%s\n' "$rows" | awk -F'\t' '$2=="team"' | wc -l | tr -d ' ')
 
-printf '📋 Open reports: %s (%s accepted, %s from the team). Say "report" to take or reject them.\n' \
+printf '📋 Open reports: %s (%s accepted, %s from the team). Say "report" to decide and fix them.\n' \
   "$total" "$accepted" "$team"
 printf '%s\n' "$rows" | head -12 | awk -F'\t' '{ printf "   %-14s %-14s %5s  %s\n", $1, $2, $3, $4 }'
 if [ "$total" -gt 12 ]; then

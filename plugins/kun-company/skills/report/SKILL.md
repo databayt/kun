@@ -1,16 +1,18 @@
 ---
 name: report
 description: Triage and fix the open user reports across databayt repos
-when_to_use: "Use when the open `report`-labeled issues need a human decision or a fix — Abdout takes or rejects each from one table, accepted ones get fixed. Distinct from /qa (block-wide QA), /check (pre-ship gate) and /issue (file a new issue). Triggers on: report, reports, fix reports, list the reports, show the reports, what did the team report, the team reported, Ali reported, open issues from the dialog, take/reject the reports, verified-report queue, البلاغات, بلاغات الفريق, المشاكل المبلغ عنها, أصلح البلاغات."
+when_to_use: "Use when the open `report`-labeled issues need a decision or a fix — in hogwarts, mkan, kun, machine and sajiyah Claude takes or rejects each itself and fixes what it took; in other repos Abdout chooses. Distinct from /qa (block-wide QA), /check (pre-ship gate) and /issue (file a new issue). Triggers on: report, reports, fix reports, list the reports, show the reports, what did the team report, the team reported, Ali reported, open issues from the dialog, take/reject the reports, verified-report queue, البلاغات, بلاغات الفريق, المشاكل المبلغ عنها, أصلح البلاغات."
 argument-hint: "[--status | <repo> | <repo>#N | take 1,3 reject 2]"
 lane: build
 effort: medium
 ---
 
-# Report — list, choose, fix
+# Report — list, decide, fix
 
 The dialog on every page files a GitHub issue labeled `report`. This skill is the
-other half: **it lists them, Abdout chooses, the agent fixes what he took.** The scoring
+other half: **it lists them, decides, and fixes what was taken.** Since 2026-12-27 (Abdout,
+databayt/kun#614) Claude decides by itself in the **five**: `hogwarts`, `mkan`, `kun`, `machine`
+(the Kun app) and `sajiyah`. In any other repo Abdout chooses from the table. The scoring
 pipeline's buckets order the list and kill junk before an issue exists; they are not verdicts.
 
 In the repos that `.claude/reports.json` names, the unattended loop (`scripts/reports/`, databayt/kun#373)
@@ -20,7 +22,7 @@ and the repos it does not own. An issue with a file in `~/.claude/state/reports/
 
 ## Usage
 
-- `report` / "list the reports" — LIST the whole org queue, then CHOOSE
+- `report` / "list the reports" — LIST the whole org queue, then DECIDE
 - `report hogwarts` — only `databayt/hogwarts`
 - `report hogwarts#42` — skip the list; treat #42 as accepted and FIX it
 - `report --status` — the table only, no questions
@@ -54,9 +56,28 @@ the decision surface, so keep titles whole and pages short (host + path).
 
 If `--status`, stop here.
 
-## 2. CHOOSE — the human gate
+## 2. DECIDE
 
-- **Never decide for him.** Present the table and ask which to take and which to reject.
+**In the five, decide without asking.** Read the body, the page and the code, then:
+
+- **take** — a real defect, or a small, clear change to how something looks or reads, asked for by a
+  signed-in person. The fix stays inside what the report names.
+- **already fixed** — a commit after the report did it: check it on the live site, comment the evidence, add
+  `status:review`. Write no code.
+- **reject** — random typing, a test, spam, or words that name nothing to change. Never reject a readable report
+  from a signed-in person because it is hard: hold it.
+- **hold** — needs schema, auth, permissions, money, a migration, someone's private data or a change of product
+  direction; reopens something a repo's decisions settle; or two readings lead to different work. Comment the
+  question, add `needs-human`, and name it in the final message.
+
+Show the table with the verdicts, then go on to APPLY and FIX in the same turn. Work `accepted` ones that wait
+too, but not one with `status:review`, `status:in-progress` or a loop work file. Several sessions run at once:
+add `status:in-progress` before the first edit. Taking a report changes nothing about shipping: each repo's own
+deploy rules and windows still hold.
+
+**In any other repo the human gate stands:**
+
+- Never decide for him. Present the table and ask which to take and which to reject.
 - Up to 4 rows: `AskUserQuestion` (multiSelect) "Which reports do you want fixed?", then
   one more for rejects. More than 4: ask in prose — "reply with the numbers to take and
   the numbers to reject, e.g. `take 1,3 reject 2`". AskUserQuestion caps at 4 options.
@@ -70,11 +91,12 @@ Labels may not exist in every repo yet; create before adding (idempotent):
 
 ```bash
 gh label create accepted --repo databayt/<repo> --color 0e8a16 --force \
-  --description "Accepted by a human for the auto-fix lane"
+  --description "Taken: a person or Claude decided to fix it"
 ```
 
 - **take** → `gh issue edit N --repo databayt/<repo> --add-label accepted`, plus a
-  one-line comment: "Accepted by <who> — queued for fix."
+  one-line comment: "Accepted by <who> — queued for fix." When Claude decided, <who> is "Claude, on Abdout's
+  standing instruction": never sign a decision with his name that he did not make. The same for a reject.
   Then make the issue ledger-ready (databayt/kun#214): it must carry `P#`, `type:bug`, `dept:<d>`,
   `rate:<n>` (default 2) and `for:<kun login>` (who fixes it: the one running this, else the report's
   department lead from `departments/team.json`). Add what is missing with
