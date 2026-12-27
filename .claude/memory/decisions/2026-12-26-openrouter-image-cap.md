@@ -31,6 +31,10 @@ hand use); higher caps before a month of data.
 ## Amendment, 2026-12-26: agents may use it, on GPT Image 2.6
 
 Asked by the founder ("I can use it, or I can delegate to it"). Claude sessions and the agents they spawn may draw
-through `scripts/picture.mjs`, which calls the Hub route. The same $20 month and 10 a day per person bound it.
+through `scripts/picture.mjs`, which calls the Hub route. The same $20 month and 10 a day per person bound it (60 since 2026-12-27, below).
 Unchanged: the Kun app's agent bus, packs, `media-run` and unattended loops cannot pick the paid lane.
 The model is `openai/gpt-image-2.6-sunburst` (same token price as 2.5; one test picture $0.053).
+
+## 2026-12-27 · The daily limit is 60 pictures per person
+
+Abdout: "raise it", to draw a story's page pictures in one go. 10 a day became 60 for everyone on the team. The $20 month is unchanged and is what bounds the money.

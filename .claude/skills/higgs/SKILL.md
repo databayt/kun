@@ -57,7 +57,7 @@ echo "<the whole prompt>" | node ~/kun/scripts/picture.mjs --ratio 16:9 --out <d
 
 The last line is JSON with the `file`; read it, look at it, use it. It goes through the Hub to OpenRouter
 (`openai/gpt-image-2.6-sunburst`), takes about a minute, costs about $0.056, and counts against the team's
-$20 a month and the person's 10 a day (D-20261226-openrouter-image-cap). Public or own material only.
+$20 a month and the person's 60 a day (D-20261226-openrouter-image-cap). Public or own material only.
 Draw one, look, then decide on a second; never a loop or a pack. Exit 75 = the lane said no: say why, do not retry.
 A project's kit must name `openrouter` for this lane: `chatgpt` there is the web seat only, with its own terms.
 The free ChatGPT seat is `node ~/kun/scripts/bus/image.mjs --seat chatgpt --out <dir>`; it cannot choose the model.
