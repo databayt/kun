@@ -77,7 +77,7 @@ export default async function DocsPage(props: {
         <div className="h-(--top-spacing) shrink-0" />
         <div
           dir={rtl ? "rtl" : undefined}
-          className={`mx-auto flex w-full max-w-2xl min-w-0 flex-1 flex-col gap-8 py-6 text-neutral-800 lg:py-8 dark:text-neutral-300${
+          className={`mx-auto flex w-full max-w-2xl min-w-0 flex-1 flex-col gap-8 py-6 text-foreground/85 lg:py-8 ${
             // Code stays left to right inside an Arabic page: a path keeps its leading dot in place.
             rtl ? " [&_code]:[direction:ltr] [&_code]:[unicode-bidi:isolate] [&_pre]:[direction:ltr] [&_pre]:text-left" : ""
           }`}
