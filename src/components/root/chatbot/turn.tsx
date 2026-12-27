@@ -36,9 +36,16 @@ export const PastAgentTurn = memo(function PastAgentTurn({ text }: { text: strin
 /** An internal path the model may link to — never an external or protocol-relative URL. */
 const SAFE_PATH = /^\/(?!\/)[\w\-./?=&%#]*$/
 
-/** `**bold**` and `[label](/internal/path)` inside a line; everything else stays text (no HTML is ever parsed). */
+/** `**bold**`, `` `code` `` and `[label](/internal/path)` inside a line; everything else stays text (no HTML is ever parsed). */
 function inline(line: string) {
-  return line.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g).map((part, i) => {
+  return line.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g).map((part, i) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={i} dir="ltr" className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">
+          {part.slice(1, -1)}
+        </code>
+      )
+    }
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
         <strong key={i} className="font-semibold">
@@ -132,7 +139,7 @@ export function TurnActions({
   const { t } = useChatText()
   const [copied, setCopied] = useState(false)
   const [vote, setVote] = useState<"good" | "bad" | null>(initial)
-  const plain = text.replace(/\*\*/g, "").replace(/^#{1,4}\s+/gm, "")
+  const plain = text.replace(/\*\*|`/g, "").replace(/^#{1,4}\s+/gm, "")
 
   const mark = (next: "good" | "bad" | null) => {
     setVote(next)

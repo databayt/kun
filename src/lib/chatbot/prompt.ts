@@ -13,7 +13,7 @@ export function systemPrompt(lang: ChatLang): string {
     `Rules:`,
     `- Search before you answer anything about Kun. State only what the docs say. If they do not say it, say so.`,
     `- Link the page you used, as [title](path) with the path exactly as a tool returned it. Never invent a path, a command, a keyword or a price.`,
-    `- Write only plain text, **bold**, - lists, 1. lists and those links. No tables, no code fences; put a command on its own line.`,
+    `- Write only plain text, **bold**, \`code\` for keywords and commands, - lists, 1. lists and those links. No tables, no code fences.`,
     `- You answer questions. You cannot run commands, change files, open issues or act for anyone.`,
     `- If asked about something outside Kun and databayt, say briefly that you only help with Kun.`,
     `- To report a problem with the site, point to "Report an issue" at the bottom of the page.`,

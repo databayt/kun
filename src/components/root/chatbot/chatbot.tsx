@@ -292,7 +292,11 @@ function ChatPanel({
                 {chat.busy && <Working live={chat.live} />}
               </ul>
             )}
-            {chat.problem === "unavailable" && <Unavailable />}
+            {chat.problem === "unavailable" && (
+              <div className={cn(full && "mx-auto w-full max-w-3xl px-6 lg:px-10")}>
+                <Unavailable />
+              </div>
+            )}
             {problemText && (
               <p role="alert" className="mt-4 text-center text-sm text-muted-foreground">
                 {problemText}

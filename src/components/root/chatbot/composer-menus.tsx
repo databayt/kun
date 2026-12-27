@@ -5,13 +5,16 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { Check, Download, FileText, Globe, Minimize2, Plus, Settings, SquarePen, WandSparkles } from "lucide-react"
 
+import { fontRubik, fontSans } from "@/components/atom/fonts"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
 import { useChatText } from "./use-chat-text"
 
 const row = "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-start text-[15px] transition-colors hover:bg-muted"
-const panel = "z-[10001] w-64 max-w-[calc(100vw-2rem)] rounded-2xl p-1.5"
+// Portaled to <body>, outside the [lang] wrapper, so the popovers set the page's font themselves.
+const panel = (locale: "ar" | "en") =>
+  cn("z-[10001] w-64 max-w-[calc(100vw-2rem)] rounded-2xl p-1.5", locale === "ar" ? fontRubik.className : fontSans.className)
 const iconBtn = "flex size-10 shrink-0 items-center justify-center rounded-full transition-colors"
 
 /** Kun's `+`: a popover of honest actions. It rotates 45 degrees while open. */
@@ -40,7 +43,7 @@ export function PlusMenu({ onInsert }: { onInsert: (text: string) => void }) {
         sideOffset={14}
         collisionPadding={16}
         dir={dir}
-        className={panel}
+        className={panel(locale)}
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
         {page && (
@@ -118,7 +121,7 @@ export function SettingsMenu({ onNewChat, onExitFull }: { onNewChat: () => void;
         sideOffset={14}
         collisionPadding={16}
         dir={dir}
-        className={panel}
+        className={panel(locale)}
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
         <p className="flex items-center gap-2.5 px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">
