@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/template/site-header"
 import { SiteFooter } from "@/components/template/site-footer"
+import { Chatbot } from "@/components/root/chatbot/chatbot"
 import { type Locale } from "@/components/local/config"
 
 export default async function RootLayout({
@@ -17,6 +18,7 @@ export default async function RootLayout({
       <SiteHeader lang={locale} />
       <main className="flex-1">{children}</main>
       <SiteFooter />
+      <Chatbot />
     </>
   )
 }

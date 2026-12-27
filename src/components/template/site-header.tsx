@@ -1,10 +1,12 @@
 import Link from "next/link"
 
 import { ModeSwitcher } from "./mode-switcher"
+import { SettingsLink } from "./settings-link"
 import { LangSwitcher } from "./lang-switcher"
 import { GitHubLink } from "./github-link"
 import { UserButton } from "./user-button"
 import { MobileNav } from "./mobile-nav"
+import { AskKun } from "@/components/root/chatbot/ask-kun"
 import { siteNav } from "./config"
 import { Separator } from "@/components/ui/separator"
 import { buildDocGroups } from "@/components/docs/docs-groups"
@@ -37,18 +39,22 @@ export function SiteHeader({ lang }: SiteHeaderProps) {
             ))}
           </nav>
 
+          {/* The assistant — always visible, last on phones and before the controls from md */}
+          <AskKun className="ms-auto max-md:order-last" />
+
           {/* Desktop controls — move into the hamburger below lg */}
-          <div className="ms-auto hidden items-center gap-2 lg:flex">
+          <div className="hidden items-center gap-2 lg:flex">
             <GitHubLink />
             <Separator orientation="vertical" />
             <LangSwitcher />
             <ModeSwitcher />
+            <SettingsLink />
             <UserButton />
           </div>
 
           {/* Mobile hamburger — at the start on mobile (logo's place), pushed right from md */}
           <MobileNav
-            className="flex md:ms-auto lg:hidden"
+            className="flex lg:hidden"
             lang={lang}
             items={siteNav}
             groups={buildDocGroups(docsSource.pageTree)}

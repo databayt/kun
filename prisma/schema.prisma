@@ -831,6 +831,40 @@ model FrontSpend {
   updatedAt DateTime @updatedAt
 }
 
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+/// A saved chat with the site assistant (components/root/chatbot). The owner is a plain key, not a relation: a contributor is `u:<id>`, a visitor is `a:<sha256 of their httpOnly cookie>`. The assistant's spend is in FrontSpend, under `chat-month:` and `chat-day:` keys.
+model ChatThread {
+  id        String        @id @default(uuid())
+  ownerKey  String
+  title     String?
+  /// ar | en, the language of the last turn
+  lang      String
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  messages  ChatMessage[]
+
+  @@index([ownerKey, updatedAt])
+}
+
+model ChatMessage {
+  id        String     @id @default(uuid())
+  threadId  String
+  role      ChatRole
+  content   String
+  /// The tool steps of an answer: [{ name, ok, ms }]
+  steps     Json?
+  /// good | bad, the reader's mark on an answer
+  feedback  String?
+  createdAt DateTime   @default(now())
+  thread    ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+}
+
 /// A brand's OAuth grant on one social platform (linkedin, x, tiktok, youtube). Tokens are AES-256-GCM sealed with SOCIAL_CREDENTIAL_KEY (src/lib/social-credentials.ts) — never stored in the clear. X and TikTok rotate the refresh token on every refresh, so the row is rewritten each time.
 model SocialCredential {
   id           String    @id @default(cuid())
