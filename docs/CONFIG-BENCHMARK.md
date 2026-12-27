@@ -377,6 +377,52 @@ The blog listing was read to page 1. [What's new](https://code.claude.com/docs/e
 | TypeScript 7.1 | [announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/) | Propose for the next stack sweep; notes not read |
 | Prisma 8 release candidates; AI Elements to be deprecated | [rc.29](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.29) · [shadcn](https://ui.shadcn.com/docs/changelog/2026-10-ai-elements) | Ignore until stable |
 
+## Re-benchmark 2026-12-27 — the practice tier (2026-09-26 → 12-27)
+
+Proposals only (kun#578). Nothing here is applied; only `sync.practice` is stamped. D = behaviour change, M = mechanical.
+"Adopt now" is a recommendation.
+
+Coverage: every entry in `sync.sources.practice`. Release notes and commit lists were read from the GitHub API, long
+bodies only in their opening part. The community set was read as AGENTS.md commit titles in `vercel/next.js`,
+`openai/codex` and `supabase/agent-skills`. The four Anthropic engineering articles listed for the range and the web
+pages were read through a fetch agent. `agentsmd/agents.md` has no releases or commits since 09-26.
+
+### practice — adopt now
+
+| Item | Source | Would change | Kind |
+| --- | --- | --- | --- |
+| Haiku 5.5 passes 0% (95% interval 0–7%) of agentic Next.js tasks, and the `sse` agent, which fixes Next.js server exceptions, runs on it. The eval measures whole tasks, not this agent | [nextjs.org/evals](https://nextjs.org/evals), updated 12-22 | `.claude/agents/sse.md` to `sonnet`, then rebuild the plugin | D |
+| `skills` now blocks a CRITICAL audit finding in non-interactive runs, and `-y` bypasses it. Our docs run it unpinned | [skills 1.12.1](https://github.com/vercel-labs/skills/releases/tag/v1.12.1) | `pnpm dlx skills@1.12.2 add …`, never with `-y`: `agents/shadcn.md`, the `shadcn` skill | M |
+| Jev 1.16 is out (preview alias, 24-month lifespan); `jev-latest` is still 1.14. Answers can shift between versions | [changelog](https://docs.typesafe.ai/changelog.md) 12-16 · [models](https://docs.typesafe.ai/models.md) | One row in `content/docs/jev.mdx`. Stays off | M |
+
+### practice — propose
+
+| Item | Source | Would change | Kind |
+| --- | --- | --- | --- |
+| Report the dispatch bench with an interval. At 242 hard cases and a score near 0.85 the 95% interval is about ±4.5 points, wider than the 3-point moves the KPI text discusses | [Building strong safety evaluations](https://www.anthropic.com/research/building-strong-safety-evaluations) 11-13 | `bench-dispatch.js` report and the KPI 7 note | M |
+| Unattended runs: flag a diff that removes or loosens a test assertion. A migration there found over 100 weakened ones. No such guard seen in a keyword search of kun's scripts and agents | [Migrating our Messages API to Rust](https://www.anthropic.com/research/migrating-api-to-rust) 11-25 | The reviewer brief in the auto lane | D |
+| Check memory notes against transcripts from time to time, since a note can be wrong from the start or go stale | [The components of agent memory](https://www.anthropic.com/research/components-of-agent-memory) 11-06 | A monthly pass in `/sync self` | D |
+| When the owed prompt audit runs, also cut task-decomposition and validation boilerplate, as Next.js did | [next.js 621015d4](https://github.com/vercel/next.js/commit/621015d4) 10-02 · [bae89014](https://github.com/vercel/next.js/commit/bae89014) 11-20 | CLAUDE.md files and rules | D |
+| Check a grader against real decisions before trusting it: count how often it agrees, criterion by criterion | [BMAD 7.3.0](https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0) 12-23 | A sample of the separate reviewer's verdicts against Abdout's | D |
+
+### practice — ignore (no action)
+
+| Item | Source | Why |
+| --- | --- | --- |
+| Opus 5.6 42% against Sonnet 5.6 27% on Next.js tasks, at $2.84 against $1.48 | [nextjs.org/evals](https://nextjs.org/evals) | The intervals overlap; the build lane stays. Look again at the next sweep |
+| BMAD 7: ticket tree, requirement IDs, shared workspaces and worktrees | [7.0.0](https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.0.0) · [7.1.0](https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.1.0) · [7.2.0](https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.2.0) | GitHub issues are the ledger; main only |
+| spec-kit removed `taskstoissues`, deprecated PowerShell 5.1 | [1.3.0](https://github.com/github/spec-kit/releases/tag/v1.3.0) · [1.5.0](https://github.com/github/spec-kit/releases/tag/v1.5.0) | kun borrows spec-kit ideas; `taskstoissues` was rejected in July |
+| `skills`: layered config, the `.agents/skills` layout | [1.11.0](https://github.com/vercel-labs/skills/releases/tag/v1.11.0) · [1.12.1](https://github.com/vercel-labs/skills/releases/tag/v1.12.1) | kun ships skills as plugins |
+| agent-skills renamed bundled `AGENTS.md` files to `REFERENCE.md` to save tokens | [18e8440f](https://github.com/vercel-labs/agent-skills/commit/18e8440f) | No `AGENTS.md` found inside kun's skills |
+| Codex removed its repository-local agent guidance | [codex 18131270](https://github.com/openai/codex/commit/18131270) | Their repo's choice; the reason was not read |
+| Source control redesign: review the intent of a change, narrow monitoring agents | [article](https://www.anthropic.com/research/redesigning-source-control) 10-13 | Built for a far larger scale |
+| agents.md: no release or commit in range | [commits](https://github.com/agentsmd/agents.md/commits) | Nothing new; CLAUDE.md stays canonical |
+
+Found in passing, not from a release note: the committed `AGENTS.md` is a symlink to an absolute path on one Mac
+(`/Users/abdout/kun/.claude/CLAUDE.md`), so it dangles on any other machine. A relative target would fix it.
+
+`stack` and `services` were not swept and stay overdue (last 09-26).
+
 ## Adoption log
 
 - **2026-11-01** — Abdout approved three Engine-decisions rows in chat (`yes b25ab2ca eaccc380 14f29841`):

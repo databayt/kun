@@ -19,7 +19,7 @@
   "anthropic": "2026-12-22",
   "stack": "2026-09-26",
   "services": "2026-09-26",
-  "practice": "2026-09-26",
+  "practice": "2026-12-27",
   "self": "2026-12-22",
   "tiers": ["anthropic", "stack", "services", "practice", "self"],
   "claude_code_version": "2.1.355",
