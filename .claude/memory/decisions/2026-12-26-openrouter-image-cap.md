@@ -38,3 +38,7 @@ The model is `openai/gpt-image-2.6-sunburst` (same token price as 2.5; one test 
 ## 2026-12-27 · The daily limit is 60 pictures per person
 
 Abdout: "raise it", to draw a story's page pictures in one go. 10 a day became 60 for everyone on the team. The $20 month is unchanged and is what bounds the money.
+
+## 2026-12-27 · The daily limit is 200 pictures per person
+
+Abdout: "raise the daily picture limit and draw the rest now", for Sajiyah's avatar art. 60 a day became 200 for everyone on the team. The $20 month is unchanged and still bounds the money: at about $0.05 each it is reached near 400 pictures.

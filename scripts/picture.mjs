@@ -4,7 +4,7 @@
  *
  *   echo "<prompt>" | node ~/kun/scripts/picture.mjs [--ratio 16:9] [--background transparent] [--ref <picture>]… --out <dir>
  *
- * The Hub holds the key and meters the money: $20 a month for the team, 60 pictures a day per person
+ * The Hub holds the key and meters the money: $20 a month for the team, 200 pictures a day per person
  * (D-20261226-openrouter-image-cap). This computer only sends its Kun token.
  * The last line is one JSON: {"ok":true,"file":"/abs/picture.png","model":"…","costUsd":0.056}
  * or {"ok":false,"error":"…"}. Exit 0 a picture · 1 failed · 75 the lane said no (cap, daily, unavailable, sign-in).
@@ -36,7 +36,7 @@ const REF_BYTES_MAX = 2_250_000;
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 const WHY = {
   cap: "the team's $20 for this month is spent",
-  daily: 'your 60 pictures for today are used',
+  daily: 'your 200 pictures for today are used',
   unavailable: 'the paid picture lane is not available (no key on the Hub, or no team profile for this login)',
   refused: 'the provider refused the prompt',
   failed: 'no picture came back',

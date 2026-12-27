@@ -21,7 +21,7 @@ export const IMAGE_MODEL = "openai/gpt-image-2.6-sunburst";
 export const IMAGE_QUALITY = "high";
 export const IMAGE_TIMEOUT_MS = 150_000;
 /** Pictures per login per UTC day. */
-export const IMAGE_DAILY_CALLS = 60;
+export const IMAGE_DAILY_CALLS = 200;
 /** The most the cap may ever be (D-20261226-openrouter-image-cap). */
 export const IMAGE_CAP_MAX_USD = 20;
 /** OpenRouter's card fee: a dollar of usage costs this many dollars of credit bought. */
