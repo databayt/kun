@@ -132,6 +132,14 @@
         "/seek/table"
       ]
     },
+    "settings": {
+      "path": "src/components/root/settings",
+      "context": [],
+      "docs": [],
+      "routes": [
+        "/settings"
+      ]
+    },
     "social": {
       "path": "src/components/root/social",
       "context": [],
@@ -158,6 +166,12 @@
     },
     "template": {
       "path": "src/components/template",
+      "context": [],
+      "docs": [],
+      "routes": []
+    },
+    "theme": {
+      "path": "src/components/theme",
       "context": [],
       "docs": [],
       "routes": []

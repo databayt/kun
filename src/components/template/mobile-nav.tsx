@@ -13,6 +13,7 @@ import type { SiteNavItem } from "./config"
 import { GitHubLink } from "./github-link"
 import { LangSwitcher } from "./lang-switcher"
 import { ModeSwitcher } from "./mode-switcher"
+import { SettingsLink } from "./settings-link"
 import { UserButton } from "./user-button"
 
 interface MobileNavProps {
@@ -134,6 +135,7 @@ export function MobileNav({
             <Separator orientation="vertical" />
             <LangSwitcher />
             <ModeSwitcher />
+            <SettingsLink onClick={() => setOpen(false)} />
             <UserButton />
           </div>
         </div>
