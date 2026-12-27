@@ -230,6 +230,15 @@ function Step-Aware {
     } else { Log "aware: node or aware.mjs missing — skipped" }
 }
 
+function Step-Qa {
+    # Mirror of maintain.sh step_qa: block QA signoffs -> ~/.claude/state/tech/qa.json (kun#587).
+    $snap = Join-Path $KUN_DIR ".claude\scripts\qa-snapshot.mjs"
+    if ((Get-Command node -EA SilentlyContinue) -and (Get-Command gh -EA SilentlyContinue) -and (Test-Path $snap)) {
+        & node $snap *> $null
+        if ($LASTEXITCODE -eq 0) { Log "qa: signoffs snapshot written" } else { Log "qa: snapshot failed (non-fatal)" }
+    } else { Log "qa: skipped (no node, gh or qa-snapshot.mjs)" }
+}
+
 function Step-Improve {
     # Mirror of maintain.sh step_improve: zero-token detection + machine-local SAFE fixes.
     # The shared Engine decisions issue is written only from the owner Mac.
@@ -342,6 +351,7 @@ function Do-Run {
         Step-Health
         Step-Disk
         Step-Aware
+        Step-Qa
         Step-Improve
         Step-Runs
         Step-Report

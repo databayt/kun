@@ -48,6 +48,15 @@ const sales = (pick) => (c) => {
   return { ...got, asOf: m.asOf, brands: { hogwarts: got.n === undefined ? got.value : `${got.k}/${got.n}` } }
 }
 
+// ── tech: the QA signoffs, as qa-snapshot.mjs last saw them ─────────────────────────────────────────────────────────
+const QA = ".claude/state/tech/qa.json"
+const signedBlocks = (c) => {
+  const s = readJson(path.join(c.home, QA))
+  if (!Array.isArray(s?.blocks) || !s.blocks.every((b) => b?.repo && b.latest)) return missing("tech/qa.json")
+  const signed = s.blocks.filter((b) => b.latest === "signed")
+  return { value: signed.length, asOf: s.asOf, brands: count(signed, (b) => b.repo) }
+}
+
 // ── founder decisions: the review section of each record ─────────────────────────────────────────────────────────────
 const DECISIONS = ".claude/memory/decisions/"
 function decisions(c) {
@@ -201,6 +210,7 @@ export const READERS = {
   "support/success.result": { source: S, max_h: DAY, read: sales((m, stage) => ({ value: stage("paid") ?? NaN })) },
   "support.result": { source: SUPPORT, max_h: 8 * DAY, read: resolved },
   "support/desk.result": { source: SUPPORT, max_h: 8 * DAY, read: resolved },
+  "tech/quality.leading": { source: `~/${QA} (node ~/kun/.claude/scripts/qa-snapshot.mjs)`, max_h: 2 * DAY, read: signedBlocks },
   "tech/infra.leading": {
     source: "bash ~/.claude/scripts/runs.sh --json (through ~/.claude/state/aware.json)",
     max_h: 3,
@@ -255,6 +265,7 @@ export const WHY = {
   "tech.leading": "aware.json records red CI, not failed deploys",
   "tech/web.result": LEDGER,
   "tech/infra.result": "no uptime record is kept",
+  "tech/quality.result": "no rule yet says which issues are defects, or which were caught before release",
   "tech/desktop.result": ONE_MAC,
   "tech/desktop.leading": ONE_MAC,
   "video.result": OUTSIDE,

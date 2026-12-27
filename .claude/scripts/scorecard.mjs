@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url"
 import { LAYERS, paths } from "./exam.mjs"
 import { READERS, WHY, runLocal } from "./lib/readers.mjs"
 import { wilson } from "./lib/stats.mjs"
+import { QA_FILE, reduceQa } from "./qa-snapshot.mjs"
 
 const SELF = fileURLToPath(import.meta.url)
 const REPO = path.resolve(path.dirname(SELF), "../..")
@@ -508,6 +509,27 @@ function test() {
     put(".claude/memory/unit-scores.json", { baselines: { A: { date: "2026-12-01", units: { company: { layers: lay({ pass: 3, total: 10 }) } } }, B: { date: "2026-12-02", units: { company: { layers: lay({ pass: 5, total: 10 }) } } } } })
     history(snapshot(run({ baseline: "A" }), NOW), snapshot(run(), NOW))
     ok(trend().value.startsWith("department +2 "), trend().value)
+  })
+  t("signed QA: 2 signed and 1 blocked prints 2; no file prints unmeasured", () => {
+    const home = path.join(root, "qa-world")
+    put("qa-world/departments/tech/pack.json", { name: "tech", card: card(), subs: [{ name: "quality", card: card({ leading: "blocks with a signed QA" }) }] })
+    const line = () => render(build(home, { aware: aw(), date: "2026-12-11", now: NOW, home, awareFile, run: () => null })).split("\n").find((l) => l.trim().startsWith("quality |"))
+    ok(line().includes("blocks with a signed QA = unmeasured"), line())
+    const issue = (number, label, block, stateReason = "COMPLETED") => ({ number, state: stateReason ? "CLOSED" : "OPEN", stateReason: stateReason ?? "", labels: [{ name: label }, { name: `block:${block}` }] })
+    const three = [issue(1, "qa-signoff", "admission"), issue(2, "qa-signoff", "fees"), issue(3, "qa-blocked", "exams", null)]
+    put(`qa-world/${QA_FILE}`, reduceQa({ hogwarts: three }, NOW))
+    ok(line().includes("blocks with a signed QA = 2 [hogwarts 2]"), line())
+    // only the newest issue of a block counts, a rejected signoff is none, and the same name in another repo is another block
+    const later = [...three, issue(4, "qa-blocked", "fees", null), issue(5, "qa-signoff", "exams", "NOT_PLANNED")]
+    const out = reduceQa({ hogwarts: [...later, later[0]], mkan: [issue(1, "qa-signoff", "fees")] }, NOW)
+    eq(out.blocks.map((b) => `${b.repo}/${b.block} ${b.latest}`), ["hogwarts/admission signed", "hogwarts/fees blocked", "hogwarts/exams rejected", "mkan/fees signed"])
+    eq(out.blocks[0].counts.signed, 1)
+    put(`qa-world/${QA_FILE}`, out)
+    ok(line().includes("= 2 [hogwarts 1, mkan 1]"), line())
+    put(`qa-world/${QA_FILE}`, reduceQa({ hogwarts: [], mkan: [] }, NOW))
+    ok(line().includes("signed QA = 0"), line())
+    put(`qa-world/${QA_FILE}`, reduceQa({ hogwarts: three }, "2026-12-01T00:00:00Z"))
+    ok(line().includes("signed QA = stale"), line())
   })
   t("read only: the fixture tree is unchanged after a run", () => {
     const snap = () => JSON.stringify(fs.readdirSync(root, { recursive: true }).sort())

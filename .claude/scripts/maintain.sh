@@ -280,6 +280,15 @@ step_aware() {
     fi
 }
 
+step_qa() {
+    # Block QA signoffs → ~/.claude/state/tech/qa.json for the scorecard (kun#587). Read only on GitHub.
+    local snap="$KUN_DIR/.claude/scripts/qa-snapshot.mjs"
+    command -v node >/dev/null 2>&1 && command -v gh >/dev/null 2>&1 && [ -f "$snap" ] || { log "qa: skipped (no node, gh or qa-snapshot.mjs)"; return; }
+    have_net || { log "qa: offline — snapshot skipped"; return; }
+    node "$snap" >>"$LOG_DIR/maintain-$(date '+%Y-%m-%d').log" 2>&1 \
+        && log "qa: signoffs snapshot written" || log "qa: snapshot failed (non-fatal)"
+}
+
 step_improve() {
     # kun's LEARN layer, detection half: zero tokens. Applies only machine-local SAFE fixes
     # (env file permissions, missing labels, the approved prune); improve.mjs itself only
@@ -440,6 +449,7 @@ do_run() {
     step_health
     step_disk
     step_aware
+    step_qa
     step_improve
     step_order
     step_runs
