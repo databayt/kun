@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { IMAGE_PROMPT_MAX, IMAGE_REF_B64_MAX, IMAGE_REFS_MAX, imageRequestSchema } from "./contract";
 import type { ImageRequest } from "./contract";
 import type { FrontStore } from "./front";
-import { IMAGE_DAILY_CALLS, IMAGE_MODEL, IMAGE_URL, imageCapMicro, imageCostMicro, imageEstimateMicro, imageFailure, runImage } from "./image";
+import { IMAGE_DAILY_CALLS, IMAGE_LARGE, IMAGE_MODEL, IMAGE_URL, imageCapMicro, imageCostMicro, imageEstimateMicro, imageFailure, runImage } from "./image";
 import type { ImageDeps } from "./image";
 
 const NOW = new Date("2026-12-26T10:00:00.000Z");
@@ -122,6 +122,16 @@ describe("no ground, and pictures to follow", () => {
     expect(sent(t)).toMatchObject({ background: "transparent", output_format: "png" });
     expect(sent(t)).not.toHaveProperty("input_references");
     expect(month(t)).toBe(52_750);
+  });
+
+  it("asks for a large picture in pixels alone, and holds more for it", async () => {
+    const t = setup(() => ok(), ON, {}, { prompt: PROMPT, ratio: "3:2", large: true });
+    expect(await t.run()).toMatchObject({ ok: true, large: true });
+    expect(sent(t)).toMatchObject({ size: "3072x2048" });
+    expect(sent(t)).not.toHaveProperty("aspect_ratio");
+    expect(month(t)).toBe(52_750);
+    expect(imageEstimateMicro(PROMPT, 0, true)).toBeGreaterThan(imageEstimateMicro(PROMPT) * 2.5);
+    for (const size of Object.values(IMAGE_LARGE)) for (const edge of size.split("x")) expect(Number(edge) % 16).toBe(0);
   });
 
   it("sends each reference as its own bytes, named by what they are", async () => {

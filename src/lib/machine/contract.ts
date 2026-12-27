@@ -1294,6 +1294,8 @@ export const imageRequestSchema = z.object({
     .max(IMAGE_PROMPT_MAX)
     .refine((t) => t.trim().length > 0),
   ratio: z.enum(IMAGE_RATIOS).optional(),
+  /** Twice the edge, four times the pixels, and a dearer picture: for a sheet that is cut into parts. */
+  large: z.literal(true).optional(),
   /** The picture comes back as a PNG with no ground behind the figure. Left out, the model draws a ground. */
   background: z.literal("transparent").optional(),
   /**
@@ -1326,6 +1328,8 @@ export interface ImageResponse {
   costMicroUsd: number;
   /** How many reference pictures the server sent on. Absent when none were: a server that does not know `refs` drops them silently. */
   refs?: number;
+  /** The server asked for the large size. Absent otherwise, and from a server that does not know `large`. */
+  large?: true;
   /** The server asked for no ground. Absent otherwise, and from a server that does not know `background`. */
   transparent?: true;
 }

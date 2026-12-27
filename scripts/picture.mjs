@@ -2,7 +2,7 @@
 /**
  * picture — one picture through the Hub's paid lane (POST /api/machine/image, OpenRouter), for a person or an agent.
  *
- *   echo "<prompt>" | node ~/kun/scripts/picture.mjs [--ratio 16:9] [--background transparent] [--ref <picture>]… --out <dir>
+ *   echo "<prompt>" | node ~/kun/scripts/picture.mjs [--ratio 16:9] [--large true] [--background transparent] [--ref <picture>]… --out <dir>
  *
  * The Hub holds the key and meters the money: $20 a month for the team, 200 pictures a day per person
  * (D-20261226-openrouter-image-cap). This computer only sends its Kun token.
@@ -12,6 +12,7 @@
  * A project whose brand/kit.json does not allow `openrouter` is refused (exit 75) before anything is sent:
  * the project is the one --out sits in, then the folder the command began in (scripts/lib/brand-guard.mjs).
  *
+ * --large true: twice the edge (3:2 is 3072 x 2048), for a sheet that is cut up. It costs more.
  * --background transparent: a PNG with no ground behind the figure.
  * --ref <picture>, up to 3: a picture the new one should follow, such as a character's sheet. Its bytes go to the
  * provider, so it is a drawing and never a photograph of a person. It must already sit in the --out folder: something
@@ -29,7 +30,7 @@ import { guardRenderer } from './lib/brand-guard.mjs';
 import { guardPrompt, Refused } from './web/ask-lib.mjs';
 
 const RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'];
-const FLAGS = ['--ratio', '--out', '--background', '--ref'];
+const FLAGS = ['--ratio', '--large', '--out', '--background', '--ref'];
 // The contract's IMAGE_REFS_MAX, and IMAGE_REF_B64_MAX as bytes of file (three quarters of the base64 length).
 const REFS_MAX = 3;
 const REF_BYTES_MAX = 2_250_000;
@@ -77,6 +78,7 @@ export async function run(argv, { env = process.env, fetch: send = fetch, stdin 
   }
   if (!a.out) return done(1, { ok: false, error: '--out is required' });
   if (a.ratio && !RATIOS.includes(a.ratio)) return done(1, { ok: false, error: `ratio "${a.ratio}" is not one of ${RATIOS.join(' ')}` });
+  if (a.large && a.large !== 'true') return done(1, { ok: false, error: `large "${a.large}" is not true` });
   if (a.background && a.background !== 'transparent') return done(1, { ok: false, error: `background "${a.background}" is not transparent, the one ground to ask for` });
   if (a.ref.length > REFS_MAX) return done(1, { ok: false, error: `${a.ref.length} reference pictures; at most ${REFS_MAX}` });
   // The project's own rule comes first: a no here is final, and nothing has been read or sent yet.
@@ -108,8 +110,8 @@ export async function run(argv, { env = process.env, fetch: send = fetch, stdin 
     res = await send(`${env.KUN_HUB_URL || 'https://kun.databayt.org'}/api/machine/image`, {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ prompt, ...(a.ratio ? { ratio: a.ratio } : {}), ...(a.background ? { background: a.background } : {}), ...(refs.length ? { refs } : {}) }),
-      signal: AbortSignal.timeout(180_000),
+      body: JSON.stringify({ prompt, ...(a.ratio ? { ratio: a.ratio } : {}), ...(a.large ? { large: true } : {}), ...(a.background ? { background: a.background } : {}), ...(refs.length ? { refs } : {}) }),
+      signal: AbortSignal.timeout(a.large ? 300_000 : 180_000),
     });
   } catch (e) {
     return done(1, { ok: false, error: `the Hub did not answer: ${e.message}` });
@@ -127,7 +129,7 @@ export async function run(argv, { env = process.env, fetch: send = fetch, stdin 
   const file = path.join(dir, `picture-${Date.now()}.${EXT[body.mediaType] ?? 'png'}`);
   fs.writeFileSync(file, Buffer.from(body.b64, 'base64'));
   // What the Hub says it sent on. An older Hub says neither, and drew from the words alone.
-  const dropped = [refs.length && body.refs !== refs.length && 'the reference pictures', a.background && !body.transparent && 'the transparent ground'].filter(Boolean);
+  const dropped = [refs.length && body.refs !== refs.length && 'the reference pictures', a.background && !body.transparent && 'the transparent ground', a.large && !body.large && 'the large size'].filter(Boolean);
   const warning = dropped.length ? { warning: `the Hub drew without ${dropped.join(' and ')}: it has not been deployed with them yet` } : {};
   return done(0, { ok: true, file, model: body.model, costUsd: body.costMicroUsd / 1e6, ...(refs.length ? { refs: body.refs ?? 0 } : {}), ...(a.background ? { transparent: body.transparent === true } : {}), ...warning });
 }

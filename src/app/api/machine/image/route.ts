@@ -6,7 +6,7 @@ import { getProfile } from "@/lib/machine/profiles";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 180;
+export const maxDuration = 300;
 
 /** POST /api/machine/image — one picture through OpenRouter, under the team's monthly cap (kun#613). */
 export async function POST(request: Request) {

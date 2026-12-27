@@ -12,7 +12,7 @@
  *
  * Everything outside this file is injected (fetch, store, env, clock) so the tests run with no key and no database.
  */
-import type { ImageError, ImageMediaType, ImageRequest, ImageResponse } from "./contract";
+import type { ImageError, ImageMediaType, ImageRatio, ImageRequest, ImageResponse } from "./contract";
 import type { Env, FrontStore } from "./front";
 
 export const IMAGE_URL = "https://openrouter.ai/api/v1/images";
@@ -20,6 +20,12 @@ export const IMAGE_MODEL = "openai/gpt-image-2.6-sunburst";
 /** OpenAI's table puts "high" at about $0.04 to $0.05 a picture on this model; "max" is four times that. */
 export const IMAGE_QUALITY = "high";
 export const IMAGE_TIMEOUT_MS = 150_000;
+/** Four times the pixels take longer. */
+export const IMAGE_LARGE_TIMEOUT_MS = 280_000;
+/** Twice the edge this model gives a bare shape. It reads pixels and ignores a named resolution; both edges are multiples of 16. */
+export const IMAGE_LARGE: Record<ImageRatio, string> = { "1:1": "2048x2048", "16:9": "3072x1728", "9:16": "1728x3072", "4:3": "2560x1920", "3:4": "1920x2560", "3:2": "3072x2048", "2:3": "2048x3072", "21:9": "3024x1296" };
+/** What a large picture may cost against an ordinary one, held before the call. */
+const LARGE_TIMES = 3;
 /** Pictures per login per UTC day. */
 export const IMAGE_DAILY_CALLS = 200;
 /** The most the cap may ever be (D-20261226-openrouter-image-cap). */
@@ -48,8 +54,8 @@ export function imageCapMicro(env: Env): number {
 }
 
 /** Held before the call, card fee included. */
-export function imageEstimateMicro(prompt: string, refs = 0): number {
-  return Math.ceil((PICTURE_CEILING_MICRO + refs * REFERENCE_CEILING_MICRO + new TextEncoder().encode(prompt).length * INPUT_MICRO_PER_BYTE) * IMAGE_FEE);
+export function imageEstimateMicro(prompt: string, refs = 0, large = false): number {
+  return Math.ceil((PICTURE_CEILING_MICRO * (large ? LARGE_TIMES : 1) + refs * REFERENCE_CEILING_MICRO + new TextEncoder().encode(prompt).length * INPUT_MICRO_PER_BYTE) * IMAGE_FEE);
 }
 
 /** `usage.cost` (USD) as counted micro-dollars, or null when the reply does not say. */
@@ -63,6 +69,9 @@ export function referenceTypes(refs: readonly string[] = []): ImageMediaType[] |
   return types.every((t): t is ImageMediaType => t !== null) ? types : null;
 }
 
+/** Only OpenAI's models are known to take exact pixels. */
+const large = (model: string, input: ImageRequest): boolean => input.large === true && model.startsWith("openai/");
+
 export function imageBody(model: string, input: ImageRequest): Record<string, unknown> {
   const refs = input.refs ?? [];
   const types = referenceTypes(refs) ?? [];
@@ -70,7 +79,8 @@ export function imageBody(model: string, input: ImageRequest): Record<string, un
     model,
     prompt: input.prompt,
     n: 1,
-    aspect_ratio: input.ratio ?? "1:1",
+    // Pixels and a shape together are refused, so it is one or the other.
+    ...(large(model, input) ? { size: IMAGE_LARGE[input.ratio ?? "1:1"] } : { aspect_ratio: input.ratio ?? "1:1" }),
     // Left unset, OpenAI picks the quality and so the price. Other makers do not all take the word.
     ...(model.startsWith("openai/") ? { quality: IMAGE_QUALITY } : {}),
     // No ground needs a format that can hold it; left unset, the format is the provider's choice.
@@ -141,7 +151,7 @@ export async function runImage(deps: ImageDeps, login: string, input: ImageReque
   // Checked before any money is held: a reference that is no PNG, JPEG or WebP would only be refused upstream.
   if (!referenceTypes(input.refs)) return stop("bad_request");
   const model = imageModel(deps.env);
-  const estimate = imageEstimateMicro(input.prompt, refs);
+  const estimate = imageEstimateMicro(input.prompt, refs, large(model, input));
   const now = deps.now().toISOString();
   const monthKey = `img:${now.slice(0, 7)}`;
   const dayKey = `imgday:${now.slice(0, 10)}:${login}`;
@@ -169,7 +179,7 @@ export async function runImage(deps: ImageDeps, login: string, input: ImageReque
       method: "POST",
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
       body: JSON.stringify(imageBody(model, input)),
-      signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
+      signal: AbortSignal.timeout(large(model, input) ? IMAGE_LARGE_TIMEOUT_MS : IMAGE_TIMEOUT_MS),
     });
   } catch {
     return stop("failed", { estimate }); // timed out or dropped: it may still be billed
@@ -197,5 +207,5 @@ export async function runImage(deps: ImageDeps, login: string, input: ImageReque
   if (!mediaType) return stop("failed", { status: res.status, cost });
   note("ok", { cost, model, ...(refs ? { refs } : {}) });
   // Said back, so a caller can tell this server from an older one that dropped the two fields without a word.
-  return { ok: true, b64: b64 as string, mediaType, model, costMicroUsd: cost, ...(refs ? { refs } : {}), ...(input.background === "transparent" ? { transparent: true as const } : {}) };
+  return { ok: true, b64: b64 as string, mediaType, model, costMicroUsd: cost, ...(refs ? { refs } : {}), ...(large(model, input) ? { large: true as const } : {}), ...(input.background === "transparent" ? { transparent: true as const } : {}) };
 }
