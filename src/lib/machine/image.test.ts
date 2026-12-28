@@ -184,16 +184,16 @@ describe("the limits", () => {
   });
 
   it("may lower the cap, never raise it", () => {
-    expect(imageCapMicro({})).toBe(20_000_000);
-    expect(imageCapMicro({ IMAGE_CAP_USD: "500" })).toBe(20_000_000);
+    expect(imageCapMicro({})).toBe(25_000_000);
+    expect(imageCapMicro({ IMAGE_CAP_USD: "500" })).toBe(25_000_000);
     expect(imageCapMicro({ IMAGE_CAP_USD: "5" })).toBe(5_000_000);
     expect(imageCapMicro({ IMAGE_CAP_USD: "0" })).toBe(0);
-    expect(imageCapMicro({ IMAGE_CAP_USD: "nope" })).toBe(20_000_000);
+    expect(imageCapMicro({ IMAGE_CAP_USD: "nope" })).toBe(25_000_000);
   });
 
   it("refuses a month that cannot hold one more, and gives the day back", async () => {
     const t = setup();
-    t.row(MONTH).micro = 20_000_000 - ESTIMATE + 1;
+    t.row(MONTH).micro = 25_000_000 - ESTIMATE + 1;
     expect(await t.run()).toEqual({ ok: false, error: "cap" });
     expect(t.calls).toHaveLength(0);
     expect(day(t)).toBe(0);

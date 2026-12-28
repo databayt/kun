@@ -29,7 +29,7 @@ const LARGE_TIMES = 3;
 /** Pictures per login per UTC day. */
 export const IMAGE_DAILY_CALLS = 200;
 /** The most the cap may ever be (D-20261226-openrouter-image-cap). */
-export const IMAGE_CAP_MAX_USD = 20;
+export const IMAGE_CAP_MAX_USD = 25;
 /** OpenRouter's card fee: a dollar of usage costs this many dollars of credit bought. */
 export const IMAGE_FEE = 1.055;
 /** One picture's output at the dearest quality we know of ($0.21) and some room. */
@@ -45,7 +45,7 @@ const REFERENCE_CEILING_MICRO = 100_000;
 export const imageKey = (env: Env): string => env.OPENROUTER_IMAGE_API_KEY?.trim() ?? "";
 export const imageModel = (env: Env): string => env.OPENROUTER_IMAGE_MODEL?.trim() || IMAGE_MODEL;
 
-/** The team's month, in micro-dollars: IMAGE_CAP_USD may lower it, never raise it above 20. */
+/** The team's month, in micro-dollars: IMAGE_CAP_USD may lower it, never raise it above IMAGE_CAP_MAX_USD. */
 export function imageCapMicro(env: Env): number {
   const raw = env.IMAGE_CAP_USD?.trim();
   const n = raw ? Number(raw) : IMAGE_CAP_MAX_USD;

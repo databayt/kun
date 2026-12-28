@@ -42,3 +42,9 @@ Abdout: "raise it", to draw a story's page pictures in one go. 10 a day became 6
 ## 2026-12-27 · The daily limit is 200 pictures per person
 
 Abdout: "raise the daily picture limit and draw the rest now", for Sajiyah's avatar art. 60 a day became 200 for everyone on the team. The $20 month is unchanged and still bounds the money: at about $0.05 each it is reached near 400 pictures.
+
+## 2026-12-28 · The month is 25 USD
+
+Abdout: "raise the limit and draw the missing pages now", after December's 20 USD ran out with 14 page pictures of Sajiyah's
+library stories undrawn. He named no figure; 25 was chosen as the smallest round step that finishes them (about 1.20 USD) and
+leaves room for redraws. It holds for every month until he changes it. The daily 200 is unchanged.
