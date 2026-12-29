@@ -1130,7 +1130,15 @@ export function settings(ctx, dept, input = {}) {
     proj = loadState(ctx, dept, { repo: input.repo || "", set: {}, project: input.project }).project
     if (!proj) return { error: `unknown film ${input.project}` }
   }
-  const current = (key, choice) => readSpec(ctx, proj, choice.stage)?.decisions?.[key] ?? defaultFor(choice, input.repo)
+  // A new film opens on its kind's own defaults. The app sends every choice on screen, touched or not, so a menu that
+  // showed the general default (2:00) would order a music reel at 2:00 whatever its type says.
+  const kindChoice = proj ? null : doc.choices?.kind
+  const kindDefaults = (kindChoice && findOption(kindChoice, defaultFor(kindChoice, input.repo))?.defaults) || {}
+  const starting = (key, choice) => {
+    const o = kindDefaults[key] === undefined ? null : findOption(choice, String(kindDefaults[key]))
+    return o && optionFits(o, input.repo) ? o.value : defaultFor(choice, input.repo)
+  }
+  const current = (key, choice) => readSpec(ctx, proj, choice.stage)?.decisions?.[key] ?? starting(key, choice)
   // --all: every tab with its `when`, and the jobs; otherwise only the tabs that fit, bare
   // `plain: true`: an app released before `--all` has no sub filter and asks without a sub; it keeps this tab whatever its `when.subs`
   const all = input.all === true
@@ -1154,7 +1162,7 @@ export function settings(ctx, dept, input = {}) {
           label: L(c.label),
           q: L(c.q),
           stage: c.stage,
-          default: defaultFor(c, input.repo),
+          default: starting(k, c),
           current: current(k, c),
           // `hidden: true`: an option kept so a saved pick still composes, never offered as a card or chip
           options: optionsFor(c, input.repo).filter((o) => o.hidden !== true).map((o) => ({ value: o.value, label: L(o.label), say: L(o.say), hint: L(o.hint), when: o.when ?? null })),
@@ -3327,6 +3335,12 @@ function runTests() {
     eq(r.tabs[5].groups[0].options[0].hint === null || typeof r.tabs[5].groups[0].options[0].hint === "object", true)
     // sales has a settings.json now, so it returns tabs; the no-settings shape is asserted on the mini department below
     ok(settings(mk("none"), "sales", {}).tabs.length > 0, "sales returns tabs")
+  })
+  t("settings: a new film opens on its kind's defaults, and sending the whole menu orders the same film", () => {
+    const groups = settings(mk("none"), "video", { repo: "sajiyah" }).tabs.flatMap((x) => x.groups ?? [])
+    const menu = Object.fromEntries(groups.map((g) => [g.key, g.current]))
+    eq([menu.kind, menu.length, menu.platform, menu.voice, menu.music, menu.captions, menu.resolution], ["music", "source", "Instagram", "none", "source track", "off", "4K"])
+    eq(compose(mk("none"), "video", { repo: "sajiyah", set: menu }).picks, compose(mk("none"), "video", { repo: "sajiyah", set: {} }).picks)
   })
   t("settings --project reads the film's locked decisions", () => {
     const r = settings(mk("locked"), "video", { project: "hogwarts-locked-v001", sources: ["video-queue", "video-tools", "team-jobs"] })

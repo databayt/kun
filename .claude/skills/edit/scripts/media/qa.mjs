@@ -83,7 +83,11 @@ for (const file of files) {
   check("faststart", moovFirst(file), moovFirst(file) ? "moov first" : "mdat first", "moov first")
   check("pix_fmt", p.video.codec === "av1" ? /^yuv420p(10le)?$/.test(p.video.pix_fmt) : p.video.pix_fmt === "yuv420p", p.video.pix_fmt, "yuv420p")
   // size budgets
-  if (profile === "reel") check("reel_mb", p.bytes / 1e6 <= B.reel_mb, +(p.bytes / 1e6).toFixed(2), `≤${B.reel_mb} MB`)
+  if (profile === "reel") {
+    // the budget is written for 1080x1920; a 4K reel (2160x3840) has four times the pixels
+    const max = B.reel_mb * Math.max(1, (p.video.width * p.video.height) / (1080 * 1920))
+    check("reel_mb", p.bytes / 1e6 <= max, +(p.bytes / 1e6).toFixed(2), `≤${+max.toFixed(2)} MB`)
+  }
   else if (profile === "clip") check("clip_mb", p.bytes / 1e6 <= B.clip_mb, +(p.bytes / 1e6).toFixed(2), `≤${B.clip_mb} MB`)
   // a hero loop (shoot/hero.mjs) is ~12 s of constant camera motion: a per-minute rate misjudges it,
   // the absolute weight on the page is what matters

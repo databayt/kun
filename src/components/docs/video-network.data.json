@@ -848,6 +848,7 @@
         "ar": "الأغنية تقود: مدة الفيلم مدة الأغنية نفسها، والصورة تتحرك مع جُملها."
       },
       "defaults": {
+        "resolution": "4K",
         "length": "source",
         "ratio": "9:16",
         "platform": "Instagram",

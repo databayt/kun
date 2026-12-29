@@ -2524,7 +2524,7 @@
         "hint": "the song or the idea in one word: heritage, dance"
       },
       "defaults": {
-        "length": "source",
+        "resolution": "4K", "length": "source",
         "ratio": "9:16",
         "platform": "Instagram",
         "threed": "blender",
