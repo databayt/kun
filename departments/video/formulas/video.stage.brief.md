@@ -57,8 +57,12 @@
       "choice": [
         "school owners and principals",
         "teachers",
-        "parents"
+        "parents",
+        "parents of children aged 2 to 7"
       ],
+      "default_by_repo": {
+        "sajiyah": "parents of children aged 2 to 7"
+      },
       "default": "school owners and principals",
       "q": {
         "en": "Who is it for?",
@@ -67,15 +71,20 @@
       "choice_ar": [
         "ملاك المدارس ومديروها",
         "المعلمون",
-        "أولياء الأمور"
+        "أولياء الأمور",
+        "آباء وأمهات أطفال من سنتين إلى سبع"
       ]
     },
     "goal": {
       "choice": [
         "the viewer books the free first month",
         "the viewer asks for a demo",
-        "the viewer understands one feature"
+        "the viewer understands one feature",
+        "a family feels at home and opens the site"
       ],
+      "default_by_repo": {
+        "sajiyah": "a family feels at home and opens the site"
+      },
       "default": "the viewer books the free first month",
       "q": {
         "en": "What should the viewer do after watching?",
@@ -84,7 +93,8 @@
       "choice_ar": [
         "يحجز الشهر الأول المجاني",
         "يطلب عرضًا تجريبيًا",
-        "يفهم ميزة واحدة"
+        "يفهم ميزة واحدة",
+        "تشعر الأسرة أنه منها وتفتح الموقع"
       ]
     },
     "platform": {

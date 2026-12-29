@@ -1530,14 +1530,7 @@
       "cdnClosed": true,
       "manifest": "TODO",
       "produce": {
-        "direction": "calm, one warm light; the repo's own brand/kit.json and AGENTS.md win over this entry",
-        "rules": [
-          "invented characters only, never a real person's face",
-          "no flashes and no sudden sounds",
-          "no text inside a picture; type is laid over it",
-          "no Gemini API: pictures come from the ChatGPT seat or our own 3D",
-          "media stays off the public CDN"
-        ],
+        "direction": "read the brand's own kit in its repo; it wins over this entry",
         "voiceNote": "TODO: no voice approved",
         "lowerThird": {
           "status": "TODO",

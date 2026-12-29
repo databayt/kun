@@ -58,6 +58,12 @@
       "json": "content/media/markets.json",
       "path": "{{market}}.voice.{{lang}}.dialect"
     },
+    "price_line": {
+      "value": "{{price}} {{currency}} per student per year",
+      "value_by_repo": {
+        "sajiyah": "none, this film names no price"
+      }
+    },
     "price": {
       "json": "content/media/markets.json",
       "path": "{{market}}.price"
@@ -122,7 +128,7 @@ Produce the audio package for one version: narration in the market's dialect, th
 - Repo / brand: {{repo}} / {{brand}} (the name the viewer sees)
 - Project: {{project}} · version {{version}} · variant: {{variant}}
 - Version: {{market_name}} · {{language}} · {{dialect}} dialect
-- Price: {{price}} {{currency}} per student per year
+- Price: {{price_line}}
 - Voice: {{voice_style}}
 - Stage: 08 audio (per variant)
 

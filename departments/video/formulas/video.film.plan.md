@@ -68,8 +68,12 @@
       "choice": [
         "school owners and principals",
         "teachers",
-        "parents"
+        "parents",
+        "parents of children aged 2 to 7"
       ],
+      "default_by_repo": {
+        "sajiyah": "parents of children aged 2 to 7"
+      },
       "default": "school owners and principals",
       "q": {
         "en": "Who is it for?",
@@ -78,7 +82,8 @@
       "choice_ar": [
         "ملاك المدارس ومديروها",
         "المعلمون",
-        "أولياء الأمور"
+        "أولياء الأمور",
+        "آباء وأمهات أطفال من سنتين إلى سبع"
       ]
     },
     "goal": {
@@ -117,6 +122,12 @@
     "dialect": {
       "json": "content/media/markets.json",
       "path": "{{market}}.voice.{{lang}}.dialect"
+    },
+    "price_line": {
+      "value": "{{price}} {{currency}} per student per year",
+      "value_by_repo": {
+        "sajiyah": "none, this film names no price"
+      }
     },
     "price": {
       "json": "content/media/markets.json",
@@ -444,7 +455,7 @@ Plan a new {{film_label}} for {{brand}} ({{repo}}) in two turns: first ask the q
 - Audience: {{audience}}
 - Goal: {{goal}}
 - Version: {{market_name}} · {{language}} · {{dialect}} dialect
-- Price: {{price}} {{currency}} per student per year
+- Price: {{price_line}}
 - Destination: {{platform}} · {{format}} · {{length}}
 - Video settings: {{settings}}
 - Source video: {{source}}

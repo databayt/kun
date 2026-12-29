@@ -58,6 +58,12 @@
       "json": "content/media/markets.json",
       "path": "{{market}}.voice.{{lang}}.dialect"
     },
+    "price_line": {
+      "value": "{{price}} {{currency}} per student per year",
+      "value_by_repo": {
+        "sajiyah": "none, this film names no price"
+      }
+    },
     "price": {
       "json": "content/media/markets.json",
       "path": "{{market}}.price"
@@ -168,7 +174,7 @@ Prepare the publishing package of one variant for the destination and stop at th
 - Repo / brand: {{repo}} / {{brand}} (the name the viewer sees)
 - Project: {{project}} · version {{version}} · variant: {{variant}}
 - Version: {{market_name}} · {{language}} · {{dialect}} dialect
-- Price: {{price}} {{currency}} per student per year
+- Price: {{price_line}}
 - Destination: {{platform}} · {{format}}
 - Video settings: {{settings}}
 - Stage: 14 publish (per variant). Gate: publish
@@ -181,7 +187,7 @@ Prepare the publishing package of one variant for the destination and stop at th
 
 ## Constraints
 - Nothing is posted without a recorded publish approval naming the destination.
-- Caption, hashtags and link follow the brand kit; the price and currency match the market. Publish only a version whose `produce status {{project}} --json` shows `verified: true`. When the landing link is in `10-publishing/metadata.json` as `landing`, the publish approval writes the tagged link (`taggedUrl`); `produce utm {{project}} --variant {{variant}} --url <landing>` prints it.
+- Caption, hashtags and link follow the brand kit; the price and currency match the market. Publish only a version whose `produce status {{project}} --json` shows `verified: true` (a `cdnClosed` brand has no CDN copy: hand the approved master to its own marketing, never post it). When the landing link is in `10-publishing/metadata.json` as `landing`, the publish approval writes the tagged link (`taggedUrl`); `produce utm {{project}} --variant {{variant}} --url <landing>` prints it.
 - Work this one stage only, then stop. Append anything that slowed you down to `09-quality/friction.md` in the project.
 - Follow the locked spec. If the file is missing, stop and say so: the line is locked by accepting the plan, or with `produce lock {{project}} --all`.
 

@@ -87,16 +87,24 @@
       "choice": [
         "school owners and principals",
         "teachers",
-        "parents"
+        "parents",
+        "parents of children aged 2 to 7"
       ],
+      "default_by_repo": {
+        "sajiyah": "parents of children aged 2 to 7"
+      },
       "default": "school owners and principals"
     },
     "goal": {
       "choice": [
         "the viewer books the free first month",
         "the viewer asks for a demo",
-        "the viewer understands one feature"
+        "the viewer understands one feature",
+        "a family feels at home and opens the site"
       ],
+      "default_by_repo": {
+        "sajiyah": "a family feels at home and opens the site"
+      },
       "default": "the viewer books the free first month"
     },
     "markets": {

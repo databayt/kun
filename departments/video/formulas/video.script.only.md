@@ -46,8 +46,12 @@
       "choice": [
         "school owners and principals",
         "teachers",
-        "parents"
+        "parents",
+        "parents of children aged 2 to 7"
       ],
+      "default_by_repo": {
+        "sajiyah": "parents of children aged 2 to 7"
+      },
       "default": "school owners and principals",
       "q": {
         "en": "Who is it for?",
@@ -56,7 +60,8 @@
       "choice_ar": [
         "ملاك المدارس ومديروها",
         "المعلمون",
-        "أولياء الأمور"
+        "أولياء الأمور",
+        "آباء وأمهات أطفال من سنتين إلى سبع"
       ]
     },
     "market_name": {
@@ -73,6 +78,12 @@
     "dialect": {
       "json": "content/media/markets.json",
       "path": "{{market}}.voice.{{lang}}.dialect"
+    },
+    "price_line": {
+      "value": "{{price}} {{currency}} per student per year",
+      "value_by_repo": {
+        "sajiyah": "none, this film names no price"
+      }
     },
     "price": {
       "json": "content/media/markets.json",
@@ -245,7 +256,7 @@ Write a 60-second video script for one {{repo}} feature: the idea, the shots and
 - Repo / brand: {{repo}} / {{brand}} (the name the viewer sees)
 - Audience: {{audience}}
 - Version: {{market_name}} · {{language}} · {{dialect}} dialect
-- Price, if the script mentions it: {{price}} {{currency}} per student per year
+- Price, if the script mentions it: {{price_line}}
 - Destination: {{platform}} · {{format}}
 - Video settings: {{settings}}
 

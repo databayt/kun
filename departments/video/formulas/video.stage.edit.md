@@ -58,6 +58,12 @@
       "json": "content/media/markets.json",
       "path": "{{market}}.voice.{{lang}}.dialect"
     },
+    "price_line": {
+      "value": "{{price}} {{currency}} per student per year",
+      "value_by_repo": {
+        "sajiyah": "none, this film names no price"
+      }
+    },
     "price": {
       "json": "content/media/markets.json",
       "path": "{{market}}.price"
@@ -145,7 +151,7 @@ Assemble the edit of one version from the visuals, captures, audio and captions.
 - Repo / brand: {{repo}} / {{brand}} (the name the viewer sees)
 - Project: {{project}} · version {{version}} · variant: {{variant}}
 - Version: {{market_name}} · {{language}} · {{dialect}} dialect
-- Price: {{price}} {{currency}} per student per year
+- Price: {{price_line}}
 - Destination: {{platform}} · {{format}} · {{length}}
 - Video settings: {{settings}}
 - Stage: 09 edit (per variant)

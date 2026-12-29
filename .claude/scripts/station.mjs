@@ -758,7 +758,7 @@ function makeResolver(ctx, f, inputs, state) {
     } else if (spec.slug) {
       const k = get(spec.slug, stack)
       v = k == null ? null : slugify(k)
-    } else if (spec.value) v = tpl(spec.value, stack)
+    } else if (spec.value) v = tpl(spec.value_by_repo?.[inputs.repo] ?? spec.value, stack)
     else if (spec.ref) {
       if (proj) {
         const refPath = tpl(spec.ref, stack)

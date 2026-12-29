@@ -60,6 +60,12 @@
       "json": "content/media/markets.json",
       "path": "{{market}}.voice.{{lang}}.dialect"
     },
+    "price_line": {
+      "value": "{{price}} {{currency}} per student per year",
+      "value_by_repo": {
+        "sajiyah": "none, this film names no price"
+      }
+    },
     "price": {
       "json": "content/media/markets.json",
       "path": "{{market}}.price"
@@ -136,7 +142,7 @@ Write the script for {{scene}}, in {{language}} ({{dialect}} dialect) for the {{
 - Film: {{project}} · {{repo}} / {{brand}} (the name the viewer sees)
 - Piece: {{scene}}
 - Version: {{market_name}} · {{language}} · {{dialect}} dialect
-- Price, if spoken: {{price}} {{currency}} per student per year
+- Price, if spoken: {{price_line}}
 
 ## References
 - Script: {{script_url}}

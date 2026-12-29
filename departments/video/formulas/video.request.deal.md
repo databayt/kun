@@ -133,12 +133,14 @@
       "choice": [
         "school owners and principals",
         "property owners and brokers",
-        "founders and team leads"
+        "founders and team leads",
+        "parents of children aged 2 to 7"
       ],
       "default_by_repo": {
         "hogwarts": "school owners and principals",
         "mkan": "property owners and brokers",
-        "kun": "founders and team leads"
+        "kun": "founders and team leads",
+        "sajiyah": "parents of children aged 2 to 7"
       },
       "default": "school owners and principals"
     },
