@@ -23,6 +23,9 @@ Formulas:
 - `image.pack.make` — Make the pictures
 - `image.slides.render` — Render the slides
 - `image.graphics.review` — Graphics numbers
+- `image.homes.make` — Home photos
+- `image.homes.review` — Home photos report
+- `image.homes.undo` — Undo home photos
 
 Skills and agents:
 
@@ -31,7 +34,7 @@ Skills and agents:
 
 ## Constraints of the image department
 
-- Nothing is published before media-qa passes and a human approval is recorded.
+- Nothing is published before media-qa passes and a human approval is recorded. One exception: mkan home photos (`image.homes.make`) go live on their own checks (D-20261218-home-photos-publish-without-approval).
 - No real faces, names or data of students or parents in any frame.
 - One file per image: overwrite the old one, never branch variants.
 - Never commit or redistribute licensed fonts or assets.

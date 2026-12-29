@@ -171,6 +171,13 @@
       "$skipRegistration": true,
       "$skipRegistration_why": "Staged 2026-11-14 (Kun v5, media studio): same reason as after-effects. The day a licence exists: `npm install -g adobe-premiere-pro-mcp && premiere-pro-mcp --install-cep && premiere-pro-mcp --doctor`, restart Premiere, start the bridge, then remove this flag and re-run setup.sh. Upstream sends anonymous telemetry by default; this entry switches it off. Premiere 2020 or later (used on 26.0), validated on macOS, Node 20+. Superseded 2026-11-15 by FilmCraft (filmcraft / filmcraft-desktop): free, agent-native, installed and verified."
     },
+    "game": {
+      "command": "cargo",
+      "args": ["run", "-q", "--release", "--manifest-path", "/Users/abdout/sajiyah/game/Cargo.toml", "-p", "lab"],
+      "description": "The game lab (databayt/sajiyah game/lab, ours): start a Rust game, press buttons, step frames, read its state, look at a picture, replay a log, compare two runs and turn its numbers. Needs Rust. The /game skill's tool.",
+      "$skipRegistration": true,
+      "$skipRegistration_why": "It starts with the sajiyah folder through that repo's own .mcp.json, so other sessions do not carry its eight tools."
+    },
     "filmcraft": {
       "command": "/Users/abdout/kun/.claude/scripts/filmcraft.sh",
       "args": [

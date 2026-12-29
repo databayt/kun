@@ -52,6 +52,7 @@ Each sub-department is one word: the keyword, the `sub:` label and its sub-agent
 | Web | الويب | `web` | `web` | none named yet |
 | Mobile | الجوال | `mobile` | `mobile` | none named yet |
 | Infrastructure | البنية التحتية | `infra` | `infra` | none named yet |
+| Games | الألعاب | `game` | `game` | none named yet |
 | Desktop | تطبيق سطح المكتب | `desktop` | `desktop` | Abdout |
 | Quality | ضمان الجودة | `quality` | `quality` | Abdout |
 
@@ -209,6 +210,35 @@ Hosting, deploys and jobs that stay green
 - Engine heartbeat (`hermes:databayt-4h-heartbeat`) — asks before it runs
 - Slack bridge (`hermes:bridge`) — asks before it runs
 
+## Games (`game`) · الألعاب
+
+Games a child wants to play again, built in Rust and played before they are shown
+
+ألعاب يحب الطفل أن يعود إليها، مبنية بلغة رست ومجرَّبة قبل أن تُعرض
+
+**Owns**
+
+- the Rust game engine and its lab (sajiyah/game)
+- the rules, the numbers and the tests of each game
+- the build a page or a Mac window opens
+
+**Not here**
+
+- Whether a game should exist, for whom, and its research → `rnd`
+- The page around a game and its deploy → `web`
+
+**The two numbers**
+
+- Result: **games played by a real child** (not measured yet)
+- Leading: **games finished by an agent in the lab** (not measured yet)
+
+**Gates**
+
+- A new game waits for the owner's yes on its brief
+- A game goes on a public list only after a person has played it
+
+**Splits when**: two games are in work at the same time
+
 ## Desktop (`desktop`) · تطبيق سطح المكتب
 
 The Kun desktop app, released and current for the team
@@ -314,6 +344,7 @@ Newest baseline: `D`, 2026-12-11. Each cell is passes of total on the holdout sp
 | Web | 2 of 5 | 0 of 5 | 1 of 5 |
 | Mobile | 2 of 5 | 0 of 5 | 2 of 5 |
 | Infrastructure | 0 of 4 | 0 of 4 | 0 of 4 |
+| Games | not graded yet | not graded yet | not graded yet |
 | Desktop | 2 of 3 | 0 of 3 | 1 of 3 |
 | Quality | 3 of 7 | 1 of 7 | 3 of 7 |
 
@@ -352,6 +383,10 @@ Right department: the question reached the right department. Right formula: the 
 | `tech.desktop.fix` | Fix the Kun app | — | no |
 | `tech.desktop.release` | Release the Kun app | — | no |
 | `tech.desktop.review` | Kun app this week | — | no |
+| `tech.game.build` | Build a game | — | no |
+| `tech.game.plan` | Plan a game | — | no |
+| `tech.game.play` | Play a game | — | no |
+| `tech.game.tune` | Tune a game | — | no |
 | `tech.infra.deploy` | Deploy a repo | — | no |
 | `tech.infra.health` | Red jobs and CI | — | no |
 | `tech.infra.watch` | Watch production | — | no |

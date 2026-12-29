@@ -11,7 +11,7 @@ effort: medium
 
 Shoot screenshots, generate stills and build carousels — with a QA agent before anything goes out.
 
-Request: $ARGUMENTS — if it names a repo (kun · hogwarts), add `--repo <repo>` to every station call below.
+Request: $ARGUMENTS — if it names a repo (kun · hogwarts · mkan), add `--repo <repo>` to every station call below.
 
 1. **No request** — run `node ~/kun/.claude/scripts/station.mjs board --dept image [--repo <repo>] --json` and show its up-to-three options (`label_en` / `label_ar`, `why`). The person taps one or types text.
 2. **A request** — run `node ~/kun/.claude/scripts/station.mjs match "<text>" --dept image [--repo <repo>] --json`.

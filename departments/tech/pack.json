@@ -680,6 +680,88 @@
       "lane": "build"
     },
     {
+      "name": "game",
+      "title": "Games",
+      "title_ar": "الألعاب",
+      "keywords": {
+        "en": [
+          "game",
+          "games",
+          "game engine",
+          "rust game",
+          "playtest",
+          "level design"
+        ],
+        "ar": [
+          "لعبة",
+          "ألعاب",
+          "محرك ألعاب",
+          "تجربة لعبة"
+        ]
+      },
+      "card": {
+        "purpose": "Games a child wants to play again, built in Rust and played before they are shown",
+        "purpose_ar": "ألعاب يحب الطفل أن يعود إليها، مبنية بلغة رست ومجرَّبة قبل أن تُعرض",
+        "owns": [
+          "the Rust game engine and its lab (sajiyah/game)",
+          "the rules, the numbers and the tests of each game",
+          "the build a page or a Mac window opens"
+        ],
+        "not": [
+          {
+            "what": "Whether a game should exist, for whom, and its research",
+            "to": "rnd"
+          },
+          {
+            "what": "The page around a game and its deploy",
+            "to": "web"
+          }
+        ],
+        "accountabilities": [
+          "Write a one-page brief before a new game and build only after a yes",
+          "Build one rule at a time, each with a test",
+          "Play every change in the lab and hand over the log",
+          "Say 'not yet played by a person' until one has"
+        ],
+        "in": [
+          {
+            "from": "rnd",
+            "what": "an idea with an age and a reason"
+          }
+        ],
+        "out": [
+          {
+            "to": "web",
+            "what": "a built game with its tests green and its log"
+          }
+        ],
+        "metric": {
+          "result": "games played by a real child",
+          "leading": "games finished by an agent in the lab"
+        },
+        "cadence": [],
+        "gates": [
+          "A new game waits for the owner's yes on its brief",
+          "A game goes on a public list only after a person has played it"
+        ],
+        "split_when": "two games are in work at the same time"
+      },
+      "formulas": [
+        "tech.game.plan",
+        "tech.game.build",
+        "tech.game.play",
+        "tech.game.tune"
+      ],
+      "items": [
+        "skill:game",
+        "agent:rust"
+      ],
+      "repos": [
+        "sajiyah"
+      ],
+      "lane": "build"
+    },
+    {
       "name": "desktop",
       "title": "Desktop",
       "title_ar": "تطبيق سطح المكتب",

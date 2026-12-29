@@ -64,6 +64,7 @@ Designed and generated pictures, ready for media-qa.
 - generated packs (pack.json, the pictures, report.json)
 - rendered slides under ~/Downloads/carousels/&lt;brand&gt;/&lt;slug&gt;/
 - the listing-photo mastering queue of mkan
+- the photos, titles and descriptions made from the TikTok videos of mkan homes
 
 **Not here**
 
@@ -85,12 +86,13 @@ Designed and generated pictures, ready for media-qa.
 
 - Starting a generator run waits for the person's yes, because the seat's picture cap is shared
 - Uploading slides or attaching them to a draft waits for the person's yes
-- A pack is approved by the owner after media-qa, never by the sub
+- A pack is approved by the owner after media-qa, never by the sub; mkan home photos go live on their own checks
 
 **Splits when**: mkan's listing-photo mastering gets its own sub once someone other than the graphics head reads its queue each week
 
 **Quick actions**
 
+- Home photos (runs `image.homes.make`)
 - Carousel (runs `image.lane.plan`)
 - Hero image (runs `image.lane.plan`)
 - Make the pictures
@@ -173,6 +175,8 @@ Right department: the question reached the right department. Right formula: the 
 
 | Id | Label | Gate | Autopilot-eligible |
 | --- | --- | --- | --- |
+| `image.homes.make` | Home photos | — | yes |
+| `image.homes.undo` | Undo home photos | — | yes |
 | `image.pack.make` | Make the pictures | — | yes |
 | `image.page.shoot` | Shoot a page | — | yes |
 | `image.slides.render` | Render the slides | — | yes |
@@ -182,13 +186,14 @@ Right department: the question reached the right department. Right formula: the 
 | Id | Label | Gate | Autopilot-eligible |
 | --- | --- | --- | --- |
 | `image.graphics.review` | Graphics numbers | — | no |
+| `image.homes.review` | Home photos report | — | no |
 | `image.lane.plan` | New image pack | — | no |
 | `image.pack.review` | Review an image set | — | no |
 | `image.screenshots.stale` | Stale stills | — | no |
 
 ## Constraints
 
-- Nothing is published before media-qa passes and a human approval is recorded.
+- Nothing is published before media-qa passes and a human approval is recorded. One exception: mkan home photos (`image.homes.make`) go live on their own checks (D-20261218-home-photos-publish-without-approval).
 - No real faces, names or data of students or parents in any frame.
 - One file per image: overwrite the old one, never branch variants.
 - Never commit or redistribute licensed fonts or assets.

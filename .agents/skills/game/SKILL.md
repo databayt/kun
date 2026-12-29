@@ -1,0 +1,52 @@
+---
+name: game
+description: Games in Rust, from a one-page brief to a game an agent has played in the lab
+when_to_use: "Use when a game is the thing being made or changed: a new game, a rule, a level, how it feels, or playing one to judge it. The page around it is /block. Triggers on: game, build a game, playtest, tune the jump, game engine, لعبة, ألعاب."
+argument-hint: "plan <idea> | build <part> | play <game> | tune <what feels wrong>"
+lane: build
+effort: medium
+---
+
+# Game
+
+A game is a value that a pad moves one frame at a time. The rules are Rust and know nothing of a window, a clock or a page,
+so an agent, a test, a Mac window and a browser all play the same one. The engine is in `sajiyah/game`; read its README first.
+
+## The loop
+
+1. **Brief.** One page, before any code: name, age, the first ten seconds, the levels, what is ours, where it is shown. The owner says yes.
+2. **Numbers.** Every speed, time and size goes in `spec.toml` with where it came from: measured, from a manual, or `chosen`. The build fails without a source.
+3. **One rule at a time**, each with a test that plays it by buttons.
+4. **Play it in the lab** (below) and look at a picture.
+5. **Compare.** The same log before and after a change: from which frame is it another game, and is that what was wanted?
+6. **A person plays it.** Until then every handover says "not yet played by a person", and the game is on no public list.
+
+## The lab
+
+The `game` MCP server (`sajiyah/.mcp.json`). Time stands still between calls; 60 frames are a second.
+
+| Tool              | For                                                                     |
+| ----------------- | ----------------------------------------------------------------------- |
+| `start`           | a game and a seed: the same seed is the same game                       |
+| `press`, `step`   | hold buttons for some frames, or let time pass                          |
+| `state`           | everything that decides what comes next, as text, and the log to return |
+| `frame`           | a picture. Look before saying how anything looks                        |
+| `replay`          | play a log and stay on its last frame                                   |
+| `diff`            | one log with the numbers as they are and with some turned               |
+| `tune`            | list the numbers, or turn one until the next start                      |
+
+With no server: `cargo run -p lab -- play <game> <seed> "<log>" out.png` in `sajiyah/game`.
+
+## Who does what
+
+Opus plans, judges what it felt like and reads the diff. A sonnet agent builds from a written brief that names the files, the
+rule and the test. A fresh agent that has not read the code plays it: what confuses it will confuse a child. No Fable in subagents.
+
+## Rules
+
+- **Never the fun from an agent.** An agent's round proves the rules. Only a person can say it is fun.
+- **A known game lends its rules, never its name, art, sound or code.** Measure it from its manual and from watching. Nobody who builds opens its file or a disassembly, and no one downloads one.
+- **No chance outside the seed**, no time outside the frame, no floating point in what decides the game: they differ between machines.
+- **For children:** nothing is counted, kept or sent. No one is told they lost. The end is calm.
+- **Page build** after any change: `node scripts/game.mjs` in sajiyah, and commit what it writes. A test fails when it was forgotten.
+- `target/` passes a gigabyte: `cargo clean` when the work is done.
