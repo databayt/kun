@@ -379,6 +379,16 @@
           "line": "1080p"
         },
         {
+          "value": "draft-4K",
+          "label": { "en": "Draft, then 4K", "ar": "مسودة ثم 4K" },
+          "say": { "en": "draft first, then 4K", "ar": "مسودة أولًا ثم 4K" },
+          "hint": {
+            "en": "Works at 540p, so every change is quick; the finished cut is enhanced to 4K once, at the render stage.",
+            "ar": "العمل بدقة 540p ليكون كل تعديل سريعًا، ثم تُرفع النسخة النهائية إلى 4K مرة واحدة عند الإخراج."
+          },
+          "line": "work at 540p (540 px short side) through visual and edit, then the render stage enhances the finished cut to 4K (2160 px short side)"
+        },
+        {
           "value": "4K",
           "label": { "en": "4K", "ar": "4K" },
           "say": { "en": "4K", "ar": "4K" },

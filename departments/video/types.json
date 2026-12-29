@@ -2524,7 +2524,7 @@
         "hint": "the song or the idea in one word: heritage, dance"
       },
       "defaults": {
-        "resolution": "4K", "length": "source",
+        "resolution": "draft-4K", "length": "source",
         "ratio": "9:16",
         "platform": "Instagram",
         "threed": "blender",
@@ -2563,6 +2563,7 @@
           "the film names no price and no offer: the Price and Why lines above belong to the school product, leave them out",
           "the beat map is made before the script: scenes turn on its phrases and key moments, never on every beat",
           "the look gate on still pictures before any 3D render",
+          "nothing is rendered in 4K before the person has seen the whole cut at 540p; before the full 4K pass, one shot is enhanced and compared, 3D re-rendered against upscaled",
           "the track's licence is recorded before the publish gate"
         ],
         "questions": [

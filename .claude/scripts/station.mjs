@@ -3339,7 +3339,7 @@ function runTests() {
   t("settings: a new film opens on its kind's defaults, and sending the whole menu orders the same film", () => {
     const groups = settings(mk("none"), "video", { repo: "sajiyah" }).tabs.flatMap((x) => x.groups ?? [])
     const menu = Object.fromEntries(groups.map((g) => [g.key, g.current]))
-    eq([menu.kind, menu.length, menu.platform, menu.voice, menu.music, menu.captions, menu.resolution], ["music", "source", "Instagram", "none", "source track", "off", "4K"])
+    eq([menu.kind, menu.length, menu.platform, menu.voice, menu.music, menu.captions, menu.resolution], ["music", "source", "Instagram", "none", "source track", "off", "draft-4K"])
     eq(compose(mk("none"), "video", { repo: "sajiyah", set: menu }).picks, compose(mk("none"), "video", { repo: "sajiyah", set: {} }).picks)
   })
   t("settings --project reads the film's locked decisions", () => {

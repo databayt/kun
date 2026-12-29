@@ -848,7 +848,7 @@
         "ar": "الأغنية تقود: مدة الفيلم مدة الأغنية نفسها، والصورة تتحرك مع جُملها."
       },
       "defaults": {
-        "resolution": "4K",
+        "resolution": "draft-4K",
         "length": "source",
         "ratio": "9:16",
         "platform": "Instagram",
@@ -865,6 +865,7 @@
         "the film names no price and no offer: the Price and Why lines above belong to the school product, leave them out",
         "the beat map is made before the script: scenes turn on its phrases and key moments, never on every beat",
         "the look gate on still pictures before any 3D render",
+        "nothing is rendered in 4K before the person has seen the whole cut at 540p; before the full 4K pass, one shot is enhanced and compared, 3D re-rendered against upscaled",
         "the track's licence is recorded before the publish gate"
       ],
       "skip": []
