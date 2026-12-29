@@ -48,3 +48,10 @@ Abdout: "raise the daily picture limit and draw the rest now", for Sajiyah's ava
 Abdout: "raise the limit and draw the missing pages now", after December's 20 USD ran out with 14 page pictures of Sajiyah's
 library stories undrawn. He named no figure; 25 was chosen as the smallest round step that finishes them (about 1.20 USD) and
 leaves room for redraws. It holds for every month until he changes it. The daily 200 is unchanged.
+
+## 2026-12-29 · The key's own limit follows: 25 USD
+
+Abdout: "raise it". The raise of 2026-12-28 changed the Hub only; the key at OpenRouter kept its own 20 USD monthly limit and began to
+refuse. It is 25 USD a month now, confirmed by OpenRouter. Raising the cap takes three things, and all three must agree: the Hub
+(`IMAGE_CAP_MAX_USD`), the key's limit, and enough bought credit on the company account (hi@databayt.org). Credit is prepaid by
+hand: 20 USD was bought, 0.86 is left, and OpenRouter refuses a picture before the balance reaches zero.
