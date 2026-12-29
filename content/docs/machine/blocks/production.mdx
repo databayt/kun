@@ -98,7 +98,7 @@ Without the station's settings the panel uses these choices, the first of each b
 | music | brand bed, none |
 | version | sd-ar, sa-ar, ae-ar, eg-ar, sd-en, sa-en, rw-en |
 
-Saved values outside these lists are dropped. `settingsSlots` turns the choices into formula slots: `format` (for example "vertical 9:16, mobile"), `length`, `platform`, `market` (the part of the version before the dash) and one `settings` line for the rest. The choices of a new film are kept in `localStorage` under `kun.video.settings._new`; an open film's under `kun.video.settings.<id>`.
+Saved values outside these lists are dropped. `settingsSlots` turns the choices into formula slots: `format` (for example "vertical 9:16, mobile"), `length`, `platform`, `market` (the part of the version before the dash) and one `settings` line for the rest. The choices of a new film are kept in `localStorage` under `kun.video.settings._new:<repo>`, one set per repo with only what the person changed; an open film's under `kun.video.settings.<id>`.
 
 ### Runs and refresh
 

@@ -18,7 +18,7 @@ description: "The settings panel above the chat box and the plus menu, for every
 | **Rust part** | None |
 | **Commands** | Through pack: `plugin:pack\|station_settings`, `plugin:pack\|station_compose` |
 | **Reads** | `station.mjs settings` and `station.mjs compose` (kun), the browser's local storage for saved choices |
-| **Writes** | Local storage only: `kun.gear.<dept>._new`, and `kun.video.settings.<film or _new>` for Video |
+| **Writes** | Local storage only: `kun.gear.<dept>._new`, and `kun.video.settings.<film>` or `kun.video.settings._new:<repo>` for Video |
 | **Called by** | `src/components/chat/use-chat-gear.ts` (`useGear`), `src/components/chat/composer-plus.tsx` (`usablePlus`), `src/components/production/settings-pure.ts` (re-exports the shared parsers) |
 
 ## The first interaction
@@ -93,7 +93,7 @@ The CRM field takes only `twenty:<type>:<id>` (a type of letters, an id of at le
 
 ### Choices and composing
 
-- Saved picks live under `kun.gear.<dept>._new`. Video keeps its older key, `kun.video.settings.<film or _new>`.
+- Saved picks live under `kun.gear.<dept>._new`. Video has its own: `kun.video.settings.<film>` for an open film and `kun.video.settings._new:<repo>` for a new one, holding only the choices the person changed. A film order never starts by itself: the round button starts it.
 - `initialPicks` takes the saved pick when it is still offered, else the group's current value, else its default. For an open film the `kind` group has no default.
 - Every change of the picks, and of a valid CRM id, calls `station compose` with the picks. The answer is read by `parseCompose`: the formula id, route, record, the picks, the slots `set`, the sentence in both languages, keywords, tools, the workflow and the slots still `missing`.
 - `onSettings` gets the slots without the reserved `new` (`withoutNew`), so every later fill carries them. `new` goes only to the one fill that starts a new film.
