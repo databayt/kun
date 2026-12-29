@@ -1419,3 +1419,50 @@ test("with no department data anywhere (an installed copy, no kun checkout) the 
   assert.equal(r.status, 0, r.stderr)
   assert.deepEqual(JSON.parse(r.stdout).stage_list.map((s) => [s.key, s.n, s.file]), here)
 })
+
+// ---- a film led by its own track, for a brand whose media stays off the CDN ------------------------------------
+test("from-reference --music: stereo track + beat map; storyboard length, licence and closed CDN are held", { skip: !hasFfmpeg && "ffmpeg not installed" }, () => {
+  const home = join(root, "music-projects"), bin = join(root, "music-bin")
+  mkdirSync(bin, { recursive: true })
+  // a stand-in for uv: writes the file named after -o
+  writeFileSync(join(bin, "uv"), "#!/bin/sh\nwhile [ $# -gt 0 ]; do [ \"$1\" = \"-o\" ] && echo '{\"phrases\":[]}' > \"$2\"; shift; done\n", { mode: 0o755 })
+  const e = { ...env, PRODUCE_HOME: home, PRODUCE_BEATGRID: join(bin, "uv"), PATH: `${bin}:${process.env.PATH}` }
+  const sp = (...a) => spawnSync(process.execPath, [PRODUCE, ...a], { encoding: "utf8", env: e })
+  const video = join(root, "song.mp4")
+  spawnSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=3", "-f", "lavfi", "-i", "color=c=black:s=64x64:d=3", "-shortest", "-ac", "2", "-pix_fmt", "yuv420p", video])
+  const init = sp("init", "--brand", "sajiyah", "--category", "music", "--subject", "song", "--lang", "ar")
+  assert.equal(init.status, 0, init.stderr)
+  const id = JSON.parse(init.stdout).id
+  assert.equal(id, "sajiyah-music-song-v001")
+  const load = () => JSON.parse(readFileSync(join(home, id, "project.json"), "utf8"))
+  assert.equal(load().stages.cdn.status, "skipped", "a closed brand does not wait on the CDN stage")
+  assert.notEqual(sp("from-reference", id, video, "--music", "--voiceover").status, 0, "one leader only")
+  const r = sp("from-reference", id, video, "--music")
+  assert.equal(r.status, 0, r.stderr)
+  const m = load().music
+  assert.deepEqual([m.file, m.map, m.channels, m.licence], ["07-audio/music/source.wav", "02-research/reference/audiomap.json", 2, null])
+  assert.ok(Math.abs(m.durationSec - 3) < 0.1, String(m.durationSec))
+  // the storyboard is as long as the track
+  const shots = (s) => writeFileSync(join(home, id, "04-storyboard/shot-list.json"), JSON.stringify({ id, scenes: [{ id: "s1", durationS: s, narration: {}, visual: "v", camera: "c", source: { type: "3d", ref: "r" }, transition: "cut", sound: "track", illustrative: true }] }))
+  shots(2)
+  const short = sp("advance", id, "storyboard", "--file", "04-storyboard/shot-list.json", "--force")
+  assert.notEqual(short.status, 0)
+  assert.match(short.stderr, /must match within 0\.1s/)
+  shots(m.durationSec)
+  const good = sp("advance", id, "storyboard", "--file", "04-storyboard/shot-list.json", "--force")
+  assert.equal(good.status, 0, good.stderr)
+  // no licence, no publish; a recorded one opens the gate without a CDN copy
+  const pf = join(home, id, "project.json"), p = load()
+  p.approvals.push({ gate: "version", version: p.version, by: "tester", at: "2026-12-29T00:00:00Z" })
+  writeFileSync(pf, JSON.stringify(p))
+  const pub = () => sp("approve", id, "--gate", "publish", "--version", p.version, "--by", "tester", "--destination", "instagram")
+  assert.match(pub().stderr, /no licence on record/)
+  assert.equal(sp("set", id, "licence", "written yes from the owner, 2026-12-29").status, 0)
+  const ok = pub()
+  assert.equal(ok.status, 0, ok.stderr)
+  // nothing leaves for the CDN
+  const ship = sp("ship", id)
+  assert.notEqual(ship.status, 0)
+  assert.match(ship.stderr, /stays off the public CDN/)
+  assert.match(sp("mirror", id, "--stage", "audio", "--create").stderr, /stays off the public CDN/)
+})

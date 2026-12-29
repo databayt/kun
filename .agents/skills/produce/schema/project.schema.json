@@ -5,8 +5,8 @@
   "type": "object",
   "required": ["id", "brand", "category", "subject", "title", "langs", "version", "status", "owner", "reviewer", "stages", "assets", "cost", "approvals", "cdn"],
   "properties": {
-    "id": { "type": "string", "pattern": "^(hogwarts|mkan|databayt)-[a-z0-9]+(-[a-z0-9]+)*-v\\d{3}$" },
-    "brand": { "type": "string", "enum": ["hogwarts", "mkan", "databayt"] },
+    "id": { "type": "string", "pattern": "^(hogwarts|mkan|kun|databayt|sajiyah)-[a-z0-9]+(-[a-z0-9]+)*-v\\d{3}$" },
+    "brand": { "type": "string", "enum": ["hogwarts", "mkan", "kun", "databayt", "sajiyah"] },
     "identity": { "type": "string", "$comment": "optional brand-kit key shown on film; defaults to brand" },
     "category": { "type": "string" },
     "subject": { "type": "string" },

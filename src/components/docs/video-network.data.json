@@ -118,6 +118,10 @@
     {
       "id": "marketing",
       "brand": "databayt"
+    },
+    {
+      "id": "sajiyah",
+      "brand": "sajiyah"
     }
   ],
   "brands": [
@@ -192,6 +196,17 @@
         "howto",
         "release",
         "behind"
+      ]
+    },
+    {
+      "id": "sajiyah",
+      "label": {
+        "en": "sajiyah",
+        "ar": "sajiyah"
+      },
+      "ready": true,
+      "lanes": [
+        "music"
       ]
     }
   ],
@@ -820,6 +835,38 @@
         "the client approves the cut"
       ],
       "skip": []
+    },
+    {
+      "id": "music",
+      "label": {
+        "en": "Music reel",
+        "ar": "ريل موسيقي"
+      },
+      "purpose": "value",
+      "hint": {
+        "en": "The track leads: the film is exactly as long as the song, and the picture turns on its phrases.",
+        "ar": "الأغنية تقود: مدة الفيلم مدة الأغنية نفسها، والصورة تتحرك مع جُملها."
+      },
+      "defaults": {
+        "length": "source",
+        "ratio": "9:16",
+        "platform": "Instagram",
+        "threed": "blender",
+        "stills": "chatgpt",
+        "editor": "filmcraft",
+        "voice": "none",
+        "music": "source track",
+        "captions": "off",
+        "structure": "day-in-the-life",
+        "look": "3D"
+      },
+      "gates": [
+        "the film names no price and no offer: the Price and Why lines above belong to the school product, leave them out",
+        "the beat map is made before the script: scenes turn on its phrases and key moments, never on every beat",
+        "the look gate on still pictures before any 3D render",
+        "the track's licence is recorded before the publish gate"
+      ],
+      "skip": []
     }
   ],
   "stages": [
@@ -983,6 +1030,9 @@
           "voice",
           "chatterbox",
           "elevenlabs"
+        ],
+        "beats": [
+          "beat-map"
         ],
         "music": [
           "brand-bed",
@@ -1317,6 +1367,17 @@
       "state": "paid"
     },
     {
+      "id": "beat-map",
+      "label": "Beat map of a source track: phrases, beats, energy (produce from-reference --music)",
+      "kind": "script",
+      "skill": null,
+      "order": null,
+      "lane": "script",
+      "paid": false,
+      "price": null,
+      "state": "free"
+    },
+    {
       "id": "brand-bed",
       "label": "The brand's music bed from the kit",
       "kind": "script",
@@ -1563,6 +1624,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -1718,6 +1780,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -1873,6 +1936,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -2025,6 +2089,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -2166,6 +2231,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -2321,6 +2387,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -2473,6 +2540,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -2611,6 +2679,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -2763,6 +2832,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -2901,6 +2971,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -3056,6 +3127,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -3211,6 +3283,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -3349,6 +3422,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -3504,6 +3578,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -3656,6 +3731,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -3811,6 +3887,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -3963,6 +4040,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -4101,6 +4179,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -4253,6 +4332,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -4391,6 +4471,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -4546,6 +4627,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -4701,6 +4783,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -4856,6 +4939,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -5011,6 +5095,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -5166,6 +5251,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -5318,6 +5404,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -5473,6 +5560,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -5628,6 +5716,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -5783,6 +5872,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -5938,6 +6028,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -6093,6 +6184,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -6245,6 +6337,7 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -6400,6 +6493,163 @@
           "voice",
           "chatterbox",
           "elevenlabs",
+          "beat-map",
+          "brand-bed",
+          "lyria",
+          "media-use",
+          "epidemic"
+        ],
+        "gate": null
+      },
+      {
+        "stage": "edit",
+        "skipped": false,
+        "tool": "filmcraft",
+        "rungs": [
+          "filmcraft",
+          "video-use",
+          "auto-editor",
+          "mlx-whisper"
+        ],
+        "gate": null
+      },
+      {
+        "stage": "render",
+        "skipped": false,
+        "tool": "filmcraft",
+        "rungs": [
+          "filmcraft"
+        ],
+        "gate": null
+      },
+      {
+        "stage": "qa",
+        "skipped": false,
+        "tool": "media-qa",
+        "rungs": [
+          "media-qa",
+          "qa-pack"
+        ],
+        "gate": null
+      },
+      {
+        "stage": "approval",
+        "skipped": false,
+        "tool": "person",
+        "rungs": [
+          "person"
+        ],
+        "gate": "version"
+      },
+      {
+        "stage": "cdn",
+        "skipped": false,
+        "tool": "ship",
+        "rungs": [
+          "ship"
+        ],
+        "gate": null
+      },
+      {
+        "stage": "publish",
+        "skipped": false,
+        "tool": "publish",
+        "rungs": [
+          "publish"
+        ],
+        "gate": "publish"
+      }
+    ],
+    "sajiyah/music": [
+      {
+        "stage": "request",
+        "skipped": false,
+        "tool": "produce",
+        "rungs": [
+          "produce"
+        ],
+        "gate": null
+      },
+      {
+        "stage": "research",
+        "skipped": false,
+        "tool": "explore",
+        "rungs": [
+          "explore"
+        ],
+        "gate": null
+      },
+      {
+        "stage": "brief",
+        "skipped": false,
+        "tool": "video-agent",
+        "rungs": [
+          "video-agent"
+        ],
+        "gate": null
+      },
+      {
+        "stage": "script",
+        "skipped": false,
+        "tool": "video-agent",
+        "rungs": [
+          "video-agent"
+        ],
+        "gate": "script"
+      },
+      {
+        "stage": "storyboard",
+        "skipped": false,
+        "tool": "video-agent",
+        "rungs": [
+          "video-agent"
+        ],
+        "gate": null
+      },
+      {
+        "stage": "assets",
+        "skipped": false,
+        "tool": "chatgpt-seat",
+        "rungs": [
+          "shoot",
+          "record",
+          "gemini-web",
+          "chatgpt-seat",
+          "higgs",
+          "hyperframes",
+          "carousel"
+        ],
+        "gate": null
+      },
+      {
+        "stage": "visual",
+        "skipped": false,
+        "tool": "blender",
+        "rungs": [
+          "blender",
+          "blender-order",
+          "gemini-web",
+          "chatgpt-seat",
+          "higgs",
+          "gemini-seat-video",
+          "veo-api",
+          "fal",
+          "hyperframes",
+          "carousel",
+          "shoot",
+          "record"
+        ],
+        "gate": "look"
+      },
+      {
+        "stage": "audio",
+        "skipped": false,
+        "tool": "beat-map",
+        "rungs": [
+          "voice",
+          "chatterbox",
+          "elevenlabs",
+          "beat-map",
           "brand-bed",
           "lyria",
           "media-use",
@@ -6486,6 +6736,11 @@
     {
       "from": "repo:marketing",
       "to": "brand:databayt",
+      "kind": "road"
+    },
+    {
+      "from": "repo:sajiyah",
+      "to": "brand:sajiyah",
       "kind": "road"
     },
     {
@@ -6651,6 +6906,11 @@
     {
       "from": "brand:kun",
       "to": "lane:behind",
+      "kind": "road"
+    },
+    {
+      "from": "brand:sajiyah",
+      "to": "lane:music",
       "kind": "road"
     },
     {
@@ -6851,6 +7111,11 @@
     {
       "from": "stage:audio",
       "to": "tool:elevenlabs",
+      "kind": "rung"
+    },
+    {
+      "from": "stage:audio",
+      "to": "tool:beat-map",
       "kind": "rung"
     },
     {

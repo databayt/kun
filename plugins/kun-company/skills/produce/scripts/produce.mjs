@@ -3,7 +3,7 @@
 // 14 stages, holds the human gates, and ships an approved master to the CDN video tier. It does not
 // make video: every stage's work is done by the existing skill named in SKILL.md.
 //
-//   produce init --brand hogwarts|mkan|kun|databayt --category <film type: introduction|feature|tutorial|…> [--subject <slug, default = the type's default>] [--lang ar,en] [--title "…"]
+//   produce init --brand hogwarts|mkan|kun|databayt|sajiyah --category <film type: introduction|feature|tutorial|…> [--subject <slug, default = the type's default>] [--lang ar,en] [--title "…"]
 //        (the category is normalised through types.json aliases and must be a type the brand has; id = <brand>-<type>-<subject>-v<NNN>)
 //        (the type's lane rides along: its `defaults` are kept in project.json as laneDefaults and `lock` applies them at plan.picks level;
 //        the stages of its recipe.skip are recorded as status "skipped": done and not needed for next, status and the issue)
@@ -44,6 +44,8 @@
 //   produce validate <project.json|shot-list.json>
 //   produce init … --from-reference <video>        also copy the video to 02-research/reference/, transcribe it (mlx_whisper), cut a contact sheet, seed 03-script/script.md
 //   produce from-reference <ID> <video>            the same seeding on an existing project (no init)
+//   produce from-reference <ID> <video> --music    a film led by a track: the stereo song and its beat map, no transcript; the storyboard must then be as long as the track
+//   produce set <ID> licence "<who allowed it, where the yes is>"   the source track's rights; the publish gate refuses without it
 //        --voiceover [--variant <v>|--all]          also extract the video's audio as 48 kHz mono wav to 07-audio/voiceover/<variant>.wav and
 //                                                   record it in project.json `voice` as the voice source (a single-variant project needs no --variant)
 //   produce status <ID> --json                     shared stages, variant grid, gates, next, predicted URLs, and the shot-list / asset-manifest paths
@@ -78,7 +80,7 @@ const PUBLISH = join(HERE, "..", "..", "edit", "scripts", "media", "publish.mjs"
 const HOME = process.env.PRODUCE_HOME || join(homedir(), "media", "_projects")
 
 // Production lines, by their full names — never an abbreviation (Abdout 2026-11-21).
-const BRANDS = new Set(["hogwarts", "mkan", "kun", "databayt"])
+const BRANDS = new Set(["hogwarts", "mkan", "kun", "databayt", "sajiyah"])
 
 // The 14 stages: key, order and deliverable (relative to the film's folder). departments/video/stages.json is the one table,
 // and this file reads it. The copy below is what a machine without the department data runs on (an installed skill with no
@@ -331,7 +333,13 @@ const parseRef = (r) => {
 }
 const contentTypeOf = (f) => CONTENT_TYPE[f.split(".").pop().toLowerCase()] ?? "application/octet-stream"
 // upload one local file to a CDN key (only reachable from --create paths); returns the public URL
+// a brand whose media may not go on the public CDN (brand-kit production.<brand>.cdnClosed); checked before any side effect
+function refuseClosedCdn(p) {
+  if (loadBrand(p.brand).cdnClosed) die(`refusing: ${p.brand} media stays off the public CDN (cdnClosed in content/media/brand-kit.json). Nothing was uploaded.`)
+}
 function uploadToCdn(file, key) {
+  const film = /^work\/([a-z0-9]+)-/.exec(key)?.[1]
+  if (film && BRANDS.has(film)) refuseClosedCdn({ brand: film })
   if (STUB) { logStub("upload.log", { file, key }); return cdnUrl(key) }
   aws(["s3", "cp", file, `s3://${CDN_BUCKET}/${key}`, "--content-type", contentTypeOf(file), "--cache-control", "public, max-age=3600", "--only-show-errors"])
   return cdnUrl(key)
@@ -340,7 +348,7 @@ function uploadToCdn(file, key) {
 // ---- init ------------------------------------------------------------------------------------
 function init() {
   const b = opt("brand"), rawCategory = opt("category")
-  if (!BRANDS.has(b) || !rawCategory) die("usage: init --brand hogwarts|mkan|kun|databayt --category <cat> --subject <slug> [--lang ar,en] [--title …] [--markets sa,ae,eg,sd] [--slug <slug>]  (category is a film type: produce types)", 2)
+  if (!BRANDS.has(b) || !rawCategory) die("usage: init --brand hogwarts|mkan|kun|databayt|sajiyah --category <cat> --subject <slug> [--lang ar,en] [--title …] [--markets sa,ae,eg,sd] [--slug <slug>]  (category is a film type: produce types)", 2)
   const types = typesDoc()
   const category = types ? (types.aliases?.[rawCategory.toLowerCase()] ?? rawCategory.toLowerCase()) : rawCategory
   if (types) {
@@ -387,6 +395,7 @@ function init() {
   const laneSkip = (Array.isArray(lane?.recipe?.skip) ? lane.recipe.skip : []).filter((k) => STAGE_KEYS.includes(k) && k !== "request")
   if (laneSkip.length) p.laneSkip = laneSkip
   for (const k of laneSkip) markSkipped(p, k, `not needed for the ${category} lane`)
+  if (kit.cdnClosed && !laneSkip.includes("cdn")) { p.laneSkip = [...laneSkip, "cdn"]; markSkipped(p, "cdn", `${b} media stays off the public CDN`) }
   save(p)
   const ref = opt("from-reference")
   if (ref) fromReferenceSeed(id, ref, true)
@@ -445,7 +454,7 @@ function statusJson(p) {
     series: isSeriesFilm(p) ? { key: seriesKey(p.brand, p.category), template: p.series.template } : null,
     contributors: contributors(p),
     brand: p.brand, identity: p.identity ?? p.brand, format: formatOf(p), dialect: p.dialect ?? null, category: p.category, subject: p.subject, langs: p.langs, markets: p.markets ?? [], focus: p.focus ?? [],
-    stage_list: stageList, variants, next, urls: filmUrls(p), verified: p.cdn?.verify?.ok === true, verify: p.cdn?.verify ?? null, paths, files, voice: p.voice ?? {},
+    stage_list: stageList, variants, next, urls: filmUrls(p), verified: p.cdn?.verify?.ok === true, verify: p.cdn?.verify ?? null, paths, files, voice: p.voice ?? {}, music: p.music ?? null,
     locks: p.locks ?? {}, plan: existsSync(planInfo(p).json) ? planInfo(p) : null,
   }
 }
@@ -501,6 +510,13 @@ function setField(id, field, value) {
     const rf = join(dirOf(id), "01-brief/request.json")
     if (existsSync(rf)) writeJson(rf, { ...readJson(rf), [field]: v })
     return console.log(`${id}: ${field} ${v}${field === "dialect" ? " (wins over markets.json)" : " (wins over the type's lane default)"}`)
+  }
+  if (field === "licence" && value) {
+    const p = load(id)
+    if (!p.music) die(`${id} has no source track (produce from-reference ${id} <video> --music)`)
+    p.music.licence = { text: value, by: actor(), at: now() }
+    save(p)
+    return console.log(`${id}: licence recorded for ${p.music.file}`)
   }
   if (!["identity", "slug", "markets", "focus", "doc"].includes(field) || !value) die("usage: set <ID> identity <brand-kit key> | ratio 9:16 | platform Facebook | dialect sudanese | slug <slug> | markets sa,ae,eg,sd | focus sd-ar,eg-ar | doc <plan|script|storyboard|look> <url>", 2)
   const p = load(id)
@@ -593,7 +609,7 @@ function advance(id, stage) {
   }
   if (stage === "storyboard") {
     const sl = readJson(abs)
-    const errs = [...validate(sl, schemaOf("shot-list")), ...shotListRules(sl)]
+    const errs = [...validate(sl, schemaOf("shot-list")), ...shotListRules(sl), ...trackRules(sl, load(id))]
     if (errs.length) die(`shot list invalid:\n  ${errs.join("\n  ")}`)
   }
   // redoing a stage settles a spec that changed after it was done
@@ -694,7 +710,8 @@ function approve(id) {
     }
   } else if (gate === "publish") {
     if (!approval(p, "version")) die("refusing: the exact version is not approved yet")
-    if (!(vm ? variantsOf(p).some((v) => vdone(p, v.id, "cdn")) : done(p, "cdn"))) die("refusing: the master is not on the CDN yet (produce ship <ID>)")
+    if (p.music && !p.music.licence) die(`refusing: the track ${p.music.file} has no licence on record (produce set ${id} licence "<who allowed it, where the yes is>")`)
+    if (!loadBrand(p.brand).cdnClosed && !(vm ? variantsOf(p).some((v) => vdone(p, v.id, "cdn")) : done(p, "cdn"))) die("refusing: the master is not on the CDN yet (produce ship <ID>)")
     rec.destination = opt("destination", "facebook")
     if (vm && (opt("variant") || has("all"))) rec.variant = has("all") ? "all" : opt("variant")
     // the destination is the utm source: 10-publishing/metadata.json gets the tags (and the tagged landing URL when it has one)
@@ -1740,6 +1757,7 @@ function index() {
 function ship(id) {
   const p = load(id)
   if (has("verify")) return verifyCmd(p)
+  refuseClosedCdn(p)
   if (variantMode(p)) return shipVariants(p)
   if (opt("variant") || has("all")) die("--variant/--all need a project with markets (produce set <ID> markets …)", 2)
   const dry = has("dry-run")
@@ -2038,7 +2056,37 @@ function extractVoiceover(p, src, ext, variants) {
   console.error(`produce: voiceover -> ${variants.map((v) => `07-audio/voiceover/${v.id}.wav`).join(", ")} (${durationSec}s, 48 kHz mono)`)
   return variants.map((v) => ({ variant: v.id, file: `07-audio/voiceover/${v.id}.wav`, durationSec }))
 }
+// The reference's song leads the film: the stereo track, untouched, and HyperFrames' own beat map of it.
+function beatgrid() {
+  if (process.env.PRODUCE_BEATGRID) return process.env.PRODUCE_BEATGRID
+  const base = join(homedir(), ".claude/plugins/cache/hyperframes/hyperframes")
+  const byVersion = (a, b) => a.localeCompare(b, undefined, { numeric: true })
+  const v = existsSync(base) ? readdirSync(base).sort(byVersion).reverse().find((x) => existsSync(join(base, x, "skills/music-to-video/scripts/analyze-beatgrid.py"))) : null
+  return v ? join(base, v, "skills/music-to-video/scripts/analyze-beatgrid.py") : die("the beat analyser is missing: install the hyperframes plugin (music-to-video)")
+}
+function musicSeed(p, src, ext) {
+  const dir = dirOf(p.id), file = "07-audio/music/source.wav", map = "02-research/reference/audiomap.json"
+  const script = beatgrid()
+  mkdirSync(join(dir, "07-audio/music"), { recursive: true })
+  const wav = join(dir, file)
+  const ex = spawnSync("ffmpeg", ["-y", "-v", "error", "-i", src, "-vn", "-ar", "48000", "-c:a", "pcm_s16le", wav], { encoding: "utf8" })
+  if (ex.status !== 0) die(`track extract failed: ${(ex.stderr || ex.error?.message || "").trim().split("\n").pop()}`)
+  const r = spawnSync("uv", ["run", "-q", "--no-project", "--with", "librosa", "--with", "numpy", "--with", "soundfile", "python", script, wav, "-o", join(dir, map)], { encoding: "utf8", maxBuffer: 1 << 26 })
+  if (r.status !== 0 || !existsSync(join(dir, map))) die(`beat map failed: ${(r.stderr || r.error?.message || "").trim().split("\n").slice(-4).join("\n")}`)
+  const a = probe(wav)
+  p.music = { source: `02-research/reference/video${ext}`, file, map, durationSec: Math.round(a.duration * 100) / 100, channels: a.audio?.channels ?? null, sha: sha256(wav), licence: null, at: now(), by: actor() }
+  p.stages.research = { status: "seeded", file: map, at: now() }
+  save(p)
+  console.error(`produce: track -> ${file} (${p.music.durationSec}s), beat map -> ${map}. No licence is recorded yet: the publish gate waits for it`)
+  return p.music
+}
+function trackRules(sl, p) {
+  if (!p.music) return []
+  const sum = (sl.scenes ?? []).reduce((a, s) => a + (Number(s.durationS) || 0), 0)
+  return Math.abs(sum - p.music.durationSec) <= 0.1 ? [] : [`the scenes add up to ${sum.toFixed(2)}s and the track is ${p.music.durationSec}s: they must match within 0.1s`]
+}
 function fromReferenceSeed(id, video, fresh = false) {
+  if (has("music") && has("voiceover")) die("--music or --voiceover, not both: a film is led by a track or by a voice", 2)
   const p = load(id)
   const src = resolve(video)
   if (!existsSync(src)) die(`reference video not found: ${src}`)
@@ -2054,6 +2102,11 @@ function fromReferenceSeed(id, video, fresh = false) {
   // contact sheet (best effort, never blocks the transcript)
   const cs = spawnSync("ffmpeg", ["-y", "-v", "error", "-i", src, "-vf", "fps=1/8,scale=180:-1,tile=8x2", "-frames:v", "1", join(refDir, "contact.png")], { encoding: "utf8" })
   if (cs.status !== 0) console.error(`produce: contact sheet failed: ${(cs.stderr || "").trim().split("\n").pop()}`)
+  if (has("music")) {
+    const music = musicSeed(p, src, ext)
+    if (!fresh) console.log(JSON.stringify({ id, reference: `02-research/reference/video${ext}`, contact: "02-research/reference/contact.png", music }, null, 2))
+    return
+  }
   const tmp = mkdtempSync(join(tmpdir(), "produce-ref-"))
   try {
     const wav = join(tmp, "transcript.wav")

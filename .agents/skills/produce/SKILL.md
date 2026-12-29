@@ -44,6 +44,8 @@ $P index                        # rebuild the local video index
 $P readiness [--fix] [--json]   # ffmpeg, blender, filmcraft-cli, mlx_whisper, uv, Playwright browsers, disk >= 15 GB, power, Kun.app, MCPs, GEMINI key; exit 1 if a critical row fails (--fix installs webkit + chromium); every failing row prints `fix: <command>` (JSON rows gain a `fix` key). `advance publish` refuses an empty or TODO caption in 10-publishing/metadata.json
 $P init … --from-reference clip.mp4   # | from-reference <ID> clip.mp4: copy to 02-research/reference/, whisper transcript.srt, contact.png, seed 03-script/script.md; research = "seeded"
 $P from-reference <ID> clip.mp4 --voiceover [--variant sd-ar|--all]   # + the video's audio as 48 kHz mono wav in 07-audio/voiceover/<variant>.wav; recorded in project.json voice.<variant>
+$P from-reference <ID> <clip.mp4> --music   # a film led by a track (type `music`): stereo 07-audio/music/source.wav + beat map 02-research/reference/audiomap.json; the storyboard must be exactly as long as the track
+$P set <ID> licence "<who allowed it, where the yes is>"   # the track's rights; the publish gate refuses without it
 $P status <ID> --json           # stage_list, variants grid, gates, next, urls, paths (shot-list, asset-manifest), voice: what the Kun app's production strip reads
 $P list --json [--repo hogwarts]   # every project with next stage, focus, variants, last change, versions on the CDN
 $P stalled [--hours 48] [--json]   # films whose next action is a human gate (script|look|version|publish) waiting longer than N hours
@@ -152,7 +154,7 @@ Decisions of a stage = `settings.json` default ← its existing spec ← `plan.p
 
 ## Identity
 
-**brand** = the production line, by its full name (hogwarts / mkan / databayt — never a code; CDN `<brand>/video/`). **identity** = the brand-kit
+**brand** = the production line, by its full name (hogwarts / mkan / kun / databayt / sajiyah — never a code; CDN `<brand>/video/`). **identity** = the brand-kit
 face that appears on film — name, wordmark, colors. It defaults to the brand; set `init --identity balqalam` (or
 `set <ID> identity balqalam`) to make a hogwarts-line production under Balqalam, e.g. the intro film for school
 owners. `brand.mjs`, captions and the end card read `brand-kit[identity]`; a `balqalam` piece never carries the
@@ -165,6 +167,8 @@ colors, `produce.{direction,voiceNote,subtitle,lowerThird,intro,outro}`. Unknown
 (lower-third, intro, outro, approved examples) — fill them with the team, do not invent.
 
 ## CDN (`content/docs/cdn.mdx`, `media.mdx`)
+
+A brand with `cdnClosed: true` in the brand kit (sajiyah) never uploads: `ship`, `mirror`, `order` and `submit` refuse, and its cdn stage is born skipped.
 
 Variant projects (stable slug, URL known before the render, e.g. `https://cdn.databayt.org/hogwarts/video/intro/sa-ar/fb-9x16.mp4`):
 

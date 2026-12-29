@@ -23,12 +23,14 @@
         "Balqalam",
         "Hogwarts",
         "Mkan",
-        "Databayt"
+        "Databayt",
+        "Sajiyah"
       ],
       "default_by_repo": {
         "hogwarts": "Balqalam",
         "mkan": "Mkan",
-        "kun": "Databayt"
+        "kun": "Databayt",
+        "sajiyah": "Sajiyah"
       },
       "default": "Balqalam"
     },
@@ -132,6 +134,7 @@ Produce the audio package for one version: narration in the market's dialect, th
 ## Constraints
 - Narration through `voice.mjs --dialect {{dialect}}`; never a voice that imitates a real person.
 - Music and effects only from sources whose licence is recorded in the manifest.
+- A film led by a source track (`project.json → music`) uses `07-audio/music/source.wav` whole, uncut and at its own speed, with no narration over it.
 - Work this one stage only, then stop. Append anything that slowed you down to `09-quality/friction.md` in the project.
 - Follow the locked spec. If the file is missing, stop and say so: the line is locked by accepting the plan, or with `produce lock {{project}} --all`.
 

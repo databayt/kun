@@ -141,6 +141,7 @@
       "inputs": ["03-script/script.md"],
       "pieces": {
         "voice": ["voice", "chatterbox", "elevenlabs"],
+        "beats": ["beat-map"],
         "music": ["brand-bed", "lyria", "media-use", "epidemic"],
         "effects": ["media-use", "elevenlabs"]
       }
@@ -398,6 +399,12 @@
       "paid": true,
       "price": "$6 a month, Starter (the free plan is non-commercial)",
       "setup": { "signup": "https://elevenlabs.io/pricing", "mcp": { "transport": "http", "url": "https://api.elevenlabs.io/v1/mcp", "auth": "oauth" } }
+    },
+    "beat-map": {
+      "label": "Beat map of a source track: phrases, beats, energy (produce from-reference --music)",
+      "kind": "script",
+      "lane": "script",
+      "cost": { "usd": 0 }
     },
     "brand-bed": {
       "label": "The brand's music bed from the kit",

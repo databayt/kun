@@ -103,12 +103,14 @@
         "Balqalam",
         "Hogwarts",
         "Mkan",
-        "Databayt"
+        "Databayt",
+        "Sajiyah"
       ],
       "default_by_repo": {
         "hogwarts": "Balqalam",
         "mkan": "Mkan",
-        "kun": "Databayt"
+        "kun": "Databayt",
+        "sajiyah": "Sajiyah"
       },
       "default": "Balqalam"
     },
@@ -116,12 +118,14 @@
       "choice": [
         "hogwarts",
         "mkan",
-        "databayt"
+        "databayt",
+        "sajiyah"
       ],
       "default_by_repo": {
         "hogwarts": "hogwarts",
         "mkan": "mkan",
-        "kun": "databayt"
+        "kun": "databayt",
+        "sajiyah": "sajiyah"
       },
       "default": "hogwarts"
     },

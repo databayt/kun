@@ -163,7 +163,7 @@ const slugify = (s) =>
     .normalize("NFKD")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "") || "piece"
-const lineOf = (repo) => ({ hogwarts: "hogwarts", mkan: "mkan", kun: "kun", databayt: "databayt" })[repo] ?? repo
+const lineOf = (repo) => ({ hogwarts: "hogwarts", mkan: "mkan", kun: "kun", databayt: "databayt", sajiyah: "sajiyah" })[repo] ?? repo
 
 function makeCtx(over = {}) {
   const fixtures = over.fixtures ?? process.env.STATION_FIXTURES ?? null
@@ -1002,7 +1002,7 @@ const findOption = (choice, value) => asList(choice?.options).find((o) => o.valu
 export const optionFits = (o, repo) => !Array.isArray(o?.repos) || !repo || o.repos.includes(repo)
 export const optionsFor = (choice, repo) => asList(choice?.options).filter((o) => optionFits(o, repo))
 // The choice's default for a repo: its `default` when that option fits, else the first option that does.
-export const defaultFor = (choice, repo) => (optionFits(findOption(choice, choice?.default), repo) ? choice?.default : optionsFor(choice, repo)[0]?.value ?? choice?.default)
+export const defaultFor = (choice, repo) => (findOption(choice, choice?.default) && optionFits(findOption(choice, choice?.default), repo) ? choice?.default : optionsFor(choice, repo)[0]?.value ?? choice?.default)
 
 // The Kind group is generated: the brand's film types (departments/<dept>/types.json) first, then the static
 // non-film options of settings.json (reel, script, versions). repo null = every type (the lint).
@@ -3375,6 +3375,7 @@ function runTests() {
     eq(kinds("hogwarts").slice(-3), ["reel", "script", "versions"])
     ok(kinds("mkan").includes("listing") && !kinds("mkan").includes("feature"), "mkan has listing, not feature")
     ok(kinds("kun").includes("howto") && kinds("kun").includes("behind") && !kinds("kun").includes("case-study"), "kun has its own brand now (types.json repos.kun)")
+    ok(kinds("sajiyah").includes("music") && !kinds("sajiyah").includes("introduction"), "sajiyah offers its own types, never the Hogwarts ones")
     ok(kinds("marketing").includes("case-study"), "marketing maps to the databayt brand")
     eq(settings(mk("none"), "video", { repo: "hogwarts", sources: ["video-queue", "video-tools", "team-jobs"] }).tabs[4].groups[0].default, "introduction")
   })
@@ -3384,6 +3385,7 @@ function runTests() {
     eq(aud("hogwarts").options.map((o) => o.value), ["owners", "teachers", "parents"])
     eq(aud("mkan").options.map((o) => o.value), ["hosts", "guests"])
     eq(aud("kun").options.map((o) => o.value), ["founders", "teams"])
+    eq([aud("sajiyah").options.map((o) => o.value), aud("sajiyah").default], [["families"], "families"])
     eq([aud("hogwarts").default, aud("mkan").default, aud("mkan").current, aud("kun").default], ["owners", "hosts", "hosts", "founders"])
     eq(groups("mkan").find((g) => g.key === "version").options.length, 7, "a choice with no `repos` is unchanged")
     const c = compose(mk("none"), "video", { repo: "mkan" })
@@ -3428,7 +3430,7 @@ function runTests() {
   })
   t("lintSettings (video): a source, key, tab id or open that does not exist, a job without both labels, a repo with no option", () => {
     const doc0 = readJson(path.join(ROOT, "departments", "video", "settings.json"))
-    const info = { formulas: loadFormulas("video").formulas, sources: new Set(TAB_SOURCES.video), repos: new Set(["kun", "hogwarts", "mkan"]), subs: new Set(["production", "script", "voiceover", "edit", "capture"]), jobKeys: null }
+    const info = { formulas: loadFormulas("video").formulas, sources: new Set(TAB_SOURCES.video), repos: new Set(["kun", "hogwarts", "mkan", "sajiyah"]), subs: new Set(["production", "script", "voiceover", "edit", "capture"]), jobKeys: null }
     eq(lintSettings(withTypes(doc0, "video", null), info), [])
     const d = (fn) => { const x = JSON.parse(JSON.stringify(withTypes(doc0, "video", null))); fn(x); return lintSettings(x, info) }
     const one = (errs, re, why) => ok(errs.length === 1 && re.test(errs[0]), `${why}: ${JSON.stringify(errs)}`)
@@ -3440,7 +3442,7 @@ function runTests() {
     one(d((x) => x.tabs.push({ ...x.tabs[0] })), /duplicate tab id/, "two tabs with one id")
     one(d((x) => (x.choices.audience.options[0].repos = ["nope"])), /repos: "nope" is not a repo of the pack/, "an option for an unknown repo")
     const left = d((x) => x.choices.audience.options.forEach((o) => (o.repos = ["hogwarts"])))
-    ok(left.length === 2 && left.every((m) => /no option fits repo (kun|mkan)/.test(m)), `a repo left with no option: ${JSON.stringify(left)}`)
+    ok(left.length === 3 && left.every((m) => /no option fits repo (kun|mkan|sajiyah)/.test(m)), `a repo left with no option: ${JSON.stringify(left)}`)
   })
   t("fill: a formula that prints brackets and has every slot is not refused", () => {
     const c = compose(mk("none"), "video", { repo: "hogwarts" })

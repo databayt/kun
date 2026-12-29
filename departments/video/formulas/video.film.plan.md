@@ -29,7 +29,8 @@
         "announcement": "announcement video",
         "listing": "listing video",
         "product": "product film",
-        "case-study": "case study video"
+        "case-study": "case study video",
+        "music": "music reel"
       },
       "of": "film_type"
     },
@@ -38,12 +39,14 @@
         "Balqalam",
         "Hogwarts",
         "Mkan",
-        "Databayt"
+        "Databayt",
+        "Sajiyah"
       ],
       "default_by_repo": {
         "hogwarts": "Balqalam",
         "mkan": "Mkan",
-        "kun": "Databayt"
+        "kun": "Databayt",
+        "sajiyah": "Sajiyah"
       },
       "default": "Balqalam"
     },
@@ -52,7 +55,8 @@
         "Balqalam": "بالقلم",
         "Hogwarts": "هوغورتس",
         "Mkan": "مكان",
-        "Databayt": "داتابايت"
+        "Databayt": "داتابايت",
+        "Sajiyah": "سجيّة"
       },
       "of": "brand"
     },
@@ -81,8 +85,12 @@
       "choice": [
         "the viewer books the free first month",
         "the viewer asks for a demo",
-        "the viewer understands one feature"
+        "the viewer understands one feature",
+        "a family feels at home and opens the site"
       ],
+      "default_by_repo": {
+        "sajiyah": "a family feels at home and opens the site"
+      },
       "default": "the viewer books the free first month",
       "q": {
         "en": "What should the viewer do after watching?",
@@ -91,7 +99,8 @@
       "choice_ar": [
         "يحجز الشهر الأول المجاني",
         "يطلب عرضًا تجريبيًا",
-        "يفهم ميزة واحدة"
+        "يفهم ميزة واحدة",
+        "تشعر الأسرة أنه منها وتفتح الموقع"
       ]
     },
     "market_name": {
@@ -178,12 +187,14 @@
       "choice": [
         "hogwarts",
         "mkan",
-        "databayt"
+        "databayt",
+        "sajiyah"
       ],
       "default_by_repo": {
         "hogwarts": "hogwarts",
         "mkan": "mkan",
-        "kun": "databayt"
+        "kun": "databayt",
+        "sajiyah": "sajiyah"
       },
       "default": "hogwarts"
     },
@@ -205,7 +216,8 @@
         "announcement",
         "listing",
         "product",
-        "case-study"
+        "case-study",
+        "music"
       ],
       "default": "introduction"
     },
@@ -309,7 +321,8 @@
         "Balqalam": "balqalam",
         "Hogwarts": "hogwarts",
         "Mkan": "mkan",
-        "Databayt": "databayt"
+        "Databayt": "databayt",
+        "Sajiyah": "sajiyah"
       },
       "of": "brand"
     },
@@ -366,7 +379,8 @@
       "how-to video",
       "release video",
       "behind the scenes video",
-      "build in public video"
+      "build in public video",
+      "music reel"
     ],
     "ar": [
       "فيديو تعريفي",
@@ -399,7 +413,8 @@
       "فيديو كيف",
       "فيديو إصدار",
       "فيديو خلف الكواليس",
-      "فيديو البناء العلني"
+      "فيديو البناء العلني",
+      "ريل موسيقي"
     ]
   },
   "order": [
@@ -444,7 +459,8 @@ Plan a new {{film_label}} for {{brand}} ({{repo}}) in two turns: first ask the q
 
 ## References
 - Open projects: already listed in Context, so do not run `produce list`. For a match, run `node ~/.claude/skills/produce/scripts/produce.mjs status <ID> --json` and read its project folder (reference video, transcript, script, asset manifest).
-- If a source video is given, it is the script and the voiceover; plan the picture over its timing.
+- If a source video is given, it is the script and the voiceover; plan the picture over its timing. For a music reel it is only the track; scenes turn on its phrases.
+- `~/{{repo}}/AGENTS.md` and `brand/kit.json`, if present, win here.
 - Brand kit (identity): {{brand_kit_url}}
 - Markets (price, currency, dialect): {{markets_url}}
 - Real captures: look in ~/media/{{repo}}/ before proposing any new capture.
@@ -466,7 +482,7 @@ A lane question replaces any generic question about the same choice (audience, g
 **Turn 2, after the answers:** if an answer opens a new question that changes the film, ask it the same way. Otherwise write the plan:
 - The brief in one line: what · for whom · which version · the goal · the destination.
 - The journey as a numbered list: stage → tool → lane → gate → what is reused. Stages run request, research, brief, script, storyboard, assets, visual, audio, edit, render, qa, approval, cdn, publish; gates are script · look · version · publish.
-- The actions that need the person's yes, each with its exact command. If a source video is given (not `none`), the first step is `node ~/.claude/skills/produce/scripts/produce.mjs init --brand {{line}} --identity {{identity}} --category {{film_type}} --subject <slug> --lang {{lang}} --markets {{market}}`, then `node ~/.claude/skills/produce/scripts/produce.mjs from-reference <ID> {{source}} --voiceover`.
+- The actions that need the person's yes, each with its exact command. If a source video is given (not `none`), the first step is `node ~/.claude/skills/produce/scripts/produce.mjs init --brand {{line}} --identity {{identity}} --category {{film_type}} --subject <slug> --lang {{lang}} --markets {{market}}`, then `node ~/.claude/skills/produce/scripts/produce.mjs from-reference <ID> {{source}} --voiceover` (music reel: `--music` instead).
 - The first step and what it produces, ending with the question "Shall I start with …?".
 - After the journey and the first step, the turn ENDS with one fenced block with the info string `kun-plan`: JSON only, the last thing in the turn, nothing after it. List all 14 stages (request, research, brief, script, storyboard, assets, visual, audio, edit, render, qa, approval, cdn, publish); a stage with nothing special carries only its tool. Tool ids come from `departments/video/stages.json`, cheapest rung first. Free tools are the default. A paid tool is used only when the person has set it up on this machine (`node ~/kun/.claude/scripts/video-tools.mjs status <tool>` says ready); otherwise take the next free rung and never ask anyone to pay. Accepting the plan locks every stage from this block.
 

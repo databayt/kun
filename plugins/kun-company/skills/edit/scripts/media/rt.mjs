@@ -17,7 +17,7 @@ export const CDN_HOST = "cdn.databayt.org"
 
 // The brand a repo renders in by default (palette, fonts, hosts). The CDN namespace is the
 // brand kit's `cdn`, which is always the repo name — balqalam is a tenant brand of hogwarts.
-export const REPO_BRAND = { hogwarts: "balqalam", mkan: "mkan", kun: "kun", marketing: "databayt" }
+export const REPO_BRAND = { hogwarts: "balqalam", mkan: "mkan", kun: "kun", marketing: "databayt", sajiyah: "sajiyah" }
 
 // One local home per repo for every finished still, tutorial, reel and raw take — outside the
 // repo (nothing under public/ gets served by accident) and mirrored to Drive by `record.sh sync`.

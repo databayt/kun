@@ -170,6 +170,17 @@
           },
           "repos": ["kun"],
           "sets": { "audience": "teams that would use Kun every day" }
+        },
+        {
+          "value": "families",
+          "label": { "en": "Families", "ar": "الأسر" },
+          "say": { "en": "families", "ar": "الأسر" },
+          "hint": {
+            "en": "Give a parent and a child a moment together.",
+            "ar": "امنح الوالد والطفل لحظة معًا."
+          },
+          "repos": ["sajiyah"],
+          "sets": { "audience": "parents of children aged 2 to 7" }
         }
       ]
     },
@@ -554,6 +565,17 @@
           },
           "line": "music brand bed",
           "tools": ["brand-bed"]
+        },
+        {
+          "value": "source track",
+          "label": { "en": "source track", "ar": "أغنية المصدر" },
+          "say": { "en": "the source's own track", "ar": "أغنية المصدر نفسها" },
+          "hint": {
+            "en": "The reference video's own song leads the length and the moves.",
+            "ar": "أغنية الفيديو المرجع تقود المدة والحركة."
+          },
+          "line": "music source track",
+          "tools": ["beat-map"]
         },
         {
           "value": "none",

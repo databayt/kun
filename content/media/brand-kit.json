@@ -1500,6 +1500,71 @@
         "$note": "read by .claude/skills/produce/scripts/produce.mjs; TODO entries are never guessed"
       }
     },
+    "sajiyah": {
+      "status": "ready",
+      "repo": "sajiyah",
+      "hosts": {
+        "prod": "https://sajiyah.com"
+      },
+      "locales": {
+        "ar": "ar",
+        "en": "en"
+      },
+      "timezone": "Africa/Khartoum",
+      "fonts": {
+        "arabicHeadline": "thmanyah-serif-display-900.ttf",
+        "arabicBody": "thmanyah-sans-500.ttf",
+        "latin": "Geist"
+      },
+      "video": {
+        "canvas": "#02313b",
+        "ink": "#fafdfd",
+        "accent": "#f4b443",
+        "accentSoft": "#f4b443",
+        "captionBg": "#02313b",
+        "captionInk": "#fafdfd",
+        "numerals": "arab"
+      },
+      "voice": "TODO",
+      "cdn": "sajiyah",
+      "cdnClosed": true,
+      "manifest": "TODO",
+      "produce": {
+        "direction": "calm, one warm light; the repo's own brand/kit.json and AGENTS.md win over this entry",
+        "rules": [
+          "invented characters only, never a real person's face",
+          "no flashes and no sudden sounds",
+          "no text inside a picture; type is laid over it",
+          "no Gemini API: pictures come from the ChatGPT seat or our own 3D",
+          "media stays off the public CDN"
+        ],
+        "voiceNote": "TODO: no voice approved",
+        "lowerThird": {
+          "status": "TODO",
+          "note": "TODO: design not yet approved"
+        },
+        "intro": {
+          "status": "TODO",
+          "note": "TODO: the logo is not decided"
+        },
+        "outro": {
+          "status": "TODO",
+          "note": "TODO: the logo is not decided; type only until then"
+        },
+        "approvedExamples": [
+          "TODO"
+        ],
+        "subtitle": {
+          "font": "Thmanyah Sans 500 (bold, 17pt libass)",
+          "background": "#02313b",
+          "ink": "#fafdfd",
+          "box": "opaque rounded box, no outline, bottom-centre, MarginV 60",
+          "source": "brand.mjs --ass"
+        },
+        "logos": [],
+        "$note": "read by .claude/skills/produce/scripts/produce.mjs; TODO entries are never guessed"
+      }
+    },
     "sijillee": {
       "status": "draft",
       "repo": "TODO",

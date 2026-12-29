@@ -21,12 +21,14 @@
         "Balqalam",
         "Hogwarts",
         "Mkan",
-        "Databayt"
+        "Databayt",
+        "Sajiyah"
       ],
       "default_by_repo": {
         "hogwarts": "Balqalam",
         "mkan": "Mkan",
-        "kun": "Databayt"
+        "kun": "Databayt",
+        "sajiyah": "Sajiyah"
       },
       "default": "Balqalam"
     },
@@ -35,7 +37,8 @@
         "Balqalam": "بالقلم",
         "Hogwarts": "هوغورتس",
         "Mkan": "مكان",
-        "Databayt": "داتابايت"
+        "Databayt": "داتابايت",
+        "Sajiyah": "سجيّة"
       },
       "of": "brand"
     },

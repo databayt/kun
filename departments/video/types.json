@@ -7,7 +7,8 @@
     "hogwarts": "hogwarts",
     "mkan": "mkan",
     "kun": "kun",
-    "marketing": "databayt"
+    "marketing": "databayt",
+    "sajiyah": "sajiyah"
   },
   "aliases": {
     "intro": "introduction",
@@ -2503,6 +2504,156 @@
           }
         ]
       }
+    },
+    "music": {
+      "label": {
+        "en": "Music reel",
+        "ar": "ريل موسيقي"
+      },
+      "purpose": "value",
+      "say": {
+        "en": "Music reel",
+        "ar": "ريل موسيقي"
+      },
+      "hint": {
+        "en": "The track leads: the film is exactly as long as the song, and the picture turns on its phrases.",
+        "ar": "الأغنية تقود: مدة الفيلم مدة الأغنية نفسها، والصورة تتحرك مع جُملها."
+      },
+      "subject": {
+        "default": "main",
+        "hint": "the song or the idea in one word: heritage, dance"
+      },
+      "defaults": {
+        "length": "source",
+        "ratio": "9:16",
+        "platform": "Instagram",
+        "threed": "blender",
+        "stills": "chatgpt",
+        "editor": "filmcraft",
+        "voice": "none",
+        "music": "source track",
+        "captions": "off",
+        "structure": "day-in-the-life",
+        "look": "3D"
+      },
+      "keywords": [
+        "produce"
+      ],
+      "recipe": {
+        "skip": [],
+        "tools": [
+          "beat-map",
+          "blender",
+          "chatgpt-seat",
+          "hyperframes",
+          "filmcraft",
+          "media-qa"
+        ],
+        "models": {
+          "research": "research",
+          "script": "judge",
+          "storyboard": "build",
+          "assets": "build",
+          "visual": "build",
+          "edit": "build",
+          "qa": "judge"
+        },
+        "effort": "high",
+        "gates": [
+          "the film names no price and no offer: the Price and Why lines above belong to the school product, leave them out",
+          "the beat map is made before the script: scenes turn on its phrases and key moments, never on every beat",
+          "the look gate on still pictures before any 3D render",
+          "the track's licence is recorded before the publish gate"
+        ],
+        "questions": [
+          {
+            "id": "story",
+            "q": {
+              "en": "What carries the picture?",
+              "ar": "ما الذي تحمله الصورة؟"
+            },
+            "options": [
+              {
+                "value": "gathering",
+                "label": {
+                  "en": "One invented child joins a gathering that dances",
+                  "ar": "طفل متخيَّل ينضم إلى ساحة ترقص"
+                }
+              },
+              {
+                "value": "products",
+                "label": {
+                  "en": "The brand's products come alive to the song",
+                  "ar": "منتجات العلامة تتحرك مع الأغنية"
+                }
+              },
+              {
+                "value": "journey",
+                "label": {
+                  "en": "One continuous journey through one world",
+                  "ar": "رحلة واحدة متصلة في عالم واحد"
+                }
+              }
+            ],
+            "default": "gathering"
+          },
+          {
+            "id": "look",
+            "q": {
+              "en": "Which look?",
+              "ar": "أي مظهر؟"
+            },
+            "options": [
+              {
+                "value": "3D",
+                "label": {
+                  "en": "A 3D world in Blender",
+                  "ar": "عالم ثلاثي الأبعاد في بلندر"
+                }
+              },
+              {
+                "value": "generated",
+                "label": {
+                  "en": "Drawn pictures brought to life",
+                  "ar": "رسوم تتحرك"
+                }
+              }
+            ],
+            "default": "3D"
+          },
+          {
+            "id": "rights",
+            "q": {
+              "en": "Who holds the rights to the track?",
+              "ar": "من يملك حق الأغنية؟"
+            },
+            "options": [
+              {
+                "value": "ask",
+                "label": {
+                  "en": "Not known yet: build now, clear it before publishing",
+                  "ar": "غير معروف بعد: نبني الآن ونحسمه قبل النشر"
+                }
+              },
+              {
+                "value": "cleared",
+                "label": {
+                  "en": "We have permission",
+                  "ar": "لدينا إذن"
+                }
+              },
+              {
+                "value": "rerecord",
+                "label": {
+                  "en": "We record our own version",
+                  "ar": "نسجل نسختنا"
+                }
+              }
+            ],
+            "default": "ask"
+          }
+        ]
+      }
     }
   },
   "brands": {
@@ -2546,6 +2697,9 @@
       "howto",
       "release",
       "behind"
+    ],
+    "sajiyah": [
+      "music"
     ]
   },
   "purposes": {

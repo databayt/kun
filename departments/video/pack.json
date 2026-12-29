@@ -523,7 +523,7 @@
     "skill:facebook",
     "agent:media-qa"
   ],
-  "repos": ["kun", "hogwarts", "mkan"],
+  "repos": ["kun", "hogwarts", "mkan", "sajiyah"],
   "docs": ["produce", "edit", "record", "media", "brand", "video/network"],
   "prompt": "prompt.md",
   "defaultDriver": "claude",
