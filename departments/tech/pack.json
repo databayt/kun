@@ -322,6 +322,54 @@
       "description_ar": "من على النسخة الحالية والأجهزة الجاهزة بالكامل."
     },
     {
+      "id": "tech.game.plan",
+      "tags": ["plan", "game"],
+      "subs": [
+        "game"
+      ],
+      "label_ar": "خطّط لعبة",
+      "label_en": "Plan a game",
+      "prompt": "Write the one-page brief of a new game, then stop: no code before my yes.",
+      "description_en": "A one-page brief; the build waits for your yes.",
+      "description_ar": "موجز من صفحة واحدة؛ والبناء ينتظر موافقتك."
+    },
+    {
+      "id": "tech.game.build",
+      "tags": ["build", "game"],
+      "subs": [
+        "game"
+      ],
+      "label_ar": "ابنِ لعبة",
+      "label_en": "Build a game",
+      "prompt": "Build the next rule of our game: ask me which one, write its test with it, and play it in the lab.",
+      "description_en": "One rule at a time, each with its test.",
+      "description_ar": "قاعدة واحدة في كل مرة، ومعها اختبارها."
+    },
+    {
+      "id": "tech.game.play",
+      "tags": ["test", "game"],
+      "subs": [
+        "game"
+      ],
+      "label_ar": "جرّب لعبة",
+      "label_en": "Play a game",
+      "prompt": "Play our game in the lab with its tools only, and tell me what was unclear and what to change first.",
+      "description_en": "Played by an agent, with the log of the round.",
+      "description_ar": "جولة يلعبها الوكيل، مع سجلها."
+    },
+    {
+      "id": "tech.game.tune",
+      "tags": ["tune", "game"],
+      "subs": [
+        "game"
+      ],
+      "label_ar": "اضبط لعبة",
+      "label_en": "Tune a game",
+      "prompt": "Our game feels wrong somewhere: ask me what, then change one number and compare the same round.",
+      "description_en": "One number changed, the same round compared.",
+      "description_ar": "رقم واحد يتغير، ومقارنة بالجولة نفسها."
+    },
+    {
       "id": "tech.quality.run",
       "tags": ["qa", "review"],
       "subs": [

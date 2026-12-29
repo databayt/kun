@@ -310,7 +310,8 @@ export const DEPARTMENT_PACKS = [
     "repos": [
       "kun",
       "hogwarts",
-      "mkan"
+      "mkan",
+      "sajiyah"
     ]
   }
 ] as const;
