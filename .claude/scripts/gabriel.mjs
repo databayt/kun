@@ -23,6 +23,7 @@
 //   gabriel queue add [--for <repo>] [--lane <lane>] "<ask>"
 //   gabriel queue approve <n> [lane]     the owner's yes (the same as commenting "yes")
 //   gabriel queue tick [--dry]           one pass: refuse, ask, wait or run — owner Mac only
+//   gabriel queue run <repo>#<n>         one issue from the opened-issue queue (dispatch/issue-worker.mjs calls it)
 //   gabriel queue clear                  free a task whose run was cut off (sub-tick calls it)
 //   gabriel queue resume                 open the automatic door again after it stopped itself
 //   gabriel plan "<ask>" [--repo r] [--for login] [--dry] [--steps-file f] [--json]
@@ -632,6 +633,56 @@ async function tick(dry) {
         fs.rmdirSync(lock);
       } catch {}
     }
+  }
+}
+
+// One issue from the opened-issue queue (databayt/kun#630, dispatch/issue-worker.mjs). The caller took it from the service and
+// checked who wrote it; the caps, the stop, the mandate and the whole of runAuto are the same as for a sprint task. Prints one
+// line of JSON: { state: proved | person | failed | later | asks | skip, why }.
+export function admit(issue, pol, { autoRan = 0, stopped = null } = {}) {
+  const labels = issue.labels || [];
+  const held = labels.find((l) => l === "needs:human" || l.startsWith(`${pol.label}:`));
+  if (issue.state !== "OPEN") return { state: "skip", why: "the issue is closed" };
+  if (held === `${pol.label}:running`) return { state: "later", why: "a run of it has not ended" };
+  if (held) return { state: "skip", why: `labelled ${held}` };
+  if (stopped) return { state: "later", why: stopped };
+  if (autoRan >= pol.daily_cap_auto) return { state: "later", why: `today's cap of ${pol.daily_cap_auto} automatic tasks is used` };
+  const kept = pol.ask_patterns.find((p) => p.re.test(mandateText(askOf(issue).text)));
+  return kept ? { state: "asks", why: `only you do this: ${kept.rule}` } : null;
+}
+async function runOne(ref) {
+  const m = /^([a-z0-9][a-z0-9.-]*)#(\d+)$/i.exec(ref || "");
+  if (!m) die("usage: gabriel queue run <repo>#<n>");
+  const pol = policy();
+  const say = (r) => console.log(JSON.stringify({ state: r.state, why: r.why || "", commit: r.commit || null }));
+  clearDead(); // a run this machine lost to sleep or a crash left its label and its lock behind
+  const v = sh("gh", ["issue", "view", m[2], "--repo", `databayt/${m[1]}`, "--json", "number,title,body,author,labels,state,url"]);
+  if (!v.ok) return say({ state: "later", why: "GitHub did not answer" });
+  const raw = JSON.parse(v.out);
+  const issue = { ...raw, repo: m[1], author: raw.author?.login, labels: raw.labels.map((l) => l.name) };
+  const no = admit(issue, pol, { autoRan: ranToday(true), stopped: autoStop() });
+  if (no) return say(no);
+  const lock = path.join(STATE, "tick.lock");
+  fs.mkdirSync(STATE, { recursive: true });
+  try { fs.mkdirSync(lock); } catch { return say({ state: "later", why: "another automatic task is running" }); }
+  try {
+    const be = backend(pol, false);
+    const rp = issue.repo !== pol.repo.split("/")[1] ? issue.repo : null;
+    // running first: the clock's own tick passes over an issue that carries it
+    for (const l of [`${pol.label}:running`, pol.label, "auto"]) be.act("label", issue.number, l, rp);
+    saveAuto({ ...readJSON(autoFile(), {}), running: { repo: issue.repo, n: issue.number, pid: process.pid } });
+    let r;
+    try {
+      r = await runAuto(be, issue, { repo: issue.repo, lane: pol.lane_default, text: askOf(issue).text });
+    } catch (err) {
+      r = { state: "failed", attempts: 0, why: `the queue broke: ${err.message.slice(0, 200)}` };
+    }
+    if (r.state !== "later") countRun(true);
+    else for (const l of [pol.label, "auto"]) be.act("unlabel", issue.number, l, rp);
+    reportAuto(be, issue, rp, r);
+    say(r);
+  } finally {
+    fs.rmSync(lock, { recursive: true, force: true });
   }
 }
 
@@ -1696,6 +1747,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
       if (!sub || sub === "list") queueList();
       else if (sub === "add") queueAdd(flags, rest.join(" "));
       else if (sub === "tick") await tick(!!flags.dry);
+      else if (sub === "run") await runOne(rest[0]);
       else if (sub === "clear") clearDead();
       else if (sub === "resume") {
         saveAuto({ fails: 0 });
