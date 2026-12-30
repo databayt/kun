@@ -84,7 +84,7 @@ export function inWindow(d, win) {
 }
 const ago = (ms) => (ms < 90 * 60000 ? Math.max(0, Math.round(ms / 60000)) + " min" : Math.round(ms / HOUR * 10) / 10 + " h")
 
-// Pure: { go, why }. why is one short plain sentence.
+// Pure: { go, why, blockers? }. why is one short plain sentence; blockers (auto mode) names every condition that fails.
 export function decide({ schedule, now, last, facts }) {
   const s = mergeSchedule(schedule)
   const nowMs = toMs(now) ?? Date.now()
@@ -104,17 +104,21 @@ export function decide({ schedule, now, last, facts }) {
     return { go: true, why: "go: every " + every + " h" }
   }
   const a = s.auto
-  if (lastMs != null && nowMs - lastMs < a.min_gap_hours * HOUR) return { go: false, why: "waiting: last run " + ago(nowMs - lastMs) + " ago (minimum gap " + a.min_gap_hours + " h)" }
-  if (f.running === true) return { go: false, why: "waiting: an auto task is still running" }
   const night = inWindow(d, a.night)
   const idleMin = typeof f.idleSec === "number" ? Math.floor(f.idleSec / 60) : null
   const away = idleMin != null && idleMin >= a.idle_minutes
-  if (!night && !away) return { go: false, why: idleMin == null ? "waiting: cannot tell whether you are away" : "waiting: you are active (idle " + idleMin + " min)" }
-  if (a.need_power && f.onAC !== true) return { go: false, why: "waiting: on battery" }
-  if (f.network !== true) return { go: false, why: "waiting: no network" }
-  if (!(typeof f.loadPerCore === "number" && f.loadPerCore <= a.max_load_per_core)) return { go: false, why: "waiting: the Mac is busy (load " + (typeof f.loadPerCore === "number" ? f.loadPerCore.toFixed(2) : "unknown") + " per core)" }
-  if (!(typeof f.freeGb === "number" && f.freeGb >= a.min_disk_gb)) return { go: false, why: "waiting: low disk (" + (typeof f.freeGb === "number" ? Math.floor(f.freeGb) : "?") + " GB free)" }
-  if (f.harness !== true) return { go: false, why: "waiting: the Claude harness is not ready" }
+  // Every condition that fails, not only the first: "on battery" alone hid a full disk for days.
+  const blockers = [
+    lastMs != null && nowMs - lastMs < a.min_gap_hours * HOUR && "last run " + ago(nowMs - lastMs) + " ago (minimum gap " + a.min_gap_hours + " h)",
+    f.running === true && "an auto task is still running",
+    !night && !away && (idleMin == null ? "cannot tell whether you are away" : "you are active (idle " + idleMin + " min)"),
+    a.need_power && f.onAC !== true && "on battery",
+    f.network !== true && "no network",
+    !(typeof f.loadPerCore === "number" && f.loadPerCore <= a.max_load_per_core) && "the Mac is busy (load " + (typeof f.loadPerCore === "number" ? f.loadPerCore.toFixed(2) : "unknown") + " per core)",
+    !(typeof f.freeGb === "number" && f.freeGb >= a.min_disk_gb) && "low disk (" + (typeof f.freeGb === "number" ? Math.floor(f.freeGb) : "?") + " GB free)",
+    f.harness !== true && "the Claude harness is not ready",
+  ].filter(Boolean)
+  if (blockers.length) return { go: false, why: "waiting: " + blockers[0], blockers }
   return { go: true, why: "go: " + (night ? "night shift" : "you have been idle " + idleMin + " min") + (f.onAC === true ? ", on power" : "") }
 }
 

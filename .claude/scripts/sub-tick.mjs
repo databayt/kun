@@ -331,6 +331,8 @@ function runTests() {
     bad({ harness: false }, null, null, /harness/)
     bad({}, D(14), D(13, 30), /minimum gap/)
     ok(decide({ schedule: auto(), now: D(14), last: D(12, 50), facts: okF }).go, "gap passed")
+    const many = decide({ schedule: auto(), now: D(14), last: null, facts: { ...okF, onAC: false, freeGb: 3 } })
+    ok(many.why === "waiting: on battery" && many.blockers.join("|") === "on battery|low disk (3 GB free)", "every blocker is named: " + JSON.stringify(many))
     bad({ running: true }, null, null, /still running/)
     bad({ idleSec: undefined }, null, null, /cannot tell/)
     bad({ network: undefined }, null, null, /no network/)
@@ -390,9 +392,10 @@ async function main() {
   const save = (extra) => {
     if (dry) return
     fs.mkdirSync(path.dirname(sf), { recursive: true })
-    fs.writeFileSync(sf, JSON.stringify({ ...prev, checkedAt: new Date(now).toISOString(), why: gate.why, mode: schedule.mode, go: gate.go, ...extra }, null, 2) + "\n")
+    fs.writeFileSync(sf, JSON.stringify({ ...prev, checkedAt: new Date(now).toISOString(), why: gate.why, blockers: gate.blockers ?? [], mode: schedule.mode, go: gate.go, ...extra }, null, 2) + "\n")
   }
   console.log("sub-tick gate (" + schedule.mode + "): " + gate.why)
+  if (gate.blockers?.length > 1) console.log("  also: " + gate.blockers.slice(1).join(", "))
   if (argv.includes("--json") && schedule.mode === "auto") console.log(JSON.stringify(facts))
   if (!gate.go) {
     save({})

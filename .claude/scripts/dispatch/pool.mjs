@@ -71,17 +71,19 @@ export function pick({ gh = realGh, conf = loadPool(), me = login(gh), stateDir 
   state.looked = now;
   state.picks = (state.picks || []).filter((t) => now - t < DAY);
   save();
-  const stop = (why) => (log(`pool: ${why}`), null);
-  if (state.picks.length >= conf.per_day) return stop(`${conf.per_day} today already`);
+  // What holds the door and since when; aware.mjs warns when it lasts (lib/doors.mjs).
+  const stop = (why) => { state.blocked = { why, since: state.blocked?.since ?? now }; save(); log(`pool: ${why}`); return null; };
+  if (state.picks.length >= conf.per_day) { delete state.blocked; save(); log(`pool: ${conf.per_day} today already`); return null; }
   if (!open()) return stop("no free source is open");
   if (free() < conf.min_free_gb) return stop(`less than ${conf.min_free_gb} GB free`);
   const list = (repo, label) => JSON.parse(gh(["issue", "list", "--repo", repo, "--label", label, "--state", "open", "--limit", "50", "--json", "number,title,body,labels,author"]) || "[]").map((i) => ({ ...i, repo }));
   const repos = Object.keys(conf.repos).map((r) => `databayt/${r}`);
   const issues = [];
   for (const r of repos) { try { issues.push(...list(r, LABEL)); } catch (e) { log(`pool: ${r}: ${e.message.split("\n")[0]}`); } }
-  if (!issues.length) return null;
+  if (!issues.length) { delete state.blocked; save(); return null; }
   const waiting = repos.flatMap((r) => { try { return list(r, "dispatch"); } catch { return []; } }).filter((i) => /<!-- kun: parent=/.test(i.body || "") && !labelsOf(i).includes("failed"));
   if (waiting.length >= conf.max_waiting) return stop(`${waiting.length} patches wait for review; none picked until one is landed`);
+  delete state.blocked; save();
   for (const issue of issues.sort((a, b) => a.number - b.number)) {
     const id = `${issue.repo.split("/")[1]}#${issue.number}`;
     const why = refuseIssue(issue, conf) || (mayRun(gh, issue.repo, issue.author?.login) ? null : "its author has no write access");

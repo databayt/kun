@@ -30,6 +30,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawn } from "node:child_process";
 import { kunNotify } from "../../scripts/lib/notify.mjs";
+import { doorAlerts, shutDoors } from "./lib/doors.mjs";
 
 const HOME = os.homedir();
 const KUN = process.env.KUN_DIR || path.join(HOME, "kun");
@@ -582,6 +583,24 @@ function videoGates() {
   return Array.isArray(list) && list.length ? list.map((x) => ({ id: x.id, gate: x.gate, hours: x.hours, days: x.days })) : null;
 }
 
+// ── automatic doors: which are on but shut, and what holds each (lib/doors.mjs). Files only, no network. ──
+function doors(prev) {
+  const st = (...p) => path.join(STATE_DIR, ...p);
+  const sprint = readJSON(st("sub-tick", "status.json"), null);
+  const poolState = readJSON(path.join(HOME, ".kun", "dispatch", "pool.json"), null);
+  let waiting = [];
+  try {
+    waiting = fs.readdirSync(st("reports", "work")).filter((f) => f.endsWith(".json")).map((f) => readJSON(st("reports", "work", f), {})).filter((w) => w.stage === "tonight").map((w) => w.updatedAt);
+  } catch {}
+  const mkan = readJSON(st("runs", "hermes_mkan-sprint-runner.json"), null);
+  return shutDoors({
+    sprint: sprint && hoursAgo(Date.parse(sprint.checkedAt)) < 2 ? sprint : null, // an old status is a job that is off here
+    pool: { on: readJSON(path.join(KUN, ".claude", "pool.json"), {}).enabled === true, blocked: poolState && hoursAgo(poolState.looked) < 2 ? poolState.blocked : null },
+    fixes: { waiting, shipOn: readJSON(st("reports", "loop.json"), {}).ship?.enabled === true },
+    mkan: { parked: mkan?.needs_human ? mkan.summary : null },
+  }, prev?.doors);
+}
+
 // ── alerts: transitions, confirmed twice, capped per day ───────────────────
 function candidates(s) {
   const c = {};
@@ -608,6 +627,7 @@ function candidates(s) {
   if (m.power?.hot) c.running_hot = "The Mac is throttling from heat — give it air";
   // Keyed by repo, so the day count in the text never re-fires a delivered alert.
   for (const p of s.products || []) if (p.ci === "failure") c[`ci_fail:${p.repo}`] = `${p.repo} main CI failed (${p.workflow})${redFor(p)}`;
+  Object.assign(c, doorAlerts(s.doors || []));
   for (const w of s.wip || []) if (w.oldest_unpushed_h != null && w.oldest_unpushed_h > cfg.unpushed_hours) c[`unpushed:${w.repo}`] = `${w.repo}: ${w.unpushed} commit(s) unpushed for ${w.oldest_unpushed_h} h`;
   return c;
 }
@@ -747,6 +767,7 @@ async function refresh() {
     pool: pool(),
     support: support(),
     video_gates: videoGates(),
+    doors: doors(prev),
   };
   s.alerts = deliver(prev, s);
   writeAtomic(SNAP, JSON.stringify(s, null, 1));
