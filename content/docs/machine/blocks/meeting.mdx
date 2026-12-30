@@ -28,9 +28,17 @@ The page is `/meeting/?uid=<event uid>&t=<title>`. It has no place in the sideba
 1. A person makes an event and turns on the "Kun meeting" switch. The event's place becomes `Kun meeting · اجتماع كن`.
 2. On save, the calendar chooses the event id itself (a UUID plus `@databayt.org`), asks kun for the guest link (`link`), and writes the link into the place and, once, into the notes. The server then mails the invitations with the link already in them. If kun cannot be reached or has no meetings, the event is saved without a link and the team still joins in the app.
 3. When the event opens, a "Join the meeting" button appears unless the event is cancelled. A copy-link button appears when the place holds an `https://` link.
-4. Join opens `/meeting/`. The page asks `join` for a ticket, loads `livekit-client` in the browser only, connects, and turns the microphone on and then the camera. A computer with no camera, or a refused permission, still joins with the microphone.
-5. The screen is tiles and icon buttons: microphone, camera, share screen, copy guest link (when there is one) and leave.
+4. Join opens `/meeting/`. The page asks `join` for a ticket, loads `livekit-client` in the browser only, and connects with the microphone and the camera off. Each is turned on from its button, and only then does the computer ask for permission. The browser guest page does the same.
+5. The screen is tiles and icon buttons: microphone, camera, share screen, transcribe, invite (when there is a guest link) and leave.
 6. On leave, or when the room drops the person, the app syncs notes, looks for the event's note and makes one only if none exists, then opens it. If that fails, it opens the notes list.
+
+## Inviting people
+
+A meeting has one link for everyone, and the Invite button gives it out: copy it, write it into WhatsApp (the person chooses who gets it), or mail it from a connected mailbox. "New meeting" opens the room and the invitation at once; it needs no mailbox. With one, the meeting is also added to the calendar.
+
+- A person without the app opens the link in a browser, types a name and joins. No account is needed.
+- A teammate pastes the same link into Meetings in the app. The link carries the event's id (`uid`), so they land in the same room and the same note as everyone else.
+- A link made before links carried the id is matched with today's calendar; when nothing matches, it opens in the browser.
 
 ## How it works
 
@@ -47,7 +55,8 @@ sequenceDiagram
     K-->>R: url, token, room, expiresAt, guestUrl
     R-->>UI: the ticket
     UI->>L: connect(url, token)
-    UI->>L: microphone on, camera on
+    P->>UI: Microphone or camera button
+    UI->>L: publish that device
     P->>UI: Leave
     UI->>UI: notesSync, find or create the note of the event
 ```

@@ -16,6 +16,11 @@
 //       company sprint's number and dates. --from-talk makes ONE headless Claude call on the notes; --from-json takes a
 //       sub-sprint already written (no model call). Both are validated, then appended to departments/sprint.json. The
 //       issues come from `sprint.mjs mirror --sub <dept.sub> --create`.
+//   node .claude/scripts/sprint-gen.mjs join --from-json <file> [--dry-run] [--json]
+//       Issues that are already filed join the running sprint of their sub (kun#626): [{sub, issue, title, owner, points,
+//       priority, human}]. They go under one story, "Agreed in meetings". No model call, nothing is filed. An issue already in
+//       a sprint, or a sub with no sprint today, is reported and left out. The label that holds a task back from the
+//       automatic queue (needs:human) is on the issue, put there by whoever filed it.
 //   node .claude/scripts/sprint-gen.mjs follow [--since ISO] [--dry-run]
 //       A task closed as completed AND accepted gets at most one next task in the same line (id <closed>-next,
 //       after=<closed>). Default window: since the last tick (~/.claude/state/sprint-follow.json).
@@ -37,7 +42,7 @@ import { fileURLToPath } from "node:url"
 import { spawnSync } from "node:child_process"
 import { refusePublic } from "./lib/public-guard.mjs"
 import { buildBody, loadCatalog, resolveToolkit, titleFor } from "../../scripts/issues/body.mjs"
-import { loadSprints, saveSprints, makeCtx, lintSprints, runMirror, makeGh, bodyFor, legacyBodyFor, issueTitle, isRich, parseBlock, hasTaskBlock, currentSprint, nextSprint, today as todayStr, fakeGh, isSub, subSprintFor } from "./sprint.mjs"
+import { loadSprints, saveSprints, makeCtx, lintSprints, runMirror, makeGh, bodyFor, legacyBodyFor, issueTitle, isRich, parseBlock, hasTaskBlock, currentSprint, nextSprint, today as todayStr, fakeGh, isSub, subSprintFor, currentSubSprints } from "./sprint.mjs"
 
 const SELF = fileURLToPath(import.meta.url)
 const ROOT = path.resolve(path.dirname(SELF), "../..")
@@ -731,6 +736,55 @@ export async function runPlanSub(ctx, { sub, fromTalk = null, fromJson = null, s
   }
   return { action: dryRun ? "dry-run" : "planned", sprint: co.number, sub, subSprint: sp, added: sp.tasks, note: "next: node .claude/scripts/sprint.mjs mirror --sub " + sub + " --sprint " + co.number + " --create" }
 }
+// join --from-json <file>: tasks agreed in a meeting, already filed as issues, join the running sub-sprints. Each task is
+// checked alone, so one bad row does not hold back the others.
+export function runJoin(ctx, { fromJson = null, dryRun = false }) {
+  const rows = readJson(fromJson ?? "")
+  if (!Array.isArray(rows) || !rows.length) return { action: "refused", added: [], skipped: [], errors: ["give --from-json <file> with an array of tasks"] }
+  let doc = loadSprints(ctx.root)
+  if (!doc) throw new Error("departments/sprint.json is missing or not valid JSON")
+  const out = { action: dryRun ? "dry-run" : "joined", added: [], skipped: [], errors: [] }
+  for (const r of rows) {
+    const issue = str(r?.issue)
+    const m = /^([a-z0-9][a-z0-9-]*)#(\d+)$/.exec(issue)
+    const leave = (reason) => out.skipped.push({ issue, reason })
+    if (!m) {
+      leave("issue must look like <repo>#<n>")
+      continue
+    }
+    if (doc.sprints.some((s) => (s.tasks ?? []).some((t) => t.issue === issue))) {
+      leave("already in a sprint")
+      continue
+    }
+    const next = JSON.parse(JSON.stringify(doc))
+    const sp = currentSubSprints(next, ctx.today(), str(r.sub))[0]
+    if (!str(r.sub) || !sp) {
+      leave((str(r.sub) || "this sub-department") + " has no sprint today")
+      continue
+    }
+    const pre = "s" + sp.number + "-" + sp.sub.replace(".", "-") + "-meetings"
+    sp.epics ??= []
+    sp.stories ??= []
+    if (!sp.epics.some((e) => e.id === pre)) sp.epics.push({ id: pre, title: "Agreed in meetings", goal: "What the team agreed to do in its meetings is done" })
+    if (!sp.stories.some((x) => x.id === pre + "-tasks")) sp.stories.push({ id: pre + "-tasks", epic: pre, title: "Tasks agreed in meetings", dod: ["Every task here is closed on its evidence"] })
+    const task = {
+      id: pre + "-" + m[1] + "-" + m[2], dept: sp.sub.split(".")[0], repo: m[1], needs: [], title: oneLine(r.title), owner: str(r.owner) || null,
+      points: Number(r.points) || 1, priority: str(r.priority) || "P2", due: null, goal: null, formula: null, crm: null, items: [], after: [],
+      private: false, issue, state: "open", story: pre + "-tasks", ...(r.human === false ? {} : { gate: "human" }),
+    }
+    sp.tasks.push(task)
+    const before = new Set(lintSprints(doc, ctx.mctx))
+    const errs = lintSprints(next, ctx.mctx).filter((e) => !before.has(e))
+    if (errs.length) {
+      leave(errs.join("; "))
+      continue
+    }
+    doc = next
+    out.added.push({ issue, sub: sp.sub, sprint: sp.number, id: task.id })
+  }
+  if (!dryRun && out.added.length) saveSprints(ctx.root, doc)
+  return out
+}
 // The enrolled sub-sprints of a company sprint that still need their tasks: seeded (epics and stories), no tasks yet.
 export function pendingSubs(doc, company, root = ROOT) {
   const enrolled = readJson(path.join(root, ".claude", "engine.json"), {})?.jobs?.["sub-tick"]?.subs
@@ -1011,8 +1065,8 @@ async function main() {
   const a = parseArgs(process.argv.slice(2))
   const cmd = a._[0]
   if (a.test) return process.exit((await runTests()) ? 0 : 1)
-  if (!["plan", "follow", "restyle"].includes(cmd)) {
-    console.error("usage: sprint-gen.mjs plan --sprint N|next [--rebalance] | plan --sub <dept.sub> (--from-talk <file> | --from-json <file>) [--sprint N|next] | follow [--since ISO] | restyle --sprint N  [--dry-run] [--json] | --test")
+  if (!["plan", "join", "follow", "restyle"].includes(cmd)) {
+    console.error("usage: sprint-gen.mjs plan --sprint N|next [--rebalance] | plan --sub <dept.sub> (--from-talk <file> | --from-json <file>) [--sprint N|next] | join --from-json <file> | follow [--since ISO] | restyle --sprint N  [--dry-run] [--json] | --test")
     process.exit(2)
   }
   if (cmd === "plan" && a.sub && !a.sprint) a.sprint = null
@@ -1023,7 +1077,7 @@ async function main() {
   const ctx = makeContext()
   const job = "sprint-" + cmd
   try {
-    const r = cmd === "plan" && a.sub ? await runPlanSub(ctx, { sub: a.sub, fromTalk: a["from-talk"] ?? null, fromJson: a["from-json"] ?? null, sprint: a.sprint ?? null, dryRun: !!a["dry-run"] }) : cmd === "plan" ? await runPlan(ctx, { sprint: a.sprint, rebalance: !!a.rebalance, dryRun: !!a["dry-run"] }) : cmd === "follow" ? await runFollow(ctx, { since: a.since ?? null, dryRun: !!a["dry-run"] }) : await runRestyle(ctx, { sprint: a.sprint, dryRun: !!a["dry-run"] })
+    const r = cmd === "join" ? runJoin(ctx, { fromJson: a["from-json"] ?? null, dryRun: !!a["dry-run"] }) : cmd === "plan" && a.sub ? await runPlanSub(ctx, { sub: a.sub, fromTalk: a["from-talk"] ?? null, fromJson: a["from-json"] ?? null, sprint: a.sprint ?? null, dryRun: !!a["dry-run"] }) : cmd === "plan" ? await runPlan(ctx, { sprint: a.sprint, rebalance: !!a.rebalance, dryRun: !!a["dry-run"] }) : cmd === "follow" ? await runFollow(ctx, { since: a.since ?? null, dryRun: !!a["dry-run"] }) : await runRestyle(ctx, { sprint: a.sprint, dryRun: !!a["dry-run"] })
     console.log(a.json ? JSON.stringify(r, null, 2) : printResult(cmd, r))
     const failed = r.action === "refused" || (r.errors?.length ?? 0) > 0
     if (!a["dry-run"]) ctx.ledger(job, r.deferred ? "defer" : failed ? "fail" : "ok", summaryOf(cmd, r))

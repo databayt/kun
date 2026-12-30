@@ -6,7 +6,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { runPlanSub, runPlan, toSubSprint, checkSubSprint, pendingSubs, subPlanPrompt } from "./sprint-gen.mjs"
+import { runJoin, runPlanSub, runPlan, toSubSprint, checkSubSprint, pendingSubs, subPlanPrompt } from "./sprint-gen.mjs"
 import { makeCtx, saveSprints, loadSprints, lintSprints, fakeGh } from "./sprint.mjs"
 
 const mk = () => {
@@ -118,4 +118,25 @@ test("subPlanPrompt carries the talk and the shape; checkSubSprint flags an unkn
   const sp = toSubSprint({ ...SUB, tasks: [{ ...SUB.tasks[0], after: ["ghost"] }] }, base)
   const errs = checkSubSprint(ctx, { sprints: [{ number: 3, start: "2026-12-06", end: "2026-12-19", tasks: [] }] }, sp)
   assert.ok(errs.some((e) => /after ghost/.test(e)), JSON.stringify(errs))
+})
+
+test("join: a filed issue goes into its sub's running sprint once, under one story; the rest is left out with a reason", async () => {
+  const { root, ctx, w } = mk()
+  w("sub.json", SUB)
+  await runPlanSub(ctx, { sub: "sales.outreach", fromJson: path.join(root, "sub.json"), sprint: "3" })
+  const row = (n, o = {}) => ({ sub: "sales.outreach", issue: "hogwarts#" + n, title: "Call school " + n, owner: "aseel", points: 1, priority: "P2", ...o })
+  w("rows.json", [row(1), row(2, { human: false }), row(3, { owner: "nobody" }), row(4, { sub: "marketing.social" }), row(1), row(5, { issue: "x" })])
+  const file = path.join(root, "rows.json")
+  assert.equal(runJoin(ctx, { fromJson: file, dryRun: true }).added.length, 2)
+  assert.equal(loadSprints(root).sprints[2].tasks.length, 2, "a dry run writes nothing")
+  const r = runJoin(ctx, { fromJson: file })
+  assert.deepEqual(r.added.map((x) => x.issue), ["hogwarts#1", "hogwarts#2"])
+  assert.match(r.skipped.map((x) => x.reason).join("|"), /owner nobody.*\|marketing.social has no sprint today\|already in a sprint\|issue must look like/)
+  const doc = loadSprints(root)
+  const sp = doc.sprints.find((s) => s.sub === "sales.outreach")
+  assert.deepEqual([sp.epics.length, sp.stories.length, sp.tasks.length], [2, 2, 4])
+  // A person does it unless the file says otherwise.
+  assert.deepEqual(sp.tasks.slice(2).map((t) => t.gate), ["human", undefined])
+  assert.deepEqual(lintSprints(doc, ctx.mctx), [])
+  assert.equal(runJoin(ctx, { fromJson: file }).added.length, 0)
 })

@@ -2,7 +2,8 @@
 
 // Guest side of a Machine meeting: a name, a Join button, then tiles and icon controls. Reached from an
 // invite link (`/<lang>/meet/<room>?k=<key>`), no account. The media library loads only in the browser,
-// from the Join handler (`import("livekit-client")`) — never in the server bundle.
+// from the Join handler (`import("livekit-client")`) — never in the server bundle. A guest joins with
+// camera and microphone off.
 import { useEffect, useRef, useState } from "react"
 import { MicIcon, MicOffIcon, MonitorUpIcon, PhoneOffIcon, VideoIcon, VideoOffIcon } from "lucide-react"
 import type { Participant, Room } from "livekit-client"
@@ -10,6 +11,7 @@ import type { Participant, Room } from "livekit-client"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
+import { SoundButton } from "./sound"
 import { TranscribingNotice } from "./transcribing"
 
 type Lang = "en" | "ar"
@@ -117,10 +119,7 @@ export function GuestRoom({ lang, room, k }: { lang: Lang; room: string; k: stri
       await r.connect(ticket.url, ticket.token)
       setLive(r)
       setPhase("live")
-      // A computer without a camera (or a refused permission) still joins with its microphone.
-      await r.localParticipant.setMicrophoneEnabled(true).catch(() => undefined)
-      await r.localParticipant.setCameraEnabled(true).catch(() => undefined)
-      bump()
+      // Nothing is on at the start: the browser asks for the microphone or the camera when its button is pressed.
     } catch {
       void roomRef.current?.disconnect()
       roomRef.current = null
@@ -148,6 +147,7 @@ export function GuestRoom({ lang, room, k }: { lang: Lang; room: string; k: stri
     return (
       <main className="min-h-dvh p-3 pb-24">
         <TranscribingNotice room={live} lang={lang} />
+        <SoundButton room={live} lang={lang} />
         <div className={cn("grid gap-2", COLS[gridCols(specs.length)])}>
           {specs.map((s) => (
             <Tile key={s.key} spec={s} you={t(copy.you)} isLocal={s.participant === local} />
