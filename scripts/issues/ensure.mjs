@@ -15,6 +15,8 @@
 // --scope / --check / --test-file (repeatable) go together: the files that may change, the command that proves it, and the
 // test that fails today, read from this checkout and carried in the issue. The issue gets the `pool` label; the rules are
 // .claude/scripts/dispatch/pool.mjs and an issue they refuse is not created.
+// --guard refuses a title or body that must not be public (lib/public-guard.mjs) before anything is sent. The Kun app passes
+// it for the tasks of a meeting's note, whose words nobody wrote for GitHub.
 // --standing files a recurring review: the `standing` label and NO rate label (it never scores;
 // --rate with --standing is an error).
 // --key makes it idempotent: an issue whose kun block carries task=<key> is returned instead
@@ -101,6 +103,10 @@ export function plan(opts, tax, team, subs = subdepartments()) {
       || refusePublic({ title, body: [opts.body, ...(opts.tests ?? []).map((t) => t.text)].join("\n") })
     if (why) errors.push("the pool would refuse this: " + why)
     if (/\n/.test(`${opts.scope}${opts.check}`)) errors.push("--scope and --check are one line each")
+  }
+  if (opts.guard) {
+    const why = refusePublic({ title, body: String(opts.body ?? "") })
+    if (why) errors.push("this must not be public: " + why)
   }
   if (errors.length) return { errors }
 
@@ -217,6 +223,7 @@ function parseArgs(argv) {
       o.tests.push({ file: f, text: fs.readFileSync(f, "utf8") })
     } else if (a === "--label") o.labels.push(v())
     else if (a === "--assignee") o.assignee = v()
+    else if (a === "--guard") o.guard = true
     else if (a === "--json") o.json = true
     else if (a === "--dry-run") o.dryRun = true
     else if (a === "--test") o.test = true
@@ -270,6 +277,9 @@ function selfTest() {
   ok(!po.errors && po.labels.includes("pool") && /js test=scripts\/x\.test\.mjs\ntest\(\)/.test(po.body) && /scope: scripts\/x\.mjs/.test(po.body) && /<!-- kun: task=/.test(po.body), "a pool issue carries its proof " + JSON.stringify(po))
   ok(plan({ repo: "kun", title: "x", for: "abdout", scope: "scripts/x.mjs", check: "true", pool }, tax, team).errors.some((e) => /failing test/.test(e)), "no test, no pool issue")
   ok(!plan({ repo: "kun", title: "x", for: "abdout" }, tax, team).labels.includes("pool"), "no pool label by default")
+  const phone = { repo: "kun", title: "Call +249 912 345 678", for: "abdout" }
+  ok(plan({ ...phone, guard: true }, tax, team).errors?.some((e) => /must not be public/.test(e)), "--guard refuses a phone number")
+  ok(!plan({ ...phone, title: "Call the school", guard: true }, tax, team).errors, "--guard lets a plain title through")
   console.log("ensure.mjs: ok")
 }
 
