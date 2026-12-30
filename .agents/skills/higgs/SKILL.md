@@ -35,7 +35,9 @@ Read the renderer ladder before spending anything.
 2. **No text inside generated visuals** (AI typography breaks, Arabic doubly so). Generate
    text-free; overlay copy in post. Exceptions: `dtc-ads` — its backend does typography; and
    see the Arabic-typography test under the Gemini lane, which is **unsettled, not adopted**.
-3. **Estimate free, then spend**: `gemini-media.mjs cost …` and its dry-run gate (a generate
+3. **No film money before the film is ready** (Abdout, 2026-12-30): script and look signed, every reference and still in
+   place. `node ~/kun/scripts/lib/film-ready.mjs <film folder>` says what is missing; run it before any paid clip,
+   including `higgsfield`, fal and Weave, which no script holds back. **Estimate free, then spend**: `gemini-media.mjs cost …` and its dry-run gate (a generate
    without `--yes` only prints the estimate) · `generate cost <model> --prompt "..."`,
    `--cost-only` (dtc-ads), `--enhance-only` (product-photoshoot). Report spend after each run.
 4. **Batch in one command** — `--count 1-10` (photoshoot), `--batch-size 1-20` (dtc-ads) —

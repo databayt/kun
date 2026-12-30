@@ -32,7 +32,7 @@
 // whose length is implausible is retried, then dropped — its caption still carries the meaning.
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
-import { basename, join } from "node:path"
+import { basename, join, resolve } from "node:path"
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { brandOf, elevenKey, elevenLines, library, pick, picked } from "./eleven.mjs"
@@ -258,6 +258,8 @@ if (sub === "gen") {
   const eleven = arg("engine", script.engine) === "elevenlabs" || (!arg("engine", script.engine) && !!picked(brand))
   const chosen = eleven ? picked(brand) : null
   if (eleven && !chosen) throw new Error(`voice: nobody has picked an ElevenLabs voice for ${brand || "this brand (--brand is missing)"}. Listen first (voice library --out <dir>), then a person picks: voice pick ${brand || "<brand>"} --id … --owner … --name … --by <login>`)
+  // The narration is paid by the character: a film's waits for its signed script.
+  if (eleven) (await import(join(KUN_DIR, "scripts/lib/film-ready.mjs"))).scriptSigned(resolve(out))
   // Sajiyah allows no Gemini, and a stand-in voice would be heard as the brand's own.
   if (brand === "sajiyah" && !eleven) throw new Error("voice: sajiyah is read only by its picked ElevenLabs voice")
   const id = chosen ? chosen.name : arg("voice", script.voice || (arg("engine") === "gemini" || script.engine === "gemini" || (script.dialect && !["msa", "neutral"].includes(script.dialect) && arg("engine") !== "chatterbox") ? "Charon" : "house-ar"))

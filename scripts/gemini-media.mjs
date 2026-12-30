@@ -27,6 +27,9 @@
  * Spending is gated the way /higgs gates it: every generate prints the estimate
  * first and refuses to spend without --yes (or KUN_GEMINI_AUTOSPEND=1).
  *
+ * Video is ordered only inside a film that is signed and complete, and a film's picture only after its script is signed
+ * (scripts/lib/film-ready.mjs).
+ *
  * Every command prints JSON on the last line so callers can parse it.
  */
 
@@ -36,6 +39,7 @@ import os from 'os';
 import { fileURLToPath } from 'url';
 import { spawnSync } from 'child_process';
 import { guardRenderer } from './lib/brand-guard.mjs';
+import { filmReady, scriptSigned } from './lib/film-ready.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -573,7 +577,10 @@ if (!command || !commands[command]) {
 // cost and models only print a table; everything else sends to the API
 if (!['cost', 'models'].includes(command)) {
   try {
-    guardRenderer('gemini-api', [args.out && path.dirname(path.resolve(String(first(args.out)))), process.cwd()]);
+    const folder = args.out ? path.dirname(path.resolve(String(first(args.out)))) : process.cwd();
+    guardRenderer('gemini-api', [args.out && folder, process.cwd()]);
+    // The estimate stays free to read; only the order waits for the film.
+    if (args.yes === true || process.env.KUN_GEMINI_AUTOSPEND === '1') (command === 'image' ? scriptSigned : filmReady)(folder);
   } catch (e) {
     fail(e.message);
   }

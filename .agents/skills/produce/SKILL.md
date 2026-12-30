@@ -115,6 +115,8 @@ template) cannot take one signature per film per gate. Its films run on a **stan
 - No invented metric, customer, price or date in script or caption; brand TODO fields are never guessed (renderers refuse a draft brand).
 - Thmanyah fonts stay local (the system's user fonts folder (Mac `~/Library/Fonts`, Windows `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, Linux `~/.local/share/fonts`)); never commit or rehost.
 - Free and local by default (`engine.json → media`); log any spend with `produce cost`.
+- **No money before the film is ready** (Abdout, 2026-12-30): the plan and script reviewed and signed, the look signed, every
+  reference and asset in place. That holds for test clips and model comparisons too, and for any paid tool, scripted or not.
 
 ## One film issue and its work orders
 

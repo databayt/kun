@@ -75,6 +75,9 @@ echo "Estimated cost:"
 higgsfield generate cost "$MODEL" --prompt "$PROMPT" --duration "$DURATION" --resolution "$RESOLUTION" || true
 [[ -n "$ESTIMATE_ONLY" ]] && exit 0
 
+# No credits before the film it belongs to is signed and complete (--output inside ~/media/_projects/<ID>/).
+node "$HOME/kun/scripts/lib/film-ready.mjs" "$(dirname "$OUTPUT_PATH")"
+
 echo "Generating with $MODEL (${DURATION}s, ${RESOLUTION})..."
 RESULT_JSON=$(higgsfield generate create "$MODEL" \
   --video "$TEMP_FILE" \

@@ -159,3 +159,17 @@ test("Nano Banana is Google's API: a yes to GPT Image does not open it", async (
   assert.match((await go(ok, ask(), 'a boat', { home })).last.warning, /without nano/);
   assert.equal((await go(ok, ask(['--large', 'true']), 'a boat', { home })).code, 1);
 });
+
+test('a film pays for no picture before its script is signed', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'picture-film-'));
+  const dir = path.join(home, 'media', '_projects', 'f1');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = (approvals) => fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify({ id: 'f1', brand: 'b', version: 'V001', approvals }));
+  const ask = ['--out', path.join(dir, '05-assets', 'images')];
+  file([]);
+  const no = await go(ok, ask, 'a boat', { home });
+  assert.deepEqual([no.code, no.calls.length], [75, 0]);
+  assert.match(no.last.error, /script of f1 V001 is not signed/);
+  file([{ gate: 'script', version: 'V001' }]);
+  assert.equal((await go(ok, ask, 'a boat', { home })).code, 0);
+});

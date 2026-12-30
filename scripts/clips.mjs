@@ -13,7 +13,7 @@
  * 05-assets/images/<scene>.png (or .jpg, .webp), is the frame the clip opens on.
  * Run it again at any time: a scene that has a clip is left alone, one still being made is resumed, one that failed is made anew.
  * To make a scene again, move its .mp4 out of the folder first.
- * The script and look gates, the brand's kit and the team's $25 a month are clip.mjs's and the Hub's; the first no stops the rest.
+ * Nothing is ordered while any reference or still in the shot list is missing. The script and look gates, the brand's kit and the team's $25 a month are clip.mjs's and the Hub's; the first no stops the rest.
  * The last line is one JSON. Exit 0 all there (or the price) · 1 something failed · 75 a no, or some are still being made.
  */
 import fs from 'fs';
@@ -21,6 +21,7 @@ import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { pathToFileURL } from 'url';
+import { missing } from './lib/film-ready.mjs';
 import { CLIPS, priceUsd, run as clip } from './clip.mjs';
 
 const AT_ONCE = 3;
@@ -101,7 +102,11 @@ export async function run(argv, { print = (s) => console.log(s), home = os.homed
   const rows = plan(shots.scenes ?? [], files, { model: a.model, fine: a.fine, only: a.only?.split(','), stills });
   const listUsd = Math.round(rows.reduce((n, r) => n + r.usd, 0) * 1000) / 1000;
   for (const r of rows) print(`${r.id.padEnd(22)} ${r.state.padEnd(8)} ${r.seconds ? `${r.seconds} s  $${r.usd.toFixed(2)}${r.first ? '  opens on its still' : '  no still: opens on the words alone'}` : (r.why ?? r.file)}`);
-  if (a.yes !== 'true') return print(JSON.stringify({ ok: true, film: id, model: a.model, ratio, new: rows.filter((r) => r.state === 'new').length, listUsd, made: false })), 0;
+  const gaps = missing(film);
+  if (gaps.length) print(`Not ready, so nothing can be ordered yet. Missing: ${gaps.join(' · ')}`);
+  if (a.yes !== 'true') return print(JSON.stringify({ ok: true, film: id, missing: gaps, model: a.model, ratio, new: rows.filter((r) => r.state === 'new').length, listUsd, made: false })), 0;
+
+  if (gaps.length && rows.some((r) => r.state === 'new')) return print(JSON.stringify({ ok: false, error: 'not ready', missing: gaps })), 75;
 
   const todo = rows.filter((r) => r.state === 'new' || r.state === 'started');
   const results = [];

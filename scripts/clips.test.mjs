@@ -17,6 +17,8 @@ function film(scenes, files = {}, project = { laneDefaults: { ratio: '16:9' } },
   fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify({ id: 'f1', ...project }));
   fs.writeFileSync(path.join(dir, '04-storyboard', 'shot-list.json'), JSON.stringify({ ...list, scenes }));
   fs.mkdirSync(path.join(dir, '05-assets', 'images'));
+  // every AI scene has its still, unless a test says which one has none
+  for (const x of scenes) if (x.source?.type === 'ai' && x.still !== false) fs.writeFileSync(path.join(dir, '05-assets', 'images', `${x.id}.png`), 'x');
   for (const [n, v] of Object.entries(files)) fs.writeFileSync(path.join(n.endsWith('.png') ? path.join(dir, '05-assets', 'images') : out, n), v);
   return { home, out };
 }
@@ -54,7 +56,7 @@ test('makes what is missing, resumes what was started, leaves what is made', asy
   const text = r.orders.map((o) => o.args.join(' '));
   assert.equal(text.length, 3);
   assert.ok(text.some((t) => t === `--resume ${path.join(f.out, 's2-100.json')}`));
-  assert.ok(text.some((t) => /--seconds 5 --ratio 16:9 .*--name s3$/.test(t)));
+  assert.ok(text.some((t) => /--seconds 5 --ratio 16:9 .*--name s3 --first .*\/s3\.png$/.test(t)));
   assert.ok(text.some((t) => t.endsWith(`--name s4 --first ${path.join(f.out, 's4.png')}`)));
   assert.equal(r.last.costUsd, 1.5);
   // the line's names, a record that says illustrative, the cost in the ledger, and nothing left that looks unfinished
@@ -94,4 +96,11 @@ test("the film's shape is read, never guessed", async () => {
   const none = await go(film([scene('a')], {}, {}), ['--yes', 'true']);
   assert.deepEqual([none.code, none.orders.length], [1, 0]);
   assert.match(none.last.error, /produce set f1 ratio/);
+});
+
+test('one missing still or capture stops the whole order', async () => {
+  const f = film([scene('s1'), scene('s2', { still: false }), scene('s3', { source: { type: 'capture', ref: '/nowhere/screen.png' } })]);
+  const r = await go(f, ['--yes', 'true']);
+  assert.deepEqual([r.code, r.orders.length], [75, 0]);
+  assert.deepEqual(r.last.missing, ['s2: its still (05-assets/images/s2.png)', 's3: /nowhere/screen.png']);
 });

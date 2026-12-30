@@ -13,7 +13,7 @@ const running = () => Response.json({ ok: true, state: 'running' });
 const finished = () => Response.json({ ok: true, state: 'done', costMicroUsd: 527_500 });
 const file = () => new Response(MP4, { headers: { 'content-length': String(MP4.length) } });
 
-async function go(answers, { out = tmp(), args = [], argv, prompt = 'a paper boat', ...more } = {}) {
+async function go(answers, { home, out = (home = film({ approvals: SIGNED }).home, path.join(home, 'media', '_projects', 'saj-story-one-v001', '05-assets', 'generated-video')), args = [], argv, prompt = 'a paper boat', ...more } = {}) {
   const said = [];
   const calls = [];
   const code = await run(argv ?? ['--model', 'wan', '--seconds', '5', '--ratio', '9:16', '--out', out, ...args], {
@@ -23,16 +23,21 @@ async function go(answers, { out = tmp(), args = [], argv, prompt = 'a paper boa
     print: (s) => said.push(JSON.parse(s)),
     sleep: async () => {},
     cwd: os.tmpdir(),
+    home,
     ...more,
   });
   return { code, calls, last: said.at(-1), out };
 }
 /** A home with one film of `brand`, and that brand's kit when `allow` is given. */
-function film({ brand = 'saj', allow, approvals = [], raw } = {}) {
+function film({ brand = 'saj', allow, approvals = [], raw, still = true } = {}) {
   const home = tmp();
   const dir = path.join(home, 'media', '_projects', 'saj-story-one-v001');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'project.json'), raw ?? JSON.stringify({ id: 'saj-story-one-v001', brand, version: 'V001', approvals }));
+  fs.mkdirSync(path.join(dir, '04-storyboard'));
+  fs.mkdirSync(path.join(dir, '05-assets', 'images'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '04-storyboard', 'shot-list.json'), JSON.stringify({ scenes: [{ id: 's1', source: { type: 'ai', ref: 'A paper boat crosses a quiet river at dawn, slow push-in.' } }] }));
+  if (still) fs.writeFileSync(path.join(dir, '05-assets', 'images', 's1.png'), 'x');
   if (allow) {
     fs.mkdirSync(path.join(home, brand, 'brand'), { recursive: true });
     fs.writeFileSync(path.join(home, brand, 'brand', 'kit.json'), JSON.stringify({ renderers: { allow, why: 'Its own rule.' } }));
@@ -61,13 +66,13 @@ test('no clip before the script is signed, and the version counts', async () => 
   for (const approvals of [[], [{ gate: 'look', version: 'V001' }], [{ gate: 'script', version: 'V000' }]]) {
     const r = await go([started], film({ approvals }));
     assert.equal(r.code, 75);
-    assert.match(r.last.error, /^script: .*not signed.*produce approve saj-story-one-v001 --gate script/);
+    assert.match(r.last.error, /^the script of .*not signed.*produce approve saj-story-one-v001 --gate script/);
     assert.equal(r.calls.length, 0);
   }
   // the look is judged on stills first: the script alone does not open the paid lane
   const look = await go([started], film({ approvals: SIGNED.slice(0, 1) }));
   assert.deepEqual([look.code, look.calls.length], [75, 0]);
-  assert.match(look.last.error, /^look: .*--gate look/);
+  assert.match(look.last.error, /^the look of .*--gate look/);
   assert.equal((await go([started, finished, file], film({ approvals: SIGNED }))).code, 0);
 });
 
@@ -118,9 +123,10 @@ test('a spent month is a no; a failed clip is a failure', async () => {
 });
 
 test('a frame comes only from the folder the clip goes to, and a secret never leaves', async () => {
-  const out = tmp();
+  const { home, out } = film({ approvals: SIGNED });
+  fs.mkdirSync(out);
   fs.writeFileSync(path.join(out, 'a.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUg==', 'base64'));
-  const yes = await go([started, finished, file], { out, args: ['--first', path.join(out, 'a.png')] });
+  const yes = await go([started, finished, file], { home, out, args: ['--first', path.join(out, 'a.png')] });
   assert.equal(yes.code, 0);
   assert.match(JSON.parse(yes.calls[0].init.body).first, /^iVBOR/);
   const no = await go([started], { args: ['--first', path.join(out, 'a.png')] });
@@ -138,4 +144,13 @@ test("both Seedances are one maker's yes, and the price is the frame's", async (
   assert.deepEqual([r.code, r.calls.length], [75, 0]);
   assert.match(r.last.error, /clip-seedance may not draw/);
   assert.equal(priceUsd({ model: 'seedance', seconds: 5 }), 1.333);
+});
+
+test('nothing is paid for outside a film, or while a still is missing', async () => {
+  const loose = await go([started], { out: tmp(), home: tmp() });
+  assert.deepEqual([loose.code, loose.calls.length], [75, 0]);
+  assert.match(loose.last.error, /not in a film/);
+  const bare = await go([started], film({ approvals: SIGNED, still: false }));
+  assert.deepEqual([bare.code, bare.calls.length], [75, 0]);
+  assert.match(bare.last.error, /Missing: s1: its still/);
 });

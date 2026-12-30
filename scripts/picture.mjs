@@ -12,6 +12,8 @@
  * A project whose brand/kit.json does not allow `openrouter` is refused (exit 75) before anything is sent:
  * the project is the one --out sits in, then the folder the command began in (scripts/lib/brand-guard.mjs).
  *
+ * In a film's folder nothing is paid for before a person signed its script: draw drafts on a free seat.
+ *
  * --model: gpt (GPT Image 2.6, the default), nano (Nano Banana 3), seedream, muse, flux, mai, qwen, grok, recraft, krea, minimax
  * or riverflow: src/lib/machine/media-models.json. Each maker is a separate yes in a project's kit (`openrouter-nano`, …), and
  * --large and --background are gpt's alone.
@@ -30,6 +32,7 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import { pathToFileURL } from 'url';
 import { guardRenderer, MEDIA } from './lib/brand-guard.mjs';
+import { scriptSigned } from './lib/film-ready.mjs';
 import { guardPrompt, Refused } from './web/ask-lib.mjs';
 
 const RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'];
@@ -90,6 +93,7 @@ export async function run(argv, { env = process.env, fetch: send = fetch, stdin 
   // The project's own rule comes first: a no here is final, and nothing has been read or sent yet.
   try {
     guardRenderer(MODELS[a.model].kit, [path.resolve(a.out), cwd], home);
+    scriptSigned(path.resolve(a.out), home);
   } catch (e) {
     return done(75, { ok: false, error: e.message });
   }
