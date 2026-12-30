@@ -54,6 +54,13 @@ a knowledge base, or the content pipeline as Markdown the model can read.
    came back empty (often an image-only PDF needing OCR, or audio without
    `ffmpeg` installed).
 
+## A video on this computer
+
+MarkItDown reads no pictures. To know what a video shows and says, run
+`node ~/kun/.claude/scripts/watch-video.mjs "<file>"`: it prints picture sheets to
+Read, with the time of each cell, and the words with their times. Look closer with
+`--from 0:30 --to 0:45`. All on this computer: no key, no upload.
+
 ## Notes
 
 - Runs the `markitdown-mcp` uv tool (no API key). setup.sh installs it once with

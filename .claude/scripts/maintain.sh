@@ -311,6 +311,12 @@ step_order() {
         KUN_DIR="$KUN_DIR" node "$learn" --keep-misroutes >>"$LOG_DIR/maintain-$(date '+%Y-%m-%d').log" 2>&1 \
             && log "order: gate vocabulary refreshed (misroutes kept)" || log "order: learn-prompts failed (non-fatal)"
     fi
+    # The last two days in counts (never words): yesterday is closed, today is so far. kun#622.
+    local worklog="$KUN_DIR/.claude/scripts/worklog.mjs"
+    if [ -f "$worklog" ]; then
+        node "$worklog" --days 2 >/dev/null 2>>"$LOG_DIR/maintain-$(date '+%Y-%m-%d').log" \
+            && log "order: worklog written" || log "order: worklog failed (non-fatal)"
+    fi
     [ -f "$gabriel" ] || { log "order: plan sweep skipped (no gabriel.mjs)"; return; }
     if have_net; then
         KUN_DIR="$KUN_DIR" node "$gabriel" plan sweep >>"$LOG_DIR/maintain-$(date '+%Y-%m-%d').log" 2>&1 \
