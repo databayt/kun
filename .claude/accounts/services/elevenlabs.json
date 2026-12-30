@@ -1,0 +1,43 @@
+{
+  "id": "elevenlabs",
+  "title": "ElevenLabs",
+  "category": "ai",
+  "url": "https://elevenlabs.io",
+  "owners": ["org"],
+  "identity": "org-alias",
+  "cost": "free-tier",
+  "signup": {
+    "url": "https://elevenlabs.io/app/sign-up",
+    "steps": [
+      "Make a password of its own, store it with keychain.mjs set ELEVENLABS_PASSWORD, then fill {org.mailbox} and that password.",
+      "Bring the tab to the front: the person presses Sign up (a hidden hCaptcha runs on it).",
+      "Open the confirmation link from {org.mailbox} (mail-code.sh --imap) in the same tab.",
+      "Fill the sign-in form it lands on: the person presses Sign in (the same hidden check).",
+      "Onboarding: ElevenCreative, the name {org.name}, the age box, then Skip on use, interests and plans. Skip keeps it free."
+    ],
+    "gates": ["captcha"]
+  },
+  "login": {
+    "method": "password",
+    "steps": ["Sign in as {org.mailbox} in the vault browser; the person presses the button."]
+  },
+  "keys": [
+    {
+      "env": "ELEVENLABS_API_KEY",
+      "url": "https://elevenlabs.io/app/developers/api-keys",
+      "how": "page",
+      "steps": [
+        "Create Key, restricted: Text to Speech, Sound Effects, Models and User on Access, Voices on Write, all else on No Access.",
+        "Store via keychain.mjs set ELEVENLABS_API_KEY. It is shown once."
+      ]
+    }
+  ],
+  "share": { "method": "none", "steps": ["The terms forbid sharing one login. Invite a teammate to the workspace on a paid plan."] },
+  "renew": { "cadence": "30d", "check": "Credits used, on the subscription page or /v1/user/subscription." },
+  "verify": "curl -sf -H \"xi-api-key: $ELEVENLABS_API_KEY\" https://api.elevenlabs.io/v1/user/subscription >/dev/null",
+  "gotchas": [
+    { "date": "2026-12-30", "text": "The free plan is for non-commercial use only: listen to voices on it, and publish nothing made with it. Commercial use starts at Starter." },
+    { "date": "2026-12-30", "text": "The CAPTCHA is invisible: the page shows no box, and both the sign-up and the sign-in button carry it." }
+  ],
+  "related": ["openrouter"]
+}

@@ -131,6 +131,7 @@ export const INTENT_MEANINGS = {
   research: "wants information gathered from several sources and compared: a market, competitors, tenders.",
   write: "wants words written or translated for people to read: a message, a reply, a post, a proposal.",
   make: "wants media produced: a picture, a video, a poster, a design.",
+  account: "wants an account or a key with an outside service: sign up, register, log in, get an API key.",
   operate: "wants an action on running systems: deploy, release, publish, restart, run a job, roll back.",
 };
 
