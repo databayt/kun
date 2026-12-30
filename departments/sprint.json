@@ -12660,6 +12660,11 @@
           "id": "s5-desktop-e2",
           "title": "Prove the app and heal this Mac",
           "goal": "Finished work is read against acceptance and this Mac's failing steps are explained"
+        },
+        {
+          "id": "s5-tech-desktop-meetings",
+          "title": "Agreed in meetings",
+          "goal": "What the team agreed to do in its meetings is done"
         }
       ],
       "stories": [
@@ -12686,6 +12691,14 @@
           "title": "This Mac reaches full readiness",
           "dod": [
             "Each failing step has a cause or an owner action"
+          ]
+        },
+        {
+          "id": "s5-tech-desktop-meetings-tasks",
+          "epic": "s5-tech-desktop-meetings",
+          "title": "Tasks agreed in meetings",
+          "dod": [
+            "Every task here is closed on its evidence"
           ]
         }
       ],
@@ -12870,6 +12883,27 @@
             "The new percent is written in the issue"
           ],
           "evidence": "readiness.json before and after, as numbers",
+          "gate": "human"
+        },
+        {
+          "id": "s5-tech-desktop-meetings-machine-341",
+          "dept": "tech",
+          "repo": "machine",
+          "needs": [],
+          "title": "Decide which departments may keep a meeting's note and summary",
+          "owner": "abdout",
+          "points": 1,
+          "priority": "P2",
+          "due": null,
+          "goal": null,
+          "formula": null,
+          "crm": null,
+          "items": [],
+          "after": [],
+          "private": false,
+          "issue": "machine#341",
+          "state": "open",
+          "story": "s5-tech-desktop-meetings-tasks",
           "gate": "human"
         }
       ]
