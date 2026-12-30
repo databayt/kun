@@ -8,6 +8,7 @@
 //   node .claude/scripts/textbook.mjs pause | resume         the loop's kill switch
 //   node .claude/scripts/textbook.mjs decide <id> retry|same|different
 //        retry: try a set-aside book again · same/different: what a person saw on moalimee.com (robots.txt bars Claude)
+//   node .claude/scripts/textbook.mjs decide <id> reviewed   a person looked at the pages whose print nobody can read, and accepts them marked
 //   node .claude/scripts/textbook.mjs materials <id> [--json]        the links found for its lessons, by chapter
 //   node .claude/scripts/textbook.mjs approve <id> <c1> [m-id,…]     publish a chapter's links, without the ones named
 //
@@ -77,6 +78,14 @@ export function approveArgs(chapter, drop) {
   if (drop && !/^[a-z0-9-]+(,[a-z0-9-]+)*$/.test(drop)) throw new Error("not a list of link ids")
   return [chapter, ...(drop ? ["--drop", drop] : [])]
 }
+/** The pages of a held-back book a person can look at, from its last run: still disputed, and unreadable in print. */
+export function reviewOf(run, reasons) {
+  const nums = (v) => (Array.isArray(v) ? v.filter((n) => Number.isInteger(n) && n > 0) : [])
+  const [open, unreadable] = [nums(run?.unresolved), nums(run?.unreadable)]
+  if (!open.length && !unreadable.length) return null
+  // The catalog gate's own words when more than 5 % of a book is unreadable (scripts/lib/gate.ts).
+  return { open, unreadable, ask: unreadable.length > 0 && !open.length && reasons.some((r) => r.includes("a person reviews the scan")) }
+}
 export const withFirst = (ids, id) => [...ids.filter((x) => x !== id), id]
 
 // ---- state ------------------------------------------------------------------------------------------
@@ -107,8 +116,10 @@ async function list() {
   const d = JSON.parse(stdout)
   const first = [...new Set([...(engine().loop?.first ?? []), ...readFirst()])]
   const study = engine().study?.books ?? []
+  const held = (id) => d.waiting.filter((w) => w.id === id && w.kind === "pages").map((w) => w.text)
   const books = d.books.map((b) => ({
     ...b,
+    review: held(b.id).length ? reviewOf(readJson(work(b.path, "pages-md-verify", "run.json")), held(b.id)) : null,
     first: first.includes(b.id),
     fixed: (engine().loop?.first ?? []).includes(b.id),
     step: stepOf(b, study),
@@ -142,7 +153,7 @@ async function materials(id, ...args) {
 async function main([cmd, id, verdict, drop]) {
   if (cmd === "list") return list()
   if (cmd === "pause" || cmd === "resume") return void (await loopSh(`--${cmd}`))
-  if (!["run", "first", "later", "decide", "materials", "approve"].includes(cmd)) throw new Error("usage: list | materials <id> | approve <id> <chapter> [ids] | run <id> | first <id> | later <id> | pause | resume | decide <id> retry|same|different")
+  if (!["run", "first", "later", "decide", "materials", "approve"].includes(cmd)) throw new Error("usage: list | materials <id> | approve <id> <chapter> [ids] | run <id> | first <id> | later <id> | pause | resume | decide <id> retry|reviewed|same|different")
   if (!parseId(id)) throw new Error(`not a book id: ${id}`)
   if (cmd === "materials") return JSON.parse(await materials(id, "pending", "--json"))
   if (cmd === "approve") {
@@ -171,7 +182,14 @@ async function main([cmd, id, verdict, drop]) {
     return
   }
   if (verdict === "retry") return void (await loopSh("--unblock", id))
-  if (verdict !== "same" && verdict !== "different") throw new Error("decide: retry, same or different")
+  if (verdict === "reviewed") {
+    if (!book.review?.ask) throw new Error("no unreadable pages of this book wait for a person")
+    if (fs.existsSync(LOCK)) throw new Error("the loop is working on a book: accept when it is done")
+    // It writes the date on the staged twin, which also brings the book back into the nightly line.
+    const settle = path.join(REPO, ".claude", "skills", "textbook", "scripts", "textbook-settle.py")
+    return void (await run("python3", [settle, work(book.path), "--reviewed", new Date().toISOString().slice(0, 10)], { env }))
+  }
+  if (verdict !== "same" && verdict !== "different") throw new Error("decide: retry, reviewed, same or different")
   const f = work("ledger", `${id}.json`)
   fs.mkdirSync(path.dirname(f), { recursive: true })
   fs.writeFileSync(f, JSON.stringify({ ...(readJson(f) ?? { id }), moalimee: { verdict, on: new Date().toISOString().slice(0, 10) } }, null, 1) + "\n")

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { approveArgs, fromIndex, parseId, stepOf, toolPath, withFirst } from "./textbook.mjs"
+import { approveArgs, fromIndex, parseId, reviewOf, stepOf, toolPath, withFirst } from "./textbook.mjs"
 
 test("only a real book id passes", () => {
   assert.deepEqual(parseId("sd-g12-arabic-grammar"), { cur: "sd", grade: "g12", subject: "arabic-grammar" })
@@ -31,4 +31,12 @@ test("an approval names one chapter and real link ids", () => {
 })
 test("the scripts it starts can find their tools from the app", () => {
   assert.equal(toolPath("/usr/bin:/bin", "/Users/x"), "/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin:/Users/x/.local/bin")
+})
+test("a person is asked only when unreadable print is all that holds a book back", () => {
+  const gate = ["twin: 15 of 143 pages are unreadable, over 5 % — a person reviews the scan first"]
+  assert.deepEqual(reviewOf({ unresolved: [], unreadable: [19, 22] }, gate), { open: [], unreadable: [19, 22], ask: true })
+  assert.equal(reviewOf({ unresolved: [58], unreadable: [19] }, gate).ask, false, "a dispute is settled first")
+  assert.equal(reviewOf({ unresolved: [], unreadable: [19] }, ["publish failed"]).ask, false)
+  assert.equal(reviewOf({ unresolved: [], unreadable: [] }, gate), null)
+  assert.equal(reviewOf(null, gate), null, "a book with no run on disk")
 })

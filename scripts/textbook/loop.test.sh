@@ -87,7 +87,7 @@ new_catalog() {
     echo '{}' > "$CATALOG/index.json"; echo '{}' > "$CATALOG/assets.lock.json"
     git -C "$CATALOG" add -A; git -C "$CATALOG" commit -qm init
     git -C "$CATALOG" remote add origin "$T/remote.git"; git -C "$CATALOG" push -qu origin main
-    # A forced tick also runs the weekly step; it has its own model call, so mark this week as done.
+    # The weekly step has its own model call: mark this week as done, or a test run on a Sunday starts it.
     mkdir -p "$CATALOG/.work/.textbook-loop"; date +%G-W%V > "$CATALOG/.work/.textbook-loop/weekly"
 }
 staged() {  # staged <subject> <unsettled> — complete, persisted, waiting to land

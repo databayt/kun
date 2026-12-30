@@ -258,7 +258,8 @@ progress() {
 weekly() {
     local week; week="$(date +%G-W%V)"
     [ "$(cat "$STATE/weekly" 2>/dev/null)" = "$week" ] && return
-    [ "$(date +%u)" = 7 ] || [ "$FORCE" = 1 ] || return
+    # Not on a forced tick: one book started from the Kun app held the lock through this step on a Wednesday.
+    [ "$(date +%u)" = 7 ] || [ "$MODE" = "--weekly" ] || return
     # Outside .claude/: a headless session may not write there (protected config path) — the
     # first Sunday run, 2026-10-11, did all the work and could not save it.
     local cand="$STATE/promote-candidates-$week.json" prop="$STATE/promote-proposals-$week.md"
