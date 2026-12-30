@@ -128,7 +128,7 @@ Workflow({ name: "textbook-bench", args: { book: "sd-g12-biology", label: "contr
 | Argument  | Default   | Meaning                                                                                                                  |
 | --------- | --------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `book`    | required  | absolute path to the staged copy under `~/catalog/.work/` holding `textbook.pdf` and `structure.json` (the bench takes the book id from the manifest) |
-| `mode`    | `full`    | `full` transcribes everything · `verify` skips transcription and checks what is on disk · `repair` adjudicates the saved queue only |
+| `mode`    | `full`    | `full` transcribes everything · `verify` skips transcription and checks what is on disk · `repair` adjudicates the saved queue only · `settle` looks closer at the open pages of a graded book |
 | `pages`   | all       | restrict a run to a page list                                                                                            |
 | `sample`  | 12        | random pages re-read blind — the headline                                                                                |
 | `riskCap` | 12        | suspects, illegible and table pages added to the sample — the tail, reported beside the headline                          |
@@ -191,6 +191,14 @@ flower diagram drawn at ~420 px in the render, which is why six labels read as `
 `textbook-crop.py native` reports the gain; `zoom` re-renders each figure at native density (2.95×
 there) and the adjudicator reads the crop. When the native image is no larger than the render,
 the tool says so and the harness keeps the mark — marking uncertainty is never penalised.
+
+### An open page gets a closer look
+
+A finished book does not go out while one page is still in dispute. For each dispute the adjudicator
+points at the place, and the next look gets a crop of that spot drawn from the PDF at up to 16 times
+its size. The spot is then read, or marked as print nobody can read. The nightly loop and the
+"Run next step" button in the Kun app do this by themselves. When more than 5 % of a book's pages
+have unreadable print, a person looks at them first.
 
 ## The benchmark
 

@@ -146,10 +146,10 @@ pages, haiku or Gemini Flash (`agy -p`, off the Claude pool) as the witness, son
 wording-only hunks — is wired as `bench` and adopted only when a blind `textbook bench` run scores
 ≥ the current model with zero false-clean on gold.
 
-**Outside tools, looked at 2026-12-30** (kun#595): no public skill or parser beats two vision reads and a judge on these scans. The MinerU skills
-mostly wrap an online API; PaddleOCR-VL leaves figures as pictures, so it cannot read their labels; no published project checks one read with
-another. The one worth a trial was Nuqta-Arabic-OCR (Apache-2.0, runs on this Mac): `textbook-localread.py`, result in
-`engine.json → textbook.routing.witness`. Tested, not adopted.
+**Outside tools, looked at 2026-12-30** (kun#595): nothing found in public checks one read of a page with another, which is what this line rests on.
+The MinerU skills mostly wrap an online API; PaddleOCR-VL keeps figures as pictures by default. Only Nuqta-Arabic-OCR 0.8B was run here
+(`textbook-localread.py`; result in `engine.json → textbook.routing.witness`): tested, not adopted. NOT measured, still open: a blind witness from another
+model family, PaddleOCR-VL-1.8 on body text (its paper reports strong Arabic scores), and Nuqta 4B.
 
 ## The benchmark — `.claude/workflows/textbook-bench.js`
 
