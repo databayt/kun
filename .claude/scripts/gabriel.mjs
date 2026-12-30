@@ -89,6 +89,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { subdepartments } from "../../scripts/issues/depts.mjs";
 import { bodyFp, fpOf } from "./lib/fingerprint.mjs";
+import { runWhy } from "./lib/run-why.mjs";
 import { latestPrompt, promptText } from "./prompt.mjs";
 import { loadTools, paidReady, pickTool, together, toolRule, toolsLine } from "./lib/plan-tools.mjs";
 import { diffOf, finishAuto, makeCopy, patchOf, runCheck, tickAll } from "./lib/auto-run.mjs";
@@ -244,7 +245,7 @@ export function runTask(opts, task) {
     noteWritten: fs.existsSync(note) && fs.statSync(note).mtimeMs >= t0,
     timedOut: r.timedOut,
     code: r.code,
-    result: out?.result || r.err.slice(-600) || (r.timedOut ? `stopped at the ${minutes}-minute budget` : "no output"),
+    result: runWhy({ out, err: r.err, code: r.code, timedOut: r.timedOut, minutes, turns }),
     turns: out?.num_turns ?? null,
     cost: out?.total_cost_usd ?? null,
     models: used,
@@ -516,7 +517,7 @@ function reportAuto(be, issue, rp, r) {
   const n = issue.number;
   const lab = (l) => be.act("label", n, l, rp);
   const w = r.work;
-  const run = w ? `\n— ${w.lane} · ${(w.models || []).join(", ") || "model unknown"} · ${w.turns ?? "?"} turns · $${w.cost?.toFixed?.(2) ?? "?"} · tries ${r.attempts}` : "";
+  const run = w ? `\n— ${w.lane} · ${(w.models || []).join(", ") || "model unknown"} · ${w.turns ?? "?"} turns · $${w.cost?.toFixed?.(2) ?? "?"} · ${w.seconds ?? "?"}s${w.ok ? "" : ` · exit ${w.code ?? "none"}`} · tries ${r.attempts}` : "";
   const { running, ...state } = readJSON(autoFile(), {});
   be.act("unlabel", n, "queue:running", rp);
   saveAuto(state);
