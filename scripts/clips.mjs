@@ -6,7 +6,7 @@
  *   node ~/kun/scripts/clips.mjs <film ID> [--model seedance-flash] --yes true      make them, three at a time
  *   … --only s01-hook,s04-desk     just these scenes     … --fine true     1080p, for the final
  *
- * The model is seedance unless --model says another. Its flash tier is under half the price: try there, then make the final.
+ * The model is the one the film's locked plan names (00-plan/07-visual.spec.json: model, quality), else seedance; --model wins. Its flash tier is under half the price: try there, then make the final.
  * A scene of 04-storyboard/shot-list.json is made when its source is `ai`; its prompt is `source.ref`. The clip becomes
  * 05-assets/generated-video/<scene>.mp4, the name the line expects, and clips.json there says of each one that it is illustrative,
  * which model made it and what it cost; the cost also goes to the ledger (`produce cost`). The scene's approved still,
@@ -70,16 +70,21 @@ function file(out, scene, said) {
 
 export async function run(argv, { print = (s) => console.log(s), home = os.homedir(), one = clip, log = logCost } = {}) {
   const [id, ...rest] = argv;
-  const a = { model: 'seedance' };
+  const a = {};
   for (let i = 0; i < rest.length; i += 2) {
     if (!['--model', '--yes', '--only', '--fine'].includes(rest[i]) || rest[i + 1] === undefined) return print(JSON.stringify({ ok: false, error: `bad argument ${rest[i]}` })), 1;
     a[rest[i].slice(2)] = rest[i + 1];
   }
   const stop = (error) => (print(JSON.stringify({ ok: false, error })), 1);
   if (!id || !/^[\w-]+$/.test(id)) return stop('usage: clips.mjs <film ID> [--model seedance-flash] [--only a,b] [--fine true] [--yes true]');
+  const film = path.join(home, 'media', '_projects', id);
+  const spec = path.join(film, '00-plan', '07-visual.spec.json');
+  const planned = (fs.existsSync(spec) && JSON.parse(fs.readFileSync(spec, 'utf8')).decisions) || {};
+  // The planned quality belongs to the planned model: --model alone is a try, at 720p.
+  if (!a.model && planned.quality === '1080p') a.fine ??= 'true';
+  a.model ??= planned.model ?? 'seedance';
   if (!CLIPS[a.model]) return stop(`--model is one of ${Object.keys(CLIPS).join(', ')}`);
   if (a.fine && CLIPS[a.model].fine === null) return stop(`${a.model} does not offer 1080p`);
-  const film = path.join(home, 'media', '_projects', id);
   const out = path.join(film, '05-assets', 'generated-video');
   let project, shots;
   let request = {};

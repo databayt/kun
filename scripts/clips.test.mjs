@@ -104,3 +104,16 @@ test('one missing still or capture stops the whole order', async () => {
   assert.deepEqual([r.code, r.orders.length], [75, 0]);
   assert.deepEqual(r.last.missing, ['s2: its still (05-assets/images/s2.png)', 's3: /nowhere/screen.png']);
 });
+
+test("the film's locked plan names the model and the quality; --model on the command wins, at 720p", async () => {
+  const f = film([scene('s1')]);
+  fs.mkdirSync(path.join(f.home, 'media', '_projects', 'f1', '00-plan'));
+  fs.writeFileSync(path.join(f.home, 'media', '_projects', 'f1', '00-plan', '07-visual.spec.json'), JSON.stringify({ decisions: { model: 'seedance-flash', quality: '1080p' } }));
+  const planned = await go(f, ['--yes', 'true']);
+  assert.match(planned.orders[0].args.join(' '), /--model seedance-flash .*--fine true/);
+  const other = await go(film([scene('s1')]), ['--model', 'happywan']);
+  assert.equal(other.last.model, 'happywan');
+  fs.rmSync(path.join(f.out, 's1.mp4'));
+  const tried = await go(f, ['--model', 'seedance', '--yes', 'true']);
+  assert.doesNotMatch(tried.orders[0].args.join(' '), /--fine/);
+});

@@ -166,6 +166,8 @@ node scripts/clips.mjs <film ID>
 node scripts/clips.mjs <film ID> --yes true
 ```
 
+The model is the one the film's locked plan names (`model` and `quality` in `00-plan/07-visual.spec.json`), and `seedance` when it names none. `--model` on the command wins.
+
 It makes the scenes whose source is `ai`, as `05-assets/generated-video/<scene>.mp4`. Each opens on the scene's approved still in `05-assets/images`. The cost goes to the ledger. Run it again after a stop: what is made stays, what was started is resumed, and only what is missing is ordered.
 
 - **Nothing is paid for until the film is ready.** A person has signed the script, then the look, and every reference, capture and still in the shot list is there. A clip outside a film is refused. Inside a film, a paid picture waits for the signed script; until then stills are drawn on a free seat.
