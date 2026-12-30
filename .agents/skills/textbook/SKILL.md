@@ -49,7 +49,8 @@ Workflow({ name: "textbook", args: { book: "/abs/path/to/book-dir", mode: "full"
 | Persist    | re-assemble with the grade; `textbook-bench.py persist --run-result` writes `~/kun/.claude/memory/textbook-scores.json` — the only writer                                                                                                                                                 |
 
 Modes: `full` (everything), `verify` (skip transcription — verify and repair what is on disk),
-`repair` (adjudicate the saved queue only). `--audit` measures and queues but repairs nothing
+`repair` (adjudicate the saved queue only), `settle` (a graded book held back by a few open pages: up to three closer
+looks at those pages only; the grade stays, the front matter is re-stamped). `--audit` measures and queues but repairs nothing
 and persists nothing. Args: `sample` (default 12; the loop uses 24), `riskCap` (12), `seed` (7 — vary it per run;
 the sandbox has no randomness), `rounds` (2), `batch` (8), `maxPages`, `resume`, `model` (transcriber),
 `auditModel` (the blind re-read), `adjudicateModel`, `date`.
@@ -131,6 +132,14 @@ sorts them from the verdict files, demands the mark and the crop, and re-stamps 
 writer of those fields, so settling one page later is: adjudicate it, then
 `textbook-settle.py <book> --judged <N>`. The catalog gate checks the marks again and, above 5 % of a book's
 pages, waits for a person (`--reviewed <date>`).
+
+**An open page is settled by a closer look, never by the same look again** (2026-12-30, kun#633). Four finished books
+(95.6–99.8 % agreement) stood still on 29 open pages. 19 were false: the caption check knew only «الشكل (٤)» and called
+«شكل (٤) :», «صورة رقم (٣)» and «خريطة رقم (٢)» composed, and the verdict's own `changed` was carried over from an earlier
+pass. Now `textbook-settle.py` runs the linter again and measures "looked and left alone" by the page's hash
+(`--snapshot` before a look). The other 10 were real: the adjudicator names each place with `spot` and
+`textbook-crop.py spots` re-renders it from the PDF at up to 16x. The loop, and the Kun app's "Run next step", take
+`settle` mode by themselves for a graded book with open pages. Tests: `python3 .claude/skills/textbook/scripts/textbook_settle_test.py`.
 
 **Routing** (`engine.json → textbook.routing`): every cheaper model swap — haiku transcribing prose
 pages, haiku or Gemini Flash (`agy -p`, off the Claude pool) as the witness, sonnet adjudicating
@@ -347,7 +356,7 @@ until this runs.** Then record: the book's `structure.json` history if it change
 | `skills/textbook/scripts/md-agreement.py`       | stratified sampling; six-axis scoring; classes; repair queue                |
 | `skills/textbook/scripts/textbook-triage.py`    | per-page kind (blank / image-only / text) + text-layer state, 0 tokens      |
 | `md-agreement.py --witness textlayer`           | free skeleton witness over every page; omission suspects                    |
-| `skills/textbook/scripts/textbook-crop.py`      | right-edge crops, native-density figure crops, native-size report           |
+| `skills/textbook/scripts/textbook-crop.py`      | right-edge crops, native-density figure crops, `spots` (closer crops a verdict asked for), native-size report |
 | `skills/textbook/scripts/md-table-direction.py` | report / `--fix` mirrored tables from crop truth                            |
 | `skills/textbook/scripts/textbook-assemble.py`  | stitch + provenance front matter                                            |
 | `skills/textbook/scripts/textbook-wordcheck.py` | words both reads got wrong together, found with the PDF's own text            |

@@ -320,9 +320,17 @@ tick() {
     # re-stitches textbook.md without its grade and re-adjudicates pages (2026-10-12, literary-studies).
     # A re-verify is the exception until its twin claims full coverage: landing the old sampled twin
     # again would pass the gate and pick the same book every night.
-    local fresh=1
+    local fresh=1 mode=full
     case "$REASON" in reverify*) grep -q '^coverage: *"\{0,1\}full' "$W/textbook.md" 2>/dev/null || fresh=0 ;; esac
     if [ "$fresh" = 1 ] && bash "$REPO/scripts/textbook/land.sh" "$CUR" "$G" "$S" --dry-run >/dev/null 2>&1 \
+        && grep -q '^agreement: *[0-9]' "$W/textbook.md" 2>/dev/null; then
+        # Open pages first: sort them again (0 tokens, the scripts may know better by now), and when some are really
+        # open, look closer at those pages only. Landing the same twin again would fail the same gate, which is
+        # what "Try the book again" in the Kun app did until 2026-12-30.
+        python3 "$SCRIPTS/textbook-settle.py" "$W" >> "$LOG_FILE" 2>&1 || true
+        [ "$(sed -n 's/^unsettled: *//p' "$W/textbook.md" | head -1)" -gt 0 ] 2>/dev/null && mode=settle
+    fi
+    if [ "$mode" = full ] && [ "$fresh" = 1 ] && bash "$REPO/scripts/textbook/land.sh" "$CUR" "$G" "$S" --dry-run >/dev/null 2>&1 \
         && grep -q '^agreement: *[0-9]' "$W/textbook.md" 2>/dev/null; then
         local agr0; agr0=$(sed -n 's/^agreement: *//p' "$W/textbook.md" | head -1)
         land_book "$G" "$S"
@@ -340,14 +348,15 @@ tick() {
     # The prompt names the workflow explicitly: that is the multi-agent opt-in for a headless run.
     # claude -p stops background work 10 min after its last turn, killing a verify mid-phase
     # (2026-10-12) — the ceiling is lifted so the workflow runs to its own end.
-    ( cd "$REPO" && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 KUN_JOB=textbook:tick "$KUN_CLAUDE" -p "Run the textbook workflow now: Workflow({ name: \"textbook\", args: { book: \"$W\", mode: \"full\", maxPages: $PAGES_PER_TICK, sample: $SAMPLE, coverage: \"$COVERAGE\", seed: $seed, model: \"$MODEL\", auditModel: \"$AUDIT_MODEL\", adjudicateModel: \"$ADJ_MODEL\", date: \"$(date +%F)\" } }). This is the nightly textbook loop. Wait for the workflow's completion notification, then reply with ONE line: the result's partial/transcribed/pages/agreement fields. Do not land, upload, commit or publish — the loop script does that." \
+    ( cd "$REPO" && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 KUN_JOB=textbook:tick "$KUN_CLAUDE" -p "Run the textbook workflow now: Workflow({ name: \"textbook\", args: { book: \"$W\", mode: \"$mode\", maxPages: $PAGES_PER_TICK, sample: $SAMPLE, coverage: \"$COVERAGE\", seed: $seed, model: \"$MODEL\", auditModel: \"$AUDIT_MODEL\", adjudicateModel: \"$ADJ_MODEL\", date: \"$(date +%F)\" } }). This is the nightly textbook loop. Wait for the workflow's completion notification, then reply with ONE line: the result's partial/transcribed/pages/agreement fields (settle mode: looked/open). Do not land, upload, commit or publish — the loop script does that." \
         --model "$MODEL" --dangerously-skip-permissions --max-turns 40 ) >> "$LOG_FILE" 2>&1
     local rc=$?
     local after; after=$(find "$W/pages-md" -maxdepth 1 -name '[0-9]*.md' 2>/dev/null | wc -l | tr -d ' ')
+    [ "$mode" = settle ] && REASON="open pages looked at again"
     log "◀ claude exit $rc — pages on disk $before → $after"
 
     local agr="—"; LANDED="not yet"; LAND_RC=""
-    if [ -f "$W/pages-md-verify/run.json" ] && [ "$W/pages-md-verify/run.json" -nt "$LOCK" ]; then
+    if [ -f "$W/pages-md-verify/run.json" ] && { [ "$W/pages-md-verify/run.json" -nt "$LOCK" ] || { [ "$mode" = settle ] && [ "$rc" = 0 ]; }; }; then
         agr=$(python3 -c "import json;print(json.load(open('$W/pages-md-verify/run.json')).get('agreement'))")
         land_book "$G" "$S"
     fi

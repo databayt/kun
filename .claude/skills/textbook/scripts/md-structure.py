@@ -31,6 +31,12 @@ RULE = re.compile(r'^\s*(?:-{3,}|\*{3,}|_{3,})\s*$')
 # ── ours ─────────────────────────────────────────────────────────────────────
 FIGURE = re.compile(r'^\s*!\[([^\]]*)\]\(([^)]*)\)\s*$')
 CAPTION_REF = re.compile(r'(?:الشكل|الصورة|الجدول|Figure|Fig\.|Table)\s*\(?\s*[0-9٠-٩]+\s*[أ-يa-z]?\s*\)?')
+# A caption that opens with its printed number, however the book words it: «شكل (٤) :», «صورة رقم ( ٣ )»,
+# «خريطة رقم (٢)», «الشكل ( ٢ – ١٨ )», "Figure 3". Lint only: CAPTION_REF also feeds the agreement score, and
+# widening that one would make new grades incomparable with the old. (Until 2026-12-30 the lint used CAPTION_REF
+# and called 18 correct captions composed, which held back three finished books.)
+NUMBERED_CAPTION = re.compile(r'^\W*(?:(?:ال)?(?:شكل|صورة|جدول|خريطة|خارطة|لوحة|رسم|مخطط)\s*(?:رقم)?'
+                              r'|(?:figure|fig|table|map|picture|photo|plate|tableau|carte)\b\.?\s*(?:no\.?)?)\s*\(?\s*[0-9٠-٩]', re.I)
 ILLEGIBLE = re.compile(r'\[(?:غير مقروء|illegible|ناخوانا|לא קריא|ناقابل مطالعہ)\]')
 AR = re.compile(r'[\u0600-\u06FF]')
 LATIN_WORD = re.compile(r'[A-Za-z][A-Za-z\-]{1,}')
@@ -263,6 +269,20 @@ def grid_features(img_path: Path, width: int = 500) -> dict:
             'gridLikely': (h >= 5 or v >= 3 or (h >= 3 and v >= 3) or b >= 1)}
 
 
+def blind_captions(book: Path, n: int) -> set:
+    f = book / 'pages-md-audit' / f'{n}.md'
+    return {norm(x['alt']) for x in signature(f.read_text(encoding='utf-8'))['figures']} if f.exists() else set()
+
+
+def grid_seen(book: Path, n: int, tables: int) -> bool:
+    """The right-edge crop reader, who never saw the transcription, reported at least this many grids."""
+    f = book / 'tables-audit' / f'{n}.right.json'
+    try:
+        return len(json.loads(f.read_text(encoding='utf-8'))['tables']) >= tables
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 # ── lint ─────────────────────────────────────────────────────────────────────
 def lint(book: Path, md_dir: str, want_grid: bool) -> dict:
     pages_dir, md = book / 'pages', book / md_dir
@@ -306,9 +326,10 @@ def lint(book: Path, md_dir: str, want_grid: bool) -> dict:
             if m and int(m.group(1)) != n:
                 out['suspects']['figureWrongPage'].append(n); add(n, 'figure-wrong-page', f"figure references {fg['src']}")
             alt = fg['alt']
-            if alt and not CAPTION_REF.search(alt) and alt not in ('شكل', 'figure') and len(alt.split()) >= 4 \
-                    and not any(CAPTION_REF.search(c) for c in [alt]):
-                # a long alt with no printed figure number is usually a description the transcriber composed
+            if alt and alt not in ('شكل', 'figure') and len(alt.split()) >= 4 and not CAPTION_REF.search(alt) \
+                    and not NUMBERED_CAPTION.search(alt) and norm(alt) not in blind_captions(book, n):
+                # a long alt with no printed figure number is usually a description the transcriber composed;
+                # one the blind read also wrote is on the page: two models do not compose the same sentence
                 out['suspects']['composedCaption'].append(n); add(n, 'composed-caption', f'alt text carries no printed caption number: {alt[:60]}')
         for lvl, h in sig['headings']:
             if lvl == 2 and chapter_titles and norm(h) not in chapter_titles and not any(norm(h) in c or c in norm(h) for c in chapter_titles if c):
@@ -322,7 +343,8 @@ def lint(book: Path, md_dir: str, want_grid: bool) -> dict:
             if not img.exists():
                 continue
             g = grid_features(img)
-            if not g['gridLikely']:
+            tables = len(signature((md / f'{n}.md').read_text(encoding='utf-8'))['tables'])
+            if not g['gridLikely'] and not grid_seen(book, n, tables):
                 out['suspects']['tableWithoutGrid'].append(n)
                 add(n, 'table-without-grid', f"markdown table but no printed grid detected (h={g['hRules']} v={g['vRules']} shaded={g['shadedBands']})")
     for k in out['suspects']:

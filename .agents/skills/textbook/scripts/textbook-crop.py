@@ -12,6 +12,8 @@ says so instead of letting a retry loop spin.
   textbook-crop.py right <book> --pages 42,168 [--frac 0.45]     # tables-audit/<N>.right.webp + _TASK.md
   textbook-crop.py zoom  <book> --pages 60,196 [--max-zoom 6]    # crops/<N>.img<k>.webp at native density,
                                                                  #   plus crops/<N>.tile<k>.webp (3 bands, 2400 px)
+  textbook-crop.py spots <book> --pages 157,230                  # crops/<N>.spot<k>.webp: the places a verdict
+                                                                 #   asked to see closer (hunk "spot": {crop, box})
   textbook-crop.py native <book> --pages 60,196                  # JSON: embedded image sizes vs painted sizes
 Requires PyMuPDF + Pillow. Output paths are printed as JSON, one line per page.
 """
@@ -64,6 +66,54 @@ def save_webp(pix: fitz.Pixmap, out: Path, quality: int = 80) -> int:
     out.write_bytes(buf.getvalue()); return len(buf.getvalue())
 
 
+def index_crop(out_dir: Path, n: int, name: str, clip: fitz.Rect, m: fitz.Matrix):
+    """Remember where a crop came from, so a box inside it can be found on the page again."""
+    f = out_dir / f'{n}.index.json'
+    idx = json.loads(f.read_text()) if f.exists() else {}
+    idx[name] = {'clip': list(clip), 'matrix': list(m)}
+    f.write_text(json.dumps(idx))
+
+
+def spot_rect(entry: dict, box) -> fitz.Rect:
+    """A box in fractions (0-1) of a crop's width and height -> the rectangle on the PDF page."""
+    m = fitz.Matrix(*entry['matrix'])
+    drawn = fitz.Rect(*entry['clip']) * m
+    x0, y0, x1, y1 = (min(1.0, max(0.0, float(v))) for v in box)
+    r = fitz.Rect(drawn.x0 + x0 * drawn.width, drawn.y0 + y0 * drawn.height, drawn.x0 + x1 * drawn.width, drawn.y0 + y1 * drawn.height)
+    r.normalize()
+    return r * ~m
+
+
+def spots(book: Path, page, n: int) -> list:
+    out_dir, files = book / 'crops', []
+    for old in out_dir.glob(f'{n}.spot*.webp'):
+        old.unlink()
+    try:
+        idx = json.loads((out_dir / f'{n}.index.json').read_text())
+        hunks = json.loads((book / 'pages-md-verify' / f'{n}.json').read_text(encoding='utf-8')).get('hunks') or []
+    except (OSError, ValueError):
+        return files
+    for h in hunks:
+        spot = h.get('spot') if isinstance(h, dict) and h.get('open') == 'disputed' else None
+        entry = idx.get(Path(str(spot.get('crop'))).name) if isinstance(spot, dict) else None
+        if not entry or len(spot.get('box') or []) != 4:
+            continue
+        r = spot_rect(entry, spot['box'])
+        # a model's box is a pointer, not a measurement: give it half its own size, and at least 12 pt, on each side
+        px, py = max(12, r.width / 2), max(12, r.height / 2)
+        clip = fitz.Rect(r.x0 - px, r.y0 - py, r.x1 + px, r.y1 + py) & page.rect
+        if clip.is_empty:
+            continue
+        z = min(16.0, 1400 / max(clip.width, clip.height))
+        turned = abs(entry['matrix'][0]) < 1e-6  # drawn a quarter turned: keep it upright here too
+        m = fitz.Matrix(z, z).prerotate(90) if turned else fitz.Matrix(z, z)
+        pix = page.get_pixmap(matrix=m, clip=clip, alpha=False)
+        out = out_dir / f'{n}.spot{len(files)}.webp'
+        save_webp(pix, out, quality=92)
+        files.append({'file': str(out.relative_to(book)), 'px': [pix.width, pix.height], 'zoom': round(z, 2)})
+    return files
+
+
 def pages_arg(s: str):
     return [int(x) for x in s.split(',') if x.strip()]
 
@@ -91,7 +141,7 @@ def native_report(doc, n: int, render_width: int) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
-    for name in ('right', 'zoom', 'native'):
+    for name in ('right', 'zoom', 'spots', 'native'):
         s = sub.add_parser(name); s.add_argument('book'); s.add_argument('--pages', required=True)
         s.add_argument('--render-width', type=int, default=1000)
     sub.choices['right'].add_argument('--frac', type=float, default=0.45)
@@ -112,6 +162,9 @@ def main():
         page = doc[n - 1]
         if a.cmd == 'native':
             print(json.dumps(native_report(doc, n, a.render_width))); continue
+
+        if a.cmd == 'spots':
+            print(json.dumps({'page': n, 'crops': spots(book, page, n)})); continue
 
         if a.cmd == 'right':
             out_dir = book / 'tables-audit'; out_dir.mkdir(exist_ok=True)
@@ -139,6 +192,7 @@ def main():
             pix = page.get_pixmap(matrix=fitz.Matrix(z, z), clip=clip, alpha=False)
             out = out_dir / f'{n}.img{k}.webp'
             save_webp(pix, out)
+            index_crop(out_dir, n, out.name, clip, fitz.Matrix(z, z))
             files.append({'file': str(out.relative_to(book)), 'px': [pix.width, pix.height], 'zoom': round(z, 2), 'gain': im['gain']})
             # A figure that fills much of the page also gets one whole, large crop, and a turned one when it
             # stands tall: maps are often printed sideways, and small sideways labels read far better upright.
@@ -149,6 +203,7 @@ def main():
                 pix = page.get_pixmap(matrix=m, clip=clip, alpha=False)
                 out = out_dir / f"{n}.{'turned' if turned else 'whole'}{k}.webp"
                 save_webp(pix, out)
+                index_crop(out_dir, n, out.name, clip, m)
                 files.append({'file': str(out.relative_to(book)), 'px': [pix.width, pix.height], 'zoom': round(z, 2)})
         z = a.tile_width / page.rect.width
         band = page.rect.height / a.tiles
@@ -159,6 +214,7 @@ def main():
             pix = page.get_pixmap(matrix=fitz.Matrix(z, z), clip=clip, alpha=False)
             out = out_dir / f'{n}.tile{k}.webp'
             save_webp(pix, out)
+            index_crop(out_dir, n, out.name, clip, fitz.Matrix(z, z))
             files.append({'file': str(out.relative_to(book)), 'px': [pix.width, pix.height], 'zoom': round(z, 2)})
         print(json.dumps({'page': n, 'zoomHelps': rep['zoomHelps'], 'crops': files}))
 

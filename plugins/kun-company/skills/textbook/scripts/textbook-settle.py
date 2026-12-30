@@ -2,6 +2,7 @@
 """Decide what is still open in a book from the verdict files, and stamp it on the twin.
 
     python3 textbook-settle.py <book-dir> [--judged 23,44] [--reviewed 2026-12-22] [--json] [--dry-run]
+    python3 textbook-settle.py <book-dir> --snapshot 23,44     before an adjudicator looks: remember those pages
 
 Reads   pages-md-verify/run.json (the last persisted run) and pages-md-verify/<N>.json (one verdict per page).
 Writes  run.json (unresolved, unreadable, unsettled) and textbook.md, re-assembled with its grade.
@@ -11,9 +12,12 @@ A page ends in one of three states:
   unreadable  the ink is there and nobody can read it, even in a high-density crop; published with its mark
   disputed    two readings and no decision, no verdict at all, or an "unreadable" claim without its proof
 Only disputed pages count as unsettled. A page the linter still suspects is settled once an adjudicator
-looked again and left it alone: the scan outranks the heuristic.
+looked again and left it alone: the scan outranks the heuristic. "Left it alone" is measured (the page's hash
+before and after the look), never taken from the verdict's own `changed`, which adjudicators carry over from an
+earlier pass. The linter runs again here, so a page it no longer suspects is settled too.
 """
 import argparse
+import hashlib
 import json
 import pathlib
 import re
@@ -23,7 +27,34 @@ import sys
 MARK = re.compile(r'\[(?:غير مقروء|illegible|ناخوانا|לא קריא|ناقابل مطالعہ)\]')
 
 
-def classify(book, run, judged=()):
+def page_hash(book, page):
+    f = book / 'pages-md' / f'{page}.md'
+    return hashlib.sha1(f.read_bytes()).hexdigest() if f.exists() else None
+
+
+def snapshot(book, pages):
+    f = book / 'pages-md-verify' / 'looked.json'
+    seen = json.loads(f.read_text(encoding='utf-8')) if f.exists() else {}
+    seen.update({str(p): page_hash(book, p) for p in pages})
+    f.write_text(json.dumps(seen, indent=1) + '\n', encoding='utf-8')
+
+
+def left_alone(book):
+    """Pages whose text is still what it was before the last adjudicator looked."""
+    f = book / 'pages-md-verify' / 'looked.json'
+    seen = json.loads(f.read_text(encoding='utf-8')) if f.exists() else {}
+    return {int(p) for p, h in seen.items() if h and h == page_hash(book, p)}
+
+
+def lint_suspects(book):
+    """What the linter suspects now, or None when it cannot say (no page images here)."""
+    done = subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name('md-structure.py')), 'lint', str(book), '--grid', '--json'],
+                          capture_output=True, text=True)
+    out = json.loads(done.stdout) if done.returncode == 0 else {}
+    return set(out['suspectPages']) if out.get('pages') else None
+
+
+def classify(book, run, judged=(), suspects=None):
     """-> (disputed {page: why}, unreadable [page])"""
     verify = book / 'pages-md-verify'
     verdicts = {}
@@ -47,9 +78,12 @@ def classify(book, run, judged=()):
     for page in run.get('unjudged') or []:
         if page not in judged:
             disputed.setdefault(page, 'the adjudicator never answered')
+    alone = left_alone(book)
     for page in run.get('stillSuspect') or []:
         v = verdicts.get(page)
-        if page not in judged and (not v or v.get('changed')):
+        if suspects is not None and page not in suspects:
+            continue
+        if page not in judged and (not v or (v.get('changed') and page not in alone)):
             disputed.setdefault(page, 'structure still suspect after its last repair')
     return disputed, [p for p in unreadable if p not in disputed]
 
@@ -87,15 +121,18 @@ def main():
     ap.add_argument('book')
     ap.add_argument('--judged', default='', help='pages an adjudicator settled after the run: no longer unjudged or suspect')
     ap.add_argument('--reviewed', help='date a person accepted this many unreadable pages')
+    ap.add_argument('--snapshot', help='pages an adjudicator is about to look at; writes looked.json and nothing else')
     ap.add_argument('--json', action='store_true')
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
 
     book = pathlib.Path(a.book).expanduser()
+    if a.snapshot is not None:
+        return snapshot(book, [int(p) for p in a.snapshot.split(',') if p])
     path = book / 'pages-md-verify' / 'run.json'
     run = json.loads(path.read_text(encoding='utf-8'))
     judged = {int(p) for p in a.judged.split(',') if p}
-    disputed, unreadable = classify(book, run, judged)
+    disputed, unreadable = classify(book, run, judged, lint_suspects(book) if run.get('stillSuspect') else None)
 
     run['unjudged'] = [p for p in run.get('unjudged') or [] if p not in judged]
     run['stillSuspect'] = [p for p in run.get('stillSuspect') or [] if p not in judged]

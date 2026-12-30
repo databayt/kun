@@ -1,4 +1,4 @@
-"""python3 -m unittest .claude/skills/textbook/scripts/textbook_wordcheck_test.py"""
+"""python3 .claude/skills/textbook/scripts/textbook_wordcheck_test.py"""
 import importlib.util, unittest
 from pathlib import Path
 

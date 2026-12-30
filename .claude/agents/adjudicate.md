@@ -84,6 +84,14 @@ Every hunk you cannot settle is one of two things, and they go to different plac
 - **disputed** (`unresolved`): anything else. Two readings are both plausible, the crop for that spot
   is missing, or a better look could still settle it. The book waits for that page.
 
+Point at every disputed place: add `"spot": { "crop": "crops/157.tile2.webp", "box": [0.62, 0.40, 0.78, 0.47] }`,
+the crop you saw it in and a box around the words as fractions of that crop's width and height (left, top,
+right, bottom). The next look gets a much closer crop of it as `crops/<N>.spot<k>.webp`. Once you have opened
+a spot crop and the ink still does not resolve, the hunk is `unreadable`, not disputed.
+
+A page can have no read B, when the PDF's own text cleared it. That is not a dispute: settle what your caller
+names and return.
+
 No crop, no `unreadable`. When you are unsure which one it is, it is disputed.
 
 ## Verdict file — `pages-md-verify/<N>.json`
@@ -103,6 +111,9 @@ No crop, no `unreadable`. When you are unsure which one it is, it is disputed.
   "observations": ["the book writes الساڤانا with ڤ — keep it"]
 }
 ```
+
+`changed` is about this pass only: true when you edited the page now, false when you looked and left it alone,
+even if an earlier pass had changed it.
 
 `observations` are the sentences the caller appends to the contract verbatim; write them so a
 future transcriber can act on them without seeing this page.

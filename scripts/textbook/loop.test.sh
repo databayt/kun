@@ -3,10 +3,10 @@
 # claude; a temp HOME. Nothing here reaches the CDN, GitHub or the real catalog.
 #
 #   bash scripts/textbook/loop.test.sh            every group, three at a time
-#   bash scripts/textbook/loop.test.sh <group>    one of: gate upload blame reverify stall study
+#   bash scripts/textbook/loop.test.sh <group>    one of: gate again upload blame reverify stall study
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-if [ $# = 0 ]; then printf '%s\n' gate upload blame reverify stall study | xargs -P 3 -n 1 bash "$0"; exit; fi
+if [ $# = 0 ]; then printf '%s\n' gate again upload blame reverify stall study | xargs -P 3 -n 1 bash "$0"; exit; fi
 T="$(mktemp -d -t textbook-loop)"
 trap 'rm -rf "$T"' EXIT
 export HOME="$T/home" CATALOG="$T/catalog" PATH="$T/bin:$PATH" FAKE="$T/fake"
@@ -113,6 +113,7 @@ twin "$CATALOG/.work/sd/g12/alpha" 0
 ok "a changed twin unblocks itself" 'loop --next | grep -q "^g12 alpha "'
 
 title "a twin that passes"
+new_catalog; staged alpha 0
 loop --tick --force >/dev/null
 ok "the comment says published" 'tail -4 "$FAKE/comments" | grep -q "landed: yes — published"'
 ok "a first textbook.md is committed and pushed" 'clean && git -C "$T/remote.git" ls-tree -r --name-only main | grep -q "g12/alpha/textbook.md"'
@@ -120,6 +121,17 @@ ok "the commit names the tracking issue" 'git -C "$CATALOG" log -1 --format=%b |
 ok "the run is recorded as ok" '[ "$(status)" = ok ]'
 ok "no claude run was spent" '[ ! -f "$FAKE/claude.log" ]'
 
+}
+
+again() {
+title "open pages are looked at again, not landed again"
+new_catalog; staged alpha 10; loop --tick --force >/dev/null
+ok "the first run asked for settle mode" 'grep -q "mode: \"settle\"" "$FAKE/claude.log" && [ "$(grep -c "^run " "$FAKE/claude.log")" = 1 ]'
+new_catalog; staged alpha 2; echo 'sed -i "" "s/^unsettled: .*/unsettled: 0/" "$CATALOG/.work/sd/g12/alpha/textbook.md"' > "$FAKE/claude-does"
+loop --tick --force >/dev/null
+ok "a book whose pages are settled is published in the same run" 'grep -q "open pages looked at again" "$FAKE/comments" && grep -q "landed: yes" "$FAKE/comments"'
+new_catalog; staged alpha 2; echo 'exit 1' > "$FAKE/claude-does"; loop --tick --force >/dev/null
+ok "a run that died blames nobody and lands nothing" '[ -z "$(loop --blocked)" ] && ! grep -q publish:cdn "$FAKE/pnpm.log"'
 }
 
 upload() {

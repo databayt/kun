@@ -57,7 +57,10 @@ if (!book || !book.startsWith("/"))
   throw new Error(
     'textbook workflow needs args.book — the ABSOLUTE path of a directory holding textbook.pdf, e.g. "/Users/abdout/catalog/.work/sd/g12/biology" (a staged copy — see the textbook skill, \"Where books live\")',
   );
-const MODE = _a.mode || "full"; // full | verify (no transcription; verify + adjudicate what is on disk) | repair (adjudicate the saved queue only)
+// full | verify (no transcription; verify + adjudicate what is on disk) | repair (adjudicate the saved queue only) |
+// settle (a graded book held back by a few open pages: look closer at those pages and nothing else)
+const MODE = _a.mode || "full";
+const SETTLE = MODE === "settle";
 const PAGES = Array.isArray(_a.pages) && _a.pages.length ? _a.pages : null;
 const SAMPLE = _a.sample ?? 12; // random pages re-read blind — the headline number
 const SEED = _a.seed ?? 7; // deterministic sampling; vary per run via args, never Math.random
@@ -75,7 +78,7 @@ const BATCH = _a.batch ?? 8; // pages per transcriber — engine.json batch_page
 // a book is verified once, whole, never on a fraction.
 const MAX_PAGES = Number.isFinite(_a.maxPages) && _a.maxPages > 0 ? _a.maxPages : null;
 const RESUME = _a.resume ?? MAX_PAGES !== null;
-const ROUNDS = _a.rounds ?? 2; // adjudicate → re-lint → adjudicate the still-suspect, at most this many times
+const ROUNDS = _a.rounds ?? (MODE === "settle" ? 3 : 2); // adjudicate → re-lint → adjudicate the still-suspect, at most this many times
 const MODEL = _a.model || null; // the TRANSCRIBER; omit → session model. engine.json textbook.models.transcribe
 // The blind audit read and the adjudicator may run on a different model. A second read from a
 // DIFFERENT model is a stricter check: two reads by one model share its blind spots, and a shared
@@ -219,6 +222,19 @@ const VERDICT = {
   required: ["page", "changed", "unresolved", "unreadable", "status"],
 };
 
+const OPEN = {
+  type: "object",
+  properties: {
+    open: {
+      type: "array",
+      items: { type: "object", properties: { page: { type: "number" }, why: { type: "string" } }, required: ["page", "why"] },
+      description: "every entry of the script's disputed object",
+    },
+    audited: { type: "array", items: { type: "number" }, description: "pages that have pages-md-audit/<N>.md" },
+  },
+  required: ["open", "audited"],
+};
+
 // ── Helpers (pure; the sandbox has no filesystem) ───────────────────────────
 const chunk = (arr, n) => {
   const out = [];
@@ -290,7 +306,9 @@ const lintRun = (label) =>
   agent(
     `${NOTE_PATHS}Assemble and lint the book at ${book}. Run exactly:\n` +
       `1. mkdir -p ${book}/pages-md-verify\n` +
-      `2. python3 ${SCRIPTS}/textbook-assemble.py ${book}   (provenance-only stitch; the grade is added in Persist)\n` +
+      (SETTLE
+        ? "2. (skip: textbook.md already carries its grade)\n"
+        : `2. python3 ${SCRIPTS}/textbook-assemble.py ${book}   (provenance-only stitch; the grade is added in Persist)\n`) +
       `3. python3 ${SCRIPTS}/md-structure.py lint ${book} --grid --json > ${book}/pages-md-verify/lint.json\n` +
       `Return the fields of lint.json: pages, transcribed, missing, blank, tablePages, illegiblePages, suspectPages, suspects, and lintPath = that file's absolute path. ` +
       `Copy the numbers from the script output; do not read or judge any page content.`,
@@ -406,7 +424,20 @@ if (MODE === "full" && MAX_PAGES !== null && remaining.length) {
 phase("Verify");
 let scored = null;
 let witnessed = null;
-if (MODE !== "repair") {
+let openWhy = {}; // settle mode: page → why it is still open
+let auditedPages = null; // pages that have a second read on disk; null = not known
+if (SETTLE) {
+  const o = await agent(
+    `${NOTE_PATHS}Run: python3 ${SCRIPTS}/textbook-settle.py ${book} --dry-run --json\n` +
+      `Return open = one {page, why} per entry of its "disputed" object, and audited = the N of every non-empty ${book}/pages-md-audit/N.md. Do not read page content.`,
+    { label: "open-pages", phase: "Verify", model: "sonnet", effort: "low", schema: OPEN },
+  );
+  if (!o) throw new Error("the open pages could not be read: nothing to settle");
+  openWhy = Object.fromEntries(o.open.map((x) => [x.page, x.why]));
+  auditedPages = new Set(o.audited);
+  scored = { queue: o.open.map((x) => ({ page: x.page, classes: ["disputed"], primary: "disputed" })), mirrored: [] };
+  log(`settle: ${o.open.length} open pages: ${o.open.map((x) => x.page).join(", ") || "none"}`);
+} else if (MODE !== "repair") {
   const sampled = await agent(
     `${NOTE_PATHS}Run: python3 ${SCRIPTS}/md-agreement.py ${book} --sample ${SAMPLE} --seed ${SEED} --risk-json ${lint.lintPath} --risk-cap ${RISK_CAP} --json\n` +
       `Return its random and risk arrays exactly.${PAGES ? ` Then drop any page not in ${JSON.stringify(PAGES)}.` : ""}`,
@@ -475,6 +506,7 @@ if (MODE !== "repair") {
     { label: "score", phase: "Verify", model: "sonnet", effort: "low", schema: SCORED },
   );
   if (!scored) throw new Error("scoring returned nothing — no grade can be persisted");
+  auditedPages = scored.audited ? new Set(scored.audited) : null;
   log(
     `agreement ${(scored.randomMean * 100).toFixed(1)}% over ${scored.randomN} random pages` +
       (scored.riskN ? ` · risk tail ${(scored.riskMean * 100).toFixed(1)}% over ${scored.riskN}` : "") +
@@ -513,22 +545,39 @@ if (AUDIT) {
   log(`audit mode — ${queue.length} pages queued, nothing repaired`);
   queue = [];
 }
+let suspectsLeft = []; // pages the last round edited and the linter still suspects
+const cropped = new Set();
 for (let round = 1; round <= ROUNDS && queue.length; round++) {
   const cropPages = queue
-    .filter((q) => q.classes.some((c) => ["illegible", "structure", "omission", "numeric", "latin", "wording"].includes(c)))
+    .filter((q) => !cropped.has(q.page) && q.classes.some((c) => ["illegible", "structure", "omission", "numeric", "latin", "wording", "disputed"].includes(c)))
     .map((q) => q.page);
-  if (cropPages.length)
-    await agent(
-      `${NOTE_PATHS}Run: python3 ${SCRIPTS}/textbook-crop.py zoom ${book} --pages ${cropPages.join(",")}\nReturn "ok".`,
-      { label: `crops:zoom:r${round}`, phase: "Adjudicate", model: "sonnet", effort: "low" },
-    );
+  cropPages.forEach((p) => cropped.add(p));
+  const all = queue.map((q) => q.page).join(",");
+  await agent(
+    `${NOTE_PATHS}Run exactly, in this order:\n` +
+      (cropPages.length ? `1. python3 ${SCRIPTS}/textbook-crop.py zoom ${book} --pages ${cropPages.join(",")}\n` : "1. (no new page crops)\n") +
+      `2. python3 ${SCRIPTS}/textbook-crop.py spots ${book} --pages ${all}   (closer crops of the places the last verdict pointed at)\n` +
+      `3. python3 ${SCRIPTS}/textbook-settle.py ${book} --snapshot ${all}   (remembers these pages, so "looked again and left alone" is measured)\n` +
+      `Return "ok".`,
+    { label: `crops:r${round}`, phase: "Adjudicate", model: "sonnet", effort: "low" },
+  );
 
   const verdicts = await pipeline(queue, (q) =>
     typed(
       `Adjudicate page ${q.page} of the book at ${book}. Read the contract ${prep.contract} first, then the page image ` +
         `${book}/pages/${q.page}.webp, then every crop that exists: ${book}/crops/${q.page}.*.webp and ${book}/tables-audit/${q.page}.right.webp. ` +
-        `Read A = ${book}/pages-md/${q.page}.md and B = ${book}/pages-md-audit/${q.page}.md, and this page's entry in ${book}/pages-md-verify/queue.json ` +
-        `(its classes, structMismatches and spans). Disagreement classes: ${q.classes.join(", ")}.\n` +
+        (auditedPages && !auditedPages.has(q.page)
+          ? `Read A = ${book}/pages-md/${q.page}.md. This page has NO second read: the PDF's own text cleared it. That is normal, not a dispute. ` +
+            `Settle only the points named below, against the print. `
+          : `Read A = ${book}/pages-md/${q.page}.md and B = ${book}/pages-md-audit/${q.page}.md, and this page's entry in ${book}/pages-md-verify/queue.json, if it has one ` +
+            `(its classes, structMismatches and spans). `) +
+        `Disagreement classes: ${q.classes.join(", ")}.\n` +
+        (q.again || SETTLE
+          ? `This page was judged before: read ${book}/pages-md-verify/${q.page}.json. Settle the hunks it left open${openWhy[q.page] ? ` (${openWhy[q.page]})` : ""}` +
+            `${q.lint ? ` and look at what the linter still flags: ${q.lint}; the linter is a guess, the print decides` : ""}. ` +
+            `Start with ${book}/crops/${q.page}.spot*.webp when they exist: each is a close crop of a place that verdict asked to see. ` +
+            `Keep the settled hunks in the verdict file as they are.\n`
+          : "") +
         (witnessed && witnessed.wordSuspects.includes(q.page)
           ? `Also open ${book}/pages-md-verify/wordcheck.json, key "${q.page}": each row is [kind, the PDF's own word, our word]. Both reads may share a slip there, so look ` +
             `each one up in the print, even where A and B agree. The PDF's letters are scrambled and it splits words: a row is a place to look, never the answer.\n`
@@ -536,7 +585,8 @@ for (let round = 1; round <= ROUNDS && queue.length; round++) {
         `Settle every hunk against the print. Write the repaired page to ${book}/pages-md/${q.page}.md and the verdict file ` +
         `${book}/pages-md-verify/${q.page}.json exactly as the adjudicate agent specifies. A hunk the print cannot settle ` +
         `carries the illegible marker — never a third reading — and is counted as unreadable (ink is there, a crop of that spot was opened, still ` +
-        `not legible) or unresolved (anything else). Return page, changed, hunks, unreadable, unresolved, classes, printedErrors, observations, status.`,
+        `not legible) or unresolved (anything else); give an unresolved hunk its "spot", so the next look gets a closer crop. ` +
+        `changed is true only when YOU edited the page in this pass. Return page, changed, hunks, unreadable, unresolved, classes, printedErrors, observations, status.`,
       { label: `adjudicate:${q.page}`, phase: "Adjudicate", schema: VERDICT, ...adjOpt },
       ADJUDICATOR,
     ),
@@ -567,15 +617,43 @@ for (let round = 1; round <= ROUNDS && queue.length; round++) {
   );
 
   const relint = await lintRun(`relint:r${round}`);
-  const stillSuspect = relint ? relint.suspectPages.filter((p) => repaired.includes(p)) : [];
-  queue = stillSuspect.map((p) => ({ page: p, classes: ["structure"], primary: "structure" }));
+  // A page the linter still suspects goes back only when this round edited it: one that was looked at and
+  // left alone is settled, because the scan outranks the heuristic.
+  const editedNow = new Set(verdicts.filter((v) => v && v.changed).map((v) => v.page));
+  const stillSuspect = relint ? relint.suspectPages.filter((p) => editedNow.has(p)) : [];
+  const flags = (p) => Object.entries((relint && relint.suspects) || {}).filter(([, ps]) => Array.isArray(ps) && ps.includes(p)).map(([k]) => k).join(", ");
+  const open = queue.map((q) => q.page).filter((p) => (lastVerdict.get(p) || {}).unresolved);
+  suspectsLeft = stillSuspect;
+  openWhy = {};
+  queue = [...new Set([...stillSuspect, ...open])].map((p) => ({
+    page: p,
+    classes: open.includes(p) ? ["disputed"] : ["structure"],
+    primary: open.includes(p) ? "disputed" : "structure",
+    again: true,
+    lint: flags(p),
+  }));
   log(`round ${round}: repaired ${repaired.length}, unresolved ${pagesWhere((v) => !v || v.unresolved).length}, unreadable ${pagesWhere((v) => v && v.unreadable && !v.unresolved).length}, still suspect after repair ${stillSuspect.length}`);
   if (relint) lint = relint;
 }
-if (queue.length) log(`${queue.length} pages remain structurally suspect after ${ROUNDS} rounds — listed in the result, not hidden`);
+if (queue.length) log(`${queue.length} pages remain open after ${ROUNDS} rounds — listed in the result, not hidden`);
 
 // ── Persist ─────────────────────────────────────────────────────────────────
 phase("Persist");
+if (SETTLE) {
+  // The book keeps its grade: only the open pages change state. A page no adjudicator answered stays open.
+  const judged = pagesWhere((v) => v).filter((p) => !suspectsLeft.includes(p));
+  const left = pagesWhere((v) => !v || v.unresolved);
+  if (lastVerdict.size)
+    await agent(
+      `${NOTE_PATHS}Persist the settled pages of the book at ${book}. Run exactly:\n` +
+        `1. python3 ${SCRIPTS}/textbook-settle.py ${book}${judged.length ? ` --judged ${judged.join(",")}` : ""}   (re-stamps textbook.md)\n` +
+        `2. python3 ${SCRIPTS}/textbook-bench.py persist --scores ${SCORES} --run-result ${book}/pages-md-verify/run.json --book-id ${prep.bookId}${DATE ? ` --date ${DATE}` : ""}\n` +
+        `Return "ok" plus the first line printed by step 1.`,
+      { label: "persist:settle", phase: "Persist", model: "sonnet", effort: "low" },
+    );
+  log(`settle: ${lastVerdict.size - left.length} of ${lastVerdict.size} open pages settled, left ${left.join(", ") || "none"}`);
+  return { book, bookId: prep.bookId, mode: MODE, looked: lastVerdict.size, open: left, unreadable: pagesWhere((v) => v && v.unreadable && !v.unresolved), repairedPages: [...new Set(repaired)] };
+}
 const result = {
   book,
   bookId: prep.bookId,
@@ -601,7 +679,7 @@ const result = {
   // textbook-settle.py recomputes these two from the verdict files on disk; they are the run's own view
   unresolved: pagesWhere((v) => !v || v.unresolved),
   unreadable: pagesWhere((v) => v && v.unreadable && !v.unresolved),
-  stillSuspect: queue.map((q) => q.page),
+  stillSuspect: suspectsLeft,
   mirrored: scored.mirrored || [],
   observations: [...new Set(observations)],
   printedErrors: [...new Set(printedErrors)],
