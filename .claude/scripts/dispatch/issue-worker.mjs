@@ -10,7 +10,7 @@
 // the lead, or by a teammate and answered "yes" by the lead. A thin issue gets its goal, scope, boxes and check written into it
 // first; when that cannot be done honestly, a comment names the one thing missing. The work itself is `gabriel.mjs queue run`:
 // an own copy, the check, a separate reviewer, then main. No clock, no polling of GitHub.
-import { execFileSync, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -24,6 +24,7 @@ import { isMain, widenPath } from "./windows.mjs";
 const STATUS = path.join(os.homedir(), ".claude/state/issue-worker.json");
 const NEED = { disk_gb: 15, battery: 40, load: 1.5 };
 const RENEW_MS = 3 * 60e3, REST_MS = 60e3, WAIT_S = 20;
+const PATIENCE_MS = (WAIT_S + 25) * 1000; // longer than the service holds the request, or a taken issue is answered to nobody
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Why this machine has no room now: every reason. Pure. */
@@ -75,9 +76,11 @@ export function shaped(body, a) {
   const parts = part("Goal", plain(a.goal)) + part("Scope", plain(a.scope)) + (/^[ \t]*[-*][ \t]+\[[ xX]\]/m.test(own) ? "" : part("Definition of done", a.boxes.slice(0, 5).map((b) => `- [ ] ${oneLine(b, 240)}`).join("\n"))) + part("Check", `\`${oneLine(String(a.check).replaceAll("`", ""), 300)}\``);
   return parts ? `${own}${own ? "\n\n---\n" : ""}_Kun wrote the part below from the words above. Edit it if it is wrong._${parts}` : own;
 }
-function askModel(issue, missing) {
+/** A program run without blocking, so the hold on the issue is renewed meanwhile. */
+const runs = (cmd, args, o) => new Promise((done, fail) => execFile(cmd, args, { encoding: "utf8", maxBuffer: 1 << 26, ...o }, (e, stdout) => (e ? fail(e) : done(stdout))).stdin?.end());
+async function askModel(issue, missing) {
   const cwd = repoCwd(issue.repo);
-  const r = execFileSync(path.join(os.homedir(), ".claude/bin/kun-claude.sh"), ["-p", shapePrompt(issue, missing), "--model", "sonnet", "--tools", "Read,Grep,Glob", "--strict-mcp-config", "--max-turns", "30"], { cwd, encoding: "utf8", timeout: 10 * 60e3, maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, KUN_JOB: `shape:${issue.repo}#${issue.number}`, KUN_LANE: "build", KUN_MANDATE: "1" } });
+  const r = await runs(path.join(os.homedir(), ".claude/bin/kun-claude.sh"), ["-p", shapePrompt(issue, missing), "--model", "sonnet", "--tools", "Read,Grep,Glob", "--strict-mcp-config", "--max-turns", "30"], { cwd, timeout: 10 * 60e3, env: { ...process.env, KUN_JOB: `shape:${issue.repo}#${issue.number}`, KUN_LANE: "build", KUN_MANDATE: "1" } });
   for (let i = r.lastIndexOf("{"); i >= 0; i = i ? r.lastIndexOf("{", i - 1) : -1) try { const v = JSON.parse(r.slice(i, r.lastIndexOf("}") + 1)); if ("ready" in v) return v; } catch { /* an earlier brace */ }
   return null;
 }
@@ -88,7 +91,7 @@ const work = (ref) => new Promise((done) => {
   c.stdout.on("data", (d) => { text += d; process.stdout.write(d); });
   c.on("close", () => { for (const l of text.trim().split("\n").reverse()) try { const v = JSON.parse(l); if (v.state) return done(v); } catch { /* another line */ } done({ state: "failed", why: "the run ended without a result" }); });
 });
-const accept = () => out(process.execPath, [path.join(KUN_DIR, ".claude/scripts/accept.mjs"), "--auto"]);
+const accept = (ref) => runs(process.execPath, [path.join(KUN_DIR, ".claude/scripts/accept.mjs"), "--issue", ref], { timeout: 5 * 60e3 });
 
 /** One issue from the queue to its end. -> { state: "waiting" | "asks" | "done", why, delay? } for the service. */
 export async function handle(row, { gh = realGh, lead, mayRun = authorMayRun, shape = askModel, run = work, judge = accept, blocked = [], log = console.log } = {}) {
@@ -107,7 +110,7 @@ export async function handle(row, { gh = realGh, lead, mayRun = authorMayRun, sh
   const missing = rulesMiss(issue.body, { blocked });
   if (missing.length) {
     let a = null;
-    try { a = shape(issue, missing); } catch (e) { if (e.status === 75) return { state: "waiting", why: "the Claude plan has no room now", delay: 1800 }; log(`${ref}: ${oneLine(e.message, 160)}`); }
+    try { a = await shape(issue, missing); } catch (e) { if (e.code === 75) return { state: "waiting", why: "the Claude plan has no room now", delay: 1800 }; log(`${ref}: ${oneLine(e.message, 160)}`); }
     if (!a) return { state: "waiting", why: "it could not be read just now", delay: 900 };
     const body = shaped(issue.body, a);
     const still = body ? rulesMiss(body, { blocked }) : [oneLine(a.missing, 300) || "what must be true when it is done"];
@@ -129,7 +132,11 @@ export async function handle(row, { gh = realGh, lead, mayRun = authorMayRun, sh
   const r = await run(ref);
   log(`${ref}: ${r.state}${r.why ? `, ${r.why}` : ""}`);
   if (r.state === "later") return { state: "waiting", why: r.why.slice(0, 280), delay: 1800 };
-  if (r.state === "proved") { judge(); return { state: "done", why: r.commit ? `landed ${r.commit.slice(0, 9)}` : "done" }; }
+  if (r.state === "proved") {
+    // the work has landed either way; the accept loop judges it again later when this could not
+    try { log(oneLine(await judge(ref), 300)); } catch (e) { log(`${ref}: not judged yet, ${oneLine(e.message, 160)}`); }
+    return { state: "done", why: r.commit ? `landed ${r.commit.slice(0, 9)}` : "done" };
+  }
   if (r.state === "skip") return { state: "done", why: r.why.slice(0, 280) };
   return { state: "asks", why: (r.why || "it did not finish").slice(0, 280) };
 }
@@ -165,7 +172,7 @@ export async function step({ api, me, lead, blocked, roomNow = () => room(facts(
 if (isMain(import.meta.url)) {
   widenPath();
   const cmd = process.argv[2];
-  const api = async (p, body) => (await service(p, body)).json();
+  const api = async (p, body) => (await service(p, body, PATIENCE_MS)).json();
   if (cmd === "list") {
     const l = await api("/v1/issues");
     console.log(l.config?.on ? `on for ${l.config.repos.join(", ")}` : "off");

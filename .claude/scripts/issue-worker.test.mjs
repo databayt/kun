@@ -91,6 +91,7 @@ test("the caps, the stop and the mandate hold for an issue from the queue too", 
   assert.equal(admit({ ...i, state: "CLOSED" }, pol).state, "skip");
   assert.equal(admit({ ...i, labels: ["queue:running"] }, pol).state, "later");
   assert.equal(admit({ ...i, labels: ["queue:done"] }, pol).state, "skip");
+  assert.equal(admit({ ...i, labels: ["needs:human"] }, pol).state, "asks");
   assert.equal(admit(i, pol, { autoRan: 12 }).state, "later");
   assert.equal(admit(i, pol, { stopped: "three failed" }).state, "later");
   assert.equal(admit({ ...i, body: "then deploy to production" }, pol).state, "asks");

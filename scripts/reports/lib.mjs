@@ -144,9 +144,9 @@ const BASE = () => process.env.KUN_REPORTS_BASE || SERVICE;
 const API = () => (process.env.KUN_REPORTS_BASE ? "/" : "/v1/");
 const judgeKey = () => process.env.KUN_REPORTS_TOKEN || tryRun("security", ["find-generic-password", "-s", "report-judge-key", "-w"]).stdout.trim();
 const headers = () => ({ authorization: `Bearer ${judgeKey()}`, "content-type": "application/json" });
-export async function service(pathname, body) {
+export async function service(pathname, body, ms = 20_000) {
   const r = await fetch(BASE() + pathname.replace(/^\/v1\//, API()), {
-    method: body ? "POST" : "GET", headers: headers(), body: body && JSON.stringify(body), signal: AbortSignal.timeout(20_000),
+    method: body ? "POST" : "GET", headers: headers(), body: body && JSON.stringify(body), signal: AbortSignal.timeout(ms),
   });
   if (!r.ok) throw new Error(`report service ${r.status} on ${pathname.split("?")[0]}`);
   return r;

@@ -91,7 +91,7 @@ import { createHash } from "node:crypto";
 import { subdepartments } from "../../scripts/issues/depts.mjs";
 import { bodyFp, fpOf } from "./lib/fingerprint.mjs";
 import { runWhy } from "./lib/run-why.mjs";
-import { latestPrompt, promptText } from "./prompt.mjs";
+import { compileIssue, latestPrompt, promptText } from "./prompt.mjs";
 import { loadTools, paidReady, pickTool, together, toolRule, toolsLine } from "./lib/plan-tools.mjs";
 import { diffOf, finishAuto, makeCopy, patchOf, runCheck, tickAll } from "./lib/auto-run.mjs";
 
@@ -644,7 +644,8 @@ export function admit(issue, pol, { autoRan = 0, stopped = null } = {}) {
   const held = labels.find((l) => l === "needs:human" || l.startsWith(`${pol.label}:`));
   if (issue.state !== "OPEN") return { state: "skip", why: "the issue is closed" };
   if (held === `${pol.label}:running`) return { state: "later", why: "a run of it has not ended" };
-  if (held) return { state: "skip", why: `labelled ${held}` };
+  if (held === `${pol.label}:done`) return { state: "skip", why: `labelled ${held}` };
+  if (held) return { state: "asks", why: `labelled ${held}: take the label off and edit the issue to run it again` };
   if (stopped) return { state: "later", why: stopped };
   if (autoRan >= pol.daily_cap_auto) return { state: "later", why: `today's cap of ${pol.daily_cap_auto} automatic tasks is used` };
   const kept = pol.ask_patterns.find((p) => p.re.test(mandateText(askOf(issue).text)));
@@ -673,9 +674,13 @@ async function runOne(ref) {
     saveAuto({ ...readJSON(autoFile(), {}), running: { repo: issue.repo, n: issue.number, pid: process.pid } });
     let r;
     try {
-      r = await runAuto(be, issue, { repo: issue.repo, lane: pol.lane_default, text: askOf(issue).text });
+      // the prompt a sprint task gets: the issue plus its department's constraints
+      const { prompt } = compileIssue({ owner: "databayt", repo: issue.repo, n: issue.number }, { plain: true });
+      r = await runAuto(be, issue, { repo: issue.repo, lane: pol.lane_default, text: prompt });
     } catch (err) {
       r = { state: "failed", attempts: 0, why: `the queue broke: ${err.message.slice(0, 200)}` };
+      const kept = path.join(STATE, "patches", `${issue.repo}-${issue.number}.patch`);
+      if (fs.existsSync(kept)) r.patch = kept;
     }
     if (r.state !== "later") countRun(true);
     else for (const l of [pol.label, "auto"]) be.act("unlabel", issue.number, l, rp);
