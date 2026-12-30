@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { changesOf, choose, clock, report, seconds, wordsOf } from "./watch-video.mjs"
+import { changesOf, choose, clock, layout, report, seconds, wordsOf } from "./watch-video.mjs"
 
 test("times read and print", () => {
   assert.equal(seconds("1:15"), 75); assert.equal(seconds("0:01:15.5"), 75.5); assert.equal(clock(75), "1:15.0")
@@ -22,4 +22,5 @@ test("silence notes and repeats are dropped", () => {
   const s = (from, text) => ({ offsets: { from }, text })
   assert.deepEqual(wordsOf({ transcription: [s(0, "[MUSIC]"), s(1000, " hi"), s(2000, "hi")] }, 5), [{ at: 6, text: "hi" }])
 })
+test("fewer pictures are larger", () => assert.ok(layout(1).width > layout(4).width && layout(4).width > layout(9).width))
 test("a video with no words says why", () => assert.match(report({ length: 1, from: 0, to: 1, size: "1x1", sheets: [], step: 0, words: { note: "the video has no sound" } }), /no sound/))
