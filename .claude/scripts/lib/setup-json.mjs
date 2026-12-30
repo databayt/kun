@@ -211,7 +211,7 @@ export function mcpHere(catalog, { platform = process.platform, home = os.homedi
     if (spec.command.startsWith("/Applications/Kun.app/")) {
       if (exists(app)) spec.command = app;
       else delete out.mcpServers[name];
-    } else if (/\/(filmcraft|blender)\.sh$/.test(spec.command)) {
+    } else if (/\/(filmcraft|photocraft|blender)\.sh$/.test(spec.command)) {
       delete out.mcpServers[name]; // their launchers start Mac apps
     } else if (win && spec.command.includes("/.claude/")) {
       spec.args = [spec.command, ...args];

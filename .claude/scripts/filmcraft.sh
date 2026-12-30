@@ -35,18 +35,19 @@ installed() { [ -x "$CLI" ] && "$CLI" --version 2>/dev/null | awk '{print $2}' |
 latest() { gh release view -R "$REPO" --json tagName --jq .tagName | sed 's/^v//'; }
 
 install() {
-  local v dir mnt cli_dir
+  local v dir mnt cli_dir signed
   v=$(latest)
   if [ "$(installed)" = "$v" ] && [ -d "$APP" ]; then echo "FilmCraft $v already installed"; return; fi
   dir=$(mktemp -d); mnt="$dir/mnt"
-  trap 'hdiutil detach -quiet "$mnt" 2>/dev/null || true; rm -rf "$dir"' EXIT
+  # Filled in now: at EXIT the function is over and its local names are gone.
+  trap "hdiutil detach -quiet '$mnt' 2>/dev/null || true; rm -rf '$dir'" EXIT
   (cd "$dir" && gh release download "v$v" -R "$REPO" \
     -p "filmcraft-$v-macos-universal.dmg" -p "filmcraft-cli-$v-macos-universal.zip" \
     -p SHA256SUMS.txt -p SHA256SUMS.txt.asc -p release-signing-key.asc)
   (cd "$dir" && grep -E "macos-universal\.(dmg|zip)$" SHA256SUMS.txt | shasum -a 256 -c -) || { echo "sha256 mismatch" >&2; exit 1; }
   if command -v gpg >/dev/null; then
     gpg --batch --import "$dir/release-signing-key.asc" 2>/dev/null
-    gpg --batch --verify "$dir/SHA256SUMS.txt.asc" "$dir/SHA256SUMS.txt" 2>&1 | grep -q "Good signature" \
+    gpg --batch --verify "$dir/SHA256SUMS.txt.asc" "$dir/SHA256SUMS.txt" 2>/dev/null \
       || { echo "gpg signature check failed" >&2; exit 1; }
   fi
   hdiutil attach -nobrowse -readonly -quiet "$dir/filmcraft-$v-macos-universal.dmg" -mountpoint "$mnt"
@@ -54,7 +55,9 @@ install() {
   rm -rf "$APP"; ditto "$mnt/FilmCraft.app" "$APP"
   unzip -q -o "$dir/filmcraft-cli-$v-macos-universal.zip" -d "$dir/cli"
   cli_dir="$dir/cli/filmcraft-cli-$v-macos-universal"
-  codesign -dv "$cli_dir/filmcraft-cli" 2>&1 | grep -q "TeamIdentifier=$TEAM_ID" \
+  # Read first, then searched: under pipefail, `grep -q` leaving early can fail a good signature.
+  signed=$(codesign -dv "$cli_dir/filmcraft-cli" 2>&1)
+  [[ "$signed" == *"TeamIdentifier=$TEAM_ID"* ]] \
     || { echo "filmcraft-cli is not signed by $TEAM_ID" >&2; exit 1; }
   rm -rf "$SHARE"; mkdir -p "$SHARE" "$(dirname "$CLI")"; ditto "$cli_dir" "$SHARE"
   ln -sf "$SHARE/filmcraft-cli" "$CLI"

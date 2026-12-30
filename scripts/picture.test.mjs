@@ -140,3 +140,22 @@ test("a project's no comes before a reference is read", async () => {
   assert.equal(r.code, 75);
   assert.match(r.last.error, /openrouter may not draw for this project/);
 });
+
+test("Nano Banana is Google's API: a yes to GPT Image does not open it", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'picture-nano-'));
+  const kit = (allow) => {
+    fs.mkdirSync(path.join(home, 'b', 'brand'), { recursive: true });
+    fs.writeFileSync(path.join(home, 'b', 'brand', 'kit.json'), JSON.stringify({ renderers: { allow } }));
+  };
+  const ask = (extra = []) => ['--model', 'nano', '--out', path.join(home, 'media', 'b', 'x'), ...extra];
+  kit(['openrouter', 'gemini']);
+  const no = await go(ok, ask(), 'a boat', { home });
+  assert.deepEqual([no.code, no.calls.length], [75, 0]);
+  assert.match(no.last.error, /openrouter-nano may not draw/);
+  kit(['openrouter-nano']);
+  const nano = () => Response.json({ ok: true, b64: 'cG5n', mediaType: 'image/png', model: 'google/gemini-nano-banana-3', costMicroUsd: 1 });
+  const yes = await go(nano, ask(), 'a boat', { home });
+  assert.deepEqual([yes.code, JSON.parse(yes.calls[0].init.body).model, yes.last.warning], [0, 'nano', undefined]);
+  assert.match((await go(ok, ask(), 'a boat', { home })).last.warning, /Nano Banana/);
+  assert.equal((await go(ok, ask(['--large', 'true']), 'a boat', { home })).code, 1);
+});

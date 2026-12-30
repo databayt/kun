@@ -131,17 +131,21 @@ These rungs cost money. They stay off until a person sets them up, and each need
 `scripts/clip.mjs` makes one AI shot of 2 to 30 seconds, with nobody pasting a prompt. The Hub holds the key and a cap of $25 a month for the whole team, apart from the pictures' $25 (decision D-20261230-clip-lane-cap).
 
 ```bash
-node scripts/clip.mjs --price true --model wan --seconds 5
-echo "<prompt>" | node scripts/clip.mjs --model wan --seconds 5 --ratio 9:16 --first <still> --name s03 --out <film>/05-assets/generated-video
+node scripts/clip.mjs --price true --model seedance --seconds 5
+echo "<prompt>" | node scripts/clip.mjs --model seedance --seconds 5 --ratio 9:16 --first <still> --name s03 --out <film>/05-assets/generated-video
 ```
 
 | Model | Seconds | Shapes | A second at 720p | With its own sound | 1080p |
 | --- | --- | --- | --- | --- | --- |
+| `seedance` | 4 to 30 | 16:9, 9:16, 1:1 | $0.25 | $0.25 | $0.62 |
+| `seedance-flash` | 4 to 30 | 16:9, 9:16, 1:1 | $0.10 | $0.10 | $0.20 |
 | `wan` | 2 to 30 | 16:9, 9:16, 1:1 | $0.10 | $0.10 | $0.20 |
 | `hailuo` | 5 to 15 | 16:9, 9:16, 1:1 | $0.08 (768p) | no | no |
 | `veo` | 4, 6 or 8 | 16:9, 9:16 | $0.03 | $0.05 | no |
 
 Prices are the list prices of 2026-12-30, before the 5.5% card fee.
+
+A film uses `seedance` (Seedance 2.6) unless `--model` names another. Try a shot on `seedance-flash`, then make the final on `seedance`: at 720p the month's $25 buys about 94 seconds of the full model or 233 of flash.
 
 A whole film, from its shot list, is one command. Without `--yes true` it only says the price.
 
@@ -153,9 +157,15 @@ node scripts/clips.mjs <film ID> --yes true
 It makes the scenes whose source is `ai`, as `05-assets/generated-video/<scene>.mp4`. Each opens on the scene's approved still in `05-assets/images`. The cost goes to the ledger. Run it again after a stop: what is made stays, what was started is resumed, and only what is missing is ordered.
 
 - **Two signatures come first.** A film makes no clip until its script is signed, and then its look, which is judged on cheap stills.
-- **The brand decides.** A brand with a renderer list must name `clip-wan`, `clip-hailuo` or `clip-veo`. A yes to pictures is not a yes to clips.
+- **The brand decides.** A brand with a renderer list must name `clip-seedance` (both tiers), `clip-wan`, `clip-hailuo` or `clip-veo`. A yes to pictures is not a yes to clips.
 - **Nothing is paid twice.** The clip's ticket is kept in a small file beside it. If the computer sleeps, run `--resume` on that file.
 - **A clip is illustrative.** It never shows the product, and text is laid over it in the edit.
+
+## Still pictures
+
+`scripts/picture.mjs` draws with GPT Image 2.6, or with Nano Banana 3 when asked (`--model nano`). Both spend the pictures' $25 a month. Nano Banana is Google's API, so a brand with a renderer list must name `openrouter-nano`: a yes to `openrouter` is a yes to GPT Image only.
+
+PhotoCraft edits a picture after it is drawn: layers, masks, colour and PSD files. It is free, by FilmCraft's makers, and an agent drives it through the `photocraft` MCP server inside `~/media`. It is an early alpha, so look at every result. Install it with `.claude/scripts/photocraft.sh install`.
 
 ## The ElevenLabs voice
 

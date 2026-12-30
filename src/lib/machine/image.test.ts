@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { IMAGE_PROMPT_MAX, IMAGE_REF_B64_MAX, IMAGE_REFS_MAX, imageRequestSchema } from "./contract";
 import type { ImageRequest } from "./contract";
 import type { FrontStore } from "./front";
-import { IMAGE_DAILY_CALLS, IMAGE_LARGE, IMAGE_MODEL, IMAGE_URL, imageCapMicro, imageCostMicro, imageEstimateMicro, imageFailure, runImage } from "./image";
+import { IMAGE_DAILY_CALLS, IMAGE_LARGE, IMAGE_MODEL, IMAGE_URL, imageCapMicro, imageCostMicro, imageEstimateMicro, imageFailure, imageModel, runImage } from "./image";
 import type { ImageDeps } from "./image";
 
 const NOW = new Date("2026-12-26T10:00:00.000Z");
@@ -100,6 +100,11 @@ describe("a picture", () => {
     expect(JSON.parse(t.calls[0].init.body as string)).not.toHaveProperty("quality");
   });
 
+  it("draws with Nano Banana when asked, whatever the env names, and the contract knows no third word", () => {
+    expect(imageModel({ OPENROUTER_IMAGE_MODEL: "openai/other" }, "nano")).toBe("google/gemini-nano-banana-3");
+    expect([imageModel({}), imageModel({}, "gpt")]).toEqual([IMAGE_MODEL, IMAGE_MODEL]);
+    expect(imageRequestSchema.safeParse({ prompt: "a boat", model: "other" }).success).toBe(false);
+  });
   it("never logs the prompt, the picture or the provider's message", async () => {
     const good = setup();
     await good.run();

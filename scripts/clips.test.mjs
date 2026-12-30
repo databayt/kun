@@ -42,7 +42,7 @@ async function go(f, argv = [], answer = made(f)) {
 
 test('without a yes it only says the price', async () => {
   const r = await go(film([scene('s1'), scene('s2', { source: { type: 'capture', ref: 'x' } })]));
-  assert.deepEqual([r.code, r.orders.length, r.last.new, r.last.listUsd], [0, 0, 1, 0.528]);
+  assert.deepEqual([r.code, r.orders.length, r.last.new, r.last.listUsd], [0, 0, 1, 1.333]);
 });
 
 test('makes what is missing, resumes what was started, leaves what is made', async () => {

@@ -2,14 +2,16 @@
 /**
  * clip — one moving shot through the Hub's paid lane (/api/machine/clip, OpenRouter), for a person or an agent.
  *
- *   echo "<prompt>" | node ~/kun/scripts/clip.mjs --model wan --seconds 5 --ratio 9:16 --out <dir> [--first <picture>] [--last <picture>]
+ *   echo "<prompt>" | node ~/kun/scripts/clip.mjs --model seedance --seconds 5 --ratio 9:16 --out <dir> [--first <picture>] [--last <picture>]
  *                                                 [--sound true] [--fine true] [--name s03]
- *   node ~/kun/scripts/clip.mjs --price true --model wan --seconds 5 [--sound true] [--fine true]     what it costs; sends nothing
+ *   node ~/kun/scripts/clip.mjs --price true --model seedance --seconds 5 [--sound true] [--fine true]     what it costs; sends nothing
  *   node ~/kun/scripts/clip.mjs --resume <clip-….json>                               a clip that was still being made
  *
  * The Hub holds the key and meters the money: $25 a month for the team, 40 clips a day per person (D-20261230-clip-lane-cap).
  *
  *   model    seconds   shapes          a second, 720p   own sound   --fine (1080p)
+ *   seedance 4 to 30   16:9 9:16 1:1   $0.25            yes         $0.62     the best picture here: finals
+ *   seedance-flash     the same shapes $0.10            yes         $0.20     its cheaper tier: tries
  *   wan      2 to 30   16:9 9:16 1:1   $0.10            yes         $0.20
  *   hailuo   5 to 15   16:9 9:16 1:1   $0.08 (768p)     no          no
  *   veo      4, 6, 8   16:9 9:16       $0.03            $0.05       no
@@ -17,7 +19,7 @@
  * --first and --last are the pictures the shot opens and ends on: a drawing or a picture of a place, never a photograph of a
  * person, and it must already sit in the --out folder. Silent unless --sound true.
  * Two rules are checked before anything is sent, and a no is final (exit 75):
- *   - the project's brand/kit.json must allow `clip-<model>` when it has a list (scripts/lib/brand-guard.mjs);
+ *   - the project's brand/kit.json must allow `clip-<model>` (both Seedances are `clip-seedance`) when it has a list (scripts/lib/brand-guard.mjs);
  *   - a film (~/media/_projects/<ID>/) makes no clip before a person has signed its script and then its look, which is judged
  *     on cheap stills: `produce approve <ID> --gate script`, `--gate look`.
  *
@@ -39,10 +41,14 @@ import { guardPrompt, Refused } from './web/ask-lib.mjs';
 
 /** The Hub's own table (src/lib/machine/clip.ts → CLIPS) decides; this copy only says the price before anything is sent. */
 export const PRICES = {
+  seedance: { silent: 0.25272, sound: 0.25272, fine: 0.62208 },
+  'seedance-flash': { silent: 0.10152, sound: 0.10152, fine: 0.20412 },
   wan: { silent: 0.1, sound: 0.1, fine: 0.2 },
   hailuo: { silent: 0.08, sound: null, fine: null },
   veo: { silent: 0.03, sound: 0.05, fine: null },
 };
+/** The name a brand's kit knows: both Seedance tiers are one maker on one set of terms. */
+const rendererOf = (model) => `clip-${model.replace(/-flash$/, '')}`;
 const FEE = 1.055;
 const VALUES = ['--model', '--seconds', '--ratio', '--out', '--first', '--last', '--name', '--resume'];
 const SWITCHES = ['--sound', '--fine', '--price'];
@@ -129,7 +135,7 @@ export async function run(argv, { env = process.env, fetch: send = fetch, stdin 
     const out = path.resolve(cwd, a.out);
     // The project's own rules come first: nothing has been read or sent yet.
     try {
-      guardRenderer(`clip-${a.model}`, [out, cwd], home);
+      guardRenderer(rendererOf(a.model), [out, cwd], home);
       guardGates(out, home);
     } catch (e) {
       return no(e.message);

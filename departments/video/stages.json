@@ -340,7 +340,7 @@
       "skill": "higgs",
       "lane": "build",
       "cost": { "unit": "clip", "cap": "$25 a month for the whole team, kept by the Hub; the price is said before it runs" },
-      "price": "$0.03 to $0.20 a second, from the team's $25 a month"
+      "price": "$0.03 to $0.62 a second, from the team's $25 a month"
     },
     "gemini-seat-video": {
       "label": "Veo in the Gemini app seat (a person pastes the prompt)",

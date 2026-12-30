@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { PRICES, priceUsd, run } from './clip.mjs';
+import { priceUsd, run } from './clip.mjs';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'clip-'));
 const MP4 = Buffer.from('\0\0\0\x18ftypmp42');
@@ -129,10 +129,13 @@ test('a frame comes only from the folder the clip goes to, and a secret never le
   assert.deepEqual([secret.code, secret.calls.length], [1, 0]);
 });
 
-test("the prices are the Hub's", () => {
-  const hub = fs.readFileSync(new URL('../src/lib/machine/clip.ts', import.meta.url), 'utf8');
-  for (const [model, p] of Object.entries(PRICES)) {
-    const row = new RegExp(`^  ${model}: \\{.*$`, 'm').exec(hub)[0];
-    for (const [k, v] of Object.entries(p)) assert.match(row, new RegExp(`\\b${k}: ${v === null ? 'null' : v}\\b`), `${model}.${k}`);
-  }
+test("both Seedances are one maker's yes, and the price is the frame's", async () => {
+  const ask = ['--model', 'seedance-flash', '--seconds', '5', '--ratio', '9:16'];
+  const yes = film({ allow: ['clip-seedance'], approvals: SIGNED });
+  assert.equal((await go([started, finished, file], { ...yes, argv: [...ask, '--out', yes.out] })).code, 0);
+  const no = film({ allow: ['openrouter', 'clip-wan'], approvals: SIGNED });
+  const r = await go([started], { ...no, argv: [...ask, '--out', no.out] });
+  assert.deepEqual([r.code, r.calls.length], [75, 0]);
+  assert.match(r.last.error, /clip-seedance may not draw/);
+  assert.equal(priceUsd({ model: 'seedance', seconds: 5 }), 1.333);
 });

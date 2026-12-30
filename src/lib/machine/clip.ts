@@ -39,10 +39,14 @@ interface Model {
   /** The model can be told what to end on. */
   last: boolean;
 }
+/** Seedance is billed by video tokens, width x height x 24 frames / 1024 a second: this is dollars a second at that size. */
+export const perSecond = (width: number, height: number, usdPerToken: number): number => ((width * height * 24) / 1024) * usdPerToken;
 const span = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 /** What each name buys. Shapes and list prices: openrouter.ai/api/v1/videos/models, read 2026-12-30. */
 export const CLIPS: Record<ClipModel, Model> = {
+  seedance: { id: "bytedance/seedance-2.6", seconds: span(4, 30), ratios: ["16:9", "9:16", "1:1"], resolution: "720p", silent: perSecond(1280, 720, 0.0000117), sound: perSecond(1280, 720, 0.0000117), fine: perSecond(1920, 1080, 0.0000128), last: true },
+  "seedance-flash": { id: "bytedance/seedance-2.6-flash", seconds: span(4, 30), ratios: ["16:9", "9:16", "1:1"], resolution: "720p", silent: perSecond(1280, 720, 0.0000047), sound: perSecond(1280, 720, 0.0000047), fine: perSecond(1920, 1080, 0.0000042), last: true },
   wan: { id: "alibaba/wan-3.0", seconds: span(2, 30), ratios: ["16:9", "9:16", "1:1"], resolution: "720p", silent: 0.1, sound: 0.1, fine: 0.2, last: true },
   hailuo: { id: "minimax/hailuo-3-max", seconds: span(5, 15), ratios: ["16:9", "9:16", "1:1"], resolution: "768p", silent: 0.08, sound: null, fine: null, last: true },
   veo: { id: "google/veo-3.1-lite", seconds: [4, 6, 8], ratios: ["16:9", "9:16"], resolution: "720p", silent: 0.03, sound: 0.05, fine: null, last: true },

@@ -17,6 +17,8 @@ import type { Env, FrontStore } from "./front";
 
 export const IMAGE_URL = "https://openrouter.ai/api/v1/images";
 export const IMAGE_MODEL = "openai/gpt-image-2.6-sunburst";
+/** What a request can ask for by name (contract.ts → IMAGE_MODELS). */
+export const NANO_MODEL = "google/gemini-nano-banana-3";
 /** OpenAI's table puts "high" at about $0.04 to $0.05 a picture on this model; "max" is four times that. */
 export const IMAGE_QUALITY = "high";
 export const IMAGE_TIMEOUT_MS = 150_000;
@@ -43,7 +45,7 @@ const INPUT_MICRO_PER_BYTE = 5;
 const REFERENCE_CEILING_MICRO = 100_000;
 
 export const imageKey = (env: Env): string => env.OPENROUTER_IMAGE_API_KEY?.trim() ?? "";
-export const imageModel = (env: Env): string => env.OPENROUTER_IMAGE_MODEL?.trim() || IMAGE_MODEL;
+export const imageModel = (env: Env, asked?: ImageRequest["model"]): string => (asked === "nano" ? NANO_MODEL : env.OPENROUTER_IMAGE_MODEL?.trim() || IMAGE_MODEL);
 
 /** The team's month, in micro-dollars: IMAGE_CAP_USD may lower it, never raise it above IMAGE_CAP_MAX_USD. */
 export function imageCapMicro(env: Env): number {
@@ -150,7 +152,7 @@ export async function runImage(deps: ImageDeps, login: string, input: ImageReque
   const refs = input.refs?.length ?? 0;
   // Checked before any money is held: a reference that is no PNG, JPEG or WebP would only be refused upstream.
   if (!referenceTypes(input.refs)) return stop("bad_request");
-  const model = imageModel(deps.env);
+  const model = imageModel(deps.env, input.model);
   const estimate = imageEstimateMicro(input.prompt, refs, large(model, input));
   const now = deps.now().toISOString();
   const monthKey = `img:${now.slice(0, 7)}`;

@@ -1287,6 +1287,9 @@ export const IMAGE_REFS_MAX = 3;
 /** One reference, in base64 characters: about 2.2 MB of picture. */
 export const IMAGE_REF_B64_MAX = 3_000_000;
 
+/** `gpt` is GPT Image and what a request that names none gets; `nano` is Google's Nano Banana, another maker with its own terms. */
+export const IMAGE_MODELS = ["gpt", "nano"] as const;
+
 export const imageRequestSchema = z.object({
   prompt: z
     .string()
@@ -1294,6 +1297,7 @@ export const imageRequestSchema = z.object({
     .max(IMAGE_PROMPT_MAX)
     .refine((t) => t.trim().length > 0),
   ratio: z.enum(IMAGE_RATIOS).optional(),
+  model: z.enum(IMAGE_MODELS).optional(),
   /** Twice the edge, four times the pixels, and a dearer picture: for a sheet that is cut into parts. */
   large: z.literal(true).optional(),
   /** The picture comes back as a PNG with no ground behind the figure. Left out, the model draws a ground. */
@@ -1348,7 +1352,7 @@ export interface ImageFailure {
 export const CLIP_PROMPT_MAX = 4000;
 export const CLIP_RATIOS = ["16:9", "9:16", "1:1"] as const;
 export type ClipRatio = (typeof CLIP_RATIOS)[number];
-export const CLIP_MODELS = ["wan", "hailuo", "veo"] as const;
+export const CLIP_MODELS = ["seedance", "seedance-flash", "wan", "hailuo", "veo"] as const;
 export type ClipModel = (typeof CLIP_MODELS)[number];
 
 const clipFrame = z

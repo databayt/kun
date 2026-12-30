@@ -79,6 +79,7 @@ export const REFERENCES: Reference[] = [
     ["heygen-com/hyperframes", "HTML rendered to video; motion graphics and captions", "تحويل HTML إلى فيديو للرسوم المتحركة والترجمة"],
     ["browser-use/video-use", "Edits real footage by conversation: cuts, grade, subtitles", "تحرير اللقطات الحقيقية بالمحادثة: قص وتلوين وترجمة"],
     ["storytold/filmcraft", "Free command-driven video editor behind our edit lane", "محرر فيديو مجاني بالأوامر خلف مسار المونتاج لدينا"],
+    ["storytold/photocraft", "Free picture editor with layers and real PSD files, driven by command", "محرر صور مجاني بالطبقات وملفات PSD حقيقية، يعمل بالأوامر"],
     ["storytold/artcraft", "A studio app for generated pictures and scenes", "تطبيق استوديو لتوليد الصور والمشاهد"],
     ["blender/blender", "3D scenes and flythroughs, rendered without a window", "مشاهد وجولات ثلاثية الأبعاد تُنتج دون نافذة"],
     ["ahujasid/blender-mcp", "MCP bridge that drives Blender for 3D scenes", "جسر MCP لتشغيل Blender وبناء المشاهد ثلاثية الأبعاد"],

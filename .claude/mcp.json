@@ -192,6 +192,13 @@
       ],
       "description": "FilmCraft (storytold/filmcraft, Apache-2.0/MIT, free) headless: an in-process non-linear video editor engine with no window. 650+ engine commands through command_run/command_batch, media_import, doc_inspect, render_frame PNG, file.exportMedia {wait:true}. The /edit skill's timeline engine since 2026-11-15; replaces the paid Adobe lane. Install/update: .claude/scripts/filmcraft.sh install."
     },
+    "photocraft": {
+      "command": "/Users/abdout/kun/.claude/scripts/photocraft.sh",
+      "args": [
+        "mcp"
+      ],
+      "description": "PhotoCraft (storytold/photocraft, Apache-2.0/MIT, free) headless: a layered picture editor with no window, by FilmCraft's makers. Layers, masks, adjustments, type and real PSD files through 500+ engine commands. It edits pictures and does not generate them (scripts/picture.mjs does). Early alpha: look at every result. It reads and writes ~/media only. Install/update: .claude/scripts/photocraft.sh install."
+    },
     "filmcraft-desktop": {
       "command": "/Users/abdout/kun/.claude/scripts/filmcraft.sh",
       "args": [

@@ -3563,6 +3563,49 @@
       }
     },
     {
+      "id": "tool.photocraft",
+      "stage": "tools",
+      "title": {
+        "ar": "PhotoCraft",
+        "en": "PhotoCraft installed"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "video",
+        "image"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [],
+      "human": false,
+      "kind": "silent",
+      "check": {
+        "probe": "tool.photocraft",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "auto",
+        "cmd": "bash .claude/scripts/photocraft.sh install"
+      },
+      "guide": {
+        "en": "Kun downloads PhotoCraft from github.com/storytold/photocraft, checks its signature and installs it in Applications. If that fails, the releases page is the manual fallback.",
+        "ar": "ينزّل كن PhotoCraft من github.com/storytold/photocraft ويتحقق من توقيعه ثم يثبّته في مجلد التطبيقات. إن فشل ذلك فصفحة الإصدارات هي البديل اليدوي."
+      },
+      "uninstall": {
+        "kind": "terminal",
+        "cmd": "rm -r /Applications/PhotoCraft.app \"$HOME/.local/share/photocraft-cli\" && rm -f \"$HOME/.local/bin/photocraft-cli\""
+      },
+      "update": {
+        "cmd": "bash .claude/scripts/photocraft.sh update",
+        "cadence": "weekly",
+        "auto": true
+      }
+    },
+    {
       "id": "tool.whisper-cli",
       "stage": "tools",
       "title": {

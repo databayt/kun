@@ -2,10 +2,11 @@
 /**
  * clips — every AI shot of one film, from its shot list, in one command.
  *
- *   node ~/kun/scripts/clips.mjs <film ID> [--model wan]                 what it would make and what it costs; sends nothing
- *   node ~/kun/scripts/clips.mjs <film ID> [--model wan] --yes true      make them, three at a time
+ *   node ~/kun/scripts/clips.mjs <film ID> [--model seedance-flash]                 what it would make and what it costs; sends nothing
+ *   node ~/kun/scripts/clips.mjs <film ID> [--model seedance-flash] --yes true      make them, three at a time
  *   … --only s01-hook,s04-desk     just these scenes     … --fine true     1080p, for the final
  *
+ * The model is seedance unless --model says another. Its flash tier is under half the price: try there, then make the final.
  * A scene of 04-storyboard/shot-list.json is made when its source is `ai`; its prompt is `source.ref`. The clip becomes
  * 05-assets/generated-video/<scene>.mp4, the name the line expects, and clips.json there says of each one that it is illustrative,
  * which model made it and what it cost; the cost also goes to the ledger (`produce cost`). The scene's approved still,
@@ -23,7 +24,7 @@ import { pathToFileURL } from 'url';
 import { PRICES, priceUsd, run as clip } from './clip.mjs';
 
 /** What each model can be asked for (src/lib/machine/clip.ts → CLIPS). */
-const SECONDS = { wan: [2, 30], hailuo: [5, 15], veo: [4, 6, 8] };
+const SECONDS = { seedance: [4, 30], 'seedance-flash': [4, 30], wan: [2, 30], hailuo: [5, 15], veo: [4, 6, 8] };
 const AT_ONCE = 3;
 
 /** The shortest clip that covers the scene (the edit trims it), or null when the scene is too long for the model. */
@@ -73,13 +74,13 @@ function file(out, scene, said) {
 
 export async function run(argv, { print = (s) => console.log(s), home = os.homedir(), one = clip, log = logCost } = {}) {
   const [id, ...rest] = argv;
-  const a = { model: 'wan' };
+  const a = { model: 'seedance' };
   for (let i = 0; i < rest.length; i += 2) {
     if (!['--model', '--yes', '--only', '--fine'].includes(rest[i]) || rest[i + 1] === undefined) return print(JSON.stringify({ ok: false, error: `bad argument ${rest[i]}` })), 1;
     a[rest[i].slice(2)] = rest[i + 1];
   }
   const stop = (error) => (print(JSON.stringify({ ok: false, error })), 1);
-  if (!id || !/^[\w-]+$/.test(id)) return stop('usage: clips.mjs <film ID> [--model wan] [--only a,b] [--fine true] [--yes true]');
+  if (!id || !/^[\w-]+$/.test(id)) return stop('usage: clips.mjs <film ID> [--model seedance-flash] [--only a,b] [--fine true] [--yes true]');
   if (!PRICES[a.model]) return stop(`--model is one of ${Object.keys(PRICES).join(', ')}`);
   if (a.fine && PRICES[a.model].fine === null) return stop(`${a.model} does not offer 1080p`);
   const film = path.join(home, 'media', '_projects', id);

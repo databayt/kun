@@ -78,7 +78,7 @@ describe("starting a clip", () => {
   });
 
   it("refuses what the model cannot make, and a frame that is no picture, before any money is held", async () => {
-    for (const bad of [{ seconds: 1 }, { model: "veo", seconds: 5 }, { model: "veo", seconds: 8, ratio: "1:1" }, { model: "hailuo", sound: true }, { model: "veo", seconds: 8, fine: true }, { last: PNG }, { first: "AAAA" }] as Partial<ClipRequest>[]) {
+    for (const bad of [{ seconds: 1 }, { model: "seedance", seconds: 3 }, { model: "veo", seconds: 5 }, { model: "veo", seconds: 8, ratio: "1:1" }, { model: "hailuo", sound: true }, { model: "veo", seconds: 8, fine: true }, { last: PNG }, { first: "AAAA" }] as Partial<ClipRequest>[]) {
       const t = setup([accepted]);
       expect(await startClip(t.deps, "ali", { ...ASK, ...bad })).toEqual({ ok: false, error: "bad_request" });
       expect(t.calls).toHaveLength(0);
@@ -210,6 +210,16 @@ describe("the price list", () => {
     expect(HOLD).toBeGreaterThan(5 * 0.1 * 1.055 * 1e6);
     expect(clipHoldMicro({ ...ASK, fine: true })).toBeGreaterThan(HOLD);
     expect(clipHoldMicro({ ...ASK, model: "veo", seconds: 8, sound: true })).toBeGreaterThan(clipHoldMicro({ ...ASK, model: "veo", seconds: 8 }));
+  });
+  it("prices Seedance by its frame, as OpenRouter's own page does", () => {
+    // openrouter.ai/bytedance/seedance-2.6, read 2026-12-30: "$0.2527/second at 720p".
+    expect(CLIPS.seedance.silent).toBeCloseTo(0.2527, 4);
+    expect([CLIPS.seedance.fine, CLIPS["seedance-flash"].silent, CLIPS["seedance-flash"].fine].map((n) => n?.toFixed(5))).toEqual(["0.62208", "0.10152", "0.20412"]);
+  });
+  it("is the one clip.mjs reads out before anything is ordered", async () => {
+    const { PRICES } = (await import("../../../scripts/clip.mjs")) as { PRICES: Record<string, { silent: number; sound: number | null; fine: number | null }> };
+    expect(Object.keys(PRICES).sort()).toEqual([...CLIP_MODELS].sort());
+    for (const name of CLIP_MODELS) for (const k of ["silent", "sound", "fine"] as const) expect(PRICES[name][k]?.toFixed(5), `${name} ${k}`).toBe(CLIPS[name][k]?.toFixed(5));
   });
   it("can make at least one clip with every model it names", () => {
     for (const model of CLIP_MODELS) {
