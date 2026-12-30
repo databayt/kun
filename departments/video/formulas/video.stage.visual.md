@@ -120,6 +120,7 @@ Produce the look of the film: cast, sets, camera moves and the keyframes or anim
 - Confirm the script is signed with `produce status {{project}}`; if not, stop.
 - Blender work runs through `blender.sh` and the `blender` or `blender-lab` MCP; HyperFrames for motion type. Hand independent scenes to a sub-agent or a work order with a written brief.
 - A cheap still before costly motion: the look gate is signed on hero stills (keyframes) of each key scene before any clip is generated or any full 3D render runs. Motion and renders follow only after the look is approved.
+- After the look is signed, the AI scenes are one command: `node ~/kun/scripts/clips.mjs {{project}}` says the price of what is missing. Show that price, and on a clear yes run it again with `--yes true`. Each scene opens on its approved still in `05-assets/images/`. A no from the script (gate, brand, month spent) is final: say it, and offer the Gemini seat order for a brand that allows it.
 - Phone screens show real captures only.
 - Work this one stage only, then stop. Append anything that slowed you down to `09-quality/friction.md` in the project.
 - Follow the locked spec. If the file is missing, stop and say so: the line is locked by accepting the plan, or with `produce lock {{project}} --all`.

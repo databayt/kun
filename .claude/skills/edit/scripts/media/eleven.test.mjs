@@ -1,7 +1,7 @@
 // node --test .claude/skills/edit/scripts/media/eleven.test.mjs
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
@@ -57,5 +57,11 @@ test("sajiyah is never read by a stand-in", () => {
   const gen = (...more) => spawnSync(process.execPath, [new URL("./voice.mjs", import.meta.url).pathname, "gen", script, "--out", join(dir, "o"), "--brand", "sajiyah", ...more], { encoding: "utf8", env: { ...process.env, MEDIA_VOICE_DIR: dir, ELEVENLABS_API_KEY: "" } })
   assert.match(gen().stderr, /only by its picked ElevenLabs voice/)
   assert.match(gen("--engine", "gemini").stderr, /only by its picked ElevenLabs voice/)
+  // the film's own folder says it too, with no --brand at all
+  const film = join(dir, "media", "_projects", "f1")
+  mkdirSync(film, { recursive: true })
+  writeFileSync(join(film, "project.json"), JSON.stringify({ brand: "sajiyah" }))
+  const quiet = spawnSync(process.execPath, [new URL("./voice.mjs", import.meta.url).pathname, "gen", script, "--out", join(film, "07-audio"), "--engine", "gemini"], { encoding: "utf8", env: { ...process.env, MEDIA_HOME: join(dir, "media"), MEDIA_VOICE_DIR: dir } })
+  assert.match(quiet.stderr, /only by its picked ElevenLabs voice/)
   assert.match(gen("--engine", "elevenlabs").stderr, /nobody has picked an ElevenLabs voice for sajiyah/)
 })

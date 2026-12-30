@@ -35,7 +35,7 @@ import { homedir, tmpdir } from "node:os"
 import { basename, join } from "node:path"
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { elevenKey, elevenLines, library, pick, picked } from "./eleven.mjs"
+import { brandOf, elevenKey, elevenLines, library, pick, picked } from "./eleven.mjs"
 import { arg, budgets, cer, FFMPEG, flag, KUN_DIR, normAr, positional, probe, sh, VOICE_DIR } from "./rt.mjs"
 
 const MODEL = process.env.MEDIA_TTS_MODEL || "mlx-community/chatterbox-multilingual-v3"
@@ -253,7 +253,8 @@ if (sub === "gen") {
   const out = arg("out")
   if (!scriptFile || !out) throw new Error("usage: voice gen <script.json> --out <dir> [--retries 3]")
   const script = JSON.parse(readFileSync(scriptFile, "utf8"))
-  const brand = arg("brand", script.brand)
+  // Where the narration goes says whose it is: a film of Sajiyah is Sajiyah's with or without --brand.
+  const brand = brandOf(out) ?? arg("brand", script.brand)
   const eleven = arg("engine", script.engine) === "elevenlabs" || (!arg("engine", script.engine) && !!picked(brand))
   const chosen = eleven ? picked(brand) : null
   if (eleven && !chosen) throw new Error(`voice: nobody has picked an ElevenLabs voice for ${brand || "this brand (--brand is missing)"}. Listen first (voice library --out <dir>), then a person picks: voice pick ${brand || "<brand>"} --id … --owner … --name … --by <login>`)

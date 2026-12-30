@@ -73,7 +73,7 @@ If the JSON has a `warning`, the Hub is older than these options and drew from t
 
 ## AI clips — `scripts/clip.mjs`
 
-A moving shot goes through the Hub's clip lane: `$25` a month for the team, script signed first, brand kit obeyed
+A moving shot goes through the Hub's clip lane: `$25` a month for the team, script and look signed first, brand kit obeyed
 (D-20261230-clip-lane-cap). Say the price before the first clip of a film (`--price true`), start from an accepted still
 (`--first`), and look at each clip before ordering the next. Models, prices and rules: `content/docs/video/toolkit.mdx`.
 A film with a shot list is one command: `scripts/clips.mjs <film ID>` says the price, `--yes true` makes what is missing.

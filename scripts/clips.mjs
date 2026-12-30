@@ -6,16 +6,19 @@
  *   node ~/kun/scripts/clips.mjs <film ID> [--model wan] --yes true      make them, three at a time
  *   … --only s01-hook,s04-desk     just these scenes     … --fine true     1080p, for the final
  *
- * A scene of 04-storyboard/shot-list.json is made when its source is `ai`; its prompt is `source.ref`. The clip goes to
- * 05-assets/generated-video/<scene>-….mp4. A picture named <scene>.png (or .jpg, .webp) in that folder is the frame it opens on.
+ * A scene of 04-storyboard/shot-list.json is made when its source is `ai`; its prompt is `source.ref`. The clip becomes
+ * 05-assets/generated-video/<scene>.mp4, the name the line expects, and clips.json there says of each one that it is illustrative,
+ * which model made it and what it cost; the cost also goes to the ledger (`produce cost`). The scene's approved still,
+ * 05-assets/images/<scene>.png (or .jpg, .webp), is the frame the clip opens on.
  * Run it again at any time: a scene that has a clip is left alone, one still being made is resumed, one that failed is made anew.
- * To make a scene again, move its clip out of the folder first.
- * The script gate, the brand's kit and the team's $25 a month are clip.mjs's and the Hub's; the first no stops the rest.
+ * To make a scene again, move its .mp4 out of the folder first.
+ * The script and look gates, the brand's kit and the team's $25 a month are clip.mjs's and the Hub's; the first no stops the rest.
  * The last line is one JSON. Exit 0 all there (or the price) · 1 something failed · 75 a no, or some are still being made.
  */
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { execFileSync } from 'child_process';
 import { pathToFileURL } from 'url';
 import { PRICES, priceUsd, run as clip } from './clip.mjs';
 
@@ -32,13 +35,12 @@ export function secondsFor(model, wanted) {
 }
 
 /** One row per AI scene: what is there already, and what a new clip would cost. */
-export function plan(scenes, files, { model, fine, only }) {
+export function plan(scenes, files, { model, fine, only, stills = [] }) {
   const rows = scenes.filter((s) => s.source?.type === 'ai' && (!only || only.includes(s.id)));
   return rows.map((s) => {
-    const mine = files.filter((f) => f.name.startsWith(`${s.id}-`) && /^\d+\.(mp4|json)$/.test(f.name.slice(s.id.length + 1)));
-    const made = mine.filter((f) => f.name.endsWith('.mp4')).map((f) => f.name).sort().at(-1);
-    if (made) return { id: s.id, state: 'made', file: made, usd: 0 };
-    const open = mine.filter((f) => f.name.endsWith('.json') && f.job?.ticket && !f.job.failed).map((f) => f.name).sort().at(-1);
+    const mine = files.filter((f) => f.name.startsWith(`${s.id}-`) && /^\d+\.json$/.test(f.name.slice(s.id.length + 1)));
+    if (files.some((f) => f.name === `${s.id}.mp4`)) return { id: s.id, state: 'made', file: `${s.id}.mp4`, usd: 0 };
+    const open = mine.filter((f) => f.job?.ticket && !f.job.failed).map((f) => f.name).sort().at(-1);
     if (open) return { id: s.id, state: 'started', file: open, usd: 0 };
     if (s.productClaim) return { id: s.id, state: 'refused', why: 'it says what the product does: record the real screen', usd: 0 };
     if (!/^[\w-]{1,60}$/.test(s.id)) return { id: s.id, state: 'refused', why: 'its id is not letters, digits, - and _', usd: 0 };
@@ -46,12 +48,30 @@ export function plan(scenes, files, { model, fine, only }) {
     if (prompt.length < 40) return { id: s.id, state: 'refused', why: 'source.ref is not a prompt yet', usd: 0 };
     const seconds = secondsFor(model, s.durationS);
     if (seconds === null) return { id: s.id, state: 'refused', why: `${s.durationS} s is too long for ${model}: split the scene`, usd: 0 };
-    const first = ['png', 'jpg', 'jpeg', 'webp'].map((e) => `${s.id}.${e}`).find((n) => files.some((f) => f.name === n));
+    const first = ['png', 'jpg', 'jpeg', 'webp'].map((e) => `${s.id}.${e}`).find((n) => stills.includes(n));
     return { id: s.id, state: 'new', seconds, prompt, first, usd: priceUsd({ model, seconds, fine }) };
   });
 }
 
-export async function run(argv, { print = (s) => console.log(s), home = os.homedir(), one = clip } = {}) {
+/** The ledger's own record of what a film cost. The clip is kept whatever this says. */
+function logCost(id, item, usd) {
+  const ledger = new URL('../.claude/skills/produce/scripts/produce.mjs', import.meta.url).pathname;
+  execFileSync(process.execPath, [ledger, 'cost', id, '--item', item, '--usd', String(usd)], { stdio: 'ignore' });
+}
+
+/** The clip under the line's name, with its record. The dated job file goes with it, so a scene taken out is ordered anew. */
+function file(out, scene, said) {
+  const kept = path.join(out, `${scene}.mp4`);
+  fs.renameSync(said.file, kept);
+  fs.rmSync(said.file.replace(/\.mp4$/, '.json'), { force: true });
+  const record = path.join(out, 'clips.json');
+  const all = fs.existsSync(record) ? JSON.parse(fs.readFileSync(record, 'utf8')) : {};
+  all[scene] = { file: `${scene}.mp4`, illustrative: true, model: said.model, costUsd: said.costUsd ?? null, at: new Date().toISOString() };
+  fs.writeFileSync(record, `${JSON.stringify(all, null, 2)}\n`);
+  return kept;
+}
+
+export async function run(argv, { print = (s) => console.log(s), home = os.homedir(), one = clip, log = logCost } = {}) {
   const [id, ...rest] = argv;
   const a = { model: 'wan' };
   for (let i = 0; i < rest.length; i += 2) {
@@ -80,9 +100,11 @@ export async function run(argv, { print = (s) => console.log(s), home = os.homed
   const files = fs.existsSync(out)
     ? fs.readdirSync(out).map((name) => ({ name, job: name.endsWith('.json') ? JSON.parse(fs.readFileSync(path.join(out, name), 'utf8')) : null }))
     : [];
-  const rows = plan(shots.scenes ?? [], files, { model: a.model, fine: a.fine, only: a.only?.split(',') });
+  const images = path.join(film, '05-assets', 'images');
+  const stills = fs.existsSync(images) ? fs.readdirSync(images) : [];
+  const rows = plan(shots.scenes ?? [], files, { model: a.model, fine: a.fine, only: a.only?.split(','), stills });
   const listUsd = Math.round(rows.reduce((n, r) => n + r.usd, 0) * 1000) / 1000;
-  for (const r of rows) print(`${r.id.padEnd(22)} ${r.state.padEnd(8)} ${r.seconds ? `${r.seconds} s  $${r.usd.toFixed(2)}${r.first ? '  opens on its still' : ''}` : (r.why ?? r.file)}`);
+  for (const r of rows) print(`${r.id.padEnd(22)} ${r.state.padEnd(8)} ${r.seconds ? `${r.seconds} s  $${r.usd.toFixed(2)}${r.first ? '  opens on its still' : '  no still: opens on the words alone'}` : (r.why ?? r.file)}`);
   if (a.yes !== 'true') return print(JSON.stringify({ ok: true, film: id, model: a.model, ratio, new: rows.filter((r) => r.state === 'new').length, listUsd, made: false })), 0;
 
   const todo = rows.filter((r) => r.state === 'new' || r.state === 'started');
@@ -96,9 +118,22 @@ export async function run(argv, { print = (s) => console.log(s), home = os.homed
           continue;
         }
         let said = null;
+        if (r.first) {
+          // clip.mjs sends a picture only from the folder it writes to: the approved still is put there on purpose.
+          fs.mkdirSync(out, { recursive: true });
+          fs.copyFileSync(path.join(images, r.first), path.join(out, r.first));
+        }
         const args = r.state === 'started' ? ['--resume', path.join(out, r.file)] : ['--model', a.model, '--seconds', String(r.seconds), '--ratio', ratio, '--out', out, '--name', r.id, ...(a.fine ? ['--fine', 'true'] : []), ...(r.first ? ['--first', path.join(out, r.first)] : [])];
         const code = await one(args, { home, stdin: () => r.prompt, print: (s) => (said = JSON.parse(s)) }).catch((e) => ((said = { ok: false, error: e.message }), 1));
         if (code === 75 && !said.resume) refused = said.error;
+        if (said.ok) {
+          said.file = file(out, r.id, said);
+          try {
+            if (said.costUsd) log(id, `clip ${r.id} (${said.model})`, said.costUsd);
+          } catch (e) {
+            print(`${r.id}: its cost was not written to the ledger (${e.message.split('\n')[0]})`);
+          }
+        }
         results.push({ id: r.id, ...said });
         print(`${r.id.padEnd(22)} ${said.ok ? `made  $${(said.costUsd ?? 0).toFixed(2)}` : said.error}`);
       }

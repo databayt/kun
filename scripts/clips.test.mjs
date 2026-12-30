@@ -16,19 +16,28 @@ function film(scenes, files = {}, project = { laneDefaults: { ratio: '16:9' } },
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify({ id: 'f1', ...project }));
   fs.writeFileSync(path.join(dir, '04-storyboard', 'shot-list.json'), JSON.stringify({ ...list, scenes }));
-  for (const [n, v] of Object.entries(files)) fs.writeFileSync(path.join(out, n), v);
+  fs.mkdirSync(path.join(dir, '05-assets', 'images'));
+  for (const [n, v] of Object.entries(files)) fs.writeFileSync(path.join(n.endsWith('.png') ? path.join(dir, '05-assets', 'images') : out, n), v);
   return { home, out };
 }
-async function go(f, argv = [], answer = () => [0, { ok: true, costUsd: 0.5 }]) {
+/** What clip.mjs leaves behind: the dated clip and its job file. */
+const made = (f) => (args) => {
+  const base = args[0] === '--resume' ? args[1].replace(/\.json$/, '') : path.join(f.out, `${args[args.indexOf('--name') + 1]}-900`);
+  fs.writeFileSync(`${base}.mp4`, 'clip');
+  fs.writeFileSync(`${base}.json`, '{"ticket":"t"}');
+  return [0, { ok: true, file: `${base}.mp4`, model: 'alibaba/wan-3.0', costUsd: 0.5 }];
+};
+async function go(f, argv = [], answer = made(f)) {
+  const costs = [];
   const orders = [];
   const said = [];
-  const code = await run(['f1', ...argv], { home: f.home, print: (s) => said.push(s), one: async (args, { stdin, print }) => {
+  const code = await run(['f1', ...argv], { home: f.home, print: (s) => said.push(s), log: (...c) => costs.push(c), one: async (args, { stdin, print }) => {
     const [c, body] = answer(args);
     orders.push({ args, prompt: args.includes('--resume') ? null : stdin() });
     print(JSON.stringify(body));
     return c;
   } });
-  return { code, orders, last: JSON.parse(said.at(-1)) };
+  return { code, orders, costs, last: JSON.parse(said.at(-1)) };
 }
 
 test('without a yes it only says the price', async () => {
@@ -38,7 +47,7 @@ test('without a yes it only says the price', async () => {
 
 test('makes what is missing, resumes what was started, leaves what is made', async () => {
   const f = film([scene('s1'), scene('s2'), scene('s3'), scene('s4')], {
-    's1-100.mp4': 'x', 's1-100.json': '{"ticket":"a"}', 's2-100.json': '{"ticket":"b"}', 's3-100.json': '{"ticket":"c","failed":true}', 's4.png': 'x',
+    's1.mp4': 'x', 's2-100.json': '{"ticket":"b"}', 's3-100.json': '{"ticket":"c","failed":true}', 's4.png': 'x',
   });
   const r = await go(f, ['--yes', 'true']);
   assert.equal(r.code, 0);
@@ -48,10 +57,19 @@ test('makes what is missing, resumes what was started, leaves what is made', asy
   assert.ok(text.some((t) => /--seconds 5 --ratio 16:9 .*--name s3$/.test(t)));
   assert.ok(text.some((t) => t.endsWith(`--name s4 --first ${path.join(f.out, 's4.png')}`)));
   assert.equal(r.last.costUsd, 1.5);
+  // the line's names, a record that says illustrative, the cost in the ledger, and nothing left that looks unfinished
+  assert.deepEqual(fs.readdirSync(f.out).filter((n) => n.endsWith('.mp4')).sort(), ['s1.mp4', 's2.mp4', 's3.mp4', 's4.mp4']);
+  assert.deepEqual(Object.values(JSON.parse(fs.readFileSync(path.join(f.out, 'clips.json'), 'utf8'))).map((c) => [c.illustrative, c.costUsd]), Array(3).fill([true, 0.5]));
+  assert.equal(r.costs.length, 3);
+  assert.equal((await go(f, ['--yes', 'true'])).orders.length, 0);
+  // taken out on purpose, it is ordered anew and not fetched again
+  fs.rmSync(path.join(f.out, 's2.mp4'));
+  const again = await go(f, ['--yes', 'true']);
+  assert.deepEqual([again.orders.length, again.orders[0].args[0]], [1, '--model']);
 });
 
 test('a scene whose name begins like another is not taken for it', async () => {
-  const r = await go(film([scene('s1'), scene('s1-b')], { 's1-b-100.mp4': 'x' }));
+  const r = await go(film([scene('s1'), scene('s1-b')], { 's1-b.mp4': 'x', 's1-b-100.json': '{"ticket":"a"}' }));
   assert.equal(r.last.new, 1);
 });
 

@@ -18,7 +18,8 @@
  * person, and it must already sit in the --out folder. Silent unless --sound true.
  * Two rules are checked before anything is sent, and a no is final (exit 75):
  *   - the project's brand/kit.json must allow `clip-<model>` when it has a list (scripts/lib/brand-guard.mjs);
- *   - a film (~/media/_projects/<ID>/) makes no clip before its script is signed: `produce approve <ID> --gate script`.
+ *   - a film (~/media/_projects/<ID>/) makes no clip before a person has signed its script and then its look, which is judged
+ *     on cheap stills: `produce approve <ID> --gate script`, `--gate look`.
  *
  * As soon as the clip is started a small file, <name>-….json, keeps its ticket. If this stops or the computer sleeps, the clip
  * goes on being made and is already paid for: --resume that file, do not order it again.
@@ -48,7 +49,7 @@ const SWITCHES = ['--sound', '--fine', '--price'];
 const WHY = {
   cap: "the team's $25 for clips is spent this month",
   daily: 'your 40 clips for today are used',
-  unavailable: 'the paid clip lane is not available (no key on the Hub, or no team profile for this login)',
+  unavailable: 'the paid clip lane is not available: no key on the Hub, no team profile for this login, or no provider of this model accepts our no-training rule',
   refused: 'the provider refused the prompt or the picture',
   bad_request: 'this model does not make this clip (seconds, shape, sound or 1080p), or the prompt is over 4,000 characters',
   gone: 'the provider has deleted the file',
@@ -65,20 +66,22 @@ export function priceUsd({ model, seconds, sound, fine }) {
   return rate === null || (fine && sound && p.sound === null) ? null : Math.round(rate * seconds * FEE * 1000) / 1000;
 }
 
-/** A film's clips wait for its script: throws with the command that opens the gate. */
-export function guardScript(folder, home) {
+/** A film's clips wait for two signatures: throws with the command that opens the gate. */
+export function guardGates(folder, home) {
   const film = filmOf(folder, home);
   if (!film) return;
   const { id = path.basename(film.dir), version, approvals = [] } = film.project;
-  if (approvals.some((a) => a.gate === 'script' && a.version === version)) return;
-  // A daily series is signed once per card template, outside the film: the ledger reads that, and says so in one word.
-  if (film.project.series && seriesSigned(id)) return;
-  throw new Error(`script: the script of ${id} ${version ?? ''} is not signed, and no clip is made before it is. A person signs it: produce approve ${id} --gate script --version ${version} --by <login>`);
+  for (const gate of ['script', 'look']) {
+    if (approvals.some((a) => a.gate === gate && a.version === version)) continue;
+    // A daily series is signed once per card template, outside the film: only the ledger can read that.
+    if (film.project.series && seriesSigned(id, gate)) continue;
+    throw new Error(`${gate}: the ${gate} of ${id} ${version ?? ''} is not signed, and no clip is made before it is. A person signs it: produce approve ${id} --gate ${gate} --version ${version} --by <login>`);
+  }
 }
-function seriesSigned(id) {
+function seriesSigned(id, gate) {
   try {
     const ledger = new URL('../.claude/skills/produce/scripts/produce.mjs', import.meta.url).pathname;
-    return JSON.parse(execFileSync(process.execPath, [ledger, 'status', id, '--json'], { encoding: 'utf8' })).gates?.script != null;
+    return JSON.parse(execFileSync(process.execPath, [ledger, 'status', id, '--json'], { encoding: 'utf8' })).gates?.[gate] != null;
   } catch {
     return false;
   }
@@ -127,7 +130,7 @@ export async function run(argv, { env = process.env, fetch: send = fetch, stdin 
     // The project's own rules come first: nothing has been read or sent yet.
     try {
       guardRenderer(`clip-${a.model}`, [out, cwd], home);
-      guardScript(out, home);
+      guardGates(out, home);
     } catch (e) {
       return no(e.message);
     }

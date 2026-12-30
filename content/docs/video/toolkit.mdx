@@ -150,9 +150,9 @@ node scripts/clips.mjs <film ID>
 node scripts/clips.mjs <film ID> --yes true
 ```
 
-It makes the scenes whose source is `ai`. A picture named after the scene in `05-assets/generated-video` is the frame the clip opens on. Run it again after a stop: what is made stays, what was started is resumed, and only what is missing is ordered.
+It makes the scenes whose source is `ai`, as `05-assets/generated-video/<scene>.mp4`. Each opens on the scene's approved still in `05-assets/images`. The cost goes to the ledger. Run it again after a stop: what is made stays, what was started is resumed, and only what is missing is ordered.
 
-- **The script comes first.** A film makes no clip until its script is signed.
+- **Two signatures come first.** A film makes no clip until its script is signed, and then its look, which is judged on cheap stills.
 - **The brand decides.** A brand with a renderer list must name `clip-wan`, `clip-hailuo` or `clip-veo`. A yes to pictures is not a yes to clips.
 - **Nothing is paid twice.** The clip's ticket is kept in a small file beside it. If the computer sleeps, run `--resume` on that file.
 - **A clip is illustrative.** It never shows the product, and text is laid over it in the edit.

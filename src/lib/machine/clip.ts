@@ -97,11 +97,16 @@ export function clipBody(input: ClipRequest): Record<string, unknown> | null {
   };
 }
 
+/** The address the provider named, when it is the provider's own: the key is sent there. Otherwise the documented one. */
+const pollUrl = (said: unknown, job: string) => (typeof said === "string" && /^https:\/\/([a-z]+\.)?openrouter\.ai\/api\/v1\/videos\/[\w%-]+$/.test(said) ? said : `${CLIP_URL}/${encodeURIComponent(job)}`);
+
 interface Ticket {
   job: string;
   login: string;
   month: string;
   hold: number;
+  /** Where to ask about the job. */
+  at: string;
 }
 const sign = (key: string, text: string) => createHmac("sha256", key).update(`clip-ticket:${text}`).digest();
 
@@ -168,26 +173,28 @@ export async function startClip(deps: ClipDeps, login: string, input: ClipReques
     body: JSON.stringify(body),
   };
   let res: Response | null = null;
+  // 409: the first try is still being taken in, so the clip may exist. It is as unknown as a 5xx.
+  const unknown = (r: Response | null) => !r || r.status >= 500 || r.status === 409;
   for (let n = 0; n < 2 && (res === null || res.status >= 500); n++) {
     res = await deps.fetch(CLIP_URL, { ...init, signal: AbortSignal.timeout(CLIP_TIMEOUT_MS) }).catch(() => null);
   }
-  // Dropped, or a 5xx: the job may be running and billed, so the hold stays.
-  if (!res || res.status >= 500) return stop("failed", { hold, status: res?.status ?? 0 });
+  // The job may be running and billed, so the hold stays.
+  if (!res || unknown(res)) return stop("failed", { hold, status: res?.status ?? 0 });
   if (!res.ok) {
     const error = imageFailure(res.status, await res.json().catch(() => null));
     await deps.store.adjustMonth(month, -hold).catch(() => undefined);
     await giveBackDay();
     return stop(error, { status: res.status });
   }
-  const job = ((await res.json().catch(() => null)) as { id?: unknown } | null)?.id;
+  const receipt = (await res.json().catch(() => null)) as { id?: unknown; polling_url?: unknown } | null;
+  const job = receipt?.id;
   if (typeof job !== "string" || !job) return stop("failed", { hold, status: res.status });
   const id = CLIPS[input.model].id;
   say(deps, { login, reason: "started", job, model: id, seconds: input.seconds, hold });
-  return { ok: true, ticket: clipTicket(key, { job, login, month, hold }), model: id, holdMicroUsd: hold };
+  return { ok: true, ticket: clipTicket(key, { job, login, month, hold, at: pollUrl(receipt?.polling_url, job) }), model: id, holdMicroUsd: hold };
 }
 
 const ENDED = new Set(["failed", "cancelled", "expired"]);
-const jobUrl = (job: string) => `${CLIP_URL}/${encodeURIComponent(job)}`;
 
 /** How the clip is going; the first call that sees its end settles the money. Never throws. */
 export async function clipState(deps: ClipDeps, login: string, raw: string): Promise<ClipState | No> {
@@ -195,7 +202,7 @@ export async function clipState(deps: ClipDeps, login: string, raw: string): Pro
   if (!key) return { ok: false, error: "unavailable" };
   const t = readClipTicket(key, raw, login);
   if (!t) return { ok: false, error: "bad_request" };
-  const res = await deps.fetch(jobUrl(t.job), { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(CLIP_TIMEOUT_MS) }).catch(() => null);
+  const res = await deps.fetch(t.at, { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(CLIP_TIMEOUT_MS) }).catch(() => null);
   const reply = res?.ok ? ((await res.json().catch(() => null)) as { status?: unknown; usage?: { cost?: unknown } } | null) : null;
   // Not an end: the job is still there, and the client asks again.
   if (!reply) return { ok: false, error: "failed" };
@@ -223,7 +230,7 @@ export async function clipFile(deps: ClipDeps, login: string, raw: string): Prom
   if (!key) return { ok: false, error: "unavailable" };
   const t = readClipTicket(key, raw, login);
   if (!t) return { ok: false, error: "bad_request" };
-  const res = await deps.fetch(`${jobUrl(t.job)}/content?index=0`, { headers: { authorization: `Bearer ${key}` } }).catch(() => null);
+  const res = await deps.fetch(`${t.at}/content?index=0`, { headers: { authorization: `Bearer ${key}` } }).catch(() => null);
   if (res?.status === 410) return { ok: false, error: "gone" };
   if (!res?.ok || !res.body) return { ok: false, error: "failed" };
   const length = res.headers.get("content-length");

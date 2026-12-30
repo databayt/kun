@@ -53,7 +53,8 @@ function setup(answers: (() => Response | Promise<Response>)[], over: { env?: Re
 }
 const accepted = () => Response.json({ id: "job/1", polling_url: "https://elsewhere.test/x", status: "pending" }, { status: 202 });
 const status = (s: string, cost?: number) => () => Response.json({ id: "job/1", status: s, ...(cost === undefined ? {} : { usage: { cost } }) });
-const TICKET = clipTicket(KEY, { job: "job/1", login: "ali", month: MONTH, hold: HOLD });
+const AT = "https://openrouter.ai/api/v1/videos/job%2F1";
+const TICKET = clipTicket(KEY, { job: "job/1", login: "ali", month: MONTH, hold: HOLD, at: AT });
 
 describe("starting a clip", () => {
   it("holds the money, sends the shape, and answers a ticket", async () => {
@@ -115,6 +116,23 @@ describe("starting a clip", () => {
     expect(lost.row(MONTH).micro).toBe(HOLD);
   });
 
+  it("keeps the hold when the second try is told the first is still being taken in", async () => {
+    const t = setup([() => new Response("", { status: 503 }), () => new Response("", { status: 409 })]);
+    expect(await startClip(t.deps, "ali", ASK)).toEqual({ ok: false, error: "failed" });
+    expect([t.row(MONTH).micro, t.row(DAY).calls]).toEqual([HOLD, 1]);
+  });
+
+  it("asks where the provider said, and sends the key to no other host", async () => {
+    const at = async (polling_url: string) => {
+      const t = setup([() => Response.json({ id: "job/1", polling_url }, { status: 202 }), status("in_progress")]);
+      const r = await startClip(t.deps, "ali", ASK);
+      await clipState(t.deps, "ali", (r as { ticket: string }).ticket);
+      return t.calls[1].url;
+    };
+    expect(await at("https://eu.openrouter.ai/api/v1/videos/abc-1")).toBe("https://eu.openrouter.ai/api/v1/videos/abc-1");
+    for (const other of ["https://openrouter.ai.evil.test/api/v1/videos/a", "http://openrouter.ai/api/v1/videos/a", "https://openrouter.ai/api/v1/videos/../keys"]) expect(await at(other)).toBe(AT);
+  });
+
   it("logs neither the prompt nor what the provider said", async () => {
     const t = setup([() => Response.json({ error: { message: `no: ${ASK.prompt}` } }, { status: 400 })]);
     await startClip(t.deps, "ali", ASK);
@@ -171,7 +189,7 @@ describe("following a clip", () => {
       expect(await clipFile(t.deps, who, ticket)).toEqual({ ok: false, error: "bad_request" });
     }
     expect(t.calls).toHaveLength(0);
-    expect(readClipTicket(KEY, TICKET, "ali")).toEqual({ job: "job/1", login: "ali", month: MONTH, hold: HOLD });
+    expect(readClipTicket(KEY, TICKET, "ali")).toEqual({ job: "job/1", login: "ali", month: MONTH, hold: HOLD, at: AT });
   });
 
   it("hands the file over, and says when the provider has deleted it", async () => {

@@ -138,7 +138,7 @@ Produce the audio package for one version: narration in the market's dialect, th
 - Locked spec: `{{project_dir}}/00-plan/08-audio.spec.md` (the decisions for this stage; the whole plan is `{{project_dir}}/00-plan/plan.md`)
 
 ## Constraints
-- Narration through `voice.mjs --dialect {{dialect}}`; never a voice that imitates a real person.
+- Narration through `voice.mjs --dialect {{dialect}}`, written into the film's folder, so a brand with a picked ElevenLabs voice is read by it. Sajiyah has no other voice: without a pick, stop and say that a person must choose one. Never a voice that imitates a real person.
 - Music and effects only from sources whose licence is recorded in the manifest.
 - A film led by a source track (`project.json → music`) uses `07-audio/music/source.wav` whole, uncut and at its own speed, with no narration over it.
 - Work this one stage only, then stop. Append anything that slowed you down to `09-quality/friction.md` in the project.

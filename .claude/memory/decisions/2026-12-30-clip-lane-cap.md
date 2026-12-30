@@ -16,6 +16,8 @@ review_by: 2027-01-30
 - **Order of work:** no draft before the script is signed. The offer to make a rough draft first was refused, so no visual, audio or edit starts earlier than today.
 - **Sajiyah's narrator:** a licensed ElevenLabs voice. He listens to Arabic samples and picks it; nothing is used before that.
 
+**How it sits on the line.** `clip` is the first rung for a generated shot, though it costs money: it is the one rung nobody has to paste for. It still never runs by itself. The price is said, a person says yes, and the film's script and look are signed before.
+
 **Not decided here.** Whether Sajiyah may use a clip model at all. Its kit names picture tools only, and each clip maker's terms are read first, as they were for pictures.
 
 **Why.** Every clip tool on the line needed a person to paste a prompt or an account nobody had set up. One film of six had shipped. At list prices 30 seconds at 720p is about 1 to 3 USD here and 210 credits (about 10 USD) on Higgsfield; both are published prices, not a test.

@@ -17,6 +17,12 @@
 //                                                       a dialect other than msa/neutral auto-selects Gemini unless --engine chatterbox
 //                                                       is forced (--engine gemini|chatterbox, else script.engine). Stock voices only —
 //                                                       the consent gate is untouched.
+//   voice library --out <dir> [--lang ar] [--gender female] [--count 8]
+//                                                       ElevenLabs library voices to listen to: their own samples, free
+//   voice pick <brand> --id <voice id> --owner <public owner id> --name "<name>" --by <login>
+//                                                       the voice a person chose by ear; gen --brand <brand> reads with it
+//   voice gen <script.json> --out <dir> --brand sajiyah  ElevenLabs, with the picked voice only (ELEVENLABS_API_KEY, paid by
+//                                                       the character; a line already made is never bought again)
 //   voice mix <voice.json> --cues <cues.json> --duration S --out <file.wav> [--lufs -16] [--lead 0.25]
 //   voice revoke <id>                                   withdraw consent + list published assets using it
 //
@@ -29,6 +35,7 @@ import { homedir, tmpdir } from "node:os"
 import { basename, join } from "node:path"
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
+import { brandOf, elevenKey, elevenLines, library, pick, picked } from "./eleven.mjs"
 import { arg, budgets, cer, FFMPEG, flag, KUN_DIR, normAr, positional, probe, sh, VOICE_DIR } from "./rt.mjs"
 
 const MODEL = process.env.MEDIA_TTS_MODEL || "mlx-community/chatterbox-multilingual-v3"
@@ -228,13 +235,32 @@ if (sub === "consent" || sub === "revoke") {
   process.exit(0)
 }
 
+// --- library / pick (ElevenLabs) --------------------------------------------------------------
+if (sub === "library") {
+  const out = arg("out")
+  if (!out) throw new Error("usage: voice library --out <dir> [--lang ar] [--gender female] [--count 8]")
+  console.log(JSON.stringify(await library({ key: elevenKey(), out, lang: arg("lang", "ar"), gender: arg("gender"), count: Number(arg("count", "8")) }), null, 2))
+  process.exit(0)
+}
+if (sub === "pick") {
+  console.log(JSON.stringify(await pick(rest[0], { key: elevenKey(), id: arg("id"), owner: arg("owner"), name: arg("name"), by: arg("by"), date: today }), null, 2))
+  process.exit(0)
+}
+
 // --- gen ------------------------------------------------------------------------------------
 if (sub === "gen") {
   const scriptFile = rest[0]
   const out = arg("out")
   if (!scriptFile || !out) throw new Error("usage: voice gen <script.json> --out <dir> [--retries 3]")
   const script = JSON.parse(readFileSync(scriptFile, "utf8"))
-  const id = arg("voice", script.voice || (arg("engine") === "gemini" || script.engine === "gemini" || (script.dialect && !["msa", "neutral"].includes(script.dialect) && arg("engine") !== "chatterbox") ? "Charon" : "house-ar"))
+  // Where the narration goes says whose it is: a film of Sajiyah is Sajiyah's with or without --brand.
+  const brand = brandOf(out) ?? arg("brand", script.brand)
+  const eleven = arg("engine", script.engine) === "elevenlabs" || (!arg("engine", script.engine) && !!picked(brand))
+  const chosen = eleven ? picked(brand) : null
+  if (eleven && !chosen) throw new Error(`voice: nobody has picked an ElevenLabs voice for ${brand || "this brand (--brand is missing)"}. Listen first (voice library --out <dir>), then a person picks: voice pick ${brand || "<brand>"} --id … --owner … --name … --by <login>`)
+  // Sajiyah allows no Gemini, and a stand-in voice would be heard as the brand's own.
+  if (brand === "sajiyah" && !eleven) throw new Error("voice: sajiyah is read only by its picked ElevenLabs voice")
+  const id = chosen ? chosen.name : arg("voice", script.voice || (arg("engine") === "gemini" || script.engine === "gemini" || (script.dialect && !["msa", "neutral"].includes(script.dialect) && arg("engine") !== "chatterbox") ? "Charon" : "house-ar"))
   const lang = script.lang || "ar"
   const lines = script.lines.map((l) => (typeof l === "string" ? l : l.text))
   mkdirSync(out, { recursive: true })
@@ -243,13 +269,14 @@ if (sub === "gen") {
   const wantsDialect = lang === "ar" && !!dialect && !["msa", "neutral"].includes(dialect)
   const forced = arg("engine")
   const engine = forced || (wantsDialect && script.engine !== "gemini" ? "gemini" : script.engine)
-  const gemini = engine === "gemini"
-  if (wantsDialect && !gemini) console.error(`voice: dialect "${dialect}" cannot be applied on Chatterbox (engine forced) — the line is read in the reference voice's own accent`)
+  const gemini = !eleven && engine === "gemini"
+  if (wantsDialect && eleven) console.error(`voice: "${dialect}" is not something ElevenLabs is told — the picked voice reads in its own accent`)
+  else if (wantsDialect && !gemini) console.error(`voice: dialect "${dialect}" cannot be applied on Chatterbox (engine forced) — the line is read in the reference voice's own accent`)
   const DIALECTS = { saudi: "Speak in a calm Saudi Arabic dialect (Gulf/Najdi accent), not Modern Standard Arabic.", egyptian: "Speak in a calm Egyptian Arabic dialect (Cairene accent), not Modern Standard Arabic.", sudanese: "Speak in a calm, plain Sudanese Arabic dialect, the way a Sudanese person speaks, not Modern Standard Arabic.", msa: "Speak in clear Modern Standard Arabic (fusha).", neutral: "" }
   const styleFull = gemini ? [lang === "ar" && dialect ? DIALECTS[dialect] ?? `Speak in ${dialect} Arabic.` : "", styleText].filter(Boolean).join(" ") || undefined : styleText
   const GEMINI_MODEL = arg("model", script.model || process.env.MEDIA_GEMINI_TTS || "gemini-3.8-flash-tts")
-  const result = { voice: id, engine: gemini ? "gemini" : "chatterbox", model: gemini ? GEMINI_MODEL : MODEL, lang, dialect: dialect || null, style: styleFull || null, dialectApplied: !wantsDialect ? null : gemini, generated: new Date().toISOString(), lines: lines.map((text, i) => ({ i, text, file: null, ok: false, tries: 0 })) }
-  const c = gemini ? { ok: true, speaker: `Google stock voice ${id} (AI)` } : consent(id)
+  const result = { voice: id, engine: eleven ? "elevenlabs" : gemini ? "gemini" : "chatterbox", model: eleven ? chosen.model : gemini ? GEMINI_MODEL : MODEL, lang, dialect: dialect || null, style: styleFull || null, dialectApplied: !wantsDialect ? null : gemini, generated: new Date().toISOString(), lines: lines.map((text, i) => ({ i, text, file: null, ok: false, tries: 0 })) }
+  const c = eleven ? { ok: true, speaker: `ElevenLabs voice ${chosen.name}, picked by ${chosen.by} (AI)` } : gemini ? { ok: true, speaker: `Google stock voice ${id} (AI)` } : consent(id)
   if (!c.ok) {
     Object.assign(result, { captionsOnly: true, reason: `voice ${id}: ${c.reason}`, okRatio: 0 })
     writeFileSync(join(out, "voice.json"), JSON.stringify(result, null, 2))
@@ -266,7 +293,11 @@ if (sub === "gen") {
     if (!pending.length) break
     const items = pending.map((l) => ({ id: `line-${String(l.i + 1).padStart(2, "0")}-t${t}`, text: l.text }))
     let gen
-    if (gemini) {
+    if (eleven) {
+      const made = await elevenLines(items.map((it) => it.text), { key: elevenKey(), voice: chosen, lang, attempt: t, cache: TTS_CACHE })
+      result.characters = (result.characters || 0) + made.characters
+      gen = items.map((it, k) => ({ id: it.id, ok: true, file: made.files[k] }))
+    } else if (gemini) {
       try {
         const files = await geminiLines(items.map((it) => it.text), { model: GEMINI_MODEL, voice: id, style: styleFull, attempt: t, take: t === 1 ? arg("take") : undefined })
         gen = items.map((it, k) => ({ id: it.id, ok: true, file: files[k] }))

@@ -7,8 +7,8 @@
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
-import { KUN_DIR, VOICE_DIR } from "./rt.mjs"
+import { isAbsolute, join, relative, resolve, sep } from "node:path"
+import { KUN_DIR, MEDIA_HOME, VOICE_DIR } from "./rt.mjs"
 
 const API = "https://api.elevenlabs.io/v1"
 export const ELEVEN_MODEL = process.env.MEDIA_ELEVEN_TTS || "eleven_v4"
@@ -22,6 +22,15 @@ export function elevenKey(env = process.env) {
   const key = line?.replace(/^["']|["']$/g, "").trim() || spawnSync("security", ["find-generic-password", "-s", "databayt", "-a", "ELEVENLABS_API_KEY", "-w"], { encoding: "utf8" }).stdout?.trim()
   if (!key) throw new Error("ELEVENLABS_API_KEY is missing: node ~/kun/.claude/scripts/video-tools.mjs setup elevenlabs")
   return key
+}
+
+/** Whose narration `out` is: the brand of the film it sits in, or of ~/media/<repo>/. Null anywhere else. */
+export function brandOf(out, home = MEDIA_HOME) {
+  const [first, film] = relative(home, resolve(out)).split(sep)
+  if (!first || first === ".." || isAbsolute(first)) return null
+  if (first !== "_projects") return first.startsWith("_") ? null : first
+  const file = join(home, first, film ?? "", "project.json")
+  return film && existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")).brand ?? null) : null
 }
 
 async function call(path, { key, send = fetch, ...init }) {

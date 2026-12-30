@@ -339,7 +339,8 @@
       "kind": "script",
       "skill": "higgs",
       "lane": "build",
-      "cost": { "unit": "clip", "cap": "$25 a month for the whole team, kept by the Hub; the price is said before it runs" }
+      "cost": { "unit": "clip", "cap": "$25 a month for the whole team, kept by the Hub; the price is said before it runs" },
+      "price": "$0.03 to $0.20 a second, from the team's $25 a month"
     },
     "gemini-seat-video": {
       "label": "Veo in the Gemini app seat (a person pastes the prompt)",
@@ -405,7 +406,7 @@
       "lane": "script",
       "paid": true,
       "price": "$6 a month, Starter (the free plan is non-commercial)",
-      "setup": { "signup": "https://elevenlabs.io/pricing", "key": "ELEVENLABS_API_KEY" }
+      "setup": { "signup": "https://elevenlabs.io/pricing", "key": "ELEVENLABS_API_KEY", "mcp": { "transport": "http", "url": "https://api.elevenlabs.io/v1/mcp", "auth": "oauth" } }
     },
     "beat-map": {
       "label": "Beat map of a source track: phrases, beats, energy (produce from-reference --music)",

@@ -39,7 +39,7 @@ function film({ brand = 'saj', allow, approvals = [], raw } = {}) {
   }
   return { home, out: path.join(dir, '06-production') };
 }
-const SIGNED = [{ gate: 'script', version: 'V001', by: 'abdout' }];
+const SIGNED = ['script', 'look'].map((gate) => ({ gate, version: 'V001', by: 'abdout' }));
 
 test('starts, waits, and writes the clip with its real cost', async () => {
   const r = await go([started, running, finished, file], { args: ['--name', 's03'] });
@@ -64,6 +64,10 @@ test('no clip before the script is signed, and the version counts', async () => 
     assert.match(r.last.error, /^script: .*not signed.*produce approve saj-story-one-v001 --gate script/);
     assert.equal(r.calls.length, 0);
   }
+  // the look is judged on stills first: the script alone does not open the paid lane
+  const look = await go([started], film({ approvals: SIGNED.slice(0, 1) }));
+  assert.deepEqual([look.code, look.calls.length], [75, 0]);
+  assert.match(look.last.error, /^look: .*--gate look/);
   assert.equal((await go([started, finished, file], film({ approvals: SIGNED }))).code, 0);
 });
 
