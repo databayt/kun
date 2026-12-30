@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The opened-issue queue on this Mac (databayt/kun#630). No clock: it stays open and waits for the next issue. -->
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/abdout/.local/bin</string>
+	</dict>
+	<key>Label</key>
+	<string>com.databayt.issue-worker</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/opt/homebrew/bin/node</string>
+		<string>/Users/abdout/kun/.claude/scripts/dispatch/issue-worker.mjs</string>
+	</array>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>60</integer>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/abdout/.claude/logs/issue-worker.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/abdout/.claude/logs/issue-worker.log</string>
+	<key>WorkingDirectory</key>
+	<string>/Users/abdout/kun</string>
+</dict>
+</plist>
