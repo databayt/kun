@@ -178,6 +178,13 @@
       "$skipRegistration": true,
       "$skipRegistration_why": "It starts with the sajiyah folder through that repo's own .mcp.json, so other sessions do not carry its eight tools."
     },
+    "bevy": {
+      "command": "bevy_brp_mcp",
+      "args": [],
+      "description": "A running Bevy 0.20 game (natepiano/bevy_brp, MIT/Apache-2.0): launch it, press keys, mouse and gamepad, read and change its entities, take a screenshot. The /game skill's tool for 3D. The game needs the bevy_brp_extras plugin and Bevy's png feature.",
+      "$skipRegistration": true,
+      "$skipRegistration_why": "Staged 2026-12-30 (kun#625): the disk was full, so it is not installed or tried. With 20 GB free: `cargo install bevy_brp_mcp --version 0.24.1 --locked`, then add it to the .mcp.json of the repo that holds the 3D game, as the game lab does, so other sessions do not carry its tools."
+    },
     "filmcraft": {
       "command": "/Users/abdout/kun/.claude/scripts/filmcraft.sh",
       "args": [

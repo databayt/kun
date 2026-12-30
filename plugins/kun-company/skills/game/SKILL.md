@@ -37,6 +37,20 @@ The `game` MCP server (`sajiyah/.mcp.json`). Time stands still between calls; 60
 
 With no server: `cargo run -p lab -- play <game> <seed> "<log>" out.png` in `sajiyah/game`.
 
+## 3D: Bevy draws, the core decides
+
+Flat games stay on our own engine. A game that needs 3D uses Bevy 0.20 as its renderer, in its own crate beside `native`.
+
+- **The rules stay in `core`.** Bevy reads the state and draws it. Its physics, clock and random numbers never decide anything, so the lab, `replay` and `diff` still work.
+- **Pins:** `bevy = "=0.20.1"` with `bevy_remote` and `png`; `bevy_brp_extras = "=0.24.1"`. They move together. Rust 1.97.1 or later, for that crate only.
+- **The agent's hands:** the `bevy` server in `kun/.claude/mcp.json` (`bevy_brp_mcp`) launches the game, presses keys and takes a picture. It is staged: its note there says how to switch it on.
+- **`BrpExtrasPlugin` goes behind a `dev` feature.** It opens port 15702 with no password, so no build a person receives may carry it.
+- **Light:** the standard renderer. Solari, the ray tracer, runs on a Mac but has no denoiser there. Do not plan a look around it.
+- **On a page:** Bevy's own small example is 5 to 13 MB of wasm, against our 200 KB limit. A 3D game is a Mac app unless the owner accepts the weight.
+- **Before the first build:** 20 GB free (`disk.sh --free`), and close idle sessions; the Mac has 16 GB of memory.
+
+Not yet proven here: nothing 3D has been built on this lane (kun#625).
+
 ## Who does what
 
 Opus plans, judges what it felt like and reads the diff. A sonnet agent builds from a written brief that names the files, the

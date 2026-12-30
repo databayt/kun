@@ -51,6 +51,6 @@ pub trait Game {
 
 ## Do not
 
-- Bring an engine (Bevy, Godot) for a flat game: the build is far larger and frames are no longer the same everywhere. Look again for 3D.
+- Bring an engine (Bevy, Godot) for a flat game: the build is far larger and frames are no longer the same everywhere. For 3D, Bevy draws and `core` still decides: the `game` skill has the pins and the rules.
 - Draw Arabic with macroquad's own text: it breaks the letters.
 - Use macroquad on a page: its loader takes the page over and does not leave.
