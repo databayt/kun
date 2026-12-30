@@ -403,6 +403,6 @@ export function repoCwd(repo) {
   if (path.isAbsolute(repo)) return repo;
   const home = os.homedir();
   // Beside kun's own checkout too: that is where Kun clones a teammate's repos when they chose another folder.
-  for (const p of [path.join(home, repo), path.join(path.dirname(KUN_DIR), repo), path.join(home, "oss", repo), path.join(home, "Documents", repo)]) if (fs.existsSync(p)) return p;
+  for (const p of [path.join(home, repo), path.join(home, "Kun", "repos", repo), path.join(path.dirname(KUN_DIR), repo), path.join(home, "oss", repo), path.join(home, "Documents", repo)]) if (fs.existsSync(p)) return p;
   return null;
 }

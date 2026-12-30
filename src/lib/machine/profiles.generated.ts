@@ -28,6 +28,7 @@ export const MACHINE_PROFILES = [
     "catalog": "all",
     "engine": true,
     "salesRun": false,
+    "queueRun": false,
     "leadOf": [
       "ceo",
       "tech",
@@ -54,6 +55,7 @@ export const MACHINE_PROFILES = [
     "catalog": "profile",
     "engine": false,
     "salesRun": false,
+    "queueRun": false,
     "leadOf": [
       "ceo",
       "business",
@@ -82,6 +84,7 @@ export const MACHINE_PROFILES = [
     "catalog": "profile",
     "engine": false,
     "salesRun": true,
+    "queueRun": false,
     "leadOf": [
       "sales",
       "support",
@@ -108,6 +111,7 @@ export const MACHINE_PROFILES = [
     "catalog": "profile",
     "engine": false,
     "salesRun": false,
+    "queueRun": false,
     "leadOf": [
       "business",
       "campaigns",
@@ -130,6 +134,7 @@ export const MACHINE_PROFILES = [
     "catalog": "profile",
     "engine": false,
     "salesRun": false,
+    "queueRun": false,
     "leadOf": []
   },
   {
@@ -154,6 +159,7 @@ export const MACHINE_PROFILES = [
     "catalog": "profile",
     "engine": false,
     "salesRun": false,
+    "queueRun": true,
     "leadOf": [
       "marketing",
       "video",
@@ -180,6 +186,7 @@ export const MACHINE_PROFILES = [
     "catalog": "profile",
     "engine": false,
     "salesRun": false,
+    "queueRun": false,
     "leadOf": [
       "business"
     ]
@@ -213,6 +220,7 @@ export const MACHINE_PROFILES = [
     "catalog": "all",
     "engine": false,
     "salesRun": false,
+    "queueRun": false,
     "leadOf": [
       "rnd",
       "content",
@@ -238,6 +246,7 @@ export const MACHINE_PROFILES = [
     "catalog": "profile",
     "engine": false,
     "salesRun": false,
+    "queueRun": false,
     "leadOf": [
       "image"
     ]

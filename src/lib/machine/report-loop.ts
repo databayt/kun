@@ -12,14 +12,22 @@ const ROUTES: readonly [method: string, path: RegExp][] = [
   ["POST", /^(?:loop\/(?:pause|work)|claims(?:\/release)?|reports\/rp[0-9a-z]{10}\/decision)$/],
 ];
 
+// The opened-issue queue (kun#630) is another right: a computer that takes issues may not read what users reported.
+const QUEUE: typeof ROUTES = [
+  ["GET", /^issues$/],
+  ["POST", /^issues\/(?:next|state)$/],
+];
+
 export const canJudge = (p: Profile): boolean => p.departments.some((d) => DEPARTMENTS.includes(d));
 
 export const allowed = (method: string, path: string): boolean =>
   ROUTES.some(([m, re]) => m === method && re.test(path));
+const inQueue = (method: string, path: string): boolean =>
+  QUEUE.some(([m, re]) => m === method && re.test(path));
 
 /** Claims belong to one computer, so two computers of one person do not both hold a claim; the rest names the person, or "auto". */
 export function signed(path: string, body: Record<string, unknown>, who: Pick<MachineAuth, "login" | "machineId">): Record<string, unknown> {
-  if (path.startsWith("claims")) {
+  if (path.startsWith("claims") || path.startsWith("issues/")) {
     const id = who.machineId.replace(/[^A-Za-z0-9]/g, "").slice(-8);
     return { ...body, by: `${who.login.slice(0, 30)}-${id}` };
   }
@@ -38,11 +46,16 @@ export async function forward(
   send: typeof fetch = fetch,
 ): Promise<Response> {
   const path = segments.join("/");
-  if (!canJudge(who.profile)) return no("forbidden", 403);
-  if (!allowed(request.method, path)) return no("not_found", 404);
+  if (inQueue(request.method, path)) {
+    // everybody who judges reports sees the list; only a named computer takes from it
+    if (!who.profile.queueRun && !(request.method === "GET" && canJudge(who.profile))) return no("forbidden", 403);
+  } else {
+    if (!canJudge(who.profile)) return no("forbidden", 403);
+    if (!allowed(request.method, path)) return no("not_found", 404);
+  }
   if (!key) return no("not_configured", 503);
   const url = new URL(path, REPORT_SERVICE);
-  const init: RequestInit = { method: request.method, headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(20_000) };
+  const init: RequestInit = { method: request.method, headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(path === "issues/next" ? 40_000 : 20_000) }; // the service holds `next` open for up to 25 s
   if (request.method === "GET") {
     for (const [k, v] of new URL(request.url).searchParams) if (k === "after" || k === "waiting") url.searchParams.set(k, v);
   } else {

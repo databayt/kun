@@ -9,6 +9,9 @@ on:
     paths:
       - ".claude/scripts/dispatch/**"
       - ".claude/scripts/lib/credstore.ps1"
+      - ".claude/scripts/lib/claude-call.mjs"
+      - ".claude/scripts/lib/auto-run.mjs"
+      - ".claude/scripts/issue-worker.test.mjs"
       - ".claude/auto-issues.json"
       - ".github/workflows/dispatch-windows.yml"
   workflow_dispatch:
@@ -43,6 +46,23 @@ jobs:
 
       - name: Automatic issues, with a stand-in Claude
         run: node --test .claude/scripts/dispatch/mine.test.mjs
+
+      - name: The opened-issue queue's worker (databayt/kun#630)
+        if: ${{ !cancelled() }}
+        run: node --test .claude/scripts/issue-worker.test.mjs
+
+      # The same credential the Kun app writes, read back by the worker; and what `ready` says on a computer that has nothing.
+      - name: The worker reads this computer's own sign-in and says what is missing
+        if: ${{ !cancelled() }}
+        run: |
+          "ci-only-value" | powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/lib/credstore.ps1 set tester/KUN_MACHINE_TOKEN
+          $v = node --input-type=module -e "import { windowsSecret } from './.claude/scripts/dispatch/windows.mjs'; process.stdout.write(String(windowsSecret('tester/KUN_MACHINE_TOKEN')))"
+          if ($v -ne "ci-only-value") { throw "the token was not read back" }
+          $out = node .claude/scripts/dispatch/issue-worker.mjs ready | Out-String
+          Write-Host $out
+          if ($out -notmatch "ok\s+bash for the checks") { throw "bash was not found" }
+          if ($out -notmatch "MISSING signed in to GitHub") { throw "it did not say that GitHub is signed out" }
+          exit 0
 
       - name: Installer tests
         if: ${{ !cancelled() }}

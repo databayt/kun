@@ -12,6 +12,7 @@ import {
 } from "./lib.mjs";
 import { pick } from "./pool.mjs";
 import { mine } from "./mine.mjs";
+import { startQueue } from "./issue-worker.mjs";
 import { isMain, widenPath } from "./windows.mjs";
 
 const labelNames = (i) => (i.labels || []).map((l) => l.name || l);
@@ -94,12 +95,14 @@ function defaultSpawnLong(issue, stateDir) {
   spawn(process.execPath, [script, "run", String(issue.number), "--in", issue.repo || REPO], { detached: true, windowsHide: true, stdio: ["ignore", fd, fd], env: process.env }).unref();
 }
 
-export async function pass({ gh = realGh, exec = execAgent, installed, stateDir = STATE_DIR, log = console.log, spawnLong, repos, profile, mayRun = authorMayRun, picker = pick, own = mine } = {}) {
+export async function pass({ gh = realGh, exec = execAgent, installed, stateDir = STATE_DIR, log = console.log, spawnLong, repos, profile, mayRun = authorMayRun, picker = pick, own = mine, queue = startQueue } = {}) {
   const host = hostId();
   const me = login(gh);
   installed ||= installedAgents();
   const engine = loadEngine();
   try { picker?.({ gh, me, stateDir, log }); } catch (e) { log(`pool: ${e.message.split("\n")[0]}`); }
+  // The opened-issue queue is no clock's work: this pass only makes sure its worker is there.
+  try { queue?.({ me, engine, stateDir, log }); } catch (e) { log(`issue queue: ${e.message.split("\n")[0]}`); }
   const issues = [];
   for (const repo of repos || busRepos(engine, profile ?? loadProfile({ login: me }))) {
     try {

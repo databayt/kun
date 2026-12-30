@@ -129,6 +129,8 @@
     "verdict_marker": "<!-- kun:accept-verdict -->",
     "challenge_window_hours": 48,
     "score_from": "2026-12-06",
+    "receipt_authors": ["abdout", "moedck"],
+    "$receipt_authors": "GitHub logins whose computers may run the opened-issue queue (engine.json queue.workers, databayt/kun#630): their receipt that the check passed and a reviewer agreed is evidence. The verdict itself stays with verdict_authors.",
     "verdict_authors": ["abdout"],
     "$verdict_authors": "GitHub logins whose verdict comments count — the account the accept loop runs as. Anyone can type the marker; only these can mint a verdict."
   }

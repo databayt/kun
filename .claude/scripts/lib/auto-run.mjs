@@ -13,6 +13,7 @@ import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { bashOf } from "../dispatch/windows.mjs"
 
 export const TRIES = 2
 export const RECEIPT = "<!-- kun:receipt -->"
@@ -165,12 +166,12 @@ export function makeCopy(src, key, root = path.join(HOME, ".cache", "kun-auto"))
   must("git", ["-C", src, "fetch", "-q", "origin", "main"])
   const base = must("git", ["-C", src, "rev-parse", "FETCH_HEAD"]).trim()
   const url = must("git", ["-C", src, "remote", "get-url", "origin"]).trim()
-  must("git", ["clone", "-q", "--shared", "--no-checkout", src, dir])
+  must("git", ["clone", "-q", "-c", "core.longpaths=true", "--shared", "--no-checkout", src, dir])
   must("git", ["-C", dir, "checkout", "-q", "-B", "main", base])
   must("git", ["-C", dir, "remote", "set-url", "origin", url])
   must("git", ["-C", dir, "remote", "set-url", "--push", "origin", "no-push://the-engine-lands-it"])
   const modules = path.join(src, "node_modules")
-  if (fs.existsSync(modules) && !fs.existsSync(path.join(dir, "node_modules"))) fs.symlinkSync(modules, path.join(dir, "node_modules"))
+  if (fs.existsSync(modules) && !fs.existsSync(path.join(dir, "node_modules"))) fs.symlinkSync(modules, path.join(dir, "node_modules"), "junction") // a plain link on the Mac; Windows allows a junction without admin rights
   fs.appendFileSync(path.join(dir, ".git/info/exclude"), "\n/node_modules\n*.tsbuildinfo\n")
   return { dir, base, src, remove: () => fs.rmSync(dir, { recursive: true, force: true }) }
 }
@@ -189,6 +190,9 @@ export function patchOf(c, file) {
 export function runCheck(cmd, dir, minutes = 15) {
   const env = { ...process.env, CI: "1" }
   delete env.KUN_MANDATE
-  const r = run("bash", ["-c", cmd], { cwd: dir, timeout: minutes * 60000, env, stdio: ["ignore", "pipe", "pipe"] })
+  delete env.NODE_TEST_CONTEXT // a check that is itself a node test run, started from one
+  const bash = bashOf()
+  if (!bash) return { ok: false, out: "Git Bash was not found on this computer, so the check cannot run" }
+  const r = run(bash, ["-c", cmd], { cwd: dir, timeout: minutes * 60000, env, stdio: ["ignore", "pipe", "pipe"] })
   return { ok: r.status === 0, out: `${r.stdout ?? ""}${r.stderr ?? ""}${r.error?.code === "ETIMEDOUT" ? `\nstopped after ${minutes} minutes` : ""}`.slice(-6000) }
 }

@@ -36,6 +36,15 @@ export function findWindows(bin, env = process.env, exists = isFile) {
   return null;
 }
 
+/** Git's bash. A bare `bash` on Windows can be the Linux subsystem's, which sees neither the folder nor node. */
+export function bashOf(env = process.env, platform = process.platform, exists = isFile) {
+  if (platform !== "win32") return "bash";
+  const p = path.win32;
+  const git = findWindows("git", env, exists);
+  const roots = [git && p.dirname(p.dirname(git)), p.join(env.ProgramFiles || "C:\\Program Files", "Git"), env.LOCALAPPDATA && p.join(env.LOCALAPPDATA, "Programs", "Git")].filter(Boolean);
+  return roots.map((r) => p.join(r, "bin", "bash.exe")).find((f) => exists(f)) || null;
+}
+
 /** How to start it without a shell. node refuses a .cmd, so npm's shim becomes the program it wraps; null = cannot. */
 export function startOf(file, { node = process.execPath, read = (f) => fs.readFileSync(f, "utf8"), exists = isFile } = {}) {
   if (!/\.cmd$/i.test(file)) return { cmd: file, args: [] };
@@ -58,7 +67,7 @@ export function killTree(child, { platform = process.platform, run = spawnSync }
 
 /** A key Kun saved in the Windows credential store, or null. Never printed. */
 export function windowsSecret(name, { platform = process.platform, run = execFileSync } = {}) {
-  if (platform !== "win32" || !/^[A-Z0-9_]+$/.test(name)) return null;
+  if (platform !== "win32" || !/^(?:[A-Za-z0-9_-]{1,39}\/)?[A-Z0-9_]+$/.test(name)) return null; // a machine token is kept as <login>/NAME
   const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "lib", "credstore.ps1");
   try {
     return String(run("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "get", name], { encoding: "utf8", windowsHide: true, timeout: 30_000, stdio: ["ignore", "pipe", "ignore"] })).trim() || null;

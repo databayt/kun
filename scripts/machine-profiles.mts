@@ -27,6 +27,8 @@ const machines = readdirSync(join(root, "machines"))
     engine: m.access?.host === true,
     // May run school outreach from this computer (claims, lease, shared documents). The engine Mac always may.
     salesRun: m.access?.sales === "run",
+    // Takes issues from the opened-issue queue (kun#630) through this site.
+    queueRun: m.access?.queue === "run",
     leadOf: leadOf(m.login),
   }));
 // Every lead in team.json, registered statically or not: self-registered machines resolve leadOf from this map.

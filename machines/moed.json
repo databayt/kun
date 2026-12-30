@@ -22,7 +22,8 @@
     "code": "read",
     "workspace": "write",
     "catalog": "profile",
-    "engine": false
+    "engine": false,
+    "queue": "run"
   },
   "secrets": [
     "TWENTY_API_KEY",

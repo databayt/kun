@@ -19,6 +19,8 @@ export interface Profile {
   engine?: boolean;
   /** May run outreach (machines/<login>.json access.sales: "run"). */
   salesRun?: boolean;
+  /** May take issues from the opened-issue queue (machines/<login>.json access.queue: "run"). */
+  queueRun?: boolean;
   /** Departments this login leads (departments/team.json lead_of): may accept or reject their brain proposals. */
   leadOf?: string[];
 }
@@ -42,6 +44,7 @@ export function allProfiles(): Profile[] {
     catalog: p.catalog,
     engine: p.engine,
     salesRun: p.salesRun,
+    queueRun: p.queueRun,
     leadOf: [...p.leadOf],
   }));
 }

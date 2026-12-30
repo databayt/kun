@@ -281,6 +281,8 @@
   "repo": "databayt/kun",
   "label": "queue",
   "approver": "abdout",
+  "workers": ["abdout", "moedck"],
+  "$workers": "GitHub logins whose computer may take an opened issue and land it on main (dispatch/issue-worker.mjs, databayt/kun#630; the owner chose on 2026-12-30 that the laptop pushes itself). The computer also needs push access to the repo, which it checks before it asks. Add the login to issues.json accept.receipt_authors too.",
   "auto": true,
   "daily_cap": 5,
   "daily_cap_auto": 12,

@@ -57,6 +57,18 @@ describe("the report loop through kun", () => {
     expect(String(a.sent?.body?.by)).toMatch(/^[A-Za-z0-9-]{1,39}$/);
   });
 
+  it("gives the issue queue to a named computer only, signed with that computer", async () => {
+    const moed = { ...who(["sales"]), login: "moedck", profile: { ...who(["sales"]).profile, queueRun: true } };
+    expect((await call("POST", "issues/next", { by: "abdout", wait: 20 }, { who: moed })).sent?.body).toEqual({ by: "moedck-12345678", wait: 20 });
+    expect((await call("POST", "issues/state", { repo: "kun", number: 7, by: "x", state: "done" }, { who: moed })).sent?.body?.by).toBe("moedck-12345678");
+    expect((await call("GET", "issues", undefined, { who: moed })).status).toBe(200);
+    expect((await call("GET", "queue", undefined, { who: moed })).status).toBe(403);
+    expect((await call("GET", "issues")).status).toBe(200);
+    expect((await call("POST", "issues/next", { by: "x" })).status).toBe(403);
+    expect((await call("GET", "issues", undefined, { who: who(["sales"]) })).status).toBe(403);
+    for (const w of [moed, who()]) expect([403, 404]).toContain((await call("POST", "issues/config", { on: false }, { who: w })).status);
+  });
+
   it("answers a bad body, a missing key and a refused key without a 401", async () => {
     expect((await call("POST", "claims", "not json")).status).toBe(400);
     expect((await call("POST", "claims", "[]")).status).toBe(400);

@@ -140,9 +140,13 @@ export const notify = (title, body) =>
 
 // This machine has the judge's key and asks the service, or it has only its own sign-in and asks through kun (the app hands both over
 // in the environment).
-const BASE = () => process.env.KUN_REPORTS_BASE || SERVICE;
-const API = () => (process.env.KUN_REPORTS_BASE ? "/" : "/v1/");
-const judgeKey = () => process.env.KUN_REPORTS_TOKEN || tryRun("security", ["find-generic-password", "-s", "report-judge-key", "-w"]).stdout.trim();
+let own = null;
+/** A computer without the judge key that reads its own machine token. Kept in this process: never in the environment a model's run gets. */
+export const signIn = (base, token) => { own = { base, token }; };
+const PROXY = () => own?.base || process.env.KUN_REPORTS_BASE;
+const BASE = () => PROXY() || SERVICE;
+const API = () => (PROXY() ? "/" : "/v1/");
+const judgeKey = () => own?.token || process.env.KUN_REPORTS_TOKEN || tryRun("security", ["find-generic-password", "-s", "report-judge-key", "-w"]).stdout.trim();
 const headers = () => ({ authorization: `Bearer ${judgeKey()}`, "content-type": "application/json" });
 export async function service(pathname, body, ms = 20_000) {
   const r = await fetch(BASE() + pathname.replace(/^\/v1\//, API()), {

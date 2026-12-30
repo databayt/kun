@@ -93,6 +93,9 @@ import { bodyFp, fpOf } from "./lib/fingerprint.mjs";
 import { runWhy } from "./lib/run-why.mjs";
 import { compileIssue, latestPrompt, promptText } from "./prompt.mjs";
 import { loadTools, paidReady, pickTool, together, toolRule, toolsLine } from "./lib/plan-tools.mjs";
+import { claudeCall } from "./lib/claude-call.mjs";
+import { repoCwd } from "./dispatch/lib.mjs";
+import { widenPath } from "./dispatch/windows.mjs";
 import { diffOf, finishAuto, makeCopy, patchOf, runCheck, tickAll } from "./lib/auto-run.mjs";
 
 const HOME = os.homedir();
@@ -200,7 +203,8 @@ export function contract(note, mandate, copy = false) {
 
 function repoDir(id) {
   const idx = readJSON(path.join(HOME, ".claude/kun-index.json"), {});
-  return idx?.repos?.[id]?.path || null;
+  // a teammate's computer has no index: kun is this checkout, the rest is where the Kun app cloned it
+  return idx?.repos?.[id]?.path || (process.platform === "win32" ? (id === "kun" ? KUN : repoCwd(id)) : null);
 }
 
 export function runTask(opts, task) {
@@ -222,16 +226,17 @@ export function runTask(opts, task) {
   // auto: ordinary build work goes through unprompted and the classifier stops the risky
   // rest — the same mode kun's other loops run in. The notes folder is added so the run can
   // write its progress note outside the repo.
-  const args = ["-p", prompt, "--output-format", "json", "--max-turns", turns, "--permission-mode", opts.mode || "auto", "--add-dir", path.dirname(note)];
-  const env = { ...process.env, KUN_JOB: job, KUN_LANE: lane, KUN_MANDATE: "1", ...(opts.full ? { KUN_LEAN: "0" } : {}) };
+  const call = claudeCall({ prompt, json: true, turns, minutes, mode: opts.mode, dirs: [path.dirname(note)], job, lane, env: opts.full ? { KUN_LEAN: "0" } : {} }, { engine: e });
+  const env = call.env;
   // runner d: the same wrapper and ledger, but the binary underneath is the DeepSeek lane
   if (opts.runner === "d") env.KUN_CLAUDE_REAL = path.join(HOME, ".claude/bin/kun-d.sh");
   if (opts.dry) {
     return { ok: true, dry: true, job, lane, model: row.model, effort: row.effort, dir, note, turns, minutes, prompt };
   }
-  if (!fs.existsSync(WRAPPER)) return { ok: false, error: `${tilde(WRAPPER)} is not installed — run kun's setup.sh` };
+  if (call.cmd === WRAPPER && !fs.existsSync(WRAPPER)) return { ok: false, error: `${tilde(WRAPPER)} is not installed — run kun's setup.sh` };
   const t0 = Date.now();
-  const r = sh(WRAPPER, args, { cwd: dir, env, timeout: minutes * 60000 });
+  const r = sh(call.cmd, call.args, { cwd: dir, env, timeout: call.timeout, input: call.input });
+  r.timedOut ||= r.code === 124;
   let out = null;
   try {
     out = JSON.parse(r.out);
@@ -474,7 +479,8 @@ async function runAuto(be, issue, d) {
       diff: diffOf,
       comments: () => be.comments(issue.number, issue.repo).filter((c) => (c.at || "") >= from).map((c) => c.body).join("\n---\n"),
       review: (prompt, dir) => {
-        const r = sh(WRAPPER, ["-p", prompt, "--model", "opus", "--tools", "Read,Grep,Glob", "--strict-mcp-config", "--max-turns", "25"], { cwd: dir, timeout: 15 * 60000, env: { ...process.env, KUN_JOB: `review:${d.repo}#${issue.number}`, KUN_LANE: "judge", KUN_MANDATE: "1" } });
+        const c = claudeCall({ prompt, model: "opus", readOnly: true, turns: 25, minutes: 15, job: `review:${d.repo}#${issue.number}`, lane: "judge" }, { engine: e });
+        const r = sh(c.cmd, c.args, { cwd: dir, timeout: c.timeout, env: c.env, input: c.input });
         return { later: later(r), answer: r.ok ? lastJson(r.out) : null };
       },
       land: (c, message) => { patchOf(c, patch); const sha = land(src, patch, message); fs.rmSync(patch, { force: true }); return sha; },
@@ -528,7 +534,7 @@ function reportAuto(be, issue, rp, r) {
     be.act("comment", n, publicText(r.receipt, r.plainReceipt) + run, rp);
   } else {
     const head = `Gabriel: ${r.state === "person" ? "a person is needed" : "not finished"}`;
-    const kept = r.patch ? `\nThe work is kept on this Mac: \`${tilde(r.patch)}\`` : "";
+    const kept = r.patch ? `\nThe work is kept on the computer that ran it (${os.hostname().split(".")[0]}): \`${tilde(r.patch)}\`` : "";
     be.act("comment", n, publicText(`${head} — ${r.why}.`, `${head}. The reason holds private text, so it is only in this Mac's log.`) + kept + run, rp);
   }
   if (r.state === "failed") lab("queue:failed");
@@ -652,6 +658,7 @@ export function admit(issue, pol, { autoRan = 0, stopped = null } = {}) {
   return kept ? { state: "asks", why: `only you do this: ${kept.rule}` } : null;
 }
 async function runOne(ref) {
+  widenPath();
   const m = /^([a-z0-9][a-z0-9.-]*)#(\d+)$/i.exec(ref || "");
   if (!m) die("usage: gabriel queue run <repo>#<n>");
   const pol = policy();

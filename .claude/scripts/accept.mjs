@@ -131,7 +131,7 @@ export function evaluate(f, tx = tax()) {
     add("ci", ci === "success" || ci === "none", ci === "success" ? "CI is green on the latest referencing commit" : ci === "none" ? "no CI is configured for the latest referencing commit (passes, noted)" : `CI is ${ci} on the latest referencing commit`);
   }
   if (auto) {
-    const proved = (f.comments || []).some((c) => (tx.accept?.verdict_authors || []).includes(c.user?.login) && isProvedReceipt(c.body));
+    const proved = (f.comments || []).some((c) => (tx.accept?.receipt_authors || tx.accept?.verdict_authors || []).includes(c.user?.login) && isProvedReceipt(c.body));
     add("review", proved, proved ? "the task's check passed and a separate reviewer agreed" : "no engine receipt says that the check passed and a separate reviewer agreed: a person closes this one");
   }
   const rate = labels.find((l) => l.startsWith(lg.rate_prefix || "rate:") || l.startsWith("cu:"));
@@ -387,6 +387,8 @@ async function test() {
   const autoIssue = (login, body) => ({ ...good, labels: [...good.labels, "queue", "auto"], comments: [{ body, user: { login } }] });
   ok("an automatic task passes on the engine's receipt", evaluate(autoIssue("abdout", proof), tq).pass);
   ok("and holds on nothing, on a stranger's receipt, on one with no check", !evaluate(autoIssue("abdout", "done"), tq).pass && !evaluate(autoIssue("eve", proof), tq).pass && !evaluate(autoIssue("abdout", proof.replace("check=pass", "check=none")), tq).pass);
+  const tw = { ...tq, accept: { ...tq.accept, receipt_authors: ["abdout", "moedck"] } };
+  ok("a queue computer's receipt counts, and still not a stranger's", evaluate(autoIssue("moedck", proof), tw).pass && !evaluate(autoIssue("moedck", proof), tq).pass && !evaluate(autoIssue("eve", proof), tw).pass);
   ok("a queue issue without auto, or an automatic container, is still skipped", !!evaluate({ ...good, labels: [...good.labels, "queue"] }, tq).skip && !!evaluate({ ...good, labels: [...good.labels, "auto", "standing"] }, tq).skip);
   ok("a standing issue is skipped even with a rate label", /standing/.test(evaluate({ ...good, labels: [...good.labels, "standing"] }, tx).skip || ""));
   ok("a challenge label is skipped", /challenge/.test(evaluate({ ...good, labels: [...good.labels, "challenge"] }, tx).skip));
