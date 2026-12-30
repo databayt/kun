@@ -143,10 +143,33 @@ echo "<prompt>" | node scripts/clip.mjs --model wan --seconds 5 --ratio 9:16 --f
 
 Prices are the list prices of 2026-12-30, before the 5.5% card fee.
 
+A whole film, from its shot list, is one command. Without `--yes true` it only says the price.
+
+```bash
+node scripts/clips.mjs <film ID>
+node scripts/clips.mjs <film ID> --yes true
+```
+
+It makes the scenes whose source is `ai`. A picture named after the scene in `05-assets/generated-video` is the frame the clip opens on. Run it again after a stop: what is made stays, what was started is resumed, and only what is missing is ordered.
+
 - **The script comes first.** A film makes no clip until its script is signed.
 - **The brand decides.** A brand with a renderer list must name `clip-wan`, `clip-hailuo` or `clip-veo`. A yes to pictures is not a yes to clips.
 - **Nothing is paid twice.** The clip's ticket is kept in a small file beside it. If the computer sleeps, run `--resume` on that file.
 - **A clip is illustrative.** It never shows the product, and text is laid over it in the edit.
+
+## The ElevenLabs voice
+
+It costs $6 a month on the Starter plan. A person picks the voice by ear, once per brand, and no other voice stands in for it.
+
+```bash
+node .claude/scripts/video-tools.mjs setup elevenlabs
+V="node .claude/skills/edit/scripts/media/voice.mjs"
+$V library --out ~/media/sajiyah/voices --gender female
+$V pick sajiyah --id <voice id> --owner <owner id> --name "<name>" --by <login>
+$V gen lines.json --brand sajiyah --out <film>/07-audio/voiceover
+```
+
+A line is bought once and kept. Each line is then heard by Whisper and compared with the script, as with every voice here. Sajiyah is read by its picked voice or not at all.
 
 ## Banned
 

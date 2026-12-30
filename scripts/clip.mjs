@@ -172,7 +172,11 @@ export async function run(argv, { env = process.env, fetch: send = fetch, stdin 
     await sleep(EVERY_MS);
   }
   const cost = state.costMicroUsd === undefined ? {} : { costUsd: state.costMicroUsd / 1e6 };
-  if (state.state === 'failed') return bad(`failed: ${WHY.failed}`, cost);
+  if (state.state === 'failed') {
+    // Marked, so a film's run orders this shot anew and does not wait on it again.
+    fs.writeFileSync(note, `${JSON.stringify({ ...job, ...cost, failed: true }, null, 2)}\n`);
+    return bad(`failed: ${WHY.failed}`, cost);
+  }
   try {
     const res = await ask(`${at}&file=1`, { signal: AbortSignal.timeout(280_000) });
     const bytes = Buffer.from(await res.arrayBuffer());

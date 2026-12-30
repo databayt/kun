@@ -405,7 +405,7 @@
       "lane": "script",
       "paid": true,
       "price": "$6 a month, Starter (the free plan is non-commercial)",
-      "setup": { "signup": "https://elevenlabs.io/pricing", "mcp": { "transport": "http", "url": "https://api.elevenlabs.io/v1/mcp", "auth": "oauth" } }
+      "setup": { "signup": "https://elevenlabs.io/pricing", "key": "ELEVENLABS_API_KEY" }
     },
     "beat-map": {
       "label": "Beat map of a source track: phrases, beats, energy (produce from-reference --music)",

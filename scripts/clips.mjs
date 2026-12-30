@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+/**
+ * clips — every AI shot of one film, from its shot list, in one command.
+ *
+ *   node ~/kun/scripts/clips.mjs <film ID> [--model wan]                 what it would make and what it costs; sends nothing
+ *   node ~/kun/scripts/clips.mjs <film ID> [--model wan] --yes true      make them, three at a time
+ *   … --only s01-hook,s04-desk     just these scenes     … --fine true     1080p, for the final
+ *
+ * A scene of 04-storyboard/shot-list.json is made when its source is `ai`; its prompt is `source.ref`. The clip goes to
+ * 05-assets/generated-video/<scene>-….mp4. A picture named <scene>.png (or .jpg, .webp) in that folder is the frame it opens on.
+ * Run it again at any time: a scene that has a clip is left alone, one still being made is resumed, one that failed is made anew.
+ * To make a scene again, move its clip out of the folder first.
+ * The script gate, the brand's kit and the team's $25 a month are clip.mjs's and the Hub's; the first no stops the rest.
+ * The last line is one JSON. Exit 0 all there (or the price) · 1 something failed · 75 a no, or some are still being made.
+ */
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { pathToFileURL } from 'url';
+import { PRICES, priceUsd, run as clip } from './clip.mjs';
+
+/** What each model can be asked for (src/lib/machine/clip.ts → CLIPS). */
+const SECONDS = { wan: [2, 30], hailuo: [5, 15], veo: [4, 6, 8] };
+const AT_ONCE = 3;
+
+/** The shortest clip that covers the scene (the edit trims it), or null when the scene is too long for the model. */
+export function secondsFor(model, wanted) {
+  const need = Math.ceil(wanted);
+  if (model === 'veo') return SECONDS.veo.find((s) => s >= need) ?? null;
+  const [least, most] = SECONDS[model];
+  return need > most ? null : Math.max(least, need);
+}
+
+/** One row per AI scene: what is there already, and what a new clip would cost. */
+export function plan(scenes, files, { model, fine, only }) {
+  const rows = scenes.filter((s) => s.source?.type === 'ai' && (!only || only.includes(s.id)));
+  return rows.map((s) => {
+    const mine = files.filter((f) => f.name.startsWith(`${s.id}-`) && /^\d+\.(mp4|json)$/.test(f.name.slice(s.id.length + 1)));
+    const made = mine.filter((f) => f.name.endsWith('.mp4')).map((f) => f.name).sort().at(-1);
+    if (made) return { id: s.id, state: 'made', file: made, usd: 0 };
+    const open = mine.filter((f) => f.name.endsWith('.json') && f.job?.ticket && !f.job.failed).map((f) => f.name).sort().at(-1);
+    if (open) return { id: s.id, state: 'started', file: open, usd: 0 };
+    if (s.productClaim) return { id: s.id, state: 'refused', why: 'it says what the product does: record the real screen', usd: 0 };
+    if (!/^[\w-]{1,60}$/.test(s.id)) return { id: s.id, state: 'refused', why: 'its id is not letters, digits, - and _', usd: 0 };
+    const prompt = String(s.source.ref ?? '').trim();
+    if (prompt.length < 40) return { id: s.id, state: 'refused', why: 'source.ref is not a prompt yet', usd: 0 };
+    const seconds = secondsFor(model, s.durationS);
+    if (seconds === null) return { id: s.id, state: 'refused', why: `${s.durationS} s is too long for ${model}: split the scene`, usd: 0 };
+    const first = ['png', 'jpg', 'jpeg', 'webp'].map((e) => `${s.id}.${e}`).find((n) => files.some((f) => f.name === n));
+    return { id: s.id, state: 'new', seconds, prompt, first, usd: priceUsd({ model, seconds, fine }) };
+  });
+}
+
+export async function run(argv, { print = (s) => console.log(s), home = os.homedir(), one = clip } = {}) {
+  const [id, ...rest] = argv;
+  const a = { model: 'wan' };
+  for (let i = 0; i < rest.length; i += 2) {
+    if (!['--model', '--yes', '--only', '--fine'].includes(rest[i]) || rest[i + 1] === undefined) return print(JSON.stringify({ ok: false, error: `bad argument ${rest[i]}` })), 1;
+    a[rest[i].slice(2)] = rest[i + 1];
+  }
+  const stop = (error) => (print(JSON.stringify({ ok: false, error })), 1);
+  if (!id || !/^[\w-]+$/.test(id)) return stop('usage: clips.mjs <film ID> [--model wan] [--only a,b] [--fine true] [--yes true]');
+  if (!PRICES[a.model]) return stop(`--model is one of ${Object.keys(PRICES).join(', ')}`);
+  if (a.fine && PRICES[a.model].fine === null) return stop(`${a.model} does not offer 1080p`);
+  const film = path.join(home, 'media', '_projects', id);
+  const out = path.join(film, '05-assets', 'generated-video');
+  let project, shots;
+  let request = {};
+  try {
+    project = JSON.parse(fs.readFileSync(path.join(film, 'project.json'), 'utf8'));
+    const asked = path.join(film, '01-brief', 'request.json');
+    if (fs.existsSync(asked)) request = JSON.parse(fs.readFileSync(asked, 'utf8'));
+    shots = JSON.parse(fs.readFileSync(path.join(film, '04-storyboard', 'shot-list.json'), 'utf8'));
+  } catch (e) {
+    return stop(e.message);
+  }
+  // The ledger's order (produce.mjs → formatOf), then the shot list's own line. Never guessed: a wrong shape is paid for.
+  const ratio = request.ratio ?? project.laneDefaults?.ratio ?? /\b\d+:\d+\b/.exec(shots.format ?? '')?.[0];
+  if (!ratio) return stop(`the shape of ${id} is not set: produce set ${id} ratio 9:16`);
+  const files = fs.existsSync(out)
+    ? fs.readdirSync(out).map((name) => ({ name, job: name.endsWith('.json') ? JSON.parse(fs.readFileSync(path.join(out, name), 'utf8')) : null }))
+    : [];
+  const rows = plan(shots.scenes ?? [], files, { model: a.model, fine: a.fine, only: a.only?.split(',') });
+  const listUsd = Math.round(rows.reduce((n, r) => n + r.usd, 0) * 1000) / 1000;
+  for (const r of rows) print(`${r.id.padEnd(22)} ${r.state.padEnd(8)} ${r.seconds ? `${r.seconds} s  $${r.usd.toFixed(2)}${r.first ? '  opens on its still' : ''}` : (r.why ?? r.file)}`);
+  if (a.yes !== 'true') return print(JSON.stringify({ ok: true, film: id, model: a.model, ratio, new: rows.filter((r) => r.state === 'new').length, listUsd, made: false })), 0;
+
+  const todo = rows.filter((r) => r.state === 'new' || r.state === 'started');
+  const results = [];
+  let refused = null;
+  await Promise.all(
+    Array.from({ length: AT_ONCE }, async () => {
+      for (let r = todo.shift(); r; r = todo.shift()) {
+        if (refused && r.state === 'new') {
+          results.push({ id: r.id, ok: false, error: `not ordered: ${refused}` });
+          continue;
+        }
+        let said = null;
+        const args = r.state === 'started' ? ['--resume', path.join(out, r.file)] : ['--model', a.model, '--seconds', String(r.seconds), '--ratio', ratio, '--out', out, '--name', r.id, ...(a.fine ? ['--fine', 'true'] : []), ...(r.first ? ['--first', path.join(out, r.first)] : [])];
+        const code = await one(args, { home, stdin: () => r.prompt, print: (s) => (said = JSON.parse(s)) }).catch((e) => ((said = { ok: false, error: e.message }), 1));
+        if (code === 75 && !said.resume) refused = said.error;
+        results.push({ id: r.id, ...said });
+        print(`${r.id.padEnd(22)} ${said.ok ? `made  $${(said.costUsd ?? 0).toFixed(2)}` : said.error}`);
+      }
+    }),
+  );
+  const costUsd = Math.round(results.reduce((n, r) => n + (r.costUsd ?? 0), 0) * 1000) / 1000;
+  const bad = results.filter((r) => !r.ok);
+  const left = rows.filter((r) => r.state === 'refused');
+  print(JSON.stringify({ ok: !bad.length && !left.length, film: id, model: a.model, costUsd, clips: results, refused: left.map(({ id: scene, why }) => ({ id: scene, why })) }));
+  return bad.some((r) => refused || r.resume) ? 75 : bad.length || left.length ? 1 : 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  run(process.argv.slice(2)).then((c) => (process.exitCode = c));
+}
