@@ -41,6 +41,11 @@ class Later extends Error {}
 export const clean = (s, max = 60) =>
   String(s ?? "").replace(/[^\p{L}\p{N} ,.'()/-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, max).replace(/[\s.,]+$/, "");
 
+/** What the reporter is told once a fix is on main. A night is only promised while the nightly release is on. */
+export const landedText = (shipOn) => shipOn === true
+  ? "Reproduced with a failing test and fixed. It goes live with the next nightly release.\nأُعيد إنتاج المشكلة وأُصلحت، وتُنشر مع إصدار الليلة القادمة."
+  : "Reproduced with a failing test and fixed. It is not live yet: it waits for the next release.\nأُعيد إنتاج المشكلة وأُصلحت، لكنها لم تُنشر بعد، وهي بانتظار الإصدار القادم.";
+
 /** The last JSON object in a model's answer, or null. */
 export function lastJson(text) {
   for (let i = text.lastIndexOf("{"); i >= 0; i = text.lastIndexOf("{", i - 1)) {
@@ -345,7 +350,7 @@ export async function fixOne(repo, n, { dry = false, words = null, ref = null } 
     fs.rmSync(patch, { force: true });
     await log("tonight", clean(found.why, 300), { commit, summary: clean(said.summary) });
     lib.labels(repo, n, [], ["needs-human"]);
-    lib.comment(repo, n, "Reproduced with a failing test and fixed. It goes live with the next nightly release.\nأُعيد إنتاج المشكلة وأُصلحت، وتُنشر مع إصدار الليلة القادمة.");
+    lib.comment(repo, n, landedText(cfg.ship?.enabled));
     return "tonight";
   } catch (e) {
     if (e instanceof Later) { console.log(`${repo}#${n} later: ${e.message}`); if (!dry) await lib.setWork(repo, n, { stage: "investigating", why: `Waiting: ${e.message}`, tries: tries - 1 }); return "later"; }

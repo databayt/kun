@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { byUrgency, clean, cramped, free, handled, land, lastJson, newFailures, remembered, startable, wholeFiles } from "./fix.mjs";
+import { byUrgency, clean, cramped, free, handled, land, landedText, lastJson, newFailures, remembered, startable, wholeFiles } from "./fix.mjs";
 import { inScope } from "./lib.mjs";
 
 test("a model's words are one clean short line before they are printed", () => {
@@ -119,4 +119,9 @@ test("the reviewer gets the changed files in full, and a cut one says so", () =>
     assert.match(out, /x{20}\n\[cut here: the file goes on\]/);
     assert.ok(!out.includes("gone.ts"), "a deleted file has no text to show");
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test("a reporter is promised a night only while the nightly release is on", () => {
+  assert.match(landedText(true), /next nightly release[\s\S]*الليلة القادمة/);
+  for (const off of [false, undefined]) { assert.doesNotMatch(landedText(off), /nightly|الليلة/); assert.match(landedText(off), /not live yet[\s\S]*لم تُنشر بعد/); }
 });
