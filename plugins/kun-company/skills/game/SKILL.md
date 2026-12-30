@@ -44,7 +44,7 @@ the lock file and profiles the lab and the page use. The first one is `sajiyah/g
 
 - **The rules stay in `core`.** Bevy reads the state and draws it. Its physics, clock and random numbers never decide anything, so the lab, `replay` and `diff` still work.
 - **Pins:** `bevy = "=0.20.1"` with `bevy_remote` and `png`; `bevy_brp_extras = "=0.24.1"`. They move together. Rust 1.97.1 or later, for that crate only.
-- **The agent's hands:** the `bevy` server in `kun/.claude/mcp.json` (`bevy_brp_mcp`) launches the game, presses keys and takes a picture. It is staged: its note there says how to switch it on.
+- **The agent's hands:** the `bevy` server (`bevy_brp_mcp`) starts with the sajiyah folder. Run the game with `--features dev -- unseen <room>`, press with `brp_extras_send_keys`, look with `brp_extras_screenshot` and the camera's id, and read state, hash and log from `village3d::play::Told`. A new computer needs `cargo install bevy_brp_mcp --version 0.24.1 --locked` first.
 - **`BrpExtrasPlugin` goes behind a `dev` feature.** It opens port 15702 with no password, so no build a person receives may carry it.
 - **Light:** the standard renderer. Solari, the ray tracer, runs on a Mac but has no denoiser there. Do not plan a look around it.
 - **On a page:** Bevy's own small example is 5 to 13 MB of wasm, against our 200 KB limit. A 3D game is a Mac app unless the owner accepts the weight.
@@ -52,8 +52,8 @@ the lock file and profiles the lab and the page use. The first one is `sajiyah/g
 - **Prove it with a log:** `village3d play <room> <seed> "<log>" out.png` must say the same hash as `lab play` with the same words.
 - **Draw logs with no window.** It works with the screen locked and nothing jumps on it. A screenshot must ask for the camera's own target, `scale_factor` included, or it comes out black; wait until no pipeline is waiting, not for some frames.
 
-Proven 2026-12-30: a whole recorded game ends in the same hash in the lab and under Bevy. Not yet: a round played by an agent through
-`bevy_brp_mcp`, and any round played by a person (kun#625).
+Proven 2026-12-30: a whole recorded game ends in the same hash in the lab and under Bevy. A fresh agent with only these tools lit all three
+houses of room 1, and its live game replayed to the same hash in the lab. Not yet played by a person (kun#625).
 
 ## Who does what
 
