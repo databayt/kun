@@ -1093,6 +1093,8 @@ export const talkRequestSchema = z.object({
   /** The last messages of the chat open on screen, oldest first. The app sends them only from a chat that is not
    *  private; the server cannot know. The block keeps the last TALK_CHAT_MAX and cuts each to TALK_CHAT_TEXT_MAX. */
   chat: place(z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(20_000) })).max(50)),
+  /** Kun may use this person's computer right now (kun#632): the app sends true only while the switch is on and it can be stopped. */
+  computer: place(z.literal(true)),
 });
 export type TalkRequest = z.infer<typeof talkRequestSchema>;
 
@@ -1142,6 +1144,8 @@ export interface TalkTiming {
 export type TalkEvent =
   | { type: "delta"; text: string }
   | { type: "handoff"; dept: Department; text: string }
+  /** The person asked for something on their own computer. No text: the app acts on the words it heard, never on the model's. */
+  | { type: "computer" }
   | TalkTiming
   | { type: "done" }
   | { type: "error"; reason: TalkErrorReason };

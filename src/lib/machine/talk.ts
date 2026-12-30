@@ -87,6 +87,23 @@ export const HANDOFF_TOOL = {
   },
 } as const;
 
+/**
+ * Offered only when the app says it can use the computer now (kun#632). It takes no arguments on purpose: this model has read the
+ * chat, the notes and the brief, and none of their words may reach the person's mouse. The app acts on what the person said.
+ */
+export const COMPUTER_TOOL = {
+  name: "computer",
+  description:
+    "Have Kun do what the person just asked on their own computer: open, find, read, click, type or change something in an app, a file or a web page.",
+  input_schema: { type: "object", properties: {} },
+} as const;
+
+export const COMPUTER_RULE = [
+  "You can use this person's computer. When this message asks for something to be done or looked at in an app, a window, a file or a web page on it (open Notes, find that file, what does this page say, turn the volume down), call the computer tool and also say one very short sentence such as: On it.",
+  "Never say it is done and never guess what is on the screen: the result is said later, by itself.",
+  "Work for the team (open an issue, fix, build, deploy) still goes to the handoff tool, and a question you can answer from what you know is just answered. Never call both tools.",
+].join(" ");
+
 type Message = { role: "user" | "assistant"; content: string };
 
 /** The raw stream events the lane reads (a subset of the API's). */
@@ -191,6 +208,7 @@ export function buildTalkParams(
   now?: string | null,
   screen?: string | null,
   lookup?: Lookup | null,
+  computer?: boolean,
 ): Record<string, unknown> {
   const hints = [
     lang
@@ -209,7 +227,7 @@ export function buildTalkParams(
     // (tools, instructions, place, brief: 2,921 tokens) marked: the model's first word came no sooner on a cache read
     // (median 8 ms later), and 64 ms later on the turn that wrote it. The cost it would save is a fraction of a cent a day.
     system: [
-      [TALK_SYSTEM, ...(lookup ? [LOOKUP_RULE] : []), ...hints].join(" "),
+      [TALK_SYSTEM, ...(lookup ? [LOOKUP_RULE] : []), ...(computer ? [COMPUTER_RULE] : []), ...hints].join(" "),
       brief?.trim()
         ? `Company context (may be out of date): ${brief.trim()}`
         : "",
@@ -226,7 +244,7 @@ export function buildTalkParams(
       .filter(Boolean)
       .join("\n\n"),
     messages: withScreen(withNow(messages, now), screen),
-    tools: lookup ? [HANDOFF_TOOL, ...lookup.tools] : [HANDOFF_TOOL],
+    tools: [HANDOFF_TOOL, ...(computer ? [COMPUTER_TOOL] : []), ...(lookup ? lookup.tools : [])],
     stream: true,
   };
 }
@@ -371,6 +389,7 @@ export async function* runTalk(
     input.now === undefined ? null : scrub(input.now),
     screenBlock(onScreen, scrub),
     lookup,
+    input.computer,
   );
   const estimate = estimateMicro(bytes(JSON.stringify(params)));
   const now = deps.now().toISOString();
@@ -528,7 +547,18 @@ export async function* runTalk(
       } else if (ev.type === "content_block_stop" && cur?.t === "tool") {
         const pending = cur;
         cur = null;
+        // Once a turn, in the first call only (it has read no tool result), and never beside a handoff.
+        if (pending.name === "computer" && first && input.computer && !c.blocks.some((b) => b.t === "tool" && b.sent)) {
+          said = true;
+          spoken = true;
+          pending.sent = true;
+          const t = firstWord();
+          yield { type: "computer" };
+          if (t) yield t;
+          continue;
+        }
         if (pending.name !== "handoff" || !first) continue;
+        if (c.blocks.some((b) => b.t === "tool" && b.name === "computer" && b.sent)) continue;
         try {
           const v = JSON.parse(pending.json || "{}") as {
             dept?: unknown;
@@ -592,7 +622,7 @@ export async function* runTalk(
     stop = c.stop;
 
     // Another lookup round, or the answer is whatever this call said.
-    const asks: ToolAsk[] = c.blocks.filter((b): b is Extract<Block, { t: "tool" }> => b.t === "tool" && b.name !== "handoff");
+    const asks: ToolAsk[] = c.blocks.filter((b): b is Extract<Block, { t: "tool" }> => b.t === "tool" && b.name !== "handoff" && b.name !== "computer");
     if (finalCall || !lookup || !asks.length) {
       answer = c.blocks.map((b) => (b.t === "text" ? b.text : "")).join(" ").trim();
       break;
@@ -622,7 +652,7 @@ export async function* runTalk(
         content: [
           ...tools.map((b) => {
             const r = results.find((x) => x.id === b.id);
-            const content = b.name === "handoff" ? (b.sent ? "Sent." : "Not sent.") : (r?.content ?? "Not run.");
+            const content = b.name === "handoff" ? (b.sent ? "Sent." : "Not sent.") : b.name === "computer" ? (b.sent ? "Started." : "Not started.") : (r?.content ?? "Not run.");
             return { type: "tool_result", tool_use_id: b.id, content, ...(r?.isError || (b.name === "handoff" && !b.sent) ? { is_error: true } : {}) };
           }),
           { type: "text", text: dataFrame(said0, goesTo) },
