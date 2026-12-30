@@ -39,7 +39,8 @@ With no server: `cargo run -p lab -- play <game> <seed> "<log>" out.png` in `saj
 
 ## 3D: Bevy draws, the core decides
 
-Flat games stay on our own engine. A game that needs 3D uses Bevy 0.20 as its renderer, in its own crate beside `native`.
+Flat games stay on our own engine. A game that needs 3D uses Bevy 0.20 as its renderer, in its own crate and its own workspace, so Bevy stays out of
+the lock file and profiles the lab and the page use. The first one is `sajiyah/game/village3d`: copy its shape and read its README.
 
 - **The rules stay in `core`.** Bevy reads the state and draws it. Its physics, clock and random numbers never decide anything, so the lab, `replay` and `diff` still work.
 - **Pins:** `bevy = "=0.20.1"` with `bevy_remote` and `png`; `bevy_brp_extras = "=0.24.1"`. They move together. Rust 1.97.1 or later, for that crate only.
@@ -47,9 +48,12 @@ Flat games stay on our own engine. A game that needs 3D uses Bevy 0.20 as its re
 - **`BrpExtrasPlugin` goes behind a `dev` feature.** It opens port 15702 with no password, so no build a person receives may carry it.
 - **Light:** the standard renderer. Solari, the ray tracer, runs on a Mac but has no denoiser there. Do not plan a look around it.
 - **On a page:** Bevy's own small example is 5 to 13 MB of wasm, against our 200 KB limit. A 3D game is a Mac app unless the owner accepts the weight.
-- **Before the first build:** 20 GB free (`disk.sh --free`), and close idle sessions; the Mac has 16 GB of memory.
+- **Before the first build:** 8 GB free. It takes about 9 minutes and 2 GB in `target/` with debug information off, longer when the Mac is busy. Other sessions can fill the disk meanwhile, so watch it and stop under a floor. `cargo clean` after.
+- **Prove it with a log:** `village3d play <room> <seed> "<log>" out.png` must say the same hash as `lab play` with the same words.
+- **Draw logs with no window.** It works with the screen locked and nothing jumps on it. A screenshot must ask for the camera's own target, `scale_factor` included, or it comes out black; wait until no pipeline is waiting, not for some frames.
 
-Not yet proven here: nothing 3D has been built on this lane (kun#625).
+Proven 2026-12-30: a whole recorded game ends in the same hash in the lab and under Bevy. Not yet: a round played by an agent through
+`bevy_brp_mcp`, and any round played by a person (kun#625).
 
 ## Who does what
 
