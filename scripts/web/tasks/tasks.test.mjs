@@ -282,3 +282,18 @@ T('chatgpt-config: signed out stays your-turn with projects in the input', async
   const r = await h.step({ ...brief, projects: [{ name: 'databayt · a', text: 'x' }] });
   assert.equal(r.state, 'your-turn');
 });
+
+// ---------- hermes-login ----------
+T('hermes (UNVERIFIED markup): asks the person to sign in or approve, and never presses a button', async (h) => {
+  Object.assign(h, await load('hermes-login.js', '<h1>Connect Hermes</h1><button onclick="window.__hit=1">Approve</button>'));
+  assert.deepEqual(await h.st(), { state: 'your-turn', detail: 'Approve Hermes on the page' });
+  await h.step({ code: 'ABCD-1234' });
+  assert.equal(await h.page.evaluate(() => window.__hit), undefined);
+});
+T('hermes: a signed-out page asks for the sign-in, an old code is an error', async (h) => {
+  Object.assign(h, await load('hermes-login.js', '<h1>Sign in to continue</h1>'));
+  assert.equal((await h.st()).state, 'your-turn');
+  await h.page.setContent('<p>This code has expired.</p>');
+  await h.page.evaluate(src('hermes-login.js'));
+  assert.equal((await h.st()).state, 'error');
+});

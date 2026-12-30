@@ -33,7 +33,7 @@ test("step ids are unique and every 'after' names a step", () => {
 
 test("every step a person must act on has a kind, and every kind has a bilingual guide", () => {
   const KINDS = ["silent", "page", "request", "person"];
-  const TASKS = ["github-device", "claude-login", "codex-device", "agy-login", "openrouter-key", "nvidia-key", "aistudio-key"];
+  const TASKS = ["github-device", "claude-login", "codex-device", "agy-login", "hermes-login", "openrouter-key", "nvidia-key", "aistudio-key"];
   const REQUESTS = ["github.invite", "slack.invite", "crm.user", "neon.member", "alias", "mailbox", "gist.share"];
   for (const s of catalog.steps) {
     if (s.human) assert.ok(s.kind && s.kind !== "silent", `${s.id}: a human step needs a non-silent kind`);

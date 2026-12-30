@@ -2367,19 +2367,20 @@
       ],
       "human": true,
       "kind": "page",
-      "url": "https://github.com/NousResearch/hermes-agent",
+      "url": "https://portal.nousresearch.com",
+      "task": "hermes-login",
       "check": {
         "probe": "hermes.login",
         "timeoutS": 15
       },
       "fix": {
         "kind": "terminal",
-        "cmd": "hermes login",
+        "cmd": "hermes auth add nous --type oauth",
         "message": "Sign Hermes in to a model provider"
       },
       "guide": {
-        "en": "Hermes answers with a model you sign it in to: run hermes login and follow its prompts (its README lists the providers). Kun re-checks with hermes auth list.",
-        "ar": "يجيب Hermes بنموذج تربطه به: شغّل hermes login واتبع الخطوات (يسرد الـ README المزوّدين). يعيد كن الفحص بـ hermes auth list."
+        "en": "Hermes answers with free models from Nous Portal: a page opens in Kun, you sign in and approve. Kun re-checks with hermes auth list.",
+        "ar": "يجيب Hermes بنماذج مجانية من Nous Portal: تُفتح صفحة داخل كن فتسجّل الدخول وتوافق. يعيد كن الفحص بـ hermes auth list."
       }
     },
     {
