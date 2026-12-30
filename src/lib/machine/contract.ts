@@ -1339,3 +1339,61 @@ export type ImageError = "bad_request" | "cap" | "daily" | "refused" | "unavaila
 export interface ImageFailure {
   error: ImageError;
 }
+
+// ---- clips through OpenRouter (kun#624) ----------------------------------------------------------------
+// POST /api/machine/clip starts one clip and answers a ticket; GET /api/machine/clip?ticket=… says how it is going,
+// and with &file=1 hands over the finished file. A clip takes minutes, so nothing waits on an open request.
+// The key, the prices and the cap are the server's (D-20261230-clip-lane-cap).
+
+export const CLIP_PROMPT_MAX = 4000;
+export const CLIP_RATIOS = ["16:9", "9:16", "1:1"] as const;
+export type ClipRatio = (typeof CLIP_RATIOS)[number];
+export const CLIP_MODELS = ["wan", "hailuo", "veo"] as const;
+export type ClipModel = (typeof CLIP_MODELS)[number];
+
+const clipFrame = z
+  .string()
+  .min(1)
+  .max(IMAGE_REF_B64_MAX)
+  .regex(/^[A-Za-z0-9+/]+={0,2}$/);
+
+export const clipRequestSchema = z.object({
+  prompt: z
+    .string()
+    .min(1)
+    .max(CLIP_PROMPT_MAX)
+    .refine((t) => t.trim().length > 0),
+  model: z.enum(CLIP_MODELS),
+  seconds: z.number().int().min(1).max(30),
+  ratio: z.enum(CLIP_RATIOS),
+  /** The picture the clip opens on, and the one it ends on: the file's own bytes in base64, never a link. */
+  first: clipFrame.optional(),
+  last: clipFrame.optional(),
+  /** Ask the model for its own sound. Left out, the clip is silent: narration and music are laid in the edit. */
+  sound: z.literal(true).optional(),
+  /** 1080p, for a final. Left out, 720p. */
+  fine: z.literal(true).optional(),
+});
+export type ClipRequest = z.infer<typeof clipRequestSchema>;
+
+/** 202. The ticket is all a client needs to come back later; only the login that started the clip can use it. */
+export interface ClipStarted {
+  ok: true;
+  ticket: string;
+  model: string;
+  /** Held against the month until the real cost is known, card fee included. */
+  holdMicroUsd: number;
+}
+
+/** 200 on GET. `costMicroUsd` is there once the provider has said it. */
+export interface ClipState {
+  ok: true;
+  state: "running" | "done" | "failed";
+  costMicroUsd?: number;
+}
+
+/** bad_request 400 · refused 422 · cap 429 · daily 429 · unavailable 503 · failed 502 · gone 410 (the provider deleted the file). */
+export type ClipError = "bad_request" | "refused" | "cap" | "daily" | "unavailable" | "failed" | "gone";
+export interface ClipFailure {
+  error: ClipError;
+}

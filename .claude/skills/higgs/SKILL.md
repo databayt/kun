@@ -71,6 +71,13 @@ Two options, when the picture needs them:
 
 If the JSON has a `warning`, the Hub is older than these options and drew from the words alone.
 
+## AI clips — `scripts/clip.mjs`
+
+A moving shot goes through the Hub's clip lane: `$25` a month for the team, script signed first, brand kit obeyed
+(D-20261230-clip-lane-cap). Say the price before the first clip of a film (`--price true`), start from an accepted still
+(`--first`), and look at each clip before ordering the next. Models, prices and rules: `content/docs/video/toolkit.mdx`.
+Exit 75 with a `resume` file means it is paid for and still being made: resume it, never order it again.
+
 ## Renderer ladder — pick before you spend
 
 **Free first** (Abdout, 2026-10-07: no paid generation API). Walk down; stop at the first rung that

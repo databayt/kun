@@ -46,7 +46,7 @@ const WHY = {
 const SAID_NO = new Set(['cap', 'daily', 'unavailable']);
 
 /** One reference as base64. It must be a picture, small enough, and already in the folder the new one goes to. */
-function reference(file, dir) {
+export function reference(file, dir) {
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`reference ${file} is not a file`);
   const rel = fs.existsSync(dir) ? path.relative(fs.realpathSync(dir), fs.realpathSync(file)) : '..';
   if (rel.startsWith('..') || path.isAbsolute(rel)) throw new Error(`reference ${file} is not in ${dir}: a reference is a picture already in the folder you draw into`);
@@ -58,7 +58,7 @@ function reference(file, dir) {
 }
 
 // The same token the `kun` MCP server and the Kun app use.
-function machineToken(env) {
+export function machineToken(env) {
   if (env.KUN_MACHINE_TOKEN) return env.KUN_MACHINE_TOKEN;
   try {
     const out = execFileSync('bash', [path.join(os.homedir(), '.claude/bin/kun-mcp-headers.sh')], { encoding: 'utf8' });

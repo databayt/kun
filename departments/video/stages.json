@@ -120,7 +120,7 @@
       "pieces": {
         "3d": ["blender", "blender-order"],
         "still": ["gemini-web", "chatgpt-seat", "higgs"],
-        "clip": ["gemini-seat-video", "veo-api", "higgs", "fal"],
+        "clip": ["clip", "gemini-seat-video", "veo-api", "higgs", "fal"],
         "motion": ["hyperframes", "carousel"],
         "capture": ["shoot", "record"]
       }
@@ -333,6 +333,13 @@
       "paid": true,
       "price": "credits on the account",
       "setup": { "signup": "https://higgsfield.ai", "cli": { "login": ["higgsfield", "auth", "login"], "status": ["higgsfield", "account", "status"] } }
+    },
+    "clip": {
+      "label": "clip: an AI shot through the Hub (scripts/clip.mjs), first because no person has to paste anything",
+      "kind": "script",
+      "skill": "higgs",
+      "lane": "build",
+      "cost": { "unit": "clip", "cap": "$25 a month for the whole team, kept by the Hub; the price is said before it runs" }
     },
     "gemini-seat-video": {
       "label": "Veo in the Gemini app seat (a person pastes the prompt)",

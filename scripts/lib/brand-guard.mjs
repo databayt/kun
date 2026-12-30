@@ -6,7 +6,8 @@
  * A kit with no `renderers`, or a project with no kit, changes nothing: every tool works as before.
  *
  * Which project a job is for, first match wins:
- *   1. a folder of the job (the pack, the output): the repo it sits in, or ~/media/<repo>/… which belongs to ~/<repo>
+ *   1. a folder of the job (the pack, the output): the repo it sits in, or ~/media/<repo>/… which belongs to ~/<repo>,
+ *      or ~/media/_projects/<film>/… which belongs to the film's brand
  *   2. the folder the command was started in
  * The Kun app starts packs with kun as the working folder, so the job's own folder is read first.
  */
@@ -18,8 +19,10 @@ import path from 'path';
 /**
  * Every tool that can draw or film. A kit that names another word is refused, so a typing mistake never opens a door.
  * `chatgpt` is the signed-in web seat; `openrouter` is the Hub's paid lane (scripts/picture.mjs), an API and another set of terms.
+ * The `clip-…` names are the models of the paid clip lane (scripts/clip.mjs), one each: every maker has its own terms, so a yes
+ * to pictures, or to one of them, is not a yes to the next.
  */
-export const RENDERERS = ['chatgpt', 'gemini', 'antigravity', 'gemini-api', 'higgsfield', 'openrouter'];
+export const RENDERERS = ['chatgpt', 'gemini', 'antigravity', 'gemini-api', 'higgsfield', 'openrouter', 'clip-wan', 'clip-hailuo', 'clip-veo'];
 
 const real = (p) => {
   // the folder may not exist yet: resolve the part that does
@@ -32,6 +35,20 @@ const real = (p) => {
   return path.join(fs.realpathSync(at), ...rest);
 };
 
+/** The film `folder` sits in, or null: { dir, project }. A film that cannot be read stops the job: its brand is not known. */
+export function filmOf(folder, home = os.homedir()) {
+  const films = path.join(real(home), 'media', '_projects') + path.sep;
+  const at = real(folder);
+  if (!at.startsWith(films)) return null;
+  const dir = path.join(films, at.slice(films.length).split(path.sep)[0]);
+  const file = path.join(dir, 'project.json');
+  try {
+    return { dir, project: JSON.parse(fs.readFileSync(file, 'utf8')) };
+  } catch (e) {
+    throw new Error(`${file} cannot be read, so the film's brand is not known: ${e.message}`);
+  }
+}
+
 /** The kit of the project that owns `folder`, or null. */
 export function kitOf(folder, home = os.homedir()) {
   if (!folder) return null;
@@ -39,7 +56,8 @@ export function kitOf(folder, home = os.homedir()) {
   const root = real(home);
   const media = path.join(root, 'media') + path.sep;
   if (at.startsWith(media)) {
-    const file = path.join(real(path.join(root, at.slice(media.length).split(path.sep)[0])), 'brand', 'kit.json');
+    const owner = filmOf(at, home)?.project.brand ?? at.slice(media.length).split(path.sep)[0];
+    const file = path.join(real(path.join(root, owner)), 'brand', 'kit.json');
     return fs.existsSync(file) ? file : null;
   }
   for (let dir = at; ; dir = path.dirname(dir)) {

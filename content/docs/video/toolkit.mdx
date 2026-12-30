@@ -20,7 +20,7 @@ The source is `departments/video/stages.json`. A stage that is not listed has on
 | Assets | motion | `hyperframes`, `carousel` |
 | Visual | 3d | `blender`, `blender-order` |
 | Visual | still | `gemini-web`, `chatgpt-seat`, `higgs` |
-| Visual | clip | `gemini-seat-video`, `veo-api`, `higgs`, `fal` |
+| Visual | clip | `clip`, `gemini-seat-video`, `veo-api`, `higgs`, `fal` |
 | Visual | motion | `hyperframes`, `carousel` |
 | Visual | capture | `shoot`, `record` |
 | Audio | voice | `voice`, `chatterbox`, `elevenlabs` |
@@ -125,6 +125,28 @@ These rungs cost money. They stay off until a person sets them up, and each need
 | `fal` | pay per run | not set up |
 | `elevenlabs` | $6 a month, Starter | not set up |
 | `epidemic` | subscription | not set up |
+
+## The clip lane
+
+`scripts/clip.mjs` makes one AI shot of 2 to 30 seconds, with nobody pasting a prompt. The Hub holds the key and a cap of $25 a month for the whole team, apart from the pictures' $25 (decision D-20261230-clip-lane-cap).
+
+```bash
+node scripts/clip.mjs --price true --model wan --seconds 5
+echo "<prompt>" | node scripts/clip.mjs --model wan --seconds 5 --ratio 9:16 --first <still> --name s03 --out <film>/05-assets/generated-video
+```
+
+| Model | Seconds | Shapes | A second at 720p | With its own sound | 1080p |
+| --- | --- | --- | --- | --- | --- |
+| `wan` | 2 to 30 | 16:9, 9:16, 1:1 | $0.10 | $0.10 | $0.20 |
+| `hailuo` | 5 to 15 | 16:9, 9:16, 1:1 | $0.08 (768p) | no | no |
+| `veo` | 4, 6 or 8 | 16:9, 9:16 | $0.03 | $0.05 | no |
+
+Prices are the list prices of 2026-12-30, before the 5.5% card fee.
+
+- **The script comes first.** A film makes no clip until its script is signed.
+- **The brand decides.** A brand with a renderer list must name `clip-wan`, `clip-hailuo` or `clip-veo`. A yes to pictures is not a yes to clips.
+- **Nothing is paid twice.** The clip's ticket is kept in a small file beside it. If the computer sleeps, run `--resume` on that file.
+- **A clip is illustrative.** It never shows the product, and text is laid over it in the edit.
 
 ## Banned
 
