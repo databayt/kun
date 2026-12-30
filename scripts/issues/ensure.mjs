@@ -29,6 +29,7 @@
 //   node scripts/issues/ensure.mjs --test     offline self-test of the pure parts
 import { spawnSync } from "node:child_process"
 import fs from "node:fs"
+import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -166,9 +167,39 @@ function currentGithub() {
   }
 }
 
+/** The issue whose kun block names this key; an open one before a closed one. Pure. */
+export function withKey(list, key) {
+  const hits = list.filter((i) => new RegExp(`<!--\\s*kun:[^>]*\\btask=${key}(?:;|\\s|-->)`).test(i.body ?? ""))
+  return hits.find((i) => i.state.toLowerCase() === "open") ?? hits[0] ?? null
+}
+
+// GitHub's search and its plain list both miss an issue for some seconds after it opens, so a retry opened a second one
+// (machine#342, #344). This computer therefore keeps the number of each issue it opened, and reads that issue itself.
+const FILED = process.env.KUN_ISSUE_KEYS || path.join(os.homedir(), ".claude", "state", "issue-keys")
+const filedFile = (repo, key) => path.join(FILED, `${slug(repo)}--${key}`)
+
+function remember(repo, key, n) {
+  try {
+    fs.mkdirSync(FILED, { recursive: true })
+    fs.writeFileSync(filedFile(repo, key), String(n))
+  } catch (e) {
+    console.error("ensure: warning: the issue is open, but its number was not kept here: " + e.message)
+  }
+}
+
+function recall(repo, key) {
+  try {
+    const n = Number(fs.readFileSync(filedFile(repo, key), "utf8"))
+    return n ? withKey([JSON.parse(gh(["issue", "view", String(n), "--repo", `${ORG}/${repo}`, "--json", "number,url,state,body"]))], key) : null
+  } catch {
+    return null
+  }
+}
+
 function findByKey(repo, key) {
-  const list = JSON.parse(gh(["issue", "list", "--repo", `${ORG}/${repo}`, "--state", "all", "--search", `"task=${key}" in:body`, "--json", "number,url,state,body", "--limit", "20"]) || "[]")
-  return list.find((i) => new RegExp(`<!--\\s*kun:[^>]*\\btask=${key}(?:;|\\s|-->)`).test(i.body ?? "")) ?? null
+  const here = recall(repo, key)
+  if (here?.state.toLowerCase() === "open") return here
+  return withKey(JSON.parse(gh(["issue", "list", "--repo", `${ORG}/${repo}`, "--state", "all", "--search", `"task=${key}" in:body`, "--json", "number,url,state,body", "--limit", "20"]) || "[]"), key) ?? here
 }
 
 function ensureLabels(repo, labels, tax) {
@@ -280,6 +311,10 @@ function selfTest() {
   const phone = { repo: "kun", title: "Call +249 912 345 678", for: "abdout" }
   ok(plan({ ...phone, guard: true }, tax, team).errors?.some((e) => /must not be public/.test(e)), "--guard refuses a phone number")
   ok(!plan({ ...phone, title: "Call the school", guard: true }, tax, team).errors, "--guard lets a plain title through")
+  const keyed = (number, state, k) => ({ number, state, body: `x\n<!-- kun: task=${k} -->` })
+  const list = [{ number: 4, state: "open", body: null }, keyed(3, "closed", "a-1"), keyed(2, "OPEN", "a-1"), keyed(1, "closed", "a-12")]
+  ok(withKey(list, "a-1")?.number === 2, "the open issue of a key wins over its closed copy")
+  ok(withKey(list, "a-12")?.number === 1 && withKey(list, "a") === null, "a key is matched whole, and a closed issue still counts")
   console.log("ensure.mjs: ok")
 }
 
@@ -312,6 +347,7 @@ async function main() {
   const url = gh(args, p.body).trim().split("\n").pop()
   const n = Number(/\/issues\/(\d+)/.exec(url)?.[1])
   if (!n) throw new Error("gh issue create returned no issue number: " + url)
+  remember(p.repo, p.key, n)
   setIssueType(p.repo, n, p.issueType)
   if (o.parent) linkParent(o.parent, p.repo, n)
   if (o.json) console.log(JSON.stringify({ repo: p.repo, number: n, url, state: "open", created: true }))
