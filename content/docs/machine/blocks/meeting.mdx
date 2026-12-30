@@ -20,7 +20,7 @@ The page is `/meeting/?uid=<event uid>&t=<title>`. It has no place in the sideba
 | **Rust part** | `mod.rs` (plugin `meeting`) |
 | **Commands** | `plugin:meeting\|join`, `link` |
 | **Reads** | `POST /api/machine/meet` and `POST /api/machine/meet/link` on kun, with the machine token |
-| **Writes** | Nothing on disk. The media goes from the webview straight to LiveKit through `livekit-client` |
+| **Writes** | The event's note, and issues the person approved. The media goes from the webview straight to LiveKit through `livekit-client` |
 | **Called by** | The calendar event sheet (the Join button and the Kun meeting switch), the calendar's save |
 
 ## The first interaction
@@ -67,6 +67,16 @@ sequenceDiagram
 
 `link` does the same job before the event exists, so the invitation can carry the link. `lang` is `en` or `ar`; anything else is `en`.
 
+### From the talk to the sprint
+
+1. Anyone in the app presses Transcribe. Everyone in the room, browser guests included, sees that the meeting is being transcribed. Each voice is written down on that computer, under its own name.
+2. On stop or leave, the transcript goes into the event's note, and the person's own Claude writes a summary, the decisions and the proposed tasks above it. The note may be open meanwhile: what is typed there is kept.
+3. The note then shows "Review tasks". Claude proposes a title, repo, department, owner and priority for each task, and the person changes or unticks what they like. Nothing is filed before "File issues".
+4. Each approved task becomes an issue through `scripts/issues/ensure.mjs`. The issue says only its title, because the repos are public; the meeting's words stay in the note. Its address is added to the task's line, so it is never offered twice.
+5. On the computer that runs the sprint loop, the filed tasks can join the running sprint of their sub-department (`sprint-gen.mjs join`). They carry `needs:human`, so the loop leaves them alone unless the person allows it to work on them.
+
+In a private department the transcript is shown and nothing is saved, summed up or filed.
+
 ### Rules of the page
 
 - A uid must be 1 to 255 characters with no control characters; a bad one never reaches kun.
@@ -81,6 +91,10 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | `join` | `uid` | `MeetTicket` | `url`, `token`, `room`, `expiresAt`, `guestUrl` when kun gives one |
 | `link` | `uid`, `lang` | `MeetLink` | `room` and `guestUrl`; used before the event is saved |
+| `transcript_*` | the room's audio, lines, a note's text | the lines, the note with them | start, feed, stop, save, summary |
+| `agreed_open`, `agreed_plan` | a note's text | how many tasks have no issue; the list to approve | nothing is filed |
+| `agreed_file`, `agreed_mark` | one approved task; the note's text | the issue; the note with its address | the same task of the same note is the same issue |
+| `agreed_join` | filed tasks | how many joined, and why others did not | only where the sprint file is kept |
 
 Errors reach the page as strings: "meetings are not set up on kun yet", "the event id must be 1 to 255 characters", or the transport error.
 
