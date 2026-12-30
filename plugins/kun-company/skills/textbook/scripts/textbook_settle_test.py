@@ -9,7 +9,7 @@ def load(name):
     return mod
 
 
-settle, lint, crop = load('textbook-settle'), load('md-structure'), load('textbook-crop')
+settle, lint, crop, local = load('textbook-settle'), load('md-structure'), load('textbook-crop'), load('textbook-localread')
 
 
 class Book(unittest.TestCase):
@@ -108,6 +108,17 @@ class Spots(Book):
         self.assertEqual([f['file'] for f in crop.spots(self.book, page, 1)], ['crops/1.spot0.webp'])
         self.assertEqual([f.name for f in (self.book / 'crops').glob('1.spot*')], ['1.spot0.webp'], 'an old spot does not stay behind')
         self.assertEqual(crop.spots(self.book, page, 2), [])
+
+
+class LocalRead(unittest.TestCase):
+    def test_which_side_a_third_read_takes(self):
+        page = local.words('أن **تعبير** «رفاهية» عام ١٩٣٧م، ٥٦٫٥')
+        self.assertEqual(local.side(page, 'تعبير', 'تعيير'), 'right')
+        self.assertEqual(local.side(page, 'تعيير', 'تعبير'), 'wrong')
+        self.assertEqual(local.side(page, '٥٦٫٥', '٥٥٫٥'), 'right')
+        self.assertIsNone(local.side(page, 'كلمة', 'أخرى'))
+        self.assertIsNone(local.side(page, 'تعبير .', 'تعبير.'), 'spacing is not a question')
+        self.assertEqual(local.side(page, 'تعبير رفاهية', 'تعبير'), 'right', 'the longer wording decides')
 
 
 if __name__ == '__main__':
