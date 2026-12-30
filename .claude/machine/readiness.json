@@ -3589,7 +3589,7 @@
       },
       "fix": {
         "kind": "auto",
-        "cmd": "bash .claude/scripts/photocraft.sh install"
+        "cmd": "bash .claude/scripts/craft.sh photocraft install"
       },
       "guide": {
         "en": "Kun downloads PhotoCraft from github.com/storytold/photocraft, checks its signature and installs it in Applications. If that fails, the releases page is the manual fallback.",
@@ -3600,7 +3600,91 @@
         "cmd": "rm -r /Applications/PhotoCraft.app \"$HOME/.local/share/photocraft-cli\" && rm -f \"$HOME/.local/bin/photocraft-cli\""
       },
       "update": {
-        "cmd": "bash .claude/scripts/photocraft.sh update",
+        "cmd": "bash .claude/scripts/craft.sh photocraft update",
+        "cadence": "weekly",
+        "auto": true
+      }
+    },
+    {
+      "id": "tool.soundcraft",
+      "stage": "tools",
+      "title": {
+        "ar": "SoundCraft",
+        "en": "SoundCraft installed"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "video"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [],
+      "human": false,
+      "kind": "silent",
+      "check": {
+        "probe": "tool.soundcraft",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "auto",
+        "cmd": "bash .claude/scripts/craft.sh soundcraft install"
+      },
+      "guide": {
+        "en": "Kun downloads SoundCraft from github.com/storytold/soundcraft, checks its signature and installs it in Applications. If that fails, the releases page is the manual fallback.",
+        "ar": "ينزّل كن SoundCraft من github.com/storytold/soundcraft ويتحقق من توقيعه ثم يثبّته في مجلد التطبيقات. إن فشل ذلك فصفحة الإصدارات هي البديل اليدوي."
+      },
+      "uninstall": {
+        "kind": "terminal",
+        "cmd": "rm -r /Applications/SoundCraft.app \"$HOME/.local/share/soundcraft-cli\" && rm -f \"$HOME/.local/bin/soundcraft-cli\""
+      },
+      "update": {
+        "cmd": "bash .claude/scripts/craft.sh soundcraft update",
+        "cadence": "weekly",
+        "auto": true
+      }
+    },
+    {
+      "id": "tool.effectcraft",
+      "stage": "tools",
+      "title": {
+        "ar": "EffectCraft",
+        "en": "EffectCraft installed"
+      },
+      "os": [
+        "mac"
+      ],
+      "departments": [
+        "video"
+      ],
+      "roles": [
+        "*"
+      ],
+      "gate": false,
+      "after": [],
+      "human": false,
+      "kind": "silent",
+      "check": {
+        "probe": "tool.effectcraft",
+        "timeoutS": 10
+      },
+      "fix": {
+        "kind": "auto",
+        "cmd": "bash .claude/scripts/craft.sh effectcraft install"
+      },
+      "guide": {
+        "en": "Kun downloads EffectCraft from github.com/storytold/effectcraft, checks its signature and installs it in Applications. If that fails, the releases page is the manual fallback.",
+        "ar": "ينزّل كن EffectCraft من github.com/storytold/effectcraft ويتحقق من توقيعه ثم يثبّته في مجلد التطبيقات. إن فشل ذلك فصفحة الإصدارات هي البديل اليدوي."
+      },
+      "uninstall": {
+        "kind": "terminal",
+        "cmd": "rm -r /Applications/EffectCraft.app \"$HOME/.local/share/effectcraft-cli\" && rm -f \"$HOME/.local/bin/effectcraft-cli\""
+      },
+      "update": {
+        "cmd": "bash .claude/scripts/craft.sh effectcraft update",
         "cadence": "weekly",
         "auto": true
       }

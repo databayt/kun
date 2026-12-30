@@ -20,6 +20,7 @@
  * (`readiness`) so the /machines fleet page can show who is where. The machine repo's
  * src/lib/contract.ts mirrors this file, including `readiness`.
  */
+import media from "./media-models.json";
 import { z } from "zod";
 
 /** The eight departments, in menu order. */
@@ -1287,8 +1288,9 @@ export const IMAGE_REFS_MAX = 3;
 /** One reference, in base64 characters: about 2.2 MB of picture. */
 export const IMAGE_REF_B64_MAX = 3_000_000;
 
-/** `gpt` is GPT Image and what a request that names none gets; `nano` is Google's Nano Banana, another maker with its own terms. */
-export const IMAGE_MODELS = ["gpt", "nano"] as const;
+/** `gpt` is GPT Image and what a request that names none gets. */
+export type ImageModel = keyof typeof media.images;
+export const IMAGE_MODELS = Object.keys(media.images) as [ImageModel, ...ImageModel[]];
 
 export const imageRequestSchema = z.object({
   prompt: z
@@ -1352,8 +1354,8 @@ export interface ImageFailure {
 export const CLIP_PROMPT_MAX = 4000;
 export const CLIP_RATIOS = ["16:9", "9:16", "1:1"] as const;
 export type ClipRatio = (typeof CLIP_RATIOS)[number];
-export const CLIP_MODELS = ["seedance", "seedance-flash", "wan", "hailuo", "veo"] as const;
-export type ClipModel = (typeof CLIP_MODELS)[number];
+export type ClipModel = keyof typeof media.clips;
+export const CLIP_MODELS = Object.keys(media.clips) as [ClipModel, ...ClipModel[]];
 
 const clipFrame = z
   .string()

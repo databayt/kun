@@ -21,18 +21,13 @@ import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { pathToFileURL } from 'url';
-import { PRICES, priceUsd, run as clip } from './clip.mjs';
+import { CLIPS, priceUsd, run as clip } from './clip.mjs';
 
-/** What each model can be asked for (src/lib/machine/clip.ts → CLIPS). */
-const SECONDS = { seedance: [4, 30], 'seedance-flash': [4, 30], wan: [2, 30], hailuo: [5, 15], veo: [4, 6, 8] };
 const AT_ONCE = 3;
 
 /** The shortest clip that covers the scene (the edit trims it), or null when the scene is too long for the model. */
 export function secondsFor(model, wanted) {
-  const need = Math.ceil(wanted);
-  if (model === 'veo') return SECONDS.veo.find((s) => s >= need) ?? null;
-  const [least, most] = SECONDS[model];
-  return need > most ? null : Math.max(least, need);
+  return CLIPS[model].seconds.find((s) => s >= Math.ceil(wanted)) ?? null;
 }
 
 /** One row per AI scene: what is there already, and what a new clip would cost. */
@@ -49,7 +44,7 @@ export function plan(scenes, files, { model, fine, only, stills = [] }) {
     if (prompt.length < 40) return { id: s.id, state: 'refused', why: 'source.ref is not a prompt yet', usd: 0 };
     const seconds = secondsFor(model, s.durationS);
     if (seconds === null) return { id: s.id, state: 'refused', why: `${s.durationS} s is too long for ${model}: split the scene`, usd: 0 };
-    const first = ['png', 'jpg', 'jpeg', 'webp'].map((e) => `${s.id}.${e}`).find((n) => stills.includes(n));
+    const first = CLIPS[model].first && ['png', 'jpg', 'jpeg', 'webp'].map((e) => `${s.id}.${e}`).find((n) => stills.includes(n)) || undefined;
     return { id: s.id, state: 'new', seconds, prompt, first, usd: priceUsd({ model, seconds, fine }) };
   });
 }
@@ -81,8 +76,8 @@ export async function run(argv, { print = (s) => console.log(s), home = os.homed
   }
   const stop = (error) => (print(JSON.stringify({ ok: false, error })), 1);
   if (!id || !/^[\w-]+$/.test(id)) return stop('usage: clips.mjs <film ID> [--model seedance-flash] [--only a,b] [--fine true] [--yes true]');
-  if (!PRICES[a.model]) return stop(`--model is one of ${Object.keys(PRICES).join(', ')}`);
-  if (a.fine && PRICES[a.model].fine === null) return stop(`${a.model} does not offer 1080p`);
+  if (!CLIPS[a.model]) return stop(`--model is one of ${Object.keys(CLIPS).join(', ')}`);
+  if (a.fine && CLIPS[a.model].fine === null) return stop(`${a.model} does not offer 1080p`);
   const film = path.join(home, 'media', '_projects', id);
   const out = path.join(film, '05-assets', 'generated-video');
   let project, shots;

@@ -14,11 +14,10 @@
  */
 import type { ImageError, ImageMediaType, ImageRatio, ImageRequest, ImageResponse } from "./contract";
 import type { Env, FrontStore } from "./front";
+import media from "./media-models.json";
 
 export const IMAGE_URL = "https://openrouter.ai/api/v1/images";
-export const IMAGE_MODEL = "openai/gpt-image-2.6-sunburst";
-/** What a request can ask for by name (contract.ts → IMAGE_MODELS). */
-export const NANO_MODEL = "google/gemini-nano-banana-3";
+export const IMAGE_MODEL = media.images.gpt.id;
 /** OpenAI's table puts "high" at about $0.04 to $0.05 a picture on this model; "max" is four times that. */
 export const IMAGE_QUALITY = "high";
 export const IMAGE_TIMEOUT_MS = 150_000;
@@ -45,7 +44,7 @@ const INPUT_MICRO_PER_BYTE = 5;
 const REFERENCE_CEILING_MICRO = 100_000;
 
 export const imageKey = (env: Env): string => env.OPENROUTER_IMAGE_API_KEY?.trim() ?? "";
-export const imageModel = (env: Env, asked?: ImageRequest["model"]): string => (asked === "nano" ? NANO_MODEL : env.OPENROUTER_IMAGE_MODEL?.trim() || IMAGE_MODEL);
+export const imageModel = (env: Env, asked?: ImageRequest["model"]): string => (asked && asked !== "gpt" ? media.images[asked].id : env.OPENROUTER_IMAGE_MODEL?.trim() || IMAGE_MODEL);
 
 /** The team's month, in micro-dollars: IMAGE_CAP_USD may lower it, never raise it above IMAGE_CAP_MAX_USD. */
 export function imageCapMicro(env: Env): number {

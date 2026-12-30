@@ -156,6 +156,6 @@ test("Nano Banana is Google's API: a yes to GPT Image does not open it", async (
   const nano = () => Response.json({ ok: true, b64: 'cG5n', mediaType: 'image/png', model: 'google/gemini-nano-banana-3', costMicroUsd: 1 });
   const yes = await go(nano, ask(), 'a boat', { home });
   assert.deepEqual([yes.code, JSON.parse(yes.calls[0].init.body).model, yes.last.warning], [0, 'nano', undefined]);
-  assert.match((await go(ok, ask(), 'a boat', { home })).last.warning, /Nano Banana/);
+  assert.match((await go(ok, ask(), 'a boat', { home })).last.warning, /without nano/);
   assert.equal((await go(ok, ask(['--large', 'true']), 'a boat', { home })).code, 1);
 });

@@ -19,11 +19,12 @@ import path from 'path';
 /**
  * Every tool that can draw or film. A kit that names another word is refused, so a typing mistake never opens a door.
  * `chatgpt` is the signed-in web seat; `openrouter` is the Hub's paid lane (scripts/picture.mjs), an API and another set of terms.
- * `openrouter` is GPT Image there. `openrouter-nano` is Google's Nano Banana by the same lane, which is Google's API: a separate yes.
- * The `clip-…` names are the models of the paid clip lane (scripts/clip.mjs), one each: every maker has its own terms, so a yes
- * to pictures, or to one of them, is not a yes to the next.
+ * `openrouter` alone is GPT Image there; its other pictures are `openrouter-<maker>` and the clip lane's (scripts/clip.mjs) are
+ * `clip-<maker>`, from media-models.json. Every maker has its own terms, so a yes to one is not a yes to the next.
+ * `openrouter-nano` and `clip-veo` are Google's API.
  */
-export const RENDERERS = ['chatgpt', 'gemini', 'antigravity', 'gemini-api', 'higgsfield', 'openrouter', 'openrouter-nano', 'clip-seedance', 'clip-wan', 'clip-hailuo', 'clip-veo'];
+export const MEDIA = JSON.parse(fs.readFileSync(new URL('../../src/lib/machine/media-models.json', import.meta.url), 'utf8'));
+export const RENDERERS = [...new Set(['chatgpt', 'gemini', 'antigravity', 'gemini-api', 'higgsfield', ...[...Object.values(MEDIA.images), ...Object.values(MEDIA.clips)].map((m) => m.kit)])];
 
 const real = (p) => {
   // the folder may not exist yet: resolve the part that does

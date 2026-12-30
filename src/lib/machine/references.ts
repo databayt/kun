@@ -80,6 +80,8 @@ export const REFERENCES: Reference[] = [
     ["browser-use/video-use", "Edits real footage by conversation: cuts, grade, subtitles", "تحرير اللقطات الحقيقية بالمحادثة: قص وتلوين وترجمة"],
     ["storytold/filmcraft", "Free command-driven video editor behind our edit lane", "محرر فيديو مجاني بالأوامر خلف مسار المونتاج لدينا"],
     ["storytold/photocraft", "Free picture editor with layers and real PSD files, driven by command", "محرر صور مجاني بالطبقات وملفات PSD حقيقية، يعمل بالأوامر"],
+    ["storytold/soundcraft", "Free audio editor for mixing voice, music and effects by command", "محرر صوت مجاني لمزج الصوت والموسيقى والمؤثرات بالأوامر"],
+    ["storytold/effectcraft", "Free motion graphics and compositing editor, driven by command", "محرر مجاني للرسوم المتحركة والتركيب، يعمل بالأوامر"],
     ["storytold/artcraft", "A studio app for generated pictures and scenes", "تطبيق استوديو لتوليد الصور والمشاهد"],
     ["blender/blender", "3D scenes and flythroughs, rendered without a window", "مشاهد وجولات ثلاثية الأبعاد تُنتج دون نافذة"],
     ["ahujasid/blender-mcp", "MCP bridge that drives Blender for 3D scenes", "جسر MCP لتشغيل Blender وبناء المشاهد ثلاثية الأبعاد"],

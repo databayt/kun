@@ -193,11 +193,28 @@
       "description": "FilmCraft (storytold/filmcraft, Apache-2.0/MIT, free) headless: an in-process non-linear video editor engine with no window. 650+ engine commands through command_run/command_batch, media_import, doc_inspect, render_frame PNG, file.exportMedia {wait:true}. The /edit skill's timeline engine since 2026-11-15; replaces the paid Adobe lane. Install/update: .claude/scripts/filmcraft.sh install."
     },
     "photocraft": {
-      "command": "/Users/abdout/kun/.claude/scripts/photocraft.sh",
+      "command": "/Users/abdout/kun/.claude/scripts/craft.sh",
       "args": [
+        "photocraft",
         "mcp"
       ],
-      "description": "PhotoCraft (storytold/photocraft, Apache-2.0/MIT, free) headless: a layered picture editor with no window, by FilmCraft's makers. Layers, masks, adjustments, type and real PSD files through 500+ engine commands. It edits pictures and does not generate them (scripts/picture.mjs does). Early alpha: look at every result. It reads and writes ~/media only. Install/update: .claude/scripts/photocraft.sh install."
+      "description": "PhotoCraft (storytold/photocraft, Apache-2.0/MIT, free) headless: a layered picture editor with no window, by FilmCraft's makers. Layers, masks, adjustments, type and real PSD files through 500+ engine commands. It edits pictures and does not generate them (scripts/picture.mjs does). Early alpha: look at every result. It reads and writes ~/media only. Install/update: .claude/scripts/craft.sh photocraft install."
+    },
+    "soundcraft": {
+      "command": "/Users/abdout/kun/.claude/scripts/craft.sh",
+      "args": [
+        "soundcraft",
+        "mcp"
+      ],
+      "description": "SoundCraft (storytold/soundcraft, Apache-2.0/MIT, free) headless: a multitrack audio editor, no window. Voice, music and effects on tracks, volume automation, EQ, compressor, reverb, bounce to WAV. It mixes and does not generate. Pre-alpha: listen to every result. It reads and writes ~/media only. Install/update: .claude/scripts/craft.sh soundcraft install."
+    },
+    "effectcraft": {
+      "command": "/Users/abdout/kun/.claude/scripts/craft.sh",
+      "args": [
+        "effectcraft",
+        "mcp"
+      ],
+      "description": "EffectCraft (storytold/effectcraft, Apache-2.0/MIT, free) headless: a motion graphics and compositing editor, no window. Compositions, keyframes, text animation, effects, render to MP4, ProRes or PNG frames. Alpha: look at every result. It reads and writes ~/media only. Install/update: .claude/scripts/craft.sh effectcraft install."
     },
     "filmcraft-desktop": {
       "command": "/Users/abdout/kun/.claude/scripts/filmcraft.sh",

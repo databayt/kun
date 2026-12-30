@@ -9,17 +9,14 @@
  *
  * The Hub holds the key and meters the money: $25 a month for the team, 40 clips a day per person (D-20261230-clip-lane-cap).
  *
- *   model    seconds   shapes          a second, 720p   own sound   --fine (1080p)
- *   seedance 4 to 30   16:9 9:16 1:1   $0.25            yes         $0.62     the best picture here: finals
- *   seedance-flash     the same shapes $0.10            yes         $0.20     its cheaper tier: tries
- *   wan      2 to 30   16:9 9:16 1:1   $0.10            yes         $0.20
- *   hailuo   5 to 15   16:9 9:16 1:1   $0.08 (768p)     no          no
- *   veo      4, 6, 8   16:9 9:16       $0.03            $0.05       no
+ *   node ~/kun/scripts/clip.mjs --models true      every model: seconds, shapes, price a second, sound, 1080p, opening picture
+ *
+ * seedance is the one to start from, seedance-flash its cheaper tier for tries.
  *
  * --first and --last are the pictures the shot opens and ends on: a drawing or a picture of a place, never a photograph of a
  * person, and it must already sit in the --out folder. Silent unless --sound true.
  * Two rules are checked before anything is sent, and a no is final (exit 75):
- *   - the project's brand/kit.json must allow `clip-<model>` (both Seedances are `clip-seedance`) when it has a list (scripts/lib/brand-guard.mjs);
+ *   - the project's brand/kit.json must allow the model's maker (`kit` in media-models.json) when it has a list (scripts/lib/brand-guard.mjs);
  *   - a film (~/media/_projects/<ID>/) makes no clip before a person has signed its script and then its look, which is judged
  *     on cheap stills: `produce approve <ID> --gate script`, `--gate look`.
  *
@@ -35,23 +32,15 @@ import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { pathToFileURL } from 'url';
-import { filmOf, guardRenderer } from './lib/brand-guard.mjs';
+import { filmOf, guardRenderer, MEDIA } from './lib/brand-guard.mjs';
 import { machineToken, reference } from './picture.mjs';
 import { guardPrompt, Refused } from './web/ask-lib.mjs';
 
-/** The Hub's own table (src/lib/machine/clip.ts → CLIPS) decides; this copy only says the price before anything is sent. */
-export const PRICES = {
-  seedance: { silent: 0.25272, sound: 0.25272, fine: 0.62208 },
-  'seedance-flash': { silent: 0.10152, sound: 0.10152, fine: 0.20412 },
-  wan: { silent: 0.1, sound: 0.1, fine: 0.2 },
-  hailuo: { silent: 0.08, sound: null, fine: null },
-  veo: { silent: 0.03, sound: 0.05, fine: null },
-};
-/** The name a brand's kit knows: both Seedance tiers are one maker on one set of terms. */
-const rendererOf = (model) => `clip-${model.replace(/-flash$/, '')}`;
+/** The Hub's own table: the price is said, and what a model cannot make is refused, before anything is sent. */
+export const CLIPS = MEDIA.clips;
 const FEE = 1.055;
 const VALUES = ['--model', '--seconds', '--ratio', '--out', '--first', '--last', '--name', '--resume'];
-const SWITCHES = ['--sound', '--fine', '--price'];
+const SWITCHES = ['--sound', '--fine', '--price', '--models'];
 const WHY = {
   cap: "the team's $25 for clips is spent this month",
   daily: 'your 40 clips for today are used',
@@ -67,7 +56,7 @@ const WAIT_MS = 15 * 60_000;
 
 /** List price with the card fee, or null when the model does not offer it. */
 export function priceUsd({ model, seconds, sound, fine }) {
-  const p = PRICES[model];
+  const p = CLIPS[model];
   const rate = fine ? p.fine : sound ? p.sound : p.silent;
   return rate === null || (fine && sound && p.sound === null) ? null : Math.round(rate * seconds * FEE * 1000) / 1000;
 }
@@ -104,6 +93,10 @@ export async function run(argv, { env = process.env, fetch: send = fetch, stdin 
     a[flag.slice(2)] = value;
   }
 
+  if (a.models) {
+    for (const [name, m] of Object.entries(CLIPS)) console.error(`${name.padEnd(15)} ${`${m.seconds[0]} to ${m.seconds.at(-1)} s`.padEnd(10)} ${m.ratios.join(' ').padEnd(14)} $${m.silent.toFixed(3)} at ${m.resolution.padEnd(5)} sound ${m.sound === null ? 'no    ' : `$${m.sound.toFixed(3)}`}  1080p ${m.fine === null ? 'no    ' : `$${m.fine.toFixed(3)}`}  opens on a picture: ${m.first ? 'yes' : 'no '}  ${m.kit}`);
+    return done(0, { ok: true, models: Object.keys(CLIPS) });
+  }
   const hub = `${env.KUN_HUB_URL || 'https://kun.databayt.org'}/api/machine/clip`;
   const ask = async (url, init = {}) => {
     const res = await send(url, { signal: AbortSignal.timeout(150_000), ...init, headers: { authorization: `Bearer ${machineToken(env)}`, ...init.headers } });
@@ -124,7 +117,8 @@ export async function run(argv, { env = process.env, fetch: send = fetch, stdin 
       return bad(`${note} is not a started clip: ${e.message}`);
     }
   } else {
-    if (!PRICES[a.model]) return bad(`--model is one of ${Object.keys(PRICES).join(', ')}`);
+    if (!CLIPS[a.model]) return bad(`--model is one of ${Object.keys(CLIPS).join(', ')}`);
+    if (a.first && !CLIPS[a.model].first) return bad(`${a.model} does not open on a picture: leave --first out, or use another model`);
     const seconds = Number(a.seconds);
     if (!Number.isInteger(seconds) || seconds < 1) return bad('--seconds is a whole number');
     const listUsd = priceUsd({ model: a.model, seconds, sound: a.sound, fine: a.fine });
@@ -135,7 +129,7 @@ export async function run(argv, { env = process.env, fetch: send = fetch, stdin 
     const out = path.resolve(cwd, a.out);
     // The project's own rules come first: nothing has been read or sent yet.
     try {
-      guardRenderer(rendererOf(a.model), [out, cwd], home);
+      guardRenderer(CLIPS[a.model].kit, [out, cwd], home);
       guardGates(out, home);
     } catch (e) {
       return no(e.message);
