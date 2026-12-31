@@ -233,6 +233,9 @@ report() {  # report <markdown body> — one comment on the tracking issue (crea
 }
 
 # ── land ──────────────────────────────────────────────────────────────────────
+# open_pages <work dir> — how many pages of the staged twin are still disputed
+open_pages() { sed -n 's/^unsettled: *//p' "$1/textbook.md" 2>/dev/null | head -1; }
+
 # land_book <grade> <subject> — sets LANDED (what to say) and LAND_RC. Only a twin that fails its own
 # gate blocks the book; an upload or a dirty catalog is not the book's fault and is tried again.
 land_book() {
@@ -329,7 +332,7 @@ tick() {
         # open, look closer at those pages only. Landing the same twin again would fail the same gate, which is
         # what "Try the book again" in the Kun app did until 2026-12-30.
         python3 "$SCRIPTS/textbook-settle.py" "$W" >> "$LOG_FILE" 2>&1 || true
-        [ "$(sed -n 's/^unsettled: *//p' "$W/textbook.md" | head -1)" -gt 0 ] 2>/dev/null && mode=settle
+        [ "$(open_pages "$W")" -gt 0 ] 2>/dev/null && mode=settle
     fi
     if [ "$mode" = full ] && [ "$fresh" = 1 ] && bash "$REPO/scripts/textbook/land.sh" "$CUR" "$G" "$S" --dry-run >/dev/null 2>&1 \
         && grep -q '^agreement: *[0-9]' "$W/textbook.md" 2>/dev/null; then
@@ -359,7 +362,11 @@ tick() {
     local agr="—"; LANDED="not yet"; LAND_RC=""
     if [ -f "$W/pages-md-verify/run.json" ] && { [ "$W/pages-md-verify/run.json" -nt "$LOCK" ] || { [ "$mode" = settle ] && [ "$rc" = 0 ]; }; }; then
         agr=$(python3 -c "import json;print(json.load(open('$W/pages-md-verify/run.json')).get('agreement'))")
-        land_book "$G" "$S"
+        # Pages left open by a first check get their closer look on the next run. Landing now would fail the gate and
+        # set the book aside before that look (arabic-grammar and arabic-literature, 2026-12-31).
+        if [ "$mode" = full ] && [ "$rc" = 0 ] && [ "$agr" != None ] && [ "$(open_pages "$W")" -gt 0 ] 2>/dev/null; then
+            LANDED="not yet — the next run looks closer at $(open_pages "$W") open page(s)"
+        else land_book "$G" "$S"; fi
     fi
     log "◀ $CUR-$G-$S: pages $after, agreement $agr, landed: $LANDED"
     # Run ledger: a dead claude run, a run that changed nothing on disk, or a twin that could not land

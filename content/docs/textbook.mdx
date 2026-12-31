@@ -264,7 +264,7 @@ being asked. One tick:
 
 1. **sense** — `pnpm twins <cur> --grade <g> --cdn` writes `.work/twins/<cur>-<g>.json`
 2. **pick** — a book already in progress, else OCR twins before text-layer ones, fewer pages first; a grade
-   whose subjects all pass the twin gate hands over to the next (`g12 → g11 → g10`)
+   whose subjects all pass the twin gate hands over to the next (`g11 → g12 → g10`)
 3. **stage** — the PDF, `structure.json` and page renders cloned into `~/catalog/.work/`
 4. **run** — `claude -p` runs the textbook workflow with `maxPages: 120`, `sample: 24`; a complete book is
    verified and adjudicated in the same call
@@ -299,7 +299,7 @@ bench uses.
 | `tokens_per_page` / `tokens_per_adjudication` | 9,000 / 15,000           | measured on opus — for budgeting a run, not a limit                     |
 | `max_concurrent_agents`                       | 8                        | per workflow; four books at once emptied a usage window in 13 minutes   |
 | `models`                                      | sonnet · opus · opus     | transcribe · audit · adjudicate (scoring is deterministic Python)       |
-| `loop`                                        | sd · g12→g11→g10 · 120 pages/tick · 01:00–07:00 | the nightly loop's policy                        |
+| `loop`                                        | sd · g11→g12→g10 · 120 pages/tick · 01:00–07:00 | the nightly loop's policy                        |
 | `presets`                                     | 6 kinds                  | cross-book contract clauses                                             |
 | `classes`                                     | 8                        | the failure classes above                                               |
 | `benchmark`                                   | manifest, scores, books, audit script, blind marker | where the corpus and its record live                  |

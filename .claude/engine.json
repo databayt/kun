@@ -529,8 +529,8 @@
    "$comment": "The nightly textbook loop (scripts/textbook/loop.sh, launchd com.databayt.textbook-loop). Each tick: sense (catalog `pnpm twins --cdn`) -> pick (in-progress book first, then priority) -> stage into catalog/.work -> claude -p runs the textbook workflow capped at pages_per_tick NEW pages (resumable; a complete book is verified + adjudicated + persisted in the same call) -> scripts/textbook/land.sh publishes when the twin gate passes -> one comment on the tracking issue. Sundays: textbook-contract.py --promote -> presets proposals.",
    "curriculum": "sd",
    "grades": [
-    "g12",
     "g11",
+    "g12",
     "g10",
     "g9",
     "g8",
@@ -542,7 +542,7 @@
     "g2",
     "g1"
    ],
-   "grades_note": "g12 -> g1 (Abdout, 2026-10-24). A book whose catalog book gate fails (no verification block: all of g1-g11 today) is skipped by pick() until `pnpm verify` records its edition — so listing a grade arms it, verifying it opens it.",
+   "grades_note": "g11 before the rest of g12 (Abdout, 2026-12-31): what is left of g12 is live on a sampled check and waits to be re-checked in full; then g12, then down to g1 (2026-10-24). A book whose catalog book gate fails (no verified edition) is skipped by pick() until `pnpm verify` records its edition — so listing a grade arms it, verifying it opens it.",
    "coverage": "full",
    "ticks": [
     "01:30",

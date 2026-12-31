@@ -17,8 +17,8 @@ git config --file "$GIT_CONFIG_GLOBAL" user.name test
 git config --file "$GIT_CONFIG_GLOBAL" user.email test@example.com
 git config --file "$GIT_CONFIG_GLOBAL" init.defaultBranch main
 
-# The real policy, with the "first" list under the test's control.
-engine() { python3 -c "import json,sys;d=json.load(open('$HERE/../../.claude/engine.json'));d['textbook']['loop']['first']=sys.argv[1:];json.dump({'textbook':d['textbook']},open('$T/engine.json','w'))" "$@"; }
+# The real policy, with the "first" list and the grade order under the test's control.
+engine() { python3 -c "import json,sys;d=json.load(open('$HERE/../../.claude/engine.json'));d['textbook']['loop']['first']=sys.argv[1:];d['textbook']['loop']['grades']=['g12','g11'];json.dump({'textbook':d['textbook']},open('$T/engine.json','w'))" "$@"; }
 export TEXTBOOK_ENGINE="$T/engine.json"; engine
 
 pass=0; fail=0; OUT=""
@@ -132,6 +132,13 @@ loop --tick --force >/dev/null
 ok "a book whose pages are settled is published in the same run" 'grep -q "open pages looked at again" "$FAKE/comments" && grep -q "landed: yes" "$FAKE/comments"'
 new_catalog; staged alpha 2; echo 'exit 1' > "$FAKE/claude-does"; loop --tick --force >/dev/null
 ok "a run that died blames nobody and lands nothing" '[ -z "$(loop --blocked)" ] && ! grep -q publish:cdn "$FAKE/pnpm.log"'
+new_catalog; staged alpha 1; mv "$CATALOG/.work/sd/g12/alpha" "$FAKE/checked"
+echo 'sleep 1; cp -R "$FAKE/checked/." "$CATALOG/.work/sd/g12/alpha/"; touch "$CATALOG/.work/sd/g12/alpha/pages-md-verify/run.json"' > "$FAKE/claude-does"
+loop --tick --force --subject alpha >/dev/null
+ok "a first check that leaves a page open does not set the book aside" '[ -z "$(loop --blocked)" ] && [ "$(status)" = ok ] && grep -q "looks closer at 1 open page" "$FAKE/comments"'
+rm "$FAKE/claude-does"; loop --tick --force >/dev/null
+ok "the next run picks it and looks closer" 'tail -1 "$FAKE/claude.log" | grep -q "alpha.*mode: \"settle\""'
+ok "a page still open after that look sets it aside" 'loop --blocked | grep -q sd-g12-alpha'
 }
 
 upload() {
