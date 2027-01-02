@@ -5,8 +5,10 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { byUrgency, clean, cramped, free, handled, land, landedText, lastJson, newFailures, remembered, startable, wholeFiles } from "./fix.mjs";
-import { inScope } from "./lib.mjs";
+import { byUrgency, clean, copyOf, cramped, failing, free, handled, land, landedText, lastJson, newFailures, remembered, startable, suite, tapFailures, wholeFiles } from "./fix.mjs";
+import { appOf } from "./apps.mjs";
+import { fenced } from "./gate.mjs";
+import { inScope, repoDir } from "./lib.mjs";
 
 test("a model's words are one clean short line before they are printed", () => {
   assert.equal(clean("Students see the exam.\n\nCloses #1 @everyone `rm -rf`"), "Students see the exam. Closes 1 everyone rm -rf");
@@ -125,3 +127,23 @@ test("a reporter is promised a night only while the nightly release is on", () =
   assert.match(landedText(true), /next nightly release[\s\S]*الليلة القادمة/);
   for (const off of [false, undefined]) { assert.doesNotMatch(landedText(off), /nightly|الليلة/); assert.match(landedText(off), /not live yet[\s\S]*لم تُنشر بعد/); }
 });
+
+test("an app the fixer does not know is never fixed; nmbd's doors and its report form are fenced", () => {
+  assert.throws(() => appOf("mkan"));
+  assert.throws(() => appOf("constructor"));
+  const { fence } = appOf("nmbd");
+  for (const f of ["src/lib/roles.ts", "src/components/machine/tasks/access.ts", "src/components/machine/members/actions.ts", "src/components/auth/actions/login.ts", "src/components/report-issue/report-issue.tsx"]) assert.equal(fenced([f], fence), f);
+  assert.equal(fenced(["src/components/onboarding/mobile/flow.tsx"], fence), null);
+});
+
+test("node's own failures are read by name", () => {
+  assert.deepEqual(tapFailures("ok 1 - fine\nnot ok 2 - a person sees it\n    not ok 1 - inner\n"), ["a person sees it", "inner"]);
+  assert.deepEqual(failing({ testResults: [{ name: "/a/b.test.ts", status: "failed", assertionResults: [] }] }), ["b.test.ts did not load"]);
+});
+
+// The real thing, in the sandbox, for each app on this machine: a wrong runner or a path the sandbox hides shows here and nowhere else.
+for (const [repo, file] of [["nmbd", "src/lib/roles.ts"], ["hogwarts", "src/lib/utils.ts"]])
+  test(`${repo}'s own tests run in the sandbox`, { skip: !process.env.REPORTS_SLOW || !fs.existsSync(path.join(repoDir(repo), "node_modules")) }, () => {
+    const w = copyOf(repo, "selftest");
+    try { const bad = suite(w, appOf(repo), [file]); console.log(`${repo}: ${bad.length} failing`, bad.slice(0, 5)); assert.ok(Array.isArray(bad)); } finally { w.remove(); }
+  });

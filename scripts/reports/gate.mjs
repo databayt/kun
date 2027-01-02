@@ -36,7 +36,7 @@ const DANGER = [
   [/(?:from|require\(|import\(|import)\s*["'](?:node:)?(?:fs|net|tls|dns|http|https|http2|os|vm|worker_threads|child_process|inspector)(?:\/|["'])/, "reaches for files, the network or the system"],
   [/\beval\(|new Function\(/, "runs text as code"],
   [/dangerouslySetInnerHTML/, "writes raw HTML"],
-  [/https?:\/\/(?!(?:[\w-]+\.)*(?:balqalam\.com|databayt\.org)(?![\w.-]))/, "names an outside address"],
+  [/https?:\/\/(?!(?:[\w-]+\.)*(?:balqalam\.com|databayt\.org|nmbdsd\.org)(?![\w.-]))/, "names an outside address"],
   [/\$(?:query|execute)Raw/, "runs raw SQL"],
   [/\bdeleteMany\b/, "deletes many rows"],
   [/@ts-(?:ignore|nocheck|expect-error)|eslint-disable/, "silences a check"],
