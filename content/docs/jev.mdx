@@ -13,7 +13,8 @@ own code.
 
 **Status: a watch item, off by default.** Nothing in kun or in any product calls Jev, no key is
 stored, and nothing is spent. This page records what we learned on 2026-11-21 so a later phase
-can start from here instead of redoing the research.
+can start from here instead of redoing the research. The [second look](#second-look-2027-01-02)
+found a free model of the same kind to test first.
 
 > [thejevai.com](https://thejevai.com) and the `jev-ai/jev-ai` repository are a third-party
 > reseller, by their own description not the official site. They sell credit packs from $10.
@@ -173,6 +174,43 @@ Haiku is now the default, on kun's server with a company key capped at $10 a mon
 an optional 1.6 GB download for people who want it (on machine's `main`, not released). See
 [the front layer](/docs/machine/order/gabriel#the-front-layer) and the decision
 `D-20261207-chat-front-layer-haiku`. Jev itself is unchanged: still a watch item, never called.
+
+## Second look, 2027-01-02
+
+Abdout asked whether Jev should map requests to references and formulas, and where kun could use
+it. Still nothing is called and nothing is spent. Four things changed.
+
+| What changed | Detail |
+| --- | --- |
+| Cloudflare made its own | [Decision models](https://developers.cloudflare.com/workers-ai/concepts/decision-models/) named Clef (`clef-flash`, `clef`, `clef-2`, `clef-omni`) take the same questions, yes/no, choice and score, and return probabilities |
+| A free amount | Workers AI gives [10,000 neurons a day](https://developers.cloudflare.com/workers-ai/platform/pricing/). By its price list that is about 2.9 million input tokens a day on `clef-flash`, or about 458,000 on `clef-2` |
+| Jev is sold in more places | [Cloudflare's AI Gateway](https://developers.cloudflare.com/ai/models/typesafe/jev/) and [OpenRouter](https://openrouter.ai/docs/cookbook/evaluate-and-optimize/jev-classification.md), both paid. Our OpenRouter key is approved for pictures only |
+| Jev's price | the same: $0.042 per million input tokens, output free |
+
+**Arabic is still unknown.** TypeSafe says newer versions have better multilingual support and gives
+no Arabic number. Cloudflare says a probability is no guarantee, and to test on your own labelled
+cases. So the first test moves from the Playground to Clef, because it is free and our cases already
+have answers.
+
+### Where kun maps one thing to another
+
+| Mapping | Today | A decision model here? |
+| --- | --- | --- |
+| Message to department (the gate in Machine) | a small reader, silent when unsure | **First test.** It has labelled rows kept aside for this |
+| First message (the front layer) | Claude Haiku, 87 of 88 on our cases | Not as a replacement. Haiku also splits a message that holds several jobs, which a choice cannot do. It could go first and pass the unsure ones on |
+| Words to a skill, a repository or a block | `resolve.mjs`, fixed rules | Keep the rules. Ask the model only when no rule matches, after one fresh `bench` run |
+| Report to real, junk or duplicate | a scored pipeline | Good fit: one yes/no for each question, and a person still sees "unsure" |
+| Mkan message to renter, owner, broker or spam | read by the chat agent | Good fit and close to revenue. Real people's messages, so it needs a yes on where they are sent |
+
+### The order
+
+1. A Cloudflare token with the Workers AI permission. The one we have is refused with a 401.
+2. Clef on the gate's kept-aside rows, against what the gate does today. It is free within the daily amount.
+3. If it reads our Arabic well, one mapping goes live, with "unsure" passed on and never guessed.
+4. If it does not, the same rows on Jev. That needs a `decide` entry first, like any spend.
+
+**Rule for every mapping:** code removes what is not allowed, the model only orders what is left. A
+probability never opens a door that a rule closed.
 
 ## What cannot be reverse engineered
 
